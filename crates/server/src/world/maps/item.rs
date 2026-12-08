@@ -5,7 +5,6 @@ use super::data::MapData;
 use super::store::MapStore;
 
 const ITEMS: &str = "minecraft:item";
-const FILLED_MAP: &str = "minecraft:filled_map";
 const MAP_ID: &str = "minecraft:map_id";
 const MAP_POST_PROCESSING: &str = "minecraft:map_post_processing";
 const LOCK: u16 = 0;
@@ -29,7 +28,14 @@ pub fn is_map(stack: &ItemStack) -> bool {
 pub fn create_map(store: &mut MapStore, new: NewMap) -> ItemStack {
     let mut stack = ItemStack::new(filled_map_item(), 1, Patch::default());
     let [x, z] = new.origin.map(f64::from);
-    let map = MapData::create_fresh(x, z, new.scale, new.tracking_position, new.unlimited_tracking, new.dimension);
+    let map = MapData::create_fresh(
+        x,
+        z,
+        new.scale,
+        new.tracking_position,
+        new.unlimited_tracking,
+        new.dimension,
+    );
     let id = store.create(map);
     stack.set_component(MAP_ID, Value::Int(id));
     stack
@@ -60,7 +66,11 @@ pub fn post_process(stack: &mut ItemStack, store: &mut MapStore) {
     let Some(map) = store.get(id) else {
         return;
     };
-    let processed = if kind == LOCK { map.locked_copy() } else { map.scaled() };
+    let processed = if kind == LOCK {
+        map.locked_copy()
+    } else {
+        map.scaled()
+    };
     let id = store.create(processed);
     stack.set_component(MAP_ID, Value::Int(id));
 }
