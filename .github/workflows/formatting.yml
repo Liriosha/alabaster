@@ -1,5 +1,4 @@
 name: Format Checks
-descripton: Ensures the repo matches formatting standards
 
 on:
   push:
