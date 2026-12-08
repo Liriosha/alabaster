@@ -462,6 +462,8 @@ pub struct ItemInteraction {
     pub name: ItemNameRule,
     pub destroyed: DestroyedRule,
     pub bundle_clicks: bool,
+    pub map: bool,
+    pub banner: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

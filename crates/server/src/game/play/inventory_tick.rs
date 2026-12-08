@@ -3,7 +3,7 @@ use calcite_items::{EquipmentSlot, ItemStack};
 use super::{MapCarrier, PlayListener};
 use crate::game::compass::{is_compass, lodestone_tick};
 use crate::world::World;
-use crate::world::maps::is_map_item;
+use crate::world::maps::is_map;
 
 const MAIN_SLOTS: usize = 36;
 
@@ -53,7 +53,7 @@ impl PlayListener {
         world: &mut World,
         carriers: &[MapCarrier],
     ) -> Option<ItemStack> {
-        if is_map_item(stack.item) {
+        if is_map(stack) {
             self.tick_map(stack, in_hand, world, carriers);
             return None;
         }

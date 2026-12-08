@@ -713,10 +713,12 @@ fn item(value: &Value) -> String {
         destroyed_class,
         click_class,
         applies_to_signs,
+        map,
+        banner,
     ] = &fields[..]
     else {
         panic!(
-            "an extracted item is [class, block, wall, attachment, enabled, places fluid, dispenses, use, useOn, getUseDuration, fixed duration, cauldron cleaning, steered type, steer damage, place sound, getName, description id, onDestroyed, overrideStackedOnOther, is a sign applicator]"
+            "an extracted item is [class, block, wall, attachment, enabled, places fluid, dispenses, use, useOn, getUseDuration, fixed duration, cauldron cleaning, steered type, steer damage, place sound, getName, description id, onDestroyed, overrideStackedOnOther, is a sign applicator, is a map, is a banner]"
         );
     };
     let name = match hooked(&ITEM_NAME_RULES, "getName", text(name_class)) {
@@ -756,7 +758,7 @@ fn item(value: &Value) -> String {
         hooked(&ITEM_PLACE_RULES, "the item placement", text(class))
     };
     format!(
-        "ItemInteraction {{ block: {}, wall: {}, attachment: {}, enabled: {}, places_fluid: {}, has_dispense_behavior: {}, spawn_egg: {}, place: ItemPlaceRule::{place}, use_rule: ItemUseRule::{}, use_on: ItemUseOnRule::{}, use_duration: {use_duration}, cleaning: CauldronCleaning::{}, steering: {steering}, sign_applicator: SignApplicator::{}, place_sound: {place_sound}, name: ItemNameRule::{name}, destroyed: DestroyedRule::{destroyed}, bundle_clicks: {bundle_clicks} }}",
+        "ItemInteraction {{ block: {}, wall: {}, attachment: {}, enabled: {}, places_fluid: {}, has_dispense_behavior: {}, spawn_egg: {}, place: ItemPlaceRule::{place}, use_rule: ItemUseRule::{}, use_on: ItemUseOnRule::{}, use_duration: {use_duration}, cleaning: CauldronCleaning::{}, steering: {steering}, sign_applicator: SignApplicator::{}, place_sound: {place_sound}, name: ItemNameRule::{name}, destroyed: DestroyedRule::{destroyed}, bundle_clicks: {bundle_clicks}, map: {}, banner: {} }}",
         number(block),
         number(wall),
         number(attachment),
@@ -772,5 +774,7 @@ fn item(value: &Value) -> String {
         } else {
             "None".to_owned()
         },
+        flag(map),
+        flag(banner),
     )
 }

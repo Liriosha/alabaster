@@ -32,6 +32,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.BannerItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.FoodOnAStickItem;
@@ -39,6 +40,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.HoneycombItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MapItem;
 import net.minecraft.world.item.SolidBucketItem;
 import net.minecraft.world.item.SignApplicator;
 import net.minecraft.world.item.ItemStack;
@@ -389,6 +391,8 @@ public class BlockInteractions {
             items.append(",\"").append(declaringClass(item.getClass(), "onDestroyed", new Class<?>[] {ItemEntity.class})).append('"');
             items.append(",\"").append(declaringClass(item.getClass(), "overrideStackedOnOther", new Class<?>[] {ItemStack.class, Slot.class, ClickAction.class, Player.class})).append('"');
             items.append(',').append(item instanceof SignApplicator);
+            items.append(',').append(item instanceof MapItem);
+            items.append(',').append(item instanceof BannerItem);
             items.append(']');
         }
         StringBuilder waxed = new StringBuilder();
