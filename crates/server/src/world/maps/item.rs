@@ -3,12 +3,34 @@ use calcite_items::{ItemStack, Patch, Value};
 
 use super::data::MapData;
 use super::store::MapStore;
+use std::sync::LazyLock;
 
 const ITEMS: &str = "minecraft:item";
-const FILLED_MAP: &str = "minecraft:filled_map";
 const MAP_ID: &str = "minecraft:map_id";
+const MAPS: [&str; 17] = [
+    "minecraft:filled_map",
+    "minecraft:abandoned_camp_map",
+    "minecraft:buried_ancient_city_map",
+    "minecraft:buried_mineshaft_map",
+    "minecraft:buried_treasure_map",
+    "minecraft:buried_trial_chambers_map",
+    "minecraft:desert_pyramid_map",
+    "minecraft:desert_village_map",
+    "minecraft:jungle_pyramid_map",
+    "minecraft:ocean_monument_map",
+    "minecraft:plains_village_map",
+    "minecraft:savanna_village_map",
+    "minecraft:snowy_village_map",
+    "minecraft:swamp_hut_map",
+    "minecraft:taiga_village_map",
+    "minecraft:warm_ocean_ruins_map",
+    "minecraft:woodland_mansion_map",
+];
 const MAP_POST_PROCESSING: &str = "minecraft:map_post_processing";
 const LOCK: u16 = 0;
+static MAP_IDS: LazyLock<[u32; MAPS.len()]> = LazyLock::new(|| {
+    MAPS.map(|element| entry_id(ITEMS, element).expect(&format!("vanilla has {}", element)))
+});
 
 pub struct NewMap<'a> {
     pub origin: [i32; 2],
@@ -19,7 +41,11 @@ pub struct NewMap<'a> {
 }
 
 pub fn filled_map_item() -> u32 {
-    entry_id(ITEMS, FILLED_MAP).expect("vanilla has filled maps")
+    MAP_IDS[0]
+}
+
+pub fn is_map_item(item_id: u32) -> bool {
+    MAP_IDS.contains(&item_id)
 }
 
 pub fn create_map(store: &mut MapStore, new: NewMap) -> ItemStack {

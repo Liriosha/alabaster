@@ -4,7 +4,7 @@ use super::entities::hanging::{self, frame};
 use super::play::{MapCarrier, static_decorations};
 use super::{Game, send};
 use crate::messages::ConnectionId;
-use crate::world::maps::{CarriedBy, filled_map_item, map_id};
+use crate::world::maps::{CarriedBy, is_map_item, map_id};
 
 const FRAME_MAP_INTERVAL: i32 = 10;
 const TRACKED_LIMIT: i32 = 256;
@@ -30,7 +30,7 @@ impl Game {
         let Some(framed) = self.entities[level].get(entity).and_then(frame::framed_map) else {
             return;
         };
-        if framed.stack.item != filled_map_item() {
+        if !is_map_item(framed.stack.item) {
             return;
         }
         let (id, map_frame) = (framed.map_id, framed.frame);
