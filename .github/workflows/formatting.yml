@@ -17,7 +17,7 @@ on:
       - '.github/actions/rustfmt/**'
 
 permissions:
-  content: read
+  contents: read
 
 jobs:
   check:
