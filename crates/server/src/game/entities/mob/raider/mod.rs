@@ -39,8 +39,6 @@ pub use ravager::{MAX_HEAD_Y_ROT as RAVAGER_MAX_HEAD_Y_ROT, ROAR_EVENT as RAVAGE
 
 pub const WITCH: &str = "minecraft:witch";
 pub const RAIDER_CLASS: &str = "Raider";
-const ITEMS: &str = "minecraft:item";
-const BANNERS: &str = "minecraft:banners";
 const WITCH_CLASS: &str = "Witch";
 const PATROL_SPEED: f64 = 0.7;
 const PATROL_LEADER_SPEED: f64 = 0.595;
@@ -239,11 +237,7 @@ pub fn is_captain(raider: &Raider, mob: &MobState) -> bool {
 }
 
 pub fn refuses_pickup(entity: &Entity, stack: &calcite_items::ItemStack) -> bool {
-    state(entity).and_then(raider).is_some_and(|raider| raider.pillager() && !is_banner(stack))
-}
-
-fn is_banner(stack: &calcite_items::ItemStack) -> bool {
-    calcite_items::registry_tag(ITEMS, BANNERS).is_some_and(|banners| banners.contains(&stack.item))
+    state(entity).and_then(raider).is_some_and(|raider| raider.pillager() && !calcite_data::item_interaction(stack.item).banner)
 }
 
 pub fn is_raider(entity: &Entity) -> bool {

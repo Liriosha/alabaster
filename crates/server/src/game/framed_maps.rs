@@ -4,7 +4,7 @@ use super::entities::hanging::{self, frame};
 use super::play::{MapCarrier, static_decorations};
 use super::{Game, send};
 use crate::messages::ConnectionId;
-use crate::world::maps::{CarriedBy, filled_map_item, map_id};
+use crate::world::maps::{CarriedBy, is_map, map_id};
 
 const FRAME_MAP_INTERVAL: i32 = 10;
 const TRACKED_LIMIT: i32 = 256;
@@ -28,10 +28,10 @@ impl Game {
         let Some(framed) = self.entities[level].get(entity).and_then(frame::framed_map) else {
             return;
         };
-        if framed.stack.item != filled_map_item() {
+        if !is_map(framed.stack) {
             return;
         }
-        let (id, map_frame) = (framed.map_id, framed.frame);
+        let (item, id, map_frame) = (framed.stack.item, framed.map_id, framed.frame);
         let decorations = static_decorations(framed.stack);
         let players = self.level_players(level);
         let carriers: Vec<(ConnectionId, MapCarrier)> = self.in_game().map(|(id, player)| (id, player.map_carrier())).collect();
@@ -42,13 +42,13 @@ impl Game {
             return;
         };
         let game_time = levels[level].game_time();
-        let others = |key| carriers.iter().find(|(_, carrier)| carrier.key() == key).map(|(_, carrier)| carrier.carrier(id, levels));
+        let others = |key| carriers.iter().find(|(_, carrier)| carrier.key() == key).map(|(_, carrier)| carrier.carrier(item, id, levels));
         for player in &players {
             let Some((_, carrier)) = carriers.iter().find(|(connection, _)| connection == player) else {
                 continue;
             };
             map.tick_carried_by(CarriedBy {
-                ticking: &carrier.carrier(id, levels),
+                ticking: &carrier.carrier(item, id, levels),
                 others: &others,
                 game_time,
                 static_decorations: &decorations,

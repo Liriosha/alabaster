@@ -2,7 +2,7 @@ use calcite_items::{EquipmentSlot, ItemStack};
 
 use super::{MapCarrier, PlayListener};
 use crate::game::compass::{is_compass, lodestone_tick};
-use crate::world::maps::filled_map_item;
+use crate::world::maps::is_map;
 use crate::world::World;
 
 const MAIN_SLOTS: usize = 36;
@@ -32,7 +32,7 @@ impl PlayListener {
     }
 
     fn inventory_tick(&self, stack: &ItemStack, in_hand: bool, world: &mut World, carriers: &[MapCarrier]) -> Option<ItemStack> {
-        if stack.item == filled_map_item() {
+        if is_map(stack) {
             self.tick_map(stack, in_hand, world, carriers);
             return None;
         }

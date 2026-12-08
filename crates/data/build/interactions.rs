@@ -598,8 +598,8 @@ fn state(value: &Value) -> String {
 
 fn item(value: &Value) -> String {
     let fields = list(value, "item fields");
-    let [class, block, wall, attachment, enabled, places_fluid, dispenses, use_class, use_on_class, duration_class, fixed_duration, cleaning, steered, steer_damage, place_sound, name_class, description, destroyed_class, click_class, applies_to_signs] = &fields[..] else {
-        panic!("an extracted item is [class, block, wall, attachment, enabled, places fluid, dispenses, use, useOn, getUseDuration, fixed duration, cauldron cleaning, steered type, steer damage, place sound, getName, description id, onDestroyed, overrideStackedOnOther, is a sign applicator]");
+    let [class, block, wall, attachment, enabled, places_fluid, dispenses, use_class, use_on_class, duration_class, fixed_duration, cleaning, steered, steer_damage, place_sound, name_class, description, destroyed_class, click_class, applies_to_signs, map, banner] = &fields[..] else {
+        panic!("an extracted item is [class, block, wall, attachment, enabled, places fluid, dispenses, use, useOn, getUseDuration, fixed duration, cauldron cleaning, steered type, steer damage, place sound, getName, description id, onDestroyed, overrideStackedOnOther, is a sign applicator, is a map, is a banner]");
     };
     let name = match hooked(&ITEM_NAME_RULES, "getName", text(name_class)) {
         rule if rule == "Default" || rule == "Air" || rule == "Compass" => rule,
@@ -629,7 +629,7 @@ fn item(value: &Value) -> String {
         hooked(&ITEM_PLACE_RULES, "the item placement", text(class))
     };
     format!(
-        "ItemInteraction {{ block: {}, wall: {}, attachment: {}, enabled: {}, places_fluid: {}, has_dispense_behavior: {}, spawn_egg: {}, place: ItemPlaceRule::{place}, use_rule: ItemUseRule::{}, use_on: ItemUseOnRule::{}, use_duration: {use_duration}, cleaning: CauldronCleaning::{}, steering: {steering}, sign_applicator: SignApplicator::{}, place_sound: {place_sound}, name: ItemNameRule::{name}, destroyed: DestroyedRule::{destroyed}, bundle_clicks: {bundle_clicks} }}",
+        "ItemInteraction {{ block: {}, wall: {}, attachment: {}, enabled: {}, places_fluid: {}, has_dispense_behavior: {}, spawn_egg: {}, place: ItemPlaceRule::{place}, use_rule: ItemUseRule::{}, use_on: ItemUseOnRule::{}, use_duration: {use_duration}, cleaning: CauldronCleaning::{}, steering: {steering}, sign_applicator: SignApplicator::{}, place_sound: {place_sound}, name: ItemNameRule::{name}, destroyed: DestroyedRule::{destroyed}, bundle_clicks: {bundle_clicks}, map: {}, banner: {} }}",
         number(block),
         number(wall),
         number(attachment),
@@ -641,5 +641,7 @@ fn item(value: &Value) -> String {
         hooked(&ITEM_USE_ON_RULES, "Item.useOn", text(use_on_class)),
         text(cleaning),
         if flag(applies_to_signs) { hooked(&SIGN_APPLICATORS, "tryApplyToSign", text(class)) } else { "None".to_owned() },
+        flag(map),
+        flag(banner),
     )
 }

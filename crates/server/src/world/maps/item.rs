@@ -1,4 +1,4 @@
-use calcite_data::entry_id;
+use calcite_data::{entry_id, item_interaction};
 use calcite_items::{ItemStack, Patch, Value};
 
 use super::data::MapData;
@@ -18,8 +18,12 @@ pub struct NewMap<'a> {
     pub dimension: &'a str,
 }
 
-pub fn filled_map_item() -> u32 {
+fn filled_map_item() -> u32 {
     entry_id(ITEMS, FILLED_MAP).expect("vanilla has filled maps")
+}
+
+pub fn is_map(stack: &ItemStack) -> bool {
+    item_interaction(stack.item).map
 }
 
 pub fn create_map(store: &mut MapStore, new: NewMap) -> ItemStack {
@@ -43,6 +47,9 @@ pub fn same_map(stack: &ItemStack, item: u32, id: Option<i32>) -> bool {
 }
 
 pub fn post_process(stack: &mut ItemStack, store: &mut MapStore) {
+    if !is_map(stack) {
+        return;
+    }
     let Some(Value::Enum(kind)) = stack.component(MAP_POST_PROCESSING).cloned() else {
         return;
     };

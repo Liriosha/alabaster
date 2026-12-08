@@ -91,6 +91,14 @@ const SETUP: &[&str] = &[
 
 const DOWN: [f32; 2] = [0.0, 90.0];
 
+const EXPLORER_SETUP: &[&str] = &[
+    "clear",
+    "gamemode survival",
+    "tp @s 4.5 -60 4.5 0 0",
+    "item replace entity @s hotbar.0 with map",
+];
+const TO_EXPLORER_MAP: &str = "item modify entity @s hotbar.0 {type:\"minecraft:set_item\",item:\"minecraft:woodland_mansion_map\"}";
+
 pub const NETHER_GROUP: &str = "maps-nether";
 const NETHER_SETUP: &[&str] = &[
     "gamerule random_tick_speed 0",
@@ -124,7 +132,7 @@ fn fill_in_nether(session: &mut Session) {
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    let mut failures = compare_scenarios((vanilla, None), (ours, None), "maps", &[(OPERATOR, fill_and_carry), (OPERATOR, chart), (OPERATOR, frame), (OPERATOR, map_crafting::craft)]);
+    let mut failures = compare_scenarios((vanilla, None), (ours, None), "maps", &[(OPERATOR, fill_and_carry), (OPERATOR, chart), (OPERATOR, frame), (OPERATOR, explore), (OPERATOR, map_crafting::craft)]);
     failures.extend(compare_parties((vanilla, None), (ours, None), "maps", share));
     failures
 }
@@ -179,6 +187,25 @@ fn frame(session: &mut Session) {
     session.step("knocks the map out", &[play::attack(framed), punch()], SCAN);
     run(session, &["kill @e[type=item]", "item replace entity @s hotbar.3 from entity @s hotbar.2"]);
     session.step("frames the copy", &[use_on(framed)], SCAN);
+    settle(session, "kill @e[type=item_frame]");
+    run(session, &["clear", "kill @e[type=item]"]);
+}
+
+fn explore(session: &mut Session) {
+    session.transcript.confirm_teleports = true;
+    let operator = Sequence::default();
+    run(session, EXPLORER_SETUP);
+    session.step("holds the empty map", &[select(0)], SCAN);
+    use_item(session, &operator, "fills a map to turn into an explorer map");
+    run(session, &[TO_EXPLORER_MAP, "item replace entity @s hotbar.2 from entity @s hotbar.0"]);
+    session.step("holds the explorer map", &[play::client_tick_end()], SCAN);
+    settle(session, "tp @s 40.5 -60 4.5 0 0");
+    run(session, &["tp @s 4.5 -60 1.5 180 0", "item replace entity @s hotbar.1 with item_frame"]);
+    session.step("holds the frame", &[select(1)], SCAN);
+    session.step("hangs the frame", &[operator.click(MAIN_HAND, WALL, Direction::South, WALL_FACE)], SCAN);
+    let framed = last_of(session, ITEM_FRAME);
+    session.step("holds the explorer map", &[select(0)], SCAN);
+    session.step("frames the explorer map", &[use_on(framed)], SCAN);
     settle(session, "kill @e[type=item_frame]");
     run(session, &["clear", "kill @e[type=item]"]);
 }

@@ -5,7 +5,6 @@ use super::super::Acting;
 
 const ITEM_REGISTRY: &str = "minecraft:item";
 const PATTERN_REGISTRY: &str = "minecraft:banner_pattern";
-const BANNERS: &str = "minecraft:banners";
 const LOOM_DYES: &str = "minecraft:loom_dyes";
 const LOOM_PATTERNS: &str = "minecraft:loom_patterns";
 const NO_ITEM_REQUIRED: &str = "minecraft:no_item_required";
@@ -21,7 +20,7 @@ fn tagged(stack: &ItemStack, tag: &str) -> bool {
 }
 
 pub(super) fn is_banner(stack: &ItemStack) -> bool {
-    tagged(stack, BANNERS)
+    calcite_data::item_interaction(stack.item).banner
 }
 
 pub(super) fn is_dye(stack: &ItemStack) -> bool {

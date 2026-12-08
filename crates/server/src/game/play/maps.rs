@@ -6,7 +6,7 @@ use calcite_items::{EquipmentSlot, ItemStack, Value};
 use super::PlayListener;
 use super::block_item::Used;
 use crate::game::{Shared, send};
-use crate::world::maps::{CarriedBy, Carrier, CarrierKey, MapStore, ScanCursor, Scanner, StaticDecoration, banner_at, filled_map_item, map_id, same_map};
+use crate::world::maps::{CarriedBy, Carrier, CarrierKey, MapStore, ScanCursor, Scanner, StaticDecoration, banner_at, map_id, same_map};
 use crate::world::{Level, World};
 
 const ITEM_REGISTRY: &str = "minecraft:item";
@@ -21,7 +21,7 @@ pub struct MapCarrier {
     level: usize,
     position: [f64; 3],
     y_rot: f32,
-    maps: Vec<i32>,
+    maps: Vec<(u32, i32)>,
     hidden: bool,
     removed: bool,
 }
@@ -35,7 +35,7 @@ impl MapCarrier {
         self.key
     }
 
-    pub fn carrier<'a>(&'a self, id: i32, levels: &'a [Level]) -> Carrier<'a> {
+    pub fn carrier<'a>(&'a self, item: u32, id: i32, levels: &'a [Level]) -> Carrier<'a> {
         Carrier {
             key: self.key,
             name: &self.name,
@@ -43,7 +43,7 @@ impl MapCarrier {
             x: self.position[0],
             z: self.position[2],
             y_rot: self.y_rot,
-            holds_map: self.maps.contains(&id),
+            holds_map: self.maps.contains(&(item, id)),
             hidden: self.hidden,
             removed: self.removed,
         }
@@ -82,11 +82,9 @@ impl PlayListener {
     }
 
     pub fn map_carrier(&self) -> MapCarrier {
-        let filled = filled_map_item();
         let maps = (0..self.inventory.size())
             .filter_map(|slot| self.inventory.get(slot))
-            .filter(|stack| stack.item == filled)
-            .filter_map(map_id)
+            .filter_map(|stack| map_id(stack).map(|id| (stack.item, id)))
             .collect();
         let hidden = EquipmentSlot::VALUES
             .into_iter()
@@ -134,7 +132,7 @@ impl PlayListener {
             hidden: false,
             removed: false,
         };
-        let others = |key: CarrierKey| carriers.iter().find(|carrier| carrier.key == key).map(|carrier| carrier.carrier(id, levels));
+        let others = |key: CarrierKey| carriers.iter().find(|carrier| carrier.key == key).map(|carrier| carrier.carrier(stack.item, id, levels));
         let decorations = static_decorations(stack);
         map.tick_carried_by(CarriedBy {
             ticking: &ticking,
