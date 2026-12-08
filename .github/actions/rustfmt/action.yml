@@ -1,0 +1,6 @@
+name: rustfmt
+description: Checks if a repo matches formatting
+
+runs:
+  using: node24
+  main: index.js
