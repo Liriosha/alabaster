@@ -146,7 +146,24 @@ connection-reach = 1
 waypoint-style = "minecraft:default"
 # A waypoint's icon color for each team color, from black to white in ChatFormatting order
 # (TextColor values), and the color black teams get instead (Waypoint.Icon.cloneAndAssignStyle).
-team-colors = [0, 170, 43520, 43690, 11141120, 11141290, 16755200, 11184810, 5592405, 5592575, 5635925, 5636095, 16733525, 16733695, 16777045, 16777215]
+team-colors = [
+  0,
+  170,
+  43520,
+  43690,
+  11141120,
+  11141290,
+  16755200,
+  11184810,
+  5592405,
+  5592575,
+  5635925,
+  5636095,
+  16733525,
+  16733695,
+  16777045,
+  16777215,
+]
 black-team-color = -13619152
 
 [files]
@@ -329,75 +346,367 @@ icon-size = 14.0
 # grid units wide, or `width` when a shape gives its own.
 grid = 16.0
 stroke = 1.5
-stop = [{ shape = "rect", rect = [4.0, 4.0, 8.0, 8.0], corner = 1.5, fill = true }]
-copy = [
-    { shape = "line", points = [[2.5, 10.5], [2.5, 2.5], [10.5, 2.5]] },
-    { shape = "rect", rect = [5.5, 5.5, 8.0, 8.0], corner = 1.5 },
+stop = [
+  { shape = "rect", rect = [
+    4.0,
+    4.0,
+    8.0,
+    8.0,
+  ], corner = 1.5, fill = true },
 ]
-folder = [{ shape = "line", points = [[2.0, 4.0], [6.0, 4.0], [7.5, 5.5], [14.0, 5.5], [14.0, 13.0], [2.0, 13.0]], closed = true }]
+copy = [
+  { shape = "line", points = [
+    [
+      2.5,
+      10.5,
+    ],
+    [
+      2.5,
+      2.5,
+    ],
+    [
+      10.5,
+      2.5,
+    ],
+  ] },
+  { shape = "rect", rect = [
+    5.5,
+    5.5,
+    8.0,
+    8.0,
+  ], corner = 1.5 },
+]
+folder = [
+  { shape = "line", points = [
+    [
+      2.0,
+      4.0,
+    ],
+    [
+      6.0,
+      4.0,
+    ],
+    [
+      7.5,
+      5.5,
+    ],
+    [
+      14.0,
+      5.5,
+    ],
+    [
+      14.0,
+      13.0,
+    ],
+    [
+      2.0,
+      13.0,
+    ],
+  ], closed = true },
+]
 settings = [
-    { shape = "circle", center = [8.0, 8.0], radius = 3.8 },
-    { shape = "line", points = [[11.8, 8.0], [14.3, 8.0]], width = 2.2 },
-    { shape = "line", points = [[10.7, 10.7], [12.5, 12.5]], width = 2.2 },
-    { shape = "line", points = [[8.0, 11.8], [8.0, 14.3]], width = 2.2 },
-    { shape = "line", points = [[5.3, 10.7], [3.5, 12.5]], width = 2.2 },
-    { shape = "line", points = [[4.2, 8.0], [1.7, 8.0]], width = 2.2 },
-    { shape = "line", points = [[5.3, 5.3], [3.5, 3.5]], width = 2.2 },
-    { shape = "line", points = [[8.0, 4.2], [8.0, 1.7]], width = 2.2 },
-    { shape = "line", points = [[10.7, 5.3], [12.5, 3.5]], width = 2.2 },
-    { shape = "circle", center = [8.0, 8.0], radius = 1.4, fill = true },
+  { shape = "circle", center = [
+    8.0,
+    8.0,
+  ], radius = 3.8 },
+  { shape = "line", points = [
+    [
+      11.8,
+      8.0,
+    ],
+    [
+      14.3,
+      8.0,
+    ],
+  ], width = 2.2 },
+  { shape = "line", points = [
+    [
+      10.7,
+      10.7,
+    ],
+    [
+      12.5,
+      12.5,
+    ],
+  ], width = 2.2 },
+  { shape = "line", points = [
+    [
+      8.0,
+      11.8,
+    ],
+    [
+      8.0,
+      14.3,
+    ],
+  ], width = 2.2 },
+  { shape = "line", points = [
+    [
+      5.3,
+      10.7,
+    ],
+    [
+      3.5,
+      12.5,
+    ],
+  ], width = 2.2 },
+  { shape = "line", points = [
+    [
+      4.2,
+      8.0,
+    ],
+    [
+      1.7,
+      8.0,
+    ],
+  ], width = 2.2 },
+  { shape = "line", points = [
+    [
+      5.3,
+      5.3,
+    ],
+    [
+      3.5,
+      3.5,
+    ],
+  ], width = 2.2 },
+  { shape = "line", points = [
+    [
+      8.0,
+      4.2,
+    ],
+    [
+      8.0,
+      1.7,
+    ],
+  ], width = 2.2 },
+  { shape = "line", points = [
+    [
+      10.7,
+      5.3,
+    ],
+    [
+      12.5,
+      3.5,
+    ],
+  ], width = 2.2 },
+  { shape = "circle", center = [
+    8.0,
+    8.0,
+  ], radius = 1.4, fill = true },
 ]
 kick = [
-    { shape = "line", points = [[8.5, 2.5], [2.5, 2.5], [2.5, 13.5], [8.5, 13.5]] },
-    { shape = "line", points = [[6.5, 8.0], [14.0, 8.0]] },
-    { shape = "line", points = [[11.0, 5.0], [14.0, 8.0], [11.0, 11.0]] },
+  { shape = "line", points = [
+    [
+      8.5,
+      2.5,
+    ],
+    [
+      2.5,
+      2.5,
+    ],
+    [
+      2.5,
+      13.5,
+    ],
+    [
+      8.5,
+      13.5,
+    ],
+  ] },
+  { shape = "line", points = [
+    [
+      6.5,
+      8.0,
+    ],
+    [
+      14.0,
+      8.0,
+    ],
+  ] },
+  { shape = "line", points = [
+    [
+      11.0,
+      5.0,
+    ],
+    [
+      14.0,
+      8.0,
+    ],
+    [
+      11.0,
+      11.0,
+    ],
+  ] },
 ]
 ban = [
-    { shape = "circle", center = [8.0, 8.0], radius = 5.8 },
-    { shape = "line", points = [[3.9, 12.1], [12.1, 3.9]] },
+  { shape = "circle", center = [
+    8.0,
+    8.0,
+  ], radius = 5.8 },
+  { shape = "line", points = [
+    [
+      3.9,
+      12.1,
+    ],
+    [
+      12.1,
+      3.9,
+    ],
+  ] },
 ]
-op = [{ shape = "line", points = [[8.0, 2.0], [9.5, 6.0], [13.7, 6.2], [10.4, 8.8], [11.5, 13.0], [8.0, 10.6], [4.5, 13.0], [5.6, 8.8], [2.3, 6.2], [6.5, 6.0]], closed = true }]
+op = [
+  { shape = "line", points = [
+    [
+      8.0,
+      2.0,
+    ],
+    [
+      9.5,
+      6.0,
+    ],
+    [
+      13.7,
+      6.2,
+    ],
+    [
+      10.4,
+      8.8,
+    ],
+    [
+      11.5,
+      13.0,
+    ],
+    [
+      8.0,
+      10.6,
+    ],
+    [
+      4.5,
+      13.0,
+    ],
+    [
+      5.6,
+      8.8,
+    ],
+    [
+      2.3,
+      6.2,
+    ],
+    [
+      6.5,
+      6.0,
+    ],
+  ], closed = true },
+]
 deop = [
-    { shape = "line", points = [[8.0, 2.0], [9.5, 6.0], [13.7, 6.2], [10.4, 8.8], [11.5, 13.0], [8.0, 10.6], [4.5, 13.0], [5.6, 8.8], [2.3, 6.2], [6.5, 6.0]], closed = true },
-    { shape = "line", points = [[2.0, 14.0], [14.0, 2.0]] },
+  { shape = "line", points = [
+    [
+      8.0,
+      2.0,
+    ],
+    [
+      9.5,
+      6.0,
+    ],
+    [
+      13.7,
+      6.2,
+    ],
+    [
+      10.4,
+      8.8,
+    ],
+    [
+      11.5,
+      13.0,
+    ],
+    [
+      8.0,
+      10.6,
+    ],
+    [
+      4.5,
+      13.0,
+    ],
+    [
+      5.6,
+      8.8,
+    ],
+    [
+      2.3,
+      6.2,
+    ],
+    [
+      6.5,
+      6.0,
+    ],
+  ], closed = true },
+  { shape = "line", points = [
+    [
+      2.0,
+      14.0,
+    ],
+    [
+      14.0,
+      2.0,
+    ],
+  ] },
 ]
 close = [
-    { shape = "line", points = [[4.0, 4.0], [12.0, 12.0]] },
-    { shape = "line", points = [[12.0, 4.0], [4.0, 12.0]] },
+  { shape = "line", points = [
+    [
+      4.0,
+      4.0,
+    ],
+    [
+      12.0,
+      12.0,
+    ],
+  ] },
+  { shape = "line", points = [
+    [
+      12.0,
+      4.0,
+    ],
+    [
+      4.0,
+      12.0,
+    ],
+  ] },
 ]
 
 [gui.fonts]
 # The first file found of each list is loaded, so no font ships with the server: a plain and a
 # bold face for the interface and a monospaced one for the console.
 text = [
-    "C:/Windows/Fonts/segoeui.ttf",
-    "C:/Windows/Fonts/arial.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "/usr/share/fonts/dejavu/DejaVuSans.ttf",
-    "/usr/share/fonts/TTF/DejaVuSans.ttf",
-    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-    "/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf",
-    "/System/Library/Fonts/Helvetica.ttc",
+  "C:/Windows/Fonts/segoeui.ttf",
+  "C:/Windows/Fonts/arial.ttf",
+  "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+  "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+  "/usr/share/fonts/TTF/DejaVuSans.ttf",
+  "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+  "/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf",
+  "/System/Library/Fonts/Helvetica.ttc",
 ]
 bold = [
-    "C:/Windows/Fonts/seguisb.ttf",
-    "C:/Windows/Fonts/segoeuib.ttf",
-    "C:/Windows/Fonts/arialbd.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
-    "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
-    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-    "/usr/share/fonts/liberation-sans/LiberationSans-Bold.ttf",
+  "C:/Windows/Fonts/seguisb.ttf",
+  "C:/Windows/Fonts/segoeuib.ttf",
+  "C:/Windows/Fonts/arialbd.ttf",
+  "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+  "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
+  "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+  "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+  "/usr/share/fonts/liberation-sans/LiberationSans-Bold.ttf",
 ]
 log = [
-    "C:/Windows/Fonts/consola.ttf",
-    "C:/Windows/Fonts/cour.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
-    "/usr/share/fonts/dejavu/DejaVuSansMono.ttf",
-    "/usr/share/fonts/TTF/DejaVuSansMono.ttf",
-    "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
-    "/usr/share/fonts/liberation-mono/LiberationMono-Regular.ttf",
-    "/System/Library/Fonts/Menlo.ttc",
+  "C:/Windows/Fonts/consola.ttf",
+  "C:/Windows/Fonts/cour.ttf",
+  "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+  "/usr/share/fonts/dejavu/DejaVuSansMono.ttf",
+  "/usr/share/fonts/TTF/DejaVuSansMono.ttf",
+  "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
+  "/usr/share/fonts/liberation-mono/LiberationMono-Regular.ttf",
+  "/System/Library/Fonts/Menlo.ttc",
 ]
 
 [gui.colours]
@@ -437,40 +746,40 @@ bars = [[3.4, 3.4, 3.0, 9.2], [3.4, 3.4, 9.2, 3.0], [3.4, 9.6, 9.2, 3.0]]
 header = "Minecraft Crash Report"
 folder = "crash-reports"
 comments = [
-    "Who set us up the TNT?",
-    "Everything's going to plan. No, really, that was supposed to happen.",
-    "Uh... Did I do that?",
-    "Oops.",
-    "Why did you do that?",
-    "I feel sad now :(",
-    "My bad.",
-    "I'm sorry, Dave.",
-    "I let you down. Sorry :(",
-    "On the bright side, I bought you a teddy bear!",
-    "Daisy, daisy...",
-    "Oh - I know what I did wrong!",
-    "Hey, that tickles! Hehehe!",
-    "I blame Dinnerbone.",
-    "You should try our sister game, Minceraft!",
-    "Don't be sad. I'll do better next time, I promise!",
-    "Don't be sad, have a hug! <3",
-    "I just don't know what went wrong :(",
-    "Shall we play a game?",
-    "Quite honestly, I wouldn't worry myself about that.",
-    "I bet Cylons wouldn't have this problem.",
-    "Sorry :(",
-    "Surprise! Haha. Well, this is awkward.",
-    "Would you like a cupcake?",
-    "Hi. I'm Minecraft, and I'm a crashaholic.",
-    "Ooh. Shiny.",
-    "This doesn't make any sense!",
-    "Why is it breaking :(",
-    "Don't do that.",
-    "Ouch. That hurt :(",
-    "You're mean.",
-    "This is a token for 1 free hug. Redeem at your nearest Mojangsta: [~~HUG~~]",
-    "There are four lights!",
-    "But it works on my machine.",
+  "Who set us up the TNT?",
+  "Everything's going to plan. No, really, that was supposed to happen.",
+  "Uh... Did I do that?",
+  "Oops.",
+  "Why did you do that?",
+  "I feel sad now :(",
+  "My bad.",
+  "I'm sorry, Dave.",
+  "I let you down. Sorry :(",
+  "On the bright side, I bought you a teddy bear!",
+  "Daisy, daisy...",
+  "Oh - I know what I did wrong!",
+  "Hey, that tickles! Hehehe!",
+  "I blame Dinnerbone.",
+  "You should try our sister game, Minceraft!",
+  "Don't be sad. I'll do better next time, I promise!",
+  "Don't be sad, have a hug! <3",
+  "I just don't know what went wrong :(",
+  "Shall we play a game?",
+  "Quite honestly, I wouldn't worry myself about that.",
+  "I bet Cylons wouldn't have this problem.",
+  "Sorry :(",
+  "Surprise! Haha. Well, this is awkward.",
+  "Would you like a cupcake?",
+  "Hi. I'm Minecraft, and I'm a crashaholic.",
+  "Ooh. Shiny.",
+  "This doesn't make any sense!",
+  "Why is it breaking :(",
+  "Don't do that.",
+  "Ouch. That hurt :(",
+  "You're mean.",
+  "This is a token for 1 free hug. Redeem at your nearest Mojangsta: [~~HUG~~]",
+  "There are four lights!",
+  "But it works on my machine.",
 ]
 
 [profile-report]
@@ -478,21 +787,21 @@ comments = [
 # comments, picked by the clock (ReportType.PROFILE).
 header = "Minecraft Profiler Results"
 comments = [
-    "I'd Rather Be Surfing",
-    "Shiny numbers!",
-    "Am I not running fast enough? :(",
-    "I'm working as hard as I can!",
-    "Will I ever be good enough for you? :(",
-    "Speedy. Zoooooom!",
-    "Hello world",
-    "40% better than a crash report.",
-    "Now with extra numbers",
-    "Now with less numbers",
-    "Now with the same numbers",
-    "You should add flames to things, it makes them go faster!",
-    "Do you feel the need for... optimization?",
-    "*cracks redstone whip*",
-    "Maybe if you treated it better then it'll have more motivation to work faster! Poor server.",
+  "I'd Rather Be Surfing",
+  "Shiny numbers!",
+  "Am I not running fast enough? :(",
+  "I'm working as hard as I can!",
+  "Will I ever be good enough for you? :(",
+  "Speedy. Zoooooom!",
+  "Hello world",
+  "40% better than a crash report.",
+  "Now with extra numbers",
+  "Now with less numbers",
+  "Now with the same numbers",
+  "You should add flames to things, it makes them go faster!",
+  "Do you feel the need for... optimization?",
+  "*cracks redstone whip*",
+  "Maybe if you treated it better then it'll have more motivation to work faster! Poor server.",
 ]
 
 [chunk-io-report]
@@ -500,20 +809,20 @@ comments = [
 # and one of these comments, picked by the clock (ReportType.CHUNK_IO_ERROR).
 header = "Minecraft Chunk IO Error Report"
 comments = [
-    "I have failed you!",
-    "Let's not do it again...",
-    "Worst magic trick ever!",
-    "Remember to backup your worlds regularly",
-    "Pirates stole your chunk!",
-    "Ker-chunk!",
-    "Ideally, this shouldn't be here",
-    "Let's hope it wasn't anything important",
-    "Computers were a mistake",
-    "Welp",
-    "Not my proudest moment",
-    "Who needs blocks in a block game, right?",
-    "This chunk is no more...it has ceased to be...this is an EX-chunk",
-    "loss.mca",
+  "I have failed you!",
+  "Let's not do it again...",
+  "Worst magic trick ever!",
+  "Remember to backup your worlds regularly",
+  "Pirates stole your chunk!",
+  "Ker-chunk!",
+  "Ideally, this shouldn't be here",
+  "Let's hope it wasn't anything important",
+  "Computers were a mistake",
+  "Welp",
+  "Not my proudest moment",
+  "Who needs blocks in a block game, right?",
+  "This chunk is no more...it has ceased to be...this is an EX-chunk",
+  "loss.mca",
 ]
 
 # Every server.properties key vanilla reads (DedicatedServerProperties), how it reads the value,
@@ -545,7 +854,12 @@ broadcast-rcon-to-ops = { kind = "bool", default = true }
 bug-report-link = { kind = "text", default = "" }
 chat-spam-threshold-seconds = { kind = "int", default = 10 }
 command-spam-threshold-seconds = { kind = "int", default = 10 }
-difficulty = { kind = "enum", names = ["peaceful", "easy", "normal", "hard"], out-of-range = "wrap", default = "easy" }
+difficulty = { kind = "enum", names = [
+  "peaceful",
+  "easy",
+  "normal",
+  "hard",
+], out-of-range = "wrap", default = "easy" }
 enable-code-of-conduct = { kind = "bool", default = false }
 enable-jmx-monitoring = { kind = "bool", default = false }
 enable-legacy-status = { kind = "bool", default = true }
@@ -557,7 +871,12 @@ enforce-whitelist = { kind = "bool", default = false }
 entity-broadcast-range-percentage = { kind = "clamped", min = 10, max = 1000, strict = true, default = 100 }
 force-gamemode = { kind = "bool", default = false }
 function-permission-level = { kind = "clamped", min = 0, max = 4, default = 2 }
-gamemode = { kind = "enum", names = ["survival", "creative", "adventure", "spectator"], out-of-range = "first", default = "survival" }
+gamemode = { kind = "enum", names = [
+  "survival",
+  "creative",
+  "adventure",
+  "spectator",
+], out-of-range = "first", default = "survival" }
 generate-structures = { kind = "bool", default = true }
 generator-settings = { kind = "json", default = "{}" }
 hardcore = { kind = "bool", default = false }
@@ -610,4 +929,4 @@ text-filtering-config = { kind = "text", default = "" }
 text-filtering-version = { kind = "int", default = 0 }
 use-native-transport = { kind = "bool", default = true }
 view-distance = { kind = "int", default = 10 }
-white-list = { kind = "bool", default = true }
+white-list = { kind = "bool", default = false }
