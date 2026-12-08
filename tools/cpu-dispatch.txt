@@ -1,0 +1,28 @@
+# Functions that tools/check-x86-64-v2.sh lets run instructions above x86-64-v2, one extended
+# regex per line matched against objdump's demangled function names. Each is reached only after
+# a run-time CPU check picks it, so CPUs without the feature never run it.
+
+# Rust's intrinsic wrappers, called only from functions compiled for the same features
+^core::core_arch::
+# compiler-builtins' fma, picked after checking for FMA
+^compiler_builtins::math::libm_math::arch::x86::fma::
+# Rust crates' SIMD paths, picked after is_x86_feature_detected or cpufeatures
+^<?fearless_simd::generated::avx2::
+^<?aho_corasick::packed::teddy::
+^<?memchr::arch::x86_64::
+^<?aes::(ni|autodetect)::
+^<?zlib_rs::(adler32::avx2|crc32::pclmulqdq|deflate::compare256::avx2|deflate::slide_hash::avx2|inflate::inflate_fast_help_avx2)
+^crc32fast::specialized::pclmulqdq::
+^httparse::simd::avx2::
+^simd_adler32::imp::avx2::
+^sha1::compress::x86_sha::
+^sha2::sha256::x86_sha::
+# ring's assembly, picked by its own CPU check; L$ labels are its local labels on Windows
+^ring_core_
+^_aesni_
+^__ecp_nistz256_
+^__bn_postx4x_internal
+^mulx4x_internal
+^L\$
+# libdeflate's C, picked by its own CPU check
+^(adler32|crc32)_x86_
