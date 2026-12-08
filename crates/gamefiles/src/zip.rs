@@ -66,7 +66,10 @@ impl ZipArchive {
         }
         let end = find_end(&bytes).ok_or_else(|| zip_error("zip END header not found"))?;
         if end.position == 0 {
-            return Ok(ZipArchive { bytes, entries: Vec::new() });
+            return Ok(ZipArchive {
+                bytes,
+                entries: Vec::new(),
+            });
         }
         if end.central_size > end.position {
             return Err(zip_error("invalid END header (bad central directory size)"));
@@ -74,13 +77,19 @@ impl ZipArchive {
         let central = end.position - end.central_size;
         let base = central - end.central_offset;
         if base < 0 {
-            return Err(zip_error("invalid END header (bad central directory offset)"));
+            return Err(zip_error(
+                "invalid END header (bad central directory offset)",
+            ));
         }
         if end.central_size > MAX_CENTRAL_SIZE {
-            return Err(zip_error("invalid END header (central directory size too large)"));
+            return Err(zip_error(
+                "invalid END header (central directory size too large)",
+            ));
         }
         if end.total < 0 || end.total > end.central_size / CENTRAL_HEADER as i64 {
-            return Err(zip_error("invalid END header (total entries count too large)"));
+            return Err(zip_error(
+                "invalid END header (total entries count too large)",
+            ));
         }
         let table = bytes
             .get(central as usize..(central + end.central_size) as usize)
@@ -105,13 +114,18 @@ impl ZipArchive {
         if int(header, 0) != LOCAL_SIGNATURE {
             return Err(zip_error("ZipFile invalid LOC header (bad signature)"));
         }
-        let start = entry.local_header + LOCAL_HEADER + usize::from(short(header, 26)) + usize::from(short(header, 28));
+        let start = entry.local_header
+            + LOCAL_HEADER
+            + usize::from(short(header, 26))
+            + usize::from(short(header, 28));
         let data = self.bytes.get(start..).unwrap_or_default();
         let data = &data[..entry.compressed.min(data.len())];
         match entry.method {
             DEFLATED => {
                 let mut out = Vec::new();
-                DeflateDecoder::new(data).read_to_end(&mut out).map_err(|error| zip_error(&error.to_string()))?;
+                DeflateDecoder::new(data)
+                    .read_to_end(&mut out)
+                    .map_err(|error| zip_error(&error.to_string()))?;
                 Ok(out)
             }
             _ => Ok(data.to_vec()),
@@ -167,7 +181,11 @@ fn plausible(bytes: &[u8], end: &End) -> bool {
     if central < 0 || local < 0 {
         return false;
     }
-    let signature = |at: i64| bytes.get(at as usize..at as usize + INT_BYTES).map(|_| int(bytes, at as usize));
+    let signature = |at: i64| {
+        bytes
+            .get(at as usize..at as usize + INT_BYTES)
+            .map(|_| int(bytes, at as usize))
+    };
     signature(central) == Some(CENTRAL_SIGNATURE) && signature(local) == Some(LOCAL_SIGNATURE)
 }
 
@@ -185,7 +203,8 @@ fn zip64_end(bytes: &[u8], end: End) -> End {
     let Some(record) = record.filter(|record| int(record, 0) == ZIP64_END_SIGNATURE) else {
         return end;
     };
-    let (central_size, central_offset, total) = (long(record, 40), long(record, 48), long(record, 32));
+    let (central_size, central_offset, total) =
+        (long(record, 40), long(record, 48), long(record, 32));
     if central_size != end.central_size && end.central_size != ZIP64_MAGIC
         || central_offset != end.central_offset && end.central_offset != ZIP64_MAGIC
         || total != end.total && end.total != ZIP64_MAGIC_COUNT
@@ -204,7 +223,10 @@ fn central_entries(central: &[u8], base: usize) -> Result<Vec<ZipEntry>, String>
     let mut entries = Vec::new();
     let mut position = 0;
     while position + CENTRAL_HEADER <= central.len() {
-        let entry = Central { table: central, at: position };
+        let entry = Central {
+            table: central,
+            at: position,
+        };
         if int(central, position) != CENTRAL_SIGNATURE {
             return Err(zip_error("invalid CEN header (bad signature)"));
         }
@@ -213,11 +235,16 @@ fn central_entries(central: &[u8], base: usize) -> Result<Vec<ZipEntry>, String>
             return Err(zip_error("invalid CEN header (encrypted entry)"));
         }
         if method != STORED && method != DEFLATED {
-            return Err(zip_error(&format!("invalid CEN header (bad compression method: {method})")));
+            return Err(zip_error(&format!(
+                "invalid CEN header (bad compression method: {method})"
+            )));
         }
         let name_length = usize::from(short(central, position + 28));
         let extra_length = usize::from(short(central, position + 30));
-        let header = CENTRAL_HEADER + name_length + extra_length + usize::from(short(central, position + 32));
+        let header = CENTRAL_HEADER
+            + name_length
+            + extra_length
+            + usize::from(short(central, position + 32));
         if header > MAX_HEADER || position + header > central.len() {
             return Err(zip_error("invalid CEN header (bad header size)"));
         }
@@ -226,7 +253,9 @@ fn central_entries(central: &[u8], base: usize) -> Result<Vec<ZipEntry>, String>
         if extra_length > 0 {
             entry.check_extra(extra_start, extra_length)?;
         } else if entry.any_magic() {
-            return Err(zip_error("Invalid CEN header (invalid zip64 extra len size)"));
+            return Err(zip_error(
+                "Invalid CEN header (invalid zip64 extra len size)",
+            ));
         }
         let name = String::from_utf8(central[name_start..extra_start].to_vec())
             .map_err(|_| zip_error("invalid CEN header (bad entry name or comment)"))?;
@@ -265,7 +294,10 @@ impl Central<'_> {
     }
 
     fn any_magic(&self) -> bool {
-        self.compressed() == ZIP64_MAGIC || self.size() == ZIP64_MAGIC || self.local() == ZIP64_MAGIC || self.disk() == ZIP64_MAGIC_COUNT
+        self.compressed() == ZIP64_MAGIC
+            || self.size() == ZIP64_MAGIC
+            || self.local() == ZIP64_MAGIC
+            || self.disk() == ZIP64_MAGIC_COUNT
     }
 
     fn check_extra(&self, start: usize, length: usize) -> Result<(), String> {
@@ -292,19 +324,39 @@ impl Central<'_> {
     fn check_zip64(&self, mut offset: usize, mut size: usize) -> Result<(), String> {
         if size == 0 {
             if self.any_magic() {
-                return Err(zip_error("Invalid CEN header (invalid zip64 extra data field size)"));
+                return Err(zip_error(
+                    "Invalid CEN header (invalid zip64 extra data field size)",
+                ));
             }
             return Ok(());
         }
         let magic = |value: i64| if value == ZIP64_MAGIC { LONG_BYTES } else { 0 };
-        let disk = if self.disk() == ZIP64_MAGIC_COUNT { INT_BYTES } else { 0 };
+        let disk = if self.disk() == ZIP64_MAGIC_COUNT {
+            INT_BYTES
+        } else {
+            0
+        };
         if magic(self.compressed()) + magic(self.size()) + magic(self.local()) + disk != size {
-            return Err(zip_error("Invalid CEN header (invalid zip64 extra data field size)"));
+            return Err(zip_error(
+                "Invalid CEN header (invalid zip64 extra data field size)",
+            ));
         }
         let fields = [
-            (self.size(), "Invalid zip64 extra block size value", "Invalid Zip64 extra block, missing size"),
-            (self.compressed(), "Invalid zip64 extra block compressed size value", "Invalid Zip64 extra block, missing compressed size"),
-            (self.local(), "Invalid zip64 extra block LOC OFFSET value", "Invalid Zip64 extra block, missing LOC offset value"),
+            (
+                self.size(),
+                "Invalid zip64 extra block size value",
+                "Invalid Zip64 extra block, missing size",
+            ),
+            (
+                self.compressed(),
+                "Invalid zip64 extra block compressed size value",
+                "Invalid Zip64 extra block, missing compressed size",
+            ),
+            (
+                self.local(),
+                "Invalid zip64 extra block LOC OFFSET value",
+                "Invalid Zip64 extra block, missing LOC offset value",
+            ),
         ];
         for (value, negative, missing) in fields {
             if value != ZIP64_MAGIC {

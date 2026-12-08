@@ -6,18 +6,23 @@ use calcite_data::{Block, BlockState, Direction};
 use calcite_random::LegacyRandom;
 
 use crate::biome::Biome;
-use crate::tables::features::{inline_feature_def, inline_placed_def};
-use crate::tables::tables;
 use crate::chunk::HeightmapKind;
 use crate::definition::{Anchor, NoiseDef};
-use crate::noise::{NoiseStack, NormalNoise};
-use crate::feature::traits::FluidKind;
-pub use crate::feature::cave_defs::{ClusterDef, LargeDripstoneDef, PatchDef, RootSystemDef, SculkPatchDef, SpeleothemDef};
-pub use crate::feature::template_defs::{FossilDef, TemplateEntryDef, TemplateFeatureDef};
-pub use crate::feature::nether_defs::{ColumnsDef, FungusDef, NeighborSpreadDef, PatchySquareDef, PillarDef};
-pub use crate::feature::tree::defs::{
-    DecoratorDef, FallenTreeDef, FoliageDef, FoliageKind, RootsDef, SizeDef, TreeDef, TrunkDef, TrunkKind,
+pub use crate::feature::cave_defs::{
+    ClusterDef, LargeDripstoneDef, PatchDef, RootSystemDef, SculkPatchDef, SpeleothemDef,
 };
+pub use crate::feature::nether_defs::{
+    ColumnsDef, FungusDef, NeighborSpreadDef, PatchySquareDef, PillarDef,
+};
+pub use crate::feature::template_defs::{FossilDef, TemplateEntryDef, TemplateFeatureDef};
+use crate::feature::traits::FluidKind;
+pub use crate::feature::tree::defs::{
+    DecoratorDef, FallenTreeDef, FoliageDef, FoliageKind, RootsDef, SizeDef, TreeDef, TrunkDef,
+    TrunkKind,
+};
+use crate::noise::{NoiseStack, NormalNoise};
+use crate::tables::features::{inline_feature_def, inline_placed_def};
+use crate::tables::tables;
 use crate::tags::{BlockTag, IdSet};
 
 pub type FeatureId = u16;
@@ -51,17 +56,44 @@ pub use calcite_random::IntProvider as IntDef;
 
 pub enum FloatDef {
     Constant(f32),
-    Uniform { min: f32, max: f32 },
-    ClampedNormal { mean: f32, deviation: f32, min: f32, max: f32 },
-    Trapezoid { min: f32, max: f32, plateau: f32 },
+    Uniform {
+        min: f32,
+        max: f32,
+    },
+    ClampedNormal {
+        mean: f32,
+        deviation: f32,
+        min: f32,
+        max: f32,
+    },
+    Trapezoid {
+        min: f32,
+        max: f32,
+        plateau: f32,
+    },
 }
 
 pub enum HeightDef {
     Constant(Anchor),
-    Uniform { min: Anchor, max: Anchor },
-    Trapezoid { min: Anchor, max: Anchor, plateau: i32 },
-    BiasedToBottom { min: Anchor, max: Anchor, inner: i32 },
-    VeryBiasedToBottom { min: Anchor, max: Anchor, inner: i32 },
+    Uniform {
+        min: Anchor,
+        max: Anchor,
+    },
+    Trapezoid {
+        min: Anchor,
+        max: Anchor,
+        plateau: i32,
+    },
+    BiasedToBottom {
+        min: Anchor,
+        max: Anchor,
+        inner: i32,
+    },
+    VeryBiasedToBottom {
+        min: Anchor,
+        max: Anchor,
+        inner: i32,
+    },
     WeightedList(Weighted<HeightDef>),
 }
 
@@ -70,18 +102,48 @@ pub enum PredicateDef {
     Not(&'static PredicateDef),
     AllOf(&'static [PredicateDef]),
     AnyOf(&'static [PredicateDef]),
-    MatchingBlocks { offset: [i32; 3], blocks: BlockSet },
-    MatchingBlockTag { offset: [i32; 3], tag: TagId },
-    MatchingFluids { offset: [i32; 3], fluids: IdSet<FluidKind> },
-    Solid { offset: [i32; 3] },
-    Replaceable { offset: [i32; 3] },
-    InsideWorldBounds { offset: [i32; 3] },
-    Unobstructed { offset: [i32; 3] },
-    WouldSurvive { offset: [i32; 3], state: StateId },
-    HasSturdyFace { offset: [i32; 3], direction: Direction },
-    HeightRange { min: Anchor, max: Anchor },
+    MatchingBlocks {
+        offset: [i32; 3],
+        blocks: BlockSet,
+    },
+    MatchingBlockTag {
+        offset: [i32; 3],
+        tag: TagId,
+    },
+    MatchingFluids {
+        offset: [i32; 3],
+        fluids: IdSet<FluidKind>,
+    },
+    Solid {
+        offset: [i32; 3],
+    },
+    Replaceable {
+        offset: [i32; 3],
+    },
+    InsideWorldBounds {
+        offset: [i32; 3],
+    },
+    Unobstructed {
+        offset: [i32; 3],
+    },
+    WouldSurvive {
+        offset: [i32; 3],
+        state: StateId,
+    },
+    HasSturdyFace {
+        offset: [i32; 3],
+        direction: Direction,
+    },
+    HeightRange {
+        min: Anchor,
+        max: Anchor,
+    },
     MatchingBiomes(IdSet<Biome>),
-    VolumeMatch { min: [i32; 3], max: [i32; 3], predicate: &'static PredicateDef },
+    VolumeMatch {
+        min: [i32; 3],
+        max: [i32; 3],
+        predicate: &'static PredicateDef,
+    },
 }
 
 pub enum RuleTestDef {
@@ -108,11 +170,33 @@ pub enum ModifierDef {
     Heightmap(HeightmapKind),
     Filter(PredicateDef),
     SurfaceWaterDepth(i32),
-    SurfaceRelative { heightmap: HeightmapKind, min: i32, max: i32 },
-    NoiseBasedCount { ratio: i32, factor: f64, offset: f64 },
-    NoiseThresholdCount { level: f64, below: i32, above: i32 },
-    Cuboid { xz_size: IntDef, y_size: IntDef, edges: bool, interior: bool },
-    EnvironmentScan { up: bool, target: PredicateDef, allowed: PredicateDef, max_steps: i32 },
+    SurfaceRelative {
+        heightmap: HeightmapKind,
+        min: i32,
+        max: i32,
+    },
+    NoiseBasedCount {
+        ratio: i32,
+        factor: f64,
+        offset: f64,
+    },
+    NoiseThresholdCount {
+        level: f64,
+        below: i32,
+        above: i32,
+    },
+    Cuboid {
+        xz_size: IntDef,
+        y_size: IntDef,
+        edges: bool,
+        interior: bool,
+    },
+    EnvironmentScan {
+        up: bool,
+        target: PredicateDef,
+        allowed: PredicateDef,
+        max_steps: i32,
+    },
     Offset([IntDef; 3]),
     RandomlySelected(&'static [ModifierDef]),
     Fixed(&'static [[i32; 3]]),
@@ -145,12 +229,26 @@ pub struct OreDef {
 pub enum ProviderDef {
     Simple(StateId),
     CopyProperties(&'static ProviderDef),
-    RuleBased { fallback: Option<&'static ProviderDef>, rules: &'static [(PredicateDef, ProviderDef)] },
+    RuleBased {
+        fallback: Option<&'static ProviderDef>,
+        rules: &'static [(PredicateDef, ProviderDef)],
+    },
     Weighted(Weighted<StateId>),
-    RandomizedInt { source: &'static ProviderDef, property: &'static str, values: IntDef },
-    Rotated { state: &'static ProviderDef, direction: Option<Direction> },
+    RandomizedInt {
+        source: &'static ProviderDef,
+        property: &'static str,
+        values: IntDef,
+    },
+    Rotated {
+        state: &'static ProviderDef,
+        direction: Option<Direction>,
+    },
     RandomBlock(IdSet<BlockId>),
-    Noise { noise: &'static ProviderNoise, scale: f32, states: &'static [StateId] },
+    Noise {
+        noise: &'static ProviderNoise,
+        scale: f32,
+        states: &'static [StateId],
+    },
     DualNoise {
         noise: &'static ProviderNoise,
         scale: f32,
@@ -178,11 +276,16 @@ pub struct ProviderNoise {
 
 impl ProviderNoise {
     pub const fn new(seed: i64, def: NoiseDef) -> ProviderNoise {
-        ProviderNoise { seed, def, stack: OnceLock::new() }
+        ProviderNoise {
+            seed,
+            def,
+            stack: OnceLock::new(),
+        }
     }
 
     pub fn stack(&'static self) -> &'static NoiseStack {
-        self.stack.get_or_init(|| NormalNoise::new(&self.def).create(&mut LegacyRandom::new(self.seed)))
+        self.stack
+            .get_or_init(|| NormalNoise::new(&self.def).create(&mut LegacyRandom::new(self.seed)))
     }
 }
 
@@ -239,12 +342,22 @@ pub enum FeatureDef {
     Spring(SpringDef),
     Lake(&'static LakeDef),
     Disk(DiskDef),
-    UnderwaterMagma { floor_search_range: i32, radius: i32, probability: f32 },
+    UnderwaterMagma {
+        floor_search_range: i32,
+        radius: i32,
+        probability: f32,
+    },
     MonsterRoom,
     Geode(&'static GeodeDef),
-    SimpleBlock { state: ProviderDef, schedule_tick: bool },
+    SimpleBlock {
+        state: ProviderDef,
+        schedule_tick: bool,
+    },
     BlockColumn(&'static BlockColumnDef),
-    RandomSelector { features: &'static [(PlacedId, f32)], default: PlacedId },
+    RandomSelector {
+        features: &'static [(PlacedId, f32)],
+        default: PlacedId,
+    },
     WeightedSelector(Weighted<PlacedId>),
     SimpleSelector(IdSet<PlacedId>),
     BooleanSelector(PlacedId, PlacedId),
@@ -254,7 +367,10 @@ pub enum FeatureDef {
     Bamboo(f32),
     HugeMushroom(&'static MushroomDef),
     BlockPile(ProviderDef),
-    BlockBlob { state: StateId, can_place_on: PredicateDef },
+    BlockBlob {
+        state: StateId,
+        can_place_on: PredicateDef,
+    },
     Speleothem(&'static SpeleothemDef),
     SpeleothemCluster(&'static ClusterDef),
     LargeDripstone(&'static LargeDripstoneDef),
@@ -266,12 +382,25 @@ pub enum FeatureDef {
     CoralClaw(PlacedId),
     BlueIce,
     Iceberg(StateId),
-    Spike { state: StateId, can_place_on: PredicateDef, can_replace: PredicateDef },
+    Spike {
+        state: StateId,
+        can_place_on: PredicateDef,
+        can_replace: PredicateDef,
+    },
     NeighborSpread(&'static NeighborSpreadDef),
     Pillar(&'static PillarDef),
     PatchySquare(&'static PatchySquareDef),
-    ReplaceBlobs { target: StateId, state: StateId, radius: IntDef },
-    Delta { contents: StateId, rim: StateId, size: IntDef, rim_size: IntDef },
+    ReplaceBlobs {
+        target: StateId,
+        state: StateId,
+        radius: IntDef,
+    },
+    Delta {
+        contents: StateId,
+        rim: StateId,
+        size: IntDef,
+        rim_size: IntDef,
+    },
     Columns(&'static ColumnsDef),
     HugeFungus(&'static FungusDef),
     EndIsland,
@@ -279,11 +408,23 @@ pub enum FeatureDef {
     BonusChest,
     VoidStartPlatform,
     ChorusPlant,
-    EndGateway { exit: Option<[i32; 3]>, exact: bool },
-    EndSpike { spikes: &'static [SpikeDef], invulnerable: bool, beam_target: Option<[i32; 3]> },
-    FillLayer { height: i32, state: StateId },
+    EndGateway {
+        exit: Option<[i32; 3]>,
+        exact: bool,
+    },
+    EndSpike {
+        spikes: &'static [SpikeDef],
+        invulnerable: bool,
+        beam_target: Option<[i32; 3]>,
+    },
+    FillLayer {
+        height: i32,
+        state: StateId,
+    },
     ReplaceSingleBlock(&'static [Replacement]),
-    EndPodium { active: bool },
+    EndPodium {
+        active: bool,
+    },
     Template(&'static TemplateFeatureDef),
     Fossil(&'static FossilDef),
     Tree(&'static TreeDef),
@@ -326,7 +467,6 @@ pub struct BlockColumnDef {
     pub prioritize_tip: bool,
 }
 
-
 impl StateId {
     pub fn get(self) -> BlockState {
         self.0
@@ -347,15 +487,23 @@ impl std::fmt::Debug for TagCell {
 
 impl TagCell {
     pub const fn new(name: &'static str) -> TagCell {
-        TagCell { name, tag: OnceLock::new() }
+        TagCell {
+            name,
+            tag: OnceLock::new(),
+        }
     }
 }
 
 impl TagId {
     pub fn named(name: &str) -> TagId {
         static CELLS: OnceLock<Mutex<HashMap<String, &'static TagCell>>> = OnceLock::new();
-        let mut cells = CELLS.get_or_init(Mutex::default).lock().expect("no thread panics holding the tag cells");
-        let cell = *cells.entry(name.to_owned()).or_insert_with(|| crate::tables::leak::value(TagCell::new(crate::tables::leak::text(name))));
+        let mut cells = CELLS
+            .get_or_init(Mutex::default)
+            .lock()
+            .expect("no thread panics holding the tag cells");
+        let cell = *cells.entry(name.to_owned()).or_insert_with(|| {
+            crate::tables::leak::value(TagCell::new(crate::tables::leak::text(name)))
+        });
         TagId(cell)
     }
 
@@ -371,7 +519,8 @@ impl TagId {
 impl BlockSet {
     pub fn contains(&self, state: BlockState) -> bool {
         let block = state.block();
-        self.tag.is_some_and(|tag| tag.get().contains(block)) || self.blocks.iter().any(|known| known.get() == block)
+        self.tag.is_some_and(|tag| tag.get().contains(block))
+            || self.blocks.iter().any(|known| known.get() == block)
     }
 }
 
@@ -382,7 +531,9 @@ pub fn features() -> &'static [FeatureDef] {
 pub fn feature_def(id: FeatureId) -> &'static FeatureDef {
     let index = usize::from(id);
     let loaded = features();
-    loaded.get(index).unwrap_or_else(|| inline_feature_def(index - loaded.len()))
+    loaded
+        .get(index)
+        .unwrap_or_else(|| inline_feature_def(index - loaded.len()))
 }
 
 pub fn feature_names() -> &'static [&'static str] {
@@ -396,7 +547,9 @@ pub fn placed() -> &'static [PlacedDef] {
 pub fn placed_def(id: PlacedId) -> &'static PlacedDef {
     let index = usize::from(id);
     let loaded = placed();
-    loaded.get(index).unwrap_or_else(|| inline_placed_def(index - loaded.len()))
+    loaded
+        .get(index)
+        .unwrap_or_else(|| inline_placed_def(index - loaded.len()))
 }
 
 pub fn placed_names() -> &'static [&'static str] {
@@ -412,5 +565,10 @@ pub fn bone_meal_tag() -> Cow<'static, [FeatureId]> {
 }
 
 pub fn placed_name(placed: PlacedId) -> &'static str {
-    tables().features.placed_names.get(usize::from(placed)).copied().unwrap_or("an inline placed feature")
+    tables()
+        .features
+        .placed_names
+        .get(usize::from(placed))
+        .copied()
+        .unwrap_or("an inline placed feature")
 }

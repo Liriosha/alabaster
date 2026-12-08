@@ -23,13 +23,33 @@ impl NoiseColumn {
 }
 
 impl NoiseGenerator {
-    pub fn base_height(&self, state: &RandomState, [x, z]: [i32; 2], [min_y, height]: [i32; 2], kind: HeightmapKind) -> i32 {
-        self.iterate_column(state, [x, z], [min_y, height], |block| kind.is_opaque(block), None)
-            .unwrap_or(min_y)
+    pub fn base_height(
+        &self,
+        state: &RandomState,
+        [x, z]: [i32; 2],
+        [min_y, height]: [i32; 2],
+        kind: HeightmapKind,
+    ) -> i32 {
+        self.iterate_column(
+            state,
+            [x, z],
+            [min_y, height],
+            |block| kind.is_opaque(block),
+            None,
+        )
+        .unwrap_or(min_y)
     }
 
-    pub fn base_column(&self, state: &RandomState, [x, z]: [i32; 2], [min_y, height]: [i32; 2]) -> NoiseColumn {
-        let mut column = NoiseColumn { min_y, blocks: Vec::new() };
+    pub fn base_column(
+        &self,
+        state: &RandomState,
+        [x, z]: [i32; 2],
+        [min_y, height]: [i32; 2],
+    ) -> NoiseColumn {
+        let mut column = NoiseColumn {
+            min_y,
+            blocks: Vec::new(),
+        };
         self.iterate_column(state, [x, z], [min_y, height], |_| false, Some(&mut column));
         column
     }

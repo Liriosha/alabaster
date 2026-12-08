@@ -15,7 +15,11 @@ pub fn after_enchantment_protection(damage: f32, protection: f32) -> f32 {
     damage * (1.0 - protection.clamp(0.0, MAX_PROTECTION) / PROTECTION_SCALE)
 }
 
-pub fn after_protection(source: &DamageSource, damage: f32, protection: impl FnOnce() -> f32) -> f32 {
+pub fn after_protection(
+    source: &DamageSource,
+    damage: f32,
+    protection: impl FnOnce() -> f32,
+) -> f32 {
     if damage <= 0.0 {
         return 0.0;
     }
@@ -23,18 +27,32 @@ pub fn after_protection(source: &DamageSource, damage: f32, protection: impl FnO
         return damage;
     }
     let protection = protection();
-    if protection > 0.0 { after_enchantment_protection(damage, protection) } else { damage }
+    if protection > 0.0 {
+        after_enchantment_protection(damage, protection)
+    } else {
+        damage
+    }
 }
-
 
 impl PlayListener {
     pub(super) fn worn_enchantments(&self) -> Vec<(u32, i32)> {
-        let stacks: Vec<(EquipmentSlot, &ItemStack)> =
-            EquipmentSlot::VALUES.into_iter().filter_map(|slot| self.inventory.item_by_slot(slot).filter(|stack| !stack.is_empty()).map(|stack| (slot, stack))).collect();
+        let stacks: Vec<(EquipmentSlot, &ItemStack)> = EquipmentSlot::VALUES
+            .into_iter()
+            .filter_map(|slot| {
+                self.inventory
+                    .item_by_slot(slot)
+                    .filter(|stack| !stack.is_empty())
+                    .map(|stack| (slot, stack))
+            })
+            .collect();
         worn(stacks)
     }
 
-    pub(in crate::game) fn struck_victim<'a>(&self, (source, arena): (&'a DamageSource, &'a Arena), reads: bool) -> StruckVictim<'a> {
+    pub(in crate::game) fn struck_victim<'a>(
+        &self,
+        (source, arena): (&'a DamageSource, &'a Arena),
+        reads: bool,
+    ) -> StruckVictim<'a> {
         StruckVictim {
             level: &arena.shared.world.levels[self.level],
             source,
@@ -44,17 +62,28 @@ impl PlayListener {
         }
     }
 
-    pub(super) fn struck_value(&mut self, (source, arena): (&DamageSource, &Arena), (enchantments, kind): (&[(u32, i32)], &str), value: f32) -> f32 {
+    pub(super) fn struck_value(
+        &mut self,
+        (source, arena): (&DamageSource, &Arena),
+        (enchantments, kind): (&[(u32, i32)], &str),
+        value: f32,
+    ) -> f32 {
         let struck = self.struck_victim((source, arena), reads_loot(enchantments, kind));
         struck.value(&mut self.random, (enchantments, kind), value)
     }
 
     pub(super) fn immune_by_enchantment(&self, source: &DamageSource, arena: &Arena) -> bool {
         let worn = self.worn_enchantments();
-        self.struck_victim((source, arena), immunity_reads_loot(&worn)).immune(&worn)
+        self.struck_victim((source, arena), immunity_reads_loot(&worn))
+            .immune(&worn)
     }
 
-    pub(super) fn after_protection(&mut self, source: &DamageSource, arena: &Arena, damage: f32) -> f32 {
+    pub(super) fn after_protection(
+        &mut self,
+        source: &DamageSource,
+        arena: &Arena,
+        damage: f32,
+    ) -> f32 {
         after_protection(source, damage, || {
             let worn = self.worn_enchantments();
             self.struck_value((source, arena), (&worn, DAMAGE_PROTECTION), 0.0)

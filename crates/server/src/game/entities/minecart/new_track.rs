@@ -3,10 +3,15 @@ use calcite_java::mth;
 use calcite_worldgen::feature::LevelReader;
 
 use super::kinds::activate;
-use super::new_rails::{Stepped, adjust_to_rails, plan_step, record_step, set_rotation, settle_hill, stalled};
+use super::new_rails::{
+    Stepped, adjust_to_rails, plan_step, record_step, set_rotation, settle_hill, stalled,
+};
 use super::tick::{CartAround, come_off_track, move_cart, slowdown};
 use super::track::powered_rail;
-use super::vector::{Vec3, horizontal, horizontal_distance, horizontal_squared, length, length_squared, normalize, scale, sub};
+use super::vector::{
+    Vec3, horizontal, horizontal_distance, horizontal_squared, length, length_squared, normalize,
+    scale, sub,
+};
 use super::{gravity, state, state_mut};
 use crate::game::entities::entity::Entity;
 use crate::game::entities::tick::Effect;
@@ -51,11 +56,16 @@ impl Iteration {
 pub fn rail_below(level: &Level, [x, y, z]: Vec3) -> [i32; 3] {
     let (xt, zt) = (mth::floor(x), mth::floor(z));
     let probe = mth::floor(y - RAIL_PROBE - f64::from(EPSILON));
-    if in_rails_tag(level.block([xt, probe, zt])) { [xt, probe, zt] } else { [xt, mth::floor(y), zt] }
+    if in_rails_tag(level.block([xt, probe, zt])) {
+        [xt, probe, zt]
+    } else {
+        [xt, mth::floor(y), zt]
+    }
 }
 
 pub fn max_speed(entity: &Entity, around: &CartAround) -> f64 {
-    f64::from(around.max_minecart_speed) * if entity.in_water() { WATER_SPEED } else { 1.0 } / TICKS_PER_SECOND
+    f64::from(around.max_minecart_speed) * if entity.in_water() { WATER_SPEED } else { 1.0 }
+        / TICKS_PER_SECOND
 }
 
 pub fn tick(entity: &mut Entity, around: &CartAround, effects: &mut Vec<Effect>) {
@@ -76,9 +86,17 @@ pub fn tick(entity: &mut Entity, around: &CartAround, effects: &mut Vec<Effect>)
     move_along_track(entity, around, &mut old, effects);
 }
 
-fn move_along_track(entity: &mut Entity, around: &CartAround, old: &mut Vec3, effects: &mut Vec<Effect>) {
+fn move_along_track(
+    entity: &mut Entity,
+    around: &CartAround,
+    old: &mut Vec3,
+    effects: &mut Vec<Effect>,
+) {
     let level = &around.world.levels[around.level];
-    let mut iteration = Iteration { first: true, ..Iteration::default() };
+    let mut iteration = Iteration {
+        first: true,
+        ..Iteration::default()
+    };
     while iteration.goes_on() && !entity.removed {
         let initial = entity.body.delta;
         let pos = rail_below(level, entity.body.position);
@@ -94,17 +112,35 @@ fn move_along_track(entity: &mut Entity, around: &CartAround, old: &mut Vec3, ef
             entity.body.reset_fall();
             *old = entity.body.position;
             if rail.block().name() == ACTIVATOR_RAIL {
-                activate(entity, crate::world::interaction::is_true(rail, POWERED), around, effects);
+                activate(
+                    entity,
+                    crate::world::interaction::is_true(rail, POWERED),
+                    around,
+                    effects,
+                );
             }
             let shape = RailShape::of(rail);
-            let speed = track_speed(entity, around, horizontal(initial), &mut iteration, (pos, rail));
+            let speed = track_speed(
+                entity,
+                around,
+                horizontal(initial),
+                &mut iteration,
+                (pos, rail),
+            );
             iteration.movement_left = if iteration.first {
                 horizontal_distance(speed)
             } else {
-                iteration.movement_left + (horizontal_distance(speed) - horizontal_distance(initial))
+                iteration.movement_left
+                    + (horizontal_distance(speed) - horizontal_distance(initial))
             };
             entity.body.delta = speed;
-            iteration.movement_left = step_along_track(entity, around, (pos, shape), iteration.movement_left, effects);
+            iteration.movement_left = step_along_track(
+                entity,
+                around,
+                (pos, shape),
+                iteration.movement_left,
+                effects,
+            );
         } else {
             come_off_track(entity, around, max_speed(entity, around), effects);
             iteration.movement_left = 0.0;
@@ -127,7 +163,11 @@ fn record_iteration(entity: &mut Entity, around: &CartAround, old: Vec3, initial
     if step_length > f64::from(EPSILON) {
         if horizontal_squared(step) > f64::from(EPSILON) {
             let mut y_rot = HALF_TURN - super::vector::degrees_of(step[2], step[0]);
-            let mut x_rot = if entity.body.on_ground && !on_rails { 0.0 } else { QUARTER_TURN - super::vector::degrees_of(horizontal_distance(step), step[1]) };
+            let mut x_rot = if entity.body.on_ground && !on_rails {
+                0.0
+            } else {
+                QUARTER_TURN - super::vector::degrees_of(horizontal_distance(step), step[1])
+            };
             if flipped {
                 y_rot += HALF_TURN;
                 x_rot *= -1.0;
@@ -135,7 +175,11 @@ fn record_iteration(entity: &mut Entity, around: &CartAround, old: Vec3, initial
             set_rotation(entity, y_rot, x_rot);
         } else if !on_rails {
             let x_rot = entity.body.rotation[1];
-            entity.body.rotation[1] = if entity.body.on_ground { 0.0 } else { x_rot + SETTLE_TILT * mth::wrap_degrees(0.0 - x_rot) };
+            entity.body.rotation[1] = if entity.body.on_ground {
+                0.0
+            } else {
+                x_rot + SETTLE_TILT * mth::wrap_degrees(0.0 - x_rot)
+            };
         }
         record_step(entity, step_length.min(max_speed(entity, around)) as f32);
     } else if horizontal_squared(initial) > 0.0 {
@@ -143,7 +187,13 @@ fn record_iteration(entity: &mut Entity, around: &CartAround, old: Vec3, initial
     }
 }
 
-fn track_speed(entity: &mut Entity, around: &CartAround, mut delta: Vec3, iteration: &mut Iteration, (pos, rail): ([i32; 3], BlockState)) -> Vec3 {
+fn track_speed(
+    entity: &mut Entity,
+    around: &CartAround,
+    mut delta: Vec3,
+    iteration: &mut Iteration,
+    (pos, rail): ([i32; 3], BlockState),
+) -> Vec3 {
     let shape = RailShape::of(rail);
     if !iteration.gained_slope_speed {
         let sloped = slope_speed(entity, delta, shape);
@@ -215,7 +265,11 @@ fn halt_speed(delta: Vec3, rail: BlockState) -> Vec3 {
     if powered_rail(rail) != Some(false) {
         return delta;
     }
-    if length(delta) < HALT_SPEED { [0.0; 3] } else { scale(delta, HALT_DAMPING) }
+    if length(delta) < HALT_SPEED {
+        [0.0; 3]
+    } else {
+        scale(delta, HALT_DAMPING)
+    }
 }
 
 fn boost_speed(level: &Level, delta: Vec3, pos: [i32; 3], rail: BlockState) -> Vec3 {
@@ -226,7 +280,11 @@ fn boost_speed(level: &Level, delta: Vec3, pos: [i32; 3], rail: BlockState) -> V
         return scale(normalize(delta), length(delta) + BOOST);
     }
     let direction = redstone_direction(level, pos, RailShape::of(rail));
-    if length_squared(direction) <= 0.0 { delta } else { scale(direction, length(delta) + START_BOOST) }
+    if length_squared(direction) <= 0.0 {
+        delta
+    } else {
+        scale(direction, length(delta) + START_BOOST)
+    }
 }
 
 fn redstone_direction(level: &Level, [x, y, z]: [i32; 3], shape: RailShape) -> Vec3 {
@@ -240,12 +298,25 @@ fn redstone_direction(level: &Level, [x, y, z]: [i32; 3], shape: RailShape) -> V
     }
 }
 
-fn step_along_track(entity: &mut Entity, around: &CartAround, (pos, shape): ([i32; 3], RailShape), movement_left: f64, effects: &mut Vec<Effect>) -> f64 {
+fn step_along_track(
+    entity: &mut Entity,
+    around: &CartAround,
+    (pos, shape): ([i32; 3], RailShape),
+    movement_left: f64,
+    effects: &mut Vec<Effect>,
+) -> f64 {
     if movement_left < f64::from(EPSILON) {
         return 0.0;
     }
     let old = entity.body.position;
-    let Some(Stepped { out, in_hill, target, movement, left }) = plan_step(entity, pos, shape, movement_left) else {
+    let Some(Stepped {
+        out,
+        in_hill,
+        target,
+        movement,
+        left,
+    }) = plan_step(entity, pos, shape, movement_left)
+    else {
         entity.body.delta = [0.0; 3];
         return 0.0;
     };

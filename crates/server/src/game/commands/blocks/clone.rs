@@ -44,8 +44,14 @@ pub fn executors() -> List {
     let mut list = Vec::new();
     with_strict::<false, false>(&mut list, "clone begin end destination");
     with_strict::<false, true>(&mut list, "clone begin end to targetDimension destination");
-    with_strict::<true, false>(&mut list, "clone from sourceDimension begin end destination");
-    with_strict::<true, true>(&mut list, "clone from sourceDimension begin end to targetDimension destination");
+    with_strict::<true, false>(
+        &mut list,
+        "clone from sourceDimension begin end destination",
+    );
+    with_strict::<true, true>(
+        &mut list,
+        "clone from sourceDimension begin end to targetDimension destination",
+    );
     list
 }
 
@@ -54,18 +60,39 @@ fn with_strict<const SOURCE: bool, const TARGET: bool>(list: &mut List, path: &s
     with_filters::<SOURCE, TARGET, true>(list, &format!("{path} strict"));
 }
 
-fn with_filters<const SOURCE: bool, const TARGET: bool, const STRICT: bool>(list: &mut List, path: &str) {
-    list.push((path.to_owned(), clone::<SOURCE, TARGET, STRICT, ALL, NORMAL>));
+fn with_filters<const SOURCE: bool, const TARGET: bool, const STRICT: bool>(
+    list: &mut List,
+    path: &str,
+) {
+    list.push((
+        path.to_owned(),
+        clone::<SOURCE, TARGET, STRICT, ALL, NORMAL>,
+    ));
     with_modes::<SOURCE, TARGET, STRICT, ALL>(list, &format!("{path} replace"));
     with_modes::<SOURCE, TARGET, STRICT, NOT_AIR>(list, &format!("{path} masked"));
     with_modes::<SOURCE, TARGET, STRICT, MATCHING>(list, &format!("{path} filtered filter"));
 }
 
-fn with_modes<const SOURCE: bool, const TARGET: bool, const STRICT: bool, const FILTERED: u8>(list: &mut List, path: &str) {
-    list.push((path.to_owned(), clone::<SOURCE, TARGET, STRICT, FILTERED, NORMAL>));
-    list.push((format!("{path} force"), clone::<SOURCE, TARGET, STRICT, FILTERED, FORCE>));
-    list.push((format!("{path} move"), clone::<SOURCE, TARGET, STRICT, FILTERED, MOVE>));
-    list.push((format!("{path} normal"), clone::<SOURCE, TARGET, STRICT, FILTERED, NORMAL>));
+fn with_modes<const SOURCE: bool, const TARGET: bool, const STRICT: bool, const FILTERED: u8>(
+    list: &mut List,
+    path: &str,
+) {
+    list.push((
+        path.to_owned(),
+        clone::<SOURCE, TARGET, STRICT, FILTERED, NORMAL>,
+    ));
+    list.push((
+        format!("{path} force"),
+        clone::<SOURCE, TARGET, STRICT, FILTERED, FORCE>,
+    ));
+    list.push((
+        format!("{path} move"),
+        clone::<SOURCE, TARGET, STRICT, FILTERED, MOVE>,
+    ));
+    list.push((
+        format!("{path} normal"),
+        clone::<SOURCE, TARGET, STRICT, FILTERED, NORMAL>,
+    ));
 }
 
 struct Cloned {
@@ -87,7 +114,13 @@ struct Request<'c> {
     strict: bool,
 }
 
-fn clone<const SOURCE: bool, const TARGET: bool, const STRICT: bool, const FILTERED: u8, const MODE: u8>(
+fn clone<
+    const SOURCE: bool,
+    const TARGET: bool,
+    const STRICT: bool,
+    const FILTERED: u8,
+    const MODE: u8,
+>(
     game: &mut Game,
     context: &Ctx,
 ) -> Result<i32, CommandError> {
@@ -192,7 +225,12 @@ fn clone_blocks(game: &mut Game, request: &Request) -> Result<i32, CommandError>
             cleared.push_back(pos);
         }
     }
-    let flags = UPDATE_CLIENTS | if request.strict { UPDATE_SKIP_ALL_SIDE_EFFECTS } else { 0 };
+    let flags = UPDATE_CLIENTS
+        | if request.strict {
+            UPDATE_SKIP_ALL_SIDE_EFFECTS
+        } else {
+            0
+        };
     if request.mode == MOVE {
         let source = &mut levels[request.from_level];
         for &pos in &cleared {

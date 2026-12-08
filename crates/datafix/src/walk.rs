@@ -34,10 +34,16 @@ impl Walk<'_> {
             }
             Shape::Map(key, value) => {
                 if let Tag::Compound(compound) = tag {
-                    compound.values_mut().for_each(|item| self.shape(value, item));
+                    compound
+                        .values_mut()
+                        .for_each(|item| self.shape(value, item));
                     if matches!(**key, Shape::Ref(ty) if ty == self.target) {
-                        let entries: Vec<(String, Tag)> = std::mem::take(compound).into_iter().collect();
-                        *compound = entries.into_iter().map(|(name, item)| (self.name(name), item)).collect::<Compound>();
+                        let entries: Vec<(String, Tag)> =
+                            std::mem::take(compound).into_iter().collect();
+                        *compound = entries
+                            .into_iter()
+                            .map(|(name, item)| (self.name(name), item))
+                            .collect::<Compound>();
                     }
                 }
             }

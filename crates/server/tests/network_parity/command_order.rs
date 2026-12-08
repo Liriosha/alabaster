@@ -58,9 +58,22 @@ pub fn sorted_commands(mut reader: Reader) -> String {
         .iter()
         .map(|&node| {
             let node = &nodes[node];
-            let children: Vec<String> = node.children.iter().map(|&child| id(child).to_string()).collect();
-            let redirect = node.redirect.map(|target| id(target).to_string()).unwrap_or_default();
-            format!("{:02x} [{}] {redirect} {} {}", node.flags, children.join(","), node.name, node.parser)
+            let children: Vec<String> = node
+                .children
+                .iter()
+                .map(|&child| id(child).to_string())
+                .collect();
+            let redirect = node
+                .redirect
+                .map(|target| id(target).to_string())
+                .unwrap_or_default();
+            format!(
+                "{:02x} [{}] {redirect} {} {}",
+                node.flags,
+                children.join(","),
+                node.name,
+                node.parser
+            )
         })
         .collect();
     format!("commands root {} {}", id(root), shown.join(" | "))
@@ -79,9 +92,16 @@ fn read_node(reader: &mut Reader) -> Node {
     } else {
         String::new()
     };
-    let mut parser = if kind == ARGUMENT { read_parser(reader) } else { String::new() };
+    let mut parser = if kind == ARGUMENT {
+        read_parser(reader)
+    } else {
+        String::new()
+    };
     if flags & SUGGESTIONS != 0 {
-        parser.push_str(&format!(" suggests {}", reader.identifier().expect("suggestions")));
+        parser.push_str(&format!(
+            " suggests {}",
+            reader.identifier().expect("suggestions")
+        ));
     }
     Node {
         flags,
@@ -119,8 +139,16 @@ fn read_parser(reader: &mut Reader) -> String {
 
 fn bounds(reader: &mut Reader, read: fn(&mut Reader) -> String) -> String {
     let flags = reader.u8().expect("bound flags");
-    let min = if flags & HAS_MIN != 0 { read(reader) } else { String::new() };
-    let max = if flags & HAS_MAX != 0 { read(reader) } else { String::new() };
+    let min = if flags & HAS_MIN != 0 {
+        read(reader)
+    } else {
+        String::new()
+    };
+    let max = if flags & HAS_MAX != 0 {
+        read(reader)
+    } else {
+        String::new()
+    };
     format!("{flags} {min} {max}")
 }
 
@@ -132,7 +160,11 @@ pub fn rule_usage(packet: &[u8], mut reader: Reader) -> String {
     let text = reader.bytes(length).expect("string bytes");
     match std::str::from_utf8(text) {
         Ok(text) if text.starts_with(RULE_LINE) => {
-            format!("{RULE_ENTRY}{} {}", sorted_rule_choices(text), hex(reader.rest()))
+            format!(
+                "{RULE_ENTRY}{} {}",
+                sorted_rule_choices(text),
+                hex(reader.rest())
+            )
         }
         _ => hex(packet),
     }

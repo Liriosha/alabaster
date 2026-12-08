@@ -72,7 +72,11 @@ pub trait TurtleView: AnimalView {
 
 pub fn closer_to_center_than<C: MobView>(mob: &C, [x, y, z]: [i32; 3], distance: f64) -> bool {
     let [px, py, pz] = mob.body().position();
-    let [dx, dy, dz] = [f64::from(x) + 0.5 - px, f64::from(y) + 0.5 - py, f64::from(z) + 0.5 - pz];
+    let [dx, dy, dz] = [
+        f64::from(x) + 0.5 - px,
+        f64::from(y) + 0.5 - py,
+        f64::from(z) + 0.5 - pz,
+    ];
     dx * dx + dy * dy + dz * dz < distance * distance
 }
 
@@ -91,7 +95,10 @@ pub struct TurtlePanicGoal {
 
 impl TurtlePanicGoal {
     pub fn new(speed_modifier: f64) -> TurtlePanicGoal {
-        TurtlePanicGoal { speed_modifier, position: [0.0; 3] }
+        TurtlePanicGoal {
+            speed_modifier,
+            position: [0.0; 3],
+        }
     }
 }
 
@@ -108,7 +115,9 @@ impl<C: TurtleView> Goal<C> for TurtlePanicGoal {
             Some(water) => Some(water.map(f64::from)),
             None => default_random_pos(mob, PANIC_HORIZONTAL, PANIC_VERTICAL),
         };
-        found.inspect(|&position| self.position = position).is_some()
+        found
+            .inspect(|&position| self.position = position)
+            .is_some()
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
@@ -130,7 +139,9 @@ pub struct TurtleBreedGoal {
 
 impl TurtleBreedGoal {
     pub fn new(speed_modifier: f64) -> TurtleBreedGoal {
-        TurtleBreedGoal { breed: BreedGoal::new(speed_modifier) }
+        TurtleBreedGoal {
+            breed: BreedGoal::new(speed_modifier),
+        }
     }
 }
 
@@ -170,7 +181,9 @@ pub struct TurtleLayEggGoal {
 
 impl TurtleLayEggGoal {
     pub fn new(speed_modifier: f64) -> TurtleLayEggGoal {
-        TurtleLayEggGoal { seek: MoveToBlock::new(speed_modifier, LAY_SEARCH, VERTICAL_SEARCH) }
+        TurtleLayEggGoal {
+            seek: MoveToBlock::new(speed_modifier, LAY_SEARCH, VERTICAL_SEARCH),
+        }
     }
 
     fn valid<C: TurtleView>(mob: &C, block: [i32; 3]) -> bool {
@@ -192,7 +205,10 @@ impl<C: TurtleView> Goal<C> for TurtleLayEggGoal {
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
-        self.seek.within_tries() && Self::valid(mob, self.seek.block) && mob.has_egg() && Self::near_home(mob)
+        self.seek.within_tries()
+            && Self::valid(mob, self.seek.block)
+            && mob.has_egg()
+            && Self::near_home(mob)
     }
 
     fn start(&mut self, mob: &mut C) {
@@ -205,7 +221,9 @@ impl<C: TurtleView> Goal<C> for TurtleLayEggGoal {
 
     fn tick(&mut self, mob: &mut C) {
         let block = self.seek.block;
-        self.seek.tick(mob, above(block), |ticks| ticks % LAY_RECALCULATE_TICKS == 0);
+        self.seek.tick(mob, above(block), |ticks| {
+            ticks % LAY_RECALCULATE_TICKS == 0
+        });
         if mob.in_water() || !self.seek.reached_target {
             return;
         }
@@ -226,7 +244,10 @@ pub struct TurtleGoToWaterGoal {
 
 impl TurtleGoToWaterGoal {
     pub fn new(speed_modifier: f64) -> TurtleGoToWaterGoal {
-        TurtleGoToWaterGoal { seek: MoveToBlock::new(speed_modifier, WATER_SEARCH, VERTICAL_SEARCH).starting_vertically_at(WATER_SEARCH_START) }
+        TurtleGoToWaterGoal {
+            seek: MoveToBlock::new(speed_modifier, WATER_SEARCH, VERTICAL_SEARCH)
+                .starting_vertically_at(WATER_SEARCH_START),
+        }
     }
 }
 
@@ -236,12 +257,15 @@ impl<C: TurtleView> Goal<C> for TurtleGoToWaterGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        let wanders = mob.baby() && !mob.in_water() || !mob.going_home() && !mob.in_water() && !mob.has_egg();
+        let wanders =
+            mob.baby() && !mob.in_water() || !mob.going_home() && !mob.in_water() && !mob.has_egg();
         wanders && self.seek.can_use(mob, C::is_water_block)
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
-        !mob.in_water() && self.seek.try_ticks() <= WATER_GIVE_UP_TICKS && mob.is_water_block(self.seek.block)
+        !mob.in_water()
+            && self.seek.try_ticks() <= WATER_GIVE_UP_TICKS
+            && mob.is_water_block(self.seek.block)
     }
 
     fn start(&mut self, mob: &mut C) {
@@ -254,7 +278,9 @@ impl<C: TurtleView> Goal<C> for TurtleGoToWaterGoal {
 
     fn tick(&mut self, mob: &mut C) {
         let block = self.seek.block;
-        self.seek.tick(mob, above(block), |ticks| ticks % WATER_RECALCULATE_TICKS == 0);
+        self.seek.tick(mob, above(block), |ticks| {
+            ticks % WATER_RECALCULATE_TICKS == 0
+        });
     }
 }
 
@@ -266,13 +292,27 @@ pub struct TurtleGoHomeGoal {
 
 impl TurtleGoHomeGoal {
     pub fn new(speed_modifier: f64) -> TurtleGoHomeGoal {
-        TurtleGoHomeGoal { speed_modifier, stuck: false, close_to_home_try_ticks: 0 }
+        TurtleGoHomeGoal {
+            speed_modifier,
+            stuck: false,
+            close_to_home_try_ticks: 0,
+        }
     }
 
-    fn next_pos<C: TurtleView>(mob: &mut C, home: [f64; 3], close_to_home: bool) -> Option<[f64; 3]> {
-        let next = pos_towards(mob, 16, 3, home, NARROW_SPREAD).or_else(|| pos_towards(mob, 8, 7, home, WIDE_SPREAD));
+    fn next_pos<C: TurtleView>(
+        mob: &mut C,
+        home: [f64; 3],
+        close_to_home: bool,
+    ) -> Option<[f64; 3]> {
+        let next = pos_towards(mob, 16, 3, home, NARROW_SPREAD)
+            .or_else(|| pos_towards(mob, 8, 7, home, WIDE_SPREAD));
         match next {
-            Some(position) if !close_to_home && !mob.is_water_block(position.map(|axis| axis.floor() as i32)) => pos_towards(mob, 16, 5, home, WIDE_SPREAD),
+            Some(position)
+                if !close_to_home
+                    && !mob.is_water_block(position.map(|axis| axis.floor() as i32)) =>
+            {
+                pos_towards(mob, 16, 5, home, WIDE_SPREAD)
+            }
             next => next,
         }
     }
@@ -290,7 +330,10 @@ impl<C: TurtleView> Goal<C> for TurtleGoHomeGoal {
         if mob.has_egg() {
             return true;
         }
-        mob.random().next_int_bounded(reduced_tick_delay(HOME_CHANCE)) == 0 && !closer_to_center_than(mob, mob.turtle_home(), FAR_FROM_HOME)
+        mob.random()
+            .next_int_bounded(reduced_tick_delay(HOME_CHANCE))
+            == 0
+            && !closer_to_center_than(mob, mob.turtle_home(), FAR_FROM_HOME)
     }
 
     fn start(&mut self, mob: &mut C) {
@@ -304,7 +347,9 @@ impl<C: TurtleView> Goal<C> for TurtleGoHomeGoal {
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
-        !closer_to_center_than(mob, mob.turtle_home(), AT_HOME) && !self.stuck && self.close_to_home_try_ticks <= adjusted_tick_delay(false, HOME_GIVE_UP_TICKS)
+        !closer_to_center_than(mob, mob.turtle_home(), AT_HOME)
+            && !self.stuck
+            && self.close_to_home_try_ticks <= adjusted_tick_delay(false, HOME_GIVE_UP_TICKS)
     }
 
     fn tick(&mut self, mob: &mut C) {
@@ -332,13 +377,21 @@ pub struct TurtleTravelGoal {
 
 impl TurtleTravelGoal {
     pub fn new(speed_modifier: f64) -> TurtleTravelGoal {
-        TurtleTravelGoal { speed_modifier, stuck: false }
+        TurtleTravelGoal {
+            speed_modifier,
+            stuck: false,
+        }
     }
 
     fn next_pos<C: TurtleView>(mob: &mut C, target: [f64; 3]) -> Option<[f64; 3]> {
-        let next = pos_towards(mob, 16, 3, target, NARROW_SPREAD).or_else(|| pos_towards(mob, 8, 7, target, WIDE_SPREAD))?;
+        let next = pos_towards(mob, 16, 3, target, NARROW_SPREAD)
+            .or_else(|| pos_towards(mob, 8, 7, target, WIDE_SPREAD))?;
         let [x, z] = [next[0].floor() as i32, next[2].floor() as i32];
-        mob.chunks_loaded([x - LOADED_RADIUS, z - LOADED_RADIUS], [x + LOADED_RADIUS, z + LOADED_RADIUS]).then_some(next)
+        mob.chunks_loaded(
+            [x - LOADED_RADIUS, z - LOADED_RADIUS],
+            [x + LOADED_RADIUS, z + LOADED_RADIUS],
+        )
+        .then_some(next)
     }
 }
 
@@ -360,7 +413,8 @@ impl<C: TurtleView> Goal<C> for TurtleTravelGoal {
         if f64::from(yt) + y > f64::from(mob.sea_level() - 1) {
             yt = 0;
         }
-        let travel = [f64::from(xt) + x, f64::from(yt) + y, f64::from(zt) + z].map(|axis| axis.floor() as i32);
+        let travel = [f64::from(xt) + x, f64::from(yt) + y, f64::from(zt) + z]
+            .map(|axis| axis.floor() as i32);
         mob.set_travel_pos(Some(travel));
         self.stuck = false;
     }
@@ -382,7 +436,11 @@ impl<C: TurtleView> Goal<C> for TurtleTravelGoal {
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
-        !mob.navigation_done() && !self.stuck && !mob.going_home() && !mob.in_love() && !mob.has_egg()
+        !mob.navigation_done()
+            && !self.stuck
+            && !mob.going_home()
+            && !mob.in_love()
+            && !mob.has_egg()
     }
 
     fn stop(&mut self, mob: &mut C) {
@@ -396,7 +454,9 @@ pub struct TurtleRandomStrollGoal {
 
 impl TurtleRandomStrollGoal {
     pub fn new(speed_modifier: f64, interval: i32) -> TurtleRandomStrollGoal {
-        TurtleRandomStrollGoal { stroll: RandomStrollGoal::with(speed_modifier, interval, true) }
+        TurtleRandomStrollGoal {
+            stroll: RandomStrollGoal::with(speed_modifier, interval, true),
+        }
     }
 }
 

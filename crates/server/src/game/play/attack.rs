@@ -1,7 +1,9 @@
 use crate::outbox::Outbox;
-use calcite_data::attribute_ids::{ATTACK_DAMAGE, ATTACK_KNOCKBACK, ATTACK_SPEED, ENTITY_INTERACTION_RANGE, MOVEMENT_SPEED, SWEEPING_DAMAGE_RATIO};
+use calcite_data::attribute_ids::{
+    ATTACK_DAMAGE, ATTACK_KNOCKBACK, ATTACK_SPEED, ENTITY_INTERACTION_RANGE, MOVEMENT_SPEED,
+    SWEEPING_DAMAGE_RATIO,
+};
 use calcite_items::{EquipmentSlot, ItemStack, Patch, Value};
-
 
 use super::scores::Scores;
 use super::stats::Custom;
@@ -88,11 +90,21 @@ impl AttackRange {
     }
 
     pub(in crate::game) fn of_reach(reach: f32) -> AttackRange {
-        AttackRange { min_reach: 0.0, max_reach: reach, min_creative_reach: 0.0, max_creative_reach: reach, hitbox_margin: 0.0, mob_factor: 1.0 }
+        AttackRange {
+            min_reach: 0.0,
+            max_reach: reach,
+            min_creative_reach: 0.0,
+            max_creative_reach: reach,
+            hitbox_margin: 0.0,
+            mob_factor: 1.0,
+        }
     }
 
     pub(in crate::game) fn mob_reach(&self) -> (f32, f32) {
-        (self.min_reach * self.mob_factor, self.max_reach * self.mob_factor)
+        (
+            self.min_reach * self.mob_factor,
+            self.max_reach * self.mob_factor,
+        )
     }
 }
 
@@ -109,7 +121,8 @@ impl PlayListener {
     }
 
     pub fn attack_strength_scale(&self) -> f32 {
-        let scale = (self.attacking.strength_ticker as f32 + STRENGTH_PARTIAL) / self.attack_strength_delay();
+        let scale = (self.attacking.strength_ticker as f32 + STRENGTH_PARTIAL)
+            / self.attack_strength_delay();
         scale.clamp(0.0, 1.0)
     }
 
@@ -127,7 +140,11 @@ impl PlayListener {
     }
 
     pub fn weapon_knockback<'a>(&self, weapon: &'a ItemStack, bonus: f32) -> WeaponKnockback<'a> {
-        WeaponKnockback { weapon: Some(weapon), base: self.attributes.value(ATTACK_KNOCKBACK) as f32, bonus }
+        WeaponKnockback {
+            weapon: Some(weapon),
+            base: self.attributes.value(ATTACK_KNOCKBACK) as f32,
+            bonus,
+        }
     }
 
     pub fn on_attack(&mut self) {
@@ -139,7 +156,10 @@ impl PlayListener {
     }
 
     pub fn tick_attacking(&mut self) {
-        let main_hand = self.inventory.item_by_slot(EquipmentSlot::MainHand).cloned();
+        let main_hand = self
+            .inventory
+            .item_by_slot(EquipmentSlot::MainHand)
+            .cloned();
         self.attacking.tick(main_hand.as_ref());
     }
 
@@ -148,7 +168,8 @@ impl PlayListener {
             Some(Value::Float(required)) => *required,
             _ => 0.0,
         };
-        let optimistic = (self.attacking.strength_ticker + tolerance) as f32 / self.attack_strength_delay();
+        let optimistic =
+            (self.attacking.strength_ticker + tolerance) as f32 / self.attack_strength_delay();
         required > 0.0 && optimistic < required
     }
 
@@ -157,10 +178,18 @@ impl PlayListener {
     }
 
     pub(in crate::game) fn attack_range(&self, weapon: &ItemStack) -> AttackRange {
-        AttackRange::of(weapon).unwrap_or_else(|| AttackRange::of_reach(self.attributes.value(ENTITY_INTERACTION_RANGE) as f32))
+        AttackRange::of(weapon).unwrap_or_else(|| {
+            AttackRange::of_reach(self.attributes.value(ENTITY_INTERACTION_RANGE) as f32)
+        })
     }
 
-    pub fn within_attack_range(&self, weapon: &ItemStack, target: &Aabb, eye: [f64; 3], buffer: f64) -> bool {
+    pub fn within_attack_range(
+        &self,
+        weapon: &ItemStack,
+        target: &Aabb,
+        eye: [f64; 3],
+        buffer: f64,
+    ) -> bool {
         let range = self.attack_range(weapon);
         let (min, max) = self.reach(&range);
         let distance = target.distance_to_sqr(eye).sqrt();
@@ -169,7 +198,11 @@ impl PlayListener {
     }
 
     pub(in crate::game) fn reach(&self, range: &AttackRange) -> (f32, f32) {
-        if self.game_mode == CREATIVE { (range.min_creative_reach, range.max_creative_reach) } else { (range.min_reach, range.max_reach) }
+        if self.game_mode == CREATIVE {
+            (range.min_creative_reach, range.max_creative_reach)
+        } else {
+            (range.min_reach, range.max_reach)
+        }
     }
 
     pub fn sprinting(&self) -> bool {
@@ -186,7 +219,14 @@ impl PlayListener {
     pub fn sweeps(&self) -> bool {
         let [x, _, z] = self.movement.known_movement();
         let limit = f64::from(self.attributes.value(MOVEMENT_SPEED) as f32) * SWEEP_SPEED;
-        let sword = self.inventory.item_by_slot(EquipmentSlot::MainHand).is_some_and(|stack| calcite_data::tags().get(ITEMS, SWORDS).is_some_and(|members| members.contains(&stack.item)));
+        let sword = self
+            .inventory
+            .item_by_slot(EquipmentSlot::MainHand)
+            .is_some_and(|stack| {
+                calcite_data::tags()
+                    .get(ITEMS, SWORDS)
+                    .is_some_and(|members| members.contains(&stack.item))
+            });
         self.movement.body.on_ground && x * x + z * z < limit * limit && sword
     }
 
@@ -194,7 +234,12 @@ impl PlayListener {
         self.attributes.value(SWEEPING_DAMAGE_RATIO) as f32
     }
 
-    pub fn hurt_enemy(&mut self, weapon: &ItemStack, commands: &Outbox, scores: &mut Scores) -> Option<i32> {
+    pub fn hurt_enemy(
+        &mut self,
+        weapon: &ItemStack,
+        commands: &Outbox,
+        scores: &mut Scores,
+    ) -> Option<i32> {
         let wear = weapon.weapon_wear()?;
         self.award_item_used(weapon.item, commands, scores);
         Some(wear)
@@ -202,8 +247,14 @@ impl PlayListener {
 
     pub fn finish_hit(&mut self, dealt: Option<f32>, commands: &Outbox, scores: &mut Scores) {
         if let Some(dealt) = dealt {
-            self.award_stat(Custom::DamageDealt, calcite_java::round_float(dealt * STAT_SCALE), commands, scores);
+            self.award_stat(
+                Custom::DamageDealt,
+                calcite_java::round_float(dealt * STAT_SCALE),
+                commands,
+                scores,
+            );
         }
-        self.food.cause_exhaustion(ATTACK_EXHAUSTION, self.abilities.invulnerable());
+        self.food
+            .cause_exhaustion(ATTACK_EXHAUSTION, self.abilities.invulnerable());
     }
 }

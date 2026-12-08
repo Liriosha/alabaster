@@ -44,7 +44,10 @@ const SETTLED: &[&str] = &[
     r#"summon item ~ ~ ~ {Item:{id:"minecraft:emerald",count:2}}"#,
     r#"summon experience_orb ~2 ~1 ~ {Value:7,Count:2}"#,
 ];
-const PICKUP_SCORE: &[&str] = &["scoreboard objectives add gems minecraft.picked_up:minecraft.emerald", "scoreboard objectives setdisplay sidebar gems"];
+const PICKUP_SCORE: &[&str] = &[
+    "scoreboard objectives add gems minecraft.picked_up:minecraft.emerald",
+    "scoreboard objectives setdisplay sidebar gems",
+];
 const LIGHTNING_SETTLE: Duration = Duration::from_millis(3000);
 const LIGHTNING: &[&str] = &[
     "setblock ~ ~20 ~5 minecraft:waxed_lightning_rod",
@@ -62,7 +65,12 @@ const ANSWERED: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "summon", &[(OPERATOR, summon)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "summon",
+        &[(OPERATOR, summon)],
+    )
 }
 
 fn summon(session: &mut Session) {
@@ -74,10 +82,18 @@ fn summon(session: &mut Session) {
     session.listen("two stacks merge", SETTLE);
     run(session, PICKUP_SCORE);
     for command in SETTLED {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
     for command in LIGHTNING {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], LIGHTNING_SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            LIGHTNING_SETTLE,
+        );
     }
     run(session, ANSWERED);
 }
@@ -102,7 +118,8 @@ pub fn masked_summon(chat: &[u8]) -> Option<String> {
     let Tag::Compound(message) = &mut tag else {
         return None;
     };
-    if !matches!(message.get("translate"), Some(Tag::String(key)) if NAMING_ENTITIES.contains(&key.as_str())) {
+    if !matches!(message.get("translate"), Some(Tag::String(key)) if NAMING_ENTITIES.contains(&key.as_str()))
+    {
         return None;
     }
     let Some(Tag::List(args)) = message.get_mut("with") else {
@@ -115,7 +132,8 @@ pub fn masked_summon(chat: &[u8]) -> Option<String> {
         name.insert("insertion".to_owned(), Tag::String(MASKED.to_owned()));
         if let Some(Tag::Compound(hover)) = name.get_mut("hover_event") {
             hover.insert("uuid".to_owned(), Tag::String(MASKED.to_owned()));
-            if matches!(hover.get("value"), Some(Tag::String(value)) if value.len() == UUID_TEXT_LENGTH) {
+            if matches!(hover.get("value"), Some(Tag::String(value)) if value.len() == UUID_TEXT_LENGTH)
+            {
                 hover.insert("value".to_owned(), Tag::String(MASKED.to_owned()));
             }
         }

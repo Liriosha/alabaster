@@ -10,12 +10,16 @@ use super::state_providers::BLOCK_STATE_PROVIDER;
 use super::tree_parts::{FEATURE_SIZE, FOLIAGE_PLACER, ROOT_PLACER, TREE_DECORATOR};
 use super::trees::TRUNK_PLACER;
 use crate::schema::{
-    Field, INT, NON_NEGATIVE_INT, Preset, Schema, codec_double_range, codec_float_range, codec_int_range, defaulted, lenient, list, non_empty_list, optional, required,
+    Field, INT, NON_NEGATIVE_INT, Preset, Schema, codec_double_range, codec_float_range,
+    codec_int_range, defaulted, lenient, list, non_empty_list, optional, required,
 };
 use crate::value::Value;
 
 pub const BLOCKS: Schema = Schema::HolderSet("minecraft:block");
-pub static NON_EMPTY_PLACED: Schema = Schema::Custom(&Validated { inner: &PLACED_LIST, check: non_empty_set });
+pub static NON_EMPTY_PLACED: Schema = Schema::Custom(&Validated {
+    inner: &PLACED_LIST,
+    check: non_empty_set,
+});
 const TRUE_PREDICATE: Preset = Preset::Built(|| Value::Case(TRUE, Box::new(Value::Unit)));
 const LAYER: Schema = codec_double_range(0.01, 50.0);
 const GEODE_CHANCE: Schema = codec_double_range(0.0, 1.0);
@@ -24,22 +28,40 @@ const UNIFORM_4_5: Preset = Preset::Built(|| uniform(4, 5));
 const UNIFORM_3_4: Preset = Preset::Built(|| uniform(3, 4));
 const UNIFORM_1_2: Preset = Preset::Built(|| uniform(1, 2));
 const ALL_ROTATIONS: Preset = Preset::Built(|| {
-    Value::List(["none", "clockwise_90", "180", "counterclockwise_90"].into_iter().map(|rotation| Value::String(rotation.to_owned())).collect())
+    Value::List(
+        ["none", "clockwise_90", "180", "counterclockwise_90"]
+            .into_iter()
+            .map(|rotation| Value::String(rotation.to_owned()))
+            .collect(),
+    )
 });
 
 fn uniform(min: i32, max: i32) -> Value {
-    Value::Case(1, Box::new(Value::Record(vec![Some(Value::Int(min)), Some(Value::Int(max))])))
+    Value::Case(
+        1,
+        Box::new(Value::Record(vec![
+            Some(Value::Int(min)),
+            Some(Value::Int(max)),
+        ])),
+    )
 }
 
-static REPLACEMENT: Schema = Schema::Record(&[required("target", &RULE_TEST), required("state", &BLOCK_STATE)]);
+static REPLACEMENT: Schema = Schema::Record(&[
+    required("target", &RULE_TEST),
+    required("state", &BLOCK_STATE),
+]);
 pub static ORE: Schema = Schema::Record(&[
     required("targets", &list(&REPLACEMENT)),
     required("size", &codec_int_range(0, 64)),
     required("discard_chance_on_air_exposure", &CHANCE),
 ]);
-pub static REPLACE_SINGLE_BLOCK: Schema = Schema::Record(&[required("targets", &list(&REPLACEMENT))]);
+pub static REPLACE_SINGLE_BLOCK: Schema =
+    Schema::Record(&[required("targets", &list(&REPLACEMENT))]);
 
-static COLUMN_LAYER: Schema = Schema::Record(&[required("height", &NON_NEGATIVE_INT_PROVIDER), required("provider", &BLOCK_STATE_PROVIDER)]);
+static COLUMN_LAYER: Schema = Schema::Record(&[
+    required("height", &NON_NEGATIVE_INT_PROVIDER),
+    required("provider", &BLOCK_STATE_PROVIDER),
+]);
 pub static BLOCK_COLUMN: Schema = Schema::Record(&[
     required("layers", &list(&COLUMN_LAYER)),
     required("direction", &DIRECTION),
@@ -67,10 +89,14 @@ static FOSSIL_FIELDS: [Field; 5] = [
     required("overlay_processors", &PROCESSORS),
     required("max_empty_corners_allowed", &codec_int_range(0, 7)),
 ];
-pub static FOSSIL: Schema = Schema::Custom(&Checked { fields: &FOSSIL_FIELDS, check: fossil });
+pub static FOSSIL: Schema = Schema::Custom(&Checked {
+    fields: &FOSSIL_FIELDS,
+    check: fossil,
+});
 
 fn fossil(value: &Value) -> Option<String> {
-    (value.at(0).items().len() != value.at(1).items().len()).then(|| "Fossil structure lists must be equal lengths".to_owned())
+    (value.at(0).items().len() != value.at(1).items().len())
+        .then(|| "Fossil structure lists must be equal lengths".to_owned())
 }
 
 static GEODE_BLOCKS: Schema = Schema::Record(&[
@@ -91,16 +117,36 @@ static GEODE_LAYERS: Schema = Schema::Record(&[
 ]);
 static GEODE_CRACK: Schema = Schema::Record(&[
     defaulted("generate_crack_chance", &GEODE_CHANCE, Preset::Double(1.0)),
-    defaulted("base_crack_size", &codec_double_range(0.0, 5.0), Preset::Double(2.0)),
-    defaulted("crack_point_offset", &codec_int_range(0, 10), Preset::Int(2)),
+    defaulted(
+        "base_crack_size",
+        &codec_double_range(0.0, 5.0),
+        Preset::Double(2.0),
+    ),
+    defaulted(
+        "crack_point_offset",
+        &codec_int_range(0, 10),
+        Preset::Int(2),
+    ),
 ]);
 pub static GEODE: Schema = Schema::Record(&[
     required("blocks", &GEODE_BLOCKS),
     required("layers", &GEODE_LAYERS),
     required("crack", &GEODE_CRACK),
-    defaulted("use_potential_placements_chance", &GEODE_CHANCE, Preset::Double(0.35)),
-    defaulted("use_alternate_layer0_chance", &GEODE_CHANCE, Preset::Double(0.0)),
-    defaulted("placements_require_layer0_alternate", &Schema::Bool, Preset::Bool(true)),
+    defaulted(
+        "use_potential_placements_chance",
+        &GEODE_CHANCE,
+        Preset::Double(0.35),
+    ),
+    defaulted(
+        "use_alternate_layer0_chance",
+        &GEODE_CHANCE,
+        Preset::Double(0.0),
+    ),
+    defaulted(
+        "placements_require_layer0_alternate",
+        &Schema::Bool,
+        Preset::Bool(true),
+    ),
     defaulted("outer_wall_distance", &int_provider!(1, 20), UNIFORM_4_5),
     defaulted("distribution_points", &int_provider!(1, 20), UNIFORM_3_4),
     defaulted("point_offset", &int_provider!(0, 10), UNIFORM_1_2),
@@ -119,10 +165,17 @@ pub static HUGE_MUSHROOM: Schema = Schema::Record(&[
 
 pub static LARGE_DRIPSTONE: Schema = Schema::Record(&[
     required("replaceable_blocks", &BLOCKS),
-    defaulted("floor_to_ceiling_search_range", &codec_int_range(1, 512), Preset::Int(30)),
+    defaulted(
+        "floor_to_ceiling_search_range",
+        &codec_int_range(1, 512),
+        Preset::Int(30),
+    ),
     required("column_radius", &int_provider!(1, 16)),
     required("height_scale", &float_provider!(0.0, 20.0)),
-    required("max_column_radius_to_cave_height_ratio", &codec_float_range(0.1, 1.0)),
+    required(
+        "max_column_radius_to_cave_height_ratio",
+        &codec_float_range(0.1, 1.0),
+    ),
     required("stalactite_bluntness", &float_provider!(0.1, 10.0)),
     required("stalagmite_bluntness", &float_provider!(0.1, 10.0)),
     required("wind_speed", &float_provider!(0.0, 2.0)),
@@ -131,7 +184,10 @@ pub static LARGE_DRIPSTONE: Schema = Schema::Record(&[
 ]);
 
 pub static MULTIFACE_GROWTH: Schema = Schema::Record(&[
-    required("block", &Schema::Custom(&crate::codecs::feature_parts::Multiface)),
+    required(
+        "block",
+        &Schema::Custom(&crate::codecs::feature_parts::Multiface),
+    ),
     defaulted("search_range", &codec_int_range(1, 64), Preset::Int(10)),
     defaulted("can_place_on_floor", &Schema::Bool, Preset::Bool(false)),
     defaulted("can_place_on_ceiling", &Schema::Bool, Preset::Bool(false)),
@@ -149,8 +205,14 @@ pub static NEIGHBOR_SPREAD: Schema = Schema::Record(&[
     required("y_offset", &int_provider!(-16, 16)),
 ]);
 
-static WEIGHTED_PLACED: Schema = Schema::Record(&[required("feature", &PLACED_FEATURE), required("chance", &CHANCE)]);
-pub static RANDOM_SELECTOR: Schema = Schema::Record(&[required("features", &list(&WEIGHTED_PLACED)), required("default", &PLACED_FEATURE)]);
+static WEIGHTED_PLACED: Schema = Schema::Record(&[
+    required("feature", &PLACED_FEATURE),
+    required("chance", &CHANCE),
+]);
+pub static RANDOM_SELECTOR: Schema = Schema::Record(&[
+    required("features", &list(&WEIGHTED_PLACED)),
+    required("default", &PLACED_FEATURE),
+]);
 
 pub static ROOT_SYSTEM: Schema = Schema::Record(&[
     required("feature", &PLACED_FEATURE),
@@ -185,14 +247,23 @@ pub static SPELEOTHEM_CLUSTER: Schema = Schema::Record(&[
     required("floor_to_ceiling_search_range", &codec_int_range(1, 512)),
     required("height", &int_provider!(1, 128)),
     required("radius", &int_provider!(1, 128)),
-    required("max_stalagmite_stalactite_height_diff", &codec_int_range(0, 64)),
+    required(
+        "max_stalagmite_stalactite_height_diff",
+        &codec_int_range(0, 64),
+    ),
     required("height_deviation", &codec_int_range(1, 64)),
     required("speleothem_block_layer_thickness", &int_provider!(0, 128)),
     required("density", &float_provider!(0.0, 2.0)),
     required("wetness", &float_provider!(0.0, 2.0)),
     required("chance_of_speleothem_at_max_distance_from_center", &CHANCE),
-    required("max_distance_from_edge_affecting_chance_of_speleothem", &codec_int_range(1, 64)),
-    required("max_distance_from_center_affecting_height_bias", &codec_int_range(1, 64)),
+    required(
+        "max_distance_from_edge_affecting_chance_of_speleothem",
+        &codec_int_range(1, 64),
+    ),
+    required(
+        "max_distance_from_center_affecting_height_bias",
+        &codec_int_range(1, 64),
+    ),
 ]);
 
 pub static SPELEOTHEM: Schema = Schema::Record(&[
@@ -206,7 +277,10 @@ pub static SPELEOTHEM: Schema = Schema::Record(&[
 ]);
 
 pub static SPRING: Schema = Schema::Record(&[
-    required("state", &Schema::Custom(&crate::codecs::feature_parts::FluidState)),
+    required(
+        "state",
+        &Schema::Custom(&crate::codecs::feature_parts::FluidState),
+    ),
     defaulted("requires_block_below", &Schema::Bool, Preset::Bool(true)),
     defaulted("rock_count", &INT, Preset::Int(4)),
     defaulted("hole_count", &INT, Preset::Int(1)),
@@ -226,10 +300,25 @@ pub static STEPPED_COLUMNS: Schema = Schema::Record(&[
 
 static TEMPLATE_ENTRY: Schema = Schema::Record(&[
     required("id", &Schema::Identifier),
-    defaulted("rotations", &list(&Schema::Enum(&["none", "clockwise_90", "180", "counterclockwise_90"])), ALL_ROTATIONS),
+    defaulted(
+        "rotations",
+        &list(&Schema::Enum(&[
+            "none",
+            "clockwise_90",
+            "180",
+            "counterclockwise_90",
+        ])),
+        ALL_ROTATIONS,
+    ),
 ]);
-static WEIGHTED_TEMPLATE: Schema = Schema::Record(&[required("data", &TEMPLATE_ENTRY), required("weight", &NON_NEGATIVE_INT)]);
-pub static TEMPLATE: Schema = Schema::Record(&[required("templates", &list(&WEIGHTED_TEMPLATE)), optional("processors", &PROCESSORS)]);
+static WEIGHTED_TEMPLATE: Schema = Schema::Record(&[
+    required("data", &TEMPLATE_ENTRY),
+    required("weight", &NON_NEGATIVE_INT),
+]);
+pub static TEMPLATE: Schema = Schema::Record(&[
+    required("templates", &list(&WEIGHTED_TEMPLATE)),
+    optional("processors", &PROCESSORS),
+]);
 
 pub static TREE: Schema = Schema::Record(&[
     required("trunk_provider", &BLOCK_STATE_PROVIDER),
@@ -263,5 +352,9 @@ pub static VEGETATION_PATCH: Schema = Schema::Record(&[
     required("extra_edge_column_chance", &CHANCE),
 ]);
 
-pub static WEIGHTED_SELECTOR: Schema = Schema::Record(&[required("features", &list(&WEIGHTED_FEATURE))]);
-static WEIGHTED_FEATURE: Schema = Schema::Record(&[required("data", &PLACED_FEATURE), required("weight", &NON_NEGATIVE_INT)]);
+pub static WEIGHTED_SELECTOR: Schema =
+    Schema::Record(&[required("features", &list(&WEIGHTED_FEATURE))]);
+static WEIGHTED_FEATURE: Schema = Schema::Record(&[
+    required("data", &PLACED_FEATURE),
+    required("weight", &NON_NEGATIVE_INT),
+]);

@@ -55,12 +55,15 @@ impl<C: CreakingView> Task<C> for CreakingSwim {
 }
 
 pub fn still_reachable<C: BrainView>(mob: &C, target: i32) -> bool {
-    mob.memories().get(NEAREST_VISIBLE_ATTACKABLE_PLAYERS).is_some_and(|Entities(players)| players.contains(&target))
+    mob.memories()
+        .get(NEAREST_VISIBLE_ATTACKABLE_PLAYERS)
+        .is_some_and(|Entities(players)| players.contains(&target))
 }
 
 pub fn update_activity<C: CreakingView>(mob: &mut C) {
     if mob.unfrozen() {
-        mob.mind_mut().set_active_activity_to_first_valid(&ACTIVITY_ORDER);
+        mob.mind_mut()
+            .set_active_activity_to_first_valid(&ACTIVITY_ORDER);
     } else {
         mob.mind_mut().use_default_activity();
     }

@@ -25,7 +25,11 @@ const SOUND_VOLUME: f32 = 1.0;
 const SOUND_PITCH: f32 = 1.0;
 
 fn done(swing: Swing, held: Held, effects: Vec<Effect>) -> Option<Interacted> {
-    Some(Interacted { swing: Some(swing), held, effects })
+    Some(Interacted {
+        swing: Some(swing),
+        held,
+        effects,
+    })
 }
 
 pub fn owned_by(entity: &Entity, player: &Interactor) -> bool {
@@ -37,7 +41,9 @@ fn baby(entity: &Entity) -> bool {
 }
 
 fn body_armor(entity: &Entity) -> Option<&calcite_items::ItemStack> {
-    super::super::state(entity)?.equipment.get(EquipmentSlot::Body)
+    super::super::state(entity)?
+        .equipment
+        .get(EquipmentSlot::Body)
 }
 
 pub(super) fn dye_of(stack: &calcite_items::ItemStack) -> Option<i32> {
@@ -53,10 +59,18 @@ pub fn interact(entity: &mut Entity, player: &Interactor) -> Option<Interacted> 
     };
     match &mob.kind {
         MobKind::Fauna(Fauna::Bee(_)) => return super::bee::feed_flower(entity, player),
-        MobKind::Fauna(Fauna::Cat(_)) => return Some(super::feline_care::cat_interact(entity, player)),
-        MobKind::Fauna(Fauna::Ocelot(_)) => return Some(super::feline_care::ocelot_interact(entity, player)),
-        MobKind::Fauna(Fauna::Parrot(_)) => return Some(super::parrot_care::parrot_interact(entity, player)),
-        MobKind::Fauna(Fauna::Panda(_)) => return Some(super::panda_care::panda_interact(entity, player)),
+        MobKind::Fauna(Fauna::Cat(_)) => {
+            return Some(super::feline_care::cat_interact(entity, player));
+        }
+        MobKind::Fauna(Fauna::Ocelot(_)) => {
+            return Some(super::feline_care::ocelot_interact(entity, player));
+        }
+        MobKind::Fauna(Fauna::Parrot(_)) => {
+            return Some(super::parrot_care::parrot_interact(entity, player));
+        }
+        MobKind::Fauna(Fauna::Panda(_)) => {
+            return Some(super::panda_care::panda_interact(entity, player));
+        }
         _ => {}
     }
     let MobKind::Fauna(Fauna::Wolf(_)) = &mob.kind else {
@@ -69,9 +83,16 @@ pub fn interact(entity: &mut Entity, player: &Interactor) -> Option<Interacted> 
 }
 
 fn wild(entity: &mut Entity, player: &Interactor) -> Interacted {
-    if !player.held.is_empty() && wolf::is_bone(player.held.item) && !wolf::angry(&entity.data, player.game_time) {
+    if !player.held.is_empty()
+        && wolf::is_bone(player.held.item)
+        && !wolf::angry(&entity.data, player.game_time)
+    {
         let effects = try_to_tame(entity, player);
-        return Interacted { swing: Some(Swing::Server), held: Held::Consumed, effects };
+        return Interacted {
+            swing: Some(Swing::Server),
+            held: Held::Consumed,
+            effects,
+        };
     }
     animal_interact(entity, player)
 }
@@ -91,7 +112,10 @@ fn try_to_tame(entity: &mut Entity, player: &Interactor) -> Vec<Effect> {
             wolf.pet.ordered_to_sit = true;
         }
     }
-    effects.push(Effect::ToTrackers(play::entity_event(entity.id, pet::taming_event(tamed))));
+    effects.push(Effect::ToTrackers(play::entity_event(
+        entity.id,
+        pet::taming_event(tamed),
+    )));
     effects
 }
 
@@ -100,7 +124,11 @@ fn tame(entity: &mut Entity, player: &Interactor) -> Interacted {
     let max_health = super::super::state(entity).map_or(0.0, |mob| mob.living.max_health());
     if !held.is_empty() && wolf::is_food(held.item) && health(&entity.data) < max_health {
         feed(entity, held, HEALING_FACTOR, DEFAULT_HEAL);
-        return Interacted { swing: Some(Swing::Predicted), held: Held::Used, effects: Vec::new() };
+        return Interacted {
+            swing: Some(Swing::Predicted),
+            held: Held::Used,
+            effects: Vec::new(),
+        };
     }
     let owned = owned_by(entity, player);
     let collar_dye = !held.is_empty() && in_item_tag(held.item, COLLAR_DYES);
@@ -118,11 +146,22 @@ fn tame(entity: &mut Entity, player: &Interactor) -> Interacted {
         return result;
     }
     toggle_sitting(entity);
-    Interacted { swing: Some(Swing::Predicted), held: Held::Free, effects: result.effects }
+    Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Free,
+        effects: result.effects,
+    }
 }
 
-pub fn feed(entity: &mut Entity, held: &calcite_items::ItemStack, healing_factor: f32, default_heal: f32) {
-    let heal = held.food().map_or(default_heal, |food| healing_factor * food.nutrition as f32);
+pub fn feed(
+    entity: &mut Entity,
+    held: &calcite_items::ItemStack,
+    healing_factor: f32,
+    default_heal: f32,
+) {
+    let heal = held
+        .food()
+        .map_or(default_heal, |food| healing_factor * food.nutrition as f32);
     let Entity { data, behavior, .. } = entity;
     let mob = mob_mut(behavior);
     let health = health(data);
@@ -142,35 +181,59 @@ fn recolor(entity: &mut Entity, player: &Interactor) -> Option<Interacted> {
 
 fn equip_armor(entity: &mut Entity, player: &Interactor, owned: bool) -> Option<Interacted> {
     let held = player.held;
-    let fits = equippable_in_slot(entity, held, EquipmentSlot::Body) && body_armor(entity).is_none() && owned && !baby(entity);
+    let fits = equippable_in_slot(entity, held, EquipmentSlot::Body)
+        && body_armor(entity).is_none()
+        && owned
+        && !baby(entity);
     if !fits {
         return None;
     }
     let mut effects = Vec::new();
-    set_item_slot(entity, EquipmentSlot::Body, Some(held.copy_with_count(1)), &mut effects);
-    mob_mut(&mut entity.behavior).equipment.set_guaranteed_drop(EquipmentSlot::Body);
+    set_item_slot(
+        entity,
+        EquipmentSlot::Body,
+        Some(held.copy_with_count(1)),
+        &mut effects,
+    );
+    mob_mut(&mut entity.behavior)
+        .equipment
+        .set_guaranteed_drop(EquipmentSlot::Body);
     done(Swing::Predicted, Held::Consumed, effects)
 }
 
 fn repair_armor(entity: &mut Entity, player: &Interactor, owned: bool) -> Option<Interacted> {
     let armor = body_armor(entity)?;
-    let repairs = pet::in_sitting_pose(&entity.data) && owned && armor.is_damaged() && armor.is_valid_repair_item(player.held);
+    let repairs = pet::in_sitting_pose(&entity.data)
+        && owned
+        && armor.is_damaged()
+        && armor.is_valid_repair_item(player.held);
     if !repairs {
         return None;
     }
     let mut armor = armor.clone();
     let repair_unit = (armor.max_damage() as f32 * REPAIR_FRACTION) as i32;
     armor.set_damage_value((armor.damage_value() - repair_unit).max(0));
-    mob_mut(&mut entity.behavior).equipment.set(EquipmentSlot::Body, Some(armor));
+    mob_mut(&mut entity.behavior)
+        .equipment
+        .set(EquipmentSlot::Body, Some(armor));
     let mut left = player.held.clone();
     left.count -= 1;
-    let sound = Footstep { sound: sound_id(REPAIR_SOUND), volume: SOUND_VOLUME, pitch: SOUND_PITCH, position: entity.body.position };
+    let sound = Footstep {
+        sound: sound_id(REPAIR_SOUND),
+        volume: SOUND_VOLUME,
+        pitch: SOUND_PITCH,
+        position: entity.body.position,
+    };
     let effects = if entity.data.boolean(crate::game::entities::data::SILENT) {
         Vec::new()
     } else {
         vec![Effect::Sound(sound, NEUTRAL)]
     };
-    done(Swing::Predicted, Held::Swapped(Some(left).filter(|stack| stack.count > 0)), effects)
+    done(
+        Swing::Predicted,
+        Held::Swapped(Some(left).filter(|stack| stack.count > 0)),
+        effects,
+    )
 }
 
 fn toggle_sitting(entity: &mut Entity) {

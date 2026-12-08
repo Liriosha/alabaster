@@ -23,13 +23,22 @@ pub fn find_spawn_position(state: &RandomState) -> [i32; 2] {
     best.position
 }
 
-fn radial_search(target: &[Vec<SpawnBound>], state: &RandomState, ctx: &mut SamplerContext, best: &mut Candidate, max_radius: f32, step: f32) {
+fn radial_search(
+    target: &[Vec<SpawnBound>],
+    state: &RandomState,
+    ctx: &mut SamplerContext,
+    best: &mut Candidate,
+    max_radius: f32,
+    step: f32,
+) {
     let mut angle = 0.0f32;
     let mut radius = step;
     let [origin_x, origin_z] = best.position;
     while radius <= max_radius {
-        let x = origin_x.wrapping_add((calcite_math::sin(f64::from(angle)) * f64::from(radius)) as i32);
-        let z = origin_z.wrapping_add((calcite_math::cos(f64::from(angle)) * f64::from(radius)) as i32);
+        let x =
+            origin_x.wrapping_add((calcite_math::sin(f64::from(angle)) * f64::from(radius)) as i32);
+        let z =
+            origin_z.wrapping_add((calcite_math::cos(f64::from(angle)) * f64::from(radius)) as i32);
         let found = candidate(target, state, ctx, [x, z]);
         if found.fitness < best.fitness {
             *best = found;
@@ -42,7 +51,12 @@ fn radial_search(target: &[Vec<SpawnBound>], state: &RandomState, ctx: &mut Samp
     }
 }
 
-fn candidate(target: &[Vec<SpawnBound>], state: &RandomState, ctx: &mut SamplerContext, [x, z]: [i32; 2]) -> Candidate {
+fn candidate(
+    target: &[Vec<SpawnBound>],
+    state: &RandomState,
+    ctx: &mut SamplerContext,
+    [x, z]: [i32; 2],
+) -> Candidate {
     let (quart_x, quart_z) = ((x >> 2) << 2, (z >> 2) << 2);
     let fitness = target
         .iter()
@@ -50,10 +64,19 @@ fn candidate(target: &[Vec<SpawnBound>], state: &RandomState, ctx: &mut SamplerC
         .min()
         .unwrap_or(i64::MAX);
     let bias = i64::from(x) * i64::from(x) + i64::from(z) * i64::from(z);
-    Candidate { position: [x, z], fitness: fitness.wrapping_mul(FITNESS_SCALE).wrapping_add(bias) }
+    Candidate {
+        position: [x, z],
+        fitness: fitness.wrapping_mul(FITNESS_SCALE).wrapping_add(bias),
+    }
 }
 
-fn point_fitness(point: &[SpawnBound], state: &RandomState, ctx: &mut SamplerContext, x: i32, z: i32) -> i64 {
+fn point_fitness(
+    point: &[SpawnBound],
+    state: &RandomState,
+    ctx: &mut SamplerContext,
+    x: i32,
+    z: i32,
+) -> i64 {
     point
         .iter()
         .map(|parameter| {

@@ -7,9 +7,9 @@ use crate::biome_manager::BiomeRegion;
 use crate::block_entity::BlockEntity;
 use crate::chunk::{ChunkEntity, HeightmapKind, ProtoChunk};
 use crate::feature::traits::{Fluid, FluidKind, fluid};
-use crate::ticks::Tick;
 use crate::providers::{Generation, GeneratorShape};
 use crate::seeding::AnyRandom;
+use crate::ticks::Tick;
 use calcite_random::{LegacyRandom, PositionalRandomFactory, RandomSource, XoroshiroRandom};
 
 pub const UPDATE_KNOWN_SHAPE: u32 = 16;
@@ -28,7 +28,9 @@ struct Known {
 fn known() -> &'static Known {
     static KNOWN: OnceLock<Known> = OnceLock::new();
     KNOWN.get_or_init(|| {
-        let block = |name: &str| Block::from_name(name).unwrap_or_else(|| panic!("the block {name} exists"));
+        let block = |name: &str| {
+            Block::from_name(name).unwrap_or_else(|| panic!("the block {name} exists"))
+        };
         Known {
             void_air: block("minecraft:void_air").default_state(),
             brown_mushroom: block("minecraft:brown_mushroom"),
@@ -63,7 +65,11 @@ pub struct Region<'a> {
 
 impl<'a> Region<'a> {
     pub fn new(seed: i64, shape: GeneratorShape, chunks: &'a mut [ProtoChunk]) -> Region<'a> {
-        assert_eq!(chunks.len(), 9, "a region holds the 3x3 chunks around its center");
+        assert_eq!(
+            chunks.len(),
+            9,
+            "a region holds the 3x3 chunks around its center"
+        );
         let center = [chunks[4].x(), chunks[4].z()];
         let generation = shape.generation(chunks[4].min_y(), chunks[4].height());
         let sea_level = shape.sea_level;
@@ -96,7 +102,11 @@ impl<'a> Region<'a> {
             } else {
                 AnyRandom::Xoroshiro(XoroshiroRandom::new(seed))
             };
-            world.fork_positional().from_hash_of(REGION_RANDOM).fork_positional().at(x << 4, 0, z << 4)
+            world
+                .fork_positional()
+                .from_hash_of(REGION_RANDOM)
+                .fork_positional()
+                .at(x << 4, 0, z << 4)
         })
     }
 
@@ -168,7 +178,8 @@ impl<'a> Region<'a> {
     }
 
     pub fn raw_brightness(&self, position: [i32; 3]) -> i32 {
-        self.light.map_or(UNLIT_SKY, |light| light.raw_brightness(position))
+        self.light
+            .map_or(UNLIT_SKY, |light| light.raw_brightness(position))
     }
 
     pub fn block_light(&self, position: [i32; 3]) -> i32 {
@@ -202,7 +213,8 @@ impl<'a> Region<'a> {
         let index = self.index(position)?;
         let center = &self.chunks[4];
         let y = position[1];
-        let outside = center.is_upgrading() && (y < center.generation_min_y() || y > center.generation_max_y());
+        let outside = center.is_upgrading()
+            && (y < center.generation_min_y() || y > center.generation_max_y());
         (!outside).then_some(index)
     }
 
@@ -217,7 +229,11 @@ impl<'a> Region<'a> {
             chunk.note_poi_change((position, previous, state));
         }
         if state.has_block_entity() {
-            if chunk.block_entities().get(&position).is_none_or(|entity| *entity == BlockEntity::Pending) {
+            if chunk
+                .block_entities()
+                .get(&position)
+                .is_none_or(|entity| *entity == BlockEntity::Pending)
+            {
                 chunk.set_block_entity(position, BlockEntity::Pending);
             }
         } else if previous.has_block_entity() {
@@ -238,7 +254,12 @@ impl<'a> Region<'a> {
         }
     }
 
-    pub fn safe_set_block(&mut self, position: [i32; 3], state: BlockState, can_replace: impl Fn(BlockState) -> bool) {
+    pub fn safe_set_block(
+        &mut self,
+        position: [i32; 3],
+        state: BlockState,
+        can_replace: impl Fn(BlockState) -> bool,
+    ) {
         if can_replace(self.block(position)) {
             self.set_block(position, state, 2);
         }
@@ -255,18 +276,29 @@ impl<'a> Region<'a> {
 
     pub fn schedule_block_tick(&mut self, position: [i32; 3], block: Block) {
         if let Some(index) = self.index(position) {
-            let tick = Tick { kind: block.id(), position, priority: 0, delay: 0 };
+            let tick = Tick {
+                kind: block.id(),
+                position,
+                priority: 0,
+                delay: 0,
+            };
             self.chunks[index].block_ticks_mut().schedule(tick);
         }
     }
 
     pub fn has_block_tick(&self, position: [i32; 3], block: Block) -> bool {
-        self.index(position).is_some_and(|index| self.chunks[index].block_ticks().has(block.id(), position))
+        self.index(position)
+            .is_some_and(|index| self.chunks[index].block_ticks().has(block.id(), position))
     }
 
     pub fn schedule_fluid_tick(&mut self, position: [i32; 3], fluid: FluidKind) {
         if let Some(index) = self.index(position) {
-            let tick = Tick { kind: fluid as u16, position, priority: 0, delay: 0 };
+            let tick = Tick {
+                kind: fluid as u16,
+                position,
+                priority: 0,
+                delay: 0,
+            };
             self.chunks[index].fluid_ticks_mut().schedule(tick);
         }
     }
@@ -316,19 +348,35 @@ impl<'a> Region<'a> {
 fn loaded(state: BlockState) -> Option<BlockEntity> {
     static KINDS: OnceLock<[u16; 4]> = OnceLock::new();
     let [chest, spawner, beehive, gateway] = *KINDS.get_or_init(|| {
-        let registry = calcite_data::registry(BLOCK_ENTITY_TYPES).expect("block entity types are a registry");
-        let id = |name: &str| registry.id_of(name).unwrap_or_else(|| panic!("{name} is a block entity type")) as u16;
-        [id("minecraft:chest"), id("minecraft:mob_spawner"), id("minecraft:beehive"), id("minecraft:end_gateway")]
+        let registry =
+            calcite_data::registry(BLOCK_ENTITY_TYPES).expect("block entity types are a registry");
+        let id = |name: &str| {
+            registry
+                .id_of(name)
+                .unwrap_or_else(|| panic!("{name} is a block entity type")) as u16
+        };
+        [
+            id("minecraft:chest"),
+            id("minecraft:mob_spawner"),
+            id("minecraft:beehive"),
+            id("minecraft:end_gateway"),
+        ]
     });
     let kind = state.block_entity_type()?;
     Some(if kind == chest {
-        BlockEntity::Container { kind, loot_table: None }
+        BlockEntity::Container {
+            kind,
+            loot_table: None,
+        }
     } else if kind == spawner {
         BlockEntity::Spawner { entity: None }
     } else if kind == beehive {
         BlockEntity::Beehive { bees: Vec::new() }
     } else if kind == gateway {
-        BlockEntity::Gateway { exit: None, exact: false }
+        BlockEntity::Gateway {
+            exit: None,
+            exact: false,
+        }
     } else {
         BlockEntity::Other(kind)
     })

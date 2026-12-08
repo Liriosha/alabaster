@@ -28,7 +28,9 @@ fn push_component(component: &Tag, out: &mut String) {
             match (fields.get("text"), fields.get("translate")) {
                 (Some(Tag::String(text)), _) => out.push_str(text),
                 (_, Some(Tag::String(key))) => push_translated(key, fields, out),
-                _ if fields.get("player").is_some() || fields.get("sprite").is_some() => push_object(fields, out),
+                _ if fields.get("player").is_some() || fields.get("sprite").is_some() => {
+                    push_object(fields, out)
+                }
                 _ => {}
             }
             if let Some(Tag::List(extra)) = fields.get("extra") {
@@ -54,7 +56,9 @@ fn push_object(fields: &Compound, out: &mut String) {
         (_, Some(Tag::String(sprite))) => {
             let sprite = short_name(sprite);
             match fields.get("atlas") {
-                Some(Tag::String(atlas)) if !is_default_atlas(atlas) => out.push_str(&format!("[{sprite}@{}]", short_name(atlas))),
+                Some(Tag::String(atlas)) if !is_default_atlas(atlas) => {
+                    out.push_str(&format!("[{sprite}@{}]", short_name(atlas)))
+                }
                 _ => out.push_str(&format!("[{sprite}]")),
             }
         }
@@ -141,7 +145,9 @@ fn decompose(template: &str, argument_count: usize) -> Option<Vec<Part<'_>>> {
                     next_argument - 1
                 }
             };
-            let index = usize::try_from(index).ok().filter(|index| *index < argument_count)?;
+            let index = usize::try_from(index)
+                .ok()
+                .filter(|index| *index < argument_count)?;
             parts.push(Part::Argument(index));
         }
         current = end;

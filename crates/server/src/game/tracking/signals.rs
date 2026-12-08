@@ -1,10 +1,12 @@
 use calcite_data::game_rule_ids::LOCATOR_BAR;
 
-use super::waypoints::{Lookout, Transmitter, Waypoints};
 use super::mob_waypoints::{entity_emblem, entity_source, transmitter_level};
+use super::waypoints::{Lookout, Transmitter, Waypoints};
 use super::{player_of, send_shared};
-use crate::game::play::{Emblem, Leaver, PARTICLE_RANGE, PlayListener, Signal, WaypointReceiver, WaypointSource};
 use crate::game::entities::{Dropped, Member};
+use crate::game::play::{
+    Emblem, Leaver, PARTICLE_RANGE, PlayListener, Signal, WaypointReceiver, WaypointSource,
+};
 use crate::game::sounds::{BLOCKS, PLAYERS};
 use crate::game::{Game, send};
 use crate::messages::ConnectionId;
@@ -48,7 +50,9 @@ impl Game {
             return false;
         }
         let level = player.level_index();
-        let unplaced = player.take_unplaced().then(|| (player.entity_id(), player.position()));
+        let unplaced = player
+            .take_unplaced()
+            .then(|| (player.entity_id(), player.position()));
         self.spawn_block_drops(level);
         if let Some((entity, position)) = unplaced
             && let Some(store) = self.entities.get_mut(level)
@@ -59,7 +63,11 @@ impl Game {
     }
 
     pub(in crate::game) fn flush_enchanted(&mut self, id: ConnectionId) {
-        let Some(deferring) = self.player(id).filter(|player| player.awaits_enchanted()).map(PlayListener::defers_own_packets) else {
+        let Some(deferring) = self
+            .player(id)
+            .filter(|player| player.awaits_enchanted())
+            .map(PlayListener::defers_own_packets)
+        else {
             return;
         };
         self.flush_signals(id);
@@ -103,9 +111,15 @@ impl Game {
                     });
                 }
                 Signal::Receiving(true) => {
-                    self.with_waypoints(level, Lens::Current, |waypoints, lookout| waypoints.add_player(lookout, id));
+                    self.with_waypoints(level, Lens::Current, |waypoints, lookout| {
+                        waypoints.add_player(lookout, id)
+                    });
                 }
-                Signal::Nearby { position, range, packet } => self.send_nearby(level, id, position, range, &packet),
+                Signal::Nearby {
+                    position,
+                    range,
+                    packet,
+                } => self.send_nearby(level, id, position, range, &packet),
                 Signal::DropResources(drop) => self.drop_resources(level, *drop),
                 Signal::Beacon(event) => self.beacon_event(level, event),
                 Signal::Crafted(crafted) => self.crafter_crafted(level, crafted),
@@ -118,8 +132,15 @@ impl Game {
                 Signal::RidingJump(amount) => self.start_riding_jump(level, id, amount),
                 Signal::LeftVehicle(vehicle) => self.left_vehicle(level, id, vehicle),
                 Signal::OpenVehicleInventory => self.open_vehicle_inventory(level, id),
-                Signal::Experience(experience) => self.pop_recipe_experience(level, experience.position, experience.count, experience.experience),
-                Signal::Global { kind, pos, data } => self.global_level_event(level, kind, pos, data),
+                Signal::Experience(experience) => self.pop_recipe_experience(
+                    level,
+                    experience.position,
+                    experience.count,
+                    experience.experience,
+                ),
+                Signal::Global { kind, pos, data } => {
+                    self.global_level_event(level, kind, pos, data)
+                }
                 Signal::Own(packet) => {
                     if let Some(peer) = self.peers.get(&id) {
                         send(&peer.commands, packet);
@@ -133,7 +154,9 @@ impl Game {
                 Signal::Announce(broadcast) => self.announce(id, std::slice::from_ref(&broadcast)),
                 Signal::DeathMessage(chat, hearers) => self.send_death_message(id, &chat, &hearers),
                 Signal::Killed(kill, packets) => self.credit_kill(id, &kill, packets),
-                Signal::Spawned(entity, seen) => self.spawn_entity_seen(level, *entity, seen.then_some(id)),
+                Signal::Spawned(entity, seen) => {
+                    self.spawn_entity_seen(level, *entity, seen.then_some(id))
+                }
                 Signal::Launched(entity, seen, item) => {
                     let projectile = entity.id;
                     self.spawn_entity_seen(level, *entity, seen.then_some(id));
@@ -149,7 +172,9 @@ impl Game {
                 Signal::Hatched(hatching) => self.place_hatched(level, *hatching),
                 Signal::UsedAfterSpawn(item) => {
                     let mut others = Vec::new();
-                    self.with_arena(id, &mut others, |player, arena| player.award_item_used_in(item, arena));
+                    self.with_arena(id, &mut others, |player, arena| {
+                        player.award_item_used_in(item, arena)
+                    });
                     self.broadcast_from(id, &others);
                 }
                 Signal::DeathOrbs(orbs) => self.award_death_orbs(level, id, *orbs),
@@ -160,7 +185,9 @@ impl Game {
                     };
                     self.drop_from_player(id, drop.stack, thrown);
                 }
-                Signal::Particles { position, packet } => self.send_particles(level, id, position, &packet),
+                Signal::Particles { position, packet } => {
+                    self.send_particles(level, id, position, &packet)
+                }
                 Signal::Removed => self.remove_dead(id),
                 Signal::GameEvent(event, position, context) => {
                     self.shared.world.levels[level].game_event(event, position, context);
@@ -173,20 +200,30 @@ impl Game {
                 Signal::ShieldSound(sound) => self.play_shield_sound(level, &sound),
                 Signal::BlockedMob(attacker) => self.mob_blocked(level, attacker, id),
                 Signal::Struck(hurt, blocked_stat) => self.struck(id, &hurt, blocked_stat),
-                Signal::HurtByPlayer(player, hurt) => self.hurt_by_player(player, &hurt, crate::game::commands::Target::Player(id)),
+                Signal::HurtByPlayer(player, hurt) => {
+                    self.hurt_by_player(player, &hurt, crate::game::commands::Target::Player(id))
+                }
                 Signal::Stab => self.stab(id),
-                Signal::Enchanted(effect, enchantment_level, slot) => self.run_located_effect(level, Member::Player(id), (effect, enchantment_level), slot),
+                Signal::Enchanted(effect, enchantment_level, slot) => self.run_located_effect(
+                    level,
+                    Member::Player(id),
+                    (effect, enchantment_level),
+                    slot,
+                ),
                 Signal::Shriek(pos, player) => self.try_shriek(level, pos, player),
                 Signal::Trample(trampled) => self.trample_farmland(level, trampled),
                 Signal::CrackEgg(pos, broken) => {
-                    let state = broken.unwrap_or_else(|| self.shared.world.levels[level].block(pos));
+                    let state =
+                        broken.unwrap_or_else(|| self.shared.world.levels[level].block(pos));
                     self.crack_turtle_egg(level, pos, state);
                 }
                 Signal::MeltBrokenIce(pos) => {
                     self.shared.world.levels[level].melt_broken_ice(pos);
                     self.send_level_events(level);
                 }
-                Signal::Respond(pos, state, warning) => self.shrieker_respond(level, pos, state, warning),
+                Signal::Respond(pos, state, warning) => {
+                    self.shrieker_respond(level, pos, state, warning)
+                }
                 Signal::AvoidVibration(player) => self.avoided_vibration(player),
                 Signal::Posted(posted) => self.post_to_entities(level, &posted),
                 Signal::DropLeashes => self.drop_player_leashes(id),
@@ -196,7 +233,9 @@ impl Game {
                 Signal::PushUp(grown) => self.push_entities_up(level, &grown),
                 Signal::Template(template) => self.template_effect(level, *template),
                 Signal::Infest(pos) => self.spawn_infestation(level, pos),
-                Signal::BlockExperience(pos, amount) => self.pop_block_experience(level, pos, amount),
+                Signal::BlockExperience(pos, amount) => {
+                    self.pop_block_experience(level, pos, amount)
+                }
                 Signal::Hatch(hatchling) => self.spawn_hatchling(level, &hatchling),
                 Signal::PortalSpawn(pos) => self.spawn_from_portal(level, pos),
                 Signal::Golem(golem) => self.spawn_built_golem(level, &golem),
@@ -208,23 +247,42 @@ impl Game {
                 Signal::Protector(removal) => self.remove_protector(level, removal, None),
                 Signal::NestDestroyed(nest) => {
                     let (state, tool, left, released) = *nest;
-                    let unspawned = if released { std::mem::take(&mut unspawned_bees) } else { 0 };
+                    let unspawned = if released {
+                        std::mem::take(&mut unspawned_bees)
+                    } else {
+                        0
+                    };
                     let bees = left + unspawned as i32;
-                    self.player_suffers(id, |player, arena| player.trigger_bee_nest_destroyed(state, &tool, bees, arena));
+                    self.player_suffers(id, |player, arena| {
+                        player.trigger_bee_nest_destroyed(state, &tool, bees, arena)
+                    });
                 }
-                Signal::PufferTouch(puffer, at) => self.touched_at(id, at, |game| game.puffer_touch_player(level, puffer, id)),
-                Signal::CubeTouch(cube, at) => self.touched_at(id, at, |game| game.cube_touch_player(level, cube, id)),
-                Signal::SulfurPush(cube, at) => self.touched_at(id, at, |game| game.sulfur_push_player(level, cube, id)),
+                Signal::PufferTouch(puffer, at) => {
+                    self.touched_at(id, at, |game| game.puffer_touch_player(level, puffer, id))
+                }
+                Signal::CubeTouch(cube, at) => {
+                    self.touched_at(id, at, |game| game.cube_touch_player(level, cube, id))
+                }
+                Signal::SulfurPush(cube, at) => {
+                    self.touched_at(id, at, |game| game.sulfur_push_player(level, cube, id))
+                }
                 Signal::ForgiveDead(block) => self.forgive_dead_player(level, id, block),
-                Signal::ThrownPickup(picked) => self.thrown_pickup_by_player(id, &picked.0, picked.1),
-                Signal::RaidOmen { origin, amplifier } => self.create_or_extend_raid(id, origin, amplifier),
+                Signal::ThrownPickup(picked) => {
+                    self.thrown_pickup_by_player(id, &picked.0, picked.1)
+                }
+                Signal::RaidOmen { origin, amplifier } => {
+                    self.create_or_extend_raid(id, origin, amplifier)
+                }
             }
         }
         self.spawn_block_drops(level);
     }
 
     fn touched_at(&mut self, id: ConnectionId, position: [f64; 3], touch: impl FnOnce(&mut Game)) {
-        let Some(snapped) = self.player_mut(id).map(|player| player.place_for_touch(position)) else {
+        let Some(snapped) = self
+            .player_mut(id)
+            .map(|player| player.place_for_touch(position))
+        else {
             return;
         };
         touch(self);
@@ -233,32 +291,62 @@ impl Game {
         }
     }
 
-    pub(in crate::game) fn receive_waypoints_at(&mut self, id: ConnectionId, level: usize, position: [f64; 3]) {
-        let receiving = self.player(id).is_some_and(|player| player.receive_range() > 0.0);
+    pub(in crate::game) fn receive_waypoints_at(
+        &mut self,
+        id: ConnectionId,
+        level: usize,
+        position: [f64; 3],
+    ) {
+        let receiving = self
+            .player(id)
+            .is_some_and(|player| player.receive_range() > 0.0);
         if receiving {
-            self.with_waypoints(level, Lens::Moved(id, position), |waypoints, lookout| waypoints.update_player(lookout, id));
-        }
-    }
-
-    pub(in crate::game) fn transmit_created(&mut self, id: ConnectionId, level: usize) {
-        let transmitting = self.player(id).is_some_and(|player| player.transmit_range() > 0.0);
-        if transmitting {
-            self.with_waypoints(level, Lens::Current, |waypoints, lookout| waypoints.track_waypoint(lookout, Transmitter::Player(id)));
-        }
-    }
-
-    pub(in crate::game) fn flush_leaver_moves(&mut self, id: ConnectionId, player: &mut PlayListener) {
-        let moved = player.take_signals().into_iter().any(|signal| matches!(signal, Signal::Moved(_)));
-        let leaver = player.leaver(&self.scoreboard, &self.shared.settings.tracking.waypoint_style);
-        if moved && leaver.source.transmit_range > 0.0 {
-            self.with_waypoints(player.level_index(), Lens::Leaving(Transmitter::Player(id), leaver), |waypoints, lookout| {
-                waypoints.update_waypoint(lookout, Transmitter::Player(id));
+            self.with_waypoints(level, Lens::Moved(id, position), |waypoints, lookout| {
+                waypoints.update_player(lookout, id)
             });
         }
     }
 
+    pub(in crate::game) fn transmit_created(&mut self, id: ConnectionId, level: usize) {
+        let transmitting = self
+            .player(id)
+            .is_some_and(|player| player.transmit_range() > 0.0);
+        if transmitting {
+            self.with_waypoints(level, Lens::Current, |waypoints, lookout| {
+                waypoints.track_waypoint(lookout, Transmitter::Player(id))
+            });
+        }
+    }
+
+    pub(in crate::game) fn flush_leaver_moves(
+        &mut self,
+        id: ConnectionId,
+        player: &mut PlayListener,
+    ) {
+        let moved = player
+            .take_signals()
+            .into_iter()
+            .any(|signal| matches!(signal, Signal::Moved(_)));
+        let leaver = player.leaver(
+            &self.scoreboard,
+            &self.shared.settings.tracking.waypoint_style,
+        );
+        if moved && leaver.source.transmit_range > 0.0 {
+            self.with_waypoints(
+                player.level_index(),
+                Lens::Leaving(Transmitter::Player(id), leaver),
+                |waypoints, lookout| {
+                    waypoints.update_waypoint(lookout, Transmitter::Player(id));
+                },
+            );
+        }
+    }
+
     fn waypoint_moved(&mut self, level: usize, id: ConnectionId, position: [f64; 3]) {
-        let Some((transmit_range, receive_range)) = self.player(id).map(|player| (player.transmit_range(), player.receive_range())) else {
+        let Some((transmit_range, receive_range)) = self
+            .player(id)
+            .map(|player| (player.transmit_range(), player.receive_range()))
+        else {
             return;
         };
         if transmit_range <= 0.0 && receive_range <= 0.0 {
@@ -274,7 +362,13 @@ impl Game {
         });
     }
 
-    fn send_particles(&self, level: usize, origin: ConnectionId, position: [f64; 3], packet: &[u8]) {
+    fn send_particles(
+        &self,
+        level: usize,
+        origin: ConnectionId,
+        position: [f64; 3],
+        packet: &[u8],
+    ) {
         for viewer in self.level_players(level) {
             if viewer == origin {
                 continue;
@@ -300,7 +394,12 @@ impl Game {
         }
     }
 
-    pub(super) fn with_waypoints(&mut self, level: usize, lens: Lens, act: impl FnOnce(&mut Waypoints, &Lookout)) {
+    pub(super) fn with_waypoints(
+        &mut self,
+        level: usize,
+        lens: Lens,
+        act: impl FnOnce(&mut Waypoints, &Lookout),
+    ) {
         let Game {
             sights,
             peers,
@@ -318,7 +417,13 @@ impl Game {
             }
             let id = match waypoint {
                 Transmitter::Player(id) => id,
-                Transmitter::Entity(id) => return entity_source(&entities[transmitter_level(entities, level, id)], id, peers),
+                Transmitter::Entity(id) => {
+                    return entity_source(
+                        &entities[transmitter_level(entities, level, id)],
+                        id,
+                        peers,
+                    );
+                }
             };
             let mut source = player_of(peers, id)?.waypoint_source();
             if let Lens::Moved(mover, position) = &lens
@@ -350,10 +455,15 @@ impl Game {
             }
             match waypoint {
                 Transmitter::Player(id) => Some(player_of(peers, id)?.emblem(scoreboard, style)),
-                Transmitter::Entity(id) => entity_emblem(&entities[transmitter_level(entities, level, id)], id, (scoreboard, &shared.world.loot.scores), style),
+                Transmitter::Entity(id) => entity_emblem(
+                    &entities[transmitter_level(entities, level, id)],
+                    id,
+                    (scoreboard, &shared.world.loot.scores),
+                    style,
+                ),
             }
         };
-        let deliver =|id: ConnectionId, packet: Vec<u8>| {
+        let deliver = |id: ConnectionId, packet: Vec<u8>| {
             if let Some(peer) = peers.get(&id) {
                 send(&peer.commands, packet);
             }

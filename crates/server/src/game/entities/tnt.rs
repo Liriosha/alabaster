@@ -7,10 +7,10 @@ use super::data::{SILENT, SynchedData};
 use super::entity::{Behavior, Entity};
 use super::load_codecs::uuid;
 use super::states::{block_state, encode_state};
-use crate::game::value_input::Input;
 use super::tick::Effect;
 use crate::game::explosion::{Explosion, Interaction, Source};
 use crate::game::play::body::Place;
+use crate::game::value_input::Input;
 use crate::world::World;
 use crate::world::explosion::Calculator;
 use crate::world::tnt::{DEFAULT_FUSE, Primed};
@@ -47,13 +47,14 @@ impl TntState {
         (state, data)
     }
 
-
     pub fn load(&mut self, input: &mut Input, data: &mut SynchedData) {
         let fuse = i32::from(input.short_or("fuse", DEFAULT_FUSE as i16));
         data.set(FUSE, EntityValue::Int(fuse));
         let state = input.read("block_state", block_state).unwrap_or_else(tnt);
         data.set(BLOCK_STATE, EntityValue::BlockState(i32::from(state.id())));
-        self.explosion_power = input.float_or("explosion_power", DEFAULT_POWER).clamp(0.0, MAX_POWER);
+        self.explosion_power = input
+            .float_or("explosion_power", DEFAULT_POWER)
+            .clamp(0.0, MAX_POWER);
         self.owner = input.read("owner", uuid);
     }
 
@@ -105,7 +106,11 @@ fn explosion(entity: &Entity) -> Explosion {
         radius: tnt.explosion_power,
         fire: false,
         interaction: Interaction::Tnt,
-        calculator: if tnt.used_portal { Calculator::UsedPortal } else { Calculator::Default },
+        calculator: if tnt.used_portal {
+            Calculator::UsedPortal
+        } else {
+            Calculator::Default
+        },
         source: Some(Source::of(entity)),
         owner: tnt.owner,
         damage: None,
@@ -116,7 +121,9 @@ fn explosion(entity: &Entity) -> Explosion {
 }
 
 fn tnt() -> BlockState {
-    Block::from_name(TNT).expect("vanilla has tnt").default_state()
+    Block::from_name(TNT)
+        .expect("vanilla has tnt")
+        .default_state()
 }
 
 fn state(entity: &mut Entity) -> &mut TntState {
@@ -134,7 +141,9 @@ pub fn tick(entity: &mut Entity, world: &mut World, level: usize) -> Vec<Effect>
     let size = entity.size();
     let physique = physique(entity);
     let delta = entity.body.delta;
-    entity.body.move_by(&Place { world, level, size }, &physique, delta);
+    entity
+        .body
+        .move_by(&Place { world, level, size }, &physique, delta);
     super::landing::land_inert(entity, world, level, &mut effects);
     entity.apply_block_effects(world, level, old_position, &mut effects);
     entity.body.delta = entity.body.delta.map(|value| value * f64::from(AIR_DRAG));

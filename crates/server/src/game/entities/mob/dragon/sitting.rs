@@ -1,9 +1,9 @@
 use calcite_java::mth;
 
+use super::DragonAct;
 use super::sight::{Combat, nearest_player};
 use super::soaring::strafe_player;
 use super::{Arena, Dragon, Me, Part, Phase};
-use super::DragonAct;
 use crate::game::entities::mob::gaze::{dot, normalize};
 use crate::game::entities::tick::Effect;
 use crate::game::play::DamageSource;
@@ -22,8 +22,14 @@ const TURN_LIMIT: f32 = 40.0;
 const TURN_SPEED: f32 = 0.7;
 const TURN_DAMPING: f32 = 0.8;
 const ROAR_DURATION: i32 = 40;
-const SCAN: Combat = Combat { range: Some(20.0), line_of_sight: true };
-const CHARGE: Combat = Combat { range: Some(150.0), line_of_sight: true };
+const SCAN: Combat = Combat {
+    range: Some(20.0),
+    line_of_sight: true,
+};
+const CHARGE: Combat = Combat {
+    range: Some(150.0),
+    line_of_sight: true,
+};
 const ARROW_CLASS: &str = "AbstractArrow";
 const WIND_CHARGE_CLASS: &str = "WindCharge";
 const IGNITE_TICKS: i32 = 20;
@@ -40,7 +46,11 @@ pub fn flame(me: &mut Me, arena: &Arena, effects: &mut Vec<Effect>) {
     me.dragon.phases.flaming.ticks += 1;
     let ticks = me.dragon.phases.flaming.ticks;
     if ticks >= FLAME_DURATION {
-        let next = if me.dragon.phases.flaming.count >= FLAME_ATTACKS { Phase::Takeoff } else { Phase::SittingScanning };
+        let next = if me.dragon.phases.flaming.count >= FLAME_ATTACKS {
+            Phase::Takeoff
+        } else {
+            Phase::SittingScanning
+        };
         me.set_phase(next, effects);
         return;
     }
@@ -71,7 +81,9 @@ pub fn scan(me: &mut Me, arena: &Arena, effects: &mut Vec<Effect>) {
     me.dragon.phases.scanning_time += 1;
     let height = me.position()[1];
     let origin = me.position();
-    let target = nearest_player(me, arena, SCAN, origin, |player| (player.glimpse.position[1] - height).abs() <= SCAN_HEIGHT);
+    let target = nearest_player(me, arena, SCAN, origin, |player| {
+        (player.glimpse.position[1] - height).abs() <= SCAN_HEIGHT
+    });
     if let Some(target) = target {
         if me.dragon.phases.scanning_time > SCAN_PATIENCE {
             me.set_phase(Phase::SittingAttacking, effects);
@@ -81,7 +93,11 @@ pub fn scan(me: &mut Me, arena: &Arena, effects: &mut Vec<Effect>) {
         let [x, _, z] = me.position();
         let aim = normalize([tx - x, 0.0, tz - z]);
         let yaw = me.y_rot() * mth::DEG_TO_RAD;
-        let facing = normalize([f64::from(mth::sin(f64::from(yaw))), 0.0, f64::from(-mth::cos(f64::from(yaw)))]);
+        let facing = normalize([
+            f64::from(mth::sin(f64::from(yaw))),
+            0.0,
+            f64::from(-mth::cos(f64::from(yaw))),
+        ]);
         let cosine = dot(facing, aim) as f32;
         let angle = mth::rad_to_deg(calcite_math::acos(f64::from(cosine))) as f32 + ANGLE_BIAS;
         if angle < 0.0 || angle > SCAN_CONE {
@@ -108,21 +124,39 @@ pub fn scan(me: &mut Me, arena: &Arena, effects: &mut Vec<Effect>) {
     }
 }
 
-pub fn on_hurt(dragon: &Dragon, source: &DamageSource, damage: f32, effects: &mut Vec<Effect>) -> f32 {
-    if !matches!(dragon.phases.current(), Phase::SittingFlaming | Phase::SittingScanning | Phase::SittingAttacking) {
+pub fn on_hurt(
+    dragon: &Dragon,
+    source: &DamageSource,
+    damage: f32,
+    effects: &mut Vec<Effect>,
+) -> f32 {
+    if !matches!(
+        dragon.phases.current(),
+        Phase::SittingFlaming | Phase::SittingScanning | Phase::SittingAttacking
+    ) {
         return damage;
     }
     let Some(direct) = source.direct.as_ref() else {
         return damage;
     };
-    if !calcite_data::entity_is(direct.kind, ARROW_CLASS) && !calcite_data::entity_is(direct.kind, WIND_CHARGE_CLASS) {
+    if !calcite_data::entity_is(direct.kind, ARROW_CLASS)
+        && !calcite_data::entity_is(direct.kind, WIND_CHARGE_CLASS)
+    {
         return damage;
     }
-    effects.push(Effect::Dragon(DragonAct::Ignite(direct.entity_id, IGNITE_TICKS)));
+    effects.push(Effect::Dragon(DragonAct::Ignite(
+        direct.entity_id,
+        IGNITE_TICKS,
+    )));
     0.0
 }
 
-pub fn on_crystal_destroyed(me: &mut Me, arena: &Arena, player: Option<calcite_ai::PlayerGlimpse>, effects: &mut Vec<Effect>) {
+pub fn on_crystal_destroyed(
+    me: &mut Me,
+    arena: &Arena,
+    player: Option<calcite_ai::PlayerGlimpse>,
+    effects: &mut Vec<Effect>,
+) {
     if me.dragon.phases.current() != Phase::HoldingPattern {
         return;
     }

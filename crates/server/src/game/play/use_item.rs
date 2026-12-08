@@ -4,14 +4,13 @@ use calcite_items::ItemStack;
 use calcite_java::mth::wrap_degrees;
 use calcite_protocol::play::{self, UseItemRequest};
 
-
 use super::PlayListener;
 use super::advancements::Broadcast;
 use super::chatting::Followup;
+use super::item_use::UseAround;
 use super::item_use::{Swing, UseOrigin, UseResult};
 use super::placing::{hand_slot, interact_animation};
 use super::scores::Scores;
-use super::item_use::UseAround;
 use crate::game::scoreboard::Scoreboard;
 use crate::game::{Shared, send};
 use crate::world::blocks::Pos;
@@ -90,9 +89,7 @@ impl PlayListener {
         if picked.is_empty() {
             return;
         }
-        if include_data
-            && let Some(entity) = level.block_entity(pos)
-        {
+        if include_data && let Some(entity) = level.block_entity(pos) {
             entity.copy_onto_picked(&mut picked);
         }
         self.try_pick_item(picked, commands, shared, board, announcements);
@@ -122,7 +119,10 @@ impl PlayListener {
             None if self.has_infinite_materials() => self.add_and_pick(picked),
             None => {}
         }
-        send(commands, play::set_held_slot(self.inventory.selected_slot()));
+        send(
+            commands,
+            play::set_held_slot(self.inventory.selected_slot()),
+        );
         self.broadcast_inventory(commands, shared, board, announcements);
     }
 
@@ -132,7 +132,13 @@ impl PlayListener {
         let empty = |slot: usize| self.inventory.get(slot).is_none_or(ItemStack::is_empty);
         hotbar()
             .find(|slot| empty(*slot))
-            .or_else(|| hotbar().find(|slot| self.inventory.get(*slot).is_none_or(|stack| !stack.is_enchanted())))
+            .or_else(|| {
+                hotbar().find(|slot| {
+                    self.inventory
+                        .get(*slot)
+                        .is_none_or(|stack| !stack.is_enchanted())
+                })
+            })
             .unwrap_or(selected)
     }
 
@@ -148,8 +154,13 @@ impl PlayListener {
     fn add_and_pick(&mut self, picked: ItemStack) {
         let target = self.suitable_hotbar_slot();
         self.inventory.select(target as i16);
-        if let Some(held) = self.inventory.get(target).filter(|stack| !stack.is_empty()).cloned()
-            && let Some(free) = (0..MAIN_SLOTS).find(|slot| self.inventory.get(*slot).is_none_or(ItemStack::is_empty))
+        if let Some(held) = self
+            .inventory
+            .get(target)
+            .filter(|stack| !stack.is_empty())
+            .cloned()
+            && let Some(free) = (0..MAIN_SLOTS)
+                .find(|slot| self.inventory.get(*slot).is_none_or(ItemStack::is_empty))
         {
             self.inventory.set(free, Some(held));
         }

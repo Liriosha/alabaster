@@ -22,19 +22,36 @@ pub struct StructureStart {
 }
 
 impl StructureStart {
-    pub fn new(structure: usize, chunk: [i32; 2], references: i32, pieces: Vec<Piece>) -> StructureStart {
+    pub fn new(
+        structure: usize,
+        chunk: [i32; 2],
+        references: i32,
+        pieces: Vec<Piece>,
+    ) -> StructureStart {
         let bb = bounding_box(&pieces);
         let bb = if structures()[structure].terrain_adaptation == TerrainAdjustment::None {
             bb
         } else {
             bb.inflated_by(TERRAIN_ADAPTATION_MARGIN)
         };
-        StructureStart { structure, chunk, references, pieces, bb }
+        StructureStart {
+            structure,
+            chunk,
+            references,
+            pieces,
+            bb,
+        }
     }
 
     pub fn invalid(structure: usize, chunk: [i32; 2]) -> StructureStart {
         let bb = BoundingBox::at([chunk[0] << 4, 0, chunk[1] << 4]);
-        StructureStart { structure, chunk, references: 0, pieces: Vec::new(), bb }
+        StructureStart {
+            structure,
+            chunk,
+            references: 0,
+            pieces: Vec::new(),
+            bb,
+        }
     }
 
     pub fn is_valid(&self) -> bool {
@@ -54,8 +71,14 @@ pub struct Stub<'g> {
 }
 
 impl<'g> Stub<'g> {
-    pub fn new(position: [i32; 3], generator: impl FnOnce(&mut Context) -> Vec<Piece> + 'g) -> Stub<'g> {
-        Stub { position, generator: Box::new(generator) }
+    pub fn new(
+        position: [i32; 3],
+        generator: impl FnOnce(&mut Context) -> Vec<Piece> + 'g,
+    ) -> Stub<'g> {
+        Stub {
+            position,
+            generator: Box::new(generator),
+        }
     }
 
     pub fn built(position: [i32; 3], pieces: Vec<Piece>) -> Stub<'g> {
@@ -64,11 +87,22 @@ impl<'g> Stub<'g> {
 }
 
 fn structure_biomes() -> std::sync::Arc<Vec<calcite_worldgen::biome_manager::BiomeMask>> {
-    static MASKS: PerTagGeneration<Vec<calcite_worldgen::biome_manager::BiomeMask>> = PerTagGeneration::new();
-    MASKS.get(|| structures().iter().map(|def| set_mask(&def.biomes)).collect())
+    static MASKS: PerTagGeneration<Vec<calcite_worldgen::biome_manager::BiomeMask>> =
+        PerTagGeneration::new();
+    MASKS.get(|| {
+        structures()
+            .iter()
+            .map(|def| set_mask(&def.biomes))
+            .collect()
+    })
 }
 
-pub fn create_structures(dimension: &Dimension, state: &StructureState, chunk: [i32; 2], last: &mut LastResult) -> Vec<StructureStart> {
+pub fn create_structures(
+    dimension: &Dimension,
+    state: &StructureState,
+    chunk: [i32; 2],
+    last: &mut LastResult,
+) -> Vec<StructureStart> {
     create_structures_logged(dimension, state, chunk, &[], last, &mut Vec::new())
 }
 
@@ -84,7 +118,10 @@ pub fn create_structures_logged(
     let mut starts = Vec::new();
     for &set in state.possible_sets() {
         let entries = structure_sets()[set].entries;
-        if entries.iter().any(|entry| existing.contains(&usize::from(entry.structure))) {
+        if entries
+            .iter()
+            .any(|entry| existing.contains(&usize::from(entry.structure)))
+        {
             continue;
         }
         if !is_structure_chunk(state, set, chunk[0], chunk[1]) {
@@ -93,7 +130,14 @@ pub fn create_structures_logged(
         let mut generate = |entry: &SelectionDef| {
             let structure = usize::from(entry.structure);
             let masks = structure_biomes();
-            let mut ctx = Context::new(dimension, state.seed(), chunk, &mut climate, last, &masks[structure]);
+            let mut ctx = Context::new(
+                dimension,
+                state.seed(),
+                chunk,
+                &mut climate,
+                last,
+                &masks[structure],
+            );
             let start = generate_in(structure, &mut ctx);
             logs.append(&mut ctx.logs);
             start
@@ -156,11 +200,26 @@ fn generate_in(structure: usize, ctx: &mut Context) -> Option<StructureStart> {
     Some(StructureStart::new(structure, ctx.chunk, 0, pieces))
 }
 
-pub fn can_create(dimension: &Dimension, seed: i64, chunk: [i32; 2], structure: usize, last: &mut LastResult, logs: &mut Vec<Logged>) -> bool {
+pub fn can_create(
+    dimension: &Dimension,
+    seed: i64,
+    chunk: [i32; 2],
+    structure: usize,
+    last: &mut LastResult,
+    logs: &mut Vec<Logged>,
+) -> bool {
     let mut climate = SamplerContext::cached();
     let masks = structure_biomes();
-    let mut ctx = Context::new(dimension, seed, chunk, &mut climate, last, &masks[structure]);
-    let creatable = find_generation_point(&structures()[structure], &mut ctx).is_some_and(|stub| ctx.is_valid_biome(stub.position));
+    let mut ctx = Context::new(
+        dimension,
+        seed,
+        chunk,
+        &mut climate,
+        last,
+        &masks[structure],
+    );
+    let creatable = find_generation_point(&structures()[structure], &mut ctx)
+        .is_some_and(|stub| ctx.is_valid_biome(stub.position));
     logs.append(&mut ctx.logs);
     creatable
 }

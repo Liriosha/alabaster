@@ -10,7 +10,8 @@ use crate::game::value_input::Input;
 use crate::game::{Game, Problems};
 use crate::physics::Aabb;
 
-const TEMPLATE_LOGGER: &str = "net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate";
+const TEMPLATE_LOGGER: &str =
+    "net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate";
 
 struct FreshIds<'a> {
     ids: &'a Cell<i32>,
@@ -26,7 +27,11 @@ impl<'a> FreshIds<'a> {
         } else {
             Vec::new()
         };
-        FreshIds { ids, ahead, constructed }
+        FreshIds {
+            ids,
+            ahead,
+            constructed,
+        }
     }
 }
 
@@ -53,7 +58,12 @@ pub struct Arrivals<'a> {
 
 impl<'a> Arrivals<'a> {
     pub fn into(store: &'a mut Entities, ids: &'a Cell<i32>) -> Arrivals<'a> {
-        Arrivals { store: RefCell::new(store), ids, joined: RefCell::new(Vec::new()), problems: RefCell::new(Problems::new("")) }
+        Arrivals {
+            store: RefCell::new(store),
+            ids,
+            joined: RefCell::new(Vec::new()),
+            problems: RefCell::new(Problems::new("")),
+        }
     }
 
     pub fn joined(self) -> Vec<i32> {
@@ -68,10 +78,21 @@ impl Bystanders for Arrivals<'_> {
     }
 
     fn join(&self, spawned: SpawnedEntity) -> Option<SpawnedEntity> {
-        let SpawnedEntity { tag, vehicle, rider_first, constructed, .. } = spawned;
+        let SpawnedEntity {
+            tag,
+            vehicle,
+            rider_first,
+            constructed,
+            ..
+        } = spawned;
         let mut problems = self.problems.borrow_mut();
         let kind = read_kind(&mut Input::new(&tag, &mut problems))?;
-        let mut tree = load_tree_reporting(kind, &tag, (None, &mut FreshIds::new(self.ids, rider_first, constructed)), &mut problems)?;
+        let mut tree = load_tree_reporting(
+            kind,
+            &tag,
+            (None, &mut FreshIds::new(self.ids, rider_first, constructed)),
+            &mut problems,
+        )?;
         super::hanging::keep_placed_yaw(&mut tree[0], &tag);
         let mut store = self.store.borrow_mut();
         seat(&mut store, &mut tree[0], vehicle.map(Jockey::Existing));

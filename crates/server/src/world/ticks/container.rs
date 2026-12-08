@@ -20,7 +20,9 @@ impl ScheduledTick {
     }
 
     fn queue_order(&self, other: &ScheduledTick) -> Ordering {
-        self.trigger.cmp(&other.trigger).then_with(|| self.same_tick_order(other))
+        self.trigger
+            .cmp(&other.trigger)
+            .then_with(|| self.same_tick_order(other))
     }
 
     pub fn key(&self) -> (u32, Pos) {
@@ -45,14 +47,22 @@ pub struct ChunkTicks {
 
 impl Default for ChunkTicks {
     fn default() -> Self {
-        ChunkTicks { queue: PriorityQueue::new(ScheduledTick::queue_order), saved: None, present: HashSet::new() }
+        ChunkTicks {
+            queue: PriorityQueue::new(ScheduledTick::queue_order),
+            saved: None,
+            present: HashSet::new(),
+        }
     }
 }
 
 impl ChunkTicks {
     pub fn from_saved(saved: Vec<SavedTick>) -> ChunkTicks {
         let present = saved.iter().map(|tick| (tick.kind, tick.pos)).collect();
-        ChunkTicks { saved: Some(saved), present, ..ChunkTicks::default() }
+        ChunkTicks {
+            saved: Some(saved),
+            present,
+            ..ChunkTicks::default()
+        }
     }
 
     pub fn peek(&self) -> Option<ScheduledTick> {

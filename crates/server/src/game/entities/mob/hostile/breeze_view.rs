@@ -38,21 +38,34 @@ impl MobCtx<'_> {
     }
 
     pub(in super::super) fn breeze_spares(&self, target: &Combatant) -> bool {
-        self.breeze() && !target.player && self.store.get(target.glimpse.id).is_none_or(|entity| entity.definition().name != IRON_GOLEM)
+        self.breeze()
+            && !target.player
+            && self
+                .store
+                .get(target.glimpse.id)
+                .is_none_or(|entity| entity.definition().name != IRON_GOLEM)
     }
 
     fn own_sound(&mut self, sound: &str, volume: f32) {
         if self.data.boolean(SILENT) {
             return;
         }
-        let step = Footstep { sound: sound_id(sound), volume, pitch: SOUND_PITCH, position: self.me.body.position };
+        let step = Footstep {
+            sound: sound_id(sound),
+            volume,
+            pitch: SOUND_PITCH,
+            position: self.me.body.position,
+        };
         self.effects.push(Effect::Sound(step, self.sound_source));
     }
 
     fn riding(&self, id: i32) -> bool {
         match self.players.iter().find(|player| player.glimpse.id == id) {
             Some(player) => player.vehicle.is_some(),
-            None => self.store.get(id).is_some_and(|entity| entity.vehicle.is_some()),
+            None => self
+                .store
+                .get(id)
+                .is_some_and(|entity| entity.vehicle.is_some()),
         }
     }
 
@@ -106,13 +119,30 @@ impl BreezeView for MobCtx<'_> {
         let Some(entity) = calcite_data::entity_type_id(WIND_CHARGE) else {
             return;
         };
-        let aim = if self.riding(target) { RIDING_AIM } else { STANDING_AIM };
+        let aim = if self.riding(target) {
+            RIDING_AIM
+        } else {
+            STANDING_AIM
+        };
         let [tx, ty, tz] = living.glimpse.position;
         let [x, _, z] = self.me.body.position;
         let firing_y = self.firing_y();
-        let direction = [tx - x, ty + f64::from(living.glimpse.size[1]) * aim - firing_y, tz - z];
-        let uncertainty = (BASE_UNCERTAINTY - i32::from(self.me.world.difficulty) * UNCERTAINTY_PER_DIFFICULTY) as f32;
-        let lob = Lob { entity, stack: None, position: [x, firing_y, z], direction, power: SHOT_POWER, uncertainty };
+        let direction = [
+            tx - x,
+            ty + f64::from(living.glimpse.size[1]) * aim - firing_y,
+            tz - z,
+        ];
+        let uncertainty = (BASE_UNCERTAINTY
+            - i32::from(self.me.world.difficulty) * UNCERTAINTY_PER_DIFFICULTY)
+            as f32;
+        let lob = Lob {
+            entity,
+            stack: None,
+            position: [x, firing_y, z],
+            direction,
+            power: SHOT_POWER,
+            uncertainty,
+        };
         self.effects.push(Effect::Lob(Box::new(lob)));
     }
 
@@ -135,7 +165,10 @@ impl BreezeView for MobCtx<'_> {
     }
 
     fn dangerous(&self, block: [i32; 3]) -> bool {
-        crate::game::spawning::is_block_dangerous(self.kind, self.me.world.block_state(self.me.level, block))
+        crate::game::spawning::is_block_dangerous(
+            self.kind,
+            self.me.world.block_state(self.me.level, block),
+        )
     }
 
     fn passenger(&self) -> bool {

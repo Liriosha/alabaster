@@ -1,13 +1,12 @@
 use crate::outbox::Outbox;
-use calcite_data::game_rule_ids::TNT_EXPLODES;
 use crate::world::game_events::Context;
 use crate::world::tnt::PRIME_FUSE;
+use calcite_data::game_rule_ids::TNT_EXPLODES;
 use calcite_data::{Block, BlockState, UseItemRule, entity_type_id};
-use calcite_loot::loot_table;
 use calcite_items::{EquipmentSlot, ItemStack};
+use calcite_loot::loot_table;
 use calcite_protocol::play::{self, BlockHit, Sound};
 use calcite_random::RandomSource;
-
 
 use super::PlayListener;
 use super::breaking::item_name;
@@ -52,18 +51,28 @@ impl PlayListener {
         shared: &mut Shared,
         scores: &mut Scores,
     ) -> BlockUse {
-        let held = self.inventory.item_by_slot(slot).filter(|stack| !stack.is_empty()).cloned();
+        let held = self
+            .inventory
+            .item_by_slot(slot)
+            .filter(|stack| !stack.is_empty())
+            .cloned();
         match (state.block().use_item_rule(), held) {
-            (UseItemRule::Tnt, Some(mut stack)) if holds(Some(&stack), &[FLINT_AND_STEEL, FIRE_CHARGE]) => {
+            (UseItemRule::Tnt, Some(mut stack))
+                if holds(Some(&stack), &[FLINT_AND_STEEL, FIRE_CHARGE]) =>
+            {
                 self.light_tnt(&mut stack, hit.pos, slot, commands, shared, scores)
             }
             (UseItemRule::Pumpkin, Some(mut stack)) if holds(Some(&stack), &[SHEARS]) => {
                 self.carve_pumpkin(&mut stack, state, hit, slot, commands, shared, scores);
                 BlockUse::Used(Outcome::default())
             }
-            (UseItemRule::Lectern, held) => self.use_on_lectern(state, hit.pos, slot, held, commands, shared),
+            (UseItemRule::Lectern, held) => {
+                self.use_on_lectern(state, hit.pos, slot, held, commands, shared)
+            }
             (UseItemRule::Shelf, _) => self.use_on_shelf(state, hit, slot, commands, shared),
-            (UseItemRule::Vault, Some(stack)) => self.use_on_vault(state, hit.pos, slot, stack, commands, shared, scores),
+            (UseItemRule::Vault, Some(stack)) => {
+                self.use_on_vault(state, hit.pos, slot, stack, commands, shared, scores)
+            }
             _ => BlockUse::TryEmptyHand,
         }
     }
@@ -93,7 +102,16 @@ impl PlayListener {
         self.apply_effects(commands, effects);
         let item = stack.item;
         if item_name(item) == FLINT_AND_STEEL {
-            self.hurt_and_break(stack, 1, slot, &mut Wear { shared, commands, scores });
+            self.hurt_and_break(
+                stack,
+                1,
+                slot,
+                &mut Wear {
+                    shared,
+                    commands,
+                    scores,
+                },
+            );
         } else {
             stack.consume(1, self.has_infinite_materials());
         }
@@ -137,10 +155,21 @@ impl PlayListener {
         scores: &mut Scores,
     ) {
         let pos = hit.pos;
-        let direction = if hit.direction.is_horizontal() { hit.direction } else { self.looking().direction().opposite() };
+        let direction = if hit.direction.is_horizontal() {
+            hit.direction
+        } else {
+            self.looking().direction().opposite()
+        };
         let table = loot_table(CARVE_PUMPKIN).expect("vanilla has the pumpkin carving table");
         let user = self.loot_user(shared);
-        let drop = InteractDrop { table, state, pos, face: None, tool: stack.clone(), user };
+        let drop = InteractDrop {
+            table,
+            state,
+            pos,
+            face: None,
+            tool: stack.clone(),
+            user,
+        };
         let [step_x, _, step_z] = direction.offset().map(f64::from);
         for seeds in interact_loot(shared, self.level, &drop) {
             let position = [
@@ -160,11 +189,26 @@ impl PlayListener {
         let level = &mut shared.world.levels[self.level];
         let mut effects = Vec::new();
         level.play_sound(sound_id(PUMPKIN_CARVE), pos, 1.0, 1.0);
-        let carved = Block::from_name(CARVED_PUMPKIN).expect("vanilla has carved pumpkins").default_state();
-        level.set_block(pos, with(carved, FACING, direction.name()), UPDATE_ALL_IMMEDIATE);
+        let carved = Block::from_name(CARVED_PUMPKIN)
+            .expect("vanilla has carved pumpkins")
+            .default_state();
+        level.set_block(
+            pos,
+            with(carved, FACING, direction.name()),
+            UPDATE_ALL_IMMEDIATE,
+        );
         level.drain_events(&mut effects);
         self.apply_effects(commands, effects);
-        self.hurt_and_break(stack, 1, slot, &mut Wear { shared, commands, scores });
+        self.hurt_and_break(
+            stack,
+            1,
+            slot,
+            &mut Wear {
+                shared,
+                commands,
+                scores,
+            },
+        );
         self.inventory.set_item_by_slot(slot, Some(stack.clone()));
         let context = Context::of(Some(self.vibration_source()), None);
         shared.world.levels[self.level].block_game_event(SHEAR, pos, context);

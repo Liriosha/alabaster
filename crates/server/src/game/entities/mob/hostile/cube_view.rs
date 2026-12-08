@@ -58,7 +58,12 @@ impl CubeView for MobCtx<'_> {
         if self.data.boolean(SILENT) {
             return;
         }
-        let step = Footstep { sound, volume, pitch, position: self.me.body.position };
+        let step = Footstep {
+            sound,
+            volume,
+            pitch,
+            position: self.me.body.position,
+        };
         self.effects.push(Effect::Sound(step, self.sound_source));
     }
 
@@ -75,7 +80,8 @@ impl CubeView for MobCtx<'_> {
     }
 
     fn swallowed(&self) -> bool {
-        self.cube().is_some_and(|cube| cube.sulfur().is_some()) && self.equipment.get(EquipmentSlot::Body).is_some()
+        self.cube().is_some_and(|cube| cube.sulfur().is_some())
+            && self.equipment.get(EquipmentSlot::Body).is_some()
     }
 
     fn swallow_candidate(&mut self) -> Option<Glimpse> {

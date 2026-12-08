@@ -36,9 +36,30 @@ const SETUP: &[&str] = &[
 ];
 
 const PAYING: &[Click] = &[
-    click("shifts a stick at the payment slot", 3, 0, QuickMove, &[], ""),
-    click("shifts the iron stack to the hotbar", 1, 0, QuickMove, &[], ""),
-    click("shifts the diamond into the payment slot", 2, 0, QuickMove, &[], ""),
+    click(
+        "shifts a stick at the payment slot",
+        3,
+        0,
+        QuickMove,
+        &[],
+        "",
+    ),
+    click(
+        "shifts the iron stack to the hotbar",
+        1,
+        0,
+        QuickMove,
+        &[],
+        "",
+    ),
+    click(
+        "shifts the diamond into the payment slot",
+        2,
+        0,
+        QuickMove,
+        &[],
+        "",
+    ),
 ];
 
 const REPAYING: &[Click] = &[
@@ -54,7 +75,11 @@ const LEAVING: &[Click] = &[
 ];
 
 fn open(session: &mut Session, hand: &Sequence, label: &str) {
-    session.step(label, &[hand.click(MAIN_HAND, BEACON, Direction::West, SIDE)], STEP);
+    session.step(
+        label,
+        &[hand.click(MAIN_HAND, BEACON, Direction::West, SIDE)],
+        STEP,
+    );
 }
 
 fn close(session: &mut Session, label: &str) {
@@ -76,7 +101,12 @@ fn lighthouse(session: &mut Session) {
     run(session, &["data get block 2 -60 0", "effect clear @s"]);
     open(session, &hand, "opens the beacon");
     container_clicks(session, PAYING);
-    power(session, "chooses speed and regeneration", Some(SPEED), Some(REGENERATION));
+    power(
+        session,
+        "chooses speed and regeneration",
+        Some(SPEED),
+        Some(REGENERATION),
+    );
     step_ticks_at_once(session, PULSE);
     run(session, &["effect clear @s"]);
     container_clicks(session, REPAYING);
@@ -85,37 +115,94 @@ fn lighthouse(session: &mut Session) {
     run(session, &["effect clear @s"]);
     container_clicks(session, LEAVING);
     close(session, "closes the beacon with a payment inside");
-    run(session, &["data get block 2 -60 0", "setblock 2 -59 0 stone"]);
+    run(
+        session,
+        &["data get block 2 -60 0", "setblock 2 -59 0 stone"],
+    );
     step_ticks_at_once(session, PULSE);
-    run(session, &["fill 1 -61 -1 3 -61 1 dirt", "setblock 2 -59 0 glass"]);
+    run(
+        session,
+        &["fill 1 -61 -1 3 -61 1 dirt", "setblock 2 -59 0 glass"],
+    );
     step_ticks_at_once(session, PULSE);
-    run(session, &["data get block 2 -60 0", "fill 1 -61 -1 3 -61 1 iron_block"]);
+    run(
+        session,
+        &["data get block 2 -60 0", "fill 1 -61 -1 3 -61 1 iron_block"],
+    );
     step_ticks_at_once(session, PULSE);
-    run(session, &["setblock 2 -60 0 air", "effect clear @s", "setblock 2 -60 0 beacon"]);
+    run(
+        session,
+        &[
+            "setblock 2 -60 0 air",
+            "effect clear @s",
+            "setblock 2 -60 0 beacon",
+        ],
+    );
     step_ticks_at_once(session, PULSE);
     run(session, &["effect clear @s", "setblock 3 -60 3 stone"]);
     open(session, &hand, "opens the new beacon");
     container_clicks(session, REPAYING);
-    power(session, "chooses regeneration as the primary power", Some(REGENERATION), None);
+    power(
+        session,
+        "chooses regeneration as the primary power",
+        Some(REGENERATION),
+        None,
+    );
 }
 
 fn pauper(session: &mut Session) {
     session.transcript.confirm_teleports = true;
-    open(session, &Sequence::default(), "opens the beacon without a payment");
+    open(
+        session,
+        &Sequence::default(),
+        "opens the beacon without a payment",
+    );
     power(session, "chooses speed without paying", Some(SPEED), None);
 }
 
 fn unloader(session: &mut Session) {
     session.transcript.confirm_teleports = true;
-    run(session, &["gamerule spectators_generate_chunks false", "setblock 4 -60 3 jukebox", "kill @e[type=item]", "setblock 2 -59 0 stone"]);
+    run(
+        session,
+        &[
+            "gamerule spectators_generate_chunks false",
+            "setblock 4 -60 3 jukebox",
+            "kill @e[type=item]",
+            "setblock 2 -59 0 stone",
+        ],
+    );
     step_ticks_at_once(session, PULSE);
     run(session, &["tick unfreeze"]);
     run(session, &["gamemode spectator"]);
-    let aside = MovePlayer { position: Some(ASIDE), rotation: None, on_ground: false, horizontal_collision: false };
-    session.step("moves aside as a spectator", &[play::move_player(&aside), play::client_tick_end()], UNLOAD);
-    run(session, &["execute if loaded 2 -60 0", "gamerule spectators_generate_chunks true"]);
+    let aside = MovePlayer {
+        position: Some(ASIDE),
+        rotation: None,
+        on_ground: false,
+        horizontal_collision: false,
+    };
+    session.step(
+        "moves aside as a spectator",
+        &[play::move_player(&aside), play::client_tick_end()],
+        UNLOAD,
+    );
+    run(
+        session,
+        &[
+            "execute if loaded 2 -60 0",
+            "gamerule spectators_generate_chunks true",
+        ],
+    );
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "beacon", &[(OPERATOR, lighthouse), (OPERATOR, pauper), (OPERATOR, unloader)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "beacon",
+        &[
+            (OPERATOR, lighthouse),
+            (OPERATOR, pauper),
+            (OPERATOR, unloader),
+        ],
+    )
 }

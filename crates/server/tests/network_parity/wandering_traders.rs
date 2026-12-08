@@ -12,7 +12,11 @@ use super::players::OPERATOR;
 
 const SETTLE: Duration = Duration::from_millis(1500);
 
-const SETUP: &[&str] = &["clear", "give @s minecraft:emerald 10", "give @s minecraft:villager_spawn_egg"];
+const SETUP: &[&str] = &[
+    "clear",
+    "give @s minecraft:emerald 10",
+    "give @s minecraft:villager_spawn_egg",
+];
 const SHOP: &str = r#"summon wandering_trader ~2 ~ ~1 {NoAI:1b,Silent:1b,attributes:[{id:"minecraft:movement_speed",base:0.7d}],UUID:[I;7,11,1,1],Rotation:[90f,0f],Offers:{Recipes:[{buy:{id:"minecraft:emerald",count:1},sell:{id:"minecraft:blue_dye",count:3},maxUses:12,xp:1,rewardExp:0b,priceMultiplier:0.05f}]},Tags:["shop"]}"#;
 const ROLLED: &str = "summon wandering_trader ~2 ~ ~-1 {NoAI:1b,Silent:1b,attributes:[{id:\"minecraft:movement_speed\",base:0.7d}],UUID:[I;7,11,1,2],Rotation:[90f,0f],Tags:[\"rolled\"]}";
 const CALM: &str = "summon wandering_trader ~6 ~ ~4 {NoAI:1b,Silent:1b,attributes:[{id:\"minecraft:movement_speed\",base:0.7d}],UUID:[I;7,11,1,3],Age:-500,wander_target:[I;10,-60,10],Tags:[\"calm\"]}";
@@ -53,19 +57,42 @@ fn market(party: &mut Party<'_>) {
     commands(party, SETUP, SETTLE);
     freeze(party);
     let shop = commands(party, &[SHOP], SETTLE);
-    party.step_for(OPERATOR, "uses a villager egg on the trader", &[play::set_carried_item(1), use_on(shop[0])], SETTLE);
-    party.step_for(OPERATOR, "opens the trader's offers", &[play::set_carried_item(0), use_on(shop[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "uses a villager egg on the trader",
+        &[play::set_carried_item(1), use_on(shop[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "opens the trader's offers",
+        &[play::set_carried_item(0), use_on(shop[0])],
+        SETTLE,
+    );
     party.step_for(OPERATOR, "picks the dye", &[play::select_trade(0)], SETTLE);
-    container_clicks(party.session(OPERATOR), &[click("shifts the dye out", 2, 0, QuickMove, &[], "")]);
+    container_clicks(
+        party.session(OPERATOR),
+        &[click("shifts the dye out", 2, 0, QuickMove, &[], "")],
+    );
     close(party, "closes the trader's offers");
     let rolled = commands(party, &[ROLLED], SETTLE);
-    party.step_for(OPERATOR, "opens a fresh trader's offers", &[use_on(rolled[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "opens a fresh trader's offers",
+        &[use_on(rolled[0])],
+        SETTLE,
+    );
     close(party, "closes the fresh offers");
     commands(party, &[CALM], SETTLE);
     commands(party, LEAVING, SETTLE);
     let busy = commands(party, &[BUSY], SETTLE);
     commands(party, SYNC_STEP, SETTLE);
-    party.step_for(OPERATOR, "keeps a leaving trader busy", &[use_on(busy[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "keeps a leaving trader busy",
+        &[use_on(busy[0])],
+        SETTLE,
+    );
     commands(party, LATER_STEP, SETTLE);
     close(party, "lets the busy trader go");
     commands(party, SYNC_STEP, SETTLE);

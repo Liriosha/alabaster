@@ -50,7 +50,12 @@ impl Game {
     }
 
     pub(super) fn fox_picks_berries(&mut self, level: usize, id: i32, block: [i32; 3]) {
-        if !self.shared.world.rules.boolean(calcite_data::game_rule_ids::MOB_GRIEFING) {
+        if !self
+            .shared
+            .world
+            .rules
+            .boolean(calcite_data::game_rule_ids::MOB_GRIEFING)
+        {
             return;
         }
         let Some(entity) = self.entities[level].get(id) else {
@@ -61,23 +66,41 @@ impl Game {
         if state.block().name() == SWEET_BERRY_BUSH {
             self.pick_sweet_berries(level, id, block, state);
         } else if is_true(state, BERRIES) {
-            use_cave_vines(&mut self.shared.world.levels[level], state, block, Some(source));
+            use_cave_vines(
+                &mut self.shared.world.levels[level],
+                state,
+                block,
+                Some(source),
+            );
         }
         self.send_level_events(level);
     }
 
     fn pick_sweet_berries(&mut self, level: usize, id: i32, block: [i32; 3], state: BlockState) {
-        let age: i32 = value(state, AGE).and_then(|age| age.parse().ok()).unwrap_or(0);
-        let mut count = 1 + self.shared.world.levels[level].random.next_int_bounded(EXTRA_BERRIES) + i32::from(age == MAX_AGE);
+        let age: i32 = value(state, AGE)
+            .and_then(|age| age.parse().ok())
+            .unwrap_or(0);
+        let mut count = 1
+            + self.shared.world.levels[level]
+                .random
+                .next_int_bounded(EXTRA_BERRIES)
+            + i32::from(age == MAX_AGE);
         let Some(entity) = self.entities[level].get(id) else {
             return;
         };
         let source = vibration_source(entity);
         let silent = entity.data.boolean(SILENT);
         let position = entity.body.position;
-        let empty = mob::state(entity).and_then(|mob| mob.equipment.get(EquipmentSlot::MainHand)).is_none_or(ItemStack::is_empty);
+        let empty = mob::state(entity)
+            .and_then(|mob| mob.equipment.get(EquipmentSlot::MainHand))
+            .is_none_or(ItemStack::is_empty);
         if empty {
-            self.wield(level, id, EquipmentSlot::MainHand, Some(mob::stack_of(SWEET_BERRIES)));
+            self.wield(
+                level,
+                id,
+                EquipmentSlot::MainHand,
+                Some(mob::stack_of(SWEET_BERRIES)),
+            );
             count -= 1;
         }
         let world = &mut self.shared.world.levels[level];
@@ -85,7 +108,12 @@ impl Game {
             world.pop_resource(block, mob::stack_of(SWEET_BERRIES).copy_with_count(count));
         }
         if !silent {
-            let step = Footstep { sound: sound_id(BUSH_PICK), volume: 1.0, pitch: 1.0, position };
+            let step = Footstep {
+                sound: sound_id(BUSH_PICK),
+                volume: 1.0,
+                pitch: 1.0,
+                position,
+            };
             self.play_footstep(level, &step, NEUTRAL, None);
         }
         let world = &mut self.shared.world.levels[level];

@@ -24,8 +24,12 @@ pub fn sound_source(entity: &Entity) -> i32 {
 }
 
 pub fn inert_physique(entity: &Entity, gravity: f64, movement_offset: f32) -> Physique {
-    let immersion = entity.wetness.immersion(entity.first_tick, entity.fluid_jump_threshold());
-    entity.physique(gravity, movement_offset).immersed(immersion, Default::default())
+    let immersion = entity
+        .wetness
+        .immersion(entity.first_tick, entity.fluid_jump_threshold());
+    entity
+        .physique(gravity, movement_offset)
+        .immersed(immersion, Default::default())
 }
 
 pub fn land_inert(entity: &mut Entity, world: &World, level: usize, effects: &mut Vec<Effect>) {
@@ -39,7 +43,12 @@ pub fn land_inert(entity: &mut Entity, world: &World, level: usize, effects: &mu
     hit_ground(entity, world, level, block, effects);
 }
 
-pub fn fall_on_inert(entity: &Entity, block: BlockState, distance: f64, effects: &mut Vec<Effect>) -> Option<Impact> {
+pub fn fall_on_inert(
+    entity: &Entity,
+    block: BlockState,
+    distance: f64,
+    effects: &mut Vec<Effect>,
+) -> Option<Impact> {
     match fall_on(block, distance, false) {
         FallOn::Honey(impact) => {
             honey_slide(entity, effects);
@@ -60,15 +69,34 @@ pub fn fall_to_passengers(entity: &Entity, impact: Impact, effects: &mut Vec<Eff
     }
 }
 
-pub fn hit_ground(entity: &Entity, world: &World, level: usize, block: BlockState, effects: &mut Vec<Effect>) {
+pub fn hit_ground(
+    entity: &Entity,
+    world: &World,
+    level: usize,
+    block: BlockState,
+    effects: &mut Vec<Effect>,
+) {
     let affected = hit_ground_state(world, level, entity.body.support(), block);
-    effects.push(game_event_on(entity, GameEvent::named(HIT_GROUND), entity.body.position, Some(affected)));
+    effects.push(game_event_on(
+        entity,
+        GameEvent::named(HIT_GROUND),
+        entity.body.position,
+        Some(affected),
+    ));
 }
 
 fn honey_slide(entity: &Entity, effects: &mut Vec<Effect>) {
     if !entity.data.boolean(SILENT) {
-        let sound = Footstep { sound: sound_id(HONEY_SLIDE), volume: 1.0, pitch: 1.0, position: entity.body.position };
+        let sound = Footstep {
+            sound: sound_id(HONEY_SLIDE),
+            volume: 1.0,
+            pitch: 1.0,
+            position: entity.body.position,
+        };
         effects.push(Effect::Sound(sound, sound_source(entity)));
     }
-    effects.push(Effect::ToTrackers(play::entity_event(entity.id, HONEY_EVENT)));
+    effects.push(Effect::ToTrackers(play::entity_event(
+        entity.id,
+        HONEY_EVENT,
+    )));
 }

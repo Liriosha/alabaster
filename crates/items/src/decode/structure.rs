@@ -50,17 +50,23 @@ pub fn list<'a>(context: &dyn Context, shape: &ListShape, tag: &'a Tag) -> DataR
         }
         Tag::ByteArray(values) => {
             for value in values {
-                collected.accept(shape.max, || decode(context, element, &Tag::Byte(*value)).detach());
+                collected.accept(shape.max, || {
+                    decode(context, element, &Tag::Byte(*value)).detach()
+                });
             }
         }
         Tag::IntArray(values) => {
             for value in values {
-                collected.accept(shape.max, || decode(context, element, &Tag::Int(*value)).detach());
+                collected.accept(shape.max, || {
+                    decode(context, element, &Tag::Int(*value)).detach()
+                });
             }
         }
         Tag::LongArray(values) => {
             for value in values {
-                collected.accept(shape.max, || decode(context, element, &Tag::Long(*value)).detach());
+                collected.accept(shape.max, || {
+                    decode(context, element, &Tag::Long(*value)).detach()
+                });
             }
         }
         other => return codec::not_a_list(other),
@@ -73,7 +79,9 @@ pub fn list<'a>(context: &dyn Context, shape: &ListShape, tag: &'a Tag) -> DataR
     let (min, max) = (bound(shape.min), bound(shape.max));
     if values.len() < shape.min {
         let size = values.len();
-        return DataResult::error(move || format!("List is too short: {size}, expected range [{min}-{max}]"));
+        return DataResult::error(move || {
+            format!("List is too short: {size}, expected range [{min}-{max}]")
+        });
     }
     if shape.distinct {
         let mut unique: Vec<Value> = Vec::with_capacity(values.len());
@@ -86,7 +94,9 @@ pub fn list<'a>(context: &dyn Context, shape: &ListShape, tag: &'a Tag) -> DataR
     }
     let decoded = if total > shape.max {
         DataResult::Error(
-            Message::new(move || format!("List is too long: {total}, expected range [{min}-{max}]")),
+            Message::new(move || {
+                format!("List is too long: {total}, expected range [{min}-{max}]")
+            }),
             Some(values),
         )
     } else {
@@ -123,14 +133,21 @@ fn bounded(decoded: DataResult<'_, Vec<Value>>, bounds: Bounds) -> DataResult<'_
     }
 }
 
-pub fn compact_list<'a>(context: &dyn Context, shape: &ListShape, tag: &'a Tag) -> DataResult<'a, Value> {
+pub fn compact_list<'a>(
+    context: &dyn Context,
+    shape: &ListShape,
+    tag: &'a Tag,
+) -> DataResult<'a, Value> {
     either(list(context, shape, tag), || {
         decode(context, shape.element, tag).map(|value| Value::List(vec![value]))
     })
     .map(Either::unwrap)
 }
 
-pub fn pair<'a>(key: DataResult<'a, Value>, value: DataResult<'a, Value>) -> DataResult<'a, (Value, Value)> {
+pub fn pair<'a>(
+    key: DataResult<'a, Value>,
+    value: DataResult<'a, Value>,
+) -> DataResult<'a, (Value, Value)> {
     match (key, value) {
         (DataResult::Success(key), DataResult::Success(value)) => DataResult::Success((key, value)),
         (DataResult::Success(key), DataResult::Error(message, value)) => {
@@ -162,7 +179,9 @@ pub fn map_entries<'a>(
             if entries.iter().any(|(existing, _)| *existing == decoded_key) {
                 failed.push((key, value));
                 let name = describe(&decoded_key);
-                messages.push(Message::new(move || format!("Duplicate entry for key: '{name}'")));
+                messages.push(Message::new(move || {
+                    format!("Duplicate entry for key: '{name}'")
+                }));
                 continue;
             }
             entries.push((decoded_key, decoded_value));
@@ -191,7 +210,12 @@ fn describe_key(key: &Value) -> String {
     }
 }
 
-pub fn map<'a>(context: &dyn Context, key: &Schema, value: &Schema, tag: &'a Tag) -> DataResult<'a, Value> {
+pub fn map<'a>(
+    context: &dyn Context,
+    key: &Schema,
+    value: &Schema,
+    tag: &'a Tag,
+) -> DataResult<'a, Value> {
     codec::map(tag).flat_map(|compound| {
         map_entries(
             compound,
@@ -220,7 +244,12 @@ fn fallback(values: &[Option<Value>], index: usize) -> Value {
     values[index].clone().unwrap_or(Value::Absent)
 }
 
-fn record_fields<'a>(context: &dyn Context, fields: &[Field], tag: &'a Tag, map: &'a Compound) -> DataResult<'a, Value> {
+fn record_fields<'a>(
+    context: &dyn Context,
+    fields: &[Field],
+    tag: &'a Tag,
+    map: &'a Compound,
+) -> DataResult<'a, Value> {
     let mut collected = Fields::new();
     let mut values: Vec<Option<Value>> = Vec::with_capacity(fields.len());
     for field in fields {
@@ -231,24 +260,31 @@ fn record_fields<'a>(context: &dyn Context, fields: &[Field], tag: &'a Tag, map:
             })),
             (Presence::Optional | Presence::Lenient, None) => Some(Value::Absent),
             (
-                Presence::Default(preset) | Presence::Always(preset) | Presence::LenientDefault(preset),
+                Presence::Default(preset)
+                | Presence::Always(preset)
+                | Presence::LenientDefault(preset),
                 None,
             ) => Some(preset.value()),
             (Presence::Fallback(index), None) => Some(fallback(&values, *index)),
-            (Presence::Optional, Some(present)) => {
-                collected.take(or_partial(decode(context, field.schema, present), Value::Absent))
-            }
+            (Presence::Optional, Some(present)) => collected.take(or_partial(
+                decode(context, field.schema, present),
+                Value::Absent,
+            )),
             (Presence::Lenient, Some(present)) => match decode(context, field.schema, present) {
                 DataResult::Success(value) => Some(value),
                 DataResult::Error(..) => Some(Value::Absent),
             },
-            (Presence::LenientDefault(preset), Some(present)) => match decode(context, field.schema, present) {
-                DataResult::Success(value) => Some(value),
-                DataResult::Error(..) => Some(preset.value()),
-            },
-            (Presence::Default(preset) | Presence::Always(preset), Some(present)) => {
-                collected.take(or_partial(decode(context, field.schema, present), preset.value()))
+            (Presence::LenientDefault(preset), Some(present)) => {
+                match decode(context, field.schema, present) {
+                    DataResult::Success(value) => Some(value),
+                    DataResult::Error(..) => Some(preset.value()),
+                }
             }
+            (Presence::Default(preset) | Presence::Always(preset), Some(present)) => collected
+                .take(or_partial(
+                    decode(context, field.schema, present),
+                    preset.value(),
+                )),
             (Presence::Fallback(index), Some(present)) => {
                 let fallback = fallback(&values, *index);
                 collected.take(or_partial(decode(context, field.schema, present), fallback))
@@ -256,7 +292,12 @@ fn record_fields<'a>(context: &dyn Context, fields: &[Field], tag: &'a Tag, map:
         };
         values.push(value);
     }
-    collected.finish(|| values.into_iter().collect::<Option<Vec<Value>>>().map(Value::Record))
+    collected.finish(|| {
+        values
+            .into_iter()
+            .collect::<Option<Vec<Value>>>()
+            .map(Value::Record)
+    })
 }
 
 fn inline<'a>(context: &dyn Context, schema: &Schema, tag: &'a Tag) -> DataResult<'a, Value> {
@@ -288,11 +329,19 @@ fn inline<'a>(context: &dyn Context, schema: &Schema, tag: &'a Tag) -> DataResul
     }
 }
 
-pub fn alternatives<'a>(context: &dyn Context, first: &Schema, second: &Schema, tagged: bool, tag: &'a Tag) -> DataResult<'a, Value> {
-    either(decode(context, first, tag), || decode(context, second, tag)).map(|side| match (side, tagged) {
-        (Either::Left(value), true) => Value::Choice(0, Box::new(value)),
-        (Either::Right(value), true) => Value::Choice(1, Box::new(value)),
-        (side, false) => side.unwrap(),
+pub fn alternatives<'a>(
+    context: &dyn Context,
+    first: &Schema,
+    second: &Schema,
+    tagged: bool,
+    tag: &'a Tag,
+) -> DataResult<'a, Value> {
+    either(decode(context, first, tag), || decode(context, second, tag)).map(|side| {
+        match (side, tagged) {
+            (Either::Left(value), true) => Value::Choice(0, Box::new(value)),
+            (Either::Right(value), true) => Value::Choice(1, Box::new(value)),
+            (side, false) => side.unwrap(),
+        }
     })
 }
 
@@ -305,7 +354,8 @@ pub fn dispatch<'a>(
 ) -> DataResult<'a, Value> {
     codec::map(tag).flat_map(|map| {
         codec::field(map, key, |name| case_index(by, cases, name)).flat_map(|index| {
-            decode(context, cases[index].body, tag).map(move |value| Value::Choice(index as u16, Box::new(value)))
+            decode(context, cases[index].body, tag)
+                .map(move |value| Value::Choice(index as u16, Box::new(value)))
         })
     })
 }
@@ -313,10 +363,13 @@ pub fn dispatch<'a>(
 fn case_index<'a>(by: DispatchKey, cases: &'static [Case], tag: &'a Tag) -> DataResult<'a, usize> {
     let position = move |name: &str| cases.iter().position(|case| case.name == name);
     match by {
-        DispatchKey::Registry(registry) => identifier(tag).flat_map(move |name| match position(&name) {
-            Some(index) => DataResult::Success(index),
-            None => lookup_built_in(registry, name).flat_map(|_| DataResult::fixed("Unported dispatch case")),
-        }),
+        DispatchKey::Registry(registry) => {
+            identifier(tag).flat_map(move |name| match position(&name) {
+                Some(index) => DataResult::Success(index),
+                None => lookup_built_in(registry, name)
+                    .flat_map(|_| DataResult::fixed("Unported dispatch case")),
+            })
+        }
         DispatchKey::Name => codec::string(tag).flat_map(move |name| match position(&name) {
             Some(index) => DataResult::Success(index),
             None => DataResult::error(move || format!("Unknown element name:{name}")),

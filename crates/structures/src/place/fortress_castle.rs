@@ -1,6 +1,6 @@
-use calcite_worldgen::template::TemplateLevel;
 use calcite_data::BlockState;
 use calcite_worldgen::feature::traits::FluidKind;
+use calcite_worldgen::template::TemplateLevel;
 
 use crate::place::builder::Builder;
 use crate::place::fortress::{bricks, columns_down, fence};
@@ -133,8 +133,16 @@ pub fn castle_entrance<L: TemplateLevel>(b: &mut Builder<L>) {
     castle_battlements(b);
     let north_south = fence("ns");
     for z in (3..=9).step_by(2) {
-        b.fill_with([1, 7, z], [1, 8, z], calcite_worldgen::template::states::with(north_south, "west", "true"));
-        b.fill_with([11, 7, z], [11, 8, z], calcite_worldgen::template::states::with(north_south, "east", "true"));
+        b.fill_with(
+            [1, 7, z],
+            [1, 8, z],
+            calcite_worldgen::template::states::with(north_south, "west", "true"),
+        );
+        b.fill_with(
+            [11, 7, z],
+            [11, 8, z],
+            calcite_worldgen::template::states::with(north_south, "east", "true"),
+        );
     }
     castle_footing(b);
     b.fill_with([5, 5, 5], [7, 5, 7], bricks());

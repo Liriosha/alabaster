@@ -7,8 +7,8 @@ use crate::biome::{Biome, BiomeSource};
 use crate::biome_manager::{BiomeRegion, obfuscate_seed};
 use crate::blending::{BlendOutput, Blender, CarvingFilter};
 use crate::carver::{self, Carving};
-use crate::climate::LastResult;
 use crate::chunk::{ChunkStatus, HeightmapKind, ProtoChunk};
+use crate::climate::LastResult;
 use crate::context::{ContextSampler, SamplerContext};
 use crate::definition::SettingsDef;
 use crate::providers::{Generation, GeneratorShape};
@@ -31,7 +31,8 @@ pub struct NoiseChunk<'c> {
 
 impl Drop for NoiseChunk<'_> {
     fn drop(&mut self) {
-        self.state.release_context(std::mem::take(&mut self.samplers));
+        self.state
+            .release_context(std::mem::take(&mut self.samplers));
     }
 }
 
@@ -48,7 +49,11 @@ impl NoiseGenerator {
         self.settings
     }
 
-    pub fn noise_chunk<'c>(&self, state: &'c RandomState, chunk: &ProtoChunk) -> Option<NoiseChunk<'c>> {
+    pub fn noise_chunk<'c>(
+        &self,
+        state: &'c RandomState,
+        chunk: &ProtoChunk,
+    ) -> Option<NoiseChunk<'c>> {
         self.noise_chunk_near_structures(state, chunk, None)
     }
 
@@ -64,11 +69,15 @@ impl NoiseGenerator {
 
     pub fn noise_volume(&self, chunk: &ProtoChunk) -> Option<Volume> {
         let min_y = self.settings.min_y.max(chunk.generation_min_y());
-        let height = (self.settings.min_y + self.settings.height).min(chunk.generation_max_y() + 1) - min_y;
+        let height =
+            (self.settings.min_y + self.settings.height).min(chunk.generation_max_y() + 1) - min_y;
         if height <= 0 {
             return None;
         }
-        Some(Volume::blocks([16, height, 16], [chunk.min_block_x(), min_y, chunk.min_block_z()]))
+        Some(Volume::blocks(
+            [16, height, 16],
+            [chunk.min_block_x(), min_y, chunk.min_block_z()],
+        ))
     }
 
     fn noise_chunk_in<'c>(
@@ -103,7 +112,14 @@ impl NoiseGenerator {
         carver_biomes: &mut CarverBiomes,
         chunk: &mut ProtoChunk,
     ) {
-        self.build_terrain_near_structures(state, region, source, (last, carver_biomes), None, chunk);
+        self.build_terrain_near_structures(
+            state,
+            region,
+            source,
+            (last, carver_biomes),
+            None,
+            chunk,
+        );
     }
 
     pub fn build_terrain_near_structures(
@@ -132,7 +148,14 @@ impl NoiseGenerator {
             self.fill_from_noise(state, &mut noise, chunk);
             self.build_surface(state, &mut noise, region, chunk);
             let filter = blender.and_then(Blender::carving_filter);
-            self.carve_filtered(state, &mut noise, source, (last, carver_biomes), filter, chunk);
+            self.carve_filtered(
+                state,
+                &mut noise,
+                source,
+                (last, carver_biomes),
+                filter,
+                chunk,
+            );
         }
         finish_terrain(chunk);
         chunk.prime_heightmaps(&HeightmapKind::FINAL);
@@ -149,10 +172,16 @@ impl NoiseGenerator {
     }
 
     pub(crate) fn generation(&self, chunk: &ProtoChunk) -> Generation {
-        self.shape().generation(chunk.generation_min_y(), chunk.generation_height())
+        self.shape()
+            .generation(chunk.generation_min_y(), chunk.generation_height())
     }
 
-    pub fn fill_from_noise(&self, state: &RandomState, noise: &mut NoiseChunk, chunk: &mut ProtoChunk) {
+    pub fn fill_from_noise(
+        &self,
+        state: &RandomState,
+        noise: &mut NoiseChunk,
+        chunk: &mut ProtoChunk,
+    ) {
         let NoiseChunk {
             volume,
             samplers,
@@ -185,11 +214,22 @@ impl NoiseGenerator {
         samplers.give(density);
     }
 
-    pub fn build_surface(&self, state: &RandomState, noise: &mut NoiseChunk, region: &BiomeRegion, chunk: &mut ProtoChunk) {
+    pub fn build_surface(
+        &self,
+        state: &RandomState,
+        noise: &mut NoiseChunk,
+        region: &BiomeRegion,
+        chunk: &mut ProtoChunk,
+    ) {
         let generation = self.generation(chunk);
-        state
-            .materials()
-            .build_surface(state, &mut noise.samplers, &noise.volume, generation, region, chunk);
+        state.materials().build_surface(
+            state,
+            &mut noise.samplers,
+            &noise.volume,
+            generation,
+            region,
+            chunk,
+        );
     }
 
     pub fn carve(
@@ -200,7 +240,14 @@ impl NoiseGenerator {
         last: &mut LastResult,
         chunk: &mut ProtoChunk,
     ) {
-        self.carve_cached(state, noise, source, last, &mut CarverBiomes::default(), chunk);
+        self.carve_cached(
+            state,
+            noise,
+            source,
+            last,
+            &mut CarverBiomes::default(),
+            chunk,
+        );
     }
 
     pub fn carve_cached(
@@ -226,10 +273,22 @@ impl NoiseGenerator {
     ) {
         let generation = self.generation(chunk);
         let mut carver_biome = |quart: [i32; 3]| {
-            *carver_biomes.0.entry([quart[0] >> 2, quart[2] >> 2]).or_insert_with(|| source.noise_biome(state, quart, last))
+            *carver_biomes
+                .0
+                .entry([quart[0] >> 2, quart[2] >> 2])
+                .or_insert_with(|| source.noise_biome(state, quart, last))
         };
-        let protected = if chunk.is_upgrading() { 0 } else { carver::PROTECTED_BLOCKS_ON_TOP };
-        let mask = carver::carve(state.seed(), (&generation, protected), &mut carver_biome, [chunk.x(), chunk.z()]);
+        let protected = if chunk.is_upgrading() {
+            0
+        } else {
+            carver::PROTECTED_BLOCKS_ON_TOP
+        };
+        let mask = carver::carve(
+            state.seed(),
+            (&generation, protected),
+            &mut carver_biome,
+            [chunk.x(), chunk.z()],
+        );
         let mut noise_biome = |quart: [i32; 3]| source.noise_biome(state, quart, last);
         if mask.is_empty() {
             return;

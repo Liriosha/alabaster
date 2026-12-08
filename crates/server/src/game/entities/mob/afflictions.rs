@@ -1,16 +1,19 @@
 use calcite_data::damage_type_ids::{MAGIC, WITHER};
 use calcite_data::effect_ids::{INFESTED, OOZING, POISON, REGENERATION};
-use calcite_data::entity_data_ids::{LIVING_ENTITY_DATA_EFFECT_AMBIENCE_ID, LIVING_ENTITY_DATA_EFFECT_PARTICLES};
+use calcite_data::entity_data_ids::{
+    LIVING_ENTITY_DATA_EFFECT_AMBIENCE_ID, LIVING_ENTITY_DATA_EFFECT_PARTICLES,
+};
 use calcite_data::{EffectKind, data_serializers, mob_effects};
 use calcite_protocol::play::{self, EntityValue, Particle};
 
 use super::hurt::{Place, hurt, in_entity_tag};
 use super::living::{health, set_health};
-use super::{MobKind, mob_mut};
 use super::tick::refresh_attributes;
+use super::{MobKind, mob_mut};
 use crate::game::effect_rules::{
-    EffectLook, UPDATE_INTERVAL, add_modifiers, effect_look, harm_amount, heal_amount, heals, instant_harm_amount, instant_heal_amount, remove_modifiers,
-    should_apply, started_absorption, tick_time,
+    EffectLook, UPDATE_INTERVAL, add_modifiers, effect_look, harm_amount, heal_amount, heals,
+    instant_harm_amount, instant_heal_amount, remove_modifiers, should_apply, started_absorption,
+    tick_time,
 };
 use crate::game::entities::data::{GLOWING_FLAG, INVISIBLE_FLAG, SynchedData};
 use crate::game::entities::entity::Entity;
@@ -25,7 +28,8 @@ const SOUND_VOLUME: f32 = 1.0;
 const SOUND_PITCH: f32 = 1.0;
 
 pub fn can_be_affected(kind: usize, effect: usize) -> bool {
-    if super::hostile::ignores_effect(kind, effect) || super::nautilus::ignores_effect(kind, effect) {
+    if super::hostile::ignores_effect(kind, effect) || super::nautilus::ignores_effect(kind, effect)
+    {
         return false;
     }
     if in_entity_tag(kind, IMMUNE_TO_INFESTED) {
@@ -41,8 +45,15 @@ fn to_riders(packet: Vec<u8>) -> Effect {
     Effect::ToPlayerPassengers(packet)
 }
 
-pub fn add_effect(entity: &mut Entity, instance: EffectInstance, effects: &mut Vec<Effect>) -> bool {
-    if super::hostile::is_wither(entity) || super::dragon::is_dragon(entity) || !can_be_affected(entity.kind, instance.effect) {
+pub fn add_effect(
+    entity: &mut Entity,
+    instance: EffectInstance,
+    effects: &mut Vec<Effect>,
+) -> bool {
+    if super::hostile::is_wither(entity)
+        || super::dragon::is_dragon(entity)
+        || !can_be_affected(entity.kind, instance.effect)
+    {
         return false;
     }
     let id = entity.id;
@@ -55,10 +66,17 @@ pub fn add_effect(entity: &mut Entity, instance: EffectInstance, effects: &mut V
             living.effects.insert(instance.clone());
             living.effects_dirty = true;
             add_modifiers(&mut living.attributes, effect, instance.amplifier);
-            effects.push(to_riders(crate::game::effect_rules::update_packet(id, &instance, false)));
+            effects.push(to_riders(crate::game::effect_rules::update_packet(
+                id, &instance, false,
+            )));
             if let Some(name) = mob_effects()[effect].sound {
                 let sound = super::voice::sound_id(name);
-                let step = Footstep { sound, volume: SOUND_VOLUME, pitch: SOUND_PITCH, position };
+                let step = Footstep {
+                    sound,
+                    volume: SOUND_VOLUME,
+                    pitch: SOUND_PITCH,
+                    position,
+                };
                 effects.push(Effect::Sound(step, mob.sound_source()));
             }
             true
@@ -80,7 +98,12 @@ pub fn add_effect(entity: &mut Entity, instance: EffectInstance, effects: &mut V
     changed
 }
 
-fn on_effect_updated(entity: &mut Entity, instance: &EffectInstance, refresh: bool, effects: &mut Vec<Effect>) {
+fn on_effect_updated(
+    entity: &mut Entity,
+    instance: &EffectInstance,
+    refresh: bool,
+    effects: &mut Vec<Effect>,
+) {
     let id = entity.id;
     let living = &mut mob_mut(&mut entity.behavior).living;
     living.effects_dirty = true;
@@ -89,7 +112,9 @@ fn on_effect_updated(entity: &mut Entity, instance: &EffectInstance, refresh: bo
         add_modifiers(&mut living.attributes, instance.effect, instance.amplifier);
         refresh_attributes(entity);
     }
-    effects.push(to_riders(crate::game::effect_rules::update_packet(id, instance, false)));
+    effects.push(to_riders(crate::game::effect_rules::update_packet(
+        id, instance, false,
+    )));
 }
 
 fn on_effects_removed(entity: &mut Entity, removed: &[EffectInstance], effects: &mut Vec<Effect>) {
@@ -101,7 +126,10 @@ fn on_effects_removed(entity: &mut Entity, removed: &[EffectInstance], effects: 
     }
     refresh_attributes(entity);
     for instance in removed {
-        effects.push(to_riders(play::remove_mob_effect(id, instance.effect as i32)));
+        effects.push(to_riders(play::remove_mob_effect(
+            id,
+            instance.effect as i32,
+        )));
     }
 }
 
@@ -127,7 +155,12 @@ pub fn remove_all_effects(entity: &mut Entity, effects: &mut Vec<Effect>) -> boo
 
 pub fn tick_effects(entity: &mut Entity, place: &Place, effects: &mut Vec<Effect>) {
     for effect in mob_mut(&mut entity.behavior).living.effects.ids() {
-        let Some(instance) = mob_mut(&mut entity.behavior).living.effects.get(effect).cloned() else {
+        let Some(instance) = mob_mut(&mut entity.behavior)
+            .living
+            .effects
+            .get(effect)
+            .cloned()
+        else {
             continue;
         };
         let before = mob_mut(&mut entity.behavior).living.effects.ids();
@@ -152,13 +185,20 @@ pub fn tick_effects(entity: &mut Entity, place: &Place, effects: &mut Vec<Effect
     }
 }
 
-fn tick_effect(entity: &mut Entity, instance: EffectInstance, place: &Place, effects: &mut Vec<Effect>) -> bool {
+fn tick_effect(
+    entity: &mut Entity,
+    instance: EffectInstance,
+    place: &Place,
+    effects: &mut Vec<Effect>,
+) -> bool {
     if !instance.has_remaining_duration() {
         return false;
     }
     let definition = &mob_effects()[instance.effect];
     let tick_count = tick_time(&instance, entity.tick_count);
-    if should_apply(definition, tick_count, instance.amplifier) && !apply_effect_tick(entity, definition.kind, instance.amplifier, place, effects) {
+    if should_apply(definition, tick_count, instance.amplifier)
+        && !apply_effect_tick(entity, definition.kind, instance.amplifier, place, effects)
+    {
         return false;
     }
     let living = &mut mob_mut(&mut entity.behavior).living;
@@ -177,12 +217,27 @@ fn tick_effect(entity: &mut Entity, instance: EffectInstance, place: &Place, eff
         .is_some_and(EffectInstance::has_remaining_duration)
 }
 
-pub fn apply_instant_effect(entity: &mut Entity, effect: usize, (amplifier, scale): (i32, f64), source: &DamageSource, place: &Place, effects: &mut Vec<Effect>) {
+pub fn apply_instant_effect(
+    entity: &mut Entity,
+    effect: usize,
+    (amplifier, scale): (i32, f64),
+    source: &DamageSource,
+    place: &Place,
+    effects: &mut Vec<Effect>,
+) {
     let kind = mob_effects()[effect].kind;
     match kind {
-        EffectKind::Heal | EffectKind::Harm if heals(kind, entity.kind) => heal(entity, instant_heal_amount(amplifier, scale)),
+        EffectKind::Heal | EffectKind::Harm if heals(kind, entity.kind) => {
+            heal(entity, instant_heal_amount(amplifier, scale))
+        }
         EffectKind::Heal | EffectKind::Harm => {
-            hurt(entity, source, instant_harm_amount(amplifier, scale), place, effects);
+            hurt(
+                entity,
+                source,
+                instant_harm_amount(amplifier, scale),
+                place,
+                effects,
+            );
         }
         _ => {
             apply_effect_tick(entity, kind, amplifier, place, effects);
@@ -190,7 +245,13 @@ pub fn apply_instant_effect(entity: &mut Entity, effect: usize, (amplifier, scal
     }
 }
 
-fn apply_effect_tick(entity: &mut Entity, kind: EffectKind, amplifier: i32, place: &Place, effects: &mut Vec<Effect>) -> bool {
+fn apply_effect_tick(
+    entity: &mut Entity,
+    kind: EffectKind,
+    amplifier: i32,
+    place: &Place,
+    effects: &mut Vec<Effect>,
+) -> bool {
     match kind {
         EffectKind::Regeneration => {
             if health(&entity.data) < mob_mut(&mut entity.behavior).living.max_health() {
@@ -209,7 +270,13 @@ fn apply_effect_tick(entity: &mut Entity, kind: EffectKind, amplifier: i32, plac
             if heals(kind, entity.kind) {
                 heal(entity, heal_amount(amplifier));
             } else {
-                hurt(entity, &DamageSource::of(MAGIC.get()), harm_amount(amplifier), place, effects);
+                hurt(
+                    entity,
+                    &DamageSource::of(MAGIC.get()),
+                    harm_amount(amplifier),
+                    place,
+                    effects,
+                );
             }
         }
         EffectKind::Absorption => return mob_mut(&mut entity.behavior).living.absorption > 0.0,
@@ -227,7 +294,12 @@ pub fn heal(entity: &mut Entity, amount: f32) {
 }
 
 pub fn update_dirty_effects(entity: &mut Entity) {
-    let Entity { data, behavior, glowing_tag, .. } = entity;
+    let Entity {
+        data,
+        behavior,
+        glowing_tag,
+        ..
+    } = entity;
     if !mob_mut(behavior).living.effects_dirty {
         return;
     }
@@ -239,14 +311,28 @@ pub fn update_dirty_effects(entity: &mut Entity) {
         return;
     }
     let living = &mut mob_mut(behavior).living;
-    let EffectLook { particles, ambient, invisible, glowing } = effect_look(&living.effects);
+    let EffectLook {
+        particles,
+        ambient,
+        invisible,
+        glowing,
+    } = effect_look(&living.effects);
     if living.effects.is_empty() {
-        data.set(LIVING_ENTITY_DATA_EFFECT_PARTICLES, particle_value(particles));
+        data.set(
+            LIVING_ENTITY_DATA_EFFECT_PARTICLES,
+            particle_value(particles),
+        );
         data.set_flag(INVISIBLE_FLAG, false);
     } else {
         data.set_flag(INVISIBLE_FLAG, invisible);
-        data.set(LIVING_ENTITY_DATA_EFFECT_PARTICLES, particle_value(particles));
-        data.set(LIVING_ENTITY_DATA_EFFECT_AMBIENCE_ID, EntityValue::Bool(ambient));
+        data.set(
+            LIVING_ENTITY_DATA_EFFECT_PARTICLES,
+            particle_value(particles),
+        );
+        data.set(
+            LIVING_ENTITY_DATA_EFFECT_AMBIENCE_ID,
+            EntityValue::Bool(ambient),
+        );
     }
     update_glowing(data, *glowing_tag, glowing);
     living.effects_dirty = false;

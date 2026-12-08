@@ -1,12 +1,23 @@
+use crate::feature::defs::RuleTestDef;
 use calcite_data::BlockState;
 use calcite_nbt::{Compound, Tag};
 use calcite_random::{LegacyRandom, RandomSource};
-use crate::feature::defs::RuleTestDef;
 
 pub enum PosTest {
     Always,
-    Linear { min_chance: f32, max_chance: f32, min_dist: i32, max_dist: i32 },
-    AxisAligned { min_chance: f32, max_chance: f32, min_dist: i32, max_dist: i32, axis: usize },
+    Linear {
+        min_chance: f32,
+        max_chance: f32,
+        min_dist: i32,
+        max_dist: i32,
+    },
+    AxisAligned {
+        min_chance: f32,
+        max_chance: f32,
+        min_dist: i32,
+        max_dist: i32,
+        axis: usize,
+    },
 }
 
 pub enum Modifier {
@@ -55,13 +66,26 @@ impl PosTest {
     pub fn test(&self, world: [i32; 3], reference: [i32; 3], random: &mut LegacyRandom) -> bool {
         match *self {
             PosTest::Always => true,
-            PosTest::Linear { min_chance, max_chance, min_dist, max_dist } => {
-                let dist: i32 = (0..3).map(|axis| (world[axis] - reference[axis]).abs()).sum();
+            PosTest::Linear {
+                min_chance,
+                max_chance,
+                min_dist,
+                max_dist,
+            } => {
+                let dist: i32 = (0..3)
+                    .map(|axis| (world[axis] - reference[axis]).abs())
+                    .sum();
                 let chance = random.next_float();
                 let factor = (dist as f32 - min_dist as f32) / (max_dist as f32 - min_dist as f32);
                 chance <= clamped_lerp(factor, min_chance, max_chance)
             }
-            PosTest::AxisAligned { min_chance, max_chance, min_dist, max_dist, axis } => {
+            PosTest::AxisAligned {
+                min_chance,
+                max_chance,
+                min_dist,
+                max_dist,
+                axis,
+            } => {
                 let dist = (world[axis] - reference[axis]).abs();
                 let chance = random.next_float();
                 let factor = (dist as f32 - min_dist as f32) / (max_dist as f32 - min_dist as f32);
@@ -71,7 +95,11 @@ impl PosTest {
     }
 }
 
-pub fn append_loot(table: &'static str, existing: Option<Compound>, random: &mut LegacyRandom) -> Compound {
+pub fn append_loot(
+    table: &'static str,
+    existing: Option<Compound>,
+    random: &mut LegacyRandom,
+) -> Compound {
     let mut tag = existing.unwrap_or_default();
     tag.insert("LootTable".to_owned(), Tag::String(table.to_owned()));
     tag.insert("LootTableSeed".to_owned(), Tag::Long(random.next_long()));

@@ -24,7 +24,12 @@ static SHELF_MUSHROOM_BOUNCE: LazyLock<u32> = LazyLock::new(|| {
 });
 
 pub fn bounce_sound(pos: [i32; 3]) -> Footstep {
-    Footstep { sound: *SHELF_MUSHROOM_BOUNCE, volume: 1.0, pitch: 1.0, position: pos.map(|axis| f64::from(axis) + BLOCK_CENTER) }
+    Footstep {
+        sound: *SHELF_MUSHROOM_BOUNCE,
+        volume: 1.0,
+        pitch: 1.0,
+        position: pos.map(|axis| f64::from(axis) + BLOCK_CENTER),
+    }
 }
 
 pub struct Collisions {
@@ -35,14 +40,20 @@ pub struct Collisions {
 }
 
 impl Body {
-    pub(super) fn reset_fall_on_clip(&mut self, place: &Place, movement: [f64; 3], collision: &CollisionContext) {
+    pub(super) fn reset_fall_on_clip(
+        &mut self,
+        place: &Place,
+        movement: [f64; 3],
+        collision: &CollisionContext,
+    ) {
         let length = length_squared(movement);
         if self.fall_distance == 0.0 || length < RESET_CHECK_MIN {
             return;
         }
         let length = length.sqrt();
         let distance = length.min(RESET_CHECK_MAX);
-        let to: [f64; 3] = std::array::from_fn(|axis| self.position[axis] + movement[axis] / length * distance);
+        let to: [f64; 3] =
+            std::array::from_fn(|axis| self.position[axis] + movement[axis] / length * distance);
         let context = ClipContext {
             from: self.position,
             to,
@@ -56,9 +67,18 @@ impl Body {
         }
     }
 
-    pub(super) fn restitute(&mut self, place: &Place, physique: &Physique, collisions: &Collisions) {
+    pub(super) fn restitute(
+        &mut self,
+        place: &Place,
+        physique: &Physique,
+        collisions: &Collisions,
+    ) {
         let suppressing = physique.shift_key_down;
-        let mut restitution = if suppressing { 0.0 } else { physique.bounciness };
+        let mut restitution = if suppressing {
+            0.0
+        } else {
+            physique.bounciness
+        };
         let current = self.delta;
         let mut after = current;
         if collisions.x {
@@ -71,13 +91,22 @@ impl Body {
         if self.vertical_collision {
             let gravity = self.effective_gravity(physique);
             if self.vertical_collision_below {
-                let bounces = -current[Y] > gravity && !suppressing && !suppresses_bounce(collisions.effect_state);
-                restitution = if bounces { restitution.max(block_bounciness(collisions.effect_state, physique.living)) } else { 0.0 };
+                let bounces = -current[Y] > gravity
+                    && !suppressing
+                    && !suppresses_bounce(collisions.effect_state);
+                restitution = if bounces {
+                    restitution.max(block_bounciness(collisions.effect_state, physique.living))
+                } else {
+                    0.0
+                };
             }
             let (compensation, drag) = if restitution > 0.0 {
                 let portion = collisions.movement[Y] / current[Y];
                 bounced = true;
-                (portion * gravity, lerp(portion, 1.0, f64::from(physique.air_drag())))
+                (
+                    portion * gravity,
+                    lerp(portion, 1.0, f64::from(physique.air_drag())),
+                )
             } else {
                 (0.0, 1.0)
             };
@@ -85,9 +114,15 @@ impl Body {
         }
         if bounced {
             if collisions.effect_state.block().bounce_rule() == BounceRule::ShelfMushroom {
-                self.motions.push(Motion::Bounced(self.on_pos_below(place, physique.movement_offset)));
+                self.motions.push(Motion::Bounced(
+                    self.on_pos_below(place, physique.movement_offset),
+                ));
             }
-            self.motions.push(Motion::Vibrated { event: GameEvent::named(BOUNCE_EVENT), position: self.position, affected: None });
+            self.motions.push(Motion::Vibrated {
+                event: GameEvent::named(BOUNCE_EVENT),
+                position: self.position,
+                affected: None,
+            });
             self.sync_position = true;
         }
         self.delta = after;
@@ -96,7 +131,11 @@ impl Body {
 
 fn block_bounciness(state: BlockState, living: bool) -> f64 {
     let bounciness = state.block().bounce_restitution();
-    f64::from(if living { bounciness } else { bounciness * NON_LIVING_BOUNCE })
+    f64::from(if living {
+        bounciness
+    } else {
+        bounciness * NON_LIVING_BOUNCE
+    })
 }
 
 fn suppresses_bounce(state: BlockState) -> bool {

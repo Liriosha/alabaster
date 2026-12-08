@@ -116,9 +116,17 @@ impl Ir {
                 shift: shift.map(&mut map),
             },
             Ir::Unary(unary, input) => Ir::Unary(*unary, map(*input)),
-            Ir::Round { rounding, input, multiple } => {
+            Ir::Round {
+                rounding,
+                input,
+                multiple,
+            } => {
                 let input = map(*input);
-                Ir::Round { rounding: *rounding, input, multiple: map(*multiple) }
+                Ir::Round {
+                    rounding: *rounding,
+                    input,
+                    multiple: map(*multiple),
+                }
             }
             Ir::Pow(base, exponent) => {
                 let base = map(*base);

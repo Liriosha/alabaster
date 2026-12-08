@@ -1,12 +1,14 @@
 use calcite_data::{CookingKind, CookingRecipe, RecipeData, crafting_remainder, recipes};
 use calcite_items::{ItemStack, Patch};
 
-use super::{cooking_kind, cooking_recipe, find_recipe, is_bucket, item_id, result_of, total_cook_time};
+use super::{
+    cooking_kind, cooking_recipe, find_recipe, is_bucket, item_id, result_of, total_cook_time,
+};
+use crate::world::Level;
 use crate::world::block_entities::{Data, Furnace};
 use crate::world::blocks::{Pos, UPDATE_ALL};
 use crate::world::drops::center;
 use crate::world::interaction::{Effect, Experience, with_bool};
-use crate::world::Level;
 
 const INPUT: usize = 0;
 const FUEL: usize = 1;
@@ -41,7 +43,8 @@ fn can_burn(items: &[Option<ItemStack>], result: &ItemStack) -> bool {
 
 fn consume_fuel(items: &mut [Option<ItemStack>]) -> Option<ItemStack> {
     let fuel = items[FUEL].as_mut()?;
-    let remainder = crafting_remainder(fuel.item).map(|(item, amount)| ItemStack::new(item, amount, Patch::default()));
+    let remainder = crafting_remainder(fuel.item)
+        .map(|(item, amount)| ItemStack::new(item, amount, Patch::default()));
     fuel.count -= 1;
     let used_up = fuel.count <= 0;
     let spill = match remainder {
@@ -60,7 +63,9 @@ fn burn(items: &mut [Option<ItemStack>], result: &ItemStack) {
         Some(existing) => existing.count += result.count,
         None => items[RESULT] = Some(result.clone()),
     }
-    let sponge = items[INPUT].as_ref().is_some_and(|input| input.item == item_id(WET_SPONGE));
+    let sponge = items[INPUT]
+        .as_ref()
+        .is_some_and(|input| input.item == item_id(WET_SPONGE));
     if sponge && items[FUEL].as_ref().is_some_and(is_bucket) {
         items[FUEL] = Some(ItemStack::new(item_id(WATER_BUCKET), 1, Patch::default()));
     }
@@ -72,7 +77,11 @@ fn burn(items: &mut [Option<ItemStack>], result: &ItemStack) {
 
 fn use_recipe(furnace: &mut Furnace, data: &RecipeData, recipe: &CookingRecipe) {
     let name = &*data.recipe(recipe.recipe).name;
-    match furnace.recipes_used.iter_mut().find(|(used, _)| used == name) {
+    match furnace
+        .recipes_used
+        .iter_mut()
+        .find(|(used, _)| used == name)
+    {
         Some((_, count)) => *count += 1,
         None => furnace.recipes_used.push((name.to_owned(), 1)),
     }
@@ -96,11 +105,18 @@ fn start(furnace: &mut Furnace) -> Step {
     }
 }
 
-fn cookable<'a>(furnace: &mut Furnace, kind: CookingKind, data: &'a RecipeData, step: &Step) -> Option<(&'a CookingRecipe, ItemStack)> {
+fn cookable<'a>(
+    furnace: &mut Furnace,
+    kind: CookingKind,
+    data: &'a RecipeData,
+    step: &Step,
+) -> Option<(&'a CookingRecipe, ItemStack)> {
     let ingredient = furnace.items[INPUT].as_ref().map(|input| input.item);
     if !step.is_lit && (furnace.items[FUEL].is_none() || ingredient.is_none()) {
         if furnace.cooking_timer > 0 {
-            furnace.cooking_timer = (furnace.cooking_timer - BURN_COOL_SPEED).max(0).min(furnace.cooking_total_time);
+            furnace.cooking_timer = (furnace.cooking_timer - BURN_COOL_SPEED)
+                .max(0)
+                .min(furnace.cooking_total_time);
         }
         return None;
     }
@@ -134,7 +150,13 @@ fn light(furnace: &mut Furnace, recipe: &CookingRecipe, lighting: Lighting, step
     }
 }
 
-fn cook(furnace: &mut Furnace, data: &RecipeData, recipe: &CookingRecipe, result: &ItemStack, step: &mut Step) {
+fn cook(
+    furnace: &mut Furnace,
+    data: &RecipeData,
+    recipe: &CookingRecipe,
+    result: &ItemStack,
+    step: &mut Step,
+) {
     if !step.is_lit {
         furnace.cooking_timer = 0;
         return;
@@ -188,7 +210,15 @@ impl Level {
                 let Some((_, furnace)) = furnace_at(self, pos) else {
                     return;
                 };
-                light(furnace, recipe, Lighting { lit_time, speed_multiplier }, &mut step);
+                light(
+                    furnace,
+                    recipe,
+                    Lighting {
+                        lit_time,
+                        speed_multiplier,
+                    },
+                    &mut step,
+                );
             }
             let Some((_, furnace)) = furnace_at(self, pos) else {
                 return;
@@ -216,7 +246,11 @@ impl Level {
             .iter()
             .filter_map(|(name, count)| {
                 let recipe = cooking_recipe(&data, name)?;
-                Some(Experience { position: center(pos), count: *count, experience: recipe.experience })
+                Some(Experience {
+                    position: center(pos),
+                    count: *count,
+                    experience: recipe.experience,
+                })
             })
             .collect();
         for experience in popped {
@@ -224,7 +258,12 @@ impl Level {
         }
     }
 
-    pub(in crate::world) fn set_furnace_item(&mut self, pos: Pos, slot: usize, stack: Option<ItemStack>) -> bool {
+    pub(in crate::world) fn set_furnace_item(
+        &mut self,
+        pos: Pos,
+        slot: usize,
+        stack: Option<ItemStack>,
+    ) -> bool {
         let Some(entity) = self.block_entity_mut(pos) else {
             return false;
         };
@@ -238,9 +277,14 @@ impl Level {
             return false;
         };
         let old = target.take();
-        let same = stack.as_ref().is_some_and(|new| old.as_ref().is_some_and(|old| old.same_item_same_components(new)));
+        let same = stack.as_ref().is_some_and(|new| {
+            old.as_ref()
+                .is_some_and(|old| old.same_item_same_components(new))
+        });
         *target = stack.map(|mut stack| {
-            stack.count = stack.count.min(CONTAINER_MAX_STACK_SIZE.min(stack.max_stack_size()));
+            stack.count = stack
+                .count
+                .min(CONTAINER_MAX_STACK_SIZE.min(stack.max_stack_size()));
             stack
         });
         let restart = slot == INPUT && !same;

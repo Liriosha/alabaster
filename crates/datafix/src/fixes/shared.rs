@@ -47,20 +47,36 @@ pub fn rename_items(cx: &mut Cx, rename: impl Fn(&str) -> Option<String>) {
 }
 
 pub fn renamer(pairs: &'static [(&'static str, &'static str)]) -> impl Fn(&str) -> Option<String> {
-    move |id| pairs.iter().find(|(old, _)| *old == id).map(|(_, new)| (*new).to_owned())
+    move |id| {
+        pairs
+            .iter()
+            .find(|(old, _)| *old == id)
+            .map(|(_, new)| (*new).to_owned())
+    }
 }
 
 pub fn rename_attributes(cx: &mut Cx, old_components: bool, rename: fn(&str) -> String) {
     cx.each(Ty::DataComponents, |components| {
-        let modifiers = get_mut(components, "minecraft:attribute_modifiers").and_then(|modifiers| if old_components { get_mut(modifiers, "modifiers") } else { Some(modifiers) });
+        let modifiers =
+            get_mut(components, "minecraft:attribute_modifiers").and_then(|modifiers| {
+                if old_components {
+                    get_mut(modifiers, "modifiers")
+                } else {
+                    Some(modifiers)
+                }
+            });
         if let Some(Tag::List(modifiers)) = modifiers {
-            modifiers.iter_mut().for_each(|modifier| fix_string_field(modifier, "type", rename));
+            modifiers
+                .iter_mut()
+                .for_each(|modifier| fix_string_field(modifier, "type", rename));
         }
     });
     for ty in [Ty::Entity, Ty::Player] {
         cx.each(ty, |entity| {
             if let Some(Tag::List(attributes)) = get_mut(entity, "attributes") {
-                attributes.iter_mut().for_each(|attribute| fix_string_field(attribute, "id", rename));
+                attributes
+                    .iter_mut()
+                    .for_each(|attribute| fix_string_field(attribute, "id", rename));
             }
         });
     }
@@ -70,14 +86,19 @@ pub fn rename_advancements(cx: &mut Cx, rename: impl Fn(&str) -> Option<String>)
     cx.each(Ty::Advancements, |advancements| {
         if let Tag::Compound(entries) = advancements {
             let old = std::mem::take(entries);
-            *entries = old.into_iter().map(|(id, value)| (rename(&id).unwrap_or(id), value)).collect();
+            *entries = old
+                .into_iter()
+                .map(|(id, value)| (rename(&id).unwrap_or(id), value))
+                .collect();
         }
     });
 }
 
 pub fn remove_block_entities(cx: &mut Cx, ids: &[&str]) {
     let input = cx.input();
-    let dropped = |block_entity: &Tag| typed(input, Ty::BlockEntity, block_entity) && ids.iter().any(|id| has_id(block_entity, id));
+    let dropped = |block_entity: &Tag| {
+        typed(input, Ty::BlockEntity, block_entity) && ids.iter().any(|id| has_id(block_entity, id))
+    };
     cx.each(Ty::ItemStack, |stack| {
         if let Some(components) = get_mut(stack, "components")
             && get(components, "minecraft:block_entity_data").is_some_and(dropped)
@@ -124,10 +145,15 @@ pub fn remove_feature_flags(cx: &mut Cx, flags: &[&str]) {
     });
 }
 
-pub fn namespaced_renamer(pairs: &'static [(&'static str, &'static str)]) -> impl Fn(&str) -> Option<String> {
+pub fn namespaced_renamer(
+    pairs: &'static [(&'static str, &'static str)],
+) -> impl Fn(&str) -> Option<String> {
     move |id| {
         let id = crate::id::namespaced(id);
-        pairs.iter().find(|(old, _)| *old == id).map(|(_, new)| (*new).to_owned())
+        pairs
+            .iter()
+            .find(|(old, _)| *old == id)
+            .map(|(_, new)| (*new).to_owned())
     }
 }
 
@@ -140,16 +166,30 @@ pub fn rename_entity(cx: &mut Cx, old: &str, new: &'static str) {
     cx.rename(Ty::EntityName, |name| (name == old).then_some(new));
 }
 
-pub fn field_shape<'s>(schema: &'s crate::layout::Schema, shape: &'s crate::layout::Shape, name: &str) -> Option<&'s crate::layout::Shape> {
+pub fn field_shape<'s>(
+    schema: &'s crate::layout::Schema,
+    shape: &'s crate::layout::Shape,
+    name: &str,
+) -> Option<&'s crate::layout::Shape> {
     match shape {
         crate::layout::Shape::Ref(ty) => field_shape(schema, schema.ty(*ty), name),
-        crate::layout::Shape::Fields(fields) => fields.iter().find(|field| field.name == name).map(|field| &*field.shape),
-        crate::layout::Shape::And(parts) => parts.iter().find_map(|part| field_shape(schema, part, name)),
+        crate::layout::Shape::Fields(fields) => fields
+            .iter()
+            .find(|field| field.name == name)
+            .map(|field| &*field.shape),
+        crate::layout::Shape::And(parts) => parts
+            .iter()
+            .find_map(|part| field_shape(schema, part, name)),
         _ => None,
     }
 }
 
-pub fn typed_value<'t>(schema: &crate::layout::Schema, shape: &crate::layout::Shape, tag: &'t Tag, name: &str) -> Option<&'t Tag> {
+pub fn typed_value<'t>(
+    schema: &crate::layout::Schema,
+    shape: &crate::layout::Shape,
+    tag: &'t Tag,
+    name: &str,
+) -> Option<&'t Tag> {
     let value = get(tag, name)?;
     let field = field_shape(schema, shape, name)?;
     crate::read::reads(schema, field, value).then_some(value)

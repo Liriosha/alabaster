@@ -6,48 +6,47 @@ use calcite_data::game_rule_ids::{
     IMMEDIATE_RESPAWN, LIMITED_CRAFTING, REDUCED_DEBUG_INFO, SPECTATORS_GENERATE_CHUNKS,
 };
 use calcite_data::recipes;
-use calcite_java::uuid::uuid_to_string;
 use calcite_java::double_to_string;
+use calcite_java::uuid::uuid_to_string;
 use calcite_nbt::Tag;
-use calcite_protocol::{Component, plain_text};
 use calcite_protocol::play::{self, Login, PlayerEntry, Position};
+use calcite_protocol::{Component, plain_text};
 use calcite_world::{Spawn, load_advancements};
 
-
 use super::advancements::{Broadcast, InventoryContents, PlayerAdvancements};
-use super::relative::Relatives;
-use super::scores::Recorded;
-use crate::game::boss_bars::{BossBars, Viewer};
-use crate::game::scoreboard::Scoreboard;
 use super::attributes::Attributes;
 use super::body::Body;
+use super::chat::joined_message;
+use super::chatting::Chatting;
 use super::chunks::{ChunkView, view_distance};
-use super::level_info::{common_spawn_info, send_level_info, send_spawn_packet};
+use super::combat::Combat;
 use super::entity_data::EntityData;
 use super::equipment::Equipment;
 use super::food::Food;
 use super::inventory::Inventory;
+use super::level_info::{common_spawn_info, send_level_info, send_spawn_packet};
 use super::menu::Menus;
 use super::movement::Movement;
 use super::permissions::send_permission_level;
 use super::recipe_book::RecipeBook;
+use super::relative::Relatives;
 use super::save::Carried;
+use super::scores::Recorded;
+use super::sight::Sight;
 use super::stats::Stats;
+use super::suggestions::SuggestionRequests;
+use super::swing::Swinging;
 use super::timers::Timers;
 use super::vitals::{Abilities, Vitals};
-use super::chat::joined_message;
-use super::combat::Combat;
-use super::chatting::Chatting;
-use super::suggestions::SuggestionRequests;
-use super::sight::Sight;
-use super::swing::Swinging;
 use super::{PlayListener, SPECTATOR};
+use crate::game::boss_bars::{BossBars, Viewer};
 use crate::game::configuration::Joining;
 use crate::game::keep_alive::KeepAlive;
-use crate::world::chunk_map::PlayerId;
+use crate::game::scoreboard::Scoreboard;
 use crate::game::{Shared, send};
 use crate::log;
 use crate::messages::ConnectionId;
+use crate::world::chunk_map::PlayerId;
 
 const FIRST_TELEPORT: i32 = 1;
 const GAME_TYPES: i32 = 4;
@@ -84,7 +83,12 @@ pub fn place_new_player(
         information,
         latency,
     } = joining;
-    let Newcomer { connection, address, entity_id, transferred } = newcomer;
+    let Newcomer {
+        connection,
+        address,
+        entity_id,
+        transferred,
+    } = newcomer;
     let uuid = uuid_to_string(profile.id);
     let mut stats = Stats::load(&shared.world.dir, &uuid, &profile.name);
     let advancements = match load_advancements(&shared.world.dir, &uuid) {
@@ -147,7 +151,13 @@ pub fn place_new_player(
         reduced_debug_info: world.rules.boolean(REDUCED_DEBUG_INFO),
         show_death_screen: !world.rules.boolean(IMMEDIATE_RESPAWN),
         limited_crafting: world.rules.boolean(LIMITED_CRAFTING),
-        spawn: common_spawn_info(world, spawn.level, (game_mode, previous_game_mode), combat.last_death.as_ref(), 0),
+        spawn: common_spawn_info(
+            world,
+            spawn.level,
+            (game_mode, previous_game_mode),
+            combat.last_death.as_ref(),
+            0,
+        ),
         online_mode: properties.online_mode,
         enforces_secure_chat: shared.services.enforces_secure_profile(properties),
     };
@@ -193,7 +203,11 @@ pub fn place_new_player(
     for packet in present.scoreboard.join_packets() {
         send(commands, packet);
     }
-    let joined = joined_message(&profile, old_name.as_deref(), present.scoreboard.team_of(&profile.name));
+    let joined = joined_message(
+        &profile,
+        old_name.as_deref(),
+        present.scoreboard.team_of(&profile.name),
+    );
     log::info(&format!("System chat: {}", plain_text(&joined)));
     send(
         commands,
@@ -240,9 +254,19 @@ pub fn place_new_player(
     let ignored = game_mode == SPECTATOR && !shared.world.rules.boolean(SPECTATORS_GENERATE_CHUNKS);
     let chunk_map = &mut shared.world.levels[spawn.level].chunk_map;
     chunk_map.add_player(entity_id as PlayerId, center, ignored);
-    chunks.update(&shared.world, spawn.level, (center, distance), true, commands);
+    chunks.update(
+        &shared.world,
+        spawn.level,
+        (center, distance),
+        true,
+        commands,
+    );
     let menus = Menus::new(&inventory, &shared.world.levels[spawn.level]);
-    let mut body = Body::load(spawn.position, [spawn.yaw, spawn.pitch], spawn.saved.as_ref());
+    let mut body = Body::load(
+        spawn.position,
+        [spawn.yaw, spawn.pitch],
+        spawn.saved.as_ref(),
+    );
     body.delta = [0.0; 3];
     let listener = PlayListener {
         pulse: 0,
@@ -328,7 +352,10 @@ impl PlayListener {
         send(commands, self.carried.post_effects_packet());
         let mut announcements = Vec::new();
         let stacks = self.inventory.container_stacks();
-        let inventory = InventoryContents { stacks: &stacks, size: self.inventory.container_size() };
+        let inventory = InventoryContents {
+            stacks: &stacks,
+            size: self.inventory.container_size(),
+        };
         let changed = self.menus.inventory_items();
         let (advancements, mut rewards) = self.rewards(commands, shared, board, &mut announcements);
         for stack in &changed {

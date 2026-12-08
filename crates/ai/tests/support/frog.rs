@@ -1,8 +1,10 @@
 use std::collections::HashMap;
 
-use calcite_ai::brain::behaviors::{JumpSound, ShoreView};
-use calcite_ai::brain::mobs::frog::{CROAKING_POSE, FrogSound, FrogView, LONG_JUMPING_POSE, STANDING_POSE, USING_TONGUE_POSE};
 use calcite_ai::brain::Seer;
+use calcite_ai::brain::behaviors::{JumpSound, ShoreView};
+use calcite_ai::brain::mobs::frog::{
+    CROAKING_POSE, FrogSound, FrogView, LONG_JUMPING_POSE, STANDING_POSE, USING_TONGUE_POSE,
+};
 use calcite_random::RandomSource;
 
 use super::world::World;
@@ -18,7 +20,12 @@ const PATH_ODDS: i32 = 5;
 const MISSES: i32 = 3;
 const WATER_MALUS: f32 = 4.0;
 const TRAPDOOR_MALUS: f32 = -1.0;
-const WATER_TAGS: [&str; 4] = ["minecraft:water", "minecraft:frog_tries_to_find_land_near", "minecraft:supports_frogspawn", "minecraft:axolotl_tries_to_find"];
+const WATER_TAGS: [&str; 4] = [
+    "minecraft:water",
+    "minecraft:frog_tries_to_find_land_near",
+    "minecraft:supports_frogspawn",
+    "minecraft:axolotl_tries_to_find",
+];
 
 #[derive(Default)]
 pub struct Pond {
@@ -44,7 +51,10 @@ fn pond_column(x: i32, z: i32) -> bool {
 }
 
 fn lily_column(x: i32, z: i32) -> bool {
-    x.wrapping_mul(7).wrapping_add(z.wrapping_mul(11)).rem_euclid(3) == 0
+    x.wrapping_mul(7)
+        .wrapping_add(z.wrapping_mul(11))
+        .rem_euclid(3)
+        == 0
 }
 
 impl Pond {
@@ -84,7 +94,9 @@ impl World {
         for dx in -1..=1 {
             for dy in -1..=1 {
                 for dz in -1..=1 {
-                    if (dx != 0 || dz != 0) && self.type_from_state([x + dx, y + dy, z + dz]) == PathType::Water {
+                    if (dx != 0 || dz != 0)
+                        && self.type_from_state([x + dx, y + dy, z + dz]) == PathType::Water
+                    {
                         return PathType::WaterBorder;
                     }
                 }
@@ -111,7 +123,11 @@ impl World {
 }
 
 pub fn pond_malus(world: &World, block: [i32; 3]) -> bool {
-    let (water, trapdoor) = if world.thinking.tank.on { (0.0, 0.0) } else { (WATER_MALUS, TRAPDOOR_MALUS) };
+    let (water, trapdoor) = if world.thinking.tank.on {
+        (0.0, 0.0)
+    } else {
+        (WATER_MALUS, TRAPDOOR_MALUS)
+    };
     let malus = match world.static_path_type(block) {
         PathType::Blocked => -1.0,
         PathType::Open | PathType::Walkable | PathType::OnTopOfTrapdoor => 0.0,
@@ -191,22 +207,30 @@ impl FrogView for World {
     fn set_tongue_target(&mut self, target: Option<i32>) {
         self.thinking.pond.tongue = target;
         self.body.keeps_x_rot = target.is_some();
-        self.events.push(format!("tongue {}", target.map_or("-".to_owned(), |id| id.to_string())));
+        self.events.push(format!(
+            "tongue {}",
+            target.map_or("-".to_owned(), |id| id.to_string())
+        ));
     }
 
     fn can_eat(&self, target: i32) -> bool {
-        self.living(target).is_some_and(|living| living.kind == SLIME_KIND)
+        self.living(target)
+            .is_some_and(|living| living.kind == SLIME_KIND)
     }
 
     fn tongue_path_distance(&mut self, target: i32) -> Option<f32> {
         let found = self.script.next_int_bounded(PATH_ODDS) != 0;
         let miss = self.script.next_int_bounded(MISSES);
-        self.events.push(format!("createPathTo {target} 0 {found} {miss}"));
+        self.events
+            .push(format!("createPathTo {target} 0 {found} {miss}"));
         found.then_some(miss as f32)
     }
 
     fn uuid_of(&self, id: i32) -> Option<u128> {
-        self.pigs.iter().any(|pig| pig.id == id).then_some(id as u128)
+        self.pigs
+            .iter()
+            .any(|pig| pig.id == id)
+            .then_some(id as u128)
     }
 
     fn play_frog_sound(&mut self, sound: FrogSound) {

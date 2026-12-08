@@ -40,10 +40,25 @@ impl Jukebox {
         let replaced = self
             .item
             .as_ref()
-            .filter(|old| self.song.is_some() && !old.is_empty() && !item.as_ref().is_some_and(|new| new.same_item_same_components(old)))
+            .filter(|old| {
+                self.song.is_some()
+                    && !old.is_empty()
+                    && !item
+                        .as_ref()
+                        .is_some_and(|new| new.same_item_same_components(old))
+            })
             .cloned();
-        let (song, ticks) = if replaced.is_some() { (None, 0) } else { (self.song, self.ticks) };
-        let mut jukebox = Jukebox { item, song, ticks, replaced };
+        let (song, ticks) = if replaced.is_some() {
+            (None, 0)
+        } else {
+            (self.song, self.ticks)
+        };
+        let mut jukebox = Jukebox {
+            item,
+            song,
+            ticks,
+            replaced,
+        };
         if let Some(ticks) = tag.get(TICKS_SINCE_SONG_STARTED).and_then(Tag::long_value)
             && let Some(song) = jukebox.item.as_ref().and_then(song_of)
             && !has_finished(song, ticks)

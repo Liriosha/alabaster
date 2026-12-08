@@ -39,7 +39,12 @@ pub struct ShulkerCtx {
 
 pub fn shulker_ctx(entity: &Entity) -> Option<ShulkerCtx> {
     let shulker = shulker_of(entity)?;
-    Some(ShulkerCtx { on_team: shulker.on_team, context: entity.collision_context(), area: bounding_box(entity)?, size: size(entity) })
+    Some(ShulkerCtx {
+        on_team: shulker.on_team,
+        context: entity.collision_context(),
+        area: bounding_box(entity)?,
+        size: size(entity),
+    })
 }
 
 pub fn look_up(data: &SynchedData) -> u8 {
@@ -58,13 +63,30 @@ impl MobCtx<'_> {
         if self.data.boolean(SILENT) {
             return;
         }
-        let step = Footstep { sound: sound_id(sound), volume, pitch, position: self.me.body.position };
+        let step = Footstep {
+            sound: sound_id(sound),
+            volume,
+            pitch,
+            position: self.me.body.position,
+        };
         self.effects.push(Effect::Sound(step, HOSTILE));
     }
 
     fn shulker_event(&mut self, event: &str) {
-        let source = Source { uuid: self.uuid, spectator: false, stepping_carefully: false, dampens_vibrations: false, projectile_owner: None, player: None, stale: false };
-        self.effects.push(Effect::GameEvent(GameEvent::named(event), self.me.body.position, Context::of(Some(source), None)));
+        let source = Source {
+            uuid: self.uuid,
+            spectator: false,
+            stepping_carefully: false,
+            dampens_vibrations: false,
+            projectile_owner: None,
+            player: None,
+            stale: false,
+        };
+        self.effects.push(Effect::GameEvent(
+            GameEvent::named(event),
+            self.me.body.position,
+            Context::of(Some(source), None),
+        ));
     }
 }
 
@@ -92,7 +114,9 @@ impl ShulkerView for MobCtx<'_> {
             level: self.me.level,
             store: self.store,
             id: self.id,
-            root: self.vehicle.map_or(self.id, |vehicle| self.store.root_vehicle(vehicle)),
+            root: self
+                .vehicle
+                .map_or(self.id, |vehicle| self.store.root_vehicle(vehicle)),
             position: self.me.body.position,
             context: shulker.context.clone(),
             size: shulker.size,
@@ -102,9 +126,14 @@ impl ShulkerView for MobCtx<'_> {
 
     fn shoot_bullet(&mut self, target: i32) {
         if let Some(from) = self.shulker().map(|shulker| shulker.area.center()) {
-            self.effects.push(Effect::Shulker(Box::new(ShulkerAct::Shoot { target, from })));
+            self.effects
+                .push(Effect::Shulker(Box::new(ShulkerAct::Shoot {
+                    target,
+                    from,
+                })));
         }
-        let pitch = (self.random.next_float() - self.random.next_float()) * SHOOT_PITCH_SPREAD + 1.0;
+        let pitch =
+            (self.random.next_float() - self.random.next_float()) * SHOOT_PITCH_SPREAD + 1.0;
         self.shulker_sound(SHOOT_SOUND, SHOOT_VOLUME, pitch);
     }
 
@@ -117,7 +146,9 @@ impl ShulkerView for MobCtx<'_> {
     }
 
     fn own_box(&self) -> [[f64; 3]; 2] {
-        self.shulker().map_or([[0.0; 3]; 2], |shulker| [shulker.area.min, shulker.area.max])
+        self.shulker().map_or([[0.0; 3]; 2], |shulker| {
+            [shulker.area.min, shulker.area.max]
+        })
     }
 
     fn enemies_in(&self, [low, high]: [[f64; 3]; 2]) -> Vec<Combatant> {

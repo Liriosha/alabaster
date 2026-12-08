@@ -6,8 +6,8 @@ use calcite_worldgen::feature::defs::biome_features;
 use calcite_worldgen::temperature::warm_enough_to_rain;
 
 use super::super::Level;
-use super::super::environment::AttributeBiomes;
 use super::super::blocks::Pos;
+use super::super::environment::AttributeBiomes;
 use super::super::interaction::can_survive;
 use super::known;
 
@@ -59,17 +59,23 @@ impl Level {
     }
 
     pub fn precipitation_at(&self, pos: Pos) -> Precipitation {
-        if !self.weather.is_raining() || !self.can_see_sky(pos) || self.height(HeightmapKind::MotionBlocking, pos[0], pos[2]) > pos[1] {
+        if !self.weather.is_raining()
+            || !self.can_see_sky(pos)
+            || self.height(HeightmapKind::MotionBlocking, pos[0], pos[2]) > pos[1]
+        {
             return Precipitation::None;
         }
-        self.biome_at(pos).map_or(Precipitation::None, |biome| self.precipitation(biome, pos))
+        self.biome_at(pos)
+            .map_or(Precipitation::None, |biome| self.precipitation(biome, pos))
     }
 
     pub(super) fn should_freeze(&self, biome: Biome, pos: Pos) -> bool {
         if warm_enough_to_rain(biome, pos, self.sea_level) {
             return false;
         }
-        if !self.is_inside_build_height(pos[1]) || self.brightness(LightLayer::Block, pos) >= FREEZE_LIGHT {
+        if !self.is_inside_build_height(pos[1])
+            || self.brightness(LightLayer::Block, pos) >= FREEZE_LIGHT
+        {
             return false;
         }
         let state = self.block(pos);
@@ -78,18 +84,24 @@ impl Level {
         }
         let [x, y, z] = pos;
         let water = |pos: Pos| self.block(pos).fluid().is_water();
-        !(water([x - 1, y, z]) && water([x + 1, y, z]) && water([x, y, z - 1]) && water([x, y, z + 1]))
+        !(water([x - 1, y, z])
+            && water([x + 1, y, z])
+            && water([x, y, z - 1])
+            && water([x, y, z + 1]))
     }
 
     pub(super) fn should_snow(&self, biome: Biome, pos: Pos) -> bool {
         if self.precipitation(biome, pos) != Precipitation::Snow {
             return false;
         }
-        if !self.is_inside_build_height(pos[1]) || self.brightness(LightLayer::Block, pos) >= FREEZE_LIGHT {
+        if !self.is_inside_build_height(pos[1])
+            || self.brightness(LightLayer::Block, pos) >= FREEZE_LIGHT
+        {
             return false;
         }
         let state = self.block(pos);
         let snow = known().snow;
-        (state.is_air() || state.block() == snow.block()) && can_survive(self, snow, pos).unwrap_or(false)
+        (state.is_air() || state.block() == snow.block())
+            && can_survive(self, snow, pos).unwrap_or(false)
     }
 }

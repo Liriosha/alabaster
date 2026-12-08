@@ -42,26 +42,60 @@ struct Pattern {
     player_created: bool,
 }
 
-const SNOW_GOLEM_PATTERN: Pattern = Pattern { rows: &[&[Cell::Pumpkin], &[Cell::Snow], &[Cell::Snow]], golem: SNOW_GOLEM, spawn: [0, 2], player_created: false };
+const SNOW_GOLEM_PATTERN: Pattern = Pattern {
+    rows: &[&[Cell::Pumpkin], &[Cell::Snow], &[Cell::Snow]],
+    golem: SNOW_GOLEM,
+    spawn: [0, 2],
+    player_created: false,
+};
 const IRON_GOLEM_PATTERN: Pattern = Pattern {
-    rows: &[&[Cell::Air, Cell::Pumpkin, Cell::Air], &[Cell::Iron, Cell::Iron, Cell::Iron], &[Cell::Air, Cell::Iron, Cell::Air]],
+    rows: &[
+        &[Cell::Air, Cell::Pumpkin, Cell::Air],
+        &[Cell::Iron, Cell::Iron, Cell::Iron],
+        &[Cell::Air, Cell::Iron, Cell::Air],
+    ],
     golem: IRON_GOLEM,
     spawn: [1, 2],
     player_created: true,
 };
-const COPPER_GOLEM_PATTERN: Pattern = Pattern { rows: &[&[Cell::Pumpkin], &[Cell::Copper]], golem: COPPER_GOLEM, spawn: [0, 0], player_created: false };
-const SNOW_GOLEM_BASE: Pattern = Pattern { rows: &[&[Cell::Any], &[Cell::Snow], &[Cell::Snow]], ..SNOW_GOLEM_PATTERN };
-const IRON_GOLEM_BASE: Pattern =
-    Pattern { rows: &[&[Cell::Air, Cell::Any, Cell::Air], &[Cell::Iron, Cell::Iron, Cell::Iron], &[Cell::Air, Cell::Iron, Cell::Air]], ..IRON_GOLEM_PATTERN };
-const COPPER_GOLEM_BASE: Pattern = Pattern { rows: &[&[Cell::Any], &[Cell::Copper]], ..COPPER_GOLEM_PATTERN };
+const COPPER_GOLEM_PATTERN: Pattern = Pattern {
+    rows: &[&[Cell::Pumpkin], &[Cell::Copper]],
+    golem: COPPER_GOLEM,
+    spawn: [0, 0],
+    player_created: false,
+};
+const SNOW_GOLEM_BASE: Pattern = Pattern {
+    rows: &[&[Cell::Any], &[Cell::Snow], &[Cell::Snow]],
+    ..SNOW_GOLEM_PATTERN
+};
+const IRON_GOLEM_BASE: Pattern = Pattern {
+    rows: &[
+        &[Cell::Air, Cell::Any, Cell::Air],
+        &[Cell::Iron, Cell::Iron, Cell::Iron],
+        &[Cell::Air, Cell::Iron, Cell::Air],
+    ],
+    ..IRON_GOLEM_PATTERN
+};
+const COPPER_GOLEM_BASE: Pattern = Pattern {
+    rows: &[&[Cell::Any], &[Cell::Copper]],
+    ..COPPER_GOLEM_PATTERN
+};
 const WITHER_PATTERN: Pattern = Pattern {
-    rows: &[&[Cell::Skull, Cell::Skull, Cell::Skull], &[Cell::SoulBase, Cell::SoulBase, Cell::SoulBase], &[Cell::Air, Cell::SoulBase, Cell::Air]],
+    rows: &[
+        &[Cell::Skull, Cell::Skull, Cell::Skull],
+        &[Cell::SoulBase, Cell::SoulBase, Cell::SoulBase],
+        &[Cell::Air, Cell::SoulBase, Cell::Air],
+    ],
     golem: WITHER,
     spawn: [1, 2],
     player_created: false,
 };
 const WITHER_BASE_PATTERN: Pattern = Pattern {
-    rows: &[&[Cell::Any, Cell::Any, Cell::Any], &[Cell::SoulBase, Cell::SoulBase, Cell::SoulBase], &[Cell::Air, Cell::SoulBase, Cell::Air]],
+    rows: &[
+        &[Cell::Any, Cell::Any, Cell::Any],
+        &[Cell::SoulBase, Cell::SoulBase, Cell::SoulBase],
+        &[Cell::Air, Cell::SoulBase, Cell::Air],
+    ],
     golem: WITHER,
     spawn: [1, 2],
     player_created: false,
@@ -126,7 +160,9 @@ impl Pattern {
     }
 
     fn cells(&self) -> impl Iterator<Item = (i32, i32, Cell)> + '_ {
-        (0..self.width()).flat_map(move |x| (0..self.height()).map(move |y| (x, y, self.rows[y as usize][x as usize])))
+        (0..self.width()).flat_map(move |x| {
+            (0..self.height()).map(move |y| (x, y, self.rows[y as usize][x as usize]))
+        })
     }
 }
 
@@ -136,13 +172,18 @@ impl Level {
     }
 
     fn matches(&self, pattern: &Pattern, origin: Pos, forwards: Direction, up: Direction) -> bool {
-        pattern
-            .cells()
-            .all(|(x, y, cell)| matches!(cell, Cell::Any) || self.pattern_cell(translate(origin, forwards, up, x, y)).is_some_and(|state| holds(cell, state)))
+        pattern.cells().all(|(x, y, cell)| {
+            matches!(cell, Cell::Any)
+                || self
+                    .pattern_cell(translate(origin, forwards, up, x, y))
+                    .is_some_and(|state| holds(cell, state))
+        })
     }
 
     pub fn can_spawn_golem(&self, pos: Pos) -> bool {
-        [&SNOW_GOLEM_BASE, &IRON_GOLEM_BASE, &COPPER_GOLEM_BASE].into_iter().any(|pattern| self.find(pattern, pos).is_some())
+        [&SNOW_GOLEM_BASE, &IRON_GOLEM_BASE, &COPPER_GOLEM_BASE]
+            .into_iter()
+            .any(|pattern| self.find(pattern, pos).is_some())
     }
 
     fn find(&self, pattern: &Pattern, [x, y, z]: Pos) -> Option<Found> {
@@ -152,9 +193,16 @@ impl Level {
                 for dx in 0..reach {
                     let origin = [x + dx, y + dy, z + dz];
                     for forwards in Direction::ALL {
-                        for up in Direction::ALL.into_iter().filter(|&up| up != forwards && up != forwards.opposite()) {
+                        for up in Direction::ALL
+                            .into_iter()
+                            .filter(|&up| up != forwards && up != forwards.opposite())
+                        {
                             if self.matches(pattern, origin, forwards, up) {
-                                return Some(Found { origin, forwards, up });
+                                return Some(Found {
+                                    origin,
+                                    forwards,
+                                    up,
+                                });
                             }
                         }
                     }
@@ -164,11 +212,20 @@ impl Level {
         None
     }
 
-    pub(in crate::world) fn carved_pumpkin_placed(&mut self, state: BlockState, pos: Pos, old: BlockState) {
+    pub(in crate::world) fn carved_pumpkin_placed(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        old: BlockState,
+    ) {
         if old.block() == state.block() {
             return;
         }
-        for pattern in [&SNOW_GOLEM_PATTERN, &IRON_GOLEM_PATTERN, &COPPER_GOLEM_PATTERN] {
+        for pattern in [
+            &SNOW_GOLEM_PATTERN,
+            &IRON_GOLEM_PATTERN,
+            &COPPER_GOLEM_PATTERN,
+        ] {
             if let Some(found) = self.find(pattern, pos) {
                 return self.build_golem(pattern, &found);
             }
@@ -185,7 +242,9 @@ impl Level {
     }
 
     pub(in crate::world) fn can_spawn_wither(&self, pos: Pos, peaceful: bool) -> bool {
-        pos[1] >= self.min_y() + WITHER_DISPENSE_DEPTH && !peaceful && self.find(&WITHER_BASE_PATTERN, pos).is_some()
+        pos[1] >= self.min_y() + WITHER_DISPENSE_DEPTH
+            && !peaceful
+            && self.find(&WITHER_BASE_PATTERN, pos).is_some()
     }
 
     fn build_golem(&mut self, pattern: &Pattern, found: &Found) {
@@ -198,13 +257,32 @@ impl Level {
             self.set_block(pos, BlockState::AIR, UPDATE_CLIENTS);
             self.level_event(DESTROY_EVENT, pos, i32::from(state.id()));
         }
-        let [x, y, z] = translate(found.origin, found.forwards, found.up, pattern.spawn[0], pattern.spawn[1]);
+        let [x, y, z] = translate(
+            found.origin,
+            found.forwards,
+            found.up,
+            pattern.spawn[0],
+            pattern.spawn[1],
+        );
         let boss = pattern.golem == WITHER;
         let lift = if boss { WITHER_SPAWN_LIFT } else { SPAWN_LIFT };
         let position = [f64::from(x) + 0.5, f64::from(y) + lift, f64::from(z) + 0.5];
-        let boss_rotation = boss.then(|| if found.forwards.offset()[0] != 0 { ALONG_X } else { ALONG_Z });
-        let weather = (pattern.golem == COPPER_GOLEM).then(|| copper_weather_state(cells[1].1.block()));
-        self.queue_effect(Effect::Golem(Box::new(BuiltGolem { kind: pattern.golem, position, player_created: pattern.player_created, weather, boss_rotation })));
+        let boss_rotation = boss.then(|| {
+            if found.forwards.offset()[0] != 0 {
+                ALONG_X
+            } else {
+                ALONG_Z
+            }
+        });
+        let weather =
+            (pattern.golem == COPPER_GOLEM).then(|| copper_weather_state(cells[1].1.block()));
+        self.queue_effect(Effect::Golem(Box::new(BuiltGolem {
+            kind: pattern.golem,
+            position,
+            player_created: pattern.player_created,
+            weather,
+            boss_rotation,
+        })));
         let air = Block::from_name("minecraft:air").expect("vanilla has air");
         for &(pos, _) in &cells {
             self.update_neighbors_at(pos, air);

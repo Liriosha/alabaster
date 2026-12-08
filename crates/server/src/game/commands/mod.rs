@@ -14,18 +14,18 @@ mod chain;
 mod clear;
 pub(in crate::game) mod coordinates;
 pub(in crate::game) use coordinates::in_spawnable_bounds;
-mod data;
 mod compute;
+mod damage;
+mod data;
 mod datapack;
+mod debug;
 mod dialog;
 mod difficulty;
-mod execute;
-mod debug;
-pub(in crate::game) mod execution;
-mod damage;
 mod effect;
 mod enchant;
 mod escaped;
+mod execute;
+pub(in crate::game) mod execution;
 mod experience;
 mod fetch_profile;
 mod fill_biome;
@@ -51,11 +51,12 @@ mod message_text;
 mod messaging;
 pub(in crate::game) mod nbt_path;
 pub(crate) use nbt_path::stored::{check_loot_path, copy_custom_data, stored_number};
+mod jfr;
+mod name_source;
 mod operators;
 mod particle;
 mod perf;
 mod place;
-mod jfr;
 mod post_effect;
 pub(in crate::game) mod profiles;
 mod random;
@@ -69,13 +70,12 @@ pub(in crate::game) mod selector;
 mod signing;
 mod sounds;
 mod source;
-mod name_source;
 mod spawn;
 mod spectate;
 mod spread;
 mod stopwatch;
-mod summon;
 mod suggestions;
+mod summon;
 mod swing;
 mod tag;
 mod target;
@@ -95,26 +95,28 @@ mod world_border;
 use std::rc::Rc;
 use std::sync::LazyLock;
 
-use calcite_brigadier::{BuiltIn, Context, ContextChain, Family, Flags, Kind, StringReader, SyntaxError, Tree};
+use calcite_brigadier::{
+    BuiltIn, Context, ContextChain, Family, Flags, Kind, StringReader, SyntaxError, Tree,
+};
 use calcite_data::{COMMAND_NODES, CommandNodeKind};
 use calcite_java::character::utf16_len;
 use calcite_nbt::Tag;
 use calcite_protocol::plain_text;
 
 use super::Game;
-use execution::{Callback, Control, Escape, Failure, Step};
 use super::text::Text;
 use arguments::{Parser, Value};
+use execution::{Callback, Control, Escape, Failure, Step};
 use suggestions::Suggester;
 
 pub(in crate::game) use debug::DebugProfiler;
-pub(in crate::game) use perf::PerfRecorder;
-pub(in crate::game) use jfr::JfrRecording;
-pub(in crate::game) use fetch_profile::{fetched_profile_report, profile_tag};
 pub(in crate::game) use execution::{Reentrant, Tracer};
+pub(in crate::game) use fetch_profile::{fetched_profile_report, profile_tag};
+pub(in crate::game) use jfr::JfrRecording;
 pub(in crate::game) use message::{CommandError, Message, failure, failure_at};
-pub use source::{CommandSource, FUNCTION_LEVEL, Source, Sources};
 pub(in crate::game) use messaging::Delivery;
+pub(in crate::game) use perf::PerfRecorder;
+pub use source::{CommandSource, FUNCTION_LEVEL, Source, Sources};
 pub(in crate::game) use target::{Target, View};
 
 const CONTEXT_AMOUNT: usize = 10;
@@ -132,7 +134,11 @@ impl Family for Vanilla {
         source.permission >= level
     }
 
-    fn parse_argument(parser: &Parser, reader: &mut StringReader, source: &Source) -> Result<Value, CommandError> {
+    fn parse_argument(
+        parser: &Parser,
+        reader: &mut StringReader,
+        source: &Source,
+    ) -> Result<Value, CommandError> {
         parser.parse(reader, source)
     }
 }
@@ -143,7 +149,13 @@ pub type Executor = fn(&mut Game, &Ctx) -> Result<i32, CommandError>;
 pub type Modifier = fn(&mut Game, &Ctx) -> Result<Sources, CommandError>;
 pub type Filter = fn(&mut Game, &Ctx) -> Result<bool, CommandError>;
 pub type Parse<'a> = calcite_brigadier::ParseResults<'a, Vanilla>;
-pub type CustomExecutor = fn(&mut Game, &mut Control, &Source, &Rc<Chain>, execution::ChainModifiers) -> Result<(), Failure>;
+pub type CustomExecutor = fn(
+    &mut Game,
+    &mut Control,
+    &Source,
+    &Rc<Chain>,
+    execution::ChainModifiers,
+) -> Result<(), Failure>;
 pub type CustomModifier = fn(&mut Game, &mut Control, Step) -> Result<(), Escape>;
 
 const EXECUTORS: &[&[(&str, Executor)]] = &[
@@ -226,12 +238,16 @@ const GENERATED_EXECUTORS: &[Generated<Executor>] = &[
 
 const GENERATED_MODIFIERS: &[Generated<Modifier>] = &[execute::modifiers];
 
-const GENERATED_CUSTOM_EXECUTORS: &[Generated<CustomExecutor>] = &[function::executors, debug::executors];
+const GENERATED_CUSTOM_EXECUTORS: &[Generated<CustomExecutor>] =
+    &[function::executors, debug::executors];
 
 const CUSTOM_MODIFIERS: &[(&str, CustomModifier)] = &[
     ("return run", function::return_run),
     ("execute if function name", function::if_function::<true>),
-    ("execute unless function name", function::if_function::<false>),
+    (
+        "execute unless function name",
+        function::if_function::<false>,
+    ),
 ];
 
 const SUGGESTERS: &[&[(&str, Suggester)]] = &[
@@ -258,7 +274,8 @@ const SUGGESTERS: &[&[(&str, Suggester)]] = &[
     whitelist::SUGGESTERS,
 ];
 
-const GENERATED_SUGGESTERS: &[Generated<Suggester>] = &[data::suggesters, execute::suggesters, sounds::suggesters];
+const GENERATED_SUGGESTERS: &[Generated<Suggester>] =
+    &[data::suggesters, execute::suggesters, sounds::suggesters];
 
 #[derive(Clone, Copy, Default)]
 #[repr(align(64))]
@@ -276,7 +293,8 @@ pub struct Commands {
     suggesters: Vec<Option<Suggester>>,
 }
 
-pub static COMMANDS: LazyLock<Commands> = LazyLock::new(|| Commands::load().unwrap_or_else(|error| panic!("{error}")));
+pub static COMMANDS: LazyLock<Commands> =
+    LazyLock::new(|| Commands::load().unwrap_or_else(|error| panic!("{error}")));
 
 impl Commands {
     fn load() -> Result<Commands, String> {
@@ -288,7 +306,9 @@ impl Commands {
             }
             let parent = parents[id];
             let kind = match node.kind {
-                CommandNodeKind::Root => return Err(format!("command node {} is a second root", paths[id])),
+                CommandNodeKind::Root => {
+                    return Err(format!("command node {} is a second root", paths[id]));
+                }
                 CommandNodeKind::Literal => Kind::Literal(node.name.to_owned()),
                 CommandNodeKind::Argument => Kind::Argument {
                     name: node.name.into(),
@@ -310,11 +330,16 @@ impl Commands {
             }
         }
         let mut executors = vec![None; COMMAND_NODES.len()];
-        let generated: Vec<(String, Executor)> = GENERATED_EXECUTORS.iter().flat_map(|list| list()).collect();
+        let generated: Vec<(String, Executor)> =
+            GENERATED_EXECUTORS.iter().flat_map(|list| list()).collect();
         let all = EXECUTORS
             .iter()
             .flat_map(|list| list.iter().copied())
-            .chain(generated.iter().map(|(path, executor)| (path.as_str(), *executor)));
+            .chain(
+                generated
+                    .iter()
+                    .map(|(path, executor)| (path.as_str(), *executor)),
+            );
         for (path, executor) in all {
             let id = paths
                 .iter()
@@ -359,15 +384,27 @@ impl Commands {
                 .ok_or_else(|| format!("no command node {path} with a modifier"))?;
             custom_modifiers[id] = Some(modifier);
         }
-        if let Some(id) = (1..COMMAND_NODES.len()).find(|&id| COMMAND_NODES[id].modifier && modifiers[id].is_none() && filters[id].is_none() && custom_modifiers[id].is_none()) {
+        if let Some(id) = (1..COMMAND_NODES.len()).find(|&id| {
+            COMMAND_NODES[id].modifier
+                && modifiers[id].is_none()
+                && filters[id].is_none()
+                && custom_modifiers[id].is_none()
+        }) {
             return Err(format!("command node {} has no modifier", paths[id]));
         }
         let mut suggesters = vec![None; COMMAND_NODES.len()];
-        let generated: Vec<(String, Suggester)> = GENERATED_SUGGESTERS.iter().flat_map(|list| list()).collect();
+        let generated: Vec<(String, Suggester)> = GENERATED_SUGGESTERS
+            .iter()
+            .flat_map(|list| list())
+            .collect();
         let all = SUGGESTERS
             .iter()
             .flat_map(|list| list.iter().copied())
-            .chain(generated.iter().map(|(path, suggester)| (path.as_str(), *suggester)));
+            .chain(
+                generated
+                    .iter()
+                    .map(|(path, suggester)| (path.as_str(), *suggester)),
+            );
         for (path, suggester) in all {
             let id = paths
                 .iter()
@@ -385,7 +422,11 @@ impl Commands {
                 executor: executors[id],
             })
             .collect();
-        let mut commands = Commands { tree, handlers, suggesters };
+        let mut commands = Commands {
+            tree,
+            handlers,
+            suggesters,
+        };
         experiment_rules::add(&mut commands);
         Ok(commands)
     }

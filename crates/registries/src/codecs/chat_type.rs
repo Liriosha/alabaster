@@ -10,4 +10,7 @@ const DECORATION: Schema = Schema::Record(&[
     defaulted("style", &STYLE, EMPTY_STYLE),
 ]);
 
-pub const CHAT_TYPE: Schema = Schema::Record(&[required("chat", &DECORATION), required("narration", &DECORATION)]);
+pub const CHAT_TYPE: Schema = Schema::Record(&[
+    required("chat", &DECORATION),
+    required("narration", &DECORATION),
+]);

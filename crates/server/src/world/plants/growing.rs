@@ -12,7 +12,11 @@ const BERRY_CHANCE: f32 = 0.11;
 const NETHER_VINE_DECAY: f64 = 0.826;
 
 fn can_grow_into(head: Block, target: BlockState) -> bool {
-    if head.grows_into_water() { target.block() == known().water } else { target.is_air() }
+    if head.grows_into_water() {
+        target.block() == known().water
+    } else {
+        target.is_air()
+    }
 }
 
 impl Level {
@@ -52,7 +56,10 @@ impl Level {
         let mut age = (number(state, AGE) + 1).min(MAX_AGE);
         let count = self.blocks_to_grow(block);
         let mut grown = 0;
-        while grown < count && can_grow_into(block, self.block(forward)) && self.is_inside_build_height(forward[1]) {
+        while grown < count
+            && can_grow_into(block, self.block(forward))
+            && self.is_inside_build_height(forward[1])
+        {
             self.set_block(forward, with_number(state, AGE, age), UPDATE_ALL);
             forward = direction.relative(forward);
             age = (age + 1).min(MAX_AGE);
@@ -78,7 +85,8 @@ impl Level {
             return false;
         };
         let growth = direction.relative(head);
-        can_grow_into(state.block().plant_parts().0, self.block(growth)) && self.is_inside_build_height(growth[1])
+        can_grow_into(state.block().plant_parts().0, self.block(growth))
+            && self.is_inside_build_height(growth[1])
     }
 
     pub(super) fn grow_plant_body(&mut self, state: BlockState, pos: Pos) {

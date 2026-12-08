@@ -33,26 +33,59 @@ pub fn advancement(input: &JsonElement, decoder: &LootDecoder) -> Result<Decoded
 
 fn valid(decoded: &Decoded) -> Result<(), String> {
     validate_tree_rules(decoded)?;
-    let names: Vec<String> = decoded.criteria.iter().map(|(name, _)| name.clone()).collect();
+    let names: Vec<String> = decoded
+        .criteria
+        .iter()
+        .map(|(name, _)| name.clone())
+        .collect();
     validate(&decoded.requirements, &names)
 }
 
 fn fields<'a>(members: &'a Members, decoder: &LootDecoder) -> DataResult<'a, Decoded> {
     let mut fields = Fields::new();
     let parent = fields.take(json::optional_field(members, "parent", identifier));
-    let display = fields.take(json::optional_field(members, "display", |input| display(input, decoder)));
-    let rewards = fields.take(json::defaulted_field(members, "rewards", Rewards::default, |input| rewards(input, decoder)));
-    let criteria = fields.take(json::field(members, "criteria", |input| criteria(input, decoder)));
+    let display = fields.take(json::optional_field(members, "display", |input| {
+        display(input, decoder)
+    }));
+    let rewards = fields.take(json::defaulted_field(
+        members,
+        "rewards",
+        Rewards::default,
+        |input| rewards(input, decoder),
+    ));
+    let criteria = fields.take(json::field(members, "criteria", |input| {
+        criteria(input, decoder)
+    }));
     let requirements = fields.take(json::optional_field(members, "requirements", requirements));
-    let telemetry = fields.take(json::defaulted_field(members, "sends_telemetry_event", || false, json::boolean));
+    let telemetry = fields.take(json::defaulted_field(
+        members,
+        "sends_telemetry_event",
+        || false,
+        json::boolean,
+    ));
     fields.finish(|| {
         let criteria = criteria?;
-        let requirements = requirements?.unwrap_or_else(|| criteria.iter().map(|(name, _)| vec![name.clone()]).collect());
-        Some(Decoded { parent: parent?, display: display?, rewards: rewards?, criteria, requirements, telemetry: telemetry? })
+        let requirements = requirements?.unwrap_or_else(|| {
+            criteria
+                .iter()
+                .map(|(name, _)| vec![name.clone()])
+                .collect()
+        });
+        Some(Decoded {
+            parent: parent?,
+            display: display?,
+            rewards: rewards?,
+            criteria,
+            requirements,
+            telemetry: telemetry?,
+        })
     })
 }
 
-fn criteria<'a>(input: &'a JsonElement, decoder: &LootDecoder) -> DataResult<'a, Vec<(String, Instance)>> {
+fn criteria<'a>(
+    input: &'a JsonElement,
+    decoder: &LootDecoder,
+) -> DataResult<'a, Vec<(String, Instance)>> {
     json::unbounded_map(input, |value| criterion(value, decoder)).flat_map(|found| {
         if found.is_empty() {
             DataResult::fixed("Advancement criteria cannot be empty")
@@ -65,11 +98,28 @@ fn criteria<'a>(input: &'a JsonElement, decoder: &LootDecoder) -> DataResult<'a,
 fn rewards<'a>(input: &'a JsonElement, decoder: &LootDecoder) -> DataResult<'a, Rewards> {
     json::map(input).flat_map(|members| {
         let mut fields = Fields::new();
-        let experience = fields.take(json::defaulted_field(members, "experience", || 0, json::int));
-        let loot = fields.take(json::defaulted_field(members, "loot", Box::default, |input| decoder.nested_tables(input).map(Vec::into_boxed_slice)));
-        let recipes = fields.take(json::defaulted_field(members, "recipes", Vec::new, |input| {
-            json::list(input, |recipe| identifier(recipe).map(|id| id.into_boxed_str()))
-        }));
+        let experience = fields.take(json::defaulted_field(
+            members,
+            "experience",
+            || 0,
+            json::int,
+        ));
+        let loot = fields.take(json::defaulted_field(
+            members,
+            "loot",
+            Box::default,
+            |input| decoder.nested_tables(input).map(Vec::into_boxed_slice),
+        ));
+        let recipes = fields.take(json::defaulted_field(
+            members,
+            "recipes",
+            Vec::new,
+            |input| {
+                json::list(input, |recipe| {
+                    identifier(recipe).map(|id| id.into_boxed_str())
+                })
+            },
+        ));
         let function = fields.take(json::optional_field(members, "function", identifier));
         fields.finish(|| {
             Some(Rewards {
@@ -84,7 +134,10 @@ fn rewards<'a>(input: &'a JsonElement, decoder: &LootDecoder) -> DataResult<'a, 
 
 fn validate_tree_rules(decoded: &Decoded) -> Result<(), String> {
     let root = decoded.parent.is_none();
-    let background = decoded.display.as_ref().is_some_and(|display| display.background.is_some());
+    let background = decoded
+        .display
+        .as_ref()
+        .is_some_and(|display| display.background.is_some());
     if root && decoded.display.is_some() && !background {
         return Err("Visible advancement roots must have background".to_owned());
     }

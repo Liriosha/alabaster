@@ -4,8 +4,8 @@ use calcite_nbt::Compound;
 use calcite_protocol::play::EntityValue;
 
 use crate::game::entities::data::SynchedData;
-use crate::game::play::{Effects, Swinging};
 use crate::game::play::attributes::Attributes;
+use crate::game::play::{Effects, Swinging};
 
 const INPUT_DECAY: f32 = 0.98;
 const NO_AI_FLAG: u8 = 1;
@@ -103,7 +103,11 @@ impl Living {
 
     pub fn set_absorption(&mut self, absorption: f32) {
         let max = self.max_absorption();
-        self.absorption = if absorption < 0.0 { 0.0 } else { absorption.min(max) };
+        self.absorption = if absorption < 0.0 {
+            0.0
+        } else {
+            absorption.min(max)
+        };
     }
 
     pub fn apply_input(&mut self) {

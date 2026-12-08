@@ -37,7 +37,13 @@ impl Game {
         let old_level = player.level_index();
         let config = player.respawn_config();
         let adventure = self.shared.settings.default_game_mode == ADVENTURE;
-        let mut destination = find_destination(&mut self.shared.world, config.as_ref(), size, adventure, !keep_all);
+        let mut destination = find_destination(
+            &mut self.shared.world,
+            config.as_ref(),
+            size,
+            adventure,
+            !keep_all,
+        );
         destination.rebirth.keep_all = keep_all;
         if let Some((position, state)) = destination.depleted {
             let level = destination.rebirth.level;
@@ -90,8 +96,14 @@ impl Game {
             && is_anchor(self.shared.world.block_state(level, config.position))
         {
             let [x, y, z] = config.position.map(f64::from);
-            let seed = self.shared.world.levels[destination.rebirth.level].sound_seeds.borrow_mut().next_long();
-            send(commands, sound_packet(&ANCHOR_DEPLETE, [x, y, z], 1.0, 1.0, seed));
+            let seed = self.shared.world.levels[destination.rebirth.level]
+                .sound_seeds
+                .borrow_mut()
+                .next_long();
+            send(
+                commands,
+                sound_packet(&ANCHOR_DEPLETE, [x, y, z], 1.0, 1.0, seed),
+            );
         }
         if self.shared.world.data.hardcore {
             self.set_game_mode(id, SPECTATOR);
@@ -99,7 +111,13 @@ impl Game {
     }
 }
 
-pub(super) fn find_destination(world: &mut World, config: Option<&RespawnConfig>, size: Dimensions, adventure: bool, consume: bool) -> Destination {
+pub(super) fn find_destination(
+    world: &mut World,
+    config: Option<&RespawnConfig>,
+    size: Dimensions,
+    adventure: bool,
+    consume: bool,
+) -> Destination {
     let chosen = config.and_then(|config| Some((config, world.level_index(&config.dimension)?)));
     let Some((config, level)) = chosen else {
         return world_spawn(world, size, adventure, false);
@@ -119,7 +137,12 @@ pub(super) fn find_destination(world: &mut World, config: Option<&RespawnConfig>
     }
 }
 
-fn world_spawn(world: &mut World, size: Dimensions, adventure: bool, missing_block: bool) -> Destination {
+fn world_spawn(
+    world: &mut World,
+    size: Dimensions,
+    adventure: bool,
+    missing_block: bool,
+) -> Destination {
     let spawn = world.respawn_data.clone();
     let level = world.respawn_level();
     let position = find_spawn_now(world, level, (spawn.x, spawn.y, spawn.z), adventure, &size);

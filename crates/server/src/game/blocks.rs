@@ -6,12 +6,14 @@ use calcite_protocol::write_varint;
 use super::play::{FORCED_PARTICLE_RANGE, PARTICLE_RANGE, pack_block_position};
 use super::sounds::range;
 use super::{Game, send};
-use crate::world::block_events::{BlockEvent, SoundName};
-use crate::world::eyeblossom::TrailParticle;
-use crate::world::interaction::{Destination, Effect, ParticleEffect, SOUND_SOURCE_BLOCKS, VibrationParticle};
 use crate::messages::ConnectionId;
-use crate::world::{BlockTickPause, Level};
+use crate::world::block_events::{BlockEvent, SoundName};
 use crate::world::blocks::{ChunkChanges, Pos, section_block};
+use crate::world::eyeblossom::TrailParticle;
+use crate::world::interaction::{
+    Destination, Effect, ParticleEffect, SOUND_SOURCE_BLOCKS, VibrationParticle,
+};
+use crate::world::{BlockTickPause, Level};
 
 const LEVEL_EVENT_RANGE: f64 = 64.0;
 const POSITION_SOURCE_TYPES: &str = "minecraft:position_source_type";
@@ -30,7 +32,9 @@ impl Game {
         for chunk in &changes {
             let players: Vec<ConnectionId> = self
                 .in_game()
-                .filter(|(_, player)| player.level_index() == level && player.tracks_chunk(chunk.chunk))
+                .filter(|(_, player)| {
+                    player.level_index() == level && player.tracks_chunk(chunk.chunk)
+                })
                 .map(|(id, _)| id)
                 .collect();
             if players.is_empty() {
@@ -48,7 +52,10 @@ impl Game {
         self.update_fire_rules(level);
         self.update_command_rules(level);
         let mut lent = self.lend_container_entities(level);
-        let mut pause = self.shared.world.tick_block_ticks(level, self.entities[level].entities_loaded());
+        let mut pause = self
+            .shared
+            .world
+            .tick_block_ticks(level, self.entities[level].entities_loaded());
         while let Some(paused) = pause {
             let outcome = match paused {
                 BlockTickPause::Command(request) => Some(self.run_block_command(level, request)),
@@ -66,7 +73,9 @@ impl Game {
     }
 
     pub(super) fn tick_fluid_ticks(&mut self, level: usize) {
-        self.shared.world.tick_fluid_ticks(level, self.entities[level].entities_loaded());
+        self.shared
+            .world
+            .tick_fluid_ticks(level, self.entities[level].entities_loaded());
         self.send_level_events(level);
     }
 
@@ -229,11 +238,19 @@ impl Game {
                     continue;
                 }
                 Effect::Particle(particle) => {
-                    self.send_block_particles(level, particle.position, &particle_packet(&particle));
+                    self.send_block_particles(
+                        level,
+                        particle.position,
+                        &particle_packet(&particle),
+                    );
                     continue;
                 }
                 Effect::AlternativeParticle(particle) => {
-                    self.send_block_particles(level, particle.position, &alternative_particle_packet(&particle));
+                    self.send_block_particles(
+                        level,
+                        particle.position,
+                        &alternative_particle_packet(&particle),
+                    );
                     continue;
                 }
                 Effect::Trail(trail) => {
@@ -241,8 +258,15 @@ impl Game {
                     continue;
                 }
                 Effect::Vibration(vibration) => {
-                    let sent = self.send_nearby_packet(level, vibration.position, vibration_packet(&vibration));
-                    if vibration.reload && !sent && let Destination::Block(pos) = vibration.destination {
+                    let sent = self.send_nearby_packet(
+                        level,
+                        vibration.position,
+                        vibration_packet(&vibration),
+                    );
+                    if vibration.reload
+                        && !sent
+                        && let Destination::Block(pos) = vibration.destination
+                    {
                         self.shared.world.levels[level].keep_reloading_vibration(pos);
                     }
                     continue;
@@ -252,14 +276,28 @@ impl Game {
                     continue;
                 }
                 Effect::Experience(experience) => {
-                    self.pop_recipe_experience(level, experience.position, experience.count, experience.experience);
+                    self.pop_recipe_experience(
+                        level,
+                        experience.position,
+                        experience.count,
+                        experience.experience,
+                    );
                     continue;
                 }
-                Effect::Event { kind, pos, data, .. } => {
+                Effect::Event {
+                    kind, pos, data, ..
+                } => {
                     self.broadcast_level_event(level, kind, pos, data);
                     continue;
                 }
-                Effect::Sound { event, position, volume, pitch, seed, .. } => {
+                Effect::Sound {
+                    event,
+                    position,
+                    volume,
+                    pitch,
+                    seed,
+                    ..
+                } => {
                     let sound = Sound {
                         source: SOUND_SOURCE_BLOCKS,
                         position,
@@ -267,14 +305,24 @@ impl Game {
                         pitch,
                         seed,
                     };
-                    (play::sound(event as i32, &sound), position, f64::from(range(volume)))
+                    (
+                        play::sound(event as i32, &sound),
+                        position,
+                        f64::from(range(volume)),
+                    )
                 }
             };
             self.broadcast_near(level, position, range, &packet);
         }
     }
 
-    pub(in crate::game) fn broadcast_level_event(&self, level: usize, kind: i32, pos: Pos, data: i32) {
+    pub(in crate::game) fn broadcast_level_event(
+        &self,
+        level: usize,
+        kind: i32,
+        pos: Pos,
+        data: i32,
+    ) {
         let [x, y, z] = pos;
         let packet = play::level_event(kind, pack_block_position(x, y, z), data, false);
         self.broadcast_near(level, pos.map(f64::from), LEVEL_EVENT_RANGE, &packet);
@@ -295,17 +343,25 @@ impl Game {
             } else {
                 let toward: [f64; 3] = std::array::from_fn(|axis| center[axis] - position[axis]);
                 let length = toward.iter().map(|axis| axis * axis).sum::<f64>().sqrt();
-                let unit = if length < f64::from(NORMALIZE_EPSILON) { [0.0; 3] } else { toward.map(|axis| axis / length) };
+                let unit = if length < f64::from(NORMALIZE_EPSILON) {
+                    [0.0; 3]
+                } else {
+                    toward.map(|axis| axis / length)
+                };
                 std::array::from_fn(|axis| position[axis] + unit[axis] * GLOBAL_EVENT_RANGE)
             };
             let [x, y, z] = heard.map(|axis| axis.floor() as i32);
-            send(&self.peers[&id].commands, play::level_event(kind, pack_block_position(x, y, z), data, true));
+            send(
+                &self.peers[&id].commands,
+                play::level_event(kind, pack_block_position(x, y, z), data, true),
+            );
         }
     }
 
     fn send_block_particles(&self, level: usize, position: [f64; 3], packet: &[u8]) {
         for (id, player) in self.in_game() {
-            if player.level_index() == level && player.block_center_within(position, PARTICLE_RANGE) {
+            if player.level_index() == level && player.block_center_within(position, PARTICLE_RANGE)
+            {
                 send(&self.peers[&id].commands, packet.to_vec());
             }
         }
@@ -313,13 +369,21 @@ impl Game {
 
     pub(super) fn send_forced_particles(&self, level: usize, position: [f64; 3], packet: &[u8]) {
         for (id, player) in self.in_game() {
-            if player.level_index() == level && player.block_center_within(position, FORCED_PARTICLE_RANGE) {
+            if player.level_index() == level
+                && player.block_center_within(position, FORCED_PARTICLE_RANGE)
+            {
                 send(&self.peers[&id].commands, packet.to_vec());
             }
         }
     }
 
-    pub(super) fn broadcast_near(&self, level: usize, position: [f64; 3], range: f64, packet: &[u8]) {
+    pub(super) fn broadcast_near(
+        &self,
+        level: usize,
+        position: [f64; 3],
+        range: f64,
+        packet: &[u8],
+    ) {
         for (id, player) in self.in_game() {
             if self.delisted == Some(id) {
                 continue;
@@ -346,7 +410,13 @@ pub fn particle_packet(particle: &ParticleEffect) -> Vec<u8> {
 }
 
 pub fn alternative_particle_packet(particle: &ParticleEffect) -> Vec<u8> {
-    play::alternative_particles(&SimpleParticles { particle: particle.kind, position: particle.position, spread: particle.spread, speed: [particle.speed; 3], count: particle.count })
+    play::alternative_particles(&SimpleParticles {
+        particle: particle.kind,
+        position: particle.position,
+        spread: particle.spread,
+        speed: [particle.speed; 3],
+        count: particle.count,
+    })
 }
 
 pub fn trail_packet(trail: &TrailParticle) -> Vec<u8> {
@@ -362,12 +432,22 @@ pub fn shown_trail_packet(trail: &TrailParticle, forced: bool) -> Vec<u8> {
     }
     particle.extend_from_slice(&trail.color.to_be_bytes());
     write_varint(&mut particle, trail.duration);
-    play::level_particles(&Particles { particle: &particle, override_limiter: forced, position: trail.position, spread: [0.0; 3], speed: 0.0, count: 1, always_show: forced })
+    play::level_particles(&Particles {
+        particle: &particle,
+        override_limiter: forced,
+        position: trail.position,
+        spread: [0.0; 3],
+        speed: 0.0,
+        count: 1,
+        always_show: forced,
+    })
 }
 
 pub fn vibration_packet(vibration: &VibrationParticle) -> Vec<u8> {
     let id = |registry_name: &str, name: &str| {
-        registry(registry_name).and_then(|entries| entries.id_of(name)).unwrap_or_else(|| panic!("{name} is in {registry_name}")) as i32
+        registry(registry_name)
+            .and_then(|entries| entries.id_of(name))
+            .unwrap_or_else(|| panic!("{name} is in {registry_name}")) as i32
     };
     let mut particle = Vec::new();
     write_varint(&mut particle, calcite_data::particle_id(VIBRATION));
@@ -376,7 +456,10 @@ pub fn vibration_packet(vibration: &VibrationParticle) -> Vec<u8> {
             write_varint(&mut particle, id(POSITION_SOURCE_TYPES, BLOCK_SOURCE));
             particle.extend_from_slice(&pack_block_position(x, y, z).to_be_bytes());
         }
-        Destination::Entity { id: entity, y_offset } => {
+        Destination::Entity {
+            id: entity,
+            y_offset,
+        } => {
             write_varint(&mut particle, id(POSITION_SOURCE_TYPES, ENTITY_SOURCE));
             write_varint(&mut particle, entity);
             particle.extend_from_slice(&y_offset.to_be_bytes());
@@ -395,7 +478,11 @@ pub fn vibration_packet(vibration: &VibrationParticle) -> Vec<u8> {
 }
 
 fn near(from: [f64; 3], to: [f64; 3], range: f64) -> bool {
-    let distance: f64 = from.iter().zip(to).map(|(from, to)| (from - to) * (from - to)).sum();
+    let distance: f64 = from
+        .iter()
+        .zip(to)
+        .map(|(from, to)| (from - to) * (from - to))
+        .sum();
     distance < range * range
 }
 
@@ -408,16 +495,25 @@ fn change_packets(level: &Level, changes: &ChunkChanges) -> Vec<Vec<u8>> {
             continue;
         };
         let origin: Pos = [chunk_x, min_section + index as i32, chunk_z];
-        let positions: Vec<(i16, Pos)> = section.iter().map(|packed| (packed, section_block(origin, packed))).collect();
+        let positions: Vec<(i16, Pos)> = section
+            .iter()
+            .map(|packed| (packed, section_block(origin, packed)))
+            .collect();
         if let [(_, pos)] = positions[..] {
             let state = level.block(pos);
-            packets.push(play::block_update(pack_position(pos), i32::from(state.id())));
+            packets.push(play::block_update(
+                pack_position(pos),
+                i32::from(state.id()),
+            ));
         } else {
             let blocks: Vec<(i16, i32)> = positions
                 .iter()
                 .map(|&(packed, pos)| (packed, i32::from(level.block(pos).id())))
                 .collect();
-            packets.push(play::section_blocks_update(pack_section_position(origin), &blocks));
+            packets.push(play::section_blocks_update(
+                pack_section_position(origin),
+                &blocks,
+            ));
         }
         for &(_, pos) in &positions {
             if let Some(packet) = block_entity_packet(level, pos) {
@@ -436,8 +532,14 @@ fn block_entity_packet(level: &Level, pos: Pos) -> Option<Vec<u8>> {
 }
 
 pub(super) fn held_entity_packet(level: &Level, pos: Pos) -> Option<Vec<u8>> {
-    let entity = level.block_entity(pos).filter(|entity| entity.has_update_packet())?;
-    Some(play::block_entity_data(pack_position(pos), i32::from(entity.kind), &entity.update_tag()))
+    let entity = level
+        .block_entity(pos)
+        .filter(|entity| entity.has_update_packet())?;
+    Some(play::block_entity_data(
+        pack_position(pos),
+        i32::from(entity.kind),
+        &entity.update_tag(),
+    ))
 }
 
 fn pack_position([x, y, z]: Pos) -> i64 {
@@ -445,5 +547,7 @@ fn pack_position([x, y, z]: Pos) -> i64 {
 }
 
 fn pack_section_position([x, y, z]: Pos) -> i64 {
-    ((i64::from(x) & 0x3f_ffff) << 42) | (i64::from(y) & 0xf_ffff) | ((i64::from(z) & 0x3f_ffff) << 20)
+    ((i64::from(x) & 0x3f_ffff) << 42)
+        | (i64::from(y) & 0xf_ffff)
+        | ((i64::from(z) & 0x3f_ffff) << 20)
 }

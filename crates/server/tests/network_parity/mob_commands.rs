@@ -9,7 +9,11 @@ const SETTLE: Duration = Duration::from_millis(1500);
 const SYNC_STEP: &str = "tick step 3";
 const FLUSH_STEP: &[&str] = &["tick step 3"];
 
-const SETUP: &[&str] = &["gamerule advance_time false", "time set midnight", "fill ~1 ~-1 ~-5 ~10 ~-1 ~5 minecraft:stone"];
+const SETUP: &[&str] = &[
+    "gamerule advance_time false",
+    "time set midnight",
+    "fill ~1 ~-1 ~-5 ~10 ~-1 ~5 minecraft:stone",
+];
 const CROWD: &[&str] = &[
     r#"summon villager ~3 ~ ~ {NoAI:1b,Silent:1b,PersistenceRequired:1b,UUID:[I;9,4,1,1],Tags:["villager"]}"#,
     r#"summon wandering_trader ~3 ~ ~3 {NoAI:1b,Silent:1b,PersistenceRequired:1b,UUID:[I;9,4,1,2],Tags:["trader"]}"#,
@@ -73,7 +77,10 @@ const CONTENTS: &[&str] = &[
     "item replace entity @e[tag=villager] mob.inventory.6 from entity @e[tag=trader,limit=1] {type:\"minecraft:contents\",component:\"minecraft:container\",slot_source:{type:\"minecraft:slot_range\",slots:\"mob.inventory.0\"}}",
     "data get entity @e[tag=zombie,limit=1] equipment",
 ];
-const DAMAGES: &[&str] = &["damage @e[tag=arrow,limit=1] 1", "damage @e[tag=fireball,limit=1] 1 minecraft:generic"];
+const DAMAGES: &[&str] = &[
+    "damage @e[tag=arrow,limit=1] 1",
+    "damage @e[tag=fireball,limit=1] 1 minecraft:generic",
+];
 const LOOKS: &[&str] = &[
     "data get entity @e[tag=villager,limit=1] Inventory",
     "data get entity @e[tag=trader,limit=1] Inventory",

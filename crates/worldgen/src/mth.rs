@@ -77,14 +77,19 @@ pub fn lerp3(
 }
 
 pub fn pow2(exponent: i32) -> f64 {
-    assert!((-1022..=1023).contains(&exponent), "2^{exponent} is not a normal double");
+    assert!(
+        (-1022..=1023).contains(&exponent),
+        "2^{exponent} is not a normal double"
+    );
     f64::from_bits(((1023 + exponent) as u64) << 52)
 }
 
 pub fn block_key(x: i32, y: i32, z: i32) -> i64 {
     let horizontal = (1i64 << 26) - 1;
     let vertical = (1i64 << 12) - 1;
-    ((i64::from(x) & horizontal) << 38) | (i64::from(y) & vertical) | ((i64::from(z) & horizontal) << 12)
+    ((i64::from(x) & horizontal) << 38)
+        | (i64::from(y) & vertical)
+        | ((i64::from(z) & horizontal) << 12)
 }
 
 pub fn kahan_sum(values: impl Iterator<Item = f64>) -> f64 {

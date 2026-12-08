@@ -5,7 +5,12 @@ use super::view::MobCtx;
 
 impl RangedAttackMob for MobCtx<'_> {
     fn perform_ranged_attack(&mut self, target: i32, power: f32) {
-        if matches!(self.hostile.as_deref(), Some(Hostile::Skeleton(_))) || self.raider.as_deref().is_some_and(super::raider::Raider::illusioner) {
+        if matches!(self.hostile.as_deref(), Some(Hostile::Skeleton(_)))
+            || self
+                .raider
+                .as_deref()
+                .is_some_and(super::raider::Raider::illusioner)
+        {
             shoot_arrow(self, target, power);
         }
         if self.steed.as_ref().is_some_and(|steed| steed.breed.llama()) {
@@ -14,13 +19,26 @@ impl RangedAttackMob for MobCtx<'_> {
         if matches!(self.nether, Some(super::nether::NetherCtx::Piglin(_))) {
             self.shoot_crossbow();
         }
-        if self.raider.as_deref().is_some_and(super::raider::Raider::pillager) {
+        if self
+            .raider
+            .as_deref()
+            .is_some_and(super::raider::Raider::pillager)
+        {
             self.shoot_crossbow();
         }
-        if self.raider.as_deref().is_some_and(|raider| raider.witch().is_some()) {
-            self.effects.push(crate::game::entities::tick::Effect::WitchThrow(target));
+        if self
+            .raider
+            .as_deref()
+            .is_some_and(|raider| raider.witch().is_some())
+        {
+            self.effects
+                .push(crate::game::entities::tick::Effect::WitchThrow(target));
         }
-        if self.zombie.as_deref().is_some_and(super::zombie::Zombie::drowned) {
+        if self
+            .zombie
+            .as_deref()
+            .is_some_and(super::zombie::Zombie::drowned)
+        {
             super::drowned::throw_trident(self, target);
         }
         if matches!(self.hostile.as_deref(), Some(Hostile::Wither(_))) {

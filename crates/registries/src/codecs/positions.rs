@@ -11,7 +11,8 @@ pub const DIMENSION_MIN_Y: i32 = -2032;
 pub const DIMENSION_MAX_Y: i32 = 2031;
 
 pub const DIRECTION: Schema = Schema::Enum(&["down", "up", "north", "south", "west", "east"]);
-pub const ZERO: Preset = Preset::Built(|| Value::List(vec![Value::Int(0), Value::Int(0), Value::Int(0)]));
+pub const ZERO: Preset =
+    Preset::Built(|| Value::List(vec![Value::Int(0), Value::Int(0), Value::Int(0)]));
 
 pub struct Vec3i {
     limit: Option<i32>,
@@ -24,16 +25,26 @@ pub fn int_stream<'a>(input: &'a JsonElement, size: usize) -> DataResult<'a, Vec
     let JsonElement::Array(items) = input else {
         return DataResult::error(move || format!("Not a json array: {input}"));
     };
-    if !items.iter().all(|item| matches!(item, JsonElement::Number(_))) {
+    if !items
+        .iter()
+        .all(|item| matches!(item, JsonElement::Number(_)))
+    {
         return DataResult::error(move || format!("Some elements are not ints: {input}"));
     }
-    let ints: Vec<i32> = items.iter().take(size + 1).map(|item| json::int(item).into_result().unwrap_or(0)).collect();
+    let ints: Vec<i32> = items
+        .iter()
+        .take(size + 1)
+        .map(|item| json::int(item).into_result().unwrap_or(0))
+        .collect();
     if ints.len() == size {
         return DataResult::Success(ints);
     }
     let message = move || format!("Input is not a list of {size} ints");
     match ints.len() > size {
-        true => DataResult::Error(calcite_codec::Message::new(message), Some(ints[..size].to_vec())),
+        true => DataResult::Error(
+            calcite_codec::Message::new(message),
+            Some(ints[..size].to_vec()),
+        ),
         false => DataResult::error(message),
     }
 }
@@ -46,9 +57,15 @@ impl Custom for Vec3i {
     fn decode<'a>(&self, _: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
         let limit = self.limit;
         int_stream(input, 3).flat_map(move |axes| match limit {
-            Some(limit) if axes.iter().any(|axis| axis.unsigned_abs() > limit.unsigned_abs()) => {
+            Some(limit)
+                if axes
+                    .iter()
+                    .any(|axis| axis.unsigned_abs() > limit.unsigned_abs()) =>
+            {
                 let text = vec3i_text(&axes);
-                DataResult::error(move || format!("Position out of range, expected at most {limit}: {text}"))
+                DataResult::error(move || {
+                    format!("Position out of range, expected at most {limit}: {text}")
+                })
             }
             _ => DataResult::Success(Value::List(axes.into_iter().map(Value::Int).collect())),
         })
@@ -60,7 +77,12 @@ impl Custom for Vec3i {
 }
 
 const ANCHOR_Y: Schema = codec_int_range(DIMENSION_MIN_Y, DIMENSION_MAX_Y);
-const ANCHORS: [&str; 4] = ["absolute", "above_bottom", "below_top", "relative_to_sea_level"];
+const ANCHORS: [&str; 4] = [
+    "absolute",
+    "above_bottom",
+    "below_top",
+    "relative_to_sea_level",
+];
 static ANCHOR_FIELDS: [[crate::schema::Field; 1]; 4] = [
     [required(ANCHORS[0], &ANCHOR_Y)],
     [required(ANCHORS[1], &ANCHOR_Y)],
@@ -96,20 +118,37 @@ impl Custom for VerticalAnchor {
     fn encode(&self, value: &Value) -> Tag {
         let (kind, body) = value.case();
         let mut compound = calcite_nbt::Compound::new();
-        compound.insert(ANCHORS[usize::from(kind)].to_owned(), encode(&ANCHOR_Y, body.at(0)));
+        compound.insert(
+            ANCHORS[usize::from(kind)].to_owned(),
+            encode(&ANCHOR_Y, body.at(0)),
+        );
         Tag::Compound(compound)
     }
 }
 
-pub fn xor<'a>(first: DataResult<'a, Value>, second: DataResult<'a, Value>) -> DataResult<'a, Value> {
+pub fn xor<'a>(
+    first: DataResult<'a, Value>,
+    second: DataResult<'a, Value>,
+) -> DataResult<'a, Value> {
     match (first, second) {
-        (DataResult::Success(_), DataResult::Success(_)) => DataResult::fixed("Both alternatives read successfully, can not pick the correct one"),
-        (DataResult::Success(value), _) | (_, DataResult::Success(value)) => DataResult::Success(value),
-        (DataResult::Error(first, _), DataResult::Error(second, _)) => DataResult::Error(second.append(first), None),
+        (DataResult::Success(_), DataResult::Success(_)) => {
+            DataResult::fixed("Both alternatives read successfully, can not pick the correct one")
+        }
+        (DataResult::Success(value), _) | (_, DataResult::Success(value)) => {
+            DataResult::Success(value)
+        }
+        (DataResult::Error(first, _), DataResult::Error(second, _)) => {
+            DataResult::Error(second.append(first), None)
+        }
     }
 }
 
-pub fn decode_xor<'a>(decoding: &Decoding, first: &'static Schema, second: &'static Schema, input: &'a JsonElement) -> DataResult<'a, Value> {
+pub fn decode_xor<'a>(
+    decoding: &Decoding,
+    first: &'static Schema,
+    second: &'static Schema,
+    input: &'a JsonElement,
+) -> DataResult<'a, Value> {
     xor(
         decode(decoding, first, input).map(|value| Value::First(Box::new(value))),
         decode(decoding, second, input).map(|value| Value::Second(Box::new(value))),

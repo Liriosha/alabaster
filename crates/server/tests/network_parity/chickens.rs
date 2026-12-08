@@ -35,7 +35,17 @@ fn roost(party: &mut Party<'_>) {
     let brood = commands(party, BROOD, SETTLE);
     commands(party, BURNING, DYING);
     freeze(party);
-    party.step_for(OPERATOR, "feeds a hen", &[select(SEEDS), use_on(brood[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "feeds a hen",
+        &[select(SEEDS), use_on(brood[0])],
+        SETTLE,
+    );
     party.step_for(OPERATOR, "feeds a chick", &[use_on(brood[2])], SETTLE);
-    party.step_for(OPERATOR, "feeds the hen in love", &[use_on(brood[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "feeds the hen in love",
+        &[use_on(brood[0])],
+        SETTLE,
+    );
 }

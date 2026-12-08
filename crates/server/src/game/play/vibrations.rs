@@ -24,7 +24,12 @@ impl PlayListener {
         self.vibrate_on(GameEvent::named(event), self.position(), None);
     }
 
-    pub(in crate::game) fn vibrate_on(&mut self, event: GameEvent, position: [f64; 3], affected: Option<BlockState>) {
+    pub(in crate::game) fn vibrate_on(
+        &mut self,
+        event: GameEvent,
+        position: [f64; 3],
+        affected: Option<BlockState>,
+    ) {
         let context = Context::of(Some(self.vibration_source()), affected);
         self.signal_between_moves(Signal::GameEvent(event, position, context));
     }

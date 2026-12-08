@@ -10,7 +10,9 @@ use super::predicates::{EFFECTS, ITEM};
 use crate::decode::{Decoding, decode};
 use crate::encode::encode;
 use crate::references::identifier;
-use crate::schema::{Case, Custom, Field, Preset, Schema, case, defaulted, list, optional, required};
+use crate::schema::{
+    Case, Custom, Field, Preset, Schema, case, defaulted, list, optional, required,
+};
 use crate::value::Value;
 
 const ROOT: &str = "minecraft:root";
@@ -26,23 +28,42 @@ macro_rules! collection {
     ($name:ident, $element:expr) => {
         static $name: Schema = Schema::Record(&[
             optional("contains", &list($element)),
-            optional("count", &list(&Schema::Record(&[required("test", $element), required("count", &INT_BOUNDS)]))),
+            optional(
+                "count",
+                &list(&Schema::Record(&[
+                    required("test", $element),
+                    required("count", &INT_BOUNDS),
+                ])),
+            ),
             optional("size", &INT_BOUNDS),
         ]);
     };
 }
 
 static DAMAGE: Schema = Schema::Record(&[ints("durability"), ints("damage")]);
-static ENCHANTMENT: Schema = Schema::Record(&[optional("enchantments", &Schema::HolderSet("minecraft:enchantment")), ints("levels")]);
+static ENCHANTMENT: Schema = Schema::Record(&[
+    optional("enchantments", &Schema::HolderSet("minecraft:enchantment")),
+    ints("levels"),
+]);
 static ENCHANTMENTS: Schema = list(&ENCHANTMENT);
 collection!(EFFECT_COLLECTION, &EFFECTS);
-static POTIONS: Schema = Schema::Record(&[optional("potions", &Schema::HolderSet("minecraft:potion")), optional("effects", &EFFECT_COLLECTION)]);
+static POTIONS: Schema = Schema::Record(&[
+    optional("potions", &Schema::HolderSet("minecraft:potion")),
+    optional("effects", &EFFECT_COLLECTION),
+]);
 collection!(ITEM_COLLECTION, &ITEM);
 static ITEMS: Schema = Schema::Record(&[optional("items", &ITEM_COLLECTION)]);
 static SHAPES: Schema = Schema::Enum(&["small_ball", "large_ball", "star", "creeper", "burst"]);
-static EXPLOSION: Schema = Schema::Record(&[optional("shape", &SHAPES), optional("has_twinkle", &Schema::Bool), optional("has_trail", &Schema::Bool)]);
+static EXPLOSION: Schema = Schema::Record(&[
+    optional("shape", &SHAPES),
+    optional("has_twinkle", &Schema::Bool),
+    optional("has_trail", &Schema::Bool),
+]);
 collection!(EXPLOSION_COLLECTION, &EXPLOSION);
-static FIREWORKS: Schema = Schema::Record(&[optional("explosions", &EXPLOSION_COLLECTION), ints("flight_duration")]);
+static FIREWORKS: Schema = Schema::Record(&[
+    optional("explosions", &EXPLOSION_COLLECTION),
+    ints("flight_duration"),
+]);
 collection!(PAGE_COLLECTION, &Schema::String);
 static WRITABLE_BOOK: Schema = Schema::Record(&[optional("pages", &PAGE_COLLECTION)]);
 collection!(TEXT_COLLECTION, &Schema::Text);
@@ -66,7 +87,10 @@ static TRIM: Schema = Schema::Record(&[
     optional("material", &Schema::HolderSet("minecraft:trim_material")),
     optional("pattern", &Schema::HolderSet("minecraft:trim_pattern")),
 ]);
-static JUKEBOX: Schema = Schema::Record(&[optional("song", &Schema::HolderSet("minecraft:jukebox_song"))]);
+static JUKEBOX: Schema = Schema::Record(&[optional(
+    "song",
+    &Schema::HolderSet("minecraft:jukebox_song"),
+)]);
 
 static PREDICATES: [Case; 15] = [
     case("minecraft:damage", &DAMAGE),
@@ -83,7 +107,10 @@ static PREDICATES: [Case; 15] = [
     case("minecraft:attribute_modifiers", &MODIFIERS),
     case("minecraft:trim", &TRIM),
     case("minecraft:jukebox_playable", &JUKEBOX),
-    case("minecraft:villager/variant", &Schema::HolderSet("minecraft:villager_type")),
+    case(
+        "minecraft:villager/variant",
+        &Schema::HolderSet("minecraft:villager_type"),
+    ),
 ];
 
 pub struct PartialComponents;
@@ -107,15 +134,26 @@ fn kind<'a>(key: &str) -> DataResult<'a, (String, &'static Schema)> {
         }
         DataResult::Error(message, _) => {
             let text = message.render();
-            DataResult::error(move || format!("Failed to parse either. First: {text}; Second: {text}"))
+            DataResult::error(move || {
+                format!("Failed to parse either. First: {text}; Second: {text}")
+            })
         }
     }
 }
 
 impl Custom for PartialComponents {
     fn decode<'a>(&self, decoding: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
-        json::dispatched_map(input, kind, |(_, schema), element| decode(decoding, schema, element))
-            .map(|entries| Value::Map(entries.into_iter().map(|((name, _), value)| (Value::String(name), value)).collect()))
+        json::dispatched_map(input, kind, |(_, schema), element| {
+            decode(decoding, schema, element)
+        })
+        .map(|entries| {
+            Value::Map(
+                entries
+                    .into_iter()
+                    .map(|((name, _), value)| (Value::String(name), value))
+                    .collect(),
+            )
+        })
     }
 
     fn encode(&self, value: &Value) -> Tag {
@@ -124,7 +162,10 @@ impl Custom for PartialComponents {
         };
         let mut compound = Compound::new();
         for (name, part) in entries {
-            let schema = PREDICATES.iter().find(|case| case.name == name.text()).map_or(&Schema::Unit, |case| case.body);
+            let schema = PREDICATES
+                .iter()
+                .find(|case| case.name == name.text())
+                .map_or(&Schema::Unit, |case| case.body);
             compound.insert(name.text().to_owned(), encode(schema, part));
         }
         Tag::Compound(compound)

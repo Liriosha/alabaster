@@ -8,9 +8,9 @@ use crate::biome_manager::BiomeRegion;
 use crate::chunk::{HeightmapKind, ProtoChunk};
 use crate::context::SamplerContext;
 use crate::material::context::{Biomes, Context};
-use crate::providers::Generation;
 use crate::material::{MaterialSystem, state};
 use crate::mth::{floor, min_f64};
+use crate::providers::Generation;
 use crate::random_state::RandomState;
 use crate::temperature::melts_iceberg_slightly;
 use crate::volume::Volume;
@@ -91,10 +91,21 @@ impl MaterialSystem {
             None => ((chunk.min_y() >> 4) - 1) * 16 + 15,
         };
         let expected = Volume::blocks(
-            [noise_volume.size_x, (max_block_y - noise_volume.min_y + 1).max(1), noise_volume.size_z],
+            [
+                noise_volume.size_x,
+                (max_block_y - noise_volume.min_y + 1).max(1),
+                noise_volume.size_z,
+            ],
             [noise_volume.min_x, noise_volume.min_y, noise_volume.min_z],
         );
-        let mut context = Context::new(self, state, samplers, Biomes::Region(region), generation, expected);
+        let mut context = Context::new(
+            self,
+            state,
+            samplers,
+            Biomes::Region(region),
+            generation,
+            expected,
+        );
         let (min_y, max_y) = (chunk.generation_min_y(), chunk.generation_max_y());
         for x in 0..16 {
             for z in 0..16 {
@@ -102,12 +113,19 @@ impl MaterialSystem {
                 let block_z = chunk.min_block_z() + z;
                 let starting_height = chunk.height_at(HeightmapKind::WorldSurfaceWg, x, z) + 1;
                 let surface_biome = region.biome(block_x, starting_height, block_z);
-                let mut column = Column { chunk: &mut *chunk, x: block_x, z: block_z };
+                let mut column = Column {
+                    chunk: &mut *chunk,
+                    x: block_x,
+                    z: block_z,
+                };
                 if surface_biome == known.eroded_badlands {
                     self.eroded_badlands(&mut column, block_x, block_z, starting_height);
                 }
                 let height = column.chunk.height_at(HeightmapKind::WorldSurfaceWg, x, z) + 1;
-                let gradients = [gradient_x(column.chunk, x, z), gradient_z(column.chunk, x, z)];
+                let gradients = [
+                    gradient_x(column.chunk, x, z),
+                    gradient_z(column.chunk, x, z),
+                ];
                 context.update_xz(block_x, block_z, gradients[0], gradients[1]);
                 let mut stone_above = 0;
                 let mut water_height = i32::MIN;
@@ -163,7 +181,10 @@ impl MaterialSystem {
     ) -> Option<BlockState> {
         let expected = Volume::blocks([1, 1, 1], [x, y, z]);
         let mut context = Context::new(self, state, samplers, biomes, generation, expected);
-        let gradients = [gradient_x(chunk, x & 15, z & 15), gradient_z(chunk, x & 15, z & 15)];
+        let gradients = [
+            gradient_x(chunk, x & 15, z & 15),
+            gradient_z(chunk, x & 15, z & 15),
+        ];
         context.update_xz(x, z, gradients[0], gradients[1]);
         context.update_y(1, 1, if under_fluid { y + 1 } else { i32::MIN }, y);
         context.apply(self.root)
@@ -178,8 +199,10 @@ impl MaterialSystem {
         if buffer <= 0.0 {
             return;
         }
-        let floor_height = (f64::from(noises.badlands_pillar_roof.get(x * 0.75, 0.0, z * 0.75)) * 1.5).abs();
-        let top = BADLANDS_PILLAR_BASE + min_f64(buffer * buffer * 2.5, (floor_height * 50.0).ceil() + 24.0);
+        let floor_height =
+            (f64::from(noises.badlands_pillar_roof.get(x * 0.75, 0.0, z * 0.75)) * 1.5).abs();
+        let top = BADLANDS_PILLAR_BASE
+            + min_f64(buffer * buffer * 2.5, (floor_height * 50.0).ceil() + 24.0);
         let start_y = floor(top);
         if height > start_y {
             return;
@@ -201,7 +224,13 @@ impl MaterialSystem {
         }
     }
 
-    fn frozen_ocean(&self, column: &mut Column, min_surface: i32, surface_biome: Biome, height: i32) {
+    fn frozen_ocean(
+        &self,
+        column: &mut Column,
+        min_surface: i32,
+        surface_biome: Biome,
+        height: i32,
+    ) {
         let known = known();
         let noises = &self.extensions;
         let (block_x, block_z) = (column.x, column.z);
@@ -231,7 +260,10 @@ impl MaterialSystem {
         for y in (min_surface..=height.max(top + 1)).rev() {
             let old = column.get(y);
             let replace = (old.is_air() && y < top && random.next_double() > 0.01)
-                || (old.block() == known.water && y > bottom && y < sea_level && random.next_double() > 0.15);
+                || (old.block() == known.water
+                    && y > bottom
+                    && y < sea_level
+                    && random.next_double() > 0.15);
             if replace {
                 if snow_depth <= max_snow_depth && y > min_snow_height {
                     column.set(y, known.snow_block);

@@ -1,35 +1,74 @@
-use calcite_worldgen::template::TemplateLevel;
 use calcite_worldgen::HeightmapKind;
 use calcite_worldgen::feature::place_feature;
+use calcite_worldgen::template::TemplateLevel;
 
 use crate::definition::{ElementDef, Projection, TemplateId};
 use crate::geometry::{Mirror, Rotation};
 use crate::piece::{Piece, PieceData};
 use crate::place::Placing;
-use calcite_worldgen::template::processor::{Processor, ignore_structure_blocks, ignore_structure_blocks_and_air, processor_list};
+use calcite_worldgen::template::processor::{
+    Processor, ignore_structure_blocks, ignore_structure_blocks_and_air, processor_list,
+};
 use calcite_worldgen::template::{PlaceSettings, place_in_world};
 
 const UPDATE_KNOWN_SHAPE_CLIENTS: u32 = 18;
 
 static JIGSAW_REPLACEMENT: Processor = Processor::JigsawReplacement;
-static TERRAIN_MATCHING: Processor = Processor::Gravity { heightmap: HeightmapKind::WorldSurfaceWg, offset: -1 };
+static TERRAIN_MATCHING: Processor = Processor::Gravity {
+    heightmap: HeightmapKind::WorldSurfaceWg,
+    offset: -1,
+};
 
 pub fn post_process<L: TemplateLevel>(piece: &Piece, placing: &mut Placing<L>) {
     let PieceData::Jigsaw(jigsaw) = &piece.data else {
         return;
     };
-    place_element(jigsaw.element, jigsaw.position, jigsaw.rotation, jigsaw.apply_waterlogging, placing);
+    place_element(
+        jigsaw.element,
+        jigsaw.position,
+        jigsaw.rotation,
+        jigsaw.apply_waterlogging,
+        placing,
+    );
 }
 
-fn place_element<L: TemplateLevel>(element: &ElementDef, position: [i32; 3], rotation: Rotation, waterlogging: bool, placing: &mut Placing<L>) -> bool {
+fn place_element<L: TemplateLevel>(
+    element: &ElementDef,
+    position: [i32; 3],
+    rotation: Rotation,
+    waterlogging: bool,
+    placing: &mut Placing<L>,
+) -> bool {
     match *element {
         ElementDef::Empty => true,
-        ElementDef::Single { template, legacy, projection, processors, override_waterlogging, .. } => {
-            let single = Single { template, legacy, projection, processors };
-            place_single(&single, position, rotation, override_waterlogging.unwrap_or(waterlogging), placing)
+        ElementDef::Single {
+            template,
+            legacy,
+            projection,
+            processors,
+            override_waterlogging,
+            ..
+        } => {
+            let single = Single {
+                template,
+                legacy,
+                projection,
+                processors,
+            };
+            place_single(
+                &single,
+                position,
+                rotation,
+                override_waterlogging.unwrap_or(waterlogging),
+                placing,
+            )
         }
-        ElementDef::Feature { feature, .. } => place_feature(placing.level, placing.random, feature, position),
-        ElementDef::List { elements, .. } => elements.iter().all(|inner| place_element(inner, position, rotation, waterlogging, placing)),
+        ElementDef::Feature { feature, .. } => {
+            place_feature(placing.level, placing.random, feature, position)
+        }
+        ElementDef::List { elements, .. } => elements
+            .iter()
+            .all(|inner| place_element(inner, position, rotation, waterlogging, placing)),
     }
 }
 
@@ -40,7 +79,13 @@ struct Single {
     processors: u16,
 }
 
-fn place_single<L: TemplateLevel>(single: &Single, position: [i32; 3], rotation: Rotation, waterlogging: bool, placing: &mut Placing<L>) -> bool {
+fn place_single<L: TemplateLevel>(
+    single: &Single,
+    position: [i32; 3],
+    rotation: Rotation,
+    waterlogging: bool,
+    placing: &mut Placing<L>,
+) -> bool {
     let list = processor_list(single.processors);
     let mut processors: Vec<&Processor> = Vec::with_capacity(list.len() + 3);
     if !single.legacy {
@@ -68,5 +113,12 @@ fn place_single<L: TemplateLevel>(single: &Single, position: [i32; 3], rotation:
         processors,
     };
     let reference = placing.reference;
-    place_in_world(single.template, position, reference, &settings, &mut placing.target(), UPDATE_KNOWN_SHAPE_CLIENTS)
+    place_in_world(
+        single.template,
+        position,
+        reference,
+        &settings,
+        &mut placing.target(),
+        UPDATE_KNOWN_SHAPE_CLIENTS,
+    )
 }

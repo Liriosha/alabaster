@@ -7,7 +7,10 @@ use calcite_java::{double_to_string, float_to_string};
 use calcite_nbt::Tag;
 
 use crate::references;
-use crate::schema::{Case, Dispatch, DoubleRange, Field, FloatRange, IntRange, Kinds, ListShape, Presence, RangeMessage, Schema};
+use crate::schema::{
+    Case, Dispatch, DoubleRange, Field, FloatRange, IntRange, Kinds, ListShape, Presence,
+    RangeMessage, Schema,
+};
 use crate::value::Value;
 
 const ROOT: &str = "minecraft:root";
@@ -35,7 +38,14 @@ fn any_tag(_: &str, _: &str) -> bool {
 
 impl Decoding<'static> {
     pub fn detached() -> Decoding<'static> {
-        Decoding { loading: &not_loading, tag_exists: &any_tag, text: crate::text::plain, references: RefCell::default(), tags: RefCell::default(), logged: RefCell::default() }
+        Decoding {
+            loading: &not_loading,
+            tag_exists: &any_tag,
+            text: crate::text::plain,
+            references: RefCell::default(),
+            tags: RefCell::default(),
+            logged: RefCell::default(),
+        }
     }
 }
 
@@ -45,7 +55,11 @@ impl Decoding<'_> {
     }
 }
 
-pub fn decode<'a>(decoding: &Decoding, schema: &'static Schema, input: &'a JsonElement) -> DataResult<'a, Value> {
+pub fn decode<'a>(
+    decoding: &Decoding,
+    schema: &'static Schema,
+    input: &'a JsonElement,
+) -> DataResult<'a, Value> {
     match schema {
         Schema::Unit => json::map(input).map(|_| Value::Unit),
         Schema::Bool => json::boolean(input).map(Value::Bool),
@@ -68,33 +82,62 @@ pub fn decode<'a>(decoding: &Decoding, schema: &'static Schema, input: &'a JsonE
         Schema::List(shape) => list(decoding, shape, input),
         Schema::Compact(element) => compact(decoding, element, input),
         Schema::Map(key, value) => map(decoding, key, value, input),
-        Schema::Record(fields) => json::map(input).flat_map(|members| record(decoding, fields, members)),
-        Schema::Either(first, second) => either(decode(decoding, first, input), || decode(decoding, second, input)).map(|found| match found {
+        Schema::Record(fields) => {
+            json::map(input).flat_map(|members| record(decoding, fields, members))
+        }
+        Schema::Either(first, second) => either(decode(decoding, first, input), || {
+            decode(decoding, second, input)
+        })
+        .map(|found| match found {
             calcite_codec::Either::Left(value) => Value::First(Box::new(value)),
             calcite_codec::Either::Right(value) => Value::Second(Box::new(value)),
         }),
-        Schema::Dispatch(dispatch) => json::map(input).flat_map(|members| dispatched(decoding, dispatch, members)),
+        Schema::Dispatch(dispatch) => {
+            json::map(input).flat_map(|members| dispatched(decoding, dispatch, members))
+        }
         Schema::Custom(custom) => custom.decode(decoding, input),
     }
 }
 
-pub fn record<'a>(decoding: &Decoding, fields: &'static [Field], members: &'a Members) -> DataResult<'a, Value> {
+pub fn record<'a>(
+    decoding: &Decoding,
+    fields: &'static [Field],
+    members: &'a Members,
+) -> DataResult<'a, Value> {
     let mut results = Fields::new();
     let mut values = Vec::with_capacity(fields.len());
     for field in fields {
         values.push(results.take(field_value(decoding, field, members)));
     }
-    results.finish(|| values.into_iter().collect::<Option<Vec<Option<Value>>>>().map(Value::Record))
+    results.finish(|| {
+        values
+            .into_iter()
+            .collect::<Option<Vec<Option<Value>>>>()
+            .map(Value::Record)
+    })
 }
 
-fn field_value<'a>(decoding: &Decoding, field: &'static Field, members: &'a Members) -> DataResult<'a, Option<Value>> {
+fn field_value<'a>(
+    decoding: &Decoding,
+    field: &'static Field,
+    members: &'a Members,
+) -> DataResult<'a, Option<Value>> {
     let element = |value: &'a JsonElement| decode(decoding, field.schema, value);
     match &field.presence {
         Presence::Required => json::field(members, field.name, element).map(Some),
         Presence::Optional => json::optional_field(members, field.name, element),
-        Presence::Default(preset) | Presence::Filtered(preset) | Presence::Always(preset) => json::defaulted_field(members, field.name, || preset.value(), element).map(Some),
-        Presence::Lenient(preset) => json::lenient_field(members, field.name, || preset.value(), element).map(Some),
-        Presence::LenientOptional => json::lenient_field(members, field.name, || None, |value| element(value).map(Some)),
+        Presence::Default(preset) | Presence::Filtered(preset) | Presence::Always(preset) => {
+            json::defaulted_field(members, field.name, || preset.value(), element).map(Some)
+        }
+        Presence::Lenient(preset) => {
+            json::lenient_field(members, field.name, || preset.value(), element).map(Some)
+        }
+        Presence::LenientOptional => json::lenient_field(
+            members,
+            field.name,
+            || None,
+            |value| element(value).map(Some),
+        ),
         Presence::Inline => match field.schema {
             Schema::Record(inner) => record(decoding, inner, members).map(Some),
             Schema::Dispatch(dispatch) => dispatched(decoding, dispatch, members).map(Some),
@@ -104,7 +147,11 @@ fn field_value<'a>(decoding: &Decoding, field: &'static Field, members: &'a Memb
     }
 }
 
-fn dispatched<'a>(decoding: &Decoding, dispatch: &'static Dispatch, members: &'a Members) -> DataResult<'a, Value> {
+fn dispatched<'a>(
+    decoding: &Decoding,
+    dispatch: &'static Dispatch,
+    members: &'a Members,
+) -> DataResult<'a, Value> {
     let Some(kind) = json::get(members, dispatch.key) else {
         return json::no_key(members, dispatch.key);
     };
@@ -128,11 +175,20 @@ fn kind_index<'a>(dispatch: &'static Dispatch, kind: &'a JsonElement) -> DataRes
             Some(index) => DataResult::Success(index),
             None => DataResult::error(move || format!("Unknown element name:{name}")),
         }),
-        Kinds::Registry(registry) => references::identifier(kind).flat_map(move |id| match find(&id) {
-            Some(index) => DataResult::Success(index),
-            None if calcite_data::registry(registry).and_then(|known| known.id_of(&id)).is_some() => references::unported(registry, &id),
-            None => DataResult::error(move || format!("Unknown registry key in ResourceKey[{ROOT} / {registry}]: {id}")),
-        }),
+        Kinds::Registry(registry) => {
+            references::identifier(kind).flat_map(move |id| match find(&id) {
+                Some(index) => DataResult::Success(index),
+                None if calcite_data::registry(registry)
+                    .and_then(|known| known.id_of(&id))
+                    .is_some() =>
+                {
+                    references::unported(registry, &id)
+                }
+                None => DataResult::error(move || {
+                    format!("Unknown registry key in ResourceKey[{ROOT} / {registry}]: {id}")
+                }),
+            })
+        }
     }
 }
 
@@ -141,17 +197,35 @@ fn int(input: &JsonElement, range: IntRange) -> DataResult<'_, Value> {
         if (range.min..=range.max).contains(&value) {
             return DataResult::Success(Value::Int(value));
         }
-        DataResult::error(move || out_of_range(range.message, &range.min.to_string(), &range.max.to_string(), &value.to_string()))
+        DataResult::error(move || {
+            out_of_range(
+                range.message,
+                &range.min.to_string(),
+                &range.max.to_string(),
+                &value.to_string(),
+            )
+        })
     })
 }
 
 fn float(input: &JsonElement, range: FloatRange) -> DataResult<'_, Value> {
     json::float(input).flat_map(move |value| {
-        let above = if range.min_exclusive { value > range.min } else { value >= range.min };
+        let above = if range.min_exclusive {
+            value > range.min
+        } else {
+            value >= range.min
+        };
         if range.message.is_none() || (above && value <= range.max) {
             return DataResult::Success(Value::Float(value));
         }
-        DataResult::error(move || out_of_range(range.message, &float_to_string(range.min), &float_to_string(range.max), &float_to_string(value)))
+        DataResult::error(move || {
+            out_of_range(
+                range.message,
+                &float_to_string(range.min),
+                &float_to_string(range.max),
+                &float_to_string(value),
+            )
+        })
     })
 }
 
@@ -160,7 +234,14 @@ fn double(input: &JsonElement, range: DoubleRange) -> DataResult<'_, Value> {
         if range.message.is_none() || (value >= range.min && value <= range.max) {
             return DataResult::Success(Value::Double(value));
         }
-        DataResult::error(move || out_of_range(range.message, &double_to_string(range.min), &double_to_string(range.max), &double_to_string(value)))
+        DataResult::error(move || {
+            out_of_range(
+                range.message,
+                &double_to_string(range.min),
+                &double_to_string(range.max),
+                &double_to_string(value),
+            )
+        })
     })
 }
 
@@ -169,44 +250,69 @@ fn out_of_range(message: Option<RangeMessage>, min: &str, max: &str, value: &str
         Some(RangeMessage::Within) => format!("Value must be within range [{min};{max}]: {value}"),
         Some(RangeMessage::NonNegative) => format!("Value must be non-negative: {value}"),
         Some(RangeMessage::Positive) => format!("Value must be positive: {value}"),
-        Some(RangeMessage::Outside) | None => format!("Value {value} outside of range [{min}:{max}]"),
+        Some(RangeMessage::Outside) | None => {
+            format!("Value {value} outside of range [{min}:{max}]")
+        }
     }
 }
 
 fn enumerated<'a>(names: &'static [&'static str], input: &'a JsonElement) -> DataResult<'a, Value> {
-    json::string(input).flat_map(move |name| match names.iter().position(|candidate| *candidate == name) {
-        Some(_) => DataResult::Success(Value::String(name.to_owned())),
-        None => DataResult::error(move || format!("Unknown element name:{name}")),
+    json::string(input).flat_map(move |name| {
+        match names.iter().position(|candidate| *candidate == name) {
+            Some(_) => DataResult::Success(Value::String(name.to_owned())),
+            None => DataResult::error(move || format!("Unknown element name:{name}")),
+        }
     })
 }
 
-fn list<'a>(decoding: &Decoding, shape: &'static ListShape, input: &'a JsonElement) -> DataResult<'a, Value> {
+fn list<'a>(
+    decoding: &Decoding,
+    shape: &'static ListShape,
+    input: &'a JsonElement,
+) -> DataResult<'a, Value> {
     json::list(input, |element| decode(decoding, shape.element, element)).flat_map(move |items| {
         let (min, max, size) = (shape.min, shape.max, items.len());
         if size < min && min == 1 && max == usize::MAX {
             return DataResult::fixed("List must have contents");
         }
         if size < min {
-            return DataResult::error(move || format!("List is too short: {size}, expected range [{min}-{max}]"));
+            return DataResult::error(move || {
+                format!("List is too short: {size}, expected range [{min}-{max}]")
+            });
         }
         if size > max {
-            return DataResult::error(move || format!("List is too long: {size}, expected range [{min}-{max}]"));
+            return DataResult::error(move || {
+                format!("List is too long: {size}, expected range [{min}-{max}]")
+            });
         }
         DataResult::Success(Value::List(items))
     })
 }
 
-fn compact<'a>(decoding: &Decoding, element: &'static Schema, input: &'a JsonElement) -> DataResult<'a, Value> {
+fn compact<'a>(
+    decoding: &Decoding,
+    element: &'static Schema,
+    input: &'a JsonElement,
+) -> DataResult<'a, Value> {
     let items = json::list(input, |item| decode(decoding, element, item));
-    either(items, || decode(decoding, element, input).map(|value| vec![value])).map(|found| Value::List(found.unwrap()))
+    either(items, || {
+        decode(decoding, element, input).map(|value| vec![value])
+    })
+    .map(|found| Value::List(found.unwrap()))
 }
 
-fn map<'a>(decoding: &Decoding, key: &'static Schema, value: &'static Schema, input: &'a JsonElement) -> DataResult<'a, Value> {
+fn map<'a>(
+    decoding: &Decoding,
+    key: &'static Schema,
+    value: &'static Schema,
+    input: &'a JsonElement,
+) -> DataResult<'a, Value> {
     json::map(input).flat_map(|members| {
         let mut results = Fields::new();
         let mut entries = Vec::with_capacity(members.len());
         for (name, element) in members {
-            let key = results.take(decode(decoding, key, &JsonElement::String(name.clone())).detach());
+            let key =
+                results.take(decode(decoding, key, &JsonElement::String(name.clone())).detach());
             let value = results.take(decode(decoding, value, element));
             if let (Some(key), Some(value)) = (key, value) {
                 entries.push((key, value));

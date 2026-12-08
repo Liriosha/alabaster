@@ -22,11 +22,20 @@ const BLOOM_PITCH: f32 = 0.6;
 const BLOOM_PITCH_SPREAD: f32 = 0.4;
 
 static CATALYST: LazyLock<Block> = LazyLock::new(|| named("minecraft:sculk_catalyst"));
-static SCULK_SOUL: LazyLock<i32> = LazyLock::new(|| calcite_data::particle_id("minecraft:sculk_soul"));
-static BLOOM_SOUND: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.sculk_catalyst.bloom"));
+static SCULK_SOUL: LazyLock<i32> =
+    LazyLock::new(|| calcite_data::particle_id("minecraft:sculk_soul"));
+static BLOOM_SOUND: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.sculk_catalyst.bloom"));
 
 impl Level {
-    pub(super) fn catalyst_heard(&mut self, pos: Pos, event: GameEvent, context: Context, position: [f64; 3], consumed: bool) -> bool {
+    pub(super) fn catalyst_heard(
+        &mut self,
+        pos: Pos,
+        event: GameEvent,
+        context: Context,
+        position: [f64; 3],
+        consumed: bool,
+    ) -> bool {
         if event != GameEvent::named(ENTITY_DIE) || consumed {
             return false;
         }
@@ -39,7 +48,9 @@ impl Level {
     }
 
     pub fn catalyst_hears_death(&self, position: [f64; 3]) -> bool {
-        self.listeners_in_range(GameEvent::named(ENTITY_DIE), position).iter().any(|visit| visit.kind.by_distance())
+        self.listeners_in_range(GameEvent::named(ENTITY_DIE), position)
+            .iter()
+            .any(|visit| visit.kind.by_distance())
     }
 
     fn feed_catalyst(&mut self, pos: Pos, (dying, victim): (Dying, u128), position: [f64; 3]) {
@@ -48,16 +59,26 @@ impl Level {
         }
         let [x, y, z] = position;
         let start = containing([x, y + CURSOR_LIFT, z]);
-        if let Some(Data::SculkCatalyst(catalyst)) = self.block_entity_mut(pos).map(|entity| &mut entity.data) {
+        if let Some(Data::SculkCatalyst(catalyst)) =
+            self.block_entity_mut(pos).map(|entity| &mut entity.data)
+        {
             catalyst.spreader.add_cursors(start, dying.experience);
         }
         if let Some(killer) = dying.killer {
-            self.queue_effect(Effect::CatalystKill(CatalystKill { killer, victim, blow: dying.blow }));
+            self.queue_effect(Effect::CatalystKill(CatalystKill {
+                killer,
+                victim,
+                blow: dying.blow,
+            }));
         }
     }
 
     fn bloom(&mut self, pos: Pos) {
-        self.set_block(pos, with_bool(CATALYST.default_state(), BLOOM, true), UPDATE_ALL);
+        self.set_block(
+            pos,
+            with_bool(CATALYST.default_state(), BLOOM, true),
+            UPDATE_ALL,
+        );
         self.schedule_tick(pos, *CATALYST, PULSE_TICKS);
         let [x, y, z] = pos.map(f64::from);
         self.queue_effect(Effect::Particle(ParticleEffect {
@@ -71,14 +92,20 @@ impl Level {
         self.play_sound(*BLOOM_SOUND, pos, BLOOM_VOLUME, pitch);
     }
 
-    pub(in crate::world) fn sculk_catalyst_tick(&mut self, state: calcite_data::BlockState, pos: Pos) {
+    pub(in crate::world) fn sculk_catalyst_tick(
+        &mut self,
+        state: calcite_data::BlockState,
+        pos: Pos,
+    ) {
         if super::super::interaction::is_true(state, BLOOM) {
             self.set_block(pos, with_bool(state, BLOOM, false), UPDATE_ALL);
         }
     }
 
     pub(in crate::world) fn tick_catalyst(&mut self, pos: Pos) {
-        let Some(Data::SculkCatalyst(catalyst)) = self.block_entity_mut(pos).map(|entity| &mut entity.data) else {
+        let Some(Data::SculkCatalyst(catalyst)) =
+            self.block_entity_mut(pos).map(|entity| &mut entity.data)
+        else {
             return;
         };
         if catalyst.spreader.cursors.is_empty() {
@@ -86,8 +113,12 @@ impl Level {
         }
         let mut spreader = std::mem::take(&mut catalyst.spreader);
         let config = SculkConfig::level();
-        self.grow_feature(|growing, random| spreader.update_cursors(growing, random, pos, true, &config));
-        if let Some(Data::SculkCatalyst(catalyst)) = self.block_entity_mut(pos).map(|entity| &mut entity.data) {
+        self.grow_feature(|growing, random| {
+            spreader.update_cursors(growing, random, pos, true, &config)
+        });
+        if let Some(Data::SculkCatalyst(catalyst)) =
+            self.block_entity_mut(pos).map(|entity| &mut entity.data)
+        {
             catalyst.spreader = spreader;
         }
     }

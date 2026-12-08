@@ -11,9 +11,16 @@ use super::players::OPERATOR;
 use super::sight::WATCHER;
 
 pub const GROUP: &str = "crossing";
-pub const SETUP: &[&str] = &["gamerule random_tick_speed 0", "gamerule fire_spread_radius_around_player 0", "gamerule locator_bar false"];
+pub const SETUP: &[&str] = &[
+    "gamerule random_tick_speed 0",
+    "gamerule fire_spread_radius_around_player 0",
+    "gamerule locator_bar false",
+];
 
-const ITEMS: [&str; 2] = ["item replace entity Stoker inventory.0 with stick 4", "item replace entity Stoker inventory.1 with stone 2"];
+const ITEMS: [&str; 2] = [
+    "item replace entity Stoker inventory.0 with stick 4",
+    "item replace entity Stoker inventory.1 with stone 2",
+];
 const SPECTATE: [&str; 2] = ["gamemode spectator Watcher", "spectate Stoker Watcher"];
 const KNOWN_BIOME: [&str; 2] = [
     "advancement grant Stoker only minecraft:nether/explore_nether minecraft:nether_wastes",
@@ -26,7 +33,8 @@ const GRID: &[Click] = &[
 ];
 const TO_NETHER: &str = "execute in minecraft:the_nether run tp Stoker 0.5 128 0.5";
 const PIGS: &str = "summon pig -94.5 -60 2.5 {NoAI:1b,Silent:1b,UUID:[I;1,2,3,4],Tags:[\"vehicle\"],Passengers:[{id:\"minecraft:pig\",NoAI:1b,Silent:1b,UUID:[I;5,6,7,8]}]}";
-const PIGS_TO_NETHER: &str = "execute in minecraft:the_nether run tp @e[type=pig,tag=vehicle] 2.5 128 2.5";
+const PIGS_TO_NETHER: &str =
+    "execute in minecraft:the_nether run tp @e[type=pig,tag=vehicle] 2.5 128 2.5";
 const AWAY: &str = "tp @s -96.5 -60 0.5";
 const FOREIGN_BLAST: [&str; 3] = [
     "fill -94 -61 -7 -79 -61 8 obsidian",
@@ -66,7 +74,12 @@ fn play(party: &mut Party<'_>) {
     for line in FOREIGN_BLAST {
         command(party, OPERATOR, &[line]);
     }
-    party.step_for(OPERATOR, "watches a pig die to TNT lit by the pig in the Nether", &[], BLAST);
+    party.step_for(
+        OPERATOR,
+        "watches a pig die to TNT lit by the pig in the Nether",
+        &[],
+        BLAST,
+    );
     command(party, OPERATOR, &[HOME]);
     party.step_for(STOKER, "comes home", &[], ARRIVAL);
     party.leave(WATCHER);

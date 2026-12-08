@@ -20,12 +20,19 @@ const IGNORED_TYPES: [&str; 7] = [
 ];
 
 pub fn ignores_pistons(entity: &Entity) -> bool {
-    IGNORED_TYPES.contains(&entity.definition().name) || mob::armor_stand(entity).is_some_and(|stand| stand.marker())
+    IGNORED_TYPES.contains(&entity.definition().name)
+        || mob::armor_stand(entity).is_some_and(|stand| stand.marker())
 }
 
 pub fn simulated_on_both_sides(entity: &Entity) -> bool {
     match entity.behavior {
-        Behavior::Item(_) | Behavior::Orb(_) | Behavior::Falling(_) | Behavior::Tnt(_) | Behavior::Projectile(_) | Behavior::Arrow(_) | Behavior::Hook(_) => true,
+        Behavior::Item(_)
+        | Behavior::Orb(_)
+        | Behavior::Falling(_)
+        | Behavior::Tnt(_)
+        | Behavior::Projectile(_)
+        | Behavior::Arrow(_)
+        | Behavior::Hook(_) => true,
         _ => mob::dragon::is_dragon(entity) && mob::dead_or_dying(entity),
     }
 }
@@ -39,8 +46,13 @@ fn piston_physique(entity: &Entity) -> Physique {
         Behavior::Orb(_) => orb::physique(entity),
         Behavior::Falling(_) => falling::physique(entity),
         Behavior::Tnt(_) => tnt::physique(entity),
-        Behavior::Projectile(projectile) => super::landing::inert_physique(entity, projectile.throwable.gravity(), MOVEMENT_OFFSET).emitting_all(),
-        Behavior::Arrow(_) => super::landing::inert_physique(entity, arrow::GRAVITY, MOVEMENT_OFFSET),
+        Behavior::Projectile(projectile) => {
+            super::landing::inert_physique(entity, projectile.throwable.gravity(), MOVEMENT_OFFSET)
+                .emitting_all()
+        }
+        Behavior::Arrow(_) => {
+            super::landing::inert_physique(entity, arrow::GRAVITY, MOVEMENT_OFFSET)
+        }
         Behavior::Hook(_) => fishing::physique(entity),
         _ => entity.physique(0.0, MOVEMENT_OFFSET),
     }
@@ -48,24 +60,48 @@ fn piston_physique(entity: &Entity) -> Physique {
 
 fn land_pushed(entity: &mut Entity, world: &World, level: usize, effects: &mut Vec<Effect>) {
     match entity.behavior {
-        Behavior::Mob(_) => mob::after_move(entity, &mob::Place { world, level, store: None }, effects),
+        Behavior::Mob(_) => mob::after_move(
+            entity,
+            &mob::Place {
+                world,
+                level,
+                store: None,
+            },
+            effects,
+        ),
         Behavior::Boat(_) => {}
         Behavior::Falling(_) => falling::land_falling(entity, world, level, effects),
-        Behavior::Minecart(_) => minecart::land(entity, (world, level), world.rules.boolean(TNT_EXPLODES), effects),
+        Behavior::Minecart(_) => minecart::land(
+            entity,
+            (world, level),
+            world.rules.boolean(TNT_EXPLODES),
+            effects,
+        ),
         _ => super::landing::land_inert(entity, world, level, effects),
     }
 }
 
-pub fn move_by_piston(entity: &mut Entity, (world, level): (&World, usize), vector: [f64; 3], entity_drops: bool) -> Vec<Effect> {
+pub fn move_by_piston(
+    entity: &mut Entity,
+    (world, level): (&World, usize),
+    vector: [f64; 3],
+    entity_drops: bool,
+) -> Vec<Effect> {
     if let Some(effects) = attached_push(entity, vector, entity_drops) {
         return effects;
     }
     let mut effects = Vec::new();
     let from = entity.body.position;
     let old_position = entity.old_position.unwrap_or(from);
-    let place = Place { world, level, size: entity.size() };
+    let place = Place {
+        world,
+        level,
+        size: entity.size(),
+    };
     let physique = piston_physique(entity);
-    entity.body.move_by_piston(&place, &physique, vector, world.levels[level].game_time());
+    entity
+        .body
+        .move_by_piston(&place, &physique, vector, world.levels[level].game_time());
     super::mob::settle_shulker(entity);
     land_pushed(entity, world, level, &mut effects);
     if matches!(entity.behavior, Behavior::Minecart(_)) {
@@ -75,15 +111,32 @@ pub fn move_by_piston(entity: &mut Entity, (world, level): (&World, usize), vect
         arrow::fall_if_loose(entity, &world.levels[level]);
     }
     let to = entity.body.position;
-    entity.apply_block_effects_along((world, level), old_position, Movement { from, to, original: None }, &mut effects);
+    entity.apply_block_effects_along(
+        (world, level),
+        old_position,
+        Movement {
+            from,
+            to,
+            original: None,
+        },
+        &mut effects,
+    );
     entity.body.remove_latest_movement();
     effects.extend(motion_effects(entity));
     effects
 }
 
-pub fn move_by_shulker(entity: &mut Entity, (world, level): (&World, usize), vector: [f64; 3]) -> Vec<Effect> {
+pub fn move_by_shulker(
+    entity: &mut Entity,
+    (world, level): (&World, usize),
+    vector: [f64; 3],
+) -> Vec<Effect> {
     let mut effects = Vec::new();
-    let place = Place { world, level, size: entity.size() };
+    let place = Place {
+        world,
+        level,
+        size: entity.size(),
+    };
     let physique = piston_physique(entity);
     entity.body.move_by_shulker(&place, &physique, vector);
     land_pushed(entity, world, level, &mut effects);

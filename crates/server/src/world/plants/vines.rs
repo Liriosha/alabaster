@@ -17,15 +17,23 @@ fn face(direction: Direction) -> &'static str {
 }
 
 fn has_horizontal_connection(state: BlockState) -> bool {
-    HORIZONTAL.iter().any(|&direction| is_true(state, face(direction)))
+    HORIZONTAL
+        .iter()
+        .any(|&direction| is_true(state, face(direction)))
 }
 
 impl Level {
-    pub(in crate::world) fn vine_random_tick(&mut self, state: BlockState, pos: Pos, spreads: bool) {
+    pub(in crate::world) fn vine_random_tick(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        spreads: bool,
+    ) {
         if !spreads || self.random.next_int_bounded(ODDS) != 0 {
             return;
         }
-        let direction = Direction::ALL[self.random.next_int_bounded(Direction::ALL.len() as i32) as usize];
+        let direction =
+            Direction::ALL[self.random.next_int_bounded(Direction::ALL.len() as i32) as usize];
         if direction.is_horizontal() && !is_true(state, face(direction)) {
             if self.vines_can_spread(state, pos) {
                 self.spread_vine_sideways(state, pos, direction);
@@ -45,7 +53,9 @@ impl Level {
                 }
                 let mut grown = state;
                 for side in HORIZONTAL {
-                    if self.random.next_boolean() || !self.vine_can_attach(side.relative(above), side) {
+                    if self.random.next_boolean()
+                        || !self.vine_can_attach(side.relative(above), side)
+                    {
                         grown = with_bool(grown, face(side), false);
                     }
                 }
@@ -59,7 +69,11 @@ impl Level {
             let below = [x, y - 1, z];
             let below_state = self.block(below);
             if below_state.is_air() || below_state.block() == state.block() {
-                let before = if below_state.is_air() { state.block().default_state() } else { below_state };
+                let before = if below_state.is_air() {
+                    state.block().default_state()
+                } else {
+                    below_state
+                };
                 let mut after = before;
                 for side in HORIZONTAL {
                     if self.random.next_boolean() && is_true(state, face(side)) {
@@ -85,17 +99,42 @@ impl Level {
         let (clockwise, counter) = (direction.clockwise(), direction.counter_clockwise());
         let clockwise_faces = is_true(state, face(clockwise));
         let counter_faces = is_true(state, face(counter));
-        let (clockwise_target, counter_target) = (clockwise.relative(target), counter.relative(target));
+        let (clockwise_target, counter_target) =
+            (clockwise.relative(target), counter.relative(target));
         let opposite = direction.opposite();
         if clockwise_faces && self.vine_can_attach(clockwise_target, clockwise) {
-            self.set_block(target, with_bool(default, face(clockwise), true), UPDATE_CLIENTS);
+            self.set_block(
+                target,
+                with_bool(default, face(clockwise), true),
+                UPDATE_CLIENTS,
+            );
         } else if counter_faces && self.vine_can_attach(counter_target, counter) {
-            self.set_block(target, with_bool(default, face(counter), true), UPDATE_CLIENTS);
-        } else if clockwise_faces && self.is_empty_block(clockwise_target) && self.vine_can_attach(clockwise.relative(pos), opposite) {
-            self.set_block(clockwise_target, with_bool(default, face(opposite), true), UPDATE_CLIENTS);
-        } else if counter_faces && self.is_empty_block(counter_target) && self.vine_can_attach(counter.relative(pos), opposite) {
-            self.set_block(counter_target, with_bool(default, face(opposite), true), UPDATE_CLIENTS);
-        } else if self.random.next_float() < UP_CHANCE && self.vine_can_attach(Direction::Up.relative(target), Direction::Up) {
+            self.set_block(
+                target,
+                with_bool(default, face(counter), true),
+                UPDATE_CLIENTS,
+            );
+        } else if clockwise_faces
+            && self.is_empty_block(clockwise_target)
+            && self.vine_can_attach(clockwise.relative(pos), opposite)
+        {
+            self.set_block(
+                clockwise_target,
+                with_bool(default, face(opposite), true),
+                UPDATE_CLIENTS,
+            );
+        } else if counter_faces
+            && self.is_empty_block(counter_target)
+            && self.vine_can_attach(counter.relative(pos), opposite)
+        {
+            self.set_block(
+                counter_target,
+                with_bool(default, face(opposite), true),
+                UPDATE_CLIENTS,
+            );
+        } else if self.random.next_float() < UP_CHANCE
+            && self.vine_can_attach(Direction::Up.relative(target), Direction::Up)
+        {
             self.set_block(target, with_bool(default, UP, true), UPDATE_CLIENTS);
         }
     }

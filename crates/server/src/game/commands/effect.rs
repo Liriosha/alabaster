@@ -1,9 +1,9 @@
 use calcite_data::mob_effects;
 use calcite_nbt::Tag;
 
+use super::super::Game;
 use super::super::play::{EffectInstance, INFINITE, effect_id};
 use super::super::text::Text;
-use super::super::Game;
 use super::arguments::{boolean, entity, identifier, integer};
 use super::message::{CommandError, failure_owned};
 use super::{Ctx, Executor, Target};
@@ -25,17 +25,29 @@ pub const EXECUTORS: &[(&str, Executor)] = &[
     ("effect give targets effect", give_default),
     ("effect give targets effect seconds", give_timed),
     ("effect give targets effect seconds amplifier", give_timed),
-    ("effect give targets effect seconds amplifier hideParticles", give_timed),
+    (
+        "effect give targets effect seconds amplifier hideParticles",
+        give_timed,
+    ),
     ("effect give targets effect infinite", give_infinite),
-    ("effect give targets effect infinite amplifier", give_infinite),
-    ("effect give targets effect infinite amplifier hideParticles", give_infinite),
+    (
+        "effect give targets effect infinite amplifier",
+        give_infinite,
+    ),
+    (
+        "effect give targets effect infinite amplifier hideParticles",
+        give_infinite,
+    ),
 ];
 
 fn chosen_effect(context: &Ctx) -> (usize, Tag) {
     let key = identifier(context, EFFECT);
     let effect = effect_id(key).unwrap_or_else(|| panic!("{key} is a vanilla mob effect"));
     let path = mob_effects()[effect].name.replacen(':', ".", 1);
-    (effect, Text::translatable(&format!("effect.{path}"), Vec::new()).into_tag())
+    (
+        effect,
+        Text::translatable(&format!("effect.{path}"), Vec::new()).into_tag(),
+    )
 }
 
 fn give_default(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -59,20 +71,38 @@ fn give(game: &mut Game, context: &Ctx, seconds: Option<i32>) -> Result<i32, Com
         None if instantaneous => DEFAULT_INSTANT_TICKS,
         None => DEFAULT_TICKS,
     };
-    let amplifier = context.argument(AMPLIFIER).map_or(0, |_| integer(context, AMPLIFIER));
-    let particles = context.argument(HIDE_PARTICLES).is_none_or(|_| !boolean(context, HIDE_PARTICLES));
+    let amplifier = context
+        .argument(AMPLIFIER)
+        .map_or(0, |_| integer(context, AMPLIFIER));
+    let particles = context
+        .argument(HIDE_PARTICLES)
+        .is_none_or(|_| !boolean(context, HIDE_PARTICLES));
     let targets = game.get_entities(entity(context, TARGETS), &context.source)?;
     let instance = EffectInstance::new(effect, duration, amplifier, false, particles);
-    let source = context.source.entity.and_then(|source| game.loot_facts(source));
+    let source = context
+        .source
+        .entity
+        .and_then(|source| game.loot_facts(source));
     let tracked = track(
         game,
         &targets,
         |player, arena| player.add_effect_from(instance.clone(), source.as_ref(), arena),
         |mob, effects| mob::add_effect(mob, instance.clone(), effects),
     );
-    respond(game, context, &tracked, "commands.effect.give", |target| vec![name.clone(), target, Tag::Int(duration / TICKS_PER_SECOND)], |count| {
-        vec![name.clone(), Tag::Int(count), Tag::Int(duration / TICKS_PER_SECOND)]
-    })
+    respond(
+        game,
+        context,
+        &tracked,
+        "commands.effect.give",
+        |target| vec![name.clone(), target, Tag::Int(duration / TICKS_PER_SECOND)],
+        |count| {
+            vec![
+                name.clone(),
+                Tag::Int(count),
+                Tag::Int(duration / TICKS_PER_SECOND),
+            ]
+        },
+    )
 }
 
 fn clear_own(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -85,9 +115,25 @@ fn clear_all(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     clear_everything(game, context, &targets)
 }
 
-fn clear_everything(game: &mut Game, context: &Ctx, targets: &[Target]) -> Result<i32, CommandError> {
-    let tracked = track(game, targets, |player, arena| player.remove_all_effects(arena), mob::remove_all_effects);
-    respond(game, context, &tracked, "commands.effect.clear.everything", |target| vec![target], |count| vec![Tag::Int(count)])
+fn clear_everything(
+    game: &mut Game,
+    context: &Ctx,
+    targets: &[Target],
+) -> Result<i32, CommandError> {
+    let tracked = track(
+        game,
+        targets,
+        |player, arena| player.remove_all_effects(arena),
+        mob::remove_all_effects,
+    );
+    respond(
+        game,
+        context,
+        &tracked,
+        "commands.effect.clear.everything",
+        |target| vec![target],
+        |count| vec![Tag::Int(count)],
+    )
 }
 
 fn clear_one(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -99,9 +145,14 @@ fn clear_one(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         |player, arena| player.remove_effect(effect, arena),
         |mob, effects| mob::remove_effect(mob, effect, effects),
     );
-    respond(game, context, &tracked, "commands.effect.clear.specific", |target| vec![name.clone(), target], |count| {
-        vec![name.clone(), Tag::Int(count)]
-    })
+    respond(
+        game,
+        context,
+        &tracked,
+        "commands.effect.clear.specific",
+        |target| vec![name.clone(), target],
+        |count| vec![name.clone(), Tag::Int(count)],
+    )
 }
 
 fn track(
@@ -120,7 +171,9 @@ fn track(
                 game.flush_signals(id);
                 changed
             }
-            Target::Entity(level, id) => game.affect_mob(level, id, |mob, _, effects| affect(mob, effects)).unwrap_or(false),
+            Target::Entity(level, id) => game
+                .affect_mob(level, id, |mob, _, effects| affect(mob, effects))
+                .unwrap_or(false),
         };
         tracked.push((target, i32::from(changed)));
     }
@@ -141,7 +194,11 @@ fn respond(
     Ok(game.send_tracked_values(
         &context.source,
         tracked,
-        |target, _| Text::translatable(&format!("{prefix}.success.single"), single(target)).into_tag(),
-        |count, _| Text::translatable(&format!("{prefix}.success.multiple"), multiple(count)).into_tag(),
+        |target, _| {
+            Text::translatable(&format!("{prefix}.success.single"), single(target)).into_tag()
+        },
+        |count, _| {
+            Text::translatable(&format!("{prefix}.success.multiple"), multiple(count)).into_tag()
+        },
     ))
 }

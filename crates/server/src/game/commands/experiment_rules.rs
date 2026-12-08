@@ -22,7 +22,12 @@ pub fn enabled_features() -> &'static [&'static str] {
 }
 
 fn copy(flags: &Flags) -> Flags {
-    Flags { level: flags.level, executable: flags.executable, fork: flags.fork, modifier: flags.modifier }
+    Flags {
+        level: flags.level,
+        executable: flags.executable,
+        fork: flags.fork,
+        modifier: flags.modifier,
+    }
 }
 
 pub(super) fn add(commands: &mut Commands) {
@@ -35,19 +40,38 @@ pub(super) fn add(commands: &mut Commands) {
     let Some(&template) = commands.tree.node(gamerule).children().first() else {
         return;
     };
-    let Some(value_template) = commands.tree.child(template, VALUE).or_else(|| commands.tree.node(template).children().first().copied()) else {
+    let Some(value_template) = commands
+        .tree
+        .child(template, VALUE)
+        .or_else(|| commands.tree.node(template).children().first().copied())
+    else {
         return;
     };
     let literal_flags = copy(&commands.tree.node(template).flags);
     let value_flags = copy(&commands.tree.node(value_template).flags);
-    for rule in game_rules().iter().filter(|rule| !rule.enabled && rule.available_with(features)) {
+    for rule in game_rules()
+        .iter()
+        .filter(|rule| !rule.enabled && rule.available_with(features))
+    {
         let parser = match rule.kind {
             GameRuleKind::Bool { .. } => Parser::Bool,
             GameRuleKind::Int { min, max, .. } => Parser::Integer { min, max },
         };
-        for name in [rule.name.to_owned(), format!("{NAMESPACE_PREFIX}{}", rule.name)] {
-            let literal = commands.tree.add(gamerule, Kind::Literal(name), copy(&literal_flags));
-            let value = commands.tree.add(literal, Kind::Argument { name: VALUE.into(), parser: parser.clone() }, copy(&value_flags));
+        for name in [
+            rule.name.to_owned(),
+            format!("{NAMESPACE_PREFIX}{}", rule.name),
+        ] {
+            let literal = commands
+                .tree
+                .add(gamerule, Kind::Literal(name), copy(&literal_flags));
+            let value = commands.tree.add(
+                literal,
+                Kind::Argument {
+                    name: VALUE.into(),
+                    parser: parser.clone(),
+                },
+                copy(&value_flags),
+            );
             commands.grow(value + 1);
             commands.set_executor(literal, query);
             commands.set_executor(value, set);

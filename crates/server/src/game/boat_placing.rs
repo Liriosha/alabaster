@@ -31,11 +31,17 @@ impl Game {
         let level = player.level_index();
         let view = view_vector(wrap_degrees(request.pitch), wrap_degrees(request.yaw));
         let own = player.bounding_box(&self.shared);
-        let picking = own.expand_towards(view.map(|axis| axis * PICK_RANGE)).inflate([1.0; 3]);
-        let placing = own.expand_towards(view.map(|axis| axis * PLACE_RANGE)).inflate([PLACE_MARGIN; 3]);
+        let picking = own
+            .expand_towards(view.map(|axis| axis * PICK_RANGE))
+            .inflate([1.0; 3]);
+        let placing = own
+            .expand_towards(view.map(|axis| axis * PLACE_RANGE))
+            .inflate([PLACE_MARGIN; 3]);
         let store = &self.entities[level];
         let mut room = EntityRoom::default();
-        for (connection, other) in self.in_game().filter(|(_, other)| other.level_index() == level && other.is_alive() && !other.is_spectator()) {
+        for (connection, other) in self.in_game().filter(|(_, other)| {
+            other.level_index() == level && other.is_alive() && !other.is_spectator()
+        }) {
             let area = other.bounding_box(&self.shared);
             if connection != origin && area.intersects(&picking) {
                 room.pickables.push(area);
@@ -44,17 +50,39 @@ impl Game {
                 room.blockers.push(area);
             }
         }
-        room.pickables.extend(store.search(&picking).into_iter().filter_map(|id| store.get(id)).filter(|entity| pickable(entity)).map(Entity::bounding_box));
-        room.pickables.extend(store.limbs().map(Entity::bounding_box).filter(|area| area.intersects(&picking)));
+        room.pickables.extend(
+            store
+                .search(&picking)
+                .into_iter()
+                .filter_map(|id| store.get(id))
+                .filter(|entity| pickable(entity))
+                .map(Entity::bounding_box),
+        );
+        room.pickables.extend(
+            store
+                .limbs()
+                .map(Entity::bounding_box)
+                .filter(|area| area.intersects(&picking)),
+        );
         room.blockers.extend(
-            store.search(&placing).into_iter().filter_map(|id| store.get(id)).filter(|entity| pushable(entity, &self.shared.world, level) || collidable(entity)).map(Entity::bounding_box),
+            store
+                .search(&placing)
+                .into_iter()
+                .filter_map(|id| store.get(id))
+                .filter(|entity| pushable(entity, &self.shared.world, level) || collidable(entity))
+                .map(Entity::bounding_box),
         );
         room
     }
 }
 
 impl Game {
-    pub(in crate::game) fn dispense_boat(&mut self, level: usize, source: Source, stack: &ItemStack) -> bool {
+    pub(in crate::game) fn dispense_boat(
+        &mut self,
+        level: usize,
+        source: Source,
+        stack: &ItemStack,
+    ) -> bool {
         if item_interaction(stack.item).use_rule != ItemUseRule::Boat {
             return false;
         }
@@ -78,7 +106,11 @@ impl Game {
         let step = source.facing.offset().map(f64::from);
         let outside = DISPENSER_LIP + f64::from(boat.definition().width) / 2.0;
         let center = source.pos.map(|axis| f64::from(axis) + 0.5);
-        boat.body.position = [center[0] + step[0] * outside, center[1] + step[1] * f64::from(DISPENSED_RISE) + lift, center[2] + step[2] * outside];
+        boat.body.position = [
+            center[0] + step[0] * outside,
+            center[1] + step[1] * f64::from(DISPENSED_RISE) + lift,
+            center[2] + step[2] * outside,
+        ];
         boat.apply_stack_config(stack);
         boat.body.rotation[0] = (horizontal_index(source.facing) & 3) as f32 * QUARTER_TURN;
         self.add_with_uuid(level, boat);

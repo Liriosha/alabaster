@@ -31,9 +31,15 @@ pub enum EnvironmentRef {
 #[derive(Clone, Debug, PartialEq)]
 pub enum EnvironmentDef {
     AllOf(Vec<EnvironmentRef>),
-    ClockTime { clock: String, time: i32 },
+    ClockTime {
+        clock: String,
+        time: i32,
+    },
     Difficulty(u8),
-    Functions { setup: Option<String>, teardown: Option<String> },
+    Functions {
+        setup: Option<String>,
+        teardown: Option<String>,
+    },
     GameRules(Vec<(usize, RuleValue)>),
     Timelines(Vec<String>),
     Weather(WeatherKind),
@@ -60,16 +66,28 @@ type Environments = Arc<Vec<(String, EnvironmentDef)>>;
 static TEST_ENVIRONMENTS: RwLock<Option<Environments>> = RwLock::new(None);
 
 fn test_environments() -> Environments {
-    TEST_ENVIRONMENTS.read().expect("no thread panicked holding the test environments").clone().unwrap_or_default()
+    TEST_ENVIRONMENTS
+        .read()
+        .expect("no thread panicked holding the test environments")
+        .clone()
+        .unwrap_or_default()
 }
 
 pub fn test_environment(id: &str) -> Option<EnvironmentDef> {
-    test_environments().iter().find(|(known, _)| known == id).map(|(_, definition)| definition.clone())
+    test_environments()
+        .iter()
+        .find(|(known, _)| known == id)
+        .map(|(_, definition)| definition.clone())
 }
 
 pub fn load_test_environments() {
-    let loaded = elements(REGISTRY).iter().map(|(id, value)| (id.clone(), definition(value))).collect();
-    *TEST_ENVIRONMENTS.write().expect("no thread panicked holding the test environments") = Some(Arc::new(loaded));
+    let loaded = elements(REGISTRY)
+        .iter()
+        .map(|(id, value)| (id.clone(), definition(value)))
+        .collect();
+    *TEST_ENVIRONMENTS
+        .write()
+        .expect("no thread panicked holding the test environments") = Some(Arc::new(loaded));
 }
 
 pub fn reference(value: &Value) -> EnvironmentRef {
@@ -84,14 +102,28 @@ fn definition(value: &Value) -> EnvironmentDef {
     let text = |index: usize| body.at(index).text().to_owned();
     match case {
         ALL_OF => EnvironmentDef::AllOf(body.at(0).items().iter().map(reference).collect()),
-        CLOCK_TIME => EnvironmentDef::ClockTime { clock: text(0), time: body.at(1).int() },
-        DIFFICULTY => EnvironmentDef::Difficulty(DIFFICULTIES.iter().position(|known| *known == body.at(0).text()).unwrap_or_default() as u8),
+        CLOCK_TIME => EnvironmentDef::ClockTime {
+            clock: text(0),
+            time: body.at(1).int(),
+        },
+        DIFFICULTY => EnvironmentDef::Difficulty(
+            DIFFICULTIES
+                .iter()
+                .position(|known| *known == body.at(0).text())
+                .unwrap_or_default() as u8,
+        ),
         FUNCTIONS => EnvironmentDef::Functions {
             setup: body.field(0).map(|setup| setup.text().to_owned()),
             teardown: body.field(1).map(|teardown| teardown.text().to_owned()),
         },
         GAME_RULES => EnvironmentDef::GameRules(rules(body.at(0))),
-        TIMELINES => EnvironmentDef::Timelines(body.at(0).items().iter().map(|timeline| timeline.text().to_owned()).collect()),
+        TIMELINES => EnvironmentDef::Timelines(
+            body.at(0)
+                .items()
+                .iter()
+                .map(|timeline| timeline.text().to_owned())
+                .collect(),
+        ),
         _ => EnvironmentDef::Weather(match body.at(0).text() {
             "rain" => WeatherKind::Rain,
             "thunder" => WeatherKind::Thunder,

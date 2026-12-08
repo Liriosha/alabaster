@@ -1,6 +1,6 @@
-use rsa::pkcs8::EncodePublicKey;
 use getrandom::SysRng;
 use rsa::PrivateKey;
+use rsa::pkcs8::EncodePublicKey;
 
 pub struct ServerKey {
     private: PrivateKey,

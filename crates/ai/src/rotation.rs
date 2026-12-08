@@ -40,7 +40,11 @@ pub fn view_vector(x_rot: f32, y_rot: f32) -> [f64; 3] {
     let real_y = -y_rot * mth::DEG_TO_RAD;
     let (y_cos, y_sin) = (mth::cos(f64::from(real_y)), mth::sin(f64::from(real_y)));
     let (x_cos, x_sin) = (mth::cos(f64::from(real_x)), mth::sin(f64::from(real_x)));
-    [f64::from(y_sin * x_cos), f64::from(-x_sin), f64::from(y_cos * x_cos)]
+    [
+        f64::from(y_sin * x_cos),
+        f64::from(-x_sin),
+        f64::from(y_cos * x_cos),
+    ]
 }
 
 pub fn tick_start_view_vector(body: &(impl Controlled + ?Sized)) -> [f64; 3] {
@@ -51,7 +55,11 @@ pub fn tick_start_view_vector(body: &(impl Controlled + ?Sized)) -> [f64; 3] {
 }
 
 pub(crate) fn clamp(value: f32, min: f32, max: f32) -> f32 {
-    if value < min { min } else { java_min(value, max) }
+    if value < min {
+        min
+    } else {
+        java_min(value, max)
+    }
 }
 
 fn java_min(a: f32, b: f32) -> f32 {

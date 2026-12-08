@@ -15,7 +15,10 @@ pub enum SlotSource {
     Group(Box<[SlotSource]>),
     Filtered(Box<SlotSource>, Box<ToolTest>),
     Limit(Box<SlotSource>, i32),
-    Range { holder: SlotHolder, slots: &'static [i32] },
+    Range {
+        holder: SlotHolder,
+        slots: &'static [i32],
+    },
     Contents(Box<SlotSource>, ContainerKind),
     Reference(Box<str>),
 }
@@ -43,16 +46,29 @@ pub struct SlotItems {
 impl SlotItems {
     pub fn new(mut slots: Vec<(i32, ItemStack)>) -> SlotItems {
         slots.sort_by_key(|(slot, _)| *slot);
-        SlotItems { slots, packed: None }
+        SlotItems {
+            slots,
+            packed: None,
+        }
     }
 
     pub fn of_container(items: &[Option<ItemStack>]) -> SlotItems {
-        let slots = items.iter().enumerate().map(|(slot, stack)| (slot as i32, stack.clone().unwrap_or_else(empty_slot))).collect();
-        SlotItems { slots, packed: None }
+        let slots = items
+            .iter()
+            .enumerate()
+            .map(|(slot, stack)| (slot as i32, stack.clone().unwrap_or_else(empty_slot)))
+            .collect();
+        SlotItems {
+            slots,
+            packed: None,
+        }
     }
 
     pub fn packed_with(self, loot: Option<PackedLoot>) -> SlotItems {
-        SlotItems { packed: loot.map(Box::new), ..self }
+        SlotItems {
+            packed: loot.map(Box::new),
+            ..self
+        }
     }
 
     pub fn packed(&self) -> Option<&PackedLoot> {
@@ -60,11 +76,17 @@ impl SlotItems {
     }
 
     pub fn container_items(&self) -> Vec<Option<ItemStack>> {
-        self.slots.iter().map(|(_, stack)| (!stack.is_empty()).then(|| stack.clone())).collect()
+        self.slots
+            .iter()
+            .map(|(_, stack)| (!stack.is_empty()).then(|| stack.clone()))
+            .collect()
     }
 
     pub fn get(&self, slot: i32) -> Option<&ItemStack> {
-        let index = self.slots.binary_search_by_key(&slot, |(known, _)| *known).ok()?;
+        let index = self
+            .slots
+            .binary_search_by_key(&slot, |(known, _)| *known)
+            .ok()?;
         Some(&self.slots[index].1)
     }
 }

@@ -5,20 +5,21 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::thread;
 
-use serde_json::{Map, Value};
 use calcite_vanilla::Vanilla;
+use serde_json::{Map, Value};
 
 use cache::Cache;
 use extractor::Extraction;
 
 mod attributes;
-mod cache;
 mod block_placing;
 mod block_rules;
 mod block_sounds;
+mod cache;
 mod commands;
-mod damage_types;
 mod crafting_data;
+mod damage_types;
+mod debug_names;
 mod dimensions;
 mod effects;
 mod entity_data;
@@ -26,6 +27,7 @@ mod entity_types;
 mod environment_attributes;
 mod extractor;
 mod fluids;
+mod game_events;
 mod game_rules;
 mod inputs;
 mod insides;
@@ -35,10 +37,8 @@ mod light;
 mod map_rules;
 mod network;
 mod physics;
-mod random_ticks;
-mod debug_names;
-mod game_events;
 mod predicates;
+mod random_ticks;
 mod redstone;
 mod slot_ranges;
 mod spawns;
@@ -79,14 +79,19 @@ fn main() {
     let manifest_dir =
         PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"));
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
-    let root = manifest_dir.ancestors().nth(2).expect("the crate sits two folders below the workspace");
+    let root = manifest_dir
+        .ancestors()
+        .nth(2)
+        .expect("the crate sits two folders below the workspace");
     let vanilla = Vanilla::locate(&manifest_dir);
     let cache = Cache::open(root, &vanilla);
     if let Some(cache) = &cache {
         match cache.restore(&out_dir) {
             Ok(true) => return,
             Ok(false) => {}
-            Err(error) => println!("cargo::warning=the generated data cache could not be read: {error}"),
+            Err(error) => {
+                println!("cargo::warning=the generated data cache could not be read: {error}")
+            }
         }
     }
     cache::clear(&out_dir).expect("OUT_DIR is writable");
@@ -130,7 +135,14 @@ fn generate(manifest_dir: &Path, root: &Path, vanilla: &Vanilla, out_dir: &Path)
         Box::new(|out| block_placing::generate(state_count, out)),
         Box::new(|out| block_sounds::generate(state_count, out)),
         Box::new(|out| fluids::generate(state_count, out)),
-        Box::new(|out| inputs::watch(&item_components::generate(&reports, &registries, out_dir, out))),
+        Box::new(|out| {
+            inputs::watch(&item_components::generate(
+                &reports,
+                &registries,
+                out_dir,
+                out,
+            ))
+        }),
         Box::new(|out| commands::generate(out_dir, out)),
         Box::new(|out| inputs::watch(&predicates::generate(&resources, out))),
         Box::new(|out| attributes::generate(out_dir, out)),
@@ -161,7 +173,10 @@ fn generate(manifest_dir: &Path, root: &Path, vanilla: &Vanilla, out_dir: &Path)
             .collect();
         running
             .into_iter()
-            .map(|step| step.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+            .map(|step| {
+                step.join()
+                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+            })
             .collect()
     });
     for part in parts {
@@ -241,11 +256,21 @@ fn generate_version(version: &Map<String, Value>, out: &mut String) {
     writeln!(out, "pub const VERSION_NAME: &str = {name:?};").unwrap();
     writeln!(out, "pub const VERSION_ID: &str = {id:?};").unwrap();
     writeln!(out, "pub const PROTOCOL_VERSION: i32 = {protocol};").unwrap();
-    let world = version["world_version"].as_i64().expect("version.json world_version is an int");
-    let series = version["series_id"].as_str().expect("version.json series_id is text");
-    let build_time = version["build_time"].as_str().expect("version.json build_time is text");
-    let stable = version["stable"].as_bool().expect("version.json stable is a boolean");
-    let packs = version["pack_version"].as_object().expect("version.json pack_version is an object");
+    let world = version["world_version"]
+        .as_i64()
+        .expect("version.json world_version is an int");
+    let series = version["series_id"]
+        .as_str()
+        .expect("version.json series_id is text");
+    let build_time = version["build_time"]
+        .as_str()
+        .expect("version.json build_time is text");
+    let stable = version["stable"]
+        .as_bool()
+        .expect("version.json stable is a boolean");
+    let packs = version["pack_version"]
+        .as_object()
+        .expect("version.json pack_version is an object");
     let pack = |kind: &str| {
         let part = |name: &str| {
             packs[&format!("{kind}_{name}")]
@@ -261,8 +286,18 @@ fn generate_version(version: &Map<String, Value>, out: &mut String) {
     writeln!(out, "pub const VERSION_SERIES: &str = {series:?};").unwrap();
     writeln!(out, "pub const BUILD_TIME: &str = {build_time:?};").unwrap();
     writeln!(out, "pub const STABLE: bool = {stable};").unwrap();
-    writeln!(out, "pub const RESOURCE_PACK_VERSION: &str = {:?};", pack("resource")).unwrap();
-    writeln!(out, "pub const DATA_PACK_VERSION: &str = {:?};", pack("data")).unwrap();
+    writeln!(
+        out,
+        "pub const RESOURCE_PACK_VERSION: &str = {:?};",
+        pack("resource")
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "pub const DATA_PACK_VERSION: &str = {:?};",
+        pack("data")
+    )
+    .unwrap();
 }
 
 fn generate_registries(registries: &Map<String, Value>, out: &mut String) {

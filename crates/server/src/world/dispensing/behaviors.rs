@@ -13,7 +13,9 @@ const ITEM_REGISTRY: &str = "minecraft:item";
 const SULFUR_CUBE_SWALLOWABLE: &str = "minecraft:sulfur_cube_swallowable";
 
 fn has_item_tag(item: u32, tag: &str) -> bool {
-    calcite_data::tags().get(ITEM_REGISTRY, tag).is_some_and(|members| members.contains(&item))
+    calcite_data::tags()
+        .get(ITEM_REGISTRY, tag)
+        .is_some_and(|members| members.contains(&item))
 }
 
 pub(super) struct Items {
@@ -70,11 +72,17 @@ pub(super) struct Done {
 
 impl Done {
     pub fn ok(kept: ItemStack) -> Done {
-        Done { kept, success: true }
+        Done {
+            kept,
+            success: true,
+        }
     }
 
     pub fn failed(kept: ItemStack) -> Done {
-        Done { kept, success: false }
+        Done {
+            kept,
+            success: false,
+        }
     }
 }
 
@@ -93,7 +101,9 @@ fn behavior(stack: &ItemStack) -> Behavior {
         item if item == items.bone_meal => return Behavior::BoneMeal,
         _ => {}
     }
-    if let Some(filled) = bucket(stack.item).filter(|filled| filled.kind == BucketKind::Plain && !filled.fluid.is_empty()) {
+    if let Some(filled) = bucket(stack.item)
+        .filter(|filled| filled.kind == BucketKind::Plain && !filled.fluid.is_empty())
+    {
         return Behavior::FilledBucket(filled.fluid);
     }
     if super::placing::is_shulker_box(stack) {
@@ -116,10 +126,16 @@ fn behavior(stack: &ItemStack) -> Behavior {
 }
 
 impl Level {
-    pub(in crate::world) fn dispense_item(&mut self, source: Source, stack: ItemStack) -> Dispensed {
+    pub(in crate::world) fn dispense_item(
+        &mut self,
+        source: Source,
+        stack: ItemStack,
+    ) -> Dispensed {
         let done = match behavior(&stack) {
             Behavior::Default => Some(Done::ok(self.spit(source, stack))),
-            Behavior::FilledBucket(fluid) => Some(self.dispense_filled_bucket(source, fluid, stack)),
+            Behavior::FilledBucket(fluid) => {
+                Some(self.dispense_filled_bucket(source, fluid, stack))
+            }
             Behavior::PowderSnow => Some(self.dispense_powder_snow(source, stack)),
             Behavior::EmptyBucket => Some(self.dispense_empty_bucket(source, stack)),
             Behavior::GlassBottle => self.dispense_glass_bottle(source, stack),
@@ -127,11 +143,15 @@ impl Level {
             Behavior::Glowstone => Some(self.dispense_glowstone(source, stack)),
             Behavior::Shears => match self.dispense_shears(source, stack) {
                 Sheared::Hive(done) => Some(done),
-                Sheared::Elsewhere(stack) => return self.defer_to_entities(source, stack, Reach::Shear),
+                Sheared::Elsewhere(stack) => {
+                    return self.defer_to_entities(source, stack, Reach::Shear);
+                }
             },
             Behavior::Equipment => return self.defer_to_entities(source, stack, Reach::Equip),
             Behavior::ShulkerBox => return self.defer_to_entities(source, stack, Reach::Place),
-            Behavior::Registered => return self.defer_to_entities(source, stack, Reach::Registered),
+            Behavior::Registered => {
+                return self.defer_to_entities(source, stack, Reach::Registered);
+            }
             Behavior::Swallowable => return self.defer_to_entities(source, stack, Reach::Swallow),
             Behavior::Tnt => return self.defer_to_entities(source, stack, Reach::Tnt),
             Behavior::FlintAndSteel => return self.defer_to_entities(source, stack, Reach::Ignite),

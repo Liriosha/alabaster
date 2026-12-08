@@ -1,5 +1,6 @@
 use calcite_ai::{
-    AvoidEntityGoal, FloatGoal, HurtByTargetGoal, LookAtMobGoal, LookAtPlayerGoal, NearestAttackableTargetGoal, Prey, RandomStrollGoal, RangedBowAttackGoal, Spell,
+    AvoidEntityGoal, FloatGoal, HurtByTargetGoal, LookAtMobGoal, LookAtPlayerGoal,
+    NearestAttackableTargetGoal, Prey, RandomStrollGoal, RangedBowAttackGoal, Spell,
     SpellcasterCastingSpellGoal, SpellcasterUseSpellGoal, Threats,
 };
 use calcite_items::EquipmentSlot;
@@ -86,22 +87,55 @@ pub fn prepare_sound(spell: Spell) -> Option<&'static str> {
 }
 
 pub fn cast_sound(evoker: bool) -> &'static str {
-    if evoker { "minecraft:entity.evoker.cast_spell" } else { "minecraft:entity.illusioner.cast_spell" }
+    if evoker {
+        "minecraft:entity.evoker.cast_spell"
+    } else {
+        "minecraft:entity.illusioner.cast_spell"
+    }
 }
 
 fn add_spellcaster_targets(mob: &mut MobState, golem_memory: bool) {
     let targets = &mut mob.selectors.targets;
-    targets.add_goal(1, Box::new(HurtByTargetGoal::alerting_others(&[]).ignoring_damage_from(&[RAIDER_CLASS])));
-    targets.add_goal(2, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(PLAYER), true).remembering_unseen(UNSEEN_MEMORY)));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Class(VILLAGERS), false).remembering_unseen(UNSEEN_MEMORY)));
+    targets.add_goal(
+        1,
+        Box::new(HurtByTargetGoal::alerting_others(&[]).ignoring_damage_from(&[RAIDER_CLASS])),
+    );
+    targets.add_goal(
+        2,
+        Box::new(
+            NearestAttackableTargetGoal::new(Prey::Kinds(PLAYER), true)
+                .remembering_unseen(UNSEEN_MEMORY),
+        ),
+    );
+    targets.add_goal(
+        3,
+        Box::new(
+            NearestAttackableTargetGoal::new(Prey::Class(VILLAGERS), false)
+                .remembering_unseen(UNSEEN_MEMORY),
+        ),
+    );
     let golems = NearestAttackableTargetGoal::new(Prey::Kinds(IRON_GOLEMS), false);
-    targets.add_goal(3, Box::new(if golem_memory { golems.remembering_unseen(UNSEEN_MEMORY) } else { golems }));
+    targets.add_goal(
+        3,
+        Box::new(if golem_memory {
+            golems.remembering_unseen(UNSEEN_MEMORY)
+        } else {
+            golems
+        }),
+    );
 }
 
 fn add_looks(mob: &mut MobState) {
     let goals = &mut mob.selectors.goals;
     goals.add_goal(8, Box::new(RandomStrollGoal::new(STROLL_SPEED)));
-    goals.add_goal(9, Box::new(LookAtPlayerGoal::with(PLAYER_LOOK, PLAYER_LOOK_CHANCE, false)));
+    goals.add_goal(
+        9,
+        Box::new(LookAtPlayerGoal::with(
+            PLAYER_LOOK,
+            PLAYER_LOOK_CHANCE,
+            false,
+        )),
+    );
     goals.add_goal(10, Box::new(LookAtMobGoal::new(MOB_LOOK)));
 }
 
@@ -110,8 +144,24 @@ pub fn register_evoker_goals(mob: &mut MobState) {
     let goals = &mut mob.selectors.goals;
     goals.add_goal(0, Box::new(FloatGoal::new()));
     goals.add_goal(1, Box::new(SpellcasterCastingSpellGoal::evoker()));
-    goals.add_goal(2, Box::new(AvoidEntityGoal::new(Threats::Players, AVOID_DISTANCE, EVOKER_AVOID_WALK, EVOKER_AVOID_SPRINT)));
-    goals.add_goal(3, Box::new(AvoidEntityGoal::new(Threats::Creakings, AVOID_DISTANCE, EVOKER_AVOID_WALK, EVOKER_AVOID_SPRINT)));
+    goals.add_goal(
+        2,
+        Box::new(AvoidEntityGoal::new(
+            Threats::Players,
+            AVOID_DISTANCE,
+            EVOKER_AVOID_WALK,
+            EVOKER_AVOID_SPRINT,
+        )),
+    );
+    goals.add_goal(
+        3,
+        Box::new(AvoidEntityGoal::new(
+            Threats::Creakings,
+            AVOID_DISTANCE,
+            EVOKER_AVOID_WALK,
+            EVOKER_AVOID_SPRINT,
+        )),
+    );
     goals.add_goal(4, Box::new(SpellcasterUseSpellGoal::new(Spell::SummonVex)));
     goals.add_goal(5, Box::new(SpellcasterUseSpellGoal::new(Spell::Fangs)));
     goals.add_goal(6, Box::new(SpellcasterUseSpellGoal::new(Spell::Wololo)));
@@ -124,7 +174,15 @@ pub fn register_illusioner_goals(mob: &mut MobState) {
     let goals = &mut mob.selectors.goals;
     goals.add_goal(0, Box::new(FloatGoal::new()));
     goals.add_goal(1, Box::new(SpellcasterCastingSpellGoal::illusioner()));
-    goals.add_goal(3, Box::new(AvoidEntityGoal::new(Threats::Creakings, AVOID_DISTANCE, ILLUSIONER_AVOID_WALK, ILLUSIONER_AVOID_SPRINT)));
+    goals.add_goal(
+        3,
+        Box::new(AvoidEntityGoal::new(
+            Threats::Creakings,
+            AVOID_DISTANCE,
+            ILLUSIONER_AVOID_WALK,
+            ILLUSIONER_AVOID_SPRINT,
+        )),
+    );
     goals.add_goal(4, Box::new(SpellcasterUseSpellGoal::new(Spell::Disappear)));
     goals.add_goal(5, Box::new(SpellcasterUseSpellGoal::new(Spell::Blindness)));
     goals.add_goal(6, Box::new(RangedBowAttackGoal::new(BOW_SPEED, BOW_RADIUS)));
@@ -133,5 +191,6 @@ pub fn register_illusioner_goals(mob: &mut MobState) {
 }
 
 pub fn equip_illusioner(mob: &mut MobState) {
-    mob.equipment.set(EquipmentSlot::MainHand, default_stack(BOW));
+    mob.equipment
+        .set(EquipmentSlot::MainHand, default_stack(BOW));
 }

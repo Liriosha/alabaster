@@ -13,13 +13,22 @@ impl Game {
         self.push_entities_up_except(level, grown, None);
     }
 
-    pub(in crate::game) fn push_entities_up_except(&mut self, level: usize, grown: &VoxelShape, lifted: Option<ConnectionId>) {
+    pub(in crate::game) fn push_entities_up_except(
+        &mut self,
+        level: usize,
+        grown: &VoxelShape,
+        lifted: Option<ConnectionId>,
+    ) {
         let bounds = grown.bounds();
         for member in self.entities[level].members_near(&bounds) {
             match member {
                 Member::Player(connection) if Some(connection) == lifted => {}
                 Member::Player(connection) => {
-                    let Some(area) = self.player(connection).map(|player| player.bounding_box(&self.shared)).filter(|area| area.intersects(&bounds)) else {
+                    let Some(area) = self
+                        .player(connection)
+                        .map(|player| player.bounding_box(&self.shared))
+                        .filter(|area| area.intersects(&bounds))
+                    else {
                         continue;
                     };
                     let height = lift_height(&area, grown);
@@ -32,7 +41,10 @@ impl Game {
                     }
                 }
                 Member::Entity(id) => {
-                    let Some(entity) = self.entities[level].get_mut(id).filter(|entity| entity.bounding_box().intersects(&bounds)) else {
+                    let Some(entity) = self.entities[level]
+                        .get_mut(id)
+                        .filter(|entity| entity.bounding_box().intersects(&bounds))
+                    else {
                         continue;
                     };
                     let height = lift_height(&entity.bounding_box(), grown);

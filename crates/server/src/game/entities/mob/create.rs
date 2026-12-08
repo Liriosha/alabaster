@@ -6,7 +6,11 @@ use super::combat::MobCombat;
 use super::equipment::MobEquipment;
 use super::living::{self, Living};
 use super::navigation::Navigation;
-use super::{MobKind, MobState, Pig, nether, raider, allay, aquatic, bat, golem, guardian, armadillo, armor_stand, axolotl, equine, chicken, cow, fauna, frog, goat, hostile, mannequin, mooshroom, pig, rabbit, sheep, sniffer, thinker, undead, villager, zombie};
+use super::{
+    MobKind, MobState, Pig, allay, aquatic, armadillo, armor_stand, axolotl, bat, chicken, cow,
+    equine, fauna, frog, goat, golem, guardian, hostile, mannequin, mooshroom, nether, pig, rabbit,
+    raider, sheep, sniffer, thinker, undead, villager, zombie,
+};
 use crate::game::entities::data::SynchedData;
 use crate::game::entities::entity::{Behavior, Entity};
 use crate::game::play::Located;
@@ -28,7 +32,9 @@ pub fn create_mob(kind: usize, id: i32) -> Option<Entity> {
         super::nautilus::NAUTILUS => MobKind::Nautilus(super::nautilus::Nautilus::new(false)),
         super::nautilus::ZOMBIE_NAUTILUS => MobKind::Nautilus(super::nautilus::Nautilus::new(true)),
         sniffer::SNIFFER => MobKind::Sniffer(sniffer::Sniffer::default()),
-        super::happy_ghast::HAPPY_GHAST => MobKind::HappyGhast(super::happy_ghast::HappyGhast::default()),
+        super::happy_ghast::HAPPY_GHAST => {
+            MobKind::HappyGhast(super::happy_ghast::HappyGhast::default())
+        }
         allay::ALLAY => MobKind::Allay(allay::Allay::default()),
         villager::VILLAGER => MobKind::Villager(Box::default()),
         super::wandering_trader::WANDERING_TRADER => MobKind::Trader(Box::default()),
@@ -36,7 +42,9 @@ pub fn create_mob(kind: usize, id: i32) -> Option<Entity> {
         zombie::HUSK => MobKind::Zombie(zombie::Zombie::new(zombie::Breed::Husk)),
         zombie::DROWNED => MobKind::Zombie(zombie::Zombie::new(zombie::Breed::Drowned)),
         zombie::ZOMBIE_VILLAGER => MobKind::Zombie(zombie::Zombie::new(zombie::Breed::Villager)),
-        super::zombified_piglin::ZOMBIFIED_PIGLIN => MobKind::Zombie(zombie::Zombie::new(zombie::Breed::Piglin)),
+        super::zombified_piglin::ZOMBIFIED_PIGLIN => {
+            MobKind::Zombie(zombie::Zombie::new(zombie::Breed::Piglin))
+        }
         bat::BAT => MobKind::Bat(bat::Bat::default()),
         armor_stand::ARMOR_STAND => MobKind::ArmorStand(armor_stand::ArmorStand::default()),
         mannequin::MANNEQUIN => MobKind::Mannequin(mannequin::Mannequin::new()),
@@ -113,7 +121,10 @@ pub fn create_mob(kind: usize, id: i32) -> Option<Entity> {
         MobKind::Bat(_) | MobKind::ArmorStand(_) | MobKind::Mannequin(_) => {}
     }
     if matches!(&mob.kind, MobKind::Zombie(zombie) if zombie.villager.is_some()) {
-        super::zombie_villager::constructed(&mut data, &mut calcite_random::LegacyRandom::new(calcite_random::unique_seed()));
+        super::zombie_villager::constructed(
+            &mut data,
+            &mut calcite_random::LegacyRandom::new(calcite_random::unique_seed()),
+        );
     }
     let mut entity = Entity::new(id, kind, Behavior::Mob(Box::new(mob)), data);
     let Behavior::Mob(mob) = &mut entity.behavior else {
@@ -134,7 +145,12 @@ pub fn create_mob(kind: usize, id: i32) -> Option<Entity> {
     }
     hostile::constructed_wither(&mut entity);
     entity.no_physics |= super::dragon::is_dragon(&entity);
-    let Entity { random, behavior, data, .. } = &mut entity;
+    let Entity {
+        random,
+        behavior,
+        data,
+        ..
+    } = &mut entity;
     if let Behavior::Mob(mob) = behavior {
         mob.thinker = thinker::make_brain(mob, data, Vec::new(), random);
         match &mut mob.kind {

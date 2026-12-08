@@ -19,7 +19,12 @@ const BIOME_REGISTRY: &str = "minecraft:worldgen/biome";
 impl BiomeSetDef {
     pub fn biomes(&self) -> Vec<Biome> {
         match self {
-            BiomeSetDef::Tag(tag) => calcite_data::tags().get(BIOME_REGISTRY, tag).unwrap_or(&[]).iter().map(|&id| id as Biome).collect(),
+            BiomeSetDef::Tag(tag) => calcite_data::tags()
+                .get(BIOME_REGISTRY, tag)
+                .unwrap_or(&[])
+                .iter()
+                .map(|&id| id as Biome)
+                .collect(),
             BiomeSetDef::List(biomes) => biomes.to_vec(),
         }
     }
@@ -59,8 +64,17 @@ pub struct ExclusionDef {
 }
 
 pub enum PlacementKind {
-    RandomSpread { spacing: i32, separation: i32, triangular: bool },
-    ConcentricRings { distance: i32, spread: i32, count: i32, preferred_biomes: BiomeSetDef },
+    RandomSpread {
+        spacing: i32,
+        separation: i32,
+        triangular: bool,
+    },
+    ConcentricRings {
+        distance: i32,
+        spread: i32,
+        count: i32,
+        preferred_biomes: BiomeSetDef,
+    },
     DimensionOrigin,
 }
 
@@ -100,11 +114,23 @@ pub enum StructureKind {
     OceanMonument,
     Stronghold,
     SwampHut,
-    Mineshaft { mesa: bool },
-    NetherFossil { height: HeightDef },
-    OceanRuin { warm: bool, large_probability: f32, cluster_probability: f32 },
-    RuinedPortal { setups: &'static [PortalSetupDef] },
-    Shipwreck { beached: bool },
+    Mineshaft {
+        mesa: bool,
+    },
+    NetherFossil {
+        height: HeightDef,
+    },
+    OceanRuin {
+        warm: bool,
+        large_probability: f32,
+        cluster_probability: f32,
+    },
+    RuinedPortal {
+        setups: &'static [PortalSetupDef],
+    },
+    Shipwreck {
+        beached: bool,
+    },
 }
 
 pub struct JigsawStructureDef {
@@ -121,9 +147,17 @@ pub struct JigsawStructureDef {
 }
 
 pub enum AliasDef {
-    Direct { alias: PoolId, target: PoolId },
-    Random { alias: PoolId, targets: &'static [(PoolId, i32)] },
-    RandomGroup { groups: &'static [(&'static [AliasDef], i32)] },
+    Direct {
+        alias: PoolId,
+        target: PoolId,
+    },
+    Random {
+        alias: PoolId,
+        targets: &'static [(PoolId, i32)],
+    },
+    RandomGroup {
+        groups: &'static [(&'static [AliasDef], i32)],
+    },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -162,7 +196,21 @@ pub enum Projection {
 #[derive(Debug)]
 pub enum ElementDef {
     Empty,
-    Single { template: TemplateId, legacy: bool, projection: Projection, processors: u16, processors_tag: &'static Tag, override_waterlogging: Option<bool> },
-    Feature { feature: PlacedId, feature_tag: &'static Tag, projection: Projection },
-    List { elements: &'static [ElementDef], projection: Projection },
+    Single {
+        template: TemplateId,
+        legacy: bool,
+        projection: Projection,
+        processors: u16,
+        processors_tag: &'static Tag,
+        override_waterlogging: Option<bool>,
+    },
+    Feature {
+        feature: PlacedId,
+        feature_tag: &'static Tag,
+        projection: Projection,
+    },
+    List {
+        elements: &'static [ElementDef],
+        projection: Projection,
+    },
 }

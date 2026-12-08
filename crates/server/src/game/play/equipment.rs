@@ -45,7 +45,11 @@ impl Equipment {
 
     fn remember(&mut self, slot: EquipmentSlot, stack: Option<ItemStack>) {
         let bit = 1 << slot as u16;
-        self.filled = if stack.is_some() { self.filled | bit } else { self.filled & !bit };
+        self.filled = if stack.is_some() {
+            self.filled | bit
+        } else {
+            self.filled & !bit
+        };
         self.last[slot as usize] = stack;
     }
 
@@ -87,13 +91,17 @@ impl Equipment {
         let mut to_trackers = Vec::new();
         if self.swapped_hands(&changed, inventory) {
             to_trackers.push(play::entity_event(entity_id, SWAP_HANDS_EVENT));
-            changed.retain(|slot| !matches!(slot, EquipmentSlot::MainHand | EquipmentSlot::OffHand));
+            changed
+                .retain(|slot| !matches!(slot, EquipmentSlot::MainHand | EquipmentSlot::OffHand));
             for slot in [EquipmentSlot::MainHand, EquipmentSlot::OffHand] {
                 self.remember(slot, inventory.item_by_slot(slot).cloned());
             }
         }
         if changed.is_empty() {
-            return Detected { packets: to_trackers, changed: previous_items };
+            return Detected {
+                packets: to_trackers,
+                changed: previous_items,
+            };
         }
         let mut slots = Vec::with_capacity(changed.len());
         for slot in changed {
@@ -102,7 +110,10 @@ impl Equipment {
             self.remember(slot, current.cloned());
         }
         to_trackers.push(play::set_equipment(entity_id, &slots));
-        Detected { packets: to_trackers, changed: previous_items }
+        Detected {
+            packets: to_trackers,
+            changed: previous_items,
+        }
     }
 
     fn swapped_hands(&self, changed: &[EquipmentSlot], inventory: &impl Worn) -> bool {

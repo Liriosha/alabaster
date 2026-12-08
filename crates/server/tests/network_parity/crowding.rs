@@ -5,10 +5,10 @@ use calcite_protocol::play::{self, MovePlayer};
 
 use super::boats::run;
 use super::commands::{step_ticks_on_sync, synced_command};
-use super::waits::STEP;
 use super::join::Session;
 use super::players::OPERATOR;
 use super::scenario::compare_scattered_scenarios;
+use super::waits::STEP;
 
 const SETTLE: Duration = Duration::from_millis(1500);
 const PUSH_TICKS: u64 = 3;
@@ -24,7 +24,12 @@ const SETUP: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "crowding", &[(OPERATOR, crowding)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "crowding",
+        &[(OPERATOR, crowding)],
+    )
 }
 
 fn crowding(session: &mut Session) {
@@ -43,12 +48,19 @@ fn crowding(session: &mut Session) {
 }
 
 fn pig(session: &mut Session, at: &str, tag: &str, uuid: i32) -> u64 {
-    synced_command(session, &format!(r#"summon pig {at} {{{PIG},Tags:["{tag}"],UUID:[I;9,9,9,{uuid}]}}"#), STEP)
+    synced_command(
+        session,
+        &format!(r#"summon pig {at} {{{PIG},Tags:["{tag}"],UUID:[I;9,9,9,{uuid}]}}"#),
+        STEP,
+    )
 }
 
 fn show(session: &mut Session, selector: &str) {
     for key in ["Pos", "Motion"] {
-        run(session, &format!(r#"tellraw @s {{"nbt":"{key}","entity":"{selector}"}}"#));
+        run(
+            session,
+            &format!(r#"tellraw @s {{"nbt":"{key}","entity":"{selector}"}}"#),
+        );
     }
 }
 
@@ -101,7 +113,11 @@ fn player_and_pig(session: &mut Session) {
 
 fn player_and_boat(session: &mut Session) {
     run(session, "tp @s 50.5 -60 0.5 0 0");
-    let sync = synced_command(session, r#"summon oak_boat 50.9 -60 0.6 {Tags:["shover"]}"#, STEP);
+    let sync = synced_command(
+        session,
+        r#"summon oak_boat 50.9 -60 0.6 {Tags:["shover"]}"#,
+        STEP,
+    );
     step_ticks_on_sync(session, sync + 1, PUSH_TICKS);
     show(session, "@s");
     show(session, "@e[tag=shover,limit=1]");
@@ -111,9 +127,21 @@ fn player_and_boat(session: &mut Session) {
 fn walking_into_boat(session: &mut Session) {
     run(session, "tp @s 60.5 -60 0.5 270 0");
     run(session, r#"summon oak_boat 62.0 -60 0.5 {Tags:["wall"]}"#);
-    for (label, x) in [("walks into the boat", 61.2), ("steps back from the boat", 60.9)] {
-        let movement = MovePlayer { position: Some([x, -60.0, 0.5]), rotation: None, on_ground: true, horizontal_collision: false };
-        session.step(label, &[play::move_player(&movement), play::client_tick_end()], SETTLE);
+    for (label, x) in [
+        ("walks into the boat", 61.2),
+        ("steps back from the boat", 60.9),
+    ] {
+        let movement = MovePlayer {
+            position: Some([x, -60.0, 0.5]),
+            rotation: None,
+            on_ground: true,
+            horizontal_collision: false,
+        };
+        session.step(
+            label,
+            &[play::move_player(&movement), play::client_tick_end()],
+            SETTLE,
+        );
     }
     show(session, "@s");
     run(session, "kill @e[tag=wall]");

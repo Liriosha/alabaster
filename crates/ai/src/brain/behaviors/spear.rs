@@ -22,8 +22,10 @@ pub const SPEAR_CHARGE_POSITION: Memory<[f64; 3]> = Memory::of(MemoryKind::Spear
 pub const SPEAR_FLEEING_TIME: Memory<i32> = Memory::of(MemoryKind::SpearFleeingTime);
 pub const SPEAR_FLEEING_POSITION: Memory<[f64; 3]> = Memory::of(MemoryKind::SpearFleeingPosition);
 
-const STATUS_ABSENT: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::SpearStatus, MemoryStatus::ValueAbsent)];
-const STATUS_PRESENT: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::SpearStatus, MemoryStatus::ValuePresent)];
+const STATUS_ABSENT: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::SpearStatus, MemoryStatus::ValueAbsent)];
+const STATUS_PRESENT: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::SpearStatus, MemoryStatus::ValuePresent)];
 
 fn target<C: BrainView + SpearUserView>(mob: &C) -> Option<Glimpse> {
     let EntityRef(id) = mob.memories().get_copy(ATTACK_TARGET)?;
@@ -35,15 +37,22 @@ fn able_to_attack<C: BrainView + SpearUserView>(mob: &C) -> bool {
 }
 
 fn status<C: BrainView>(mob: &C) -> SpearStatus {
-    mob.memories().get_copy(SPEAR_STATUS).unwrap_or(SpearStatus::Approach)
+    mob.memories()
+        .get_copy(SPEAR_STATUS)
+        .unwrap_or(SpearStatus::Approach)
 }
 
 fn mount_distance<C: SpearUserView>(mob: &C) -> f64 {
-    if mob.is_passenger() { MOUNTED_DISTANCE } else { 0.0 }
+    if mob.is_passenger() {
+        MOUNTED_DISTANCE
+    } else {
+        0.0
+    }
 }
 
 fn look_at<C: BrainView + SpearUserView>(mob: &mut C, target: &Glimpse) {
-    mob.memories_mut().set(LOOK_TARGET, entity_tracker(target.id, true));
+    mob.memories_mut()
+        .set(LOOK_TARGET, entity_tracker(target.id, true));
 }
 
 pub struct SpearApproach {
@@ -53,7 +62,10 @@ pub struct SpearApproach {
 
 impl SpearApproach {
     pub fn new(speed_when_repositioning: f64, approach_distance: f32) -> SpearApproach {
-        SpearApproach { speed_when_repositioning, approach_distance_sq: approach_distance * approach_distance }
+        SpearApproach {
+            speed_when_repositioning,
+            approach_distance_sq: approach_distance * approach_distance,
+        }
     }
 }
 
@@ -72,7 +84,10 @@ impl<C: BrainView + SpearUserView> Task<C> for SpearApproach {
     }
 
     fn can_still_use(&mut self, mob: &mut C, _time: i64) -> bool {
-        able_to_attack(mob) && target(mob).is_some_and(|target| mob.distance_to_sqr(target.position) > f64::from(self.approach_distance_sq))
+        able_to_attack(mob)
+            && target(mob).is_some_and(|target| {
+                mob.distance_to_sqr(target.position) > f64::from(self.approach_distance_sq)
+            })
     }
 
     fn times_out(&self) -> bool {
@@ -101,8 +116,16 @@ pub struct SpearAttack {
 }
 
 impl SpearAttack {
-    pub fn new(speed_when_charging: f64, speed_when_repositioning: f64, target_in_range_radius: f32) -> SpearAttack {
-        SpearAttack { speed_when_charging, speed_when_repositioning, target_in_range_radius_sq: target_in_range_radius * target_in_range_radius }
+    pub fn new(
+        speed_when_charging: f64,
+        speed_when_repositioning: f64,
+        target_in_range_radius: f32,
+    ) -> SpearAttack {
+        SpearAttack {
+            speed_when_charging,
+            speed_when_repositioning,
+            target_in_range_radius_sq: target_in_range_radius * target_in_range_radius,
+        }
     }
 }
 
@@ -151,7 +174,10 @@ impl<C: BrainView + SpearUserView> Task<C> for SpearAttack {
         mob.move_to_entity(target.id, speed * self.speed_when_charging);
         if distance_sqr < f64::from(self.target_in_range_radius_sq) || mob.navigation_done() {
             let distance = distance_sqr.sqrt();
-            let bounds = [MIN_REPOSITION_DISTANCE + mount - distance, MAX_REPOSITION_DISTANCE + mount - distance];
+            let bounds = [
+                MIN_REPOSITION_DISTANCE + mount - distance,
+                MAX_REPOSITION_DISTANCE + mount - distance,
+            ];
             let away = land_pos_away(mob, bounds, AWAY_VERTICAL, target.position);
             mob.memories_mut().set_or_erase(SPEAR_CHARGE_POSITION, away);
         }
@@ -173,7 +199,9 @@ pub struct SpearRetreat {
 
 impl SpearRetreat {
     pub fn new(speed_when_repositioning: f64) -> SpearRetreat {
-        SpearRetreat { speed_when_repositioning }
+        SpearRetreat {
+            speed_when_repositioning,
+        }
     }
 }
 
@@ -191,7 +219,10 @@ impl<C: BrainView + SpearUserView> Task<C> for SpearRetreat {
         };
         let distance = mob.distance_to_sqr(target.position).sqrt();
         let mount = mount_distance(mob);
-        let bounds = [calcite_math::max_f64(0.0, MIN_COOLDOWN_DISTANCE + mount - distance), calcite_math::max_f64(1.0, MAX_COOLDOWN_DISTANCE + mount - distance)];
+        let bounds = [
+            calcite_math::max_f64(0.0, MIN_COOLDOWN_DISTANCE + mount - distance),
+            calcite_math::max_f64(1.0, MAX_COOLDOWN_DISTANCE + mount - distance),
+        ];
         let Some(away) = land_pos_away(mob, bounds, AWAY_VERTICAL, target.position) else {
             return false;
         };
@@ -205,7 +236,10 @@ impl<C: BrainView + SpearUserView> Task<C> for SpearRetreat {
     }
 
     fn can_still_use(&mut self, mob: &mut C, _time: i64) -> bool {
-        mob.memories().get_copy(SPEAR_FLEEING_TIME).unwrap_or(MAX_FLEEING_TIME) < MAX_FLEEING_TIME
+        mob.memories()
+            .get_copy(SPEAR_FLEEING_TIME)
+            .unwrap_or(MAX_FLEEING_TIME)
+            < MAX_FLEEING_TIME
             && mob.memories().has(MemoryKind::SpearFleeingPosition)
             && !mob.navigation_done()
             && able_to_attack(mob)

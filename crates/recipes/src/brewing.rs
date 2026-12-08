@@ -17,15 +17,28 @@ struct PotionIngredient {
 }
 
 fn stack_test(test: ItemTest) -> StackTest {
-    Arc::new(move |stack: &dyn Any| stack.downcast_ref::<ItemStack>().is_some_and(|stack| test.matches(stack)))
+    Arc::new(move |stack: &dyn Any| {
+        stack
+            .downcast_ref::<ItemStack>()
+            .is_some_and(|stack| test.matches(stack))
+    })
 }
 
 fn potion_ingredient(input: &JsonElement) -> DataResult<'_, PotionIngredient> {
     json::map(input).flat_map(|members| {
         let mut fields = Fields::new();
         let item = ingredient_field(&mut fields, members, "item");
-        let test = fields.take(json::optional_field(members, "potion_contents", potion_contents_test));
-        fields.finish(|| Some(PotionIngredient { item: item?, test: test?.map(stack_test) }))
+        let test = fields.take(json::optional_field(
+            members,
+            "potion_contents",
+            potion_contents_test,
+        ));
+        fields.finish(|| {
+            Some(PotionIngredient {
+                item: item?,
+                test: test?.map(stack_test),
+            })
+        })
     })
 }
 
@@ -44,8 +57,12 @@ pub fn brewing(members: &Members) -> DataResult<'_, Decoded> {
             result,
         };
         let mut decoded = Decoded::special(station);
-        decoded.properties.push(("minecraft:brewing_input", input.item));
-        decoded.properties.push(("minecraft:brewing_reagent", reagent.item));
+        decoded
+            .properties
+            .push(("minecraft:brewing_input", input.item));
+        decoded
+            .properties
+            .push(("minecraft:brewing_reagent", reagent.item));
         Some(decoded)
     })
 }

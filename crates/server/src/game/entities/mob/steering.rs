@@ -24,13 +24,21 @@ pub struct ItemSteering {
 }
 
 impl ItemSteering {
-    pub fn boost(&mut self, random: &mut impl RandomSource, data: &mut SynchedData, slot: u8) -> bool {
+    pub fn boost(
+        &mut self,
+        random: &mut impl RandomSource,
+        data: &mut SynchedData,
+        slot: u8,
+    ) -> bool {
         if self.boosting {
             return false;
         }
         self.boosting = true;
         self.boost_time = 0;
-        data.set(slot, EntityValue::Int(random.next_int_bounded(BOOST_TIME_SPREAD) + MIN_BOOST_TIME));
+        data.set(
+            slot,
+            EntityValue::Int(random.next_int_bounded(BOOST_TIME_SPREAD) + MIN_BOOST_TIME),
+        );
         true
     }
 
@@ -49,7 +57,9 @@ impl ItemSteering {
 fn steerable(kind: &mut MobKind) -> Option<(&mut ItemSteering, u8)> {
     match kind {
         MobKind::Pig(pig) => Some((&mut pig.steering, PIG_DATA_BOOST_TIME)),
-        MobKind::Nether(Nether::Strider(strider)) => Some((&mut strider.steering, STRIDER_BOOST_SLOT)),
+        MobKind::Nether(Nether::Strider(strider)) => {
+            Some((&mut strider.steering, STRIDER_BOOST_SLOT))
+        }
         _ => None,
     }
 }
@@ -62,20 +72,28 @@ fn stick_of(kind: &MobKind) -> Option<&'static str> {
     }
 }
 
-pub fn steering_passenger(entity: &Entity, hands_of: impl Fn(i32) -> Option<[u32; 2]>) -> Option<i32> {
+pub fn steering_passenger(
+    entity: &Entity,
+    hands_of: impl Fn(i32) -> Option<[u32; 2]>,
+) -> Option<i32> {
     let Behavior::Mob(mob) = &entity.behavior else {
         return None;
     };
-    let stick = stick_of(&mob.kind).and_then(|name| registry(ITEM_REGISTRY)?.id_of(name)).map(|id| id as u32)?;
+    let stick = stick_of(&mob.kind)
+        .and_then(|name| registry(ITEM_REGISTRY)?.id_of(name))
+        .map(|id| id as u32)?;
     if !is_saddled(entity) {
         return None;
     }
     let first = *entity.passengers.first()?;
-    hands_of(first).is_some_and(|hands| hands.contains(&stick)).then_some(first)
+    hands_of(first)
+        .is_some_and(|hands| hands.contains(&stick))
+        .then_some(first)
 }
 
 pub fn saddle_controller(entity: &Entity, is_player: impl Fn(i32) -> bool) -> Option<i32> {
-    super::equine::controller(entity, &is_player).or_else(|| super::nautilus::controller(entity, &is_player))
+    super::equine::controller(entity, &is_player)
+        .or_else(|| super::nautilus::controller(entity, &is_player))
 }
 
 pub fn start_jump(entity: &mut Entity, amount: i32, game_time: i64) -> Vec<Effect> {
@@ -86,7 +104,11 @@ pub fn start_jump(entity: &mut Entity, amount: i32, game_time: i64) -> Vec<Effec
 }
 
 pub fn mob_controlled(entity: &Entity, store: &Entities) -> bool {
-    entity.passengers.first().and_then(|id| store.get(*id)).is_some_and(|rider| state(rider).is_some_and(|mob| mob.kind.is_mob()))
+    entity
+        .passengers
+        .first()
+        .and_then(|id| store.get(*id))
+        .is_some_and(|rider| state(rider).is_some_and(|mob| mob.kind.is_mob()))
 }
 
 pub fn tick_boost(entity: &mut Entity) {

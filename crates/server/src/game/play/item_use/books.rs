@@ -26,28 +26,50 @@ const SUCCESS: UseResult = UseResult::Success {
 };
 
 impl PlayListener {
-    pub(super) fn open_written_book(&mut self, stack: &mut ItemStack, slot: EquipmentSlot, origin: &mut UseOrigin) -> UseResult {
+    pub(super) fn open_written_book(
+        &mut self,
+        stack: &mut ItemStack,
+        slot: EquipmentSlot,
+        origin: &mut UseOrigin,
+    ) -> UseResult {
         if stack.component(WRITTEN_BOOK_CONTENT).is_some() {
             if let Some(book) = origin.book.take() {
                 stack.set_component(WRITTEN_BOOK_CONTENT, book.content);
                 self.inventory.set_item_by_slot(slot, Some(stack.clone()));
                 if book.pages_resolved {
-                    self.broadcast_inventory(origin.commands, origin.shared, origin.scores.board, origin.announcements);
+                    self.broadcast_inventory(
+                        origin.commands,
+                        origin.shared,
+                        origin.scores.board,
+                        origin.announcements,
+                    );
                 }
             }
-            let hand = if slot == EquipmentSlot::OffHand { OFF_HAND } else { MAIN_HAND };
+            let hand = if slot == EquipmentSlot::OffHand {
+                OFF_HAND
+            } else {
+                MAIN_HAND
+            };
             send(origin.commands, play::open_book(hand));
         }
         self.award_item_used(stack.item, origin.commands, origin.scores);
         SUCCESS
     }
 
-    pub(super) fn open_writable_book(&mut self, stack: &ItemStack, origin: &mut UseOrigin) -> UseResult {
+    pub(super) fn open_writable_book(
+        &mut self,
+        stack: &ItemStack,
+        origin: &mut UseOrigin,
+    ) -> UseResult {
         self.award_item_used(stack.item, origin.commands, origin.scores);
         SUCCESS
     }
 
-    pub(super) fn read_knowledge_book(&mut self, stack: &mut ItemStack, origin: &mut UseOrigin) -> UseResult {
+    pub(super) fn read_knowledge_book(
+        &mut self,
+        stack: &mut ItemStack,
+        origin: &mut UseOrigin,
+    ) -> UseResult {
         let names: Vec<String> = match stack.component(RECIPES) {
             Some(Value::List(names)) => names
                 .iter()
@@ -72,7 +94,13 @@ impl PlayListener {
             };
             recipes.push(id);
         }
-        self.award_recipes(origin.commands, origin.shared, origin.scores.board, &recipes, origin.announcements);
+        self.award_recipes(
+            origin.commands,
+            origin.shared,
+            origin.scores.board,
+            &recipes,
+            origin.announcements,
+        );
         self.award_item_used(item, origin.commands, origin.scores);
         SUCCESS
     }
@@ -92,7 +120,9 @@ pub struct UnresolvedBook(Vec<Value>);
 impl UnresolvedBook {
     pub fn of(stack: &ItemStack) -> Option<UnresolvedBook> {
         match stack.component(WRITTEN_BOOK_CONTENT)? {
-            Value::Record(fields) if !matches!(fields.get(RESOLVED), Some(Value::Bool(true))) => Some(UnresolvedBook(fields.clone())),
+            Value::Record(fields) if !matches!(fields.get(RESOLVED), Some(Value::Bool(true))) => {
+                Some(UnresolvedBook(fields.clone()))
+            }
             _ => None,
         }
     }
@@ -119,27 +149,55 @@ fn filterable(text: &FilteredText, filtering: bool, wrap: impl Fn(String) -> Val
     if filtering {
         return Value::Record(vec![wrap(text.filtered_or_empty()), Value::Absent]);
     }
-    let filtered = if text.is_filtered() { wrap(text.filtered_or_empty()) } else { Value::Absent };
+    let filtered = if text.is_filtered() {
+        wrap(text.filtered_or_empty())
+    } else {
+        Value::Absent
+    };
     Value::Record(vec![wrap(text.raw.clone()), filtered])
 }
 
 impl PlayListener {
-    pub fn edit_book(&mut self, slot: usize, pages: Vec<FilteredText>, title: Option<FilteredText>) {
+    pub fn edit_book(
+        &mut self,
+        slot: usize,
+        pages: Vec<FilteredText>,
+        title: Option<FilteredText>,
+    ) {
         let filtering = self.information.text_filtering;
-        let Some(stack) = self.inventory.get(slot).filter(|stack| stack.component(WRITABLE_BOOK_CONTENT).is_some()) else {
+        let Some(stack) = self
+            .inventory
+            .get(slot)
+            .filter(|stack| stack.component(WRITABLE_BOOK_CONTENT).is_some())
+        else {
             return;
         };
         let Some(title) = title else {
             let mut updated = stack.clone();
-            let pages = pages.iter().map(|page| filterable(page, filtering, Value::String)).collect();
-            updated.set_component(WRITABLE_BOOK_CONTENT, Value::Record(vec![Value::List(pages)]));
+            let pages = pages
+                .iter()
+                .map(|page| filterable(page, filtering, Value::String))
+                .collect();
+            updated.set_component(
+                WRITABLE_BOOK_CONTENT,
+                Value::Record(vec![Value::List(pages)]),
+            );
             self.inventory.set(slot, Some(updated));
             return;
         };
-        let item = calcite_data::registry(ITEMS).and_then(|items| items.id_of(WRITTEN_BOOK)).expect("vanilla has the written book") as u32;
+        let item = calcite_data::registry(ITEMS)
+            .and_then(|items| items.id_of(WRITTEN_BOOK))
+            .expect("vanilla has the written book") as u32;
         let mut written = stack.transmute_copy(item, stack.count);
         written.remove_component(WRITABLE_BOOK_CONTENT);
-        let pages = pages.iter().map(|page| filterable(page, filtering, |page| Value::Nbt(Text::literal(&page).into_tag()))).collect();
+        let pages = pages
+            .iter()
+            .map(|page| {
+                filterable(page, filtering, |page| {
+                    Value::Nbt(Text::literal(&page).into_tag())
+                })
+            })
+            .collect();
         written.set_component(
             WRITTEN_BOOK_CONTENT,
             Value::Record(vec![

@@ -4,20 +4,20 @@ use std::cell::Cell;
 use calcite_data::entity_type_id;
 use calcite_random::{LegacyRandom, RandomSource};
 
-use super::{Entities, create_entity};
 use super::data::SynchedData;
-use super::load_codecs::positive_int;
-use crate::game::value_input::Input;
 use super::entity::{Behavior, Entity};
+use super::load_codecs::positive_int;
 use super::tick::Effect;
+use super::{Entities, create_entity};
+use crate::game::entity_collisions::no_hard_collision;
 use crate::game::play::body::Place;
 use crate::game::shared::next_id;
-use crate::game::entity_collisions::no_hard_collision;
+use crate::game::value_input::Input;
 use crate::messages::ConnectionId;
 use crate::physics::{Aabb, Fluids, free_position, length_squared, no_collision, no_collision_in};
-use calcite_physics::{CollidingEntity, CollisionContext};
 use crate::world::tnt::Primed;
 use crate::world::{Level, World};
+use calcite_physics::{CollidingEntity, CollisionContext};
 
 pub const VALUE: u8 = 8;
 const GRAVITY: f64 = 0.03;
@@ -90,12 +90,19 @@ impl OrbState {
 }
 
 pub fn orb_value(amount: i32) -> i32 {
-    ORB_VALUES.into_iter().find(|value| amount >= *value).unwrap_or(1)
+    ORB_VALUES
+        .into_iter()
+        .find(|value| amount >= *value)
+        .unwrap_or(1)
 }
 
 fn normalized(vector: [f64; 3]) -> [f64; 3] {
     let length = length_squared(vector).sqrt();
-    if length < f64::from(SHORT_VECTOR) { [0.0; 3] } else { vector.map(|axis| axis / length) }
+    if length < f64::from(SHORT_VECTOR) {
+        [0.0; 3]
+    } else {
+        vector.map(|axis| axis / length)
+    }
 }
 
 fn place_orb(entity: &mut Entity, position: [f64; 3], toward: [f64; 3], value: i32) {
@@ -111,7 +118,10 @@ fn place_orb(entity: &mut Entity, position: [f64; 3], toward: [f64; 3], value: i
         motion = motion.map(|axis| -axis);
     }
     let area = entity.bounding_box();
-    let size = (0..3).map(|axis| area.max[axis] - area.min[axis]).sum::<f64>() / 3.0;
+    let size = (0..3)
+        .map(|axis| area.max[axis] - area.min[axis])
+        .sum::<f64>()
+        / 3.0;
     let offset = normalized(toward).map(|axis| axis * (size * 0.5));
     entity.body.position = [0, 1, 2].map(|axis| position[axis] + offset[axis]);
     entity.body.delta = motion;
@@ -125,13 +135,21 @@ pub fn unstick_orb(entity: &mut Entity, level: &Level, store: &Entities) {
     if no_collision_in(level, area, Fluids::Pass) && no_hard_collision(store, &area, None) {
         return;
     }
-    let reach = (0..3).map(|axis| area.max[axis] - area.min[axis]).sum::<f64>() / 3.0;
+    let reach = (0..3)
+        .map(|axis| area.max[axis] - area.min[axis])
+        .sum::<f64>()
+        / 3.0;
     let (width, height) = (f64::from(size.width), f64::from(size.height));
     let [x, y, z] = entity.body.position;
     let center = [x, y + height / 2.0, z];
-    let allowed = Aabb::new(center.map(|axis| axis - reach / 2.0), center.map(|axis| axis + reach / 2.0));
+    let allowed = Aabb::new(
+        center.map(|axis| axis - reach / 2.0),
+        center.map(|axis| axis + reach / 2.0),
+    );
     let context = CollisionContext::of(CollidingEntity::new(), false, y, None);
-    if let Some([x, y, z]) = free_position(level, &context, &allowed, center, [width, height, width]) {
+    if let Some([x, y, z]) =
+        free_position(level, &context, &allowed, center, [width, height, width])
+    {
         entity.body.position = [x, y - height / 2.0, z];
     }
 }
@@ -155,15 +173,26 @@ fn state_mut(entity: &mut Entity) -> &mut OrbState {
 }
 
 fn can_merge(other: &Entity, id: i32, value: i32) -> bool {
-    state(other).is_some_and(|orb| !other.removed && (other.id - id) % MERGE_GROUPS == 0 && orb.value == value)
+    state(other).is_some_and(|orb| {
+        !other.removed && (other.id - id) % MERGE_GROUPS == 0 && orb.value == value
+    })
 }
 
-pub(super) fn merge_into_existing(store: &mut Entities, center: [f64; 3], value: i32, group: i32) -> bool {
-    let area = Aabb::new(center.map(|axis| axis - AWARD_REACH), center.map(|axis| axis + AWARD_REACH));
-    let found = store
-        .search(&area)
-        .into_iter()
-        .find(|id| store.get(*id).is_some_and(|other| can_merge(other, group, value)));
+pub(super) fn merge_into_existing(
+    store: &mut Entities,
+    center: [f64; 3],
+    value: i32,
+    group: i32,
+) -> bool {
+    let area = Aabb::new(
+        center.map(|axis| axis - AWARD_REACH),
+        center.map(|axis| axis + AWARD_REACH),
+    );
+    let found = store.search(&area).into_iter().find(|id| {
+        store
+            .get(*id)
+            .is_some_and(|other| can_merge(other, group, value))
+    });
     let Some(entity) = found.and_then(|id| store.get_mut(id)) else {
         return false;
     };
@@ -190,7 +219,13 @@ fn orb_values(mut amount: i32) -> impl Iterator<Item = i32> {
 }
 
 impl OrbAwards<'_> {
-    fn new_orb(&mut self, group: i32, position: [f64; 3], toward: [f64; 3], value: i32) -> Option<Entity> {
+    fn new_orb(
+        &mut self,
+        group: i32,
+        position: [f64; 3],
+        toward: [f64; 3],
+        value: i32,
+    ) -> Option<Entity> {
         if merge_into_existing(self.store, position, value, group) {
             return None;
         }
@@ -211,7 +246,13 @@ impl OrbAwards<'_> {
         }
     }
 
-    pub fn award(&mut self, random: &mut LegacyRandom, level: &Level, position: [f64; 3], amount: i32) {
+    pub fn award(
+        &mut self,
+        random: &mut LegacyRandom,
+        level: &Level,
+        position: [f64; 3],
+        amount: i32,
+    ) {
         for value in orb_values(amount) {
             let group = RandomSource::next_int_bounded(random, MERGE_GROUPS);
             if let Some(mut orb) = self.new_orb(group, position, [0.0; 3], value) {
@@ -221,7 +262,13 @@ impl OrbAwards<'_> {
         }
     }
 
-    pub fn award_toward(&mut self, world: &mut World, level: usize, (position, toward): ([f64; 3], [f64; 3]), amount: i32) {
+    pub fn award_toward(
+        &mut self,
+        world: &mut World,
+        level: usize,
+        (position, toward): ([f64; 3], [f64; 3]),
+        amount: i32,
+    ) {
         for value in orb_values(amount) {
             let group = world.levels[level].random.next_int_bounded(MERGE_GROUPS);
             if let Some(mut orb) = self.new_orb(group, position, toward, value) {
@@ -263,7 +310,14 @@ pub fn scan_for_merges(entity: &mut Entity, store: &mut Entities) -> Vec<i32> {
     discarded
 }
 
-pub fn tick(entity: &mut Entity, store: &mut Entities, world: &World, level: usize, players: &[Presence], effects: &mut Vec<Effect>) -> Vec<i32> {
+pub fn tick(
+    entity: &mut Entity,
+    store: &mut Entities,
+    world: &World,
+    level: usize,
+    players: &[Presence],
+    effects: &mut Vec<Effect>,
+) -> Vec<i32> {
     entity.base_tick(&world.levels[level], effects);
     let old_position = entity.body.position;
     let size = entity.size();
@@ -272,11 +326,19 @@ pub fn tick(entity: &mut Entity, store: &mut Entities, world: &World, level: usi
     let gravity = entity.gravity(GRAVITY);
     if entity.eye_in_water() {
         let [x, y, z] = entity.body.delta;
-        entity.body.delta = [x * WATER_DRAG, (y + WATER_LIFT).min(WATER_TOP_SPEED), z * WATER_DRAG];
+        entity.body.delta = [
+            x * WATER_DRAG,
+            (y + WATER_LIFT).min(WATER_TOP_SPEED),
+            z * WATER_DRAG,
+        ];
     } else if !colliding {
         entity.apply_gravity(gravity);
     }
-    if world.levels[level].fluid(entity.body.block_position()).kind().is_lava() {
+    if world.levels[level]
+        .fluid(entity.body.block_position())
+        .kind()
+        .is_lava()
+    {
         let random = &mut entity.random;
         let mut spread = || f64::from((random.next_float() - random.next_float()) * LAVA_SPREAD);
         let x = spread();
@@ -290,7 +352,12 @@ pub fn tick(entity: &mut Entity, store: &mut Entities, world: &World, level: usi
         if !orb_free(world, level, store, ahead) {
             let area = entity.body.area(size);
             let [x, _, z] = entity.body.position;
-            super::motion::move_towards_closest_space(entity, world, level, [x, (area.min[1] + area.max[1]) / 2.0, z]);
+            super::motion::move_towards_closest_space(
+                entity,
+                world,
+                level,
+                [x, (area.min[1] + area.max[1]) / 2.0, z],
+            );
             entity.body.needs_sync = true;
         }
     }
@@ -319,18 +386,34 @@ pub fn tick(entity: &mut Entity, store: &mut Entities, world: &World, level: usi
 
 fn follow(entity: &mut Entity, level: usize, players: &[Presence]) {
     let position = entity.body.position;
-    let distance = |player: &Presence| length_squared([0, 1, 2].map(|axis| player.position[axis] - position[axis]));
-    let mut following = state_mut(entity).following.map(|stale| *players.iter().find(|player| player.id == stale.id && player.life == stale.life).unwrap_or(&stale));
-    let keep = following.is_some_and(|player| !player.spectator && distance(&player) <= FOLLOW_RANGE * FOLLOW_RANGE);
+    let distance = |player: &Presence| {
+        length_squared([0, 1, 2].map(|axis| player.position[axis] - position[axis]))
+    };
+    let mut following = state_mut(entity).following.map(|stale| {
+        *players
+            .iter()
+            .find(|player| player.id == stale.id && player.life == stale.life)
+            .unwrap_or(&stale)
+    });
+    let keep = following.is_some_and(|player| {
+        !player.spectator && distance(&player) <= FOLLOW_RANGE * FOLLOW_RANGE
+    });
     if !keep {
         let mut nearest: Option<(&Presence, f64)> = None;
-        for player in players.iter().filter(|player| player.level == level && !player.spectator) {
+        for player in players
+            .iter()
+            .filter(|player| player.level == level && !player.spectator)
+        {
             let squared = distance(player);
-            if squared < FOLLOW_RANGE * FOLLOW_RANGE && nearest.is_none_or(|(_, best)| squared < best) {
+            if squared < FOLLOW_RANGE * FOLLOW_RANGE
+                && nearest.is_none_or(|(_, best)| squared < best)
+            {
                 nearest = Some((player, squared));
             }
         }
-        following = nearest.filter(|(player, _)| player.alive).map(|(player, _)| *player);
+        following = nearest
+            .filter(|(player, _)| player.alive)
+            .map(|(player, _)| *player);
     }
     state_mut(entity).following = following;
     let Some(player) = following else {
@@ -344,7 +427,11 @@ fn follow(entity: &mut Entity, level: usize, players: &[Presence]) {
     let length = length_squared(offset).sqrt();
     let power = 1.0 - length / FOLLOW_RANGE;
     let pull = power * power * PULL;
-    let direction = if length < NORMALIZE_EPSILON { [0.0; 3] } else { offset.map(|value| value / length) };
+    let direction = if length < NORMALIZE_EPSILON {
+        [0.0; 3]
+    } else {
+        offset.map(|value| value / length)
+    };
     for (value, direction) in entity.body.delta.iter_mut().zip(direction) {
         *value += direction * pull;
     }

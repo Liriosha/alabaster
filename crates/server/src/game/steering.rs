@@ -1,8 +1,8 @@
 use calcite_java::double_to_string;
 use calcite_java::mth::wrap_degrees;
 use calcite_physics::CollisionContext;
-use calcite_protocol::play::{self, MoveVehicle};
 use calcite_protocol::plain_text;
+use calcite_protocol::play::{self, MoveVehicle};
 
 use super::entities::{Effect, Entity, boat, mob};
 use super::play::PlayListener;
@@ -10,7 +10,9 @@ use super::play::body::Place;
 use super::{Game, Listener, send};
 use crate::log;
 use crate::messages::ConnectionId;
-use crate::physics::{collides_with_anything_new, length_squared, no_collision_for, no_entity_collision, only_air};
+use crate::physics::{
+    collides_with_anything_new, length_squared, no_collision_for, no_entity_collision, only_air,
+};
 use crate::world::World;
 
 const Y: usize = 1;
@@ -40,21 +42,31 @@ enum Steered {
 impl Game {
     fn vehicle_movement(&self, player: &PlayListener) -> Option<[f64; 3]> {
         let store = &self.entities[player.level_index()];
-        player.uncontrolled_vehicle(store).and_then(|(vehicle, controller)| {
-            let driver = controller.and_then(|entity| store.player_connection(entity)).and_then(|connection| self.player(connection));
-            match driver {
-                Some(driver) => Some(driver.own_known_movement()),
-                None => store.get(vehicle).map(super::entities::minecart::known_movement),
-            }
-        })
+        player
+            .uncontrolled_vehicle(store)
+            .and_then(|(vehicle, controller)| {
+                let driver = controller
+                    .and_then(|entity| store.player_connection(entity))
+                    .and_then(|connection| self.player(connection));
+                match driver {
+                    Some(driver) => Some(driver.own_known_movement()),
+                    None => store
+                        .get(vehicle)
+                        .map(super::entities::minecart::known_movement),
+                }
+            })
     }
 
     pub(in crate::game) fn live_known_movement(&self, player: &PlayListener) -> [f64; 3] {
-        self.vehicle_movement(player).unwrap_or_else(|| player.own_known_movement())
+        self.vehicle_movement(player)
+            .unwrap_or_else(|| player.own_known_movement())
     }
 
     pub(super) fn sync_vehicle_movement(&mut self, origin: ConnectionId) {
-        let Some(movement) = self.player(origin).map(|player| self.vehicle_movement(player)) else {
+        let Some(movement) = self
+            .player(origin)
+            .map(|player| self.vehicle_movement(player))
+        else {
             return;
         };
         if let Some(player) = self.player_mut(origin) {
@@ -71,7 +83,9 @@ impl Game {
     pub(super) fn controlled_vehicle(&self, origin: ConnectionId) -> Option<(usize, i32)> {
         let player = self.player(origin)?;
         let level = player.level_index();
-        player.controlled_vehicle(&self.entities[level]).map(|vehicle| (level, vehicle))
+        player
+            .controlled_vehicle(&self.entities[level])
+            .map(|vehicle| (level, vehicle))
     }
 
     fn reset_uncontrolled_vehicle(&mut self, origin: ConnectionId, request: &MoveVehicle) {
@@ -92,7 +106,10 @@ impl Game {
             self.reset_uncontrolled_vehicle(origin, request);
             return;
         };
-        let Some(player) = self.player(origin).filter(|player| player.watched_vehicle() == Some(vehicle)) else {
+        let Some(player) = self
+            .player(origin)
+            .filter(|player| player.watched_vehicle() == Some(vehicle))
+        else {
             return;
         };
         let (first_good, last_good) = player.vehicle_goods();
@@ -102,7 +119,14 @@ impl Game {
             return;
         };
         entity.body.colliders = colliders;
-        let steer = Steer { world: &self.shared.world, level, rider: &rider, allow_flight: self.shared.properties.allow_flight, first_good, last_good };
+        let steer = Steer {
+            world: &self.shared.world,
+            level,
+            rider: &rider,
+            allow_flight: self.shared.properties.allow_flight,
+            first_good,
+            last_good,
+        };
         let mut effects = Vec::new();
         let steered = steer.apply(&mut entity, request, &mut effects);
         if mob::state(&entity).is_some() {
@@ -118,7 +142,12 @@ impl Game {
             match steered {
                 Steered::Reset => send(&peer.commands, play::vehicle_position(position, rotation)),
                 Steered::Moved { delta, floating } => {
-                    player.vehicle_moved(position, (delta, floating), length_squared(delta) > f64::from(KNOWN_MOVEMENT), now);
+                    player.vehicle_moved(
+                        position,
+                        (delta, floating),
+                        length_squared(delta) > f64::from(KNOWN_MOVEMENT),
+                        now,
+                    );
                 }
             }
         }
@@ -130,19 +159,36 @@ impl Game {
 }
 
 impl Steer<'_> {
-    fn apply(&self, vehicle: &mut Entity, request: &MoveVehicle, effects: &mut Vec<Effect>) -> Steered {
+    fn apply(
+        &self,
+        vehicle: &mut Entity,
+        request: &MoveVehicle,
+        effects: &mut Vec<Effect>,
+    ) -> Steered {
         let start = vehicle.body.position;
         let [x, y, z] = request.position;
-        let target = [x.clamp(-MAX_HORIZONTAL, MAX_HORIZONTAL), y.clamp(-MAX_VERTICAL, MAX_VERTICAL), z.clamp(-MAX_HORIZONTAL, MAX_HORIZONTAL)];
+        let target = [
+            x.clamp(-MAX_HORIZONTAL, MAX_HORIZONTAL),
+            y.clamp(-MAX_VERTICAL, MAX_VERTICAL),
+            z.clamp(-MAX_HORIZONTAL, MAX_HORIZONTAL),
+        ];
         let rotation = request.rotation.map(wrap_degrees);
         let from_first = difference(target, self.first_good);
         if length_squared(from_first) - length_squared(vehicle.body.delta) > TOO_FAST {
             let [dx, dy, dz] = from_first.map(double_to_string);
-            log::warn(&format!("{} (vehicle of {}) moved too quickly! {dx},{dy},{dz}", name(vehicle), self.rider));
+            log::warn(&format!(
+                "{} (vehicle of {}) moved too quickly! {dx},{dy},{dz}",
+                name(vehicle),
+                self.rider
+            ));
             return Steered::Reset;
         }
         let size = vehicle.size();
-        let place = Place { world: self.world, level: self.level, size };
+        let place = Place {
+            world: self.world,
+            level: self.level,
+            size,
+        };
         let old_area = vehicle.body.area(size);
         let step = difference(target, self.last_good);
         let rests = vehicle.body.vertical_collision_below;
@@ -158,13 +204,30 @@ impl Steer<'_> {
         miss[Y] = 0.0;
         let fail = length_squared(miss) > WRONG_MOVEMENT;
         if fail {
-            log::warn(&format!("{} (vehicle of {}) moved wrongly! {}", name(vehicle), self.rider, double_to_string(length_squared(miss).sqrt())));
+            log::warn(&format!(
+                "{} (vehicle of {}) moved wrongly! {}",
+                name(vehicle),
+                self.rider,
+                double_to_string(length_squared(miss).sqrt())
+            ));
         }
         let context = vehicle.body.collision_context(&physique);
-        let blocked = fail && no_collision_for(self.world, self.level, old_area, &context) && no_entity_collision(&old_area, &vehicle.body.colliders);
-        let new_area = vehicle.bounding_box().moved(difference(target, vehicle.body.position));
+        let blocked = fail
+            && no_collision_for(self.world, self.level, old_area, &context)
+            && no_entity_collision(&old_area, &vehicle.body.colliders);
+        let new_area = vehicle
+            .bounding_box()
+            .moved(difference(target, vehicle.body.position));
         let pre_move = vehicle.body.pre_move_context(&physique, old_area.min[Y]);
-        if blocked || collides_with_anything_new(self.world, self.level, &vehicle.body.colliders, (&old_area, &new_area), &pre_move) {
+        if blocked
+            || collides_with_anything_new(
+                self.world,
+                self.level,
+                &vehicle.body.colliders,
+                (&old_area, &new_area),
+                &pre_move,
+            )
+        {
             vehicle.body.snap_to(start, rotation);
             vehicle.body.remove_latest_movement();
             return Steered::Reset;
@@ -173,22 +236,49 @@ impl Steer<'_> {
         let delta = difference(vehicle.body.position, start);
         let horizontal = vehicle.body.collisions()[0];
         let context = vehicle.body.collision_context(&physique);
-        vehicle.body.set_on_ground_with_movement(&place, &context, request.on_ground, horizontal, delta);
+        vehicle.body.set_on_ground_with_movement(
+            &place,
+            &context,
+            request.on_ground,
+            horizontal,
+            delta,
+        );
         if boat::state(vehicle).is_some() {
             boat::steered_fall(vehicle, &place, &context, delta, request.on_ground);
         } else {
-            self.land_steered_mob(vehicle, &place, &context, (delta, request.on_ground), effects);
+            self.land_steered_mob(
+                vehicle,
+                &place,
+                &context,
+                (delta, request.on_ground),
+                effects,
+            );
         }
         let floating = step[Y] >= FLOATING_DROP
             && !rests
             && !self.allow_flight
             && !mob::happy_ghast_flying_vehicle(vehicle)
             && !vehicle.no_gravity()
-            && only_air(self.world, self.level, &vehicle.body.area(size).inflate([FLOATING_REACH; 3]).expand_towards([0.0, FLOATING_DEPTH, 0.0]));
+            && only_air(
+                self.world,
+                self.level,
+                &vehicle
+                    .body
+                    .area(size)
+                    .inflate([FLOATING_REACH; 3])
+                    .expand_towards([0.0, FLOATING_DEPTH, 0.0]),
+            );
         Steered::Moved { delta, floating }
     }
 
-    fn land_steered_mob(&self, vehicle: &mut Entity, place: &Place, context: &CollisionContext, (delta, on_ground): ([f64; 3], bool), effects: &mut Vec<Effect>) {
+    fn land_steered_mob(
+        &self,
+        vehicle: &mut Entity,
+        place: &Place,
+        context: &CollisionContext,
+        (delta, on_ground): ([f64; 3], bool),
+        effects: &mut Vec<Effect>,
+    ) {
         if mob::is_happy_ghast(vehicle) {
             return;
         }
@@ -196,9 +286,21 @@ impl Steer<'_> {
             vehicle.update_fluid_interaction(&self.world.levels[self.level], effects);
         }
         let in_water = vehicle.in_water();
-        if let Some(landing) = vehicle.body.check_fall(place, context, delta, on_ground, in_water) {
+        if let Some(landing) = vehicle
+            .body
+            .check_fall(place, context, delta, on_ground, in_water)
+        {
             match mob::state(vehicle) {
-                Some(_) => mob::land(vehicle, &landing, &mob::Place { world: self.world, level: self.level, store: None }, effects),
+                Some(_) => mob::land(
+                    vehicle,
+                    &landing,
+                    &mob::Place {
+                        world: self.world,
+                        level: self.level,
+                        store: None,
+                    },
+                    effects,
+                ),
                 None => vehicle.body.reset_fall(),
             }
         }

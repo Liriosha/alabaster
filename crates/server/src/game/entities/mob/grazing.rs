@@ -1,4 +1,4 @@
-use calcite_ai::{GrazerView, Grazed};
+use calcite_ai::{Grazed, GrazerView};
 use calcite_data::tags;
 use calcite_protocol::play;
 
@@ -19,11 +19,17 @@ impl GrazerView for MobCtx<'_> {
     }
 
     fn grass(&self, block: [i32; 3]) -> bool {
-        self.me.world.block_state(self.me.level, block).block().name() == GRASS_BLOCK
+        self.me
+            .world
+            .block_state(self.me.level, block)
+            .block()
+            .name()
+            == GRASS_BLOCK
     }
 
     fn start_eating(&mut self) {
-        self.effects.push(Effect::ToTrackers(play::entity_event(self.id, EAT_EVENT)));
+        self.effects
+            .push(Effect::ToTrackers(play::entity_event(self.id, EAT_EVENT)));
     }
 
     fn graze(&mut self, block: [i32; 3], grazed: Grazed) {

@@ -47,7 +47,10 @@ impl Title {
                     unreachable!("a translatable title is a compound");
                 };
                 let remaining = translatable(REMAINING, vec![Tag::Int(count)]);
-                raid.insert("extra".to_owned(), Tag::List(vec![Tag::String(SEPARATOR.to_owned()), remaining]));
+                raid.insert(
+                    "extra".to_owned(),
+                    Tag::List(vec![Tag::String(SEPARATOR.to_owned()), remaining]),
+                );
                 Tag::Compound(raid.into_java_order())
             }
         }
@@ -70,8 +73,17 @@ pub struct RaidBar {
 
 impl RaidBar {
     pub fn new(random: &mut impl RandomSource) -> RaidBar {
-        let event = BossEvent::new(insecure_uuid(random), Title::Raid.tag(), RED, NOTCHED_10, NO_PROPERTIES);
-        RaidBar { event: ServerBossEvent::new(event), title: Title::Raid }
+        let event = BossEvent::new(
+            insecure_uuid(random),
+            Title::Raid.tag(),
+            RED,
+            NOTCHED_10,
+            NO_PROPERTIES,
+        );
+        RaidBar {
+            event: ServerBossEvent::new(event),
+            title: Title::Raid,
+        }
     }
 
     pub fn viewers(&self) -> &[Viewer] {

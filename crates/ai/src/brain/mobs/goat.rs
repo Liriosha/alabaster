@@ -28,10 +28,14 @@ const MIN_SPEED_FACTOR: f32 = 0.2;
 const MAX_SPEED_FACTOR: f32 = 3.0;
 const EFFECT_SPEED_STEP: f32 = 0.25;
 const REACHED_DISTANCE: f64 = 0.25;
-const RAM_ENTRY: [(MemoryKind, MemoryStatus); 2] =
-    [(MemoryKind::RamCooldownTicks, MemoryStatus::ValueAbsent), (MemoryKind::RamTarget, MemoryStatus::ValuePresent)];
-pub const IDLE_REQUIREMENTS: [(MemoryKind, MemoryStatus); 2] =
-    [(MemoryKind::RamCooldownTicks, MemoryStatus::ValuePresent), (MemoryKind::LongJumpCoolingDown, MemoryStatus::ValuePresent)];
+const RAM_ENTRY: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::RamCooldownTicks, MemoryStatus::ValueAbsent),
+    (MemoryKind::RamTarget, MemoryStatus::ValuePresent),
+];
+pub const IDLE_REQUIREMENTS: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::RamCooldownTicks, MemoryStatus::ValuePresent),
+    (MemoryKind::LongJumpCoolingDown, MemoryStatus::ValuePresent),
+];
 pub const LONG_JUMP_REQUIREMENTS: [(MemoryKind, MemoryStatus); 4] = [
     (MemoryKind::TemptingPlayer, MemoryStatus::ValueAbsent),
     (MemoryKind::BreedTarget, MemoryStatus::ValueAbsent),
@@ -65,7 +69,11 @@ pub trait GoatView: RamView + AnimalView + SpeedEffects {
 }
 
 pub fn time_between_rams<C: GoatView>(mob: &C) -> (i32, i32) {
-    if mob.screaming() { TIME_BETWEEN_RAMS_SCREAMER } else { TIME_BETWEEN_RAMS }
+    if mob.screaming() {
+        TIME_BETWEEN_RAMS_SCREAMER
+    } else {
+        TIME_BETWEEN_RAMS
+    }
 }
 
 pub fn ram_cooldown_on_fail<C: GoatView>(mob: &C) -> i32 {
@@ -73,7 +81,11 @@ pub fn ram_cooldown_on_fail<C: GoatView>(mob: &C) -> i32 {
 }
 
 pub fn knockback_force<C: GoatView>(mob: &C) -> f64 {
-    if crate::brain::BrainBody::baby(mob) { BABY_RAM_KNOCKBACK_FORCE } else { ADULT_RAM_KNOCKBACK_FORCE }
+    if crate::brain::BrainBody::baby(mob) {
+        BABY_RAM_KNOCKBACK_FORCE
+    } else {
+        ADULT_RAM_KNOCKBACK_FORCE
+    }
 }
 
 pub fn init_memories(memories: &mut Memories, random: &mut impl calcite_random::RandomSource) {
@@ -86,7 +98,11 @@ pub fn init_memories(memories: &mut Memories, random: &mut impl calcite_random::
 }
 
 pub fn update_activity<C: BrainView>(mob: &mut C) {
-    mob.mind_mut().set_active_activity_to_first_valid(&[Activity::Ram, Activity::LongJump, Activity::Idle]);
+    mob.mind_mut().set_active_activity_to_first_valid(&[
+        Activity::Ram,
+        Activity::LongJump,
+        Activity::Idle,
+    ]);
 }
 
 #[derive(Default)]
@@ -112,7 +128,8 @@ impl RamTarget {
     fn speed_factor<C: GoatView>(&self, mob: &C) -> f32 {
         let (speed, slowness) = mob.effect_levels();
         let boost = EFFECT_SPEED_STEP * (speed - slowness) as f32;
-        (mob.body().speed() * RAM_SPEED_FORCE_FACTOR).clamp(MIN_SPEED_FACTOR, MAX_SPEED_FACTOR) + boost
+        (mob.body().speed() * RAM_SPEED_FORCE_FACTOR).clamp(MIN_SPEED_FACTOR, MAX_SPEED_FACTOR)
+            + boost
     }
 
     fn lost_or_reached_target<C: GoatView>(&self, mob: &C) -> bool {
@@ -121,7 +138,9 @@ impl RamTarget {
         let (Some(walk), Some(ram)) = (walk, ram) else {
             return true;
         };
-        tracker_position(mob, walk.target).is_some_and(|position| crate::brain::behaviors::closer_than(position, ram, REACHED_DISTANCE))
+        tracker_position(mob, walk.target).is_some_and(|position| {
+            crate::brain::behaviors::closer_than(position, ram, REACHED_DISTANCE)
+        })
     }
 }
 
@@ -140,9 +159,20 @@ impl<C: GoatView> Task<C> for RamTarget {
 
     fn start(&mut self, mob: &mut C, _time: i64) {
         let own = mob.body().block_position();
-        let target = mob.memories().get_copy(RAM_TARGET).expect("the entry condition holds a ram target");
-        self.direction = normalize([f64::from(own[0]) - target[0], 0.0, f64::from(own[2]) - target[2]]);
-        let walk = WalkTarget { target: PositionTracker::Block(block_of(target)), speed: RAM_SPEED, close_enough: 0 };
+        let target = mob
+            .memories()
+            .get_copy(RAM_TARGET)
+            .expect("the entry condition holds a ram target");
+        self.direction = normalize([
+            f64::from(own[0]) - target[0],
+            0.0,
+            f64::from(own[2]) - target[2],
+        ]);
+        let walk = WalkTarget {
+            target: PositionTracker::Block(block_of(target)),
+            speed: RAM_SPEED,
+            close_enough: 0,
+        };
         mob.memories_mut().set(WALK_TARGET, walk);
     }
 

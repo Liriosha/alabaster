@@ -9,7 +9,13 @@ impl Game {
     pub(in crate::game) fn place_mob_disk(&mut self, level: usize, placement: &DiskPlacement) {
         let obstacles = self.building_blockers(level, &disk_reach(placement.position));
         let world = &mut self.shared.world.levels[level];
-        place_disk(world, &obstacles, (placement.disk, placement.enchantment_level), placement.position, placement.source);
+        place_disk(
+            world,
+            &obstacles,
+            (placement.disk, placement.enchantment_level),
+            placement.position,
+            placement.source,
+        );
         self.send_level_events(level);
     }
 
@@ -18,7 +24,10 @@ impl Game {
             return;
         };
         let world = &mut self.shared.world;
-        let mut random = std::mem::replace(&mut *world.levels[level].random, calcite_random::LegacyRandom::new(0));
+        let mut random = std::mem::replace(
+            &mut *world.levels[level].random,
+            calcite_random::LegacyRandom::new(0),
+        );
         let mut effects = Vec::new();
         if matches!(entity.behavior, Behavior::Mob(_)) {
             changed_block(&mut entity, (&*world, level), &mut random, &mut effects);

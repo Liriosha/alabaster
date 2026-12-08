@@ -37,7 +37,13 @@ impl Targeting {
         }
     }
 
-    pub fn test<C: MobView>(&self, mob: &mut C, target: &Glimpse, seen_by_anyone: bool, visibility: f64) -> bool {
+    pub fn test<C: MobView>(
+        &self,
+        mob: &mut C,
+        target: &Glimpse,
+        seen_by_anyone: bool,
+        visibility: f64,
+    ) -> bool {
         if target.id == mob.id() || !seen_by_anyone {
             return false;
         }
@@ -63,7 +69,12 @@ impl Targeting {
             if !player.seen_by_anyone || !selector(&player) {
                 continue;
             }
-            if !self.test(mob, &player.glimpse, player.seen_by_anyone, player.visibility) {
+            if !self.test(
+                mob,
+                &player.glimpse,
+                player.seen_by_anyone,
+                player.visibility,
+            ) {
                 continue;
             }
             let distance = player.glimpse.distance_to_sqr(origin);

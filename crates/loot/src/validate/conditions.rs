@@ -2,14 +2,17 @@ use crate::{LootCondition, RangeTest};
 
 use super::numbers::{float, int};
 use super::{
-    ATTACKING_ENTITY, BLOCK_ENTITY, BLOCK_STATE, Checker, DAMAGE_SOURCE, ENCHANTMENT_ACTIVE, EXPLOSION_RADIUS, LAST_DAMAGE_PLAYER, ORIGIN, PREDICATES, Scope, THIS_ENTITY,
-    TOOL, target_param,
+    ATTACKING_ENTITY, BLOCK_ENTITY, BLOCK_STATE, Checker, DAMAGE_SOURCE, ENCHANTMENT_ACTIVE,
+    EXPLOSION_RADIUS, LAST_DAMAGE_PLAYER, ORIGIN, PREDICATES, Scope, THIS_ENTITY, TOOL,
+    target_param,
 };
 
 pub fn condition(checker: &mut Checker<'_>, scope: &Scope, condition: &LootCondition) {
     match condition {
         LootCondition::SurvivesExplosion => checker.uses(scope, &[EXPLOSION_RADIUS]),
-        LootCondition::MatchBlock(block) if block.nbt.is_some() => checker.uses(scope, &[BLOCK_STATE, BLOCK_ENTITY]),
+        LootCondition::MatchBlock(block) if block.nbt.is_some() => {
+            checker.uses(scope, &[BLOCK_STATE, BLOCK_ENTITY])
+        }
         LootCondition::MatchBlock(_) => checker.uses(scope, &[BLOCK_STATE]),
         LootCondition::AllOf(terms) | LootCondition::AnyOf(terms) => {
             let terms_scope = scope.field("terms");
@@ -18,14 +21,20 @@ pub fn condition(checker: &mut Checker<'_>, scope: &Scope, condition: &LootCondi
             }
         }
         LootCondition::Inverted(term) => self::condition(checker, &scope.field("term"), term),
-        LootCondition::TableBonus { .. } | LootCondition::MatchTool(_) => checker.uses(scope, &[TOOL]),
+        LootCondition::TableBonus { .. } | LootCondition::MatchTool(_) => {
+            checker.uses(scope, &[TOOL])
+        }
         LootCondition::RandomChance(_) | LootCondition::Weather { .. } => {}
         LootCondition::Location { .. } => checker.uses(scope, &[ORIGIN]),
         LootCondition::EntityPresent => checker.uses(scope, &[ORIGIN, THIS_ENTITY]),
         LootCondition::KilledByPlayer => checker.uses(scope, &[LAST_DAMAGE_PLAYER]),
-        LootCondition::Entity { target, .. } | LootCondition::EntityUnchecked(target) => checker.uses(scope, &[ORIGIN, target_param(*target)]),
+        LootCondition::Entity { target, .. } | LootCondition::EntityUnchecked(target) => {
+            checker.uses(scope, &[ORIGIN, target_param(*target)])
+        }
         LootCondition::DamageSource(_) => checker.uses(scope, &[ORIGIN, DAMAGE_SOURCE]),
-        LootCondition::RandomChanceWithEnchantedBonus { .. } => checker.uses(scope, &[ATTACKING_ENTITY]),
+        LootCondition::RandomChanceWithEnchantedBonus { .. } => {
+            checker.uses(scope, &[ATTACKING_ENTITY])
+        }
         LootCondition::EnchantmentActive(_) => checker.uses(scope, &[ENCHANTMENT_ACTIVE]),
         LootCondition::Reference(id) => predicate(checker, scope, id),
         LootCondition::IntValue { value, range } => {
@@ -42,8 +51,12 @@ pub fn condition(checker: &mut Checker<'_>, scope: &Scope, condition: &LootCondi
                 bounds(checker, &scope.keyed("scores", name), range, int);
             }
         }
-        LootCondition::TimeCheck { range, .. } => bounds(checker, &scope.field("value"), range, int),
-        LootCondition::EnvironmentAttribute { attribute, .. } => super::numbers::attribute_origin(checker, scope, *attribute),
+        LootCondition::TimeCheck { range, .. } => {
+            bounds(checker, &scope.field("value"), range, int)
+        }
+        LootCondition::EnvironmentAttribute { attribute, .. } => {
+            super::numbers::attribute_origin(checker, scope, *attribute)
+        }
     }
 }
 
@@ -61,7 +74,9 @@ pub fn value(checker: &mut Checker<'_>, scope: &Scope, found: &LootCondition) {
 }
 
 fn predicate(checker: &mut Checker<'_>, scope: &Scope, id: &str) {
-    checker.reference(scope, PREDICATES, id, |checker, scope| named(checker, scope, id));
+    checker.reference(scope, PREDICATES, id, |checker, scope| {
+        named(checker, scope, id)
+    });
 }
 
 fn named(checker: &mut Checker<'_>, scope: &Scope, id: &str) {
@@ -71,7 +86,12 @@ fn named(checker: &mut Checker<'_>, scope: &Scope, id: &str) {
     }
 }
 
-fn bounds<T>(checker: &mut Checker<'_>, scope: &Scope, range: &RangeTest<T>, validate: fn(&mut Checker<'_>, &Scope, &T)) {
+fn bounds<T>(
+    checker: &mut Checker<'_>,
+    scope: &Scope,
+    range: &RangeTest<T>,
+    validate: fn(&mut Checker<'_>, &Scope, &T),
+) {
     match range {
         RangeTest::Point(value) => validate(checker, scope, value),
         RangeTest::Line { min, max } => {

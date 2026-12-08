@@ -12,7 +12,9 @@ const HOPS: usize = 4;
 
 impl Level {
     pub(in crate::world) fn mushroom_random_tick(&mut self, state: BlockState, pos: Pos) {
-        if self.random.next_int_bounded(SPREAD_ODDS) != 0 || self.mushrooms_around(state, pos) > CROWD_LIMIT {
+        if self.random.next_int_bounded(SPREAD_ODDS) != 0
+            || self.mushrooms_around(state, pos) > CROWD_LIMIT
+        {
             return;
         }
         let mut origin = pos;
@@ -41,7 +43,8 @@ impl Level {
             for dy in -1..=1 {
                 for dz in -CROWD_REACH..=CROWD_REACH {
                     let at = [x + dx, y + dy, z + dz];
-                    if self.is_inside_build_height(at[1]) && self.block(at).block() == state.block() {
+                    if self.is_inside_build_height(at[1]) && self.block(at).block() == state.block()
+                    {
                         count += 1;
                     }
                 }

@@ -2,9 +2,9 @@ use std::cell::{Cell, RefCell};
 use std::sync::Arc;
 
 use calcite_data::{BlockState, tags};
+use calcite_loot::{BlockSource, ExplorationRequest, FoundMap, PackedLoot, SlotItems};
 use calcite_loot::{CopyOperation, StoredNumber};
 use calcite_nbt::{Compound, Tag};
-use calcite_loot::{BlockSource, ExplorationRequest, FoundMap, PackedLoot, SlotItems};
 
 use calcite_worldgen::biome_manager::zoomed_quart;
 
@@ -29,7 +29,11 @@ pub struct Peeking<'a> {
 
 impl<'a> Peeking<'a> {
     pub fn new(level: &'a Level) -> Peeking<'a> {
-        Peeking { level, dimension: level.name.clone(), explores: Cell::new(false) }
+        Peeking {
+            level,
+            dimension: level.name.clone(),
+            explores: Cell::new(false),
+        }
     }
 
     pub fn explored(&self) -> bool {
@@ -40,13 +44,23 @@ impl<'a> Peeking<'a> {
 impl<'a> Exploring<'a> {
     pub fn new(level: &'a mut Level) -> Exploring<'a> {
         let dimension = level.name.clone();
-        Exploring { level: RefCell::new(level), dimension }
+        Exploring {
+            level: RefCell::new(level),
+            dimension,
+        }
     }
 }
 
 impl BlockSource for Exploring<'_> {
-    fn unpacked_slots(&self, packed: &PackedLoot, items: &SlotItems, outer: &mut dyn calcite_loot::LootRandom) -> SlotItems {
-        self.level.borrow().unpack_in_roll(packed, items, Some(outer))
+    fn unpacked_slots(
+        &self,
+        packed: &PackedLoot,
+        items: &SlotItems,
+        outer: &mut dyn calcite_loot::LootRandom,
+    ) -> SlotItems {
+        self.level
+            .borrow()
+            .unpack_in_roll(packed, items, Some(outer))
     }
 
     fn loaded_state(&self, pos: [i32; 3]) -> Option<BlockState> {
@@ -101,8 +115,15 @@ impl BlockSource for Exploring<'_> {
         self.level.borrow().storage(id)
     }
 
-    fn copy_custom_data(&self, operations: &[CopyOperation], source: &Tag, target: Option<&Compound>) -> Option<Compound> {
-        self.level.borrow().copy_custom_data(operations, source, target)
+    fn copy_custom_data(
+        &self,
+        operations: &[CopyOperation],
+        source: &Tag,
+        target: Option<&Compound>,
+    ) -> Option<Compound> {
+        self.level
+            .borrow()
+            .copy_custom_data(operations, source, target)
     }
 
     fn dimension(&self) -> &str {
@@ -139,7 +160,12 @@ impl BlockSource for Exploring<'_> {
 }
 
 impl BlockSource for Peeking<'_> {
-    fn unpacked_slots(&self, packed: &PackedLoot, items: &SlotItems, outer: &mut dyn calcite_loot::LootRandom) -> SlotItems {
+    fn unpacked_slots(
+        &self,
+        packed: &PackedLoot,
+        items: &SlotItems,
+        outer: &mut dyn calcite_loot::LootRandom,
+    ) -> SlotItems {
         self.level.unpack_in_roll(packed, items, Some(outer))
     }
 
@@ -196,7 +222,12 @@ impl BlockSource for Peeking<'_> {
         self.level.storage(id)
     }
 
-    fn copy_custom_data(&self, operations: &[CopyOperation], source: &Tag, target: Option<&Compound>) -> Option<Compound> {
+    fn copy_custom_data(
+        &self,
+        operations: &[CopyOperation],
+        source: &Tag,
+        target: Option<&Compound>,
+    ) -> Option<Compound> {
         self.level.copy_custom_data(operations, source, target)
     }
 
@@ -235,16 +266,35 @@ impl BlockSource for Peeking<'_> {
 
 impl Level {
     pub fn explore_map(&mut self, request: &ExplorationRequest) -> Option<FoundMap> {
-        let structures: Vec<usize> = request.destination.iter().copied().map(usize::from).collect();
+        let structures: Vec<usize> = request
+            .destination
+            .iter()
+            .copied()
+            .map(usize::from)
+            .collect();
         let origin = request.origin.map(|axis| axis.floor() as i32);
         if request.skip_existing_chunks {
             self.claim_structure_at(origin, &structures);
         }
-        let (target, _) = self.find_nearest_map_structure(&structures, origin, request.search_radius, request.skip_existing_chunks)?;
+        let (target, _) = self.find_nearest_map_structure(
+            &structures,
+            origin,
+            request.search_radius,
+            request.skip_existing_chunks,
+        )?;
         let noise = self.generator.worldgen()?;
         let noise = Arc::clone(noise);
-        let mut map = MapData::create_fresh(f64::from(target[0]), f64::from(target[2]), request.zoom as i8, true, true, &self.name);
-        let watery: Vec<bool> = preview_samples(&map).map(|[x, z]| is_watery(self.map_biome(&noise, [x, self.sea_level, z]))).collect();
+        let mut map = MapData::create_fresh(
+            f64::from(target[0]),
+            f64::from(target[2]),
+            request.zoom as i8,
+            true,
+            true,
+            &self.name,
+        );
+        let watery: Vec<bool> = preview_samples(&map)
+            .map(|[x, z]| is_watery(self.map_biome(&noise, [x, self.sea_level, z])))
+            .collect();
         render_biome_preview(&mut map, &watery);
         let map_id = self.maps.lock().create(map);
         Some(FoundMap { map_id, target })
@@ -262,20 +312,32 @@ impl Level {
         noise.noise_biome(self.link.as_ref().map_or(0, |link| link.level()), quart)
     }
 
-    pub(in crate::world) fn stored_noise_biome(&self, pos: ChunkPos, quart: [i32; 3]) -> Option<u32> {
+    pub(in crate::world) fn stored_noise_biome(
+        &self,
+        pos: ChunkPos,
+        quart: [i32; 3],
+    ) -> Option<u32> {
         if let Some(chunk) = self.loaded_chunk(pos.0, pos.1) {
             return Some(chunk.noise_biome(quart));
         }
         if let Some(draft) = self.drafts.get(&pos) {
             return Some(u32::from(draft.raw.noise_biome(quart)));
         }
-        if let Some(proto) = self.protos.get(&pos).filter(|proto| proto.status >= ChunkStatus::Biomes) {
+        if let Some(proto) = self
+            .protos
+            .get(&pos)
+            .filter(|proto| proto.status >= ChunkStatus::Biomes)
+        {
             return Some(proto.chunk.noise_biome(quart));
         }
-        self.biome_copies.get(&pos).map(|copy| u32::from(copy.noise_biome(quart)))
+        self.biome_copies
+            .get(&pos)
+            .map(|copy| u32::from(copy.noise_biome(quart)))
     }
 }
 
 fn is_watery(biome: u32) -> bool {
-    tags().get(BIOMES, WATER_ON_MAP_OUTLINES).is_some_and(|members| members.contains(&biome))
+    tags()
+        .get(BIOMES, WATER_ON_MAP_OUTLINES)
+        .is_some_and(|members| members.contains(&biome))
 }

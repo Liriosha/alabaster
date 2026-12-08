@@ -1,4 +1,7 @@
-use calcite_ai::{AvoidEntityGoal, FishSwimGoal, FollowFlockLeaderGoal, MoveStyle, PanicGoal, PufferfishPuffGoal, Threats};
+use calcite_ai::{
+    AvoidEntityGoal, FishSwimGoal, FollowFlockLeaderGoal, MoveStyle, PanicGoal, PufferfishPuffGoal,
+    Threats,
+};
 use calcite_data::entity_data_ids::ABSTRACT_FISH_FROM_BUCKET;
 use calcite_nbt::{Compound, Tag};
 use calcite_pathfinding::{NavigationKind, PathType};
@@ -123,7 +126,13 @@ impl Fish {
             TADPOLE => FishKind::Tadpole(Tadpole::default()),
             _ => return None,
         };
-        Some(Fish { kind, leader: None, school_size: 1, puffing: super::pufferfish::Puffing::default(), school: true })
+        Some(Fish {
+            kind,
+            leader: None,
+            school_size: 1,
+            puffing: super::pufferfish::Puffing::default(),
+            school: true,
+        })
     }
 
     fn species(&self) -> &'static Species {
@@ -137,13 +146,18 @@ impl Fish {
     }
 
     pub fn schooling(&self) -> bool {
-        matches!(self.kind, FishKind::Cod | FishKind::Salmon | FishKind::TropicalFish)
+        matches!(
+            self.kind,
+            FishKind::Cod | FishKind::Salmon | FishKind::TropicalFish
+        )
     }
 
     pub fn counts_as_from_bucket(&self, data: &SynchedData) -> bool {
         match self.kind {
             FishKind::Tadpole(_) => true,
-            FishKind::Cod | FishKind::Salmon | FishKind::Pufferfish | FishKind::TropicalFish => data.boolean(ABSTRACT_FISH_FROM_BUCKET),
+            FishKind::Cod | FishKind::Salmon | FishKind::Pufferfish | FishKind::TropicalFish => {
+                data.boolean(ABSTRACT_FISH_FROM_BUCKET)
+            }
         }
     }
 
@@ -164,7 +178,10 @@ impl Fish {
     pub fn max_school_size(&self) -> i32 {
         match self.kind {
             FishKind::Salmon => SALMON_SCHOOL_SIZE,
-            FishKind::Cod | FishKind::Pufferfish | FishKind::TropicalFish | FishKind::Tadpole(_) => MAX_SCHOOL_SIZE,
+            FishKind::Cod
+            | FishKind::Pufferfish
+            | FishKind::TropicalFish
+            | FishKind::Tadpole(_) => MAX_SCHOOL_SIZE,
         }
     }
 
@@ -197,11 +214,18 @@ impl Fish {
             FishKind::Pufferfish => super::pufferfish::scale(data),
             FishKind::Cod | FishKind::TropicalFish | FishKind::Tadpole(_) => return adult,
         };
-        Dimensions { width: adult.width * scale, height: adult.height * scale, eye_height: adult.eye_height * scale }
+        Dimensions {
+            width: adult.width * scale,
+            height: adult.height * scale,
+            eye_height: adult.eye_height * scale,
+        }
     }
 
     pub fn save(&self, data: &SynchedData, put: &mut impl FnMut(&str, Tag)) {
-        put(FROM_BUCKET, Tag::Byte(i8::from(self.counts_as_from_bucket(data))));
+        put(
+            FROM_BUCKET,
+            Tag::Byte(i8::from(self.counts_as_from_bucket(data))),
+        );
         match &self.kind {
             FishKind::Salmon => super::fish_variants::save_salmon(data, put),
             FishKind::Pufferfish => super::pufferfish::save(data, put),
@@ -225,20 +249,42 @@ impl Fish {
         }
     }
 
-    pub fn register_goals(kind: FishKind, schooling: bool, mob: &mut MobState, random: &mut LegacyRandom) {
+    pub fn register_goals(
+        kind: FishKind,
+        schooling: bool,
+        mob: &mut MobState,
+        random: &mut LegacyRandom,
+    ) {
         Fish::register_fish_goals((schooling, kind == FishKind::Pufferfish), mob, random);
         if let FishKind::Tadpole(_) = kind {
             tadpole::constructed(mob);
         }
     }
 
-    fn register_fish_goals((schooling, puffs): (bool, bool), mob: &mut MobState, random: &mut LegacyRandom) {
-        mob.navigation = Navigation::of(NavigationKind::WaterBound { allow_breaching: false }, &mob.living);
+    fn register_fish_goals(
+        (schooling, puffs): (bool, bool),
+        mob: &mut MobState,
+        random: &mut LegacyRandom,
+    ) {
+        mob.navigation = Navigation::of(
+            NavigationKind::WaterBound {
+                allow_breaching: false,
+            },
+            &mob.living,
+        );
         mob.navigation.malus.set(PathType::Water, 0.0);
         mob.controls.movement.style = MoveStyle::Fish;
         let goals = &mut mob.selectors.goals;
         goals.add_goal(0, Box::new(PanicGoal::new(PANIC_SPEED)));
-        goals.add_goal(2, Box::new(AvoidEntityGoal::new(Threats::Players, AVOID_DISTANCE, AVOID_WALK_SPEED, AVOID_SPRINT_SPEED)));
+        goals.add_goal(
+            2,
+            Box::new(AvoidEntityGoal::new(
+                Threats::Players,
+                AVOID_DISTANCE,
+                AVOID_WALK_SPEED,
+                AVOID_SPRINT_SPEED,
+            )),
+        );
         goals.add_goal(4, Box::new(FishSwimGoal::default()));
         if puffs {
             goals.add_goal(1, Box::new(PufferfishPuffGoal));
@@ -256,7 +302,9 @@ const WATER_SPEED_KEPT: f64 = 0.9;
 const IDLE_SINK: f64 = 0.005;
 
 pub fn flop(entity: &mut Entity, effects: &mut Vec<Effect>) {
-    let Some(MobKind::Aquatic(Aquatic::Fish(fish))) = super::super::state(entity).map(|mob| &mob.kind) else {
+    let Some(MobKind::Aquatic(Aquatic::Fish(fish))) =
+        super::super::state(entity).map(|mob| &mob.kind)
+    else {
         return;
     };
     let [vertical, _] = entity.body.collisions();
@@ -268,16 +316,31 @@ pub fn flop(entity: &mut Entity, effects: &mut Vec<Effect>) {
     let dx = (random.next_float() * 2.0 - 1.0) * FLOP_SPREAD;
     let dz = (random.next_float() * 2.0 - 1.0) * FLOP_SPREAD;
     let body = &mut entity.body;
-    body.delta = [body.delta[0] + f64::from(dx), body.delta[1] + FLOP_LIFT, body.delta[2] + f64::from(dz)];
+    body.delta = [
+        body.delta[0] + f64::from(dx),
+        body.delta[1] + FLOP_LIFT,
+        body.delta[2] + f64::from(dz),
+    ];
     body.on_ground = false;
     body.needs_sync = true;
     let position = entity.body.position;
-    let Entity { data, random, behavior, .. } = entity;
+    let Entity {
+        data,
+        random,
+        behavior,
+        ..
+    } = entity;
     let voicing = mob_mut(behavior).voicing();
     effects.extend(sound_effect(data, random, position, sound, &voicing));
 }
 
-pub fn travel_in_water(body: &mut Body, place: &Place, physique: &Physique, input: [f32; 3], targeting: bool) {
+pub fn travel_in_water(
+    body: &mut Body,
+    place: &Place,
+    physique: &Physique,
+    input: [f32; 3],
+    targeting: bool,
+) {
     body.move_relative(WATER_PUSH, input);
     let delta = body.delta;
     body.move_by(place, physique, delta);

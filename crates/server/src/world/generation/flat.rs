@@ -19,9 +19,11 @@ pub fn parse(settings: &Compound) -> Result<FlatSetup, String> {
             return Err("a flat layer is not a compound".to_owned());
         };
         let name = layer.string("block").ok_or("a flat layer has no block")?;
-        let block = Block::from_name(&qualified(name)).ok_or_else(|| format!("unknown flat layer block {name}"))?;
+        let block = Block::from_name(&qualified(name))
+            .ok_or_else(|| format!("unknown flat layer block {name}"))?;
         let height = layer.int("height").ok_or("a flat layer has no height")?;
-        let height = usize::try_from(height).map_err(|_| format!("flat layer height {height} is negative"))?;
+        let height = usize::try_from(height)
+            .map_err(|_| format!("flat layer height {height} is negative"))?;
         layers.extend(std::iter::repeat_n(block.default_state(), height));
     }
     if layers.len() > MAX_LAYERS {
@@ -33,7 +35,10 @@ pub fn parse(settings: &Compound) -> Result<FlatSetup, String> {
     };
     let flag = |key: &str| settings.boolean(key).unwrap_or(false);
     let terrain = FlatTerrain::new(layers, biome as u16, flag("lakes"), flag("features"));
-    Ok(FlatSetup { terrain, structure_overrides: structure_overrides(settings.get("structure_overrides")) })
+    Ok(FlatSetup {
+        terrain,
+        structure_overrides: structure_overrides(settings.get("structure_overrides")),
+    })
 }
 
 fn biome_id(name: &str) -> Option<usize> {
@@ -45,7 +50,10 @@ pub fn has_known_biome(settings: &Compound) -> bool {
 }
 
 fn known_biome(settings: &Compound) -> Option<usize> {
-    settings.string("biome").map(qualified).and_then(|name| biome_id(&name))
+    settings
+        .string("biome")
+        .map(qualified)
+        .and_then(|name| biome_id(&name))
 }
 
 pub fn encoded(settings: &Compound) -> Compound {
@@ -53,15 +61,20 @@ pub fn encoded(settings: &Compound) -> Compound {
     if let Some(overrides) = encoded_overrides(settings.get("structure_overrides")) {
         encoded.insert("structure_overrides".to_owned(), overrides);
     }
-    let layers = settings.list("layers").unwrap_or_default().iter().filter_map(|layer| match layer {
-        Tag::Compound(layer) => Some(Tag::Compound(encoded_layer(layer))),
-        _ => None,
-    });
+    let layers = settings
+        .list("layers")
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|layer| match layer {
+            Tag::Compound(layer) => Some(Tag::Compound(encoded_layer(layer))),
+            _ => None,
+        });
     encoded.insert("layers".to_owned(), Tag::List(layers.collect()));
     let flag = |key: &str| Tag::Byte(i8::from(settings.boolean(key).unwrap_or(false)));
     encoded.insert("lakes".to_owned(), flag("lakes"));
     encoded.insert("features".to_owned(), flag("features"));
-    let biome = known_biome(settings).map_or(PLAINS.to_owned(), |id| biome_registry()[id].to_string());
+    let biome =
+        known_biome(settings).map_or(PLAINS.to_owned(), |id| biome_registry()[id].to_string());
     encoded.insert("biome".to_owned(), Tag::String(biome));
     encoded
 }
@@ -85,11 +98,18 @@ fn encoded_overrides(tag: Option<&Tag>) -> Option<Tag> {
             None => Tag::String(qualified(name)),
         },
         Tag::List(entries) => {
-            let mut names: Vec<Tag> = entries.iter().filter_map(|entry| match entry {
-                Tag::String(name) => Some(Tag::String(qualified(name))),
-                _ => None,
-            }).collect();
-            if names.len() == 1 { names.remove(0) } else { Tag::List(names) }
+            let mut names: Vec<Tag> = entries
+                .iter()
+                .filter_map(|entry| match entry {
+                    Tag::String(name) => Some(Tag::String(qualified(name))),
+                    _ => None,
+                })
+                .collect();
+            if names.len() == 1 {
+                names.remove(0)
+            } else {
+                Tag::List(names)
+            }
         }
         other => other.clone(),
     })
@@ -110,7 +130,10 @@ fn structure_overrides(tag: Option<&Tag>) -> Option<Vec<usize>> {
             .collect::<Option<_>>()?,
         _ => return None,
     };
-    names.into_iter().map(|name| set_index(&qualified(name))).collect()
+    names
+        .into_iter()
+        .map(|name| set_index(&qualified(name)))
+        .collect()
 }
 
 pub fn fill_biomes(biome: Biome, proto: &mut Proto) {
@@ -126,7 +149,12 @@ pub fn fill_biomes(biome: Biome, proto: &mut Proto) {
             for y in 0..QUARTS {
                 for z in 0..QUARTS {
                     let index = (y * QUARTS + z) * QUARTS + x;
-                    section.biomes.get_and_set(ContainerKind::Biomes, biome_bits, index, u32::from(biome));
+                    section.biomes.get_and_set(
+                        ContainerKind::Biomes,
+                        biome_bits,
+                        index,
+                        u32::from(biome),
+                    );
                 }
             }
         }
@@ -152,5 +180,9 @@ pub fn build_terrain(terrain: &FlatTerrain, proto: &mut Proto) {
 }
 
 fn qualified(name: &str) -> String {
-    if name.contains(':') { name.to_owned() } else { format!("minecraft:{name}") }
+    if name.contains(':') {
+        name.to_owned()
+    } else {
+        format!("minecraft:{name}")
+    }
 }

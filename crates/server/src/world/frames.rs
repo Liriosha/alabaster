@@ -37,7 +37,11 @@ impl Frames {
     }
 
     pub fn output_at(&self, pos: Pos, direction: Direction) -> Option<i32> {
-        let mut facing = self.at.get(&pos)?.iter().filter(|signal| signal.direction == direction);
+        let mut facing = self
+            .at
+            .get(&pos)?
+            .iter()
+            .filter(|signal| signal.direction == direction);
         match (facing.next(), facing.next()) {
             (Some(signal), None) => Some(signal.output),
             _ => None,

@@ -83,7 +83,9 @@ impl Game {
     }
 
     fn tick_creaking_heart_emitter(&mut self, level: usize, pos: Pos) {
-        let emitter = self.shared.world.levels[level].creaking_heart(pos).map_or(0, |heart| heart.emitter);
+        let emitter = self.shared.world.levels[level]
+            .creaking_heart(pos)
+            .map_or(0, |heart| heart.emitter);
         if emitter <= 0 {
             return;
         }
@@ -91,8 +93,15 @@ impl Game {
             self.emit_creaking_heart_particles(level, pos, 1, true);
             self.emit_creaking_heart_particles(level, pos, 1, false);
         }
-        if emitter % HURT_CALL_INTERVAL == 0 && self.shared.world.levels[level].creaking_heart(pos).is_some_and(|heart| heart.emitter_target.is_some()) {
-            let refreshed = self.creaking_protector(level, pos).and_then(|id| self.entities[level].get(id)).map(|creaking| center(&creaking.bounding_box()));
+        if emitter % HURT_CALL_INTERVAL == 0
+            && self.shared.world.levels[level]
+                .creaking_heart(pos)
+                .is_some_and(|heart| heart.emitter_target.is_some())
+        {
+            let refreshed = self
+                .creaking_protector(level, pos)
+                .and_then(|id| self.entities[level].get(id))
+                .map(|creaking| center(&creaking.bounding_box()));
             let place = &mut self.shared.world.levels[level];
             let Some(heart) = place.creaking_heart_mut(pos) else {
                 return;
@@ -103,9 +112,16 @@ impl Game {
             let target = heart.emitter_target.unwrap_or_default();
             let heart_position = block_center(pos);
             let progress = 0.2f32 + 0.8f32 * (HURT_CALL_TOTAL_TICKS - emitter) as f32 / 100.0f32;
-            let location: [f64; 3] = std::array::from_fn(|axis| (heart_position[axis] - target[axis]) * f64::from(progress) + target[axis]);
+            let location: [f64; 3] = std::array::from_fn(|axis| {
+                (heart_position[axis] - target[axis]) * f64::from(progress) + target[axis]
+            });
             let volume = emitter as f32 / 2.0 / 100.0 + 0.5;
-            place.play_sound(sound_id(HEART_HURT_SOUND), location.map(|axis| axis.floor() as i32), volume, 1.0);
+            place.play_sound(
+                sound_id(HEART_HURT_SOUND),
+                location.map(|axis| axis.floor() as i32),
+                volume,
+                1.0,
+            );
         }
         if let Some(heart) = self.shared.world.levels[level].creaking_heart_mut(pos) {
             heart.emitter -= 1;
@@ -151,12 +167,18 @@ impl Game {
 
     fn creaking_heart_may_spawn(&self, level: usize, [x, y, z]: Pos) -> bool {
         let rules = &self.shared.world.rules;
-        if !rules.boolean(SPAWN_MOBS) || !rules.boolean(SPAWN_MONSTERS) || self.shared.difficulty() == PEACEFUL {
+        if !rules.boolean(SPAWN_MOBS)
+            || !rules.boolean(SPAWN_MONSTERS)
+            || self.shared.difficulty() == PEACEFUL
+        {
             return false;
         }
         let corner = [f64::from(x), f64::from(y), f64::from(z)];
-        self.in_game()
-            .any(|(_, player)| player.level_index() == level && !player.is_spectator() && distance(player.position(), corner) < PLAYER_DETECTION_RANGE)
+        self.in_game().any(|(_, player)| {
+            player.level_index() == level
+                && !player.is_spectator()
+                && distance(player.position(), corner) < PLAYER_DETECTION_RANGE
+        })
     }
 
     fn protector_leaves(&mut self, level: usize, pos: Pos, id: i32) -> bool {
@@ -165,8 +187,11 @@ impl Game {
         let Some(creaking) = self.entities[level].get_mut(id) else {
             return false;
         };
-        let persistent = matches!(&creaking.behavior, Behavior::Mob(mob) if mob.persistence_required);
-        !active && !persistent || distance(creaking.body.position, bottom_center(pos)) > DISTANCE_CREAKING_TOO_FAR || mob::creaking_stuck_in(creaking, &players)
+        let persistent =
+            matches!(&creaking.behavior, Behavior::Mob(mob) if mob.persistence_required);
+        !active && !persistent
+            || distance(creaking.body.position, bottom_center(pos)) > DISTANCE_CREAKING_TOO_FAR
+            || mob::creaking_stuck_in(creaking, &players)
     }
 
     fn creaking_heart_signal(&mut self, level: usize, pos: Pos) -> i32 {
@@ -176,7 +201,9 @@ impl Game {
         let Some(creaking) = self.entities[level].get(id) else {
             return 0;
         };
-        let scaled = distance(creaking.body.position, bottom_center(pos)).clamp(0.0, PLAYER_DETECTION_RANGE) / PLAYER_DETECTION_RANGE;
+        let scaled = distance(creaking.body.position, bottom_center(pos))
+            .clamp(0.0, PLAYER_DETECTION_RANGE)
+            / PLAYER_DETECTION_RANGE;
         MAX_SIGNAL - (scaled * f64::from(MAX_SIGNAL)).floor() as i32
     }
 
@@ -184,7 +211,10 @@ impl Game {
         let heart = self.shared.world.levels[level].creaking_heart(pos)?;
         let uuid = heart.creaking?;
         if let Some(id) = heart.protector {
-            if self.entities[level].get(id).is_some_and(|creaking| !creaking.removed && creaking.uuid == uuid) {
+            if self.entities[level]
+                .get(id)
+                .is_some_and(|creaking| !creaking.removed && creaking.uuid == uuid)
+            {
                 return Some(id);
             }
             if let Some(heart) = self.shared.world.levels[level].creaking_heart_mut(pos) {
@@ -206,18 +236,31 @@ impl Game {
 
     fn living_creaking(&self, level: usize, uuid: u128) -> Option<i32> {
         let id = self.entities[level].entity_with_uuid(uuid)?;
-        self.entities[level].get(id).filter(|entity| mob::is_creaking(entity)).map(|_| id)
+        self.entities[level]
+            .get(id)
+            .filter(|entity| mob::is_creaking(entity))
+            .map(|_| id)
     }
 
     fn spawn_protector(&mut self, level: usize, pos: Pos) {
         let Some(kind) = entity_type_id(CREAKING) else {
             return;
         };
-        let players = NearPlayers::new(&self.shared.world.levels[level], &self.spawn_players(level));
+        let players =
+            NearPlayers::new(&self.shared.world.levels[level], &self.spawn_players(level));
         let difficulty = self.shared.difficulty();
         let (world, ids) = self.shared.world_and_ids();
         let clocks = &world.clocks;
-        let mut spawning = Spawning { level: &mut world.levels[level], respawn: None, entities: &mut self.entities[level], players: &players, difficulty, clocks, ids, spawned: Vec::new() };
+        let mut spawning = Spawning {
+            level: &mut world.levels[level],
+            respawn: None,
+            entities: &mut self.entities[level],
+            players: &players,
+            difficulty,
+            clocks,
+            ids,
+            spawned: Vec::new(),
+        };
         let attempt = MobSpawnTry {
             kind,
             reason: SpawnReason::Spawner,
@@ -255,14 +298,19 @@ impl Game {
         let Some(id) = self.creaking_protector(level, pos) else {
             return;
         };
-        if self.shared.world.levels[level].creaking_heart(pos).is_none_or(|heart| heart.emitter > 0) {
+        if self.shared.world.levels[level]
+            .creaking_heart(pos)
+            .is_none_or(|heart| heart.emitter > 0)
+        {
             return;
         }
         self.emit_creaking_heart_particles(level, pos, HURT_PARTICLES, false);
         let state = self.shared.world.levels[level].block(pos);
         if is_awake(state) {
             let (min, max) = RESIN_CLUMPS;
-            let clumps = self.shared.world.levels[level].random.next_int_between_inclusive(min, max);
+            let clumps = self.shared.world.levels[level]
+                .random
+                .next_int_between_inclusive(min, max);
             for _ in 0..clumps {
                 let Some(spot) = self.spread_resin(level, pos) else {
                     continue;
@@ -273,7 +321,9 @@ impl Game {
                 self.deliver_posted(level);
             }
         }
-        let target = self.entities[level].get(id).map(|creaking| center(&creaking.bounding_box()));
+        let target = self.entities[level]
+            .get(id)
+            .map(|creaking| center(&creaking.bounding_box()));
         if let Some(heart) = self.shared.world.levels[level].creaking_heart_mut(pos) {
             heart.emitter = HURT_CALL_TOTAL_TICKS;
             heart.emitter_target = target;
@@ -344,15 +394,30 @@ impl Game {
         let color = if towards { TOWARDS_COLOR } else { AWAY_COLOR };
         let (spread, floor) = TRAIL_DURATION;
         for _ in 0..count {
-            let Some(area) = self.entities[level].get(id).map(|creaking| creaking.bounding_box()) else {
+            let Some(area) = self.entities[level]
+                .get(id)
+                .map(|creaking| creaking.bounding_box())
+            else {
                 return;
             };
             let random = &mut self.shared.world.levels[level].random;
-            let source: [f64; 3] = std::array::from_fn(|axis| area.min[axis] + random.next_double() * (area.max[axis] - area.min[axis]));
-            let destination: [f64; 3] = std::array::from_fn(|axis| f64::from(pos[axis]) + random.next_double());
-            let (source, destination) = if towards { (destination, source) } else { (source, destination) };
+            let source: [f64; 3] = std::array::from_fn(|axis| {
+                area.min[axis] + random.next_double() * (area.max[axis] - area.min[axis])
+            });
+            let destination: [f64; 3] =
+                std::array::from_fn(|axis| f64::from(pos[axis]) + random.next_double());
+            let (source, destination) = if towards {
+                (destination, source)
+            } else {
+                (source, destination)
+            };
             let duration = random.next_int_bounded(spread) + floor;
-            let trail = TrailParticle { position: source, target: destination, color, duration };
+            let trail = TrailParticle {
+                position: source,
+                target: destination,
+                color,
+                duration,
+            };
             self.send_forced_particles(level, source, &shown_trail_packet(&trail, true));
         }
     }
@@ -368,16 +433,27 @@ impl Game {
         self.shared.world.levels[level].block_entity_changed(pos);
     }
 
-    pub(in crate::game) fn remove_protector(&mut self, level: usize, removal: ProtectorRemoval, blast: Option<&DamageSource>) {
-        let bound = removal.protector.filter(|id| self.entities[level].get(*id).is_some_and(|creaking| !creaking.removed && creaking.uuid == removal.creaking));
+    pub(in crate::game) fn remove_protector(
+        &mut self,
+        level: usize,
+        removal: ProtectorRemoval,
+        blast: Option<&DamageSource>,
+    ) {
+        let bound = removal.protector.filter(|id| {
+            self.entities[level]
+                .get(*id)
+                .is_some_and(|creaking| !creaking.removed && creaking.uuid == removal.creaking)
+        });
         let Some(id) = bound.or_else(|| self.living_creaking(level, removal.creaking)) else {
             return;
         };
         let source = match removal.by {
             Remover::Torn => None,
-            Remover::Player(player) => self
-                .culprit_of(level, player)
-                .map(|culprit| DamageSource { causing: Some(culprit.clone()), direct: Some(culprit), ..DamageSource::of(PLAYER_ATTACK.get()) }),
+            Remover::Player(player) => self.culprit_of(level, player).map(|culprit| DamageSource {
+                causing: Some(culprit.clone()),
+                direct: Some(culprit),
+                ..DamageSource::of(PLAYER_ATTACK.get())
+            }),
             Remover::Blast => blast.cloned(),
         };
         self.end_protector(level, id, source.as_ref());
@@ -385,12 +461,20 @@ impl Game {
 
     fn end_protector(&mut self, level: usize, id: i32, source: Option<&DamageSource>) {
         match source {
-            None => self.affect_mob(level, id, |creaking, _, effects| effects.extend(mob::creaking_tear_down(creaking))),
-            Some(source) => self.affect_mob(level, id, |creaking, place, effects| mob::creaking_death_effects(creaking, source, place, effects)),
+            None => self.affect_mob(level, id, |creaking, _, effects| {
+                effects.extend(mob::creaking_tear_down(creaking))
+            }),
+            Some(source) => self.affect_mob(level, id, |creaking, place, effects| {
+                mob::creaking_death_effects(creaking, source, place, effects)
+            }),
         };
     }
 
-    pub(in crate::game) fn remove_blasted_protectors(&mut self, level: usize, damage: &DamageSource) {
+    pub(in crate::game) fn remove_blasted_protectors(
+        &mut self,
+        level: usize,
+        damage: &DamageSource,
+    ) {
         let effects = self.shared.world.levels[level].release();
         let (blasted, rest): (Vec<_>, Vec<_>) =
             effects.into_iter().partition(|effect| matches!(effect, crate::world::interaction::Effect::Protector(removal) if removal.by == Remover::Blast));

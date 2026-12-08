@@ -6,7 +6,10 @@ use crate::context::CollisionContext;
 use crate::fluid::FluidState;
 use crate::getter::{BlockEntityShape, BlockGetter, MovingPiston};
 use crate::shape::{VoxelShape, create, or};
-use crate::tables::{POWDER_SNOW_FALLING, SCAFFOLDING_BELOW_BLOCK, SCAFFOLDING_STABLE, SCAFFOLDING_UNSTABLE_BOTTOM, SHAPES};
+use crate::tables::{
+    POWDER_SNOW_FALLING, SCAFFOLDING_BELOW_BLOCK, SCAFFOLDING_STABLE, SCAFFOLDING_UNSTABLE_BOTTOM,
+    SHAPES,
+};
 use crate::tuning::tuning;
 
 const UNSTABLE_BOTTOM: u8 = 1;
@@ -24,14 +27,20 @@ pub(super) fn scaffolding(detail: u8, pos: [i32; 3], context: &CollisionContext)
         VoxelShape::empty()
     } else if context.is_above(&VoxelShape::block(), pos, true) && !context.is_descending() {
         named(SCAFFOLDING_STABLE)
-    } else if detail == UNSTABLE_BOTTOM && context.is_above(&named(SCAFFOLDING_BELOW_BLOCK), pos, true) {
+    } else if detail == UNSTABLE_BOTTOM
+        && context.is_above(&named(SCAFFOLDING_BELOW_BLOCK), pos, true)
+    {
         named(SCAFFOLDING_UNSTABLE_BOTTOM)
     } else {
         VoxelShape::empty()
     }
 }
 
-pub(super) fn powder_snow(standing: VoxelShape, pos: [i32; 3], context: &CollisionContext) -> VoxelShape {
+pub(super) fn powder_snow(
+    standing: VoxelShape,
+    pos: [i32; 3],
+    context: &CollisionContext,
+) -> VoxelShape {
     let CollisionContext::Entity(_) = context else {
         return VoxelShape::empty();
     };
@@ -41,13 +50,23 @@ pub(super) fn powder_snow(standing: VoxelShape, pos: [i32; 3], context: &Collisi
     if entity.fall_distance > tuning().powder_snow_falling_distance {
         return named(POWDER_SNOW_FALLING);
     }
-    if entity.falling_block || entity.walks_on_powder_snow && context.is_above(&VoxelShape::block(), pos, false) && !context.is_descending() {
+    if entity.falling_block
+        || entity.walks_on_powder_snow
+            && context.is_above(&VoxelShape::block(), pos, false)
+            && !context.is_descending()
+    {
         return standing;
     }
     VoxelShape::empty()
 }
 
-pub(super) fn liquid(state: BlockState, detail: u8, getter: &impl BlockGetter, pos: [i32; 3], context: &CollisionContext) -> VoxelShape {
+pub(super) fn liquid(
+    state: BlockState,
+    detail: u8,
+    getter: &impl BlockGetter,
+    pos: [i32; 3],
+    context: &CollisionContext,
+) -> VoxelShape {
     if context.always_collide_with_fluid() {
         return VoxelShape::block();
     }
@@ -59,7 +78,9 @@ pub(super) fn liquid(state: BlockState, detail: u8, getter: &impl BlockGetter, p
     };
     let [x, y, z] = pos;
     let above = FluidState::of(getter.block_state([x, y + 1, z]));
-    if context.is_above(&entity.liquid_shape, pos, true) && context.can_stand_on_fluid(above, FluidState::of(state)) {
+    if context.is_above(&entity.liquid_shape, pos, true)
+        && context.can_stand_on_fluid(above, FluidState::of(state))
+    {
         entity.liquid_shape.clone()
     } else {
         VoxelShape::empty()
@@ -77,12 +98,19 @@ fn piston_shape(piston: &MovingPiston, getter: &impl BlockGetter, pos: [i32; 3])
     let tuning = tuning();
     let is_base = tuning.piston_bases.contains(&piston.moved_state.block());
     let head = if !piston.extending && piston.source && is_base {
-        let extended = piston.moved_state.with_named("extended", "true").expect("piston bases have an extended property");
+        let extended = piston
+            .moved_state
+            .with_named("extended", "true")
+            .expect("piston bases have an extended property");
         block_collision_shape(extended, getter, pos)
     } else {
         VoxelShape::empty()
     };
-    let movement = if piston.extending { piston.direction } else { piston.direction.opposite() };
+    let movement = if piston.extending {
+        piston.direction
+    } else {
+        piston.direction.opposite()
+    };
     if piston.progress < 1.0 && piston.no_clip == Some(movement) {
         return head;
     }
@@ -97,9 +125,19 @@ fn piston_shape(piston: &MovingPiston, getter: &impl BlockGetter, pos: [i32; 3])
     } else {
         piston.moved_state
     };
-    let extended = if piston.extending { piston.progress - 1.0 } else { 1.0 - piston.progress };
-    let delta = piston.direction.offset().map(|step| f64::from(step as f32 * extended));
-    or(&head, &block_collision_shape(moved, getter, pos).moved(delta))
+    let extended = if piston.extending {
+        piston.progress - 1.0
+    } else {
+        1.0 - piston.progress
+    };
+    let delta = piston
+        .direction
+        .offset()
+        .map(|step| f64::from(step as f32 * extended));
+    or(
+        &head,
+        &block_collision_shape(moved, getter, pos).moved(delta),
+    )
 }
 
 fn direction_name(direction: Direction) -> &'static str {
@@ -114,7 +152,12 @@ fn direction_name(direction: Direction) -> &'static str {
 }
 
 pub(super) fn shulker_box(facing: u8, getter: &impl BlockGetter, pos: [i32; 3]) -> VoxelShape {
-    let Some(BlockEntityShape::ShulkerBox { progress_old, progress, .. }) = getter.block_entity_shape(pos) else {
+    let Some(BlockEntityShape::ShulkerBox {
+        progress_old,
+        progress,
+        ..
+    }) = getter.block_entity_shape(pos)
+    else {
         return VoxelShape::block();
     };
     let direction = Direction::ALL[usize::from(facing)];
@@ -123,8 +166,15 @@ pub(super) fn shulker_box(facing: u8, getter: &impl BlockGetter, pos: [i32; 3]) 
     create(area.min, area.max)
 }
 
-pub(super) fn open_shulker_base(facing: u8, getter: &impl BlockGetter, pos: [i32; 3]) -> Option<Direction> {
-    let open = matches!(getter.block_entity_shape(pos), Some(BlockEntityShape::ShulkerBox { closed: false, .. }));
+pub(super) fn open_shulker_base(
+    facing: u8,
+    getter: &impl BlockGetter,
+    pos: [i32; 3],
+) -> Option<Direction> {
+    let open = matches!(
+        getter.block_entity_shape(pos),
+        Some(BlockEntityShape::ShulkerBox { closed: false, .. })
+    );
     open.then(|| Direction::ALL[usize::from(facing)].opposite())
 }
 

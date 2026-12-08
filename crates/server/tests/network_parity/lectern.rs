@@ -36,7 +36,11 @@ const SETUP: &[&str] = &[
 ];
 
 fn use_lectern(session: &mut Session, hand: &Sequence, label: &str) {
-    session.step(label, &[hand.click(MAIN_HAND, LECTERN, Direction::Up, TOP)], STEP);
+    session.step(
+        label,
+        &[hand.click(MAIN_HAND, LECTERN, Direction::Up, TOP)],
+        STEP,
+    );
 }
 
 fn button(session: &mut Session, label: &str, id: i32) {
@@ -79,16 +83,51 @@ fn reading(session: &mut Session) {
     use_lectern(session, &hand, "puts the writable book on");
     run(session, &["gamemode adventure"]);
     use_lectern(session, &hand, "opens the lectern in adventure mode");
-    button(session, "tries to take the book in adventure mode", TAKE_BOOK);
-    container_clicks(session, &[click("picks the book out of its slot in adventure mode", 0, 0, ClickInput::Pickup, &[(0, "")], "")]);
+    button(
+        session,
+        "tries to take the book in adventure mode",
+        TAKE_BOOK,
+    );
+    container_clicks(
+        session,
+        &[click(
+            "picks the book out of its slot in adventure mode",
+            0,
+            0,
+            ClickInput::Pickup,
+            &[(0, "")],
+            "",
+        )],
+    );
     step_ticks(session, 1);
-    run(session, &["data get block 2 -60 0", "clear @s writable_book"]);
+    run(
+        session,
+        &["data get block 2 -60 0", "clear @s writable_book"],
+    );
     run(session, &["gamemode survival", "setblock 2 -60 0 air"]);
     step_ticks(session, 1);
-    run(session, &[&format!("setblock 4 -60 0 lectern[facing=west,has_book=true]{{Book:{LOADED_BOOK}}}"), "data get block 4 -60 0 Book"]);
-    run(session, &[&format!("data merge block 4 -60 0 {MERGED_PAGES}"), "data get block 4 -60 0 Book", "setblock 4 -60 0 air"]);
+    run(
+        session,
+        &[
+            &format!("setblock 4 -60 0 lectern[facing=west,has_book=true]{{Book:{LOADED_BOOK}}}"),
+            "data get block 4 -60 0 Book",
+        ],
+    );
+    run(
+        session,
+        &[
+            &format!("data merge block 4 -60 0 {MERGED_PAGES}"),
+            "data get block 4 -60 0 Book",
+            "setblock 4 -60 0 air",
+        ],
+    );
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "lectern", &[(OPERATOR, reading)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "lectern",
+        &[(OPERATOR, reading)],
+    )
 }

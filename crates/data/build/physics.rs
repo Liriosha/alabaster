@@ -5,13 +5,12 @@ use std::path::Path;
 use crate::extractor::Extraction;
 use crate::read_json;
 
-pub const EXTRACTION: Extraction = Extraction { source: "build/BlockPhysics.java", outputs: &["block_physics.json"] };
+pub const EXTRACTION: Extraction = Extraction {
+    source: "build/BlockPhysics.java",
+    outputs: &["block_physics.json"],
+};
 
-
-pub fn generate(
-    state_count: usize,
-    out: &mut String,
-) {
+pub fn generate(state_count: usize, out: &mut String) {
     let out_dir = env::var("OUT_DIR").expect("cargo sets OUT_DIR");
     let extracted = Path::new(&out_dir).join(EXTRACTION.outputs[0]);
     let physics = read_json(&extracted);
@@ -37,10 +36,13 @@ pub fn generate(
                 panic!("an extracted state is [flags, block, friction, speed, jump]");
             };
             let triple = [friction as u32, speed as u32, jump as u32];
-            let index = factors.iter().position(|known| *known == triple).unwrap_or_else(|| {
-                factors.push(triple);
-                factors.len() - 1
-            });
+            let index = factors
+                .iter()
+                .position(|known| *known == triple)
+                .unwrap_or_else(|| {
+                    factors.push(triple);
+                    factors.len() - 1
+                });
             format!("({flags},{index})")
         })
         .collect();

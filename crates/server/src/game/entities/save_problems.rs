@@ -12,6 +12,9 @@ pub fn report_save(entity: &Entity, problems: &mut Problems) {
         return;
     }
     if let Some(name) = usize::try_from(pose).ok().and_then(|pose| POSES.get(pose)) {
-        problems.report(format!("Failed to encode value '{}' to field 'pose': Invalid pose: {name}", name.to_uppercase()));
+        problems.report(format!(
+            "Failed to encode value '{}' to field 'pose': Invalid pose: {name}",
+            name.to_uppercase()
+        ));
     }
 }

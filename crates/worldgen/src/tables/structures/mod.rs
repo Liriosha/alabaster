@@ -41,10 +41,18 @@ pub struct Structures<'r, 'b, 'f> {
 }
 
 fn ids(registry: &LoadedRegistry) -> HashMap<&str, u16> {
-    registry.entries.iter().enumerate().map(|(index, entry)| (entry.id.as_str(), index as u16)).collect()
+    registry
+        .entries
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| (entry.id.as_str(), index as u16))
+        .collect()
 }
 
-pub fn structure_tables<'r>(sources: StructureSources<'r>, features: &mut Features<'r, '_>) -> StructureTables {
+pub fn structure_tables<'r>(
+    sources: StructureSources<'r>,
+    features: &mut Features<'r, '_>,
+) -> StructureTables {
     let mut builder = Structures {
         features,
         structure_ids: ids(sources.structures),
@@ -64,9 +72,25 @@ pub fn structure_tables<'r>(sources: StructureSources<'r>, features: &mut Featur
         let structure = builder.structure(&entry.id, &entry.value);
         builder.structures.push(structure);
     }
-    let sets = sources.sets.entries.iter().map(|entry| builder.set(&entry.id, &entry.value)).collect();
-    let pool_names = sources.pools.entries.iter().map(|entry| intern(&entry.id)).collect();
-    StructureTables { structures: builder.structures, sets, pools: builder.pools, pool_index: builder.pool_index, pool_names }
+    let sets = sources
+        .sets
+        .entries
+        .iter()
+        .map(|entry| builder.set(&entry.id, &entry.value))
+        .collect();
+    let pool_names = sources
+        .pools
+        .entries
+        .iter()
+        .map(|entry| intern(&entry.id))
+        .collect();
+    StructureTables {
+        structures: builder.structures,
+        sets,
+        pools: builder.pools,
+        pool_index: builder.pool_index,
+        pool_names,
+    }
 }
 
 impl Structures<'_, '_, '_> {
@@ -74,7 +98,16 @@ impl Structures<'_, '_, '_> {
         match value {
             Value::TagSet(tag) => BiomeSetDef::Tag(leak::text(tag)),
             listed => BiomeSetDef::List(leak::slice(
-                listed.items().iter().map(|item| *self.biome_ids.get(item.text()).unwrap_or_else(|| panic!("the biome {} is bound", item.text()))).collect(),
+                listed
+                    .items()
+                    .iter()
+                    .map(|item| {
+                        *self
+                            .biome_ids
+                            .get(item.text())
+                            .unwrap_or_else(|| panic!("the biome {} is bound", item.text()))
+                    })
+                    .collect(),
             )),
         }
     }

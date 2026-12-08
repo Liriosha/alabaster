@@ -2,7 +2,8 @@ use std::cell::Cell;
 
 use calcite_data::Direction;
 use calcite_protocol::play::{
-    self, ActionRequest, BlockHit, ItemAction, MovePlayer, UseItemOnRequest, UseItemRequest, pack_position,
+    self, ActionRequest, BlockHit, ItemAction, MovePlayer, UseItemOnRequest, UseItemRequest,
+    pack_position,
 };
 
 use super::pair::Pair;
@@ -141,7 +142,13 @@ impl Sequence {
         self.dig(ItemAction::AbortDestroyBlock, pos, Direction::Up)
     }
 
-    pub fn click(&self, hand: i32, pos: [i32; 3], direction: Direction, cursor: [f32; 3]) -> Vec<u8> {
+    pub fn click(
+        &self,
+        hand: i32,
+        pos: [i32; 3],
+        direction: Direction,
+        cursor: [f32; 3],
+    ) -> Vec<u8> {
         play::use_item_on(&UseItemOnRequest {
             hand,
             hit: BlockHit {

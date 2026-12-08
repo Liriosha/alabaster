@@ -94,7 +94,11 @@ pub struct Pusher {
 
 impl Pushee {
     pub fn pusher(&self) -> Pusher {
-        Pusher { id: self.id, root: self.root, team: self.team.clone() }
+        Pusher {
+            id: self.id,
+            root: self.root,
+            team: self.team.clone(),
+        }
     }
 }
 
@@ -131,11 +135,17 @@ impl Crowd<'_> {
     }
 
     pub fn pusher(&self, entity: &Entity) -> Pusher {
-        Pusher { id: entity.id, root: self.root(entity), team: self.team_name(entity) }
+        Pusher {
+            id: entity.id,
+            root: self.root(entity),
+            team: self.team_name(entity),
+        }
     }
 
     fn root(&self, entity: &Entity) -> i32 {
-        entity.vehicle.map_or(entity.id, |vehicle| self.store.root_vehicle(vehicle))
+        entity
+            .vehicle
+            .map_or(entity.id, |vehicle| self.store.root_vehicle(vehicle))
     }
 
     fn team_name(&self, entity: &Entity) -> Option<String> {
@@ -149,14 +159,24 @@ impl Crowd<'_> {
         if self.store.has_player(id) {
             return self.players.iter().find(|player| player.id == id).cloned();
         }
-        self.store.member_bulk(id).map(|(entity, bulk)| self.assemble(entity, bulk))
+        self.store
+            .member_bulk(id)
+            .map(|(entity, bulk)| self.assemble(entity, bulk))
     }
 
     fn touching(&self, id: i32, area: &Aabb) -> Option<Pushee> {
         if self.store.has_player(id) {
-            return self.players.iter().find(|player| player.id == id).filter(|player| player.area.intersects(area)).cloned();
+            return self
+                .players
+                .iter()
+                .find(|player| player.id == id)
+                .filter(|player| player.area.intersects(area))
+                .cloned();
         }
-        self.store.member_bulk(id).filter(|(_, bulk)| bulk.area.intersects(area)).map(|(entity, bulk)| self.assemble(entity, bulk))
+        self.store
+            .member_bulk(id)
+            .filter(|(_, bulk)| bulk.area.intersects(area))
+            .map(|(entity, bulk)| self.assemble(entity, bulk))
     }
 
     pub fn pushable_by(&self, pusher: &Pusher, area: &Aabb) -> Vec<Pushee> {
@@ -169,7 +189,11 @@ impl Crowd<'_> {
             .into_iter()
             .filter(|id| *id != pusher.id)
             .filter_map(|id| self.touching(id, area))
-            .filter(|other| !other.spectator && other.pushable && team_allows(own, self.team(other.team.as_deref())))
+            .filter(|other| {
+                !other.spectator
+                    && other.pushable
+                    && team_allows(own, self.team(other.team.as_deref()))
+            })
             .map(|mut other| {
                 if other.root == pusher.id {
                     other.root = pusher.root;
@@ -215,7 +239,13 @@ fn pushability(entity: &Entity) -> Pushability {
     match &entity.behavior {
         Behavior::Mob(_) => match mob::overridden_pushable(entity) {
             Some(pushable) => Pushability::Fixed(pushable),
-            None if mob::armor_stand(entity).is_some() || mob::is_bat(entity) || mob::warden_hidden(entity) || mob::creaking_frozen(entity) => Pushability::Fixed(false),
+            None if mob::armor_stand(entity).is_some()
+                || mob::is_bat(entity)
+                || mob::warden_hidden(entity)
+                || mob::creaking_frozen(entity) =>
+            {
+                Pushability::Fixed(false)
+            }
             None => Pushability::Living(mob::grip(entity)),
         },
         Behavior::Boat(_) | Behavior::Minecart(_) => Pushability::Fixed(true),
@@ -223,8 +253,17 @@ fn pushability(entity: &Entity) -> Pushability {
     }
 }
 
-fn living_pushable(entity: &Entity, world: &World, level: usize, size: Dimensions, grip: Grip) -> bool {
-    if !world.levels[level].chunk_map.in_entity_ticking_range(chunk_of(entity.body.position)) {
+fn living_pushable(
+    entity: &Entity,
+    world: &World,
+    level: usize,
+    size: Dimensions,
+    grip: Grip,
+) -> bool {
+    if !world.levels[level]
+        .chunk_map
+        .in_entity_ticking_range(chunk_of(entity.body.position))
+    {
         return false;
     }
     let place = Place { world, level, size };
@@ -238,7 +277,9 @@ fn living(entity: &Entity) -> bool {
 fn receiver(entity: &Entity) -> Receiver {
     match entity.behavior {
         Behavior::Mob(_) if mob::is_shulker(entity) => Receiver::Shulker,
-        Behavior::Mob(_) => Receiver::Living { sleeping: super::mob_sleep::is_sleeping(entity) },
+        Behavior::Mob(_) => Receiver::Living {
+            sleeping: super::mob_sleep::is_sleeping(entity),
+        },
         Behavior::Boat(_) => Receiver::Boat,
         Behavior::Minecart(_) => Receiver::Minecart,
         _ => Receiver::Inert,
@@ -250,7 +291,10 @@ pub fn shove(target: &Pushee, pusher: &Pushee) -> [Option<[f64; 3]>; 2] {
         return [None, None];
     }
     let [on_target, on_pusher] = shove_body(target, pusher);
-    [on_target, on_pusher.filter(|_| pusher.receiver != Receiver::Shulker)]
+    [
+        on_target,
+        on_pusher.filter(|_| pusher.receiver != Receiver::Shulker),
+    ]
 }
 
 fn shove_body(target: &Pushee, pusher: &Pushee) -> [Option<[f64; 3]>; 2] {
@@ -259,7 +303,9 @@ fn shove_body(target: &Pushee, pusher: &Pushee) -> [Option<[f64; 3]>; 2] {
     }
     let accepts = match target.receiver {
         Receiver::Living { sleeping } => !sleeping,
-        Receiver::Boat if pusher.receiver == Receiver::Boat => pusher.area.min[1] < target.area.max[1],
+        Receiver::Boat if pusher.receiver == Receiver::Boat => {
+            pusher.area.min[1] < target.area.max[1]
+        }
         Receiver::Boat => pusher.area.min[1] <= target.area.min[1],
         Receiver::Minecart | Receiver::Shulker | Receiver::Inert => true,
     };
@@ -276,13 +322,24 @@ fn shove_body(target: &Pushee, pusher: &Pushee) -> [Option<[f64; 3]>; 2] {
 }
 
 fn shove_cart(target: &Pushee, pusher: &Pushee) -> [Option<[f64; 3]>; 2] {
-    if pusher.receiver == Receiver::Minecart || target.no_physics || pusher.no_physics || pusher.root == target.id {
+    if pusher.receiver == Receiver::Minecart
+        || target.no_physics
+        || pusher.no_physics
+        || pusher.root == target.id
+    {
         return [None, None];
     }
-    let Some([on_target, on_pusher]) = super::minecart::cart_shove(&super::minecart::Cart::at(target.position), pusher.position, None) else {
+    let Some([on_target, on_pusher]) = super::minecart::cart_shove(
+        &super::minecart::Cart::at(target.position),
+        pusher.position,
+        None,
+    ) else {
         return [None, None];
     };
-    [on_target.and_then(|change| change.add), on_pusher.and_then(|change| change.add)]
+    [
+        on_target.and_then(|change| change.add),
+        on_pusher.and_then(|change| change.add),
+    ]
 }
 
 fn impulse(from: [f64; 3], to: [f64; 3]) -> Option<[f64; 3]> {
@@ -302,7 +359,8 @@ fn impulse(from: [f64; 3], to: [f64; 3]) -> Option<[f64; 3]> {
 
 pub fn crammed(random: &mut impl RandomSource, pushed: &[Pushee], world: &World) -> bool {
     let limit = i64::from(world.rules.int(MAX_ENTITY_CRAMMING));
-    if limit <= 0 || (pushed.len() as i64) < limit || random.next_int_bounded(CRAMMING_CHANCE) != 0 {
+    if limit <= 0 || (pushed.len() as i64) < limit || random.next_int_bounded(CRAMMING_CHANCE) != 0
+    {
         return false;
     }
     pushed.iter().filter(|other| !other.passenger).count() as i64 > limit - 1
@@ -314,10 +372,15 @@ pub struct Shoves {
 }
 
 pub fn shoves(pusher: &Pushee, pushed: &[Pushee]) -> Shoves {
-    let mut shoves = Shoves { on_targets: Vec::new(), on_pusher: Vec::new() };
+    let mut shoves = Shoves {
+        on_targets: Vec::new(),
+        on_pusher: Vec::new(),
+    };
     for target in pushed {
         let [to_target, to_pusher] = shove(target, pusher);
-        shoves.on_targets.extend(to_target.map(|impulse| (target.id, impulse)));
+        shoves
+            .on_targets
+            .extend(to_target.map(|impulse| (target.id, impulse)));
         shoves.on_pusher.extend(to_pusher);
     }
     shoves

@@ -1,7 +1,9 @@
 use calcite_data::{BlockState, Direction};
 use calcite_random::RandomSource;
 
-use crate::feature::blocks::{HORIZONTAL, above, known, offset, relative, shuffle, try_axis, valid_tree_pos};
+use crate::feature::blocks::{
+    HORIZONTAL, above, known, offset, relative, shuffle, try_axis, valid_tree_pos,
+};
 use crate::feature::defs::{TrunkDef, TrunkKind};
 use crate::feature::level::FeatureLevel;
 use crate::feature::tree::{Grower, cherry, fancy};
@@ -15,7 +17,11 @@ pub struct Attachment {
 
 impl Attachment {
     pub fn new(position: [i32; 3], radius_offset: i32, double_trunk: bool) -> Attachment {
-        Attachment { position, radius_offset, double_trunk }
+        Attachment {
+            position,
+            radius_offset,
+            double_trunk,
+        }
     }
 }
 
@@ -25,7 +31,9 @@ pub fn random_horizontal(random: &mut impl RandomSource) -> Direction {
 
 impl TrunkDef {
     pub fn tree_height(&self, random: &mut impl RandomSource) -> i32 {
-        self.base_height + random.next_int_bounded(self.rand_a + 1) + random.next_int_bounded(self.rand_b + 1)
+        self.base_height
+            + random.next_int_bounded(self.rand_a + 1)
+            + random.next_int_bounded(self.rand_b + 1)
     }
 
     pub fn valid_tree_pos(&self, state: BlockState) -> bool {
@@ -43,7 +51,10 @@ impl<L: FeatureLevel> Grower<'_, L> {
         if !self.def.trunk.valid_tree_pos(self.level.block(position)) {
             return false;
         }
-        let state = self.def.trunk_provider.state(&*self.level, self.random, position);
+        let state = self
+            .def
+            .trunk_provider
+            .state(&*self.level, self.random, position);
         self.set_trunk(position, axis.map_or(state, |axis| try_axis(state, axis)));
         true
     }
@@ -55,13 +66,21 @@ impl<L: FeatureLevel> Grower<'_, L> {
     }
 
     pub(super) fn place_below_trunk(&mut self, position: [i32; 3]) {
-        if let Some(state) = self.def.below_trunk.optional_state(&*self.level, self.random, position) {
+        if let Some(state) =
+            self.def
+                .below_trunk
+                .optional_state(&*self.level, self.random, position)
+        {
             self.set_trunk(position, state);
         }
     }
 }
 
-pub fn place<L: FeatureLevel>(tree: &mut Grower<L>, height: i32, origin: [i32; 3]) -> Vec<Attachment> {
+pub fn place<L: FeatureLevel>(
+    tree: &mut Grower<L>,
+    height: i32,
+    origin: [i32; 3],
+) -> Vec<Attachment> {
     let below = offset(origin, 0, -1, 0);
     match &tree.def.trunk.kind {
         TrunkKind::Straight => {
@@ -76,7 +95,10 @@ pub fn place<L: FeatureLevel>(tree: &mut Grower<L>, height: i32, origin: [i32; 3
         TrunkKind::MegaJungle => mega_jungle(tree, height, origin),
         TrunkKind::DarkOak => dark_oak(tree, height, origin),
         TrunkKind::Fancy => fancy::place(tree, height, origin),
-        TrunkKind::Bending { min_height_for_leaves, bend_length } => {
+        TrunkKind::Bending {
+            min_height_for_leaves,
+            bend_length,
+        } => {
             let direction = random_horizontal(tree.random);
             let log_height = height - 1;
             let mut position = origin;
@@ -106,7 +128,10 @@ pub fn place<L: FeatureLevel>(tree: &mut Grower<L>, height: i32, origin: [i32; 3
         }
         TrunkKind::UpwardsBranching { .. } => upwards_branching(tree, height, origin),
         TrunkKind::Cherry { .. } => cherry::place(tree, height, origin),
-        TrunkKind::Poplar { above_branches, branch_amount } => {
+        TrunkKind::Poplar {
+            above_branches,
+            branch_amount,
+        } => {
             tree.place_below_trunk(below);
             let up_to_branches = height - above_branches.sample(tree.random);
             for y in 0..height {
@@ -116,17 +141,29 @@ pub fn place<L: FeatureLevel>(tree: &mut Grower<L>, height: i32, origin: [i32; 3
                 shuffle(&mut all, tree.random);
                 if up_to_branches - 1 == y {
                     let branches = branch_amount.sample(tree.random);
-                    for &direction in all.iter().filter(|direction| direction.is_horizontal()).take(branches as usize) {
+                    for &direction in all
+                        .iter()
+                        .filter(|direction| direction.is_horizontal())
+                        .take(branches as usize)
+                    {
                         tree.place_log(direction.relative(log), Some(direction));
                     }
                 }
             }
-            vec![Attachment::new(offset(origin, 0, up_to_branches, 0), 0, false)]
+            vec![Attachment::new(
+                offset(origin, 0, up_to_branches, 0),
+                0,
+                false,
+            )]
         }
     }
 }
 
-fn forking<L: FeatureLevel>(tree: &mut Grower<L>, height: i32, origin: [i32; 3]) -> Vec<Attachment> {
+fn forking<L: FeatureLevel>(
+    tree: &mut Grower<L>,
+    height: i32,
+    origin: [i32; 3],
+) -> Vec<Attachment> {
     tree.place_below_trunk(offset(origin, 0, -1, 0));
     let mut attachments = Vec::new();
     let lean = random_horizontal(tree.random);
@@ -188,7 +225,11 @@ fn giant<L: FeatureLevel>(tree: &mut Grower<L>, height: i32, origin: [i32; 3]) -
     vec![Attachment::new(offset(origin, 0, height, 0), 0, true)]
 }
 
-fn mega_jungle<L: FeatureLevel>(tree: &mut Grower<L>, height: i32, origin: [i32; 3]) -> Vec<Attachment> {
+fn mega_jungle<L: FeatureLevel>(
+    tree: &mut Grower<L>,
+    height: i32,
+    origin: [i32; 3],
+) -> Vec<Attachment> {
     let mut attachments = giant(tree, height, origin);
     let mut branch_height = height - 2 - tree.random.next_int_bounded(4);
     while branch_height > height / 2 {
@@ -199,13 +240,21 @@ fn mega_jungle<L: FeatureLevel>(tree: &mut Grower<L>, height: i32, origin: [i32;
             bz = (1.5 + calcite_java::mth::sin(f64::from(angle)) * step as f32) as i32;
             tree.place_log(offset(origin, bx, branch_height - 3 + step / 2, bz), None);
         }
-        attachments.push(Attachment::new(offset(origin, bx, branch_height, bz), -2, false));
+        attachments.push(Attachment::new(
+            offset(origin, bx, branch_height, bz),
+            -2,
+            false,
+        ));
         branch_height -= 2 + tree.random.next_int_bounded(4);
     }
     attachments
 }
 
-fn dark_oak<L: FeatureLevel>(tree: &mut Grower<L>, height: i32, origin: [i32; 3]) -> Vec<Attachment> {
+fn dark_oak<L: FeatureLevel>(
+    tree: &mut Grower<L>,
+    height: i32,
+    origin: [i32; 3],
+) -> Vec<Attachment> {
     let mut attachments = Vec::new();
     let below = offset(origin, 0, -1, 0);
     for [dx, dz] in [[0, 0], [1, 0], [0, 1], [1, 1]] {
@@ -234,7 +283,9 @@ fn dark_oak<L: FeatureLevel>(tree: &mut Grower<L>, height: i32, origin: [i32; 3]
     attachments.push(Attachment::new([tx, top, tz], 0, true));
     for ox in -1..=2 {
         for oz in -1..=2 {
-            if (!(0..=1).contains(&ox) || !(0..=1).contains(&oz)) && tree.random.next_int_bounded(3) <= 0 {
+            if (!(0..=1).contains(&ox) || !(0..=1).contains(&oz))
+                && tree.random.next_int_bounded(3) <= 0
+            {
                 let length = tree.random.next_int_bounded(3) + 2;
                 for branch in 0..length {
                     tree.place_log([x + ox, top - branch - 1, z + oz], None);
@@ -246,9 +297,17 @@ fn dark_oak<L: FeatureLevel>(tree: &mut Grower<L>, height: i32, origin: [i32; 3]
     attachments
 }
 
-fn upwards_branching<L: FeatureLevel>(tree: &mut Grower<L>, height: i32, origin: [i32; 3]) -> Vec<Attachment> {
-    let TrunkKind::UpwardsBranching { extra_branch_steps, branch_chance, extra_branch_length, .. } =
-        &tree.def.trunk.kind
+fn upwards_branching<L: FeatureLevel>(
+    tree: &mut Grower<L>,
+    height: i32,
+    origin: [i32; 3],
+) -> Vec<Attachment> {
+    let TrunkKind::UpwardsBranching {
+        extra_branch_steps,
+        branch_chance,
+        extra_branch_length,
+        ..
+    } = &tree.def.trunk.kind
     else {
         unreachable!("only upwards branching trunks branch upwards")
     };
@@ -256,7 +315,8 @@ fn upwards_branching<L: FeatureLevel>(tree: &mut Grower<L>, height: i32, origin:
     for dy in 0..height {
         let y = origin[1] + dy;
         let log = [origin[0], y, origin[2]];
-        if tree.place_log(log, None) && dy < height - 1 && tree.random.next_float() < *branch_chance {
+        if tree.place_log(log, None) && dy < height - 1 && tree.random.next_float() < *branch_chance
+        {
             let direction = random_horizontal(tree.random);
             let length = extra_branch_length.sample(tree.random);
             let start = 0.max(length - extra_branch_length.sample(tree.random) - 1);
@@ -299,6 +359,10 @@ fn branch_upwards<L: FeatureLevel>(
     if top - current > 1 {
         let foliage = [x, top, z];
         attachments.push(Attachment::new(foliage, 0, false));
-        attachments.push(Attachment::new(relative(foliage, Direction::Down, 2), 0, false));
+        attachments.push(Attachment::new(
+            relative(foliage, Direction::Down, 2),
+            0,
+            false,
+        ));
     }
 }

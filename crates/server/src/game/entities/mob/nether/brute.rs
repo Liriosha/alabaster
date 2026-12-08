@@ -7,9 +7,9 @@ use calcite_protocol::play::EntityValue;
 use calcite_random::RandomSource;
 
 use super::super::interact::{held_is, stack_of};
+use super::super::mob_mut;
 use super::super::spawn::finalize_mob;
 use super::super::voice::{Voice, sound_id};
-use super::super::mob_mut;
 use super::Nether;
 use super::piglin::immune_to_zombification;
 use crate::game::entities::data::SynchedData;
@@ -33,12 +33,18 @@ pub struct Brute {
 
 impl Brute {
     pub fn save(&self, data: &SynchedData, put: &mut impl FnMut(&str, Tag)) {
-        put("IsImmuneToZombification", Tag::Byte(i8::from(immune_to_zombification(data))));
+        put(
+            "IsImmuneToZombification",
+            Tag::Byte(i8::from(immune_to_zombification(data))),
+        );
         put("TimeInOverworld", Tag::Int(self.time_in_overworld));
     }
 
     pub fn load(&mut self, tag: &Compound, data: &mut SynchedData) {
-        data.set(ABSTRACT_PIGLIN_DATA_IMMUNE_TO_ZOMBIFICATION, EntityValue::Bool(tag.boolean("IsImmuneToZombification").unwrap_or(false)));
+        data.set(
+            ABSTRACT_PIGLIN_DATA_IMMUNE_TO_ZOMBIFICATION,
+            EntityValue::Bool(tag.boolean("IsImmuneToZombification").unwrap_or(false)),
+        );
         self.time_in_overworld = tag.int("TimeInOverworld").unwrap_or(0);
     }
 }
@@ -54,13 +60,21 @@ pub fn wants_to_pick_up(stack: &ItemStack) -> bool {
 fn remember_home(entity: &mut Entity, dimension: &str) {
     let pos = entity.body.position.map(|axis| axis.floor() as i32);
     if let Some(thinker) = mob_mut(&mut entity.behavior).thinker.as_deref_mut() {
-        thinker.mind.memories.set(HOME, GlobalPos { dimension: dimension.to_owned(), pos });
+        thinker.mind.memories.set(
+            HOME,
+            GlobalPos {
+                dimension: dimension.to_owned(),
+                pos,
+            },
+        );
     }
 }
 
 pub fn finalize(entity: &mut Entity, dimension: &str, random: &mut impl RandomSource) {
     remember_home(entity, dimension);
-    mob_mut(&mut entity.behavior).equipment.set(EquipmentSlot::MainHand, Some(stack_of(GOLDEN_AXE)));
+    mob_mut(&mut entity.behavior)
+        .equipment
+        .set(EquipmentSlot::MainHand, Some(stack_of(GOLDEN_AXE)));
     finalize_mob(entity, random);
 }
 
@@ -74,5 +88,9 @@ pub fn voice(voice: Voice) -> Option<u32> {
 }
 
 pub fn step_sound() -> StepSound {
-    StepSound::Fixed { sound: sound_id("minecraft:entity.piglin_brute.step"), volume: STEP_VOLUME, pitch: STEP_PITCH }
+    StepSound::Fixed {
+        sound: sound_id("minecraft:entity.piglin_brute.step"),
+        volume: STEP_VOLUME,
+        pitch: STEP_PITCH,
+    }
 }

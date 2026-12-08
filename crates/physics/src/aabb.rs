@@ -19,16 +19,25 @@ impl Aabb {
     }
 
     pub fn of_block([x, y, z]: [i32; 3]) -> Aabb {
-        Aabb::new([f64::from(x), f64::from(y), f64::from(z)], [f64::from(x + 1), f64::from(y + 1), f64::from(z + 1)])
+        Aabb::new(
+            [f64::from(x), f64::from(y), f64::from(z)],
+            [f64::from(x + 1), f64::from(y + 1), f64::from(z + 1)],
+        )
     }
 
     pub fn of_body([x, y, z]: [f64; 3], width: f32, height: f32) -> Aabb {
         let half = f64::from(width / 2.0);
-        Aabb::new([x - half, y, z - half], [x + half, y + f64::from(height), z + half])
+        Aabb::new(
+            [x - half, y, z - half],
+            [x + half, y + f64::from(height), z + half],
+        )
     }
 
     pub fn moved(&self, delta: [f64; 3]) -> Aabb {
-        Aabb::new([0, 1, 2].map(|axis| self.min[axis] + delta[axis]), [0, 1, 2].map(|axis| self.max[axis] + delta[axis]))
+        Aabb::new(
+            [0, 1, 2].map(|axis| self.min[axis] + delta[axis]),
+            [0, 1, 2].map(|axis| self.max[axis] + delta[axis]),
+        )
     }
 
     pub fn moved_to_block(&self, [x, y, z]: [i32; 3]) -> Aabb {
@@ -60,7 +69,10 @@ impl Aabb {
     }
 
     pub fn inflate(&self, amount: [f64; 3]) -> Aabb {
-        Aabb::new([0, 1, 2].map(|axis| self.min[axis] - amount[axis]), [0, 1, 2].map(|axis| self.max[axis] + amount[axis]))
+        Aabb::new(
+            [0, 1, 2].map(|axis| self.min[axis] - amount[axis]),
+            [0, 1, 2].map(|axis| self.max[axis] + amount[axis]),
+        )
     }
 
     pub fn deflate(&self, amount: f64) -> Aabb {
@@ -106,7 +118,12 @@ impl Aabb {
     }
 
     pub fn distance_to_sqr(&self, point: [f64; 3]) -> f64 {
-        let delta = [0, 1, 2].map(|axis| java_max(java_max(self.min[axis] - point[axis], point[axis] - self.max[axis]), 0.0));
+        let delta = [0, 1, 2].map(|axis| {
+            java_max(
+                java_max(self.min[axis] - point[axis], point[axis] - self.max[axis]),
+                0.0,
+            )
+        });
         delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]
     }
 
@@ -125,8 +142,11 @@ pub(crate) fn clip_direction(
     mut direction: Option<Direction>,
     delta: [f64; 3],
 ) -> Option<Direction> {
-    const FACES: [[Direction; 2]; 3] =
-        [[Direction::West, Direction::East], [Direction::Down, Direction::Up], [Direction::North, Direction::South]];
+    const FACES: [[Direction; 2]; 3] = [
+        [Direction::West, Direction::East],
+        [Direction::Down, Direction::Up],
+        [Direction::North, Direction::South],
+    ];
     for axis in 0..3 {
         let (b, c) = ((axis + 1) % 3, (axis + 2) % 3);
         let (plane, face) = if delta[axis] > EPSILON {

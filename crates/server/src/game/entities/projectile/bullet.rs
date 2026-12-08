@@ -6,8 +6,8 @@ use calcite_random::RandomSource;
 use super::flight::{self, Airspace, Candidate, Hit, Party};
 use super::{collision_context, state};
 use crate::game::entities::entity::{Behavior, Entity};
-use crate::game::entities::members::Member;
 use crate::game::entities::load_codecs::uuid;
+use crate::game::entities::members::Member;
 use crate::game::entities::shot;
 use crate::game::entities::tick::Effect;
 use crate::game::value_input::Input;
@@ -25,7 +25,11 @@ const STEPS_PER_ROLL: i32 = 10;
 const RETRIES: i32 = 5;
 const TURN_SPEED: f32 = 0.5;
 const HALF: f64 = 0.5;
-const TOWARDS: [(Direction, Direction); 3] = [(Direction::East, Direction::West), (Direction::Up, Direction::Down), (Direction::South, Direction::North)];
+const TOWARDS: [(Direction, Direction); 3] = [
+    (Direction::East, Direction::West),
+    (Direction::Up, Direction::Down),
+    (Direction::South, Direction::North),
+];
 
 #[derive(Clone, Debug, Default)]
 pub struct Bullet {
@@ -45,7 +49,10 @@ impl Bullet {
     pub fn load(&mut self, input: &mut Input) {
         self.steps = input.int_or("Steps", 0);
         self.target_delta = ["TXD", "TYD", "TZD"].map(|key| input.double_or(key, 0.0));
-        self.direction = input.numeric("Dir").and_then(Tag::byte_value).map(|value| Direction::ALL[(i32::from(value) % 6).unsigned_abs() as usize]);
+        self.direction = input
+            .numeric("Dir")
+            .and_then(Tag::byte_value)
+            .map(|value| Direction::ALL[(i32::from(value) % 6).unsigned_abs() as usize]);
         self.target = input.read("Target", uuid);
     }
 
@@ -72,10 +79,20 @@ pub fn bullet_of(entity: &Entity) -> Option<&Bullet> {
 }
 
 fn bullet_mut(entity: &mut Entity) -> &mut Bullet {
-    state(entity).bullet.as_mut().expect("only shulker bullets steer")
+    state(entity)
+        .bullet
+        .as_mut()
+        .expect("only shulker bullets steer")
 }
 
-pub fn launch(entity: &mut Entity, level: &Level, (owner, owner_id): (u128, i32), center: [f64; 3], (target, aim): (u128, &Aim), avoid: usize) {
+pub fn launch(
+    entity: &mut Entity,
+    level: &Level,
+    (owner, owner_id): (u128, i32),
+    center: [f64; 3],
+    (target, aim): (u128, &Aim),
+    avoid: usize,
+) {
     let projectile = state(entity);
     projectile.owner = Some(owner);
     projectile.owner_id = Some(owner_id);
@@ -95,7 +112,11 @@ fn select_next_move_direction(entity: &mut Entity, level: &Level, avoid: Option<
     let [x, y, z] = aim.position;
     let target = [x, y + y_offset, z].map(|axis| axis.floor() as i32);
     let position = entity.body.position;
-    let mut goal = [f64::from(target[0]) + HALF, f64::from(target[1]) + y_offset, f64::from(target[2]) + HALF];
+    let mut goal = [
+        f64::from(target[0]) + HALF,
+        f64::from(target[1]) + y_offset,
+        f64::from(target[2]) + HALF,
+    ];
     let to_center = [0, 1, 2].map(|axis| f64::from(target[axis]) + HALF - position[axis]);
     let mut selection = None;
     if to_center.iter().map(|axis| axis * axis).sum::<f64>() >= CLOSE_ENOUGH_SQR {
@@ -128,7 +149,11 @@ fn select_next_move_direction(entity: &mut Entity, level: &Level, avoid: Option<
     }
     let offset = [0, 1, 2].map(|axis| goal[axis] - position[axis]);
     let distance = offset.iter().map(|axis| axis * axis).sum::<f64>().sqrt();
-    let target_delta = if distance == 0.0 { [0.0; 3] } else { offset.map(|axis| axis / distance * SPEED) };
+    let target_delta = if distance == 0.0 {
+        [0.0; 3]
+    } else {
+        offset.map(|axis| axis / distance * SPEED)
+    };
     entity.body.needs_sync = true;
     let steps = FIRST_STEPS + entity.random.next_int_bounded(STEP_ROLLS) * STEPS_PER_ROLL;
     let bullet = bullet_mut(entity);
@@ -158,20 +183,33 @@ pub fn tick<A: Airspace<Target = Member>>(
     }
     if aim.is_some_and(|aim| aim.active) {
         let bullet = bullet_mut(entity);
-        bullet.target_delta = bullet.target_delta.map(|axis| (axis * TARGET_GAIN).clamp(-MAX_TARGET_DELTA, MAX_TARGET_DELTA));
+        bullet.target_delta = bullet
+            .target_delta
+            .map(|axis| (axis * TARGET_GAIN).clamp(-MAX_TARGET_DELTA, MAX_TARGET_DELTA));
         let wanted = bullet.target_delta;
         let delta = entity.body.delta;
-        entity.body.delta = [0, 1, 2].map(|axis| delta[axis] + (wanted[axis] - delta[axis]) * STEERING);
+        entity.body.delta =
+            [0, 1, 2].map(|axis| delta[axis] + (wanted[axis] - delta[axis]) * STEERING);
     } else {
         let gravity = entity.gravity(GRAVITY);
         entity.apply_gravity(gravity);
     }
     let left_owner = state(entity).left_owner;
     let owner_root = party.map(|party| party.root);
-    let can_hit = |candidate: &Candidate<Member>| (left_owner || owner_root.is_none_or(|root| root != candidate.root)) && !candidate.no_physics;
+    let can_hit = |candidate: &Candidate<Member>| {
+        (left_owner || owner_root.is_none_or(|root| root != candidate.root))
+            && !candidate.no_physics
+    };
     let (position, delta) = (entity.body.position, entity.body.delta);
     let area = entity.bounding_box();
-    let hit = flight::hit_on_move(airspace, (position, delta), &area, flight::margin(entity.tick_count), &collision_context(entity), can_hit);
+    let hit = flight::hit_on_move(
+        airspace,
+        (position, delta),
+        &area,
+        flight::margin(entity.tick_count),
+        &collision_context(entity),
+        can_hit,
+    );
     entity.body.position = [0, 1, 2].map(|axis| position[axis] + delta[axis]);
     if let Some((world, level)) = airspace.world()
         && !entity.removed
@@ -186,7 +224,8 @@ pub fn tick<A: Airspace<Target = Member>>(
         effects.extend(deflection);
         landed = false;
     }
-    entity.body.rotation = flight::towards_movement(entity.body.rotation, entity.body.delta, TURN_SPEED);
+    entity.body.rotation =
+        flight::towards_movement(entity.body.rotation, entity.body.delta, TURN_SPEED);
     if let Some(aim) = aim {
         steer(entity, airspace.level(), aim);
     }
@@ -208,7 +247,12 @@ fn steer(entity: &mut Entity, level: &Level, aim: &Aim) {
     let current = entity.body.block_position();
     let axis = direction.axis();
     let target = aim.position.map(|value| value.floor() as i32);
-    if level.loaded_and_entity_can_stand_on_face(direction.relative(current), &collision_context(entity), Direction::Up) || current[axis] == target[axis] {
+    if level.loaded_and_entity_can_stand_on_face(
+        direction.relative(current),
+        &collision_context(entity),
+        Direction::Up,
+    ) || current[axis] == target[axis]
+    {
         select_next_move_direction(entity, level, Some(axis), aim);
     }
 }

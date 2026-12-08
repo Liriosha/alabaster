@@ -9,12 +9,12 @@ use calcite_data::registry;
 
 use crate::schema::Schema;
 use basics::*;
-use contents::*;
 pub(crate) use contents::TRIM_PATTERN;
+use contents::*;
 use equipment::*;
-pub(crate) use predicates::{INT_BOUNDS, any_bounds};
 use predicates::ADVENTURE_PREDICATE;
 pub(crate) use predicates::ITEM_PREDICATE;
+pub(crate) use predicates::{INT_BOUNDS, any_bounds};
 pub(crate) use predicates::{PREDICATE_TYPES, kind_of};
 use shared::*;
 use variants::*;
@@ -111,7 +111,10 @@ static TYPES: [ComponentType; 122] = [
     synced("minecraft:bundle_contents", &TEMPLATES),
     synced("minecraft:potion_contents", &POTION_CONTENTS),
     synced("minecraft:potion_duration_scale", &NON_NEGATIVE_FLOAT),
-    synced("minecraft:suspicious_stew_effects", &SUSPICIOUS_STEW_EFFECTS),
+    synced(
+        "minecraft:suspicious_stew_effects",
+        &SUSPICIOUS_STEW_EFFECTS,
+    ),
     synced("minecraft:writable_book_content", &WRITABLE_BOOK_CONTENT),
     synced("minecraft:written_book_content", &WRITTEN_BOOK_CONTENT),
     synced("minecraft:trim", &TRIM),
@@ -121,7 +124,10 @@ static TYPES: [ComponentType; 122] = [
     synced("minecraft:block_entity_data", &BLOCK_ENTITY_DATA),
     synced("minecraft:instrument", &INSTRUMENT),
     synced("minecraft:provides_trim_material", &TRIM_MATERIAL),
-    synced("minecraft:ominous_bottle_amplifier", &OMINOUS_BOTTLE_AMPLIFIER),
+    synced(
+        "minecraft:ominous_bottle_amplifier",
+        &OMINOUS_BOTTLE_AMPLIFIER,
+    ),
     synced("minecraft:jukebox_playable", &JUKEBOX_PLAYABLE),
     synced("minecraft:provides_banner_patterns", &BANNER_PATTERN_SET),
     unsynced("minecraft:recipes", &RECIPES),
@@ -162,7 +168,10 @@ static TYPES: [ComponentType; 122] = [
     synced("minecraft:cow/sound_variant", &COW_SOUND_VARIANT),
     synced("minecraft:chicken/variant", &CHICKEN_VARIANT),
     synced("minecraft:chicken/sound_variant", &CHICKEN_SOUND_VARIANT),
-    synced("minecraft:zombie_nautilus/variant", &ZOMBIE_NAUTILUS_VARIANT),
+    synced(
+        "minecraft:zombie_nautilus/variant",
+        &ZOMBIE_NAUTILUS_VARIANT,
+    ),
     synced("minecraft:frog/variant", &FROG_VARIANT),
     synced("minecraft:horse/variant", &HORSE),
     synced("minecraft:painting/variant", &PAINTING),
@@ -220,7 +229,10 @@ pub fn check() -> Result<(), String> {
     }
     for (component, name) in TYPES.iter().zip(registry.entries) {
         if component.name != *name {
-            return Err(format!("component {} is listed where {name} belongs", component.name));
+            return Err(format!(
+                "component {} is listed where {name} belongs",
+                component.name
+            ));
         }
     }
     let mut visited = Vec::new();

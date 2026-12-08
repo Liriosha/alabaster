@@ -69,13 +69,20 @@ impl Sections {
                 self.groups += 1;
                 self.groups - 1
             });
-            Listed { group, ..Listed::default() }
+            Listed {
+                group,
+                ..Listed::default()
+            }
         });
         listed.ids.push(id);
         listed.slots.push(slot);
         listed.kinds.push(kind as u16);
         *listed.index.get_mut() = None;
-        match listed.present.iter_mut().find(|(present, _)| usize::from(*present) == kind) {
+        match listed
+            .present
+            .iter_mut()
+            .find(|(present, _)| usize::from(*present) == kind)
+        {
             Some((_, count)) => *count += 1,
             None => listed.present.push((kind as u16, 1)),
         }
@@ -89,7 +96,11 @@ impl Sections {
                 listed.ids.remove(index);
                 listed.slots.remove(index);
                 let kind = listed.kinds.remove(index);
-                if let Some(at) = listed.present.iter().position(|&(present, _)| present == kind) {
+                if let Some(at) = listed
+                    .present
+                    .iter()
+                    .position(|&(present, _)| present == kind)
+                {
                     listed.present[at].1 -= 1;
                     if listed.present[at].1 == 0 {
                         listed.present.swap_remove(at);
@@ -105,7 +116,11 @@ impl Sections {
     }
 
     pub fn search_rank(&self, key: i64, id: i32) -> (i64, i64, usize) {
-        let index = self.members.get(&key).and_then(|listed| listed.ids.iter().position(|&member| member == id)).unwrap_or(usize::MAX);
+        let index = self
+            .members
+            .get(&key)
+            .and_then(|listed| listed.ids.iter().position(|&member| member == id))
+            .unwrap_or(usize::MAX);
         (key >> X_OFFSET, key, index)
     }
 
@@ -127,14 +142,23 @@ impl Sections {
     pub fn holding(&self, kind: usize) -> PosSet<i64> {
         self.members
             .iter()
-            .filter(|(_, listed)| listed.present.iter().any(|&(present, _)| usize::from(present) == kind))
+            .filter(|(_, listed)| {
+                listed
+                    .present
+                    .iter()
+                    .any(|&(present, _)| usize::from(present) == kind)
+            })
             .map(|(&key, _)| key)
             .collect()
     }
 
     pub fn reaches_any(area: &Aabb, keys: &PosSet<i64>) -> bool {
         let [x_range, y_range, z_range] = crate::world::entity_reach::section_reach(area);
-        x_range.into_iter().any(|x| y_range.clone().any(|y| z_range.clone().any(|z| keys.contains(&pack(x, y, z)))))
+        x_range.into_iter().any(|x| {
+            y_range
+                .clone()
+                .any(|y| z_range.clone().any(|z| keys.contains(&pack(x, y, z))))
+        })
     }
 
     pub fn search(&self, area: &Aabb) -> Vec<i32> {
@@ -143,24 +167,53 @@ impl Sections {
         found
     }
 
-    pub fn visit(&self, area: &Aabb, mut see: impl FnMut(i64, u32, &[i32], &[u32], &RefCell<Option<CellIndex>>)) {
-        let [x_range, y_range, z_range] = crate::world::entity_reach::section_reach(area);
-        let by_column = z_range.end() - z_range.start() < COLUMN_LOOKUPS;
-        self.visit_listed([x_range, y_range, z_range], by_column, |key, listed| see(key, listed.group, &listed.ids, &listed.slots, &listed.index));
-    }
-
-    pub fn visit_wanted(&self, area: &Aabb, mut wanted: impl FnMut(usize) -> bool, mut see: impl FnMut(i64, u32, &[i32], &[u32], &[u16], &mut dyn FnMut(usize) -> bool)) {
+    pub fn visit(
+        &self,
+        area: &Aabb,
+        mut see: impl FnMut(i64, u32, &[i32], &[u32], &RefCell<Option<CellIndex>>),
+    ) {
         let [x_range, y_range, z_range] = crate::world::entity_reach::section_reach(area);
         let by_column = z_range.end() - z_range.start() < COLUMN_LOOKUPS;
         self.visit_listed([x_range, y_range, z_range], by_column, |key, listed| {
-            if listed.present.iter().any(|&(kind, _)| wanted(usize::from(kind))) {
-                see(key, listed.group, &listed.ids, &listed.slots, &listed.kinds, &mut wanted);
+            see(key, listed.group, &listed.ids, &listed.slots, &listed.index)
+        });
+    }
+
+    pub fn visit_wanted(
+        &self,
+        area: &Aabb,
+        mut wanted: impl FnMut(usize) -> bool,
+        mut see: impl FnMut(i64, u32, &[i32], &[u32], &[u16], &mut dyn FnMut(usize) -> bool),
+    ) {
+        let [x_range, y_range, z_range] = crate::world::entity_reach::section_reach(area);
+        let by_column = z_range.end() - z_range.start() < COLUMN_LOOKUPS;
+        self.visit_listed([x_range, y_range, z_range], by_column, |key, listed| {
+            if listed
+                .present
+                .iter()
+                .any(|&(kind, _)| wanted(usize::from(kind)))
+            {
+                see(
+                    key,
+                    listed.group,
+                    &listed.ids,
+                    &listed.slots,
+                    &listed.kinds,
+                    &mut wanted,
+                );
             }
         });
     }
 
-    fn visit_listed(&self, [x_range, y_range, z_range]: [RangeInclusive<i64>; 3], by_column: bool, mut see: impl FnMut(i64, &Listed)) {
-        let direct = by_column && (z_range.end() - z_range.start() + 1) * (y_range.end() - y_range.start() + 1) <= DIRECT_LOOKUPS;
+    fn visit_listed(
+        &self,
+        [x_range, y_range, z_range]: [RangeInclusive<i64>; 3],
+        by_column: bool,
+        mut see: impl FnMut(i64, &Listed),
+    ) {
+        let direct = by_column
+            && (z_range.end() - z_range.start() + 1) * (y_range.end() - y_range.start() + 1)
+                <= DIRECT_LOOKUPS;
         for x in x_range {
             if direct {
                 for z in key_order(&z_range) {
@@ -176,7 +229,9 @@ impl Sections {
             if by_column {
                 for z in key_order(&z_range) {
                     for &key in self.keys.range(pack(x, 0, z)..=pack(x, -1, z)) {
-                        if y_range.contains(&unpack_y(key)) && let Some(listed) = self.members.get(&key) {
+                        if y_range.contains(&unpack_y(key))
+                            && let Some(listed) = self.members.get(&key)
+                        {
                             see(key, listed);
                         }
                     }
@@ -184,7 +239,10 @@ impl Sections {
                 continue;
             }
             for &key in self.keys.range(pack(x, 0, 0)..=pack(x, -1, -1)) {
-                if y_range.contains(&unpack_y(key)) && z_range.contains(&unpack_z(key)) && let Some(listed) = self.members.get(&key) {
+                if y_range.contains(&unpack_y(key))
+                    && z_range.contains(&unpack_z(key))
+                    && let Some(listed) = self.members.get(&key)
+                {
                     see(key, listed);
                 }
             }
@@ -194,7 +252,11 @@ impl Sections {
 
 fn key_order(range: &RangeInclusive<i64>) -> impl Iterator<Item = i64> {
     let (low, high) = (*range.start(), *range.end());
-    if low < 0 && high >= 0 { (0..=high).chain(low..=-1) } else { (low..=high).chain(1..=0) }
+    if low < 0 && high >= 0 {
+        (0..=high).chain(low..=-1)
+    } else {
+        (low..=high).chain(1..=0)
+    }
 }
 
 #[cfg(test)]
@@ -213,10 +275,20 @@ mod tests {
                 }
             }
         }
-        for (x, y, z) in [(-2..=2, -5..=5, -6..=6), (-1..=0, -1..=1, -2..=3), (0..=1, 0..=2, -3..=-1), (1..=1, -5..=-2, 2..=6), (-2..=-2, 3..=5, -6..=0)] {
+        for (x, y, z) in [
+            (-2..=2, -5..=5, -6..=6),
+            (-1..=0, -1..=1, -2..=3),
+            (0..=1, 0..=2, -3..=-1),
+            (1..=1, -5..=-2, 2..=6),
+            (-2..=-2, 3..=5, -6..=0),
+        ] {
             let visit = |by_column| {
                 let mut seen = Vec::new();
-                sections.visit_listed([x.clone(), y.clone(), z.clone()], by_column, |key, listed| seen.push((key, listed.ids.to_vec())));
+                sections.visit_listed(
+                    [x.clone(), y.clone(), z.clone()],
+                    by_column,
+                    |key, listed| seen.push((key, listed.ids.to_vec())),
+                );
                 seen
             };
             assert_eq!(visit(true), visit(false));

@@ -129,7 +129,10 @@ pub(super) struct Instances {
 
 impl Instances {
     pub(super) fn new(count: usize) -> Instances {
-        Instances { index: vec![ABSENT; count], list: Vec::new() }
+        Instances {
+            index: vec![ABSENT; count],
+            list: Vec::new(),
+        }
     }
 
     pub(super) fn len(&self) -> usize {
@@ -143,18 +146,31 @@ impl Instances {
 
     pub(super) fn get_mut(&mut self, id: usize) -> Option<&mut Instance> {
         let at = self.index[id];
-        if at == ABSENT { None } else { Some(&mut self.list[usize::from(at)]) }
+        if at == ABSENT {
+            None
+        } else {
+            Some(&mut self.list[usize::from(at)])
+        }
     }
 
-    pub(super) fn get_or_insert_with(&mut self, id: usize, make: impl FnOnce() -> Instance) -> &mut Instance {
+    pub(super) fn get_or_insert_with(
+        &mut self,
+        id: usize,
+        make: impl FnOnce() -> Instance,
+    ) -> &mut Instance {
         if self.index[id] == ABSENT {
-            self.index[id] = u8::try_from(self.list.len()).expect("an entity has fewer than 255 attributes");
+            self.index[id] =
+                u8::try_from(self.list.len()).expect("an entity has fewer than 255 attributes");
             self.list.push(make());
         }
         &mut self.list[usize::from(self.index[id])]
     }
 
     pub(super) fn present(&self) -> impl Iterator<Item = (usize, &Instance)> {
-        self.index.iter().enumerate().filter(|(_, at)| **at != ABSENT).map(|(id, &at)| (id, &self.list[usize::from(at)]))
+        self.index
+            .iter()
+            .enumerate()
+            .filter(|(_, at)| **at != ABSENT)
+            .map(|(id, &at)| (id, &self.list[usize::from(at)]))
     }
 }

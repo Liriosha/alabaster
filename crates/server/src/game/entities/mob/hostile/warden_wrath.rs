@@ -1,7 +1,7 @@
 use calcite_ai::PlayerGlimpse;
 use calcite_ai::brain::keys::ATTACK_TARGET;
 use calcite_ai::brain::mobs::warden::{ROARING, set_dig_cooldown, set_disturbance_location};
-use calcite_ai::brain::{EntityRef, MemoryKind, Memories};
+use calcite_ai::brain::{EntityRef, Memories, MemoryKind};
 use calcite_random::LegacyRandom;
 
 use super::super::alliance::{Stance, allied};
@@ -45,8 +45,18 @@ impl Surroundings<'_> {
 
     fn allied(&self, uuid: u128) -> bool {
         let teams = &self.world.loot.scores;
-        let me = Stance { uuid: self.warden, team: teams.entity_team(self.warden), ..Stance::default() };
-        let find = |uuid: u128| if uuid == me.uuid { Some(me.clone()) } else { Stance::among(uuid, self.store, self.players, teams) };
+        let me = Stance {
+            uuid: self.warden,
+            team: teams.entity_team(self.warden),
+            ..Stance::default()
+        };
+        let find = |uuid: u128| {
+            if uuid == me.uuid {
+                Some(me.clone())
+            } else {
+                Stance::among(uuid, self.store, self.players, teams)
+            }
+        };
         find(uuid).is_some_and(|other| allied(&me, &other, &find))
     }
 
@@ -59,7 +69,11 @@ impl Surroundings<'_> {
     }
 
     pub fn living(&self, id: i32) -> bool {
-        self.is_player(id) || self.store.get(id).is_some_and(|entity| matches!(entity.behavior, Behavior::Mob(_)))
+        self.is_player(id)
+            || self
+                .store
+                .get(id)
+                .is_some_and(|entity| matches!(entity.behavior, Behavior::Mob(_)))
     }
 
     pub fn position(&self, id: i32) -> Option<[f64; 3]> {
@@ -78,8 +92,16 @@ impl Surroundings<'_> {
 
     pub fn suspect(&self, id: i32) -> Option<Suspect> {
         match self.player(id) {
-            Some(player) => Some(Suspect { id, uuid: player.uuid, player: true }),
-            None => self.store.get(id).map(|entity| Suspect { id, uuid: entity.uuid, player: false }),
+            Some(player) => Some(Suspect {
+                id,
+                uuid: player.uuid,
+                player: true,
+            }),
+            None => self.store.get(id).map(|entity| Suspect {
+                id,
+                uuid: entity.uuid,
+                player: false,
+            }),
         }
     }
 
@@ -87,9 +109,17 @@ impl Surroundings<'_> {
         if let Some(player) = self.player(id) {
             let [width, height] = player.glimpse.size;
             let area = Aabb::of_body(player.glimpse.position, width, height);
-            return !player.spectator && !player.creative && !player.invulnerable && player.glimpse.alive && self.within_world_border(&area);
+            return !player.spectator
+                && !player.creative
+                && !player.invulnerable
+                && player.glimpse.alive
+                && self.within_world_border(&area);
         }
-        let Some(entity) = self.store.get(id).filter(|entity| !entity.removed && matches!(entity.behavior, Behavior::Mob(_))) else {
+        let Some(entity) = self
+            .store
+            .get(id)
+            .filter(|entity| !entity.removed && matches!(entity.behavior, Behavior::Mob(_)))
+        else {
             return false;
         };
         let name = entity.definition().name;
@@ -105,7 +135,13 @@ impl Surroundings<'_> {
 
 impl Witness for Surroundings<'_> {
     fn standing(&self, suspect: &Suspect) -> Standing {
-        let present = if suspect.player { self.is_player(suspect.id) } else { self.store.get(suspect.id).is_some_and(|entity| !entity.removed) };
+        let present = if suspect.player {
+            self.is_player(suspect.id)
+        } else {
+            self.store
+                .get(suspect.id)
+                .is_some_and(|entity| !entity.removed)
+        };
         match (present, suspect.player) {
             (true, _) if self.can_target(suspect.id) => Standing::Valid,
             (true, _) => Standing::Invalid,
@@ -137,7 +173,11 @@ pub fn active_anger_of(warden: &Warden, memories: &Memories) -> i32 {
 
 pub fn angry_at(warden: &Warden, memories: &Memories, around: &Surroundings) -> Option<i32> {
     let angry = AngerLevel::of(active_anger_of(warden, memories)).angry();
-    if angry { warden.anger.active_entity(|id| around.can_target(id)) } else { None }
+    if angry {
+        warden.anger.active_entity(|id| around.can_target(id))
+    } else {
+        None
+    }
 }
 
 impl Wrath<'_> {
@@ -154,18 +194,27 @@ impl Wrath<'_> {
     }
 
     pub fn active_entity(&self) -> Option<i32> {
-        self.warden.anger.active_entity(|id| self.around.can_target(id))
+        self.warden
+            .anger
+            .active_entity(|id| self.around.can_target(id))
     }
 
     pub fn entity_angry_at(&self) -> Option<i32> {
         angry_at(self.warden, self.memories, &self.around)
     }
 
-    pub fn increase_anger_at(&mut self, target: Option<i32>, amount: i32, play_sound: bool) -> Option<&'static str> {
+    pub fn increase_anger_at(
+        &mut self,
+        target: Option<i32>,
+        amount: i32,
+        play_sound: bool,
+    ) -> Option<&'static str> {
         let id = target.filter(|&id| !self.no_ai && self.around.can_target(id))?;
         let suspect = self.around.suspect(id)?;
         set_dig_cooldown(self.memories);
-        let maybe_switch_target = !self.attack_target().is_some_and(|target| self.around.is_player(target));
+        let maybe_switch_target = !self
+            .attack_target()
+            .is_some_and(|target| self.around.is_player(target));
         let anger = self.warden.anger.increase(suspect, amount);
         if suspect.player && maybe_switch_target && AngerLevel::of(anger).angry() {
             self.memories.erase(MemoryKind::AttackTarget);
@@ -191,15 +240,43 @@ pub fn wrath_of<'a>(entity: &'a mut Entity, around: Surroundings<'a>) -> Option<
         return None;
     };
     let memories = &mut mob.thinker.as_deref_mut()?.mind.memories;
-    Some(Wrath { warden, memories, around, no_ai, pose })
+    Some(Wrath {
+        warden,
+        memories,
+        around,
+        no_ai,
+        pose,
+    })
 }
 
-pub fn voiced_sound(data: &SynchedData, random: &mut LegacyRandom, position: [f64; 3], name: &str, volume: f32) -> Option<Effect> {
-    let voicing = Voicing { volume, baby: false, pitch: base_pitch(false), source: HOSTILE, pitch_scale: 1.0 };
+pub fn voiced_sound(
+    data: &SynchedData,
+    random: &mut LegacyRandom,
+    position: [f64; 3],
+    name: &str,
+    volume: f32,
+) -> Option<Effect> {
+    let voicing = Voicing {
+        volume,
+        baby: false,
+        pitch: base_pitch(false),
+        source: HOSTILE,
+        pitch_scale: 1.0,
+    };
     sound_effect(data, random, position, sound_id(name), &voicing)
 }
 
-pub fn fixed_sound(data: &SynchedData, position: [f64; 3], name: &str, volume: f32) -> Option<Effect> {
-    let step = Footstep { sound: sound_id(name), volume, pitch: FIXED_PITCH, position };
+pub fn fixed_sound(
+    data: &SynchedData,
+    position: [f64; 3],
+    name: &str,
+    volume: f32,
+) -> Option<Effect> {
+    let step = Footstep {
+        sound: sound_id(name),
+        volume,
+        pitch: FIXED_PITCH,
+        position,
+    };
     (!data.boolean(SILENT)).then_some(Effect::Sound(step, HOSTILE))
 }

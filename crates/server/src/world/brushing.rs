@@ -1,6 +1,6 @@
 use calcite_data::{Block, BlockState, Direction};
-use calcite_loot::loot_table;
 use calcite_items::ItemStack;
+use calcite_loot::loot_table;
 use calcite_loot::{EntityParams, LootParams, roll};
 use calcite_random::{LegacyRandom, RandomSource};
 
@@ -35,7 +35,11 @@ impl Level {
         }
     }
 
-    pub fn start_brush_stroke(&mut self, pos: Pos, direction: Direction) -> Option<Option<LootTable>> {
+    pub fn start_brush_stroke(
+        &mut self,
+        pos: Pos,
+        direction: Direction,
+    ) -> Option<Option<LootTable>> {
         let game_time = self.game_time();
         let brushable = self.brushable_mut(pos)?;
         brushable.hit_direction.get_or_insert(direction);
@@ -69,7 +73,11 @@ impl Level {
         let rolled = if loot.seed != 0 {
             crate::uncaught::uncaught(roll(&table, &params, &mut LegacyRandom::new(loot.seed)))
         } else if let Some(sequence) = &table.random_sequence {
-            crate::uncaught::uncaught(roll(&table, &params, &mut self.sequences.lock().get(sequence, self.world_seed)))
+            crate::uncaught::uncaught(roll(
+                &table,
+                &params,
+                &mut self.sequences.lock().get(sequence, self.world_seed),
+            ))
         } else {
             crate::uncaught::uncaught(roll(&table, &params, &mut random))
         };
@@ -114,7 +122,10 @@ impl Level {
         self.drop_brushed_content(pos);
         let state = self.block(pos);
         self.level_event(COMPLETED_EVENT, pos, i32::from(state.id()));
-        let turns_into = state.block().turns_into().map_or(BlockState::AIR, Block::default_state);
+        let turns_into = state
+            .block()
+            .turns_into()
+            .map_or(BlockState::AIR, Block::default_state);
         self.set_block(pos, turns_into, UPDATE_ALL);
     }
 
@@ -129,7 +140,11 @@ impl Level {
         let (width, height) = item_size();
         let range = 1.0 - width;
         let [x, y, z] = direction.relative(pos).map(f64::from);
-        let position = [x + HALF * range + width / 2.0, y + HALF + f64::from(height as f32 / 2.0), z + HALF * range + width / 2.0];
+        let position = [
+            x + HALF * range + width / 2.0,
+            y + HALF + f64::from(height as f32 / 2.0),
+            z + HALF * range + width / 2.0,
+        ];
         let count = self.random.next_int_bounded(DROP_SPLIT) + DROP_MIN;
         self.throw_item(position, [0.0; 3], item.split(count));
     }

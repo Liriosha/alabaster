@@ -36,7 +36,12 @@ const SETUP: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "composters", &[(OPERATOR, compost)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "composters",
+        &[(OPERATOR, compost)],
+    )
 }
 
 fn compost(session: &mut Session) {
@@ -46,29 +51,85 @@ fn compost(session: &mut Session) {
     let first = [4, -60, 6];
     let second = [2, -60, 6];
     run(session, SETUP);
-    session.step("composts a seed", &[operator.place_beside(first, Direction::North, SIDE)], STEP);
-    run(session, &["item replace entity @s weapon.mainhand with pumpkin_pie 7"]);
+    session.step(
+        "composts a seed",
+        &[operator.place_beside(first, Direction::North, SIDE)],
+        STEP,
+    );
+    run(
+        session,
+        &["item replace entity @s weapon.mainhand with pumpkin_pie 7"],
+    );
     for _ in 0..LAYERS_TO_FULL {
-        session.step("adds a layer", &[operator.place_beside(first, Direction::North, SIDE)], STEP);
+        session.step(
+            "adds a layer",
+            &[operator.place_beside(first, Direction::North, SIDE)],
+            STEP,
+        );
     }
     session.awaited("the compost gets ready", SCHEDULED);
     run(session, &["tick freeze"]);
-    session.step("takes bone meal holding a pie", &[operator.place_beside(first, Direction::North, SIDE)], STEP);
+    session.step(
+        "takes bone meal holding a pie",
+        &[operator.place_beside(first, Direction::North, SIDE)],
+        STEP,
+    );
     run(session, &["setblock 2 -60 6 composter[level=7]"]);
-    session.step("fills a full composter", &[operator.place_beside(second, Direction::North, SIDE)], STEP);
-    run(session, &["setblock 2 -60 6 composter[level=8]", "item replace entity @s weapon.mainhand with air"]);
-    session.step("takes bone meal by hand", &[operator.place_beside(second, Direction::North, SIDE)], STEP);
-    session.step("finds the composter empty", &[operator.place_beside(second, Direction::North, SIDE)], STEP);
-    run(session, &["item replace entity @s weapon.mainhand with stick"]);
-    session.step("can't compost a stick", &[operator.place_beside(first, Direction::North, SIDE)], STEP);
+    session.step(
+        "fills a full composter",
+        &[operator.place_beside(second, Direction::North, SIDE)],
+        STEP,
+    );
+    run(
+        session,
+        &[
+            "setblock 2 -60 6 composter[level=8]",
+            "item replace entity @s weapon.mainhand with air",
+        ],
+    );
+    session.step(
+        "takes bone meal by hand",
+        &[operator.place_beside(second, Direction::North, SIDE)],
+        STEP,
+    );
+    session.step(
+        "finds the composter empty",
+        &[operator.place_beside(second, Direction::North, SIDE)],
+        STEP,
+    );
+    run(
+        session,
+        &["item replace entity @s weapon.mainhand with stick"],
+    );
+    session.step(
+        "can't compost a stick",
+        &[operator.place_beside(first, Direction::North, SIDE)],
+        STEP,
+    );
     run(session, &["kill @e[type=item]"]);
     run(session, &["tick unfreeze"]);
-    run(session, &["gamemode creative", "item replace entity @s weapon.mainhand with cake"]);
-    session.step("composts a cake in creative", &[operator.place_beside(first, Direction::North, SIDE)], STEP);
+    run(
+        session,
+        &[
+            "gamemode creative",
+            "item replace entity @s weapon.mainhand with cake",
+        ],
+    );
+    session.step(
+        "composts a cake in creative",
+        &[operator.place_beside(first, Direction::North, SIDE)],
+        STEP,
+    );
     run(session, HOPPERS);
-    session.listen("hoppers fill a composter, take its bone meal and can't feed it from the side", HOPPING);
+    session.listen(
+        "hoppers fill a composter, take its bone meal and can't feed it from the side",
+        HOPPING,
+    );
     run(session, NO_ROOM);
-    session.listen("a hopper with no room empties the composter anyway", SETTLING);
+    session.listen(
+        "a hopper with no room empties the composter anyway",
+        SETTLING,
+    );
     run(session, &["setblock 14 -60 12 composter[level=7]"]);
     session.listen("a composter set full gets ready", SETTLING);
 }

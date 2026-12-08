@@ -1,7 +1,8 @@
 use calcite_data::GameEvent;
 use calcite_data::data_serializers::OPTIONAL_UNSIGNED_INT;
 use calcite_data::entity_data_ids::{
-    FIREWORK_ROCKET_ENTITY_DATA_ATTACHED_TO_TARGET, FIREWORK_ROCKET_ENTITY_DATA_ID_FIREWORKS_ITEM, FIREWORK_ROCKET_ENTITY_DATA_SHOT_AT_ANGLE,
+    FIREWORK_ROCKET_ENTITY_DATA_ATTACHED_TO_TARGET, FIREWORK_ROCKET_ENTITY_DATA_ID_FIREWORKS_ITEM,
+    FIREWORK_ROCKET_ENTITY_DATA_SHOT_AT_ANGLE,
 };
 use calcite_items::ItemStack;
 use calcite_nbt::Tag;
@@ -12,14 +13,14 @@ use calcite_random::RandomSource;
 use super::flight::{self, Airspace, Candidate, Party};
 use super::throws::rocket;
 use super::{ProjectileState, collision_context, state};
-use crate::game::entities::{Entity, Member};
 use crate::game::entities::data::SynchedData;
 use crate::game::entities::item::encoded;
 use crate::game::entities::tick::Effect;
-use crate::game::value_input::Input;
+use crate::game::entities::{Entity, Member};
 use crate::game::play::body::{Footstep, Place, view_vector};
-use crate::messages::ConnectionId;
 use crate::game::sounds::sound_id;
+use crate::game::value_input::Input;
+use crate::messages::ConnectionId;
 use crate::physics::Aabb;
 use crate::world::World;
 
@@ -72,18 +73,29 @@ impl Rocket {
         stack
     }
 
-    pub fn save(&self, data: &SynchedData, item: Option<&ItemStack>, put: &mut impl FnMut(&str, Tag)) {
+    pub fn save(
+        &self,
+        data: &SynchedData,
+        item: Option<&ItemStack>,
+        put: &mut impl FnMut(&str, Tag),
+    ) {
         put("Life", Tag::Int(self.life));
         put("LifeTime", Tag::Int(self.lifetime));
         if let Some(item) = item.filter(|item| !item.is_empty()) {
             put("FireworksItem", item.encode());
         }
-        put("ShotAtAngle", Tag::Byte(i8::from(data.boolean(SHOT_AT_ANGLE))));
+        put(
+            "ShotAtAngle",
+            Tag::Byte(i8::from(data.boolean(SHOT_AT_ANGLE))),
+        );
     }
 }
 
 fn rocket_of(entity: &mut Entity) -> &mut Rocket {
-    state(entity).rocket.as_mut().expect("only rockets fly as rockets")
+    state(entity)
+        .rocket
+        .as_mut()
+        .expect("only rockets fly as rockets")
 }
 
 pub fn hold(projectile: &mut ProjectileState, data: &mut SynchedData, stack: ItemStack) {
@@ -101,13 +113,22 @@ pub fn ignite(entity: &mut Entity, position: [f64; 3], stack: &ItemStack) {
     let z = entity.random.triangle(0.0, WOBBLE);
     entity.body.delta = [x, RISE, z];
     let tuning = rocket();
-    let flights = 1 + stack.fireworks().map_or(0, |fireworks| fireworks.flight_duration);
+    let flights = 1 + stack
+        .fireworks()
+        .map_or(0, |fireworks| fireworks.flight_duration);
     let [first, second] = tuning.lifetime_rolls;
-    let lifetime = tuning.flight_ticks * flights + entity.random.next_int_bounded(first) + entity.random.next_int_bounded(second);
+    let lifetime = tuning.flight_ticks * flights
+        + entity.random.next_int_bounded(first)
+        + entity.random.next_int_bounded(second);
     rocket_of(entity).lifetime = lifetime;
 }
 
-pub fn new_rocket(id: i32, position: [f64; 3], stack: &ItemStack, owner: Option<(u128, i32)>) -> Option<Entity> {
+pub fn new_rocket(
+    id: i32,
+    position: [f64; 3],
+    stack: &ItemStack,
+    owner: Option<(u128, i32)>,
+) -> Option<Entity> {
     let kind = calcite_data::entity_type_id(ROCKET)?;
     let mut entity = crate::game::entities::create_entity(kind, id)?;
     ignite(&mut entity, position, stack);
@@ -118,12 +139,18 @@ pub fn new_rocket(id: i32, position: [f64; 3], stack: &ItemStack, owner: Option<
 }
 
 pub fn attach(entity: &mut Entity, carrier: i32) {
-    entity.data.set(ATTACHED, EntityValue::Id(i32::from(OPTIONAL_UNSIGNED_INT), carrier + 1));
+    entity.data.set(
+        ATTACHED,
+        EntityValue::Id(i32::from(OPTIONAL_UNSIGNED_INT), carrier + 1),
+    );
     rocket_of(entity).attached = Some(carrier);
 }
 
 pub fn attached(entity: &Entity) -> Option<i32> {
-    super::state_of(entity).rocket.as_ref().and_then(|rocket| rocket.attached)
+    super::state_of(entity)
+        .rocket
+        .as_ref()
+        .and_then(|rocket| rocket.attached)
 }
 
 pub fn shot_at_angle(entity: &mut Entity) {
@@ -131,24 +158,45 @@ pub fn shot_at_angle(entity: &mut Entity) {
 }
 
 fn explosions(entity: &Entity) -> usize {
-    super::state_of(entity).item.as_ref().and_then(ItemStack::fireworks).map_or(0, |fireworks| fireworks.explosions)
+    super::state_of(entity)
+        .item
+        .as_ref()
+        .and_then(ItemStack::fireworks)
+        .map_or(0, |fireworks| fireworks.explosions)
 }
 
 fn blast_damage(explosions: usize) -> f32 {
     let tuning = rocket();
-    if explosions == 0 { 0.0 } else { tuning.base_damage + explosions as f32 * tuning.damage_per_star }
+    if explosions == 0 {
+        0.0
+    } else {
+        tuning.base_damage + explosions as f32 * tuning.damage_per_star
+    }
 }
 
 fn explode(entity: &mut Entity, effects: &mut Vec<Effect>) {
     if !entity.removed {
-        effects.push(Effect::ToTrackers(play::entity_event(entity.id, EXPLODE_EVENT)));
+        effects.push(Effect::ToTrackers(play::entity_event(
+            entity.id,
+            EXPLODE_EVENT,
+        )));
     }
     let projectile = super::state_of(entity);
-    effects.push(Effect::OwnerGameEvent(GameEvent::named(EXPLODE), entity.body.position, projectile.owner));
+    effects.push(Effect::OwnerGameEvent(
+        GameEvent::named(EXPLODE),
+        entity.body.position,
+        projectile.owner,
+    ));
     let damage = blast_damage(explosions(entity));
     if damage > 0.0 {
         let attached = attached(entity);
-        let blast = RocketBlast { center: entity.body.position, area: entity.bounding_box(), damage, owner: projectile.owner, attached };
+        let blast = RocketBlast {
+            center: entity.body.position,
+            area: entity.bounding_box(),
+            damage,
+            owner: projectile.owner,
+            attached,
+        };
         effects.push(Effect::RocketBlast(Box::new(blast)));
     }
     entity.removed = true;
@@ -159,7 +207,11 @@ fn accelerated(entity: &Entity) -> [f64; 3] {
     if entity.data.boolean(SHOT_AT_ANGLE) {
         return [x, y, z];
     }
-    let horizontal = if entity.body.collisions()[1] { STUCK_ACCELERATION } else { ACCELERATION };
+    let horizontal = if entity.body.collisions()[1] {
+        STUCK_ACCELERATION
+    } else {
+        ACCELERATION
+    };
     [x * horizontal, y + LIFT, z * horizontal]
 }
 
@@ -180,21 +232,46 @@ pub fn tick<A: Airspace<Target = Member>>(
     entity.base_tick(airspace.level(), effects);
     let left_owner = state(entity).left_owner;
     let owner_root = owner.map(|party| party.root);
-    let can_hit = |candidate: &Candidate<Member>| left_owner || owner_root.is_none_or(|root| root != candidate.root);
+    let can_hit = |candidate: &Candidate<Member>| {
+        left_owner || owner_root.is_none_or(|root| root != candidate.root)
+    };
     let hit = if attached(entity).is_some() {
         if let Some(carrier) = carrier {
             follow(entity, carrier, effects);
         }
         let context = collision_context(entity);
-        flight::hit_on_move(airspace, (entity.body.position, entity.body.delta), &entity.bounding_box(), flight::margin(entity.tick_count), &context, can_hit)
+        flight::hit_on_move(
+            airspace,
+            (entity.body.position, entity.body.delta),
+            &entity.bounding_box(),
+            flight::margin(entity.tick_count),
+            &context,
+            can_hit,
+        )
     } else {
         let movement = accelerated(entity);
         entity.body.delta = movement;
         let position = entity.body.position;
         let context = collision_context(entity);
-        let hit = flight::hit_on_move(airspace, (position, movement), &entity.bounding_box(), flight::margin(entity.tick_count), &context, can_hit);
-        let physique = crate::game::entities::landing::inert_physique(entity, 0.0, MOVEMENT_OFFSET).emitting_all();
-        entity.body.move_by(&Place { world, level, size: entity.size() }, &physique, movement);
+        let hit = flight::hit_on_move(
+            airspace,
+            (position, movement),
+            &entity.bounding_box(),
+            flight::margin(entity.tick_count),
+            &context,
+            can_hit,
+        );
+        let physique = crate::game::entities::landing::inert_physique(entity, 0.0, MOVEMENT_OFFSET)
+            .emitting_all();
+        entity.body.move_by(
+            &Place {
+                world,
+                level,
+                size: entity.size(),
+            },
+            &physique,
+            movement,
+        );
         crate::game::entities::landing::land_inert(entity, world, level, effects);
         effects.extend(crate::game::entities::tick::motion_effects(entity));
         entity.apply_block_effects(world, level, position, effects);
@@ -214,12 +291,20 @@ fn boosted(carrier: &Carrier) -> [f64; 3] {
     let [y_rot, x_rot] = carrier.rotation;
     let look = view_vector(x_rot, y_rot);
     let movement = carrier.delta;
-    [0, 1, 2].map(|axis| movement[axis] + (look[axis] * tuning.boost_push + (look[axis] * tuning.boost_speed - movement[axis]) * tuning.boost_blend))
+    [0, 1, 2].map(|axis| {
+        movement[axis]
+            + (look[axis] * tuning.boost_push
+                + (look[axis] * tuning.boost_speed - movement[axis]) * tuning.boost_blend)
+    })
 }
 
 fn hand_offset(carrier: &Carrier) -> [f64; 3] {
     let tuning = rocket();
-    let turn = if carrier.right_arm { tuning.hand_yaw } else { -tuning.hand_yaw };
+    let turn = if carrier.right_arm {
+        tuning.hand_yaw
+    } else {
+        -tuning.hand_yaw
+    };
     view_vector(0.0, carrier.rotation[0] + turn).map(|axis| axis * tuning.hand_reach)
 }
 
@@ -235,7 +320,12 @@ fn follow(entity: &mut Entity, carrier: &Carrier, effects: &mut Vec<Effect>) {
     entity.body.delta = delta;
 }
 
-fn land<A: Airspace<Target = Member>>(entity: &mut Entity, hit: &flight::Hit<Member>, (airspace, world, level): (&A, &World, usize), effects: &mut Vec<Effect>) {
+fn land<A: Airspace<Target = Member>>(
+    entity: &mut Entity,
+    hit: &flight::Hit<Member>,
+    (airspace, world, level): (&A, &World, usize),
+    effects: &mut Vec<Effect>,
+) {
     match hit {
         HitResult::Entity(struck) => {
             if let Some(deflection) = super::deflected(entity, &struck.entity) {
@@ -246,7 +336,8 @@ fn land<A: Airspace<Target = Member>>(entity: &mut Entity, hit: &flight::Hit<Mem
             effects.extend(airspace.redirect(hit, owner));
             explode(entity, effects);
         }
-        HitResult::Block(block) if !block.world_border && airspace.level().block(block.pos).is_air() => {}
+        HitResult::Block(block)
+            if !block.world_border && airspace.level().block(block.pos).is_air() => {}
         HitResult::Block(block) => {
             entity.inside_block((world, level), block.pos, effects);
             if explosions(entity) > 0 {
@@ -261,7 +352,12 @@ fn land<A: Airspace<Target = Member>>(entity: &mut Entity, hit: &flight::Hit<Mem
 fn finish_tick(entity: &mut Entity, effects: &mut Vec<Effect>) {
     if rocket_of(entity).life == 0 && !entity.silent() {
         let position = entity.body.position;
-        let sound = Footstep { sound: sound_id(LAUNCH_SOUND), volume: rocket().launch_volume, pitch: 1.0, position };
+        let sound = Footstep {
+            sound: sound_id(LAUNCH_SOUND),
+            volume: rocket().launch_volume,
+            pitch: 1.0,
+            position,
+        };
         effects.push(Effect::Sound(sound, AMBIENT));
     }
     let rocket = rocket_of(entity);

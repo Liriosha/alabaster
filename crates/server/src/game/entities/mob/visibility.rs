@@ -5,18 +5,30 @@ use super::MobState;
 use crate::game::entities::data::{INVISIBLE_FLAG, SHIFT_KEY_FLAG};
 use crate::game::entities::entity::Entity;
 
-const HUMANOID_ARMOR: [EquipmentSlot; 4] = [EquipmentSlot::Feet, EquipmentSlot::Legs, EquipmentSlot::Chest, EquipmentSlot::Head];
+const HUMANOID_ARMOR: [EquipmentSlot; 4] = [
+    EquipmentSlot::Feet,
+    EquipmentSlot::Legs,
+    EquipmentSlot::Chest,
+    EquipmentSlot::Head,
+];
 const DISCRETE_VISIBILITY: f64 = 0.8;
 const INVISIBLE_VISIBILITY: f64 = 0.7;
 const MIN_COVER: f32 = 0.1;
 const MAX_VISIBILITY: f64 = 10.0;
 
 fn armor_cover<'a>(worn: &impl Fn(EquipmentSlot) -> Option<&'a ItemStack>) -> f32 {
-    let covered = HUMANOID_ARMOR.iter().filter(|&&slot| worn(slot).is_some_and(|stack| !stack.is_empty())).count();
+    let covered = HUMANOID_ARMOR
+        .iter()
+        .filter(|&&slot| worn(slot).is_some_and(|stack| !stack.is_empty()))
+        .count();
     covered as f32 / HUMANOID_ARMOR.len() as f32
 }
 
-pub fn visibility<'a>((discrete, invisible): (bool, bool), worn: impl Fn(EquipmentSlot) -> Option<&'a ItemStack>, viewer: Option<usize>) -> f64 {
+pub fn visibility<'a>(
+    (discrete, invisible): (bool, bool),
+    worn: impl Fn(EquipmentSlot) -> Option<&'a ItemStack>,
+    viewer: Option<usize>,
+) -> f64 {
     let mut visibility = 1.0;
     if discrete {
         visibility *= DISCRETE_VISIBILITY;
@@ -26,7 +38,9 @@ pub fn visibility<'a>((discrete, invisible): (bool, bool), worn: impl Fn(Equipme
     }
     if let Some(viewer) = viewer {
         for slot in EquipmentSlot::VALUES {
-            if let Some(multiplier) = worn(slot).and_then(|stack| stack.mob_visibility(slot, viewer as u32)) {
+            if let Some(multiplier) =
+                worn(slot).and_then(|stack| stack.mob_visibility(slot, viewer as u32))
+            {
                 visibility *= multiplier;
             }
         }
@@ -42,12 +56,21 @@ pub struct Veil {
 
 impl Veil {
     pub fn visibility(&self, viewer: usize) -> f64 {
-        let worn = |slot| self.worn.iter().find(|(worn_slot, _)| *worn_slot == slot).map(|(_, stack)| stack);
+        let worn = |slot| {
+            self.worn
+                .iter()
+                .find(|(worn_slot, _)| *worn_slot == slot)
+                .map(|(_, stack)| stack)
+        };
         visibility(self.flags, worn, Some(viewer))
     }
 }
 
-pub fn veiled_glimpses(glimpses: &[PlayerGlimpse], veils: &[Veil], viewer: usize) -> Option<Vec<PlayerGlimpse>> {
+pub fn veiled_glimpses(
+    glimpses: &[PlayerGlimpse],
+    veils: &[Veil],
+    viewer: usize,
+) -> Option<Vec<PlayerGlimpse>> {
     if veils.is_empty() {
         return None;
     }
@@ -61,6 +84,9 @@ pub fn veiled_glimpses(glimpses: &[PlayerGlimpse], veils: &[Veil], viewer: usize
 }
 
 pub fn visibility_percent(entity: &Entity, mob: &MobState, viewer: Option<usize>) -> f64 {
-    let flags = (entity.data.flag(SHIFT_KEY_FLAG), entity.data.flag(INVISIBLE_FLAG));
+    let flags = (
+        entity.data.flag(SHIFT_KEY_FLAG),
+        entity.data.flag(INVISIBLE_FLAG),
+    );
     visibility(flags, |slot| mob.equipment.get(slot), viewer)
 }

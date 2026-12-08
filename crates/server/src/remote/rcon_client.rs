@@ -18,7 +18,13 @@ const CHUNK_UNITS: usize = 4096;
 const HEADER: usize = 12;
 const LONE_SURROGATE: char = '?';
 
-pub fn serve(mut stream: TcpStream, name: &str, password: &str, events: &EventSender, running: &AtomicBool) {
+pub fn serve(
+    mut stream: TcpStream,
+    name: &str,
+    password: &str,
+    events: &EventSender,
+    running: &AtomicBool,
+) {
     let mut authed = false;
     let mut buffer = [0u8; MAX_PACKET];
     while running.load(Ordering::Relaxed) {
@@ -42,7 +48,11 @@ pub fn serve(mut stream: TcpStream, name: &str, password: &str, events: &EventSe
                 authed = false;
                 send(&mut stream, AUTH_FAILURE, AUTH_RESPONSE, "")
             }
-            other => respond(&mut stream, request, &format!("Unknown request {:x}", other as u32)),
+            other => respond(
+                &mut stream,
+                request,
+                &format!("Unknown request {:x}", other as u32),
+            ),
         };
         if written.is_err() {
             break;
@@ -56,7 +66,13 @@ pub fn serve(mut stream: TcpStream, name: &str, password: &str, events: &EventSe
 fn run(events: &EventSender, command: String) -> String {
     let (reply, answer) = mpsc::channel();
     let failed = || format!("Error executing: {command} (null)");
-    if events.send(Event::Rcon(RconRequest { command: command.clone(), reply })).is_err() {
+    if events
+        .send(Event::Rcon(RconRequest {
+            command: command.clone(),
+            reply,
+        }))
+        .is_err()
+    {
         return failed();
     }
     answer.recv().unwrap_or_else(|_| failed())
@@ -66,7 +82,12 @@ fn int_at(buffer: &[u8], offset: usize, length: usize) -> i32 {
     if length < offset + 4 {
         return 0;
     }
-    i32::from_le_bytes([buffer[offset], buffer[offset + 1], buffer[offset + 2], buffer[offset + 3]])
+    i32::from_le_bytes([
+        buffer[offset],
+        buffer[offset + 1],
+        buffer[offset + 2],
+        buffer[offset + 3],
+    ])
 }
 
 fn string_at(buffer: &[u8], offset: usize, length: usize) -> String {
@@ -90,7 +111,9 @@ fn respond(stream: &mut TcpStream, request: i32, response: &str) -> std::io::Res
 }
 
 fn java_string(units: &[u16]) -> String {
-    char::decode_utf16(units.iter().copied()).map(|unit| unit.unwrap_or(LONE_SURROGATE)).collect()
+    char::decode_utf16(units.iter().copied())
+        .map(|unit| unit.unwrap_or(LONE_SURROGATE))
+        .collect()
 }
 
 fn send(stream: &mut TcpStream, request: i32, kind: i32, text: &str) -> std::io::Result<()> {

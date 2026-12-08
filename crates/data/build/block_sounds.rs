@@ -7,20 +7,26 @@ use serde_json::{Map, Value};
 use crate::extractor::Extraction;
 use crate::read_json;
 
-pub const EXTRACTION: Extraction = Extraction { source: "build/BlockSounds.java", outputs: &["block_sounds.json"] };
+pub const EXTRACTION: Extraction = Extraction {
+    source: "build/BlockSounds.java",
+    outputs: &["block_sounds.json"],
+};
 const TYPE_BITS: u64 = 1 << 12;
 
-pub fn generate(
-    state_count: usize,
-    out: &mut String,
-) {
+pub fn generate(state_count: usize, out: &mut String) {
     let out_dir = env::var("OUT_DIR").expect("cargo sets OUT_DIR");
     let extracted = Path::new(&out_dir).join(EXTRACTION.outputs[0]);
     let sounds: Map<String, Value> = read_json(&extracted);
     let kinds = sounds["types"].as_array().expect("sound types are a list");
     let wooden: Vec<&str> = kinds
         .iter()
-        .map(|kind| if kind[3].as_u64() == Some(1) { "true" } else { "false" })
+        .map(|kind| {
+            if kind[3].as_u64() == Some(1) {
+                "true"
+            } else {
+                "false"
+            }
+        })
         .collect();
     let types: Vec<String> = kinds
         .iter()

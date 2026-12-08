@@ -7,8 +7,8 @@ use super::ageable::{Ageable, Animal, feeding_seconds};
 use super::voice::Voice;
 use super::wearing::{equippable_in_slot, is_saddled, set_item_slot};
 use super::{MobKind, cow, mob_mut};
-use crate::game::entities::entity::Entity;
 use crate::game::entities::effect::Heard;
+use crate::game::entities::entity::Entity;
 use crate::game::entities::tick::Effect;
 use crate::game::play::body::Footstep;
 use crate::game::sounds::NEUTRAL;
@@ -34,10 +34,15 @@ pub enum Held {
     Free,
     Consumed,
     Used,
-    Filled { result: ItemStack, limit_creative: bool },
+    Filled {
+        result: ItemStack,
+        limit_creative: bool,
+    },
     Worn,
     WornBy(i32),
-    SpentThenUsed { worn: bool },
+    SpentThenUsed {
+        worn: bool,
+    },
     Swapped(Option<ItemStack>),
     Given(ItemStack),
 }
@@ -50,7 +55,11 @@ pub struct Interacted {
 
 impl Interacted {
     pub fn pass() -> Interacted {
-        Interacted { swing: None, held: Held::Kept, effects: Vec::new() }
+        Interacted {
+            swing: None,
+            held: Held::Kept,
+            effects: Vec::new(),
+        }
     }
 }
 
@@ -77,11 +86,22 @@ impl Interactor<'_> {
 }
 
 pub fn wear_held(player: &Interactor) -> Effect {
-    Effect::WearHeld(player.uuid, if player.main_hand { EquipmentSlot::MainHand } else { EquipmentSlot::OffHand })
+    Effect::WearHeld(
+        player.uuid,
+        if player.main_hand {
+            EquipmentSlot::MainHand
+        } else {
+            EquipmentSlot::OffHand
+        },
+    )
 }
 
 pub fn sheared_by(entity: &Entity, player: &Interactor) -> Effect {
-    Effect::OwnerGameEvent(GameEvent::named(SHEAR), entity.body.position, Some(player.uuid))
+    Effect::OwnerGameEvent(
+        GameEvent::named(SHEAR),
+        entity.body.position,
+        Some(player.uuid),
+    )
 }
 
 pub fn sheared_by_dispenser(entity: &mut Entity, tool: &ItemStack) -> Option<Vec<Effect>> {
@@ -93,20 +113,30 @@ pub fn sheared_by_dispenser(entity: &mut Entity, tool: &ItemStack) -> Option<Vec
         return super::golem::copper_sheared_by_dispenser(entity);
     }
     if let MobKind::Golem(_) = &mob.kind {
-        return super::golem::ready_for_shearing(entity).then(|| super::golem::shear_effects(entity, SOUND_SOURCE_BLOCKS, tool));
+        return super::golem::ready_for_shearing(entity)
+            .then(|| super::golem::shear_effects(entity, SOUND_SOURCE_BLOCKS, tool));
     }
     if entity.removed || super::hurt::dead_or_dying(entity) || mob.baby() {
         return None;
     }
     match &mob.kind {
-        MobKind::Sheep(_) if !super::sheep::sheared(&entity.data) => Some(super::sheep::shear_effects(entity, SOUND_SOURCE_BLOCKS, tool)),
-        MobKind::Mooshroom(_) => Some(super::mooshroom::shear_effects(entity, SOUND_SOURCE_BLOCKS, tool)),
+        MobKind::Sheep(_) if !super::sheep::sheared(&entity.data) => Some(
+            super::sheep::shear_effects(entity, SOUND_SOURCE_BLOCKS, tool),
+        ),
+        MobKind::Mooshroom(_) => Some(super::mooshroom::shear_effects(
+            entity,
+            SOUND_SOURCE_BLOCKS,
+            tool,
+        )),
         _ => None,
     }
 }
 
 pub fn held_is(stack: &ItemStack, item: &str) -> bool {
-    !stack.is_empty() && calcite_data::registry(ITEM_REGISTRY).and_then(|items| items.name_of(stack.item as usize)) == Some(item)
+    !stack.is_empty()
+        && calcite_data::registry(ITEM_REGISTRY)
+            .and_then(|items| items.name_of(stack.item as usize))
+            == Some(item)
 }
 
 pub fn stack_of(item: &str) -> ItemStack {
@@ -147,7 +177,9 @@ pub fn interact(entity: &mut Entity, player: &Interactor) -> Interacted {
         match super::state(entity).map(|mob| &mob.kind).filter(|_| ate) {
             Some(MobKind::Goat(_)) => fed.effects.extend(super::goat::eating_sounds(entity)),
             Some(MobKind::Frog(_)) => fed.effects.push(super::frog::eating_sound(entity)),
-            Some(MobKind::Sniffer(_)) => fed.effects.extend(level_pitched_eating(entity, super::sniffer::eat_sound())),
+            Some(MobKind::Sniffer(_)) => fed
+                .effects
+                .extend(level_pitched_eating(entity, super::sniffer::eat_sound())),
             Some(MobKind::Fauna(_)) => fed.effects.extend(super::fauna::fox_eating_sound(entity)),
             _ => {}
         }
@@ -157,9 +189,22 @@ pub fn interact(entity: &mut Entity, player: &Interactor) -> Interacted {
 }
 
 pub fn level_pitched_eating(entity: &Entity, sound: u32) -> [Effect; 2] {
-    let step = Footstep { sound, volume: EAT_VOLUME, pitch: EAT_PITCH.0, position: entity.body.position };
-    let heard = || Heard { sound: step, source: NEUTRAL, entity: true, except: None };
-    [Effect::LevelPitched(heard(), [EAT_PITCH.0, EAT_PITCH.1]), Effect::LevelPitched(heard(), [EAT_PITCH.0, EAT_PITCH.1])]
+    let step = Footstep {
+        sound,
+        volume: EAT_VOLUME,
+        pitch: EAT_PITCH.0,
+        position: entity.body.position,
+    };
+    let heard = || Heard {
+        sound: step,
+        source: NEUTRAL,
+        entity: true,
+        except: None,
+    };
+    [
+        Effect::LevelPitched(heard(), [EAT_PITCH.0, EAT_PITCH.1]),
+        Effect::LevelPitched(heard(), [EAT_PITCH.0, EAT_PITCH.1]),
+    ]
 }
 
 fn item_interact(entity: &mut Entity, player: &Interactor) -> Option<Interacted> {
@@ -186,7 +231,9 @@ fn family_interact(entity: &mut Entity, player: &Interactor) -> Option<Interacte
             .or_else(|| super::golem::shear_with(entity, player))
             .or_else(|| super::golem::copper_interact(entity, player)),
         MobKind::Armadillo(_) => super::armadillo_produce::interact(entity, player),
-        MobKind::Goat(_) => cow::milk_with(mob.baby(), player, super::goat::milk_sound(&entity.data)),
+        MobKind::Goat(_) => {
+            cow::milk_with(mob.baby(), player, super::goat::milk_sound(&entity.data))
+        }
         MobKind::Fauna(_) => super::fauna::interact(entity, player),
         MobKind::Axolotl(_) => super::aquatic::bucket_pickup(entity, player),
         MobKind::Nautilus(_) => super::nautilus::interact(entity, player),
@@ -197,7 +244,16 @@ fn family_interact(entity: &mut Entity, player: &Interactor) -> Option<Interacte
             .or_else(|| super::aquatic::bucket_pickup(entity, player))
             .or_else(|| super::aquatic::dolphin_interact(entity, player)),
         MobKind::Zombie(_) => super::zombie_villager::interact(entity, player),
-        MobKind::Chicken(_) | MobKind::Rabbit(_) | MobKind::Frog(_) | MobKind::Sniffer(_) | MobKind::Guardian(_) | MobKind::Bat(_) | MobKind::Villager(_) | MobKind::Trader(_) | MobKind::ArmorStand(_) | MobKind::Mannequin(_) => None,
+        MobKind::Chicken(_)
+        | MobKind::Rabbit(_)
+        | MobKind::Frog(_)
+        | MobKind::Sniffer(_)
+        | MobKind::Guardian(_)
+        | MobKind::Bat(_)
+        | MobKind::Villager(_)
+        | MobKind::Trader(_)
+        | MobKind::ArmorStand(_)
+        | MobKind::Mannequin(_) => None,
         MobKind::Cow(_) => cow::milk(mob.baby(), player),
         MobKind::Mooshroom(_) => {
             let baby = mob.baby();
@@ -209,8 +265,15 @@ fn family_interact(entity: &mut Entity, player: &Interactor) -> Option<Interacte
 
 fn ride(entity: &Entity, player: &Interactor) -> Option<Interacted> {
     let kind = &super::state(entity)?.kind;
-    let rides = !is_food(kind, &entity.data, player.held) && is_saddled(entity) && entity.passengers.is_empty() && !player.secondary;
-    rides.then(|| Interacted { swing: Some(Swing::Predicted), held: Held::Kept, effects: vec![Effect::Ride(player.uuid)] })
+    let rides = !is_food(kind, &entity.data, player.held)
+        && is_saddled(entity)
+        && entity.passengers.is_empty()
+        && !player.secondary;
+    rides.then(|| Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Kept,
+        effects: vec![Effect::Ride(player.uuid)],
+    })
 }
 
 fn name_with(entity: &mut Entity, stack: &ItemStack) -> Interacted {
@@ -218,11 +281,22 @@ fn name_with(entity: &mut Entity, stack: &ItemStack) -> Interacted {
         return Interacted::pass();
     }
     mob_mut(&mut entity.behavior).persistence_required = true;
-    let effects = super::hostile::is_wither(entity).then_some(Effect::BossRenamed).into_iter().collect();
-    Interacted { swing: Some(Swing::Predicted), held: Held::Consumed, effects }
+    let effects = super::hostile::is_wither(entity)
+        .then_some(Effect::BossRenamed)
+        .into_iter()
+        .collect();
+    Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Consumed,
+        effects,
+    }
 }
 
-fn is_food(kind: &MobKind, data: &crate::game::entities::data::SynchedData, stack: &ItemStack) -> bool {
+fn is_food(
+    kind: &MobKind,
+    data: &crate::game::entities::data::SynchedData,
+    stack: &ItemStack,
+) -> bool {
     !stack.is_empty()
         && match kind {
             MobKind::Nautilus(nautilus) => nautilus.eats(data, stack.item),
@@ -241,7 +315,16 @@ fn is_food(kind: &MobKind, data: &crate::game::entities::data::SynchedData, stac
             MobKind::Fauna(fauna) => fauna.is_food(stack.item),
             MobKind::Equine(equine) => super::equine::is_food_item(equine.breed, stack.item),
             MobKind::Nether(nether) => nether.is_food(stack.item),
-            MobKind::Villager(_) | MobKind::Trader(_) | MobKind::Zombie(_) | MobKind::Hostile(_) | MobKind::Raider(_) | MobKind::Guardian(_) | MobKind::Bat(_) | MobKind::Golem(_) | MobKind::ArmorStand(_) | MobKind::Mannequin(_) => false,
+            MobKind::Villager(_)
+            | MobKind::Trader(_)
+            | MobKind::Zombie(_)
+            | MobKind::Hostile(_)
+            | MobKind::Raider(_)
+            | MobKind::Guardian(_)
+            | MobKind::Bat(_)
+            | MobKind::Golem(_)
+            | MobKind::ArmorStand(_)
+            | MobKind::Mannequin(_) => false,
         }
 }
 
@@ -255,7 +338,9 @@ pub(super) fn animal_interact(entity: &mut Entity, player: &Interactor) -> Inter
     }
     let equips_saddle = match mob_mut(&mut entity.behavior).kind {
         MobKind::Pig(_) => equippable_in_slot(entity, player.held, EquipmentSlot::Saddle),
-        MobKind::Nether(ref nether) if nether.saddles() => equippable_in_slot(entity, player.held, EquipmentSlot::Saddle),
+        MobKind::Nether(ref nether) if nether.saddles() => {
+            equippable_in_slot(entity, player.held, EquipmentSlot::Saddle)
+        }
         _ => false,
     };
     if equips_saddle {
@@ -265,11 +350,16 @@ pub(super) fn animal_interact(entity: &mut Entity, player: &Interactor) -> Inter
 }
 
 pub(super) fn equip_on_target(entity: &mut Entity, stack: &ItemStack) -> Interacted {
-    let Some(equippable) = stack.equippable().filter(|equippable| equippable.equip_on_interact) else {
+    let Some(equippable) = stack
+        .equippable()
+        .filter(|equippable| equippable.equip_on_interact)
+    else {
         return Interacted::pass();
     };
     let slot = equippable.slot;
-    if !equippable_in_slot(entity, stack, slot) || super::state(entity).is_some_and(|mob| mob.equipment.get(slot).is_some()) {
+    if !equippable_in_slot(entity, stack, slot)
+        || super::state(entity).is_some_and(|mob| mob.equipment.get(slot).is_some())
+    {
         return Interacted::pass();
     }
     let mut effects = Vec::new();
@@ -278,7 +368,11 @@ pub(super) fn equip_on_target(entity: &mut Entity, stack: &ItemStack) -> Interac
     if mob.kind.is_mob() {
         mob.equipment.set_guaranteed_drop(slot);
     }
-    Interacted { swing: Some(Swing::Predicted), held: Held::Consumed, effects }
+    Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Consumed,
+        effects,
+    }
 }
 
 fn feed(entity: &mut Entity, player: &Interactor) -> Interacted {
@@ -290,7 +384,8 @@ fn feed(entity: &mut Entity, player: &Interactor) -> Interacted {
         return Interacted::pass();
     };
     let age = animal.ageable.age;
-    let loves = super::fauna::falls_in_love(&mob.kind, &entity.data) && !super::nether::pacified_hoglin(mob);
+    let loves = super::fauna::falls_in_love(&mob.kind, &entity.data)
+        && !super::nether::pacified_hoglin(mob);
     let Some(animal) = mob.kind.animal_mut() else {
         return Interacted::pass();
     };
@@ -306,10 +401,17 @@ fn feed(entity: &mut Entity, player: &Interactor) -> Interacted {
     };
     let mut effects: Vec<Effect> = super::grew_up(entity, age < 0).into_iter().collect();
     if swing == Swing::Server {
-        effects.push(Effect::ToTrackers(play::entity_event(entity.id, LOVE_EVENT)));
+        effects.push(Effect::ToTrackers(play::entity_event(
+            entity.id, LOVE_EVENT,
+        )));
     }
     let position = entity.body.position;
-    let Entity { data, random, behavior, .. } = entity;
+    let Entity {
+        data,
+        random,
+        behavior,
+        ..
+    } = entity;
     let mob = mob_mut(behavior);
     effects.extend(mob.make_sound(data, random, (position, false), Voice::Eat));
     let held = match mob.kind {
@@ -317,7 +419,11 @@ fn feed(entity: &mut Entity, player: &Interactor) -> Interacted {
         MobKind::Nautilus(_) => super::nautilus::used_food(player.held),
         _ => Held::Used,
     };
-    Interacted { swing: Some(swing), held, effects }
+    Interacted {
+        swing: Some(swing),
+        held,
+        effects,
+    }
 }
 
 fn fall_in_love(animal: &mut Animal, cause: u128) {
@@ -325,7 +431,11 @@ fn fall_in_love(animal: &mut Animal, cause: u128) {
     animal.love_cause = Some(cause);
 }
 
-pub fn egg_offspring(entity: &mut Entity, player: &Interactor, egg_type: Option<usize>) -> Option<Interacted> {
+pub fn egg_offspring(
+    entity: &mut Entity,
+    player: &Interactor,
+    egg_type: Option<usize>,
+) -> Option<Interacted> {
     if egg_type != Some(entity.kind) {
         return None;
     }
@@ -340,18 +450,36 @@ pub fn egg_offspring(entity: &mut Entity, player: &Interactor, egg_type: Option<
         EggBaby::Animal(inherit, sound)
     } else {
         match &mob.kind {
-            MobKind::Villager(_) => EggBaby::Villager { from_biome: entity.random.next_double() < super::villager_social::BIOME_TYPE_ROLL },
-            MobKind::Zombie(_) => EggBaby::Zombie { loot_roll: entity.random.next_float() },
-            MobKind::Aquatic(_) | MobKind::Hostile(_) if mob.kind.ageable().is_some() => EggBaby::Plain,
+            MobKind::Villager(_) => EggBaby::Villager {
+                from_biome: entity.random.next_double() < super::villager_social::BIOME_TYPE_ROLL,
+            },
+            MobKind::Zombie(_) => EggBaby::Zombie {
+                loot_roll: entity.random.next_float(),
+            },
+            MobKind::Aquatic(_) | MobKind::Hostile(_) if mob.kind.ageable().is_some() => {
+                EggBaby::Plain
+            }
             MobKind::Nether(nether) if nether.baby().is_some() => EggBaby::Plain,
             _ => return None,
         }
     };
-    let offspring = EggOffspring { baby, stack: player.held.clone(), spawner: player.uuid };
-    Some(Interacted { swing: Some(Swing::Server), held: Held::Consumed, effects: vec![Effect::Offspring(Box::new(offspring))] })
+    let offspring = EggOffspring {
+        baby,
+        stack: player.held.clone(),
+        spawner: player.uuid,
+    };
+    Some(Interacted {
+        swing: Some(Swing::Server),
+        held: Held::Consumed,
+        effects: vec![Effect::Offspring(Box::new(offspring))],
+    })
 }
 
-pub fn egg_wasted(entity: &Entity, egg_type: Option<usize>, random: &mut impl RandomSource) -> bool {
+pub fn egg_wasted(
+    entity: &Entity,
+    egg_type: Option<usize>,
+    random: &mut impl RandomSource,
+) -> bool {
     let Some(mob) = super::state(entity) else {
         return false;
     };
@@ -359,7 +487,10 @@ pub fn egg_wasted(entity: &Entity, egg_type: Option<usize>, random: &mut impl Ra
         super::frog::bred_offspring(random);
         return true;
     }
-    egg_type == Some(entity.kind) && mob.kind.ageable().is_none() && !super::hostile::is_cube(entity) && !matches!(mob.kind, MobKind::ArmorStand(_) | MobKind::Mannequin(_))
+    egg_type == Some(entity.kind)
+        && mob.kind.ageable().is_none()
+        && !super::hostile::is_cube(entity)
+        && !matches!(mob.kind, MobKind::ArmorStand(_) | MobKind::Mannequin(_))
 }
 
 pub enum EggBaby {

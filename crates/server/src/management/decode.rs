@@ -1,11 +1,14 @@
-use jiff::Timestamp;
 use calcite_codec::DataResult;
-use calcite_codec::json::{Members, boolean, field, get, int, int_range, lenient_field, list, map, object_text, optional_field, string};
-use calcite_data::{GameRuleKind, game_rules, identifier};
-use calcite_world::RuleValue;
 use calcite_codec::Fields;
+use calcite_codec::json::{
+    Members, boolean, field, get, int, int_range, lenient_field, list, map, object_text,
+    optional_field, string,
+};
+use calcite_data::{GameRuleKind, game_rules, identifier};
 use calcite_java::json::JsonElement;
 use calcite_java::uuid::parse_uuid;
+use calcite_world::RuleValue;
+use jiff::Timestamp;
 
 use super::instant::parse_iso_instant;
 
@@ -89,7 +92,12 @@ fn player_fields(members: &Members) -> DataResult<'_, PlayerRef> {
     let mut fields = Fields::new();
     let id = fields.take(optional_field(members, "id", uuid));
     let name = fields.take(optional_field(members, "name", text));
-    fields.finish(|| Some(PlayerRef { id: id?, name: name? }))
+    fields.finish(|| {
+        Some(PlayerRef {
+            id: id?,
+            name: name?,
+        })
+    })
 }
 
 pub fn players(input: &JsonElement) -> DataResult<'_, Vec<PlayerRef>> {
@@ -103,7 +111,14 @@ pub fn ban(input: &JsonElement) -> DataResult<'_, BanRequest> {
         let reason = fields.take(optional_field(members, "reason", text));
         let source = fields.take(optional_field(members, "source", text));
         let expires = fields.take(optional_field(members, "expires", instant));
-        fields.finish(|| Some(BanRequest { player: player?, reason: reason?, source: source?, expires: expires? }))
+        fields.finish(|| {
+            Some(BanRequest {
+                player: player?,
+                reason: reason?,
+                source: source?,
+                expires: expires?,
+            })
+        })
     })
 }
 
@@ -114,7 +129,14 @@ pub fn ip_ban(input: &JsonElement) -> DataResult<'_, IpBanRequest> {
         let reason = fields.take(optional_field(members, "reason", text));
         let source = fields.take(optional_field(members, "source", text));
         let expires = fields.take(optional_field(members, "expires", instant));
-        fields.finish(|| Some(IpBanRequest { ip: ip?, reason: reason?, source: source?, expires: expires? }))
+        fields.finish(|| {
+            Some(IpBanRequest {
+                ip: ip?,
+                reason: reason?,
+                source: source?,
+                expires: expires?,
+            })
+        })
     })
 }
 
@@ -126,7 +148,15 @@ pub fn incoming_ip_ban(input: &JsonElement) -> DataResult<'_, IncomingIpBan> {
         let reason = fields.take(optional_field(members, "reason", text));
         let source = fields.take(optional_field(members, "source", text));
         let expires = fields.take(optional_field(members, "expires", instant));
-        fields.finish(|| Some(IncomingIpBan { player: player?, ip: ip?, reason: reason?, source: source?, expires: expires? }))
+        fields.finish(|| {
+            Some(IncomingIpBan {
+                player: player?,
+                ip: ip?,
+                reason: reason?,
+                source: source?,
+                expires: expires?,
+            })
+        })
     })
 }
 
@@ -136,7 +166,13 @@ pub fn operator(input: &JsonElement) -> DataResult<'_, OperatorRequest> {
         let player = fields.take(field(members, "player", player));
         let level = fields.take(optional_field(members, "permissionLevel", int));
         let bypasses = fields.take(optional_field(members, "bypassesPlayerLimit", boolean));
-        fields.finish(|| Some(OperatorRequest { player: player?, level: level?, bypasses: bypasses? }))
+        fields.finish(|| {
+            Some(OperatorRequest {
+                player: player?,
+                level: level?,
+                bypasses: bypasses?,
+            })
+        })
     })
 }
 
@@ -145,8 +181,19 @@ pub fn message(input: &JsonElement) -> DataResult<'_, Message> {
         let mut fields = Fields::new();
         let literal = fields.take(optional_field(members, "literal", text));
         let translatable = fields.take(optional_field(members, "translatable", text));
-        let params = fields.take(lenient_field(members, "translatableParams", || None, |value| list(value, text).map(Some)));
-        fields.finish(|| Some(Message { literal: literal?, translatable: translatable?, params: params? }))
+        let params = fields.take(lenient_field(
+            members,
+            "translatableParams",
+            || None,
+            |value| list(value, text).map(Some),
+        ));
+        fields.finish(|| {
+            Some(Message {
+                literal: literal?,
+                translatable: translatable?,
+                params: params?,
+            })
+        })
     })
 }
 
@@ -155,7 +202,12 @@ pub fn kick(input: &JsonElement) -> DataResult<'_, Kick> {
         let mut fields = Fields::new();
         let player = fields.take(field(members, "player", player));
         let message = fields.take(optional_field(members, "message", message));
-        fields.finish(|| Some(Kick { player: player?, message: message? }))
+        fields.finish(|| {
+            Some(Kick {
+                player: player?,
+                message: message?,
+            })
+        })
     })
 }
 
@@ -164,22 +216,40 @@ pub fn system_message(input: &JsonElement) -> DataResult<'_, SystemMessage> {
         let mut fields = Fields::new();
         let message = fields.take(field(members, "message", message));
         let overlay = fields.take(field(members, "overlay", boolean));
-        let receivers = fields.take(lenient_field(members, "receivingPlayers", || None, |value| players(value).map(Some)));
-        fields.finish(|| Some(SystemMessage { message: message?, overlay: overlay?, receivers: receivers? }))
+        let receivers = fields.take(lenient_field(
+            members,
+            "receivingPlayers",
+            || None,
+            |value| players(value).map(Some),
+        ));
+        fields.finish(|| {
+            Some(SystemMessage {
+                message: message?,
+                overlay: overlay?,
+                receivers: receivers?,
+            })
+        })
     })
 }
 
 pub fn choice<'a>(input: &'a JsonElement, names: &'a [&'a str]) -> DataResult<'a, usize> {
-    string(input).flat_map(move |name| match names.iter().position(|known| *known == name) {
-        Some(index) => DataResult::Success(index),
-        None => DataResult::error(move || format!("Unknown element name:{name}")),
-    })
+    string(input).flat_map(
+        move |name| match names.iter().position(|known| *known == name) {
+            Some(index) => DataResult::Success(index),
+            None => DataResult::error(move || format!("Unknown element name:{name}")),
+        },
+    )
 }
 
 pub fn rule_update(input: &JsonElement) -> DataResult<'_, (usize, RuleValue)> {
     map(input).flat_map(|members| match get(members, "key") {
-        None => DataResult::error(move || format!("No key key in MapLike[{}]", object_text(members))),
-        Some(key) => rule_key(key).flat_map(|id| field(members, "value", move |value| rule_value(id, value)).map(move |value| (id, value))),
+        None => {
+            DataResult::error(move || format!("No key key in MapLike[{}]", object_text(members)))
+        }
+        Some(key) => rule_key(key).flat_map(|id| {
+            field(members, "value", move |value| rule_value(id, value))
+                .map(move |value| (id, value))
+        }),
     })
 }
 

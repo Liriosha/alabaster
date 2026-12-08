@@ -64,12 +64,21 @@ pub fn fall_damage(distance: f64, modifier: f32, safe_distance: f64, multiplier:
 
 pub const HIT_GROUND: &str = "minecraft:hit_ground";
 
-pub fn hit_ground_state(world: &World, level: usize, support: Option<[i32; 3]>, on: BlockState) -> BlockState {
+pub fn hit_ground_state(
+    world: &World,
+    level: usize,
+    support: Option<[i32; 3]>,
+    on: BlockState,
+) -> BlockState {
     support.map_or(on, |pos| world.block_state(level, pos))
 }
 
 pub fn fall_on(state: BlockState, distance: f64, suppressing_bounce: bool) -> FallOn {
-    let plain = |modifier: f32| Impact { distance, modifier, source: FALL.get() };
+    let plain = |modifier: f32| Impact {
+        distance,
+        modifier,
+        source: FALL.get(),
+    };
     match state.block().fall_rule() {
         FallRule::Hay => FallOn::Damage(plain(HAY_MODIFIER)),
         FallRule::Slime if suppressing_bounce => FallOn::Nothing,
@@ -77,16 +86,22 @@ pub fn fall_on(state: BlockState, distance: f64, suppressing_bounce: bool) -> Fa
         FallRule::Honey => FallOn::Honey(plain(HONEY_MODIFIER)),
         FallRule::Farmland => FallOn::Trample(reduced(state, distance)),
         FallRule::TurtleEgg => FallOn::Egg(reduced(state, distance)),
-        FallRule::PointedDripstone if is_stalagmite_tip(state) => {
-            FallOn::Damage(Impact { distance: distance + STALAGMITE_EXTRA, modifier: STALAGMITE_MODIFIER, source: STALAGMITE.get() })
-        }
+        FallRule::PointedDripstone if is_stalagmite_tip(state) => FallOn::Damage(Impact {
+            distance: distance + STALAGMITE_EXTRA,
+            modifier: STALAGMITE_MODIFIER,
+            source: STALAGMITE.get(),
+        }),
         FallRule::PowderSnow => FallOn::PowderSnow(distance),
         FallRule::PointedDripstone | FallRule::Default => FallOn::Damage(reduced(state, distance)),
     }
 }
 
 fn reduced(state: BlockState, distance: f64) -> Impact {
-    Impact { distance: distance * f64::from(1.0 - state.block().fall_distance_reduction()), modifier: 1.0, source: FALL.get() }
+    Impact {
+        distance: distance * f64::from(1.0 - state.block().fall_distance_reduction()),
+        modifier: 1.0,
+        source: FALL.get(),
+    }
 }
 
 fn is_stalagmite_tip(state: BlockState) -> bool {
@@ -105,7 +120,13 @@ pub fn tramples(roll: f32, distance: f64) -> bool {
     f64::from(roll) < distance - TRAMPLE_MARGIN
 }
 
-pub fn fall_particles(before: f64, safe_distance: f64, state: BlockState, pos: [i32; 3], position: [f64; 3]) -> Option<FallParticles> {
+pub fn fall_particles(
+    before: f64,
+    safe_distance: f64,
+    state: BlockState,
+    pos: [i32; 3],
+    position: [f64; 3],
+) -> Option<FallParticles> {
     let power = f64::from(floor(fall_power(before, safe_distance)).max(0));
     if power <= 0.0 || state.is_air() {
         return None;
@@ -128,7 +149,10 @@ pub fn fall_particles(before: f64, safe_distance: f64, state: BlockState, pos: [
         speed: PARTICLE_SPEED,
         count: (PARTICLE_COUNT * scale) as i32,
     });
-    Some(FallParticles { position: [x, y, z], packet })
+    Some(FallParticles {
+        position: [x, y, z],
+        packet,
+    })
 }
 
 pub fn block_fall_sound_pos([x, y, z]: [f64; 3]) -> [i32; 3] {
@@ -140,5 +164,9 @@ pub fn block_fall_sound(state: BlockState) -> Option<PlaceSound> {
         return None;
     }
     let sound = state.fall_sound();
-    Some(PlaceSound { event: sound.event, volume: sound.volume * BLOCK_SOUND_VOLUME, pitch: sound.pitch * BLOCK_SOUND_PITCH })
+    Some(PlaceSound {
+        event: sound.event,
+        volume: sound.volume * BLOCK_SOUND_VOLUME,
+        pitch: sound.pitch * BLOCK_SOUND_PITCH,
+    })
 }

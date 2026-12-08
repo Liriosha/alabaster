@@ -10,11 +10,7 @@ use super::{MobKind, MobState};
 use crate::game::entities::data::SynchedData;
 use crate::game::play::Effects;
 
-const KEPT: [&str; 3] = [
-    "locator_bar_icon",
-    "DeathLootTable",
-    "DeathLootTableSeed",
-];
+const KEPT: [&str; 3] = ["locator_bar_icon", "DeathLootTable", "DeathLootTableSeed"];
 const LIVING_KEPT: usize = 1;
 const IMPULSE_IMPACT: &str = "current_explosion_impact_pos";
 const SLEEPING_POS: &str = "sleeping_pos";
@@ -25,19 +21,40 @@ fn flag(value: bool) -> Tag {
     Tag::Byte(i8::from(value))
 }
 
-
 impl MobState {
-    pub fn save(&self, data: &SynchedData, tick_count: i32, (eyes_in_water, in_powder_snow): (bool, bool), put: &mut impl FnMut(&str, Tag)) {
+    pub fn save(
+        &self,
+        data: &SynchedData,
+        tick_count: i32,
+        (eyes_in_water, in_powder_snow): (bool, bool),
+        put: &mut impl FnMut(&str, Tag),
+    ) {
         let living = &self.living;
         put("Health", Tag::Float(health(data)));
         put("HurtTime", Tag::Short(living.hurt_time as i16));
         put("DeathTime", Tag::Short(living.death_time as i16));
         put("AbsorptionAmount", Tag::Float(living.absorption));
-        put("current_impulse_context_reset_grace_time", Tag::Int(living.impulse_grace_time));
+        put(
+            "current_impulse_context_reset_grace_time",
+            Tag::Int(living.impulse_grace_time),
+        );
         if let Some(impact) = living.impulse_impact {
-            put(IMPULSE_IMPACT, Tag::List(impact.iter().map(|&axis| Tag::Double(axis)).collect()));
+            put(
+                IMPULSE_IMPACT,
+                Tag::List(impact.iter().map(|&axis| Tag::Double(axis)).collect()),
+            );
         }
-        put("attributes", Tag::List(living.attributes.saved().iter().map(attribute_tag).collect()));
+        put(
+            "attributes",
+            Tag::List(
+                living
+                    .attributes
+                    .saved()
+                    .iter()
+                    .map(attribute_tag)
+                    .collect(),
+            ),
+        );
         put("FallFlying", flag(super::gliding::gliding(data)));
         super::thinker::save(self.thinker.as_deref(), put);
         for (key, value) in living.kept.iter() {
@@ -56,7 +73,10 @@ impl MobState {
             MobKind::Mannequin(mannequin) => return mannequin.save(data, put),
             _ => {}
         }
-        put("CanPickUpLoot", flag(super::wearing::can_pick_up_loot(self)));
+        put(
+            "CanPickUpLoot",
+            flag(super::wearing::can_pick_up_loot(self)),
+        );
         put("PersistenceRequired", flag(self.persistence_required));
         if let Some(home) = self.home {
             put("home_radius", Tag::Int(home.radius));
@@ -104,12 +124,27 @@ impl MobState {
             MobKind::Fauna(fauna) => fauna.save(data, put),
             MobKind::Equine(equine) => equine.save(data, put),
             MobKind::Nether(nether) => nether.save(data, put),
-            MobKind::Pig(_) | MobKind::Cow(_) | MobKind::Guardian(_) | MobKind::ArmorStand(_) | MobKind::Mannequin(_) => {}
+            MobKind::Pig(_)
+            | MobKind::Cow(_)
+            | MobKind::Guardian(_)
+            | MobKind::ArmorStand(_)
+            | MobKind::Mannequin(_) => {}
         }
     }
 
-    pub fn load(&mut self, (tick_count, block): (i32, [i32; 3]), tag: &Compound, data: &mut SynchedData, random: &mut LegacyRandom) {
-        let saved: Vec<SavedAttribute> = tag.list("attributes").unwrap_or_default().iter().filter_map(SavedAttribute::parse).collect();
+    pub fn load(
+        &mut self,
+        (tick_count, block): (i32, [i32; 3]),
+        tag: &Compound,
+        data: &mut SynchedData,
+        random: &mut LegacyRandom,
+    ) {
+        let saved: Vec<SavedAttribute> = tag
+            .list("attributes")
+            .unwrap_or_default()
+            .iter()
+            .filter_map(SavedAttribute::parse)
+            .collect();
         if let MobKind::Hostile(hostile) = &mut self.kind {
             hostile.load_size(tag, data, &mut self.living.attributes);
         }
@@ -122,7 +157,9 @@ impl MobState {
         set_health(data, living, tag.float("Health").unwrap_or(max));
         living.hurt_time = i32::from(tag.int("HurtTime").unwrap_or(0) as i16);
         living.death_time = i32::from(tag.int("DeathTime").unwrap_or(0) as i16);
-        living.impulse_grace_time = tag.int("current_impulse_context_reset_grace_time").unwrap_or(0);
+        living.impulse_grace_time = tag
+            .int("current_impulse_context_reset_grace_time")
+            .unwrap_or(0);
         super::gliding::set_gliding(data, tag.boolean("FallFlying").unwrap_or(false));
         living.impulse_impact = match tag.get(IMPULSE_IMPACT) {
             Some(Tag::List(axes)) => match axes.as_slice() {
@@ -134,12 +171,21 @@ impl MobState {
         living.kept = Compound::new();
         self.combat.load(tag, tick_count);
         self.equipment.load(tag);
-        let bed: Option<[i32; 3]> = tag.int_array(SLEEPING_POS).and_then(|pos| pos.try_into().ok());
-        data.set(calcite_data::entity_data_ids::LIVING_ENTITY_SLEEPING_POS_ID, crate::game::entities::mob_sleep::sleeping_value(bed));
+        let bed: Option<[i32; 3]> = tag
+            .int_array(SLEEPING_POS)
+            .and_then(|pos| pos.try_into().ok());
+        data.set(
+            calcite_data::entity_data_ids::LIVING_ENTITY_SLEEPING_POS_ID,
+            crate::game::entities::mob_sleep::sleeping_value(bed),
+        );
         if bed.is_some() {
             data.set_pose(crate::game::entities::mob_sleep::SLEEPING);
         }
-        let kept = if self.kind.is_mob() { &KEPT[..] } else { &KEPT[..LIVING_KEPT] };
+        let kept = if self.kind.is_mob() {
+            &KEPT[..]
+        } else {
+            &KEPT[..LIVING_KEPT]
+        };
         for &key in kept {
             if let Some(value) = tag.get(key) {
                 living.kept.insert(key.to_owned(), value.clone());
@@ -149,7 +195,10 @@ impl MobState {
             return;
         }
         let boolean = |key: &str| tag.boolean(key).unwrap_or(false);
-        let piglin = matches!(self.kind, MobKind::Nether(super::nether::Nether::Piglin(_) | super::nether::Nether::Brute(_)));
+        let piglin = matches!(
+            self.kind,
+            MobKind::Nether(super::nether::Nether::Piglin(_) | super::nether::Nether::Brute(_))
+        );
         self.can_pick_up_loot = tag.boolean("CanPickUpLoot").unwrap_or(piglin);
         self.persistence_required = boolean("PersistenceRequired");
         let radius = tag.int("home_radius").unwrap_or(NO_HOME);
@@ -213,10 +262,17 @@ impl MobState {
                 if let Some(villager) = zombie.villager.as_deref_mut() {
                     villager.load(tag, data, random);
                 }
-                super::undead::set_can_break_doors(self, super::zombie::Zombie::saved_can_break_doors(tag));
+                super::undead::set_can_break_doors(
+                    self,
+                    super::zombie::Zombie::saved_can_break_doors(tag),
+                );
             }
             MobKind::Nether(nether) => nether.load(tag, data, &mut self.living.attributes),
-            MobKind::Pig(_) | MobKind::Cow(_) | MobKind::Guardian(_) | MobKind::ArmorStand(_) | MobKind::Mannequin(_) => {}
+            MobKind::Pig(_)
+            | MobKind::Cow(_)
+            | MobKind::Guardian(_)
+            | MobKind::ArmorStand(_)
+            | MobKind::Mannequin(_) => {}
         }
         super::hostile::load_creaking_home(self, tag, data);
         if matches!(self.kind, MobKind::Villager(_)) {

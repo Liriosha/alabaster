@@ -1,9 +1,12 @@
 mod hurt;
 
 use crate::world::game_events::{Context, Source as GameSource};
-use calcite_data::{GameEvent, SoundHolder};
 use calcite_data::damage_type_ids::{EXPLOSION, PLAYER_EXPLOSION};
-use calcite_data::game_rule_ids::{BLOCK_DROPS, BLOCK_EXPLOSION_DROP_DECAY, MOB_EXPLOSION_DROP_DECAY, MOB_GRIEFING, TNT_EXPLODES, TNT_EXPLOSION_DROP_DECAY};
+use calcite_data::game_rule_ids::{
+    BLOCK_DROPS, BLOCK_EXPLOSION_DROP_DECAY, MOB_EXPLOSION_DROP_DECAY, MOB_GRIEFING, TNT_EXPLODES,
+    TNT_EXPLOSION_DROP_DECAY,
+};
+use calcite_data::{GameEvent, SoundHolder};
 use calcite_java::uuid::uuid_to_string;
 use calcite_nbt::Tag;
 use calcite_protocol::play::{self, Explode, ExplosionParticle, ExplosionSound};
@@ -15,22 +18,32 @@ use super::sounds::sound_id;
 use super::{Game, send};
 use crate::messages::ConnectionId;
 use crate::world::Level;
-use crate::world::explosion::{Blast, BlastDrops, BlastRules, BlastSpawns, BlockInteraction, Calculator, Cause};
+use crate::world::explosion::{
+    Blast, BlastDrops, BlastRules, BlastSpawns, BlockInteraction, Calculator, Cause,
+};
 use crate::world::tnt::Primed;
 use calcite_random::LegacyRandom;
 
 const EXPLODE_EVENT: &str = "minecraft:explode";
 const SMALL_PARTICLE: &str = "minecraft:explosion";
 const LARGE_PARTICLE: &str = "minecraft:explosion_emitter";
-const BLOCK_PARTICLES: [(&str, f32, f32, i32); 2] = [("minecraft:poof", 0.5, 1.0, 1), ("minecraft:smoke", 1.0, 1.0, 1)];
+const BLOCK_PARTICLES: [(&str, f32, f32, i32); 2] = [
+    ("minecraft:poof", 0.5, 1.0, 1),
+    ("minecraft:smoke", 1.0, 1.0, 1),
+];
 const EXPLODE_SOUND: &str = "minecraft:entity.generic.explode";
-const GUST_PARTICLES: [&str; 2] = ["minecraft:gust_emitter_small", "minecraft:gust_emitter_large"];
+const GUST_PARTICLES: [&str; 2] = [
+    "minecraft:gust_emitter_small",
+    "minecraft:gust_emitter_large",
+];
 const PACKET_RANGE: f64 = 4096.0;
 const TNT: &str = "minecraft:tnt";
 const INDIRECT_SOURCE_CLASSES: [&str; 3] = ["PrimedTnt", "LivingEntity", "Projectile"];
 
 fn has_indirect_source(source: &Source) -> bool {
-    INDIRECT_SOURCE_CLASSES.iter().any(|class| calcite_data::entity_is(source.kind, class))
+    INDIRECT_SOURCE_CLASSES
+        .iter()
+        .any(|class| calcite_data::entity_is(source.kind, class))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -100,15 +113,28 @@ fn shown(explosion: &Explosion) -> Shown {
     if let Some(shaped) = &explosion.shaped {
         return Shown {
             particles: shaped.particles.map(<[u8]>::to_vec),
-            block_particles: shaped.block_particles.iter().map(|&(particle, scaling, speed, weight)| (particle.to_vec(), scaling, speed, weight)).collect(),
+            block_particles: shaped
+                .block_particles
+                .iter()
+                .map(|&(particle, scaling, speed, weight)| {
+                    (particle.to_vec(), scaling, speed, weight)
+                })
+                .collect(),
             sound: shaped.sound,
         };
     }
     match explosion.wind {
-        Some(wind) => Shown { particles: GUST_PARTICLES.map(particle), block_particles: Vec::new(), sound: SoundHolder::Registered(wind.sound) },
+        Some(wind) => Shown {
+            particles: GUST_PARTICLES.map(particle),
+            block_particles: Vec::new(),
+            sound: SoundHolder::Registered(wind.sound),
+        },
         None => Shown {
             particles: [particle(SMALL_PARTICLE), particle(LARGE_PARTICLE)],
-            block_particles: BLOCK_PARTICLES.iter().map(|&(name, scaling, speed, weight)| (particle(name), scaling, speed, weight)).collect(),
+            block_particles: BLOCK_PARTICLES
+                .iter()
+                .map(|&(name, scaling, speed, weight)| (particle(name), scaling, speed, weight))
+                .collect(),
             sound: SoundHolder::Registered(EXPLODE_SOUND),
         },
     }
@@ -144,7 +170,13 @@ impl BlastSpawns for Spawns<'_> {
 impl Game {
     fn block_interaction(&self, interaction: Interaction) -> BlockInteraction {
         let rules = &self.shared.world.rules;
-        let decay = |rule| if rules.boolean(rule) { BlockInteraction::DestroyWithDecay } else { BlockInteraction::Destroy };
+        let decay = |rule| {
+            if rules.boolean(rule) {
+                BlockInteraction::DestroyWithDecay
+            } else {
+                BlockInteraction::Destroy
+            }
+        };
         match interaction {
             Interaction::Tnt => decay(TNT_EXPLOSION_DROP_DECAY),
             Interaction::Block => decay(BLOCK_EXPLOSION_DROP_DECAY),
@@ -157,10 +189,19 @@ impl Game {
 
     fn explosion_cause(&self, level: usize, owner: Option<u128>) -> Option<(Cause, Culprit)> {
         let uuid = owner?;
-        let searched = std::iter::once(level).chain((0..self.entities.len()).filter(|&other| other != level));
+        let searched =
+            std::iter::once(level).chain((0..self.entities.len()).filter(|&other| other != level));
         for place in searched {
-            if let Some((_, player)) = self.in_game().find(|(_, player)| player.level_index() == place && player.uuid() == uuid) {
-                return Some((Cause::Player(uuid), player.culprit(&self.scoreboard).aimed(player.aim(&self.shared))));
+            if let Some((_, player)) = self
+                .in_game()
+                .find(|(_, player)| player.level_index() == place && player.uuid() == uuid)
+            {
+                return Some((
+                    Cause::Player(uuid),
+                    player
+                        .culprit(&self.scoreboard)
+                        .aimed(player.aim(&self.shared)),
+                ));
             }
             if let Some(id) = self.entities[place].entity_with_uuid(uuid) {
                 return Some((Cause::Mob(uuid), self.mob_culprit(place, id)?));
@@ -179,7 +220,10 @@ impl Game {
             name: source.name.clone(),
             position: source.position,
             creative: false,
-            team: self.scoreboard.team_of(&uuid_to_string(source.uuid)).map(|team| team.name.clone()),
+            team: self
+                .scoreboard
+                .team_of(&uuid_to_string(source.uuid))
+                .map(|team| team.name.clone()),
             held_name: None,
             mob: false,
             living: false,
@@ -200,7 +244,10 @@ impl Game {
     fn source_facts(&self, level: usize, id: i32) -> Option<calcite_loot::EntityParams> {
         let member = self.entities[level].member(id)?;
         let this = self.loot_facts(super::commands::Target::of(level, member))?;
-        let mut params = calcite_loot::EntityParams { this, ..calcite_loot::EntityParams::default() };
+        let mut params = calcite_loot::EntityParams {
+            this,
+            ..calcite_loot::EntityParams::default()
+        };
         self.resolve_loot_texts(&mut params);
         Some(params)
     }
@@ -208,23 +255,43 @@ impl Game {
     pub(in crate::game) fn explode(&mut self, level: usize, explosion: Explosion) {
         self.post_explode_event(level, &explosion);
         let cause = self.explosion_cause(level, explosion.owner);
-        let direct = explosion.source.as_ref().map(|source| self.source_culprit(source));
-        let kind = if cause.is_some() && direct.is_some() { &PLAYER_EXPLOSION } else { &EXPLOSION };
+        let direct = explosion
+            .source
+            .as_ref()
+            .map(|source| self.source_culprit(source));
+        let kind = if cause.is_some() && direct.is_some() {
+            &PLAYER_EXPLOSION
+        } else {
+            &EXPLOSION
+        };
         let mut damage = DamageSource::of(explosion.damage.unwrap_or(kind.get()));
         damage.position = explosion.damage.map(|_| explosion.center);
         damage.direct = direct;
         damage.causing = cause.as_ref().map(|(_, culprit)| culprit.clone());
-        if explosion.shaped.as_ref().is_some_and(|shaped| shaped.attributed) {
+        if explosion
+            .shaped
+            .as_ref()
+            .is_some_and(|shaped| shaped.attributed)
+        {
             damage.position = None;
             damage.direct = damage.causing.clone();
         }
         let harm = match &explosion.shaped {
             Some(shaped) => (shaped.damages, Some(shaped.knockback.unwrap_or(1.0))),
-            None => (explosion.wind.is_none(), explosion.wind.map(|wind| wind.knockback)),
+            None => (
+                explosion.wind.is_none(),
+                explosion.wind.map(|wind| wind.knockback),
+            ),
         };
-        let charge = explosion.source.as_ref().and_then(|source| Throwable::of(calcite_data::entity_types()[source.kind].name));
+        let charge = explosion
+            .source
+            .as_ref()
+            .and_then(|source| Throwable::of(calcite_data::entity_types()[source.kind].name));
         let griefing = self.shared.world.rules.boolean(MOB_GRIEFING);
-        let indirect = cause.as_ref().map(|(cause, _)| *cause).filter(|_| explosion.source.as_ref().is_some_and(has_indirect_source));
+        let indirect = cause
+            .as_ref()
+            .map(|(cause, _)| *cause)
+            .filter(|_| explosion.source.as_ref().is_some_and(has_indirect_source));
         let mob_caused = self.mob_caused(level, explosion.source.as_ref(), indirect);
         let blast = Blast {
             center: explosion.center,
@@ -233,7 +300,10 @@ impl Game {
             interaction: self.block_interaction(explosion.interaction),
             calculator: explosion.calculator,
             source_kind: explosion.source.as_ref().map(|source| source.kind),
-            source_facts: explosion.source.as_ref().and_then(|source| self.source_facts(level, source.id)),
+            source_facts: explosion
+                .source
+                .as_ref()
+                .and_then(|source| self.source_facts(level, source.id)),
             wind_charge: charge.is_some_and(Throwable::wind_charge),
             thrown_wind_charge: charge == Some(Throwable::WindCharge),
             triggers_blocks: griefing || charge != Some(Throwable::BreezeWindCharge),
@@ -242,7 +312,8 @@ impl Game {
             cause: indirect,
         };
         let mut positions = self.shared.world.levels[level].exploded_positions(&blast);
-        let knocked = self.hurt_by_explosion(level, &blast, explosion.source.as_ref(), (&damage, harm));
+        let knocked =
+            self.hurt_by_explosion(level, &blast, explosion.source.as_ref(), (&damage, harm));
         if blast.interacts_with_blocks() {
             self.explode_blocks(level, &blast, &mut positions, &damage);
         }
@@ -250,7 +321,13 @@ impl Game {
             self.shared.world.levels[level].explosion_fire(&positions);
         }
         self.remove_blasted_protectors(level, &damage);
-        self.send_explosion(level, &blast, (positions.len() as i32, &shown(&explosion)), &knocked, !explosion.silent);
+        self.send_explosion(
+            level,
+            &blast,
+            (positions.len() as i32, &shown(&explosion)),
+            &knocked,
+            !explosion.silent,
+        );
     }
 
     fn mob_caused(&self, level: usize, source: Option<&Source>, cause: Option<Cause>) -> bool {
@@ -261,25 +338,42 @@ impl Game {
         if name == TNT || Throwable::of(name).is_some() {
             return matches!(cause, Some(Cause::Mob(_)));
         }
-        self.entities[level].get(source.id).is_some_and(|entity| matches!(entity.behavior, Behavior::Mob(_)) && mob::armor_stand(entity).is_none())
+        self.entities[level].get(source.id).is_some_and(|entity| {
+            matches!(entity.behavior, Behavior::Mob(_)) && mob::armor_stand(entity).is_none()
+        })
     }
 
     fn player_gathers(&self, cause: Option<Cause>) -> bool {
         let Some(Cause::Player(uuid)) = cause else {
             return false;
         };
-        self.in_game().any(|(_, player)| player.uuid() == uuid && !player.is_creative() && !player.is_spectator())
+        self.in_game().any(|(_, player)| {
+            player.uuid() == uuid && !player.is_creative() && !player.is_spectator()
+        })
     }
 
     fn post_explode_event(&mut self, level: usize, explosion: &Explosion) {
         let source = explosion.source.as_ref().map(|source| {
-            self.source_of(level, source.uuid).unwrap_or(GameSource { uuid: source.uuid, ..GameSource::default() })
+            self.source_of(level, source.uuid).unwrap_or(GameSource {
+                uuid: source.uuid,
+                ..GameSource::default()
+            })
         });
         let context = self.with_online_player(Context::of(source, None));
-        self.shared.world.levels[level].game_event(GameEvent::named(EXPLODE_EVENT), explosion.center, context);
+        self.shared.world.levels[level].game_event(
+            GameEvent::named(EXPLODE_EVENT),
+            explosion.center,
+            context,
+        );
     }
 
-    fn explode_blocks(&mut self, level: usize, blast: &Blast, positions: &mut [[i32; 3]], damage: &DamageSource) {
+    fn explode_blocks(
+        &mut self,
+        level: usize,
+        blast: &Blast,
+        positions: &mut [[i32; 3]],
+        damage: &DamageSource,
+    ) {
         let rules = BlastRules {
             tnt_explodes: self.shared.world.rules.boolean(TNT_EXPLODES),
             block_drops: self.shared.world.rules.boolean(BLOCK_DROPS),
@@ -287,9 +381,17 @@ impl Game {
         self.shared.world.levels[level].shuffle_blast(positions);
         let mut drops = BlastDrops::default();
         for &pos in positions.iter() {
-            let Game { entities, shared, .. } = self;
+            let Game {
+                entities, shared, ..
+            } = self;
             let (world, ids) = shared.world_and_ids();
-            let mut spawns = Spawns { awards: OrbAwards { store: &mut entities[level], ids, spawned: Vec::new() } };
+            let mut spawns = Spawns {
+                awards: OrbAwards {
+                    store: &mut entities[level],
+                    ids,
+                    spawned: Vec::new(),
+                },
+            };
             world.levels[level].explosion_hit(pos, blast, &rules, &mut drops, &mut spawns);
             let spawned = spawns.awards.spawned;
             self.track_spawned(level, &spawned);
@@ -298,13 +400,25 @@ impl Game {
         self.shared.world.levels[level].pop_blast_drops(drops);
     }
 
-    fn send_explosion(&self, level: usize, blast: &Blast, (block_count, shown): (i32, &Shown), knocked: &[(ConnectionId, [f64; 3])], play_sound: bool) {
+    fn send_explosion(
+        &self,
+        level: usize,
+        blast: &Blast,
+        (block_count, shown): (i32, &Shown),
+        knocked: &[(ConnectionId, [f64; 3])],
+        play_sound: bool,
+    ) {
         let [small, large] = &shown.particles;
         let particle = if blast.is_small() { small } else { large };
         let block_particles: Vec<ExplosionParticle> = shown
             .block_particles
             .iter()
-            .map(|(particle, scaling, speed, weight)| ExplosionParticle { particle, scaling: *scaling, speed: *speed, weight: *weight })
+            .map(|(particle, scaling, speed, weight)| ExplosionParticle {
+                particle,
+                scaling: *scaling,
+                speed: *speed,
+                weight: *weight,
+            })
             .collect();
         for (id, player) in self.in_game() {
             if player.level_index() != level {
@@ -314,7 +428,10 @@ impl Game {
             if x * x + y * y + z * z >= PACKET_RANGE {
                 continue;
             }
-            let knockback = knocked.iter().find(|(knocked, _)| *knocked == id).map(|(_, knockback)| *knockback);
+            let knockback = knocked
+                .iter()
+                .find(|(knocked, _)| *knocked == id)
+                .map(|(_, knockback)| *knockback);
             let packet = play::explode(&Explode {
                 center: blast.center,
                 radius: blast.radius,
@@ -322,7 +439,9 @@ impl Game {
                 knockback,
                 particle,
                 sound: match shown.sound {
-                    SoundHolder::Registered(name) => ExplosionSound::Registered(sound_id(name) as i32),
+                    SoundHolder::Registered(name) => {
+                        ExplosionSound::Registered(sound_id(name) as i32)
+                    }
                     SoundHolder::Direct(name, range) => ExplosionSound::Direct(name, range),
                 },
                 block_particles: &block_particles,

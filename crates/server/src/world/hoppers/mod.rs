@@ -12,8 +12,8 @@ use super::blocks::{Pos, UPDATE_CLIENTS};
 use super::interaction::{facing, is_true, with_bool};
 pub use carts::CartPull;
 pub use inventory::Inventory;
-pub use loose::{LooseItems, suck_area};
 pub(in crate::world) use inventory::Kind;
+pub use loose::{LooseItems, suck_area};
 
 const ENABLED: &str = "enabled";
 const MOVE_ITEM_SPEED: i32 = 8;
@@ -39,7 +39,16 @@ impl Level {
         }
         hopper.cooldown = 0;
         if is_true(state, ENABLED) {
-            self.move_items(pos, Inventory { first: pos, second: None, kind: Kind::Hopper }, state, Level::suck_in_items);
+            self.move_items(
+                pos,
+                Inventory {
+                    first: pos,
+                    second: None,
+                    kind: Kind::Hopper,
+                },
+                state,
+                Level::suck_in_items,
+            );
         }
     }
 
@@ -71,7 +80,10 @@ impl Level {
 
     fn hopper_full(&mut self, own: Inventory) -> bool {
         if let Some(items) = self.settled_items(own) {
-            return items.iter().all(|slot| slot.as_ref().is_some_and(|stack| stack.count == stack.max_stack_size()));
+            return items.iter().all(|slot| {
+                slot.as_ref()
+                    .is_some_and(|stack| stack.count == stack.max_stack_size())
+            });
         }
         (0..self.inventory_size(own)).all(|slot| {
             self.inventory_item(own, slot)
@@ -99,7 +111,10 @@ impl Level {
                 continue;
             };
             let one = self.take_one(&mut own, slot, &stack);
-            if self.add_item(Some(own), &mut target, one, Some(face)).is_none() {
+            if self
+                .add_item(Some(own), &mut target, one, Some(face))
+                .is_none()
+            {
                 self.inventory_changed(target);
                 return true;
             }
@@ -158,7 +173,10 @@ impl Level {
 
     fn inventory_full(&mut self, inventory: Inventory, face: Direction) -> bool {
         if let Some(items) = self.settled_items(inventory) {
-            return items.iter().all(|slot| slot.as_ref().is_some_and(|stack| stack.count >= stack.max_stack_size()));
+            return items.iter().all(|slot| {
+                slot.as_ref()
+                    .is_some_and(|stack| stack.count >= stack.max_stack_size())
+            });
         }
         self.face_slots(inventory, Some(face)).iter().all(|&slot| {
             self.inventory_item(inventory, slot)
@@ -166,7 +184,13 @@ impl Level {
         })
     }
 
-    pub(in crate::world) fn add_item(&mut self, from: Option<Inventory>, into: &mut Inventory, stack: ItemStack, face: Option<Direction>) -> Option<ItemStack> {
+    pub(in crate::world) fn add_item(
+        &mut self,
+        from: Option<Inventory>,
+        into: &mut Inventory,
+        stack: ItemStack,
+        face: Option<Direction>,
+    ) -> Option<ItemStack> {
         let mut remaining = Some(stack);
         for &slot in self.face_slots(*into, face) {
             let Some(stack) = remaining.take() else {
@@ -177,7 +201,13 @@ impl Level {
         remaining
     }
 
-    fn try_move_in(&mut self, from: Option<Inventory>, into: &mut Inventory, mut stack: ItemStack, slot: usize) -> Option<ItemStack> {
+    fn try_move_in(
+        &mut self,
+        from: Option<Inventory>,
+        into: &mut Inventory,
+        mut stack: ItemStack,
+        slot: usize,
+    ) -> Option<ItemStack> {
         let target = *into;
         if !self.can_place_in(target, slot, &stack) {
             return Some(stack);
@@ -186,13 +216,21 @@ impl Level {
         let moved = match self.inventory_item(target, slot) {
             None => {
                 match target.kind {
-                    Kind::Composter { state, .. } => self.composter_slot_changed(state, target.first, Some(&stack), composter::thrown_title(from)),
+                    Kind::Composter { state, .. } => self.composter_slot_changed(
+                        state,
+                        target.first,
+                        Some(&stack),
+                        composter::thrown_title(from),
+                    ),
                     _ => self.put_inventory_item(target, slot, stack.clone()),
                 }
                 stack.count = 0;
                 true
             }
-            Some(mut current) if current.count <= current.max_stack_size() && current.same_item_same_components(&stack) => {
+            Some(mut current)
+                if current.count <= current.max_stack_size()
+                    && current.same_item_same_components(&stack) =>
+            {
                 let count = stack.count.min(stack.max_stack_size() - current.count);
                 stack.count -= count;
                 current.count += count;
@@ -212,7 +250,10 @@ impl Level {
     }
 
     fn restart_cooldown(&mut self, from: Option<Inventory>, into: Inventory) {
-        let from_ticked = from.filter(|from| from.kind == Kind::Hopper).and_then(|from| self.hopper_at(from.first)).map(|hopper| hopper.ticked);
+        let from_ticked = from
+            .filter(|from| from.kind == Kind::Hopper)
+            .and_then(|from| self.hopper_at(from.first))
+            .map(|hopper| hopper.ticked);
         let Some(hopper) = self.hopper_mut(into.first) else {
             return;
         };

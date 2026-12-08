@@ -28,7 +28,16 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 fn score(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     commands::run(session, FIELD);
-    let jump = MovePlayer { position: Some(INTO_WALL), rotation: None, on_ground: false, horizontal_collision: true };
-    session.step("jumps into a wall and is put back", &[play::move_player(&jump), play::client_tick_end()], SETTLE);
+    let jump = MovePlayer {
+        position: Some(INTO_WALL),
+        rotation: None,
+        on_ground: false,
+        horizontal_collision: true,
+    };
+    session.step(
+        "jumps into a wall and is put back",
+        &[play::move_player(&jump), play::client_tick_end()],
+        SETTLE,
+    );
     commands::run(session, AFTER);
 }

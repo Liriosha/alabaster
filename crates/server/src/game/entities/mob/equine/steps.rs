@@ -22,20 +22,39 @@ const LLAMA_STEP: &str = "minecraft:entity.llama.step";
 const LLAMA_STEP_PITCH: f32 = 1.0;
 
 fn step(sound: &str, volume: f32, pitch: f32, position: [f64; 3]) -> Footstep {
-    Footstep { sound: sound_id(sound), volume, pitch, position }
+    Footstep {
+        sound: sound_id(sound),
+        volume,
+        pitch,
+        position,
+    }
 }
 
-pub fn step_sounds(entity: &mut Entity, state: BlockState, above: BlockState, position: [f64; 3]) -> Vec<Footstep> {
+pub fn step_sounds(
+    entity: &mut Entity,
+    state: BlockState,
+    above: BlockState,
+    position: [f64; 3],
+) -> Vec<Footstep> {
     if breed_of(entity).camel() {
         return vec![super::camel::step_sound(breed_of(entity), state, position)];
     }
     if breed_of(entity).llama() {
-        return vec![step(LLAMA_STEP, STEP_VOLUME, LLAMA_STEP_PITCH, entity.body.position)];
+        return vec![step(
+            LLAMA_STEP,
+            STEP_VOLUME,
+            LLAMA_STEP_PITCH,
+            entity.body.position,
+        )];
     }
     if state.is_liquid() {
         return Vec::new();
     }
-    let sounding = if above.block().name() == SNOW { above } else { state };
+    let sounding = if above.block().name() == SNOW {
+        above
+    } else {
+        state
+    };
     let sound_type = sounding.sound_type();
     let (volume, pitch) = (sound_type.volume * STEP_VOLUME, sound_type.pitch);
     let breed = breed_of(entity);
@@ -58,7 +77,13 @@ pub fn step_sounds(entity: &mut Entity, state: BlockState, above: BlockState, po
     vec![step(breed.step_sound(baby), volume, pitch, position)]
 }
 
-fn gallop(entity: &mut Entity, breed: Breed, baby: bool, (volume, pitch): (f32, f32), position: [f64; 3]) -> Vec<Footstep> {
+fn gallop(
+    entity: &mut Entity,
+    breed: Breed,
+    baby: bool,
+    (volume, pitch): (f32, f32),
+    position: [f64; 3],
+) -> Vec<Footstep> {
     let mut sounds = vec![step(GALLOP, volume * STEP_VOLUME, pitch, position)];
     if let Some(breath) = breed.breath_sound(baby)
         && entity.random.next_int_bounded(BREATH_ODDS) == 0

@@ -41,7 +41,10 @@ const MUTATION_ODDS: i32 = 32;
 const EAT: &str = "minecraft:eat";
 
 pub fn is_panda(entity: &Entity) -> bool {
-    matches!(state(entity).map(|mob| &mob.kind), Some(MobKind::Fauna(Fauna::Panda(_))))
+    matches!(
+        state(entity).map(|mob| &mob.kind),
+        Some(MobKind::Fauna(Fauna::Panda(_)))
+    )
 }
 
 fn panda_mut(entity: &mut Entity) -> Option<&mut Panda> {
@@ -52,15 +55,28 @@ fn panda_mut(entity: &mut Entity) -> Option<&mut Panda> {
 }
 
 fn held(entity: &Entity) -> Option<&ItemStack> {
-    state(entity)?.equipment.get(EquipmentSlot::MainHand).filter(|stack| !stack.is_empty())
+    state(entity)?
+        .equipment
+        .get(EquipmentSlot::MainHand)
+        .filter(|stack| !stack.is_empty())
 }
 
 fn sound(entity: &Entity, name: &str, volume: f32, pitch: f32) -> Option<Effect> {
-    let step = Footstep { sound: sound_id(name), volume, pitch, position: entity.body.position };
+    let step = Footstep {
+        sound: sound_id(name),
+        volume,
+        pitch,
+        position: entity.body.position,
+    };
     (!entity.data.boolean(SILENT)).then_some(Effect::Sound(step, NEUTRAL))
 }
 
-pub fn tick_end(entity: &mut Entity, around: (&Entities, &[PlayerGlimpse]), (level, difficulty): (&Level, u8), effects: &mut Vec<Effect>) {
+pub fn tick_end(
+    entity: &mut Entity,
+    around: (&Entities, &[PlayerGlimpse]),
+    (level, difficulty): (&Level, u8),
+    effects: &mut Vec<Effect>,
+) {
     if !is_panda(entity) {
         return;
     }
@@ -73,7 +89,8 @@ pub fn tick_end(entity: &mut Entity, around: (&Entities, &[PlayerGlimpse]), (lev
             panda::set_flag(&mut entity.data, PANDA_SITTING, false);
         }
     }
-    let target = super::super::hostility::checked_target(entity, around, difficulty).map(|target| target.glimpse);
+    let target = super::super::hostility::checked_target(entity, around, difficulty)
+        .map(|target| target.glimpse);
     if target.is_none()
         && let Some(panda) = panda_mut(entity)
     {
@@ -93,14 +110,24 @@ pub fn tick_end(entity: &mut Entity, around: (&Entities, &[PlayerGlimpse]), (lev
     handle_eating(entity, thundering, effects);
 }
 
-fn tick_unhappy(entity: &mut Entity, target: Option<calcite_ai::Glimpse>, effects: &mut Vec<Effect>) {
+fn tick_unhappy(
+    entity: &mut Entity,
+    target: Option<calcite_ai::Glimpse>,
+    effects: &mut Vec<Effect>,
+) {
     let unhappy = panda::unhappy_counter(&entity.data);
     if unhappy <= 0 {
         return;
     }
     if let Some(target) = target {
         let eye_y = entity.body.position[1] + f64::from(entity.size().eye_height);
-        entity.body.rotation = calcite_ai::look_at_rotation(entity.body.position, eye_y, &target, entity.body.rotation, LOOK_LIMIT);
+        entity.body.rotation = calcite_ai::look_at_rotation(
+            entity.body.position,
+            eye_y,
+            &target,
+            entity.body.rotation,
+            LOOK_LIMIT,
+        );
     }
     if CANT_BREED_TICKS.contains(&unhappy) {
         effects.extend(sound(entity, "minecraft:entity.panda.cant_breed", 1.0, 1.0));
@@ -126,14 +153,26 @@ fn tick_sneeze(entity: &mut Entity, store: &Entities, effects: &mut Vec<Effect>)
 
 fn jumps_at_sneeze(entity: &Entity) -> bool {
     let baby = state(entity).is_some_and(|mob| mob.baby());
-    !baby && entity.body.on_ground && !entity.in_water() && panda::can_perform_action(&entity.data, false)
+    !baby
+        && entity.body.on_ground
+        && !entity.in_water()
+        && panda::can_perform_action(&entity.data, false)
 }
 
 fn after_sneeze(entity: &mut Entity, store: &Entities, effects: &mut Vec<Effect>) {
     effects.extend(sound(entity, "minecraft:entity.panda.sneeze", 1.0, 1.0));
     let area = entity.bounding_box().inflate([SNEEZE_REACH; 3]);
-    let others = store.search(&area).into_iter().filter(|id| *id != entity.id);
-    let mut jumpers: Vec<i32> = others.filter(|id| store.get(*id).is_some_and(|other| is_panda(other) && jumps_at_sneeze(other))).collect();
+    let others = store
+        .search(&area)
+        .into_iter()
+        .filter(|id| *id != entity.id);
+    let mut jumpers: Vec<i32> = others
+        .filter(|id| {
+            store
+                .get(*id)
+                .is_some_and(|other| is_panda(other) && jumps_at_sneeze(other))
+        })
+        .collect();
     if jumps_at_sneeze(entity) {
         jumpers.push(entity.id);
     }
@@ -174,7 +213,12 @@ fn handle_eating(entity: &mut Entity, thundering: bool, effects: &mut Vec<Effect
     let holding = held(entity).is_some();
     let sitting = panda::has(&entity.data, PANDA_SITTING);
     let eating = panda::eat_counter(&entity.data) > 0;
-    if !eating && sitting && !panda::scared(&entity.data, thundering) && holding && entity.random.next_int_bounded(EAT_ODDS) == 1 {
+    if !eating
+        && sitting
+        && !panda::scared(&entity.data, thundering)
+        && holding
+        && entity.random.next_int_bounded(EAT_ODDS) == 1
+    {
         panda::set_eating(&mut entity.data, true);
     } else if !holding || !sitting {
         panda::set_eating(&mut entity.data, false);
@@ -187,7 +231,9 @@ fn handle_eating(entity: &mut Entity, thundering: bool, effects: &mut Vec<Effect
         eating_noise(entity, holding, effects);
     }
     if count > EAT_DONE_AFTER && entity.random.next_int_bounded(EAT_DONE_ODDS) == 1 {
-        if count > SWALLOW_AFTER && held(entity).is_some_and(|stack| in_item_tag(stack.item, EATS_FROM_GROUND)) {
+        if count > SWALLOW_AFTER
+            && held(entity).is_some_and(|stack| in_item_tag(stack.item, EATS_FROM_GROUND))
+        {
             set_item_slot(entity, EquipmentSlot::MainHand, None, effects);
             effects.push(game_event(entity, EAT));
             panda::set_flag(&mut entity.data, PANDA_SITTING, false);
@@ -220,7 +266,15 @@ pub fn attack_sound(entity: &Entity) -> Option<(Footstep, i32)> {
     if !is_panda(entity) || entity.data.boolean(SILENT) {
         return None;
     }
-    Some((Footstep { sound: sound_id("minecraft:entity.panda.bite"), volume: 1.0, pitch: 1.0, position: entity.body.position }, NEUTRAL))
+    Some((
+        Footstep {
+            sound: sound_id("minecraft:entity.panda.bite"),
+            volume: 1.0,
+            pitch: 1.0,
+            position: entity.body.position,
+        },
+        NEUTRAL,
+    ))
 }
 
 pub fn after_think(entity: &mut Entity, effects: &mut Vec<Effect>) {
@@ -240,7 +294,12 @@ fn can_pick_up_and_eat(stack: &ItemStack) -> bool {
     in_item_tag(stack.item, EATS_FROM_GROUND)
 }
 
-pub fn pick_up(entity: &mut Entity, item: i32, stack: &ItemStack, effects: &mut Vec<Effect>) -> Option<()> {
+pub fn pick_up(
+    entity: &mut Entity,
+    item: i32,
+    stack: &ItemStack,
+    effects: &mut Vec<Effect>,
+) -> Option<()> {
     if !is_panda(entity) {
         return None;
     }
@@ -248,8 +307,15 @@ pub fn pick_up(entity: &mut Entity, item: i32, stack: &ItemStack, effects: &mut 
         return Some(());
     }
     effects.push(Effect::ThrownPickup(item));
-    set_item_slot(entity, EquipmentSlot::MainHand, Some(stack.clone()), effects);
-    mob_mut(&mut entity.behavior).equipment.set_guaranteed_drop(EquipmentSlot::MainHand);
+    set_item_slot(
+        entity,
+        EquipmentSlot::MainHand,
+        Some(stack.clone()),
+        effects,
+    );
+    mob_mut(&mut entity.behavior)
+        .equipment
+        .set_guaranteed_drop(EquipmentSlot::MainHand);
     effects.push(Effect::PickedUp(item, stack.count));
     Some(())
 }
@@ -265,17 +331,30 @@ pub fn set_attributes(entity: &mut Entity) {
     }
 }
 
-pub fn finalize(entity: &mut Entity, _spawn: &Circumstances, random: &mut impl RandomSource, group: &mut Option<SpawnGroup>) {
+pub fn finalize(
+    entity: &mut Entity,
+    _spawn: &Circumstances,
+    random: &mut impl RandomSource,
+    group: &mut Option<SpawnGroup>,
+) {
     let main = panda::random_gene(random);
     panda::set_main_gene(&mut entity.data, main);
     let hidden = panda::random_gene(random);
     panda::set_hidden_gene(&mut entity.data, hidden);
     set_attributes(entity);
-    group.get_or_insert(SpawnGroup::Ageable { size: 0, babies: true, baby_chance: panda::BABY_CHANCE });
+    group.get_or_insert(SpawnGroup::Ageable {
+        size: 0,
+        babies: true,
+        baby_chance: panda::BABY_CHANCE,
+    });
 }
 
 fn one_of_genes(parent: &SynchedData, random: &mut LegacyRandom) -> PandaGene {
-    if random.next_boolean() { panda::main_gene(parent) } else { panda::hidden_gene(parent) }
+    if random.next_boolean() {
+        panda::main_gene(parent)
+    } else {
+        panda::hidden_gene(parent)
+    }
 }
 
 pub fn spend_gene_pick(parent: &mut Entity) {
@@ -293,10 +372,18 @@ pub fn inherit_genes(child: &mut Entity, mother: &Entity, father: &Entity) {
         randoms.push((father.id, father.random.clone()));
     }
     let mut pick = |parent: &Entity| {
-        let random = randoms.iter_mut().find(|(id, _)| *id == parent.id).map(|(_, random)| random).expect("both parents have a random");
+        let random = randoms
+            .iter_mut()
+            .find(|(id, _)| *id == parent.id)
+            .map(|(_, random)| random)
+            .expect("both parents have a random");
         one_of_genes(&parent.data, random)
     };
-    let (main_parent, hidden_parent) = if child.random.next_boolean() { (mother, father) } else { (father, mother) };
+    let (main_parent, hidden_parent) = if child.random.next_boolean() {
+        (mother, father)
+    } else {
+        (father, mother)
+    };
     let main = pick(main_parent);
     let hidden = pick(hidden_parent);
     panda::set_main_gene(&mut child.data, main);

@@ -35,18 +35,36 @@ fn transform(value: &Json) -> TransformData {
         Some("wax_off") => TransformParticle::WaxOff,
         _ => TransformParticle::None,
     };
-    let faces = get(value, "disallowed_faces").map_or(&[][..], list).iter().filter_map(|face| DIRECTIONS.iter().find(|(known, _)| Some(*known) == text(face)).map(|(_, direction)| *direction));
+    let faces = get(value, "disallowed_faces")
+        .map_or(&[][..], list)
+        .iter()
+        .filter_map(|face| {
+            DIRECTIONS
+                .iter()
+                .find(|(known, _)| Some(*known) == text(face))
+                .map(|(_, direction)| *direction)
+        });
     let sound = field("sound").unwrap_or("minecraft:intentionally_empty");
     TransformData {
-        block_state_provider: name(&get(value, "block_state_provider").expect("a transform has a block state provider").to_string()),
+        block_state_provider: name(
+            &get(value, "block_state_provider")
+                .expect("a transform has a block state provider")
+                .to_string(),
+        ),
         sound: id("minecraft:sound_event", sound).unwrap_or(0),
         particle,
         disallowed_faces: leak(faces.collect()),
         loot: field("loot").map(name),
-        drop_strategy: if field("drop_strategy") == Some("clicked_face") { DropStrategy::ClickedFace } else { DropStrategy::FromMiddle },
+        drop_strategy: if field("drop_strategy") == Some("clicked_face") {
+            DropStrategy::ClickedFace
+        } else {
+            DropStrategy::FromMiddle
+        },
         update_from_neighbors: flag("update_from_neighbors", true),
         copper_chest: field("transform_type") == Some("copper_chest"),
         consume_on_use: flag("consume_on_use", true),
-        item_damage_per_use: get(value, "item_damage_per_use").and_then(number).map_or(0, |damage| damage as i32),
+        item_damage_per_use: get(value, "item_damage_per_use")
+            .and_then(number)
+            .map_or(0, |damage| damage as i32),
     }
 }

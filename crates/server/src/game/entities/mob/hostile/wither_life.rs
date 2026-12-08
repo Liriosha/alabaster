@@ -5,7 +5,9 @@ use calcite_java::mth::{DEG_TO_RAD, RAD_TO_DEG, atan2, cos, sin};
 use calcite_random::{LegacyRandom, RandomSource};
 
 use super::super::mob_mut;
-use super::wither::{TARGETS, WITHER, WITHER_FRIENDS, invulnerable_ticks, is_wither, powered, wither_of_mut};
+use super::wither::{
+    TARGETS, WITHER, WITHER_FRIENDS, invulnerable_ticks, is_wither, powered, wither_of_mut,
+};
 use crate::game::entities::Entities;
 use crate::game::entities::entity::Entity;
 use crate::game::entities::tick::Effect;
@@ -51,18 +53,30 @@ pub struct WitherBreak {
 
 pub fn normalize([x, y, z]: [f64; 3]) -> [f64; 3] {
     let length = (x * x + y * y + z * z).sqrt();
-    if length < NORMALIZE_LIMIT { [0.0; 3] } else { [x / length, y / length, z / length] }
+    if length < NORMALIZE_LIMIT {
+        [0.0; 3]
+    } else {
+        [x / length, y / length, z / length]
+    }
 }
 
 pub fn head_position([x, y, z]: [f64; 3], y_body_rot: f32, scale: f32, head: usize) -> [f64; 3] {
-    let height = if head == 0 { MAIN_HEAD_HEIGHT } else { SIDE_HEAD_HEIGHT };
+    let height = if head == 0 {
+        MAIN_HEAD_HEIGHT
+    } else {
+        SIDE_HEAD_HEIGHT
+    };
     let lifted = y + f64::from(height * scale);
     if head == 0 {
         return [x, lifted, z];
     }
     let angle = (y_body_rot + 180.0 * (head as f32 - 1.0)) * DEG_TO_RAD;
     let scale = f64::from(scale);
-    [x + f64::from(cos(f64::from(angle))) * HEAD_REACH * scale, lifted, z + f64::from(sin(f64::from(angle))) * HEAD_REACH * scale]
+    [
+        x + f64::from(cos(f64::from(angle))) * HEAD_REACH * scale,
+        lifted,
+        z + f64::from(sin(f64::from(angle))) * HEAD_REACH * scale,
+    ]
 }
 
 fn position_of(store: &Entities, players: &[PlayerGlimpse], id: i32) -> Option<[f64; 3]> {
@@ -79,7 +93,11 @@ pub fn ai_step_start(entity: &mut Entity, store: &Entities, players: &[PlayerGli
     let [dx, dy, dz] = entity.body.delta;
     let mut delta = [dx, dy * VERTICAL_DRAG, dz];
     let target = entity.data.int(TARGETS[0]);
-    let chased = if target > 0 { position_of(store, players, target) } else { None };
+    let chased = if target > 0 {
+        position_of(store, players, target)
+    } else {
+        None
+    };
     if let Some([tx, ty, tz]) = chased {
         let [x, y, z] = entity.body.position;
         let max_health = mob_mut(&mut entity.behavior).living.max_health();
@@ -129,12 +147,21 @@ pub fn ai_step_end(entity: &mut Entity, level_random: &mut LegacyRandom) {
     }
 }
 
-pub fn refuses_hurt(entity: &mut Entity, source: &DamageSource, place: &super::super::hurt::Place) -> bool {
+pub fn refuses_hurt(
+    entity: &mut Entity,
+    source: &DamageSource,
+    place: &super::super::hurt::Place,
+) -> bool {
     if !is_wither(entity) || super::super::hurt::invulnerable_to(entity, source, place) {
         return false;
     }
     let wither_kind = calcite_data::entity_type_id(WITHER);
-    if source.is(WITHER_IMMUNE_TO) || source.causing.as_ref().is_some_and(|causing| Some(causing.kind) == wither_kind) {
+    if source.is(WITHER_IMMUNE_TO)
+        || source
+            .causing
+            .as_ref()
+            .is_some_and(|causing| Some(causing.kind) == wither_kind)
+    {
         return true;
     }
     if invulnerable_ticks(&entity.data) > 0 && !source.is(BYPASSES_INVULNERABILITY) {
@@ -142,10 +169,17 @@ pub fn refuses_hurt(entity: &mut Entity, source: &DamageSource, place: &super::s
     }
     let max_health = mob_mut(&mut entity.behavior).living.max_health();
     let direct = source.direct.as_ref().map(|direct| direct.kind);
-    if powered(&entity.data, max_health) && direct.is_some_and(|kind| entity_is(kind, ARROW_CLASS) || entity_is(kind, WIND_CHARGE_CLASS)) {
+    if powered(&entity.data, max_health)
+        && direct
+            .is_some_and(|kind| entity_is(kind, ARROW_CLASS) || entity_is(kind, WIND_CHARGE_CLASS))
+    {
         return true;
     }
-    if source.causing.as_ref().is_some_and(|causing| super::super::hurt::in_entity_tag(causing.kind, WITHER_FRIENDS)) {
+    if source
+        .causing
+        .as_ref()
+        .is_some_and(|causing| super::super::hurt::in_entity_tag(causing.kind, WITHER_FRIENDS))
+    {
         return true;
     }
     let wither = wither_of_mut(entity).expect("only withers get this far");

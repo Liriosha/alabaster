@@ -1,15 +1,18 @@
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
-use serde::Deserialize;
 use calcite_data::{entity_type_id, registry};
+use serde::Deserialize;
 
 use super::Throwable;
 use crate::game::sounds::SOUND_EVENTS;
 
 const BUILT_IN: &str = include_str!("../../../../data/projectiles.toml");
 const ITEMS: &str = "minecraft:item";
-const SOUND_SOURCES: [&str; 11] = ["master", "music", "record", "weather", "block", "hostile", "neutral", "player", "ambient", "voice", "ui"];
+const SOUND_SOURCES: [&str; 11] = [
+    "master", "music", "record", "weather", "block", "hostile", "neutral", "player", "ambient",
+    "voice", "ui",
+];
 
 #[derive(Deserialize)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
@@ -140,7 +143,10 @@ pub struct Throw {
 }
 
 fn item_id(name: &str) -> Result<u32, String> {
-    registry(ITEMS).and_then(|items| items.id_of(name)).map(|id| id as u32).ok_or(format!("{name} is not an item"))
+    registry(ITEMS)
+        .and_then(|items| items.id_of(name))
+        .map(|id| id as u32)
+        .ok_or(format!("{name} is not an item"))
 }
 
 fn projectile_id(name: &str) -> Result<usize, String> {
@@ -157,10 +163,16 @@ fn parse(text: &'static str) -> Result<Tables, String> {
     for (item_name, entry) in file.throws {
         let item = item_id(&item_name)?;
         let entity = projectile_id(&entry.entity)?;
-        if registry(SOUND_EVENTS).and_then(|sounds| sounds.id_of(&entry.sound)).is_none() {
+        if registry(SOUND_EVENTS)
+            .and_then(|sounds| sounds.id_of(&entry.sound))
+            .is_none()
+        {
             return Err(format!("{} is not a sound event", entry.sound));
         }
-        let source = SOUND_SOURCES.iter().position(|name| *name == entry.source).ok_or(format!("{} is not a sound source", entry.source))? as i32;
+        let source = SOUND_SOURCES
+            .iter()
+            .position(|name| *name == entry.source)
+            .ok_or(format!("{} is not a sound source", entry.source))? as i32;
         throws.push(Throw {
             item,
             entity,
@@ -192,7 +204,13 @@ fn parse(text: &'static str) -> Result<Tables, String> {
         });
     }
     let bursts = parse_bursts(file.bursts)?;
-    Ok(Tables { dispense: file.dispense, bursts, rocket: file.rocket, throws, dispensed })
+    Ok(Tables {
+        dispense: file.dispense,
+        bursts,
+        rocket: file.rocket,
+        throws,
+        dispensed,
+    })
 }
 
 fn parse_bursts(entries: BTreeMap<String, BurstEntry>) -> Result<Vec<Burst>, String> {
@@ -202,22 +220,40 @@ fn parse_bursts(entries: BTreeMap<String, BurstEntry>) -> Result<Vec<Burst>, Str
         if !Throwable::of(&name).is_some_and(Throwable::wind_charge) {
             return Err(format!("{name} does not burst"));
         }
-        if registry(SOUND_EVENTS).and_then(|sounds| sounds.id_of(&entry.sound)).is_none() {
+        if registry(SOUND_EVENTS)
+            .and_then(|sounds| sounds.id_of(&entry.sound))
+            .is_none()
+        {
             return Err(format!("{} is not a sound event", entry.sound));
         }
-        bursts.push(Burst { entity, radius: entry.radius, knockback: entry.knockback, sound: Box::leak(entry.sound.into_boxed_str()) });
+        bursts.push(Burst {
+            entity,
+            radius: entry.radius,
+            knockback: entry.knockback,
+            sound: Box::leak(entry.sound.into_boxed_str()),
+        });
     }
-    let missing = super::THROWABLES.iter().filter(|(throwable, _)| throwable.wind_charge()).find(|(_, name)| bursts.iter().all(|burst| entity_type_id(name) != Some(burst.entity)));
+    let missing = super::THROWABLES
+        .iter()
+        .filter(|(throwable, _)| throwable.wind_charge())
+        .find(|(_, name)| {
+            bursts
+                .iter()
+                .all(|burst| entity_type_id(name) != Some(burst.entity))
+        });
     match missing {
         Some((_, name)) => Err(format!("{name} has no burst")),
         None => Ok(bursts),
     }
 }
 
-static THROWS: LazyLock<Tables> = LazyLock::new(|| parse(BUILT_IN).expect("the built-in throws are checked at startup"));
+static THROWS: LazyLock<Tables> =
+    LazyLock::new(|| parse(BUILT_IN).expect("the built-in throws are checked at startup"));
 
 pub fn check() -> Result<(), String> {
-    parse(BUILT_IN).map(|_| ()).map_err(|error| format!("data/projectiles.toml: {error}"))
+    parse(BUILT_IN)
+        .map(|_| ())
+        .map_err(|error| format!("data/projectiles.toml: {error}"))
 }
 
 pub fn throw_of(item: u32) -> Option<&'static Throw> {
@@ -225,7 +261,10 @@ pub fn throw_of(item: u32) -> Option<&'static Throw> {
 }
 
 pub fn dispensed_of(item: u32) -> Option<&'static Dispensed> {
-    THROWS.dispensed.iter().find(|dispensed| dispensed.item == item)
+    THROWS
+        .dispensed
+        .iter()
+        .find(|dispensed| dispensed.item == item)
 }
 
 pub fn dispense() -> &'static Dispense {
@@ -233,7 +272,11 @@ pub fn dispense() -> &'static Dispense {
 }
 
 pub fn burst(entity: usize) -> &'static Burst {
-    THROWS.bursts.iter().find(|burst| burst.entity == entity).expect("every wind charge has a burst, checked at startup")
+    THROWS
+        .bursts
+        .iter()
+        .find(|burst| burst.entity == entity)
+        .expect("every wind charge has a burst, checked at startup")
 }
 
 pub fn rocket() -> &'static Rocket {

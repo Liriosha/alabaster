@@ -1,7 +1,10 @@
 use std::collections::HashMap;
 
 use calcite_data::{DoubleBounds, IntBounds};
-use calcite_loot::{BlockTest, DamageSourcePredicate, DistanceTest, EffectTest, EntityPredicate, LocationTest, LootCondition, NestedTable, ToolTest};
+use calcite_loot::{
+    BlockTest, DamageSourcePredicate, DistanceTest, EffectTest, EntityPredicate, LocationTest,
+    LootCondition, NestedTable, ToolTest,
+};
 use calcite_nbt::Tag;
 
 use crate::listeners::Listeners;
@@ -46,7 +49,10 @@ impl AdvancementSet {
 
     pub fn key_hash(&self, (advancement, criterion): Key) -> i32 {
         let definition = self.get(advancement);
-        definition.hash.wrapping_mul(31).wrapping_add(definition.criteria[criterion].hash)
+        definition
+            .hash
+            .wrapping_mul(31)
+            .wrapping_add(definition.criteria[criterion].hash)
     }
 }
 
@@ -96,11 +102,21 @@ pub enum Trigger {
     Impossible,
     Tick,
     RecipeUnlocked(Box<[Box<str>]>),
-    RecipeCrafted { recipes: Box<[Box<str>]>, ingredients: Box<[ToolTest]> },
-    CrafterRecipeCrafted { recipes: Box<[Box<str>]>, ingredients: Box<[ToolTest]> },
+    RecipeCrafted {
+        recipes: Box<[Box<str>]>,
+        ingredients: Box<[ToolTest]>,
+    },
+    CrafterRecipeCrafted {
+        recipes: Box<[Box<str>]>,
+        ingredients: Box<[ToolTest]>,
+    },
     InventoryChanged(InventoryChange),
     ConsumeItem(Option<ToolTest>),
-    FishingRodHooked { rod: Option<ToolTest>, entity: Option<LootCondition>, item: Option<ToolTest> },
+    FishingRodHooked {
+        rod: Option<ToolTest>,
+        entity: Option<LootCondition>,
+        item: Option<ToolTest>,
+    },
     ShotCrossbow(Option<ToolTest>),
     UsedTotem(Option<ToolTest>),
     FilledBucket(Option<ToolTest>),
@@ -112,13 +128,28 @@ pub enum Trigger {
     DefaultBlockUse(Option<LootCondition>),
     KilledEntity(KillCriterion),
     KilledByEntity(KillCriterion),
-    EnchantedItem { item: Option<ToolTest>, levels: IntBounds },
+    EnchantedItem {
+        item: Option<ToolTest>,
+        levels: IntBounds,
+    },
     BrewedPotion(Option<ToolTest>),
     SleptInBed,
-    BeeNestDestroyed { block: BlockTest, item: Option<ToolTest>, bees: IntBounds },
+    BeeNestDestroyed {
+        block: BlockTest,
+        item: Option<ToolTest>,
+        bees: IntBounds,
+    },
     UsedEnderEye(DoubleBounds),
-    ItemDurabilityChanged { item: Option<ToolTest>, durability: IntBounds, delta: IntBounds },
-    BredAnimals { parent: Box<[LootCondition]>, partner: Box<[LootCondition]>, child: Box<[LootCondition]> },
+    ItemDurabilityChanged {
+        item: Option<ToolTest>,
+        durability: IntBounds,
+        delta: IntBounds,
+    },
+    BredAnimals {
+        parent: Box<[LootCondition]>,
+        partner: Box<[LootCondition]>,
+        child: Box<[LootCondition]>,
+    },
     StartedRiding,
     UsingItem(Option<ToolTest>),
     AvoidVibration,
@@ -128,29 +159,72 @@ pub enum Trigger {
     ConstructBeacon(IntBounds),
     EnterBlock(BlockTest),
     SlideDownBlock(BlockTest),
-    ChangedDimension { from: Option<Box<str>>, to: Option<Box<str>> },
+    ChangedDimension {
+        from: Option<Box<str>>,
+        to: Option<Box<str>>,
+    },
     NetherTravel(Travel),
     FallFromHeight(Travel),
     RideEntityInLava(Travel),
-    FallAfterExplosion { travel: Travel, cause: Box<[LootCondition]> },
-    TargetHit { signal: IntBounds, projectile: Option<LootCondition> },
+    FallAfterExplosion {
+        travel: Travel,
+        cause: Box<[LootCondition]>,
+    },
+    TargetHit {
+        signal: IntBounds,
+        projectile: Option<LootCondition>,
+    },
     GeneratesContainerLoot(Box<[Box<str>]>),
-    PlayerHurtEntity { damage: HurtCriterion, entity: Option<LootCondition> },
+    PlayerHurtEntity {
+        damage: HurtCriterion,
+        entity: Option<LootCondition>,
+    },
     EntityHurtPlayer(HurtCriterion),
     ChanneledLightning(Box<[LootCondition]>),
     SpearMobs(Option<i32>),
-    InteractedWithEntity { item: Option<ToolTest>, entity: Box<[LootCondition]> },
+    InteractedWithEntity {
+        item: Option<ToolTest>,
+        entity: Box<[LootCondition]>,
+    },
     TameAnimal(Box<[LootCondition]>),
     SummonedEntity(Box<[LootCondition]>),
-    ThrownItemPickedUpByEntity { item: Option<ToolTest>, entity: Box<[LootCondition]> },
-    KilledByArrow { victims: Box<[LootCondition]>, unique_entity_types: IntBounds, fired_from_weapon: Option<ToolTest> },
-    ThrownItemPickedUpByPlayer { item: Option<ToolTest>, entity: Box<[LootCondition]> },
-    ShearedEquipment { item: Option<ToolTest>, entity: Box<[LootCondition]> },
-    VillagerTrade { item: Option<ToolTest>, villager: Box<[LootCondition]> },
-    LightningStrike { lightning: Box<[LootCondition]>, bystander: Box<[LootCondition]> },
-    Levitation { distance: Option<DistanceTest>, duration: IntBounds },
-    EffectsChanged { effects: Option<Box<[EffectTest]>>, source: Box<[LootCondition]> },
-    CuredZombieVillager { zombie: Box<[LootCondition]>, villager: Box<[LootCondition]> },
+    ThrownItemPickedUpByEntity {
+        item: Option<ToolTest>,
+        entity: Box<[LootCondition]>,
+    },
+    KilledByArrow {
+        victims: Box<[LootCondition]>,
+        unique_entity_types: IntBounds,
+        fired_from_weapon: Option<ToolTest>,
+    },
+    ThrownItemPickedUpByPlayer {
+        item: Option<ToolTest>,
+        entity: Box<[LootCondition]>,
+    },
+    ShearedEquipment {
+        item: Option<ToolTest>,
+        entity: Box<[LootCondition]>,
+    },
+    VillagerTrade {
+        item: Option<ToolTest>,
+        villager: Box<[LootCondition]>,
+    },
+    LightningStrike {
+        lightning: Box<[LootCondition]>,
+        bystander: Box<[LootCondition]>,
+    },
+    Levitation {
+        distance: Option<DistanceTest>,
+        duration: IntBounds,
+    },
+    EffectsChanged {
+        effects: Option<Box<[EffectTest]>>,
+        source: Box<[LootCondition]>,
+    },
+    CuredZombieVillager {
+        zombie: Box<[LootCondition]>,
+        villager: Box<[LootCondition]>,
+    },
     Unfired(&'static str),
 }
 

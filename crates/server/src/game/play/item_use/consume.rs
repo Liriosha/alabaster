@@ -1,21 +1,23 @@
-use calcite_items::{ConsumeEffect, ConsumeListener, Consumable, EffectSet, EquipmentSlot, ItemStack, registry_tag};
+use calcite_items::{
+    Consumable, ConsumeEffect, ConsumeListener, EffectSet, EquipmentSlot, ItemStack, registry_tag,
+};
 use calcite_random::RandomSource;
 
 use calcite_data::damage_type_ids::INDIRECT_MAGIC;
 use calcite_data::effect_ids::BAD_OMEN;
 use calcite_data::{mob_effects, potion_effects};
 
-use super::super::combat::DamageSource;
-use super::super::effects::EffectInstance;
 use super::super::PlayListener;
 use super::super::block_item::Used;
-use super::sounds::registered;
+use super::super::combat::DamageSource;
+use super::super::effects::EffectInstance;
 use super::super::scores::Scores;
 use super::super::sight::Signal;
+use super::sounds::registered;
 use super::{Held, Stage, Swing, UseContext, UseResult};
 use crate::game::Shared;
-use crate::outbox::Outbox;
 use crate::game::sounds::{NEUTRAL, PLAYERS};
+use crate::outbox::Outbox;
 
 const MOB_EFFECTS: &str = "minecraft:mob_effect";
 const EAT: &str = "minecraft:eat";
@@ -33,7 +35,12 @@ const PARTICLE_DRAWS: i32 = 4;
 const OMEN_DURATION: i32 = 120000;
 
 impl PlayListener {
-    pub(super) fn start_consuming(&mut self, stack: &mut ItemStack, slot: EquipmentSlot, context: &mut UseContext) -> UseResult {
+    pub(super) fn start_consuming(
+        &mut self,
+        stack: &mut ItemStack,
+        slot: EquipmentSlot,
+        context: &mut UseContext,
+    ) -> UseResult {
         let Some(consumable) = stack.consumable() else {
             return UseResult::Pass;
         };
@@ -51,7 +58,12 @@ impl PlayListener {
         }
     }
 
-    pub(in crate::game::play) fn consume_instead_of_placing(&mut self, stack: &mut ItemStack, slot: EquipmentSlot, (commands, shared, scores): (&Outbox, &mut Shared, &mut Scores)) -> Used {
+    pub(in crate::game::play) fn consume_instead_of_placing(
+        &mut self,
+        stack: &mut ItemStack,
+        slot: EquipmentSlot,
+        (commands, shared, scores): (&Outbox, &mut Shared, &mut Scores),
+    ) -> Used {
         let Some(consumable) = stack.consumable() else {
             return Used::Pass;
         };
@@ -63,7 +75,14 @@ impl PlayListener {
             return Used::Consume;
         }
         let mut announcements = Vec::new();
-        let mut context = UseContext { commands, shared, scores, announcements: &mut announcements, hearing: None, entities: None };
+        let mut context = UseContext {
+            commands,
+            shared,
+            scores,
+            announcements: &mut announcements,
+            hearing: None,
+            entities: None,
+        };
         self.on_consume(stack, &mut context);
         for announcement in announcements {
             self.signal(Signal::Announce(announcement));
@@ -72,9 +91,9 @@ impl PlayListener {
     }
 
     fn can_consume(&self, stack: &ItemStack) -> bool {
-        stack
-            .food()
-            .is_none_or(|food| self.abilities.invulnerable() || food.can_always_eat || self.food.needs_food())
+        stack.food().is_none_or(|food| {
+            self.abilities.invulnerable() || food.can_always_eat || self.food.needs_food()
+        })
     }
 
     pub(super) fn on_consume(&mut self, stack: &mut ItemStack, context: &mut UseContext) {
@@ -84,7 +103,12 @@ impl PlayListener {
         };
         self.emit_consume_effects(&consumable, &used, FINISH_PARTICLES, context);
         self.award_item_used(used.item, context.commands, context.scores);
-        let (advancements, mut rewards) = self.rewards(context.commands, context.shared, context.scores.board, context.announcements);
+        let (advancements, mut rewards) = self.rewards(
+            context.commands,
+            context.shared,
+            context.scores.board,
+            context.announcements,
+        );
         advancements.consume_item(&used, &mut rewards);
         self.apply_consume_listeners(&used, &consumable, context);
         for effect in consumable.consume_effects() {
@@ -94,7 +118,12 @@ impl PlayListener {
         stack.consume(1, self.has_infinite_materials());
     }
 
-    fn apply_consume_listeners(&mut self, used: &ItemStack, consumable: &Consumable, context: &mut UseContext) {
+    fn apply_consume_listeners(
+        &mut self,
+        used: &ItemStack,
+        consumable: &Consumable,
+        context: &mut UseContext,
+    ) {
         for listener in used.consume_listeners() {
             match listener {
                 ConsumeListener::Food => self.eat_food(used, consumable, context),
@@ -121,8 +150,15 @@ impl PlayListener {
             return;
         };
         let scale = used.potion_duration_scale();
-        let base = contents.potion.map_or(&[][..], potion_effects).iter().map(EffectInstance::from_potion);
-        let custom = contents.custom_effects.iter().map(EffectInstance::from_value);
+        let base = contents
+            .potion
+            .map_or(&[][..], potion_effects)
+            .iter()
+            .map(EffectInstance::from_potion);
+        let custom = contents
+            .custom_effects
+            .iter()
+            .map(EffectInstance::from_value);
         for instance in base.chain(custom) {
             self.apply_potion_effect(instance.with_scaled_duration(scale), context);
         }
@@ -130,7 +166,10 @@ impl PlayListener {
 
     fn eat_stew(&mut self, used: &ItemStack, context: &mut UseContext) {
         for entry in used.suspicious_stew_effects().unwrap_or_default() {
-            self.add_effect(EffectInstance::new(entry.effect as usize, entry.duration, 0, false, true), &mut context.arena());
+            self.add_effect(
+                EffectInstance::new(entry.effect as usize, entry.duration, 0, false, true),
+                &mut context.arena(),
+            );
         }
     }
 
@@ -157,14 +196,33 @@ impl PlayListener {
             projectile_motion: None,
             burning_arrow: None,
         };
-        self.apply_instant_effect(instance.effect, (instance.amplifier, 1.0), &source, &mut context.arena());
+        self.apply_instant_effect(
+            instance.effect,
+            (instance.amplifier, 1.0),
+            &source,
+            &mut context.arena(),
+        );
     }
 
-    pub(super) fn emit_consume_effects(&mut self, consumable: &Consumable, stack: &ItemStack, particles: i32, context: &mut UseContext) {
-        let eat_volume = if self.random.next_boolean() { QUIET_EAT } else { 1.0 };
+    pub(super) fn emit_consume_effects(
+        &mut self,
+        consumable: &Consumable,
+        stack: &ItemStack,
+        particles: i32,
+        context: &mut UseContext,
+    ) {
+        let eat_volume = if self.random.next_boolean() {
+            QUIET_EAT
+        } else {
+            1.0
+        };
         let eat_pitch = self.random.triangle_f32(1.0, EAT_PITCH_SPREAD);
         let drink_pitch = self.random.next_float() * (1.0 - DRINK_PITCH_MIN) + DRINK_PITCH_MIN;
-        let (volume, pitch) = if consumable.drinks() { (DRINK_VOLUME, drink_pitch) } else { (eat_volume, eat_pitch) };
+        let (volume, pitch) = if consumable.drinks() {
+            (DRINK_VOLUME, drink_pitch)
+        } else {
+            (eat_volume, eat_pitch)
+        };
         if consumable.has_consume_particles && !stack.is_empty() {
             for _ in 0..particles * PARTICLE_DRAWS {
                 self.random.next_float();
@@ -173,9 +231,16 @@ impl PlayListener {
         self.sound_for_others(consumable.sound, PLAYERS, volume, pitch, context);
     }
 
-    pub(in crate::game::play) fn apply_consume_effect<'b>(&mut self, effect: ConsumeEffect, context: &mut impl Stage<'b>) {
+    pub(in crate::game::play) fn apply_consume_effect<'b>(
+        &mut self,
+        effect: ConsumeEffect,
+        context: &mut impl Stage<'b>,
+    ) {
         match effect {
-            ConsumeEffect::ApplyEffects { effects, probability } => {
+            ConsumeEffect::ApplyEffects {
+                effects,
+                probability,
+            } => {
                 if self.random.next_float() >= probability {
                     return;
                 }
@@ -195,8 +260,13 @@ impl PlayListener {
             ConsumeEffect::ClearAllEffects => {
                 self.remove_all_effects(&mut context.arena());
             }
-            ConsumeEffect::PlaySound(sound) => self.sound_at_block(sound, PLAYERS, (1.0, 1.0), context),
-            ConsumeEffect::TeleportRandomly { diameter, directional } => self.teleport_randomly(diameter, directional, context),
+            ConsumeEffect::PlaySound(sound) => {
+                self.sound_at_block(sound, PLAYERS, (1.0, 1.0), context)
+            }
+            ConsumeEffect::TeleportRandomly {
+                diameter,
+                directional,
+            } => self.teleport_randomly(diameter, directional, context),
         }
     }
 }

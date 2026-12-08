@@ -12,9 +12,11 @@ mod snow;
 mod view;
 
 use calcite_ai::{
-    DefendVillageTargetGoal, GolemRandomStrollInVillageGoal, HurtByTargetGoal, LookAtPlayerGoal, MeleeAttackGoal, MoveBackToVillageGoal, MoveTowardsTargetGoal,
-    NearestAttackableTargetGoal, OfferFlowerGoal, Prey, RandomLookAroundGoal, RandomStrollGoal, RangedAttackGoal, ResetUniversalAngerTargetGoal,
-    ShulkerAttackGoal, ShulkerDefenseAttackGoal, ShulkerNearestAttackGoal, ShulkerPeekGoal,
+    DefendVillageTargetGoal, GolemRandomStrollInVillageGoal, HurtByTargetGoal, LookAtPlayerGoal,
+    MeleeAttackGoal, MoveBackToVillageGoal, MoveTowardsTargetGoal, NearestAttackableTargetGoal,
+    OfferFlowerGoal, Prey, RandomLookAroundGoal, RandomStrollGoal, RangedAttackGoal,
+    ResetUniversalAngerTargetGoal, ShulkerAttackGoal, ShulkerDefenseAttackGoal,
+    ShulkerNearestAttackGoal, ShulkerPeekGoal,
 };
 use calcite_nbt::{Compound, Tag};
 
@@ -23,19 +25,39 @@ use super::fauna::Anger;
 use super::voice::{Voice, sound_id};
 use crate::game::entities::data::SynchedData;
 use crate::game::play::body::StepSound;
-pub use copper::{COPPER_GOLEM, WEATHER_STATES as COPPER_WEATHER_STATES, CopperAct, CopperGolem, container_user as copper_container_user, set_weather_state as set_copper_weather};
+pub use copper::{
+    COPPER_GOLEM, CopperAct, CopperGolem, WEATHER_STATES as COPPER_WEATHER_STATES,
+    container_user as copper_container_user, set_weather_state as set_copper_weather,
+};
 pub use copper_brain::{after_brain as copper_after_brain, make_brain as make_copper_brain};
-pub use copper_interact::{interact as copper_interact, sheared_by_dispenser as copper_sheared_by_dispenser};
+pub use copper_interact::{
+    interact as copper_interact, sheared_by_dispenser as copper_sheared_by_dispenser,
+};
 pub use copper_life::{
-    become_statue_sound, drop_equipment as copper_drop_equipment, drop_preserved_equipment, hurt as copper_hurt, receive_flower, spawn_sound as copper_spawn_sound, statue_of,
+    become_statue_sound, drop_equipment as copper_drop_equipment, drop_preserved_equipment,
+    hurt as copper_hurt, receive_flower, spawn_sound as copper_spawn_sound, statue_of,
     thunder_hit as copper_thunder_hit, tick_end as copper_tick_end, update_weathering,
 };
-pub use iron::{IronGolem, iron_golem as is_iron_golem, player_created, repair_with, set_player_created};
-pub use life::{ai_step, crack_sound, crackiness_of, holds_breath, hurt_by_water, sprint_particle, target_pushed};
-pub use shulker::{MAX_HEAD_ROT as SHULKER_MAX_HEAD_ROT, SHULKER, Shulker, dye as shulker_dye, scale as shulker_scale, set_color as set_shulker_color};
-pub use shulker_life::{ShulkerAct, attach_axis as shulker_attach_axis, face_forward, bounding_box as shulker_box, split as split_shulker, collidable as shulker_collidable, hurt as shulker_hurt, is_shulker, settle_position as settle_shulker, started_riding as shulker_started_riding, teleport_somewhere as teleport_shulker, tick_end as shulker_tick_end, tick_start as shulker_tick_start, join_team as shulker_team, travel as shulker_travel};
-pub use snow::{mark_sheared, ready_for_shearing, shear_effects, shear_with};
+pub use iron::{
+    IronGolem, iron_golem as is_iron_golem, player_created, repair_with, set_player_created,
+};
+pub use life::{
+    ai_step, crack_sound, crackiness_of, holds_breath, hurt_by_water, sprint_particle,
+    target_pushed,
+};
+pub use shulker::{
+    MAX_HEAD_ROT as SHULKER_MAX_HEAD_ROT, SHULKER, Shulker, dye as shulker_dye,
+    scale as shulker_scale, set_color as set_shulker_color,
+};
+pub use shulker_life::{
+    ShulkerAct, attach_axis as shulker_attach_axis, bounding_box as shulker_box,
+    collidable as shulker_collidable, face_forward, hurt as shulker_hurt, is_shulker,
+    join_team as shulker_team, settle_position as settle_shulker, split as split_shulker,
+    started_riding as shulker_started_riding, teleport_somewhere as teleport_shulker,
+    tick_end as shulker_tick_end, tick_start as shulker_tick_start, travel as shulker_travel,
+};
 pub use shulker_view::{look_up as shulker_look_up, shulker_ctx};
+pub use snow::{mark_sheared, ready_for_shearing, shear_effects, shear_with};
 pub use view::{GolemCtx, Lob, perform_ranged_attack, wants_golem};
 
 pub const IRON_GOLEM: &str = "minecraft:iron_golem";
@@ -111,7 +133,11 @@ impl Golem {
     pub fn step_sound(&self, data: &SynchedData) -> StepSound {
         match self {
             Golem::Copper(_) => CopperGolem::step_sound(data),
-            Golem::Iron(_) => StepSound::Fixed { sound: sound_id("minecraft:entity.iron_golem.step"), volume: 1.0, pitch: 1.0 },
+            Golem::Iron(_) => StepSound::Fixed {
+                sound: sound_id("minecraft:entity.iron_golem.step"),
+                volume: 1.0,
+                pitch: 1.0,
+            },
             Golem::Snow => StepSound::Block,
             Golem::Shulker(_) => StepSound::Silent,
         }
@@ -174,38 +200,89 @@ pub fn constructed_with_random(mob: &mut MobState, random: &mut calcite_random::
 fn register_iron_goals(mob: &mut MobState) {
     let goals = &mut mob.selectors.goals;
     goals.add_goal(1, Box::new(MeleeAttackGoal::new(IRON_ATTACK_SPEED, true)));
-    goals.add_goal(2, Box::new(MoveTowardsTargetGoal::new(IRON_TOWARDS_SPEED, IRON_TOWARDS_RANGE)));
-    goals.add_goal(2, Box::new(MoveBackToVillageGoal::new(IRON_VILLAGE_SPEED, false)));
-    goals.add_goal(4, Box::new(GolemRandomStrollInVillageGoal::new(IRON_VILLAGE_SPEED)));
+    goals.add_goal(
+        2,
+        Box::new(MoveTowardsTargetGoal::new(
+            IRON_TOWARDS_SPEED,
+            IRON_TOWARDS_RANGE,
+        )),
+    );
+    goals.add_goal(
+        2,
+        Box::new(MoveBackToVillageGoal::new(IRON_VILLAGE_SPEED, false)),
+    );
+    goals.add_goal(
+        4,
+        Box::new(GolemRandomStrollInVillageGoal::new(IRON_VILLAGE_SPEED)),
+    );
     goals.add_goal(5, Box::new(OfferFlowerGoal::default()));
     goals.add_goal(7, Box::new(LookAtPlayerGoal::new(LOOK_DISTANCE)));
     goals.add_goal(8, Box::new(RandomLookAroundGoal::default()));
     let targets = &mut mob.selectors.targets;
     targets.add_goal(1, Box::new(DefendVillageTargetGoal::default()));
     targets.add_goal(2, Box::new(HurtByTargetGoal::new()));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::angry(Prey::Players, PLAYER_INTERVAL, true)));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::with(Prey::Class(ENEMY), IRON_MOB_INTERVAL, false, None)));
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::angry(
+            Prey::Players,
+            PLAYER_INTERVAL,
+            true,
+        )),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::with(
+            Prey::Class(ENEMY),
+            IRON_MOB_INTERVAL,
+            false,
+            None,
+        )),
+    );
     targets.add_goal(4, Box::new(ResetUniversalAngerTargetGoal::new(false)));
 }
 
 fn register_snow_goals(mob: &mut MobState) {
     let goals = &mut mob.selectors.goals;
-    goals.add_goal(1, Box::new(RangedAttackGoal::new(SNOW_ATTACK_SPEED, SNOW_ATTACK_INTERVAL, SNOW_ATTACK_RADIUS)));
-    goals.add_goal(2, Box::new(RandomStrollGoal::water_avoiding_with(SNOW_STROLL_SPEED, SNOW_STROLL_PROBABILITY)));
+    goals.add_goal(
+        1,
+        Box::new(RangedAttackGoal::new(
+            SNOW_ATTACK_SPEED,
+            SNOW_ATTACK_INTERVAL,
+            SNOW_ATTACK_RADIUS,
+        )),
+    );
+    goals.add_goal(
+        2,
+        Box::new(RandomStrollGoal::water_avoiding_with(
+            SNOW_STROLL_SPEED,
+            SNOW_STROLL_PROBABILITY,
+        )),
+    );
     goals.add_goal(3, Box::new(LookAtPlayerGoal::new(LOOK_DISTANCE)));
     goals.add_goal(4, Box::new(RandomLookAroundGoal::default()));
-    let enemies = NearestAttackableTargetGoal::with(Prey::Class(ENEMY), SNOW_TARGET_INTERVAL, true, None);
+    let enemies =
+        NearestAttackableTargetGoal::with(Prey::Class(ENEMY), SNOW_TARGET_INTERVAL, true, None);
     mob.selectors.targets.add_goal(1, Box::new(enemies));
 }
 
 fn register_shulker_goals(mob: &mut MobState) {
     let goals = &mut mob.selectors.goals;
-    goals.add_goal(1, Box::new(LookAtPlayerGoal::with(SHULKER_LOOK_DISTANCE, SHULKER_LOOK_PROBABILITY, true)));
+    goals.add_goal(
+        1,
+        Box::new(LookAtPlayerGoal::with(
+            SHULKER_LOOK_DISTANCE,
+            SHULKER_LOOK_PROBABILITY,
+            true,
+        )),
+    );
     goals.add_goal(4, Box::new(ShulkerAttackGoal::default()));
     goals.add_goal(7, Box::new(ShulkerPeekGoal::default()));
     goals.add_goal(8, Box::new(RandomLookAroundGoal::default()));
     let targets = &mut mob.selectors.targets;
-    targets.add_goal(1, Box::new(HurtByTargetGoal::alerting_others(&[]).ignoring_damage_from(SHULKER_CLASS)));
+    targets.add_goal(
+        1,
+        Box::new(HurtByTargetGoal::alerting_others(&[]).ignoring_damage_from(SHULKER_CLASS)),
+    );
     targets.add_goal(2, Box::new(ShulkerNearestAttackGoal::default()));
     targets.add_goal(3, Box::new(ShulkerDefenseAttackGoal::default()));
 }

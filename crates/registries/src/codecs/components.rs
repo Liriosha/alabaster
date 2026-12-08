@@ -1,5 +1,7 @@
 use calcite_codec::{DataResult, Fields, json};
-use calcite_items::{Context, Stored, component_id, decode_component, encode_component, is_persistent};
+use calcite_items::{
+    Context, Stored, component_id, decode_component, encode_component, is_persistent,
+};
 use calcite_java::json::JsonElement;
 use calcite_nbt::{Compound, Tag};
 
@@ -34,14 +36,21 @@ impl Custom for SlotRange {
 }
 
 fn component<'a>(key: &str) -> DataResult<'a, u16> {
-    identifier(&JsonElement::String(key.to_owned())).detach().flat_map(|id| match component_id(&id) {
-        Some(component) if is_persistent(component) => DataResult::Success(component),
-        Some(_) => DataResult::error(move || format!("Encountered transient component {id}")),
-        None => DataResult::error(move || format!("Unknown registry key in ResourceKey[{ROOT} / {COMPONENT_TYPES}]: {id}")),
-    })
+    identifier(&JsonElement::String(key.to_owned()))
+        .detach()
+        .flat_map(|id| match component_id(&id) {
+            Some(component) if is_persistent(component) => DataResult::Success(component),
+            Some(_) => DataResult::error(move || format!("Encountered transient component {id}")),
+            None => DataResult::error(move || {
+                format!("Unknown registry key in ResourceKey[{ROOT} / {COMPONENT_TYPES}]: {id}")
+            }),
+        })
 }
 
-fn entries<'a>(input: &'a JsonElement, mut entry: impl FnMut(&str, &'a JsonElement) -> DataResult<'a, (Value, Value)>) -> DataResult<'a, Value> {
+fn entries<'a>(
+    input: &'a JsonElement,
+    mut entry: impl FnMut(&str, &'a JsonElement) -> DataResult<'a, (Value, Value)>,
+) -> DataResult<'a, Value> {
     json::map(input).flat_map(|members| {
         let mut results = Fields::new();
         let mut found = Vec::with_capacity(members.len());
@@ -56,7 +65,12 @@ fn compound(value: &Value) -> Tag {
     let Value::Map(entries) = value else {
         panic!("a component map decodes to a map");
     };
-    Tag::Compound(entries.iter().map(|(name, tag)| (name.text().to_owned(), tag.nbt().clone())).collect::<Compound>())
+    Tag::Compound(
+        entries
+            .iter()
+            .map(|(name, tag)| (name.text().to_owned(), tag.nbt().clone()))
+            .collect::<Compound>(),
+    )
 }
 
 impl Custom for ExactComponents {
@@ -64,9 +78,14 @@ impl Custom for ExactComponents {
         entries(input, |key, element| {
             component(key).flat_map(move |id| {
                 let tag = converted(element);
-                decode_component(&Stored, id, &tag).detach().map(move |value| {
-                    (Value::String(calcite_items::component_name(id).to_owned()), Value::Nbt(encode_component(id, &value)))
-                })
+                decode_component(&Stored, id, &tag)
+                    .detach()
+                    .map(move |value| {
+                        (
+                            Value::String(calcite_items::component_name(id).to_owned()),
+                            Value::Nbt(encode_component(id, &value)),
+                        )
+                    })
             })
         })
     }
@@ -80,11 +99,17 @@ impl Custom for NbtPredicate {
     fn decode<'a>(&self, _: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
         match input {
             JsonElement::String(text) => match Stored.snbt(text) {
-                Ok(parsed @ Tag::Compound(_)) => DataResult::Success(Value::String(parsed.to_string())),
-                Ok(parsed) => DataResult::error(move || format!("Expected compound tag, got {parsed}")),
+                Ok(parsed @ Tag::Compound(_)) => {
+                    DataResult::Success(Value::String(parsed.to_string()))
+                }
+                Ok(parsed) => {
+                    DataResult::error(move || format!("Expected compound tag, got {parsed}"))
+                }
                 Err(message) => DataResult::error(move || message),
             },
-            JsonElement::Object(_) => DataResult::Success(Value::String(dynamic(input).into_java_order().to_string())),
+            JsonElement::Object(_) => {
+                DataResult::Success(Value::String(dynamic(input).into_java_order().to_string()))
+            }
             other => DataResult::error(move || format!("Not a string: {other}")),
         }
     }

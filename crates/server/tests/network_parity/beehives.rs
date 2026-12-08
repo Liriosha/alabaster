@@ -47,7 +47,8 @@ const MEADOW: &[&str] = &[
     "setblock 37 -60 -8 minecraft:poppy",
     "setblock 37 -61 -8 minecraft:grass_block",
 ];
-const POLLINATOR: &str = "summon bee 36.5 -59 -8.5 {Silent:1b,NoGravity:1b,Rotation:[0f,0f],UUID:[I;1,2,3,40]}";
+const POLLINATOR: &str =
+    "summon bee 36.5 -59 -8.5 {Silent:1b,NoGravity:1b,Rotation:[0f,0f],UUID:[I;1,2,3,40]}";
 const POLLINATE_TICKS: u64 = 100;
 const POLLINATE_CHECK: &str = "data get entity 00000001-0000-0002-0000-000300000028 flower_pos";
 const TUBE: &[&str] = &[
@@ -61,14 +62,16 @@ const STINGER: &str = concat!(
     "angry_at:[I;-982590778,288635462,-1486187044,-1744291595]}"
 );
 const AWAKE_TICKS: u64 = 2;
-const WAKE: &str = "data merge entity 00000001-0000-0002-0000-00030000001e {NoAI:0b,Invulnerable:1b}";
+const WAKE: &str =
+    "data merge entity 00000001-0000-0002-0000-00030000001e {NoAI:0b,Invulnerable:1b}";
 const STING_TICKS: u64 = 60;
 const STING_CHECKS: &[&str] = &[
     "data get entity 00000001-0000-0002-0000-00030000001e HasStung",
     "data get entity @s active_effects",
     "data get entity @s Health",
 ];
-const FLOWER_FED: &str = "summon bee 22.5 -59 0.5 {NoAI:1b,Silent:1b,Rotation:[90f,0f],UUID:[I;1,2,3,31]}";
+const FLOWER_FED: &str =
+    "summon bee 22.5 -59 0.5 {NoAI:1b,Silent:1b,Rotation:[90f,0f],UUID:[I;1,2,3,31]}";
 const ROSE: &str = "item replace entity @s weapon.mainhand with minecraft:wither_rose 2";
 const FED_CHECK: &str = "data get entity 00000001-0000-0002-0000-00030000001f active_effects";
 const RESAVE: &[&str] = &[
@@ -82,16 +85,32 @@ const RESAVE: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "beehives", &[(OPERATOR, keep)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "beehives",
+        &[(OPERATOR, keep)],
+    )
 }
 
 fn bees(session: &Session) -> Vec<i32> {
     let kind = type_id(BEE);
-    session.transcript.spawned.iter().filter(|(_, spawned)| *spawned == kind).map(|(id, _)| *id).collect()
+    session
+        .transcript
+        .spawned
+        .iter()
+        .filter(|(_, spawned)| *spawned == kind)
+        .map(|(id, _)| *id)
+        .collect()
 }
 
 fn hand_over(target: i32) -> Vec<u8> {
-    play::interact(&play::InteractRequest { entity: target, hand: 0, location: [0.0, 0.2, 0.0], secondary: false })
+    play::interact(&play::InteractRequest {
+        entity: target,
+        hand: 0,
+        location: [0.0, 0.2, 0.0],
+        secondary: false,
+    })
 }
 
 fn keep(session: &mut Session) {
@@ -111,14 +130,20 @@ fn keep(session: &mut Session) {
     commands::run(session, &[POLLINATE_CHECK, CLEAR_BEES]);
     commands::run(session, TUBE);
     let summoned = synced_command(session, STINGER, SETTLE);
-    let stinger = bees(session).last().copied().expect("the stinger was summoned");
+    let stinger = bees(session)
+        .last()
+        .copied()
+        .expect("the stinger was summoned");
     step_ticks_at_once(session, AWAKE_TICKS);
     session.step("hits the bee", &[play::attack(stinger), punch()], SETTLE);
     commands::run(session, &[WAKE]);
     step_ticks_in_phase(session, summoned, STING_TICKS);
     commands::run(session, STING_CHECKS);
     commands::run(session, &[CLEAR_BEES, FLOWER_FED, ROSE]);
-    let fed = bees(session).last().copied().expect("the fed bee was summoned");
+    let fed = bees(session)
+        .last()
+        .copied()
+        .expect("the fed bee was summoned");
     session.step("feeds the bee a wither rose", &[hand_over(fed)], SETTLE);
     commands::run(session, &[FED_CHECK, CLEAR_BEES]);
     commands::run(session, RESAVE);

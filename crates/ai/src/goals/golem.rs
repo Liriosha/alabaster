@@ -34,7 +34,10 @@ pub trait GolemView: CombatView {
 fn inflated<C: GolemView>(mob: &C, [x, y, z]: [f64; 3]) -> [[f64; 3]; 2] {
     let body = mob.body();
     let [low, high] = body_box(body.position(), [body.width(), body.height()]);
-    [[low[0] - x, low[1] - y, low[2] - z], [high[0] + x, high[1] + y, high[2] + z]]
+    [
+        [low[0] - x, low[1] - y, low[2] - z],
+        [high[0] + x, high[1] + y, high[2] + z],
+    ]
 }
 
 #[derive(Default)]
@@ -49,7 +52,12 @@ impl OfferFlowerGoal {
         let origin = mob.body().position();
         let mut best: Option<(f64, Combatant)> = None;
         for candidate in mob.gift_candidates(inflated(mob, OFFER_INFLATE)) {
-            if !conditions.test(mob, &candidate.glimpse, candidate.seen_by_anyone, candidate.visibility) {
+            if !conditions.test(
+                mob,
+                &candidate.glimpse,
+                candidate.seen_by_anyone,
+                candidate.visibility,
+            ) {
                 continue;
             }
             let distance = candidate.glimpse.distance_to_sqr(origin);
@@ -89,7 +97,10 @@ impl<C: GolemView> Goal<C> for OfferFlowerGoal {
             && self.tick == 0
             && mob.accepts_gift(entity.glimpse.id)
             && let Some(glimpse) = mob.glimpse(entity.glimpse.id)
-            && boxes_intersect(inflated(mob, OFFER_INFLATE), body_box(glimpse.position, glimpse.size))
+            && boxes_intersect(
+                inflated(mob, OFFER_INFLATE),
+                body_box(glimpse.position, glimpse.size),
+            )
         {
             mob.give_flower(entity.glimpse.id);
         }
@@ -98,7 +109,11 @@ impl<C: GolemView> Goal<C> for OfferFlowerGoal {
     fn tick(&mut self, mob: &mut C) {
         if let Some(entity) = &self.entity {
             let glimpse = mob.glimpse(entity.glimpse.id).unwrap_or(entity.glimpse);
-            mob.controls().look.set_look_at_with([glimpse.position[0], glimpse.eye_y, glimpse.position[2]], OFFER_LOOK, OFFER_LOOK);
+            mob.controls().look.set_look_at_with(
+                [glimpse.position[0], glimpse.eye_y, glimpse.position[2]],
+                OFFER_LOOK,
+                OFFER_LOOK,
+            );
         }
         self.tick -= 1;
     }
@@ -126,15 +141,27 @@ impl<C: GolemView> Goal<C> for DefendVillageTargetGoal {
     fn can_use(&mut self, mob: &mut C) -> bool {
         let area = inflated(mob, DEFEND_INFLATE);
         let conditions = CombatTargeting::new().range(DEFEND_RANGE);
-        let villagers: Vec<Combatant> = mob.villagers_in(area).into_iter().filter(|villager| conditions.test(mob, villager, |_| true)).collect();
+        let villagers: Vec<Combatant> = mob
+            .villagers_in(area)
+            .into_iter()
+            .filter(|villager| conditions.test(mob, villager, |_| true))
+            .collect();
         let [low, high] = area;
         let players: Vec<Combatant> = mob
             .players()
             .iter()
-            .filter(|player| (0..3).all(|axis| player.glimpse.position[axis] >= low[axis] && player.glimpse.position[axis] < high[axis]))
+            .filter(|player| {
+                (0..3).all(|axis| {
+                    player.glimpse.position[axis] >= low[axis]
+                        && player.glimpse.position[axis] < high[axis]
+                })
+            })
             .map(Combatant::of_player)
             .collect();
-        let players: Vec<Combatant> = players.into_iter().filter(|player| conditions.test(mob, player, |_| true)).collect();
+        let players: Vec<Combatant> = players
+            .into_iter()
+            .filter(|player| conditions.test(mob, player, |_| true))
+            .collect();
         for villager in &villagers {
             for player in &players {
                 if mob.reputation(villager.glimpse.id, player.glimpse.id) <= HATED {
@@ -145,7 +172,8 @@ impl<C: GolemView> Goal<C> for DefendVillageTargetGoal {
         let Some(potential) = self.potential else {
             return false;
         };
-        mob.combatant(potential).is_none_or(|target| !(target.player && target.creative_or_spectator))
+        mob.combatant(potential)
+            .is_none_or(|target| !(target.player && target.creative_or_spectator))
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {

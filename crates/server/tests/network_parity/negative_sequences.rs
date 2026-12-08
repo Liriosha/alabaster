@@ -20,10 +20,16 @@ const SCENE: &[&str] = &[
     "setblock 2 -60 0 dirt",
     "item replace entity @s weapon.mainhand with minecraft:stone",
 ];
-const PLACED: &[&str] = &["execute if block 1 -60 0 stone", "data get entity @s SelectedItem"];
+const PLACED: &[&str] = &[
+    "execute if block 1 -60 0 stone",
+    "data get entity @s SelectedItem",
+];
 const SNOWBALL: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:snowball"];
 const THROWN: &[&str] = &["data get entity @s SelectedItem"];
-const CREATIVE: &[&str] = &["gamemode creative", "item replace entity @s weapon.mainhand with minecraft:stone"];
+const CREATIVE: &[&str] = &[
+    "gamemode creative",
+    "item replace entity @s weapon.mainhand with minecraft:stone",
+];
 const DUG: &[&str] = &["execute if block 2 -60 0 dirt"];
 const CLEARED: &[&str] = &["setblock 1 -60 0 air", "clear @s", "gamemode survival"];
 
@@ -35,16 +41,32 @@ fn refused(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     commands::run(session, SCENE);
     let broken = Sequence::starting_at(-3);
-    session.step("places a block with a negative sequence", &[broken.place_on_top(GROUND)], SETTLE);
+    session.step(
+        "places a block with a negative sequence",
+        &[broken.place_on_top(GROUND)],
+        SETTLE,
+    );
     commands::run(session, PLACED);
     commands::run(session, SNOWBALL);
-    session.step("throws a snowball with a negative sequence", &[broken.use_item(MAIN_HAND, AHEAD)], SETTLE);
+    session.step(
+        "throws a snowball with a negative sequence",
+        &[broken.use_item(MAIN_HAND, AHEAD)],
+        SETTLE,
+    );
     commands::run(session, THROWN);
     commands::run(session, CREATIVE);
-    session.step("breaks a block with a negative sequence", &[broken.start(DIRT)], SETTLE);
+    session.step(
+        "breaks a block with a negative sequence",
+        &[broken.start(DIRT)],
+        SETTLE,
+    );
     commands::run(session, DUG);
     let hand = Sequence::default();
-    session.step("places a block with a sequence", &[hand.place_on_top(GROUND)], SETTLE);
+    session.step(
+        "places a block with a sequence",
+        &[hand.place_on_top(GROUND)],
+        SETTLE,
+    );
     commands::run(session, PLACED);
     commands::run(session, CLEARED);
 }

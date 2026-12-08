@@ -9,9 +9,9 @@ use super::super::view::{MobCtx, entity_glimpse};
 use super::super::visibility::visibility_percent;
 use super::super::voice::sound_id;
 use super::super::{health, state};
+use super::RaiderClass;
 use super::fang_spell::fang_volley;
 use super::spellcaster::{Spellcaster, cast_sound, prepare_sound};
-use super::RaiderClass;
 use crate::game::entities::data::SILENT;
 use crate::game::entities::tick::Effect;
 use crate::game::play::EffectInstance;
@@ -59,12 +59,19 @@ impl MobCtx<'_> {
     }
 
     fn is_evoker(&self) -> bool {
-        self.raider.as_deref().is_some_and(|raider| matches!(raider.class, RaiderClass::Evoker(_)))
+        self.raider
+            .as_deref()
+            .is_some_and(|raider| matches!(raider.class, RaiderClass::Evoker(_)))
     }
 
     fn play_own_sound(&mut self, name: &str) {
         if !self.data.boolean(SILENT) {
-            let step = Footstep { sound: sound_id(name), volume: 1.0, pitch: 1.0, position: self.me.body.position };
+            let step = Footstep {
+                sound: sound_id(name),
+                volume: 1.0,
+                pitch: 1.0,
+                position: self.me.body.position,
+            };
             self.effects.push(Effect::Sound(step, HOSTILE));
         }
     }
@@ -100,17 +107,30 @@ impl MobCtx<'_> {
             let dx = VEX_OFFSET + self.random.next_int_bounded(VEX_SPREAD);
             let dz = VEX_OFFSET + self.random.next_int_bounded(VEX_SPREAD);
             offsets[vex] = [dx, dz];
-            lives[vex] = TICKS_PER_SECOND * (VEX_LIFE_BASE + self.random.next_int_bounded(VEX_LIFE_SPREAD));
+            lives[vex] =
+                TICKS_PER_SECOND * (VEX_LIFE_BASE + self.random.next_int_bounded(VEX_LIFE_SPREAD));
         }
         let origin = self.me.body.block_position();
-        self.effects.push(Effect::SummonVexes(Box::new(VexSummons { origin, offsets, lives })));
+        self.effects.push(Effect::SummonVexes(Box::new(VexSummons {
+            origin,
+            offsets,
+            lives,
+        })));
     }
 
     fn cast_fangs(&mut self) {
-        let Some(target) = self.target.and_then(|id| calcite_ai::MobView::glimpse(self, id)) else {
+        let Some(target) = self
+            .target
+            .and_then(|id| calcite_ai::MobView::glimpse(self, id))
+        else {
             return;
         };
-        let volley = fang_volley(self.me.world, self.me.level, self.me.body.position, target.position);
+        let volley = fang_volley(
+            self.me.world,
+            self.me.level,
+            self.me.body.position,
+            target.position,
+        );
         self.effects.push(Effect::Fangs(Box::new(volley)));
     }
 }
@@ -130,7 +150,10 @@ impl SpellcasterView for MobCtx<'_> {
         if let Some(caster) = self.spellcaster_mut() {
             caster.spell = spell;
         }
-        self.synched.push((SPELLCASTER_ILLAGER_DATA_SPELL_CASTING_ID, EntityValue::Byte(spell.id() as u8)));
+        self.synched.push((
+            SPELLCASTER_ILLAGER_DATA_SPELL_CASTING_ID,
+            EntityValue::Byte(spell.id() as u8),
+        ));
     }
 
     fn play_prepare_sound(&mut self, spell: Spell) {
@@ -153,10 +176,28 @@ impl SpellcasterView for MobCtx<'_> {
                     self.effects.push(Effect::Wololo(sheep));
                 }
             }
-            Spell::Disappear => self.effects.push(Effect::Afflict(self.id, Box::new(EffectInstance::new(INVISIBILITY, MIRROR_TICKS, 0, false, true)))),
+            Spell::Disappear => self.effects.push(Effect::Afflict(
+                self.id,
+                Box::new(EffectInstance::new(
+                    INVISIBILITY,
+                    MIRROR_TICKS,
+                    0,
+                    false,
+                    true,
+                )),
+            )),
             Spell::Blindness => {
                 if let Some(target) = self.target {
-                    self.effects.push(Effect::Afflict(target, Box::new(EffectInstance::new(BLINDNESS, BLINDNESS_TICKS, 0, false, true))));
+                    self.effects.push(Effect::Afflict(
+                        target,
+                        Box::new(EffectInstance::new(
+                            BLINDNESS,
+                            BLINDNESS_TICKS,
+                            0,
+                            false,
+                            true,
+                        )),
+                    ));
                 }
             }
             Spell::None => {}
@@ -165,7 +206,8 @@ impl SpellcasterView for MobCtx<'_> {
 
     fn vexes_nearby(&self) -> usize {
         let area = self.nearby_box([VEX_COUNT_RANGE; 3]);
-        self.nearby_of_kind(VEX, area, VEX_COUNT_RANGE.max(MIN_VISIBLE_DISTANCE)).len()
+        self.nearby_of_kind(VEX, area, VEX_COUNT_RANGE.max(MIN_VISIBLE_DISTANCE))
+            .len()
     }
 
     fn blue_sheep_nearby(&mut self) -> Vec<i32> {
@@ -176,10 +218,22 @@ impl SpellcasterView for MobCtx<'_> {
             .search(&area)
             .into_iter()
             .filter_map(|id| self.store.get(id))
-            .filter(|sheep| sheep.definition().name == SHEEP && health(&sheep.data) > 0.0 && super::super::sheep::color(&sheep.data) == BLUE)
-            .map(|sheep| (entity_glimpse(sheep), state(sheep).map_or(1.0, |mob| visibility_percent(sheep, mob, Some(viewer)))))
+            .filter(|sheep| {
+                sheep.definition().name == SHEEP
+                    && health(&sheep.data) > 0.0
+                    && super::super::sheep::color(&sheep.data) == BLUE
+            })
+            .map(|sheep| {
+                (
+                    entity_glimpse(sheep),
+                    state(sheep).map_or(1.0, |mob| visibility_percent(sheep, mob, Some(viewer))),
+                )
+            })
             .collect();
-        blue.into_iter().filter(|(sheep, visibility)| WOLOLO_TARGETING.test(self, sheep, true, *visibility)).map(|(sheep, _)| sheep.id).collect()
+        blue.into_iter()
+            .filter(|(sheep, visibility)| WOLOLO_TARGETING.test(self, sheep, true, *visibility))
+            .map(|(sheep, _)| sheep.id)
+            .collect()
     }
 
     fn wololo_target(&self) -> Option<i32> {

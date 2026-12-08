@@ -5,10 +5,10 @@ use calcite_data::{Block, BlockState, Direction};
 use calcite_physics::{CollisionContext, outline_shape};
 
 use super::super::Level;
-use super::super::plates::Occupants;
 use super::super::blocks::{Pos, UPDATE_ALL, UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE, sound_event};
 use super::super::game_events::{Context, Source};
 use super::super::interaction::block_center;
+use super::super::plates::Occupants;
 use super::{POWER, POWERED, facing, is_true, number, value, with_number, with_powered};
 
 const FACE: &str = "face";
@@ -32,7 +32,11 @@ const Z_AXIS: usize = 2;
 
 pub fn plate_signal(state: BlockState) -> i32 {
     if state.block().property(POWERED).is_some() {
-        if is_true(state, POWERED) { super::MAX_SIGNAL } else { 0 }
+        if is_true(state, POWERED) {
+            super::MAX_SIGNAL
+        } else {
+            0
+        }
     } else {
         number(state, POWER)
     }
@@ -51,7 +55,11 @@ impl Level {
         let Some(front) = connected_direction(state).map(Direction::opposite) else {
             return;
         };
-        let up = if front.is_horizontal() { Some(Direction::Up) } else { facing(state) };
+        let up = if front.is_horizontal() {
+            Some(Direction::Up)
+        } else {
+            facing(state)
+        };
         let orientation = self.initial_orientation(Some(front), up);
         self.update_neighbors_oriented(pos, state.block(), orientation);
         self.update_neighbors_oriented(front.relative(pos), state.block(), orientation);
@@ -64,7 +72,13 @@ impl Level {
         self.set_block(pos, with_powered(state, true), UPDATE_ALL);
         self.update_attached_neighbors(state, pos);
         self.schedule_tick(pos, state.block(), clicks.pressed_ticks);
-        self.play_sound_at(clicks.on, block_center(pos), CLICK_VOLUME, CLICK_PITCH, source.is_some());
+        self.play_sound_at(
+            clicks.on,
+            block_center(pos),
+            CLICK_VOLUME,
+            CLICK_PITCH,
+            source.is_some(),
+        );
         self.block_game_event(BLOCK_ACTIVATE, pos, Context::of(source, None));
     }
 
@@ -73,9 +87,21 @@ impl Level {
         let pulled = with_powered(state, powered);
         self.set_block(pos, pulled, UPDATE_ALL);
         self.update_attached_neighbors(pulled, pos);
-        let pitch = if powered { LEVER_ON_PITCH } else { LEVER_OFF_PITCH };
+        let pitch = if powered {
+            LEVER_ON_PITCH
+        } else {
+            LEVER_OFF_PITCH
+        };
         self.play_sound(*LEVER_CLICK, pos, LEVER_VOLUME, pitch);
-        self.block_game_event(if powered { BLOCK_ACTIVATE } else { BLOCK_DEACTIVATE }, pos, Context::default());
+        self.block_game_event(
+            if powered {
+                BLOCK_ACTIVATE
+            } else {
+                BLOCK_DEACTIVATE
+            },
+            pos,
+            Context::default(),
+        );
     }
 
     pub(super) fn button_tick(&mut self, state: BlockState, pos: Pos) {
@@ -91,14 +117,33 @@ impl Level {
         let Some(clicks) = state.block().button_clicks() else {
             return;
         };
-        let area = outline_shape(state, self, pos, &CollisionContext::empty()).bounds().moved_to_block(pos);
-        let arrow = if clicks.arrows { occupants.first_arrow(&area) } else { None };
+        let area = outline_shape(state, self, pos, &CollisionContext::empty())
+            .bounds()
+            .moved_to_block(pos);
+        let arrow = if clicks.arrows {
+            occupants.first_arrow(&area)
+        } else {
+            None
+        };
         let pressed = arrow.is_some();
         if pressed != is_true(state, POWERED) {
             self.set_block_and_update(pos, with_powered(state, pressed));
             self.update_attached_neighbors(state, pos);
-            self.play_sound(if pressed { clicks.on } else { clicks.off }, pos, CLICK_VOLUME, CLICK_PITCH);
-            self.block_game_event(if pressed { BLOCK_ACTIVATE } else { BLOCK_DEACTIVATE }, pos, Context::of(arrow, None));
+            self.play_sound(
+                if pressed { clicks.on } else { clicks.off },
+                pos,
+                CLICK_VOLUME,
+                CLICK_PITCH,
+            );
+            self.block_game_event(
+                if pressed {
+                    BLOCK_ACTIVATE
+                } else {
+                    BLOCK_DEACTIVATE
+                },
+                pos,
+                Context::of(arrow, None),
+            );
         }
         if pressed {
             self.schedule_tick(pos, state.block(), clicks.pressed_ticks);
@@ -136,7 +181,11 @@ impl Level {
 
     pub(super) fn target_placed(&mut self, state: BlockState, pos: Pos) {
         if number(state, OUTPUT_POWER) > 0 && !self.has_scheduled_tick(pos, state.block()) {
-            self.set_block(pos, with_number(state, OUTPUT_POWER, 0), UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
+            self.set_block(
+                pos,
+                with_number(state, OUTPUT_POWER, 0),
+                UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE,
+            );
         }
     }
 
@@ -146,9 +195,19 @@ impl Level {
         }
     }
 
-    pub(in crate::world) fn target_hit(&mut self, state: BlockState, pos: Pos, (face, location): (Direction, [f64; 3]), arrow: bool) -> i32 {
+    pub(in crate::world) fn target_hit(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        (face, location): (Direction, [f64; 3]),
+        arrow: bool,
+    ) -> i32 {
         let strength = target_strength(face, location);
-        let duration = if arrow { TARGET_ARROW_TICKS } else { TARGET_TICKS };
+        let duration = if arrow {
+            TARGET_ARROW_TICKS
+        } else {
+            TARGET_TICKS
+        };
         if !self.has_scheduled_tick(pos, state.block()) {
             self.set_block_and_update(pos, with_number(state, OUTPUT_POWER, strength));
             self.schedule_tick(pos, state.block(), duration);
@@ -165,6 +224,7 @@ fn target_strength(face: Direction, [x, y, z]: [f64; 3]) -> i32 {
         Z_AXIS => dx.max(dy),
         _ => dy.max(dz),
     };
-    let scaled = (f64::from(TARGET_MAX) * ((TARGET_HALF - distance) / TARGET_HALF).clamp(0.0, 1.0)).ceil() as i32;
+    let scaled = (f64::from(TARGET_MAX) * ((TARGET_HALF - distance) / TARGET_HALF).clamp(0.0, 1.0))
+        .ceil() as i32;
     scaled.max(1)
 }

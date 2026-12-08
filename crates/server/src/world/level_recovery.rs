@@ -1,8 +1,8 @@
 use std::fs;
 use std::path::Path;
 
-use jiff::fmt::strtime;
 use calcite_world::LevelData;
+use jiff::fmt::strtime;
 
 use crate::log;
 
@@ -15,7 +15,10 @@ pub fn recover_level_data(world: &Path) -> bool {
     if LevelData::readable(&data) {
         return true;
     }
-    log::warn(&format!("Failed to load world data from {}", data.display()));
+    log::warn(&format!(
+        "Failed to load world data from {}",
+        data.display()
+    ));
     log::info(&format!("Attempting to use fallback {}", old.display()));
     if !LevelData::readable(&old) {
         log::error("Failed to load world data. World files may be corrupted. Shutting down.");
@@ -27,7 +30,8 @@ pub fn recover_level_data(world: &Path) -> bool {
 
 fn restore_from_old(world: &Path, data: &Path, old: &Path) {
     if data.exists() {
-        let stamp = strtime::format(CORRUPTED_DATE, &calcite_java::time_zone::now()).expect("the corrupted file date pattern is valid");
+        let stamp = strtime::format(CORRUPTED_DATE, &calcite_java::time_zone::now())
+            .expect("the corrupted file date pattern is valid");
         let corrupted = world.join(format!("{DATA_FILE}_corrupted_{stamp}"));
         let _ = fs::remove_file(&corrupted);
         if fs::rename(data, &corrupted).is_err() {

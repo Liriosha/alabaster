@@ -42,7 +42,13 @@ pub(super) fn spread_vein<L: SculkLevel>(
     vein_spreader(false).spread_all(level, random, state, position, post) > 0
 }
 
-fn regrow<L: FeatureLevel>(level: &mut L, random: &mut L::Random, position: [i32; 3], existing: BlockState, faces: u8) -> bool {
+fn regrow<L: FeatureLevel>(
+    level: &mut L,
+    random: &mut L::Random,
+    position: [i32; 3],
+    existing: BlockState,
+    faces: u8,
+) -> bool {
     let mut state = known().vein.default_state();
     let mut any = false;
     for (index, face) in Direction::ALL.iter().enumerate() {
@@ -78,7 +84,13 @@ pub(super) fn use_charge<L: SculkLevel>(
     }
 }
 
-fn vein_charge<L: SculkLevel>(level: &mut L, random: &mut L::Random, cursor: &Cursor, spread_veins: bool, config: &SculkConfig) -> i32 {
+fn vein_charge<L: SculkLevel>(
+    level: &mut L,
+    random: &mut L::Random,
+    cursor: &Cursor,
+    spread_veins: bool,
+    config: &SculkConfig,
+) -> i32 {
     if spread_veins && place_sculk(level, random, cursor.position, config) {
         cursor.charge - 1
     } else if random.next_int_bounded(config.charge_decay_rate) == 0 {
@@ -88,13 +100,20 @@ fn vein_charge<L: SculkLevel>(level: &mut L, random: &mut L::Random, cursor: &Cu
     }
 }
 
-fn sculk_charge<L: SculkLevel>(level: &mut L, random: &mut L::Random, cursor: &Cursor, origin: [i32; 3], config: &SculkConfig) -> i32 {
+fn sculk_charge<L: SculkLevel>(
+    level: &mut L,
+    random: &mut L::Random,
+    cursor: &Cursor,
+    origin: [i32; 3],
+    config: &SculkConfig,
+) -> i32 {
     let charge = cursor.charge;
     if charge == 0 || random.next_int_bounded(config.charge_decay_rate) != 0 {
         return charge;
     }
     let position = cursor.position;
-    let close = dist_sqr(position, origin) < f64::from(config.no_growth_radius * config.no_growth_radius);
+    let close =
+        dist_sqr(position, origin) < f64::from(config.no_growth_radius * config.no_growth_radius);
     if !close && can_place_growth(level, position) {
         if random.next_int_bounded(config.growth_spawn_cost) < charge {
             let growth = offset(position, 0, 1, 0);
@@ -114,7 +133,9 @@ fn sculk_charge<L: SculkLevel>(level: &mut L, random: &mut L::Random, cursor: &C
 }
 
 fn dist_sqr(a: [i32; 3], b: [i32; 3]) -> f64 {
-    (0..3).map(|axis| f64::from(a[axis] - b[axis]).powi(2)).sum()
+    (0..3)
+        .map(|axis| f64::from(a[axis] - b[axis]).powi(2))
+        .sum()
 }
 
 fn decay_penalty(position: [i32; 3], origin: [i32; 3], charge: i32, config: &SculkConfig) -> i32 {
@@ -127,14 +148,18 @@ fn decay_penalty(position: [i32; 3], origin: [i32; 3], charge: i32, config: &Scu
 
 fn can_place_growth<L: LevelReader>(level: &L, position: [i32; 3]) -> bool {
     let above = level.block(offset(position, 0, 1, 0));
-    if !above.is_air() && !(above.block() == known().water && fluid(above).kind == FluidKind::Water) {
+    if !above.is_air() && !(above.block() == known().water && fluid(above).kind == FluidKind::Water)
+    {
         return false;
     }
     let mut found = 0;
     for x in -INHIBITOR_RANGE..=INHIBITOR_RANGE {
         for y in 0..=2 {
             for z in -INHIBITOR_RANGE..=INHIBITOR_RANGE {
-                if known().inhibitors.contains(level.block(offset(position, x, y, z)).block()) {
+                if known()
+                    .inhibitors
+                    .contains(level.block(offset(position, x, y, z)).block())
+                {
                     found += 1;
                 }
             }
@@ -143,9 +168,18 @@ fn can_place_growth<L: LevelReader>(level: &L, position: [i32; 3]) -> bool {
     found <= MAX_INHIBITORS
 }
 
-fn growth_state<L: LevelReader>(level: &L, position: [i32; 3], random: &mut impl RandomSource, config: &SculkConfig) -> BlockState {
+fn growth_state<L: LevelReader>(
+    level: &L,
+    position: [i32; 3],
+    random: &mut impl RandomSource,
+    config: &SculkConfig,
+) -> BlockState {
     let state = if random.next_int_bounded(SHRIEKER_PLACEMENT_RATE) == 0 {
-        with_flag(block("minecraft:sculk_shrieker").default_state(), "can_summon", config.world_generation)
+        with_flag(
+            block("minecraft:sculk_shrieker").default_state(),
+            "can_summon",
+            config.world_generation,
+        )
     } else {
         block("minecraft:sculk_sensor").default_state()
     };
@@ -156,7 +190,12 @@ fn growth_state<L: LevelReader>(level: &L, position: [i32; 3], random: &mut impl
     }
 }
 
-fn place_sculk<L: SculkLevel>(level: &mut L, random: &mut L::Random, position: [i32; 3], config: &SculkConfig) -> bool {
+fn place_sculk<L: SculkLevel>(
+    level: &mut L,
+    random: &mut L::Random,
+    position: [i32; 3],
+    config: &SculkConfig,
+) -> bool {
     let state = LevelReader::block(level, position);
     let mut supports = Direction::ALL;
     shuffle(&mut supports, random);
@@ -173,7 +212,13 @@ fn place_sculk<L: SculkLevel>(level: &mut L, random: &mut L::Random, position: [
         level.set_block(random, support_position, sculk, UPDATE_ALL);
         level.push_entities_up(support_state, sculk, support_position);
         level.play_sound(support_position, known().spread_sound);
-        vein_spreader(false).spread_all(level, random, sculk, support_position, config.world_generation.then_some(PosKind::Fixed));
+        vein_spreader(false).spread_all(
+            level,
+            random,
+            sculk,
+            support_position,
+            config.world_generation.then_some(PosKind::Fixed),
+        );
         let skip = support.opposite();
         for direction in Direction::ALL {
             if direction == skip {
@@ -190,17 +235,29 @@ fn place_sculk<L: SculkLevel>(level: &mut L, random: &mut L::Random, position: [
     false
 }
 
-pub(super) fn discharge<L: FeatureLevel>(level: &mut L, random: &mut L::Random, kind: Behaviour, mut state: BlockState, position: [i32; 3]) {
+pub(super) fn discharge<L: FeatureLevel>(
+    level: &mut L,
+    random: &mut L::Random,
+    kind: Behaviour,
+    mut state: BlockState,
+    position: [i32; 3],
+) {
     if kind != Behaviour::Vein || state.block() != known().vein {
         return;
     }
     for direction in Direction::ALL {
-        if flag(state, direction.name()) && LevelReader::block(level, direction.relative(position)).block() == known().sculk {
+        if flag(state, direction.name())
+            && LevelReader::block(level, direction.relative(position)).block() == known().sculk
+        {
             state = with_flag(state, direction.name(), false);
         }
     }
     if !has_any_face(state) {
-        state = if level.fluid(position).is_empty() { BlockState::AIR } else { known().water.default_state() };
+        state = if level.fluid(position).is_empty() {
+            BlockState::AIR
+        } else {
+            known().water.default_state()
+        };
     }
     level.set_block(random, position, state, UPDATE_ALL);
 }

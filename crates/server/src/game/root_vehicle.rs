@@ -1,14 +1,12 @@
 use crate::outbox::Outbox;
 use calcite_nbt::{Compound, Tag};
 
-
-
+use super::Game;
 use super::entities::load_codecs::uuid;
 use super::entities::{Entity, Fields, load_tree_reporting, read_kind};
-use super::value_input::Input;
 use super::mounting::{Mount, dismount};
 use super::play::{Attached, PlayListener, StoreFacts};
-use super::Game;
+use super::value_input::Input;
 use crate::log;
 use crate::messages::ConnectionId;
 
@@ -32,22 +30,42 @@ impl Game {
         player.entity_data(&self.shared, &self.attached_for(player, &wants), &wants)
     }
 
-    pub(super) fn store_facts(&self, id: ConnectionId, turned: Option<[f32; 2]>, rolls: bool) -> StoreFacts {
+    pub(super) fn store_facts(
+        &self,
+        id: ConnectionId,
+        turned: Option<[f32; 2]>,
+        rolls: bool,
+    ) -> StoreFacts {
         let Some(player) = self.player(id) else {
             return StoreFacts::default();
         };
         StoreFacts {
-            attached: if calcite_loot::loot_reads().entity_data { self.attached(player) } else { Attached::default() },
-            vehicle: self.vehicle_facts(super::commands::Target::Player(id)).map(Box::new),
-            looking_at: if Self::reads_looking_at(player) { self.looking_at_facts(id, turned) } else { None },
-            texts: if rolls { self.own_texts(super::commands::Target::Player(id)) } else { Vec::new() },
+            attached: if calcite_loot::loot_reads().entity_data {
+                self.attached(player)
+            } else {
+                Attached::default()
+            },
+            vehicle: self
+                .vehicle_facts(super::commands::Target::Player(id))
+                .map(Box::new),
+            looking_at: if Self::reads_looking_at(player) {
+                self.looking_at_facts(id, turned)
+            } else {
+                None
+            },
+            texts: if rolls {
+                self.own_texts(super::commands::Target::Player(id))
+            } else {
+                Vec::new()
+            },
             hard_colliders: self.teleport_colliders(id),
             leaving: self.teleport_leaving(id),
         }
     }
 
     fn reads_looking_at(player: &PlayListener) -> bool {
-        calcite_loot::loot_reads().looking_at || (player.is_using_item() && calcite_loot::looking_at_while_using())
+        calcite_loot::loot_reads().looking_at
+            || (player.is_using_item() && calcite_loot::looking_at_while_using())
     }
 
     pub(super) fn attached(&self, player: &PlayListener) -> Attached {
@@ -55,12 +73,23 @@ impl Game {
     }
 
     fn attached_for(&self, player: &PlayListener, wants: &dyn Fn(&str) -> bool) -> Attached {
-        let vehicle = player.vehicle().and_then(|vehicle| self.entities[player.level_index()].get(vehicle));
-        let vehicle_spot = vehicle.map(|vehicle| [vehicle.body.position[0], vehicle.body.position[2]]);
+        let vehicle = player
+            .vehicle()
+            .and_then(|vehicle| self.entities[player.level_index()].get(vehicle));
+        let vehicle_spot =
+            vehicle.map(|vehicle| [vehicle.body.position[0], vehicle.body.position[2]]);
         Attached {
             vehicle_spot,
-            root_vehicle: if wants(ROOT_VEHICLE) { self.root_vehicle_tag(player) } else { None },
-            ender_pearls: if wants(ENDER_PEARLS) { self.saved_pearls(player.uuid()) } else { Vec::new() },
+            root_vehicle: if wants(ROOT_VEHICLE) {
+                self.root_vehicle_tag(player)
+            } else {
+                None
+            },
+            ender_pearls: if wants(ENDER_PEARLS) {
+                self.saved_pearls(player.uuid())
+            } else {
+                Vec::new()
+            },
         }
     }
 
@@ -73,11 +102,19 @@ impl Game {
         }
         let mut tag = Compound::new();
         tag.insert(ATTACH.to_owned(), Tag::from_uuid(store.get(vehicle)?.uuid));
-        tag.insert(ENTITY.to_owned(), Tag::Compound(store.save_root(root).unwrap_or_default()));
+        tag.insert(
+            ENTITY.to_owned(),
+            Tag::Compound(store.save_root(root).unwrap_or_default()),
+        );
         Some(tag)
     }
 
-    pub(super) fn unride_leaver(&mut self, id: ConnectionId, player: &mut PlayListener, commands: &Outbox) {
+    pub(super) fn unride_leaver(
+        &mut self,
+        id: ConnectionId,
+        player: &mut PlayListener,
+        commands: &Outbox,
+    ) {
         let Some(vehicle) = player.vehicle() else {
             return;
         };
@@ -118,7 +155,10 @@ impl Game {
         };
         let root_id = tree[0].id;
         let attach = root.read(ATTACH, uuid);
-        let target = tree.iter().find(|entity| Some(entity.uuid) == attach).map(|entity| entity.id);
+        let target = tree
+            .iter()
+            .find(|entity| Some(entity.uuid) == attach)
+            .map(|entity| entity.id);
         self.add_loaded_trees(level, tree);
         if !target.is_some_and(|vehicle| self.start_player_riding(id, vehicle, Mount::Restore)) {
             log::warn(COULD_NOT_REATTACH);

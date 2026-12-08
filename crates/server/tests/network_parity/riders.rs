@@ -60,7 +60,10 @@ const CONTROLLERS: &[&str] = &[
     r#"execute as @e[tag=s12] on controller run tellraw @a {selector:"@s"}"#,
 ];
 
-const PADDOCK: &[&str] = &["tp @s 100.5 -60 116.5 180 0", "item replace entity @s weapon.mainhand with minecraft:carrot"];
+const PADDOCK: &[&str] = &[
+    "tp @s 100.5 -60 116.5 180 0",
+    "item replace entity @s weapon.mainhand with minecraft:carrot",
+];
 const HELD: &str = r#"summon pig 100.5 -60 110.5 {UUID:[I;7,9,20,1],Rotation:[0f,0f],Silent:1b,Passengers:[{id:"minecraft:zombie",UUID:[I;7,9,20,2],NoAI:1b,Rotation:[0f,0f],Silent:1b}]}"#;
 const HELD_LOOKS: &[&str] = &[
     "data get entity 00000007-0000-0009-0000-001400000001 Pos",
@@ -83,10 +86,23 @@ const JOCKEY_LOOKS: &[&str] = &[
 ];
 
 const CLEAR: &[&str] = &["kill @e[type=!player]"];
-const UNFREEZE: &[&str] = &["clear @s", "fill 125 -60 119 127 -59 121 minecraft:air", "tick unfreeze"];
+const UNFREEZE: &[&str] = &[
+    "clear @s",
+    "fill 125 -60 119 127 -59 121 minecraft:air",
+    "tick unfreeze",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, controllers), (OPERATOR, held), (OPERATOR, steered)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[
+            (OPERATOR, controllers),
+            (OPERATOR, held),
+            (OPERATOR, steered),
+        ],
+    )
 }
 
 fn controllers(session: &mut Session) {

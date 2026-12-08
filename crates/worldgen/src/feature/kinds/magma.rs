@@ -6,7 +6,12 @@ use calcite_random::RandomSource;
 use crate::feature::level::FeatureLevel;
 use crate::feature::traits::occludes_face;
 
-const HORIZONTAL: [Direction; 4] = [Direction::North, Direction::East, Direction::South, Direction::West];
+const HORIZONTAL: [Direction; 4] = [
+    Direction::North,
+    Direction::East,
+    Direction::South,
+    Direction::West,
+];
 
 struct Known {
     water: Block,
@@ -16,7 +21,8 @@ struct Known {
 fn known() -> &'static Known {
     static KNOWN: OnceLock<Known> = OnceLock::new();
     KNOWN.get_or_init(|| {
-        let block = |name: &str| Block::from_name(name).unwrap_or_else(|| panic!("{name} is a block"));
+        let block =
+            |name: &str| Block::from_name(name).unwrap_or_else(|| panic!("{name} is a block"));
         Known {
             water: block("minecraft:water"),
             magma: block("minecraft:magma_block").default_state(),
@@ -24,7 +30,14 @@ fn known() -> &'static Known {
     })
 }
 
-pub fn place<L: FeatureLevel>(region: &mut L, random: &mut L::Random, origin: [i32; 3], search: i32, radius: i32, probability: f32) -> bool {
+pub fn place<L: FeatureLevel>(
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+    search: i32,
+    radius: i32,
+    probability: f32,
+) -> bool {
     let Some(floor) = floor(region, origin, search) else {
         return false;
     };

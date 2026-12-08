@@ -1,6 +1,6 @@
 use crate::compile::ir::{Ir, IrId, SplineIr, SplinePointIr};
 use crate::compile::{ALL_AXES, Compiler, Prepared};
-use crate::definition::{Axis, defs, density_functions, Def, DefId, SplineDef};
+use crate::definition::{Axis, Def, DefId, SplineDef, defs, density_functions};
 use crate::interval::Interval;
 
 impl Compiler<'_> {
@@ -61,9 +61,17 @@ impl Compiler<'_> {
             Def::BlendOffset => Ir::BlendOffset,
             Def::Beardifier => Ir::Beardifier,
             Def::Unary(unary, input) => Ir::Unary(*unary, self.inline(*input)),
-            Def::Round { rounding, input, multiple } => {
+            Def::Round {
+                rounding,
+                input,
+                multiple,
+            } => {
                 let input = self.inline(*input);
-                Ir::Round { rounding: *rounding, input, multiple: self.inline(*multiple) }
+                Ir::Round {
+                    rounding: *rounding,
+                    input,
+                    multiple: self.inline(*multiple),
+                }
             }
             Def::Pow { base, exponent } => {
                 let base = self.inline(*base);
@@ -108,8 +116,14 @@ impl Compiler<'_> {
                 let input = self.inline(*input);
                 Ir::IntervalSelect {
                     input,
-                    thresholds: thresholds.iter().map(|threshold| threshold.to_bits()).collect(),
-                    functions: functions.iter().map(|function| self.inline(*function)).collect(),
+                    thresholds: thresholds
+                        .iter()
+                        .map(|threshold| threshold.to_bits())
+                        .collect(),
+                    functions: functions
+                        .iter()
+                        .map(|function| self.inline(*function))
+                        .collect(),
                 }
             }
             Def::BlendDensity(input) => Ir::BlendDensity(self.inline(*input)),
@@ -151,7 +165,9 @@ impl Compiler<'_> {
                 xz_factor,
                 y_factor,
                 smear,
-            } => Ir::OldBlendedNoise([*xz_scale, *y_scale, *xz_factor, *y_factor, *smear].map(f64::to_bits)),
+            } => Ir::OldBlendedNoise(
+                [*xz_scale, *y_scale, *xz_factor, *y_factor, *smear].map(f64::to_bits),
+            ),
             Def::Spline(spline) => Ir::Spline(self.inline_spline(spline)),
         };
         let id = self.intern(ir);

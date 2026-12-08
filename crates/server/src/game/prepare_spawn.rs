@@ -90,7 +90,9 @@ impl PrepareSpawn {
             chunk_map.add_ticket_with_radius(center, KINDS.player_spawn, radius);
             self.stage = Stage::Waiting;
         }
-        if matches!(self.stage, Stage::Waiting) && chunk_map.range_readiness(center, i32::from(radius)) != Readiness::Waiting {
+        if matches!(self.stage, Stage::Waiting)
+            && chunk_map.range_readiness(center, i32::from(radius)) != Readiness::Waiting
+        {
             self.stage = Stage::Ready;
         }
         matches!(self.stage, Stage::Ready)
@@ -99,12 +101,19 @@ impl PrepareSpawn {
     pub fn keep_alive(&self, world: &mut World, settings: &SpawnSettings) {
         if matches!(self.stage, Stage::Ready) {
             let chunk_map = &mut world.levels[self.spawn.level].chunk_map;
-            chunk_map.add_ticket_with_radius(self.chunk(), KINDS.player_spawn, settings.chunk_radius as u8);
+            chunk_map.add_ticket_with_radius(
+                self.chunk(),
+                KINDS.player_spawn,
+                settings.chunk_radius as u8,
+            );
         }
     }
 
     fn chunk(&self) -> (i32, i32) {
-        ((self.spawn.position[0].floor() as i32) >> 4, (self.spawn.position[2].floor() as i32) >> 4)
+        (
+            (self.spawn.position[0].floor() as i32) >> 4,
+            (self.spawn.position[2].floor() as i32) >> 4,
+        )
     }
 
     pub fn into_spawn(self) -> Spawn {

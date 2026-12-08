@@ -77,7 +77,11 @@ const CLONING_THE_CHART: &[Click] = &[
 ];
 
 fn open(session: &mut Session, hand: &Sequence, label: &str, table: [i32; 3]) {
-    session.step(label, &[hand.click(MAIN_HAND, table, Direction::West, SIDE)], SETTLE);
+    session.step(
+        label,
+        &[hand.click(MAIN_HAND, table, Direction::West, SIDE)],
+        SETTLE,
+    );
 }
 
 fn close(session: &mut Session, label: &str) {
@@ -89,7 +93,11 @@ pub fn craft(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     let hand = Sequence::default();
     run(session, SETUP);
-    session.step("fills a map to extend", &[hand.use_item(MAIN_HAND, AHEAD)], SETTLE);
+    session.step(
+        "fills a map to extend",
+        &[hand.use_item(MAIN_HAND, AHEAD)],
+        SETTLE,
+    );
     open(session, &hand, "opens the crafting table", CRAFTING_TABLE);
     container_clicks(session, PAPER_RING);
     container_clicks(session, EXTENDING);
@@ -100,7 +108,12 @@ pub fn craft(session: &mut Session) {
     session.step("holds the twice extended map", &[select(7)], SCAN);
     session.step("holds the empty hand", &[select(0)], SETTLE);
     run(session, &["gamemode creative"]);
-    open(session, &hand, "opens the cartography table", CARTOGRAPHY_TABLE);
+    open(
+        session,
+        &hand,
+        "opens the cartography table",
+        CARTOGRAPHY_TABLE,
+    );
     container_clicks(session, CLONING_THE_CHART);
     close(session, "closes the cartography table");
     run(session, &["gamemode survival", "clear"]);

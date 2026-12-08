@@ -38,7 +38,12 @@ impl PlayListener {
         std::mem::take(&mut self.inside_outcomes)
     }
 
-    pub fn push_from_explosion(&mut self, knockback: [f64; 3], cause: Option<calcite_loot::EntityFacts>, by_wind_charge: bool) {
+    pub fn push_from_explosion(
+        &mut self,
+        knockback: [f64; 3],
+        cause: Option<calcite_loot::EntityFacts>,
+        by_wind_charge: bool,
+    ) {
         self.movement.body.push(knockback);
         let impact = position_tag(self.movement.body.position);
         self.carried.kept_mut().insert(IMPACT.to_owned(), impact);
@@ -66,7 +71,9 @@ impl PlayListener {
 
     pub(super) fn ignore_fall_damage_from(&mut self, impact: [f64; 3]) {
         self.timers.impulse_grace = self.timers.impulse_grace.max(IMPULSE_GRACE);
-        self.carried.kept_mut().insert(IMPULSE_IMPACT.to_owned(), position_tag(impact));
+        self.carried
+            .kept_mut()
+            .insert(IMPULSE_IMPACT.to_owned(), position_tag(impact));
     }
 
     pub fn impulse_impact(&self) -> Option<[f64; 3]> {

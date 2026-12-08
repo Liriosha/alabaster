@@ -1,13 +1,13 @@
-use std::time::Duration;
 use crate::clock::Moment;
+use std::time::Duration;
 
 use calcite_java::format_fixed;
 use calcite_nbt::Tag;
 use calcite_protocol::play;
 
+use super::Game;
 use super::commands::CommandSource;
 use super::text::Text;
-use super::Game;
 
 const MIN_RATE: f32 = 1.0;
 const NANOS_PER_SECOND: f64 = 1_000_000_000.0;
@@ -234,8 +234,15 @@ impl Game {
     fn finish_sprint(&mut self) {
         let report = self.shared.tick_rate.finish_sprint();
         let source = CommandSource::console(&self.shared.world);
-        let args = vec![Tag::Int(report.ticks_per_second), Tag::String(report.millis_per_tick)];
-        self.send_success(&source, || Text::translatable(SPRINT_REPORT, args).into_tag(), true);
+        let args = vec![
+            Tag::Int(report.ticks_per_second),
+            Tag::String(report.millis_per_tick),
+        ];
+        self.send_success(
+            &source,
+            || Text::translatable(SPRINT_REPORT, args).into_tag(),
+            true,
+        );
         self.broadcast_tick_state();
         self.on_tick_rate_changed();
     }
@@ -251,6 +258,8 @@ impl Game {
         } else {
             self.shared.tick_rate.rate()
         };
-        settings.min_autosave_ticks.max((ticks_per_second * settings.autosave_seconds) as i32)
+        settings
+            .min_autosave_ticks
+            .max((ticks_per_second * settings.autosave_seconds) as i32)
     }
 }

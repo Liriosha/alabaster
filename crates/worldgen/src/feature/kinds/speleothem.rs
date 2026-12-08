@@ -1,9 +1,9 @@
 use calcite_data::{Block, BlockState, Direction};
 use calcite_random::RandomSource;
 
-use crate::feature::level::FeatureLevel;
 use crate::feature::blocks::{HORIZONTAL, block, with, with_flag};
 use crate::feature::defs::{BlockSet, ClusterDef, SpeleothemDef};
+use crate::feature::level::FeatureLevel;
 
 const UPDATE_CLIENTS: u32 = 2;
 
@@ -19,7 +19,13 @@ pub fn is_base(state: BlockState, base: Block, replaceable: &BlockSet) -> bool {
     state.block() == base || replaceable.contains(state)
 }
 
-pub fn place_base<L: FeatureLevel>(region: &mut L, random: &mut L::Random, position: [i32; 3], base: Block, replaceable: &BlockSet) -> bool {
+pub fn place_base<L: FeatureLevel>(
+    region: &mut L,
+    random: &mut L::Random,
+    position: [i32; 3],
+    base: Block,
+    replaceable: &BlockSet,
+) -> bool {
     if !replaceable.contains(region.block(position)) {
         return false;
     }
@@ -27,7 +33,12 @@ pub fn place_base<L: FeatureLevel>(region: &mut L, random: &mut L::Random, posit
     true
 }
 
-pub fn column<L: FeatureLevel>(region: &L, position: [i32; 3], range: i32, edge: impl Fn(BlockState) -> bool) -> Option<[Option<i32>; 2]> {
+pub fn column<L: FeatureLevel>(
+    region: &L,
+    position: [i32; 3],
+    range: i32,
+    edge: impl Fn(BlockState) -> bool,
+) -> Option<[Option<i32>; 2]> {
     if !is_empty_or_water(region.block(position)) {
         return None;
     }
@@ -52,8 +63,20 @@ pub struct Speleothem<'d> {
 }
 
 impl Speleothem<'_> {
-    pub fn grow<L: FeatureLevel>(&self, region: &mut L, random: &mut L::Random, start: [i32; 3], tip: Direction, height: i32, merged: bool) {
-        if !is_base(region.block(tip.opposite().relative(start)), self.base, self.replaceable) {
+    pub fn grow<L: FeatureLevel>(
+        &self,
+        region: &mut L,
+        random: &mut L::Random,
+        start: [i32; 3],
+        tip: Direction,
+        height: i32,
+        merged: bool,
+    ) {
+        if !is_base(
+            region.block(tip.opposite().relative(start)),
+            self.base,
+            self.replaceable,
+        ) {
             return;
         }
         let vertical = tip.name();
@@ -70,7 +93,11 @@ impl Speleothem<'_> {
         }
         let mut position = start;
         for thickness in parts {
-            let state = with(with(self.pointed.default_state(), "vertical_direction", vertical), "thickness", thickness);
+            let state = with(
+                with(self.pointed.default_state(), "vertical_direction", vertical),
+                "thickness",
+                thickness,
+            );
             let state = with_flag(state, "waterlogged", region.fluid(position).is_water());
             region.set_block(random, position, state, UPDATE_CLIENTS);
             position = tip.relative(position);
@@ -78,10 +105,27 @@ impl Speleothem<'_> {
     }
 }
 
-pub fn place<L: FeatureLevel>(def: &SpeleothemDef, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
-    let shape = Speleothem { base: def.base.get(), pointed: def.pointed.get(), replaceable: &def.replaceable };
-    let above = is_base(region.block(Direction::Up.relative(origin)), shape.base, shape.replaceable);
-    let below = is_base(region.block(Direction::Down.relative(origin)), shape.base, shape.replaceable);
+pub fn place<L: FeatureLevel>(
+    def: &SpeleothemDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
+    let shape = Speleothem {
+        base: def.base.get(),
+        pointed: def.pointed.get(),
+        replaceable: &def.replaceable,
+    };
+    let above = is_base(
+        region.block(Direction::Up.relative(origin)),
+        shape.base,
+        shape.replaceable,
+    );
+    let below = is_base(
+        region.block(Direction::Down.relative(origin)),
+        shape.base,
+        shape.replaceable,
+    );
     let tip = match (above, below) {
         (true, true) => {
             if random.next_boolean() {
@@ -113,8 +157,16 @@ pub fn place<L: FeatureLevel>(def: &SpeleothemDef, region: &mut L, random: &mut 
         let third = Direction::ALL[random.next_int_bounded(6) as usize].relative(second);
         place_base(region, random, third, shape.base, shape.replaceable);
     }
-    let taller = random.next_float() < def.taller && is_empty_or_water(region.block(tip.relative(origin)));
-    shape.grow(region, random, origin, tip, if taller { 2 } else { 1 }, false);
+    let taller =
+        random.next_float() < def.taller && is_empty_or_water(region.block(tip.relative(origin)));
+    shape.grow(
+        region,
+        random,
+        origin,
+        tip,
+        if taller { 2 } else { 1 },
+        false,
+    );
     true
 }
 
@@ -140,7 +192,12 @@ fn clamped_map_double(value: f64, from_max: f64, to_min: f64, to_max: f64) -> f6
     }
 }
 
-pub fn place_cluster<L: FeatureLevel>(def: &ClusterDef, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn place_cluster<L: FeatureLevel>(
+    def: &ClusterDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     if !is_empty_or_water(region.block(origin)) {
         return false;
     }
@@ -152,20 +209,46 @@ pub fn place_cluster<L: FeatureLevel>(def: &ClusterDef, region: &mut L, random: 
     for dx in -x_radius..=x_radius {
         for dz in -z_radius..=z_radius {
             let edge = (x_radius - dx.abs()).min(z_radius - dz.abs());
-            let chance = f64::from(clamped_map_float(edge as f32, def.edge_distance as f32, def.edge_chance, 1.0));
+            let chance = f64::from(clamped_map_float(
+                edge as f32,
+                def.edge_distance as f32,
+                def.edge_chance,
+                1.0,
+            ));
             let position = [origin[0] + dx, origin[1], origin[2] + dz];
-            cluster_column(def, region, random, position, [dx, dz], wetness, chance, height, density);
+            cluster_column(
+                def,
+                region,
+                random,
+                position,
+                [dx, dz],
+                wetness,
+                chance,
+                height,
+                density,
+            );
         }
     }
     true
 }
 
-fn speleothem_height(def: &ClusterDef, random: &mut impl RandomSource, [dx, dz]: [i32; 2], density: f32, max_height: i32) -> i32 {
+fn speleothem_height(
+    def: &ClusterDef,
+    random: &mut impl RandomSource,
+    [dx, dz]: [i32; 2],
+    density: f32,
+    max_height: i32,
+) -> i32 {
     if random.next_float() > density {
         return 0;
     }
     let distance = dx.abs() + dz.abs();
-    let mean = clamped_map_double(f64::from(distance), f64::from(def.center_distance), f64::from(max_height) / 2.0, 0.0) as f32;
+    let mean = clamped_map_double(
+        f64::from(distance),
+        f64::from(def.center_distance),
+        f64::from(max_height) / 2.0,
+        0.0,
+    ) as f32;
     let sample = mean + random.next_gaussian() as f32 * def.height_deviation as f32;
     sample.clamp(0.0, max_height as f32) as i32
 }
@@ -182,8 +265,14 @@ fn cluster_column<L: FeatureLevel>(
     cluster_height: i32,
     density: f32,
 ) {
-    let shape = Speleothem { base: def.base.get(), pointed: def.pointed.get(), replaceable: &def.replaceable };
-    let Some([base_floor, ceiling]) = column(region, position, def.search_range, |state| !is_empty_or_water(state)) else {
+    let shape = Speleothem {
+        base: def.base.get(),
+        pointed: def.pointed.get(),
+        replaceable: &def.replaceable,
+    };
+    let Some([base_floor, ceiling]) = column(region, position, def.search_range, |state| {
+        !is_empty_or_water(state)
+    }) else {
         return;
     };
     if ceiling.is_none() && base_floor.is_none() {
@@ -197,15 +286,29 @@ fn cluster_column<L: FeatureLevel>(
         && can_place_pool(def, region, at(floor_y))
     {
         floor = Some(floor_y - 1);
-        region.set_block(random, at(floor_y), block("minecraft:water").default_state(), UPDATE_CLIENTS);
+        region.set_block(
+            random,
+            at(floor_y),
+            block("minecraft:water").default_state(),
+            UPDATE_CLIENTS,
+        );
     }
     let lava = block("minecraft:lava");
     let wants_stalactite = random.next_double() < chance;
     let stalactite = match ceiling {
         Some(ceiling_y) if wants_stalactite && region.block(at(ceiling_y)).block() != lava => {
             let thickness = def.layer_thickness.sample(random);
-            replace_with_base(&shape, region, random, at(ceiling_y), thickness, Direction::Up);
-            let max = floor.map_or(cluster_height, |floor_y| cluster_height.min(ceiling_y - floor_y));
+            replace_with_base(
+                &shape,
+                region,
+                random,
+                at(ceiling_y),
+                thickness,
+                Direction::Up,
+            );
+            let max = floor.map_or(cluster_height, |floor_y| {
+                cluster_height.min(ceiling_y - floor_y)
+            });
             speleothem_height(def, random, offset, density, max)
         }
         _ => 0,
@@ -214,7 +317,14 @@ fn cluster_column<L: FeatureLevel>(
     let stalagmite = match floor {
         Some(floor_y) if wants_stalagmite && region.block(at(floor_y)).block() != lava => {
             let thickness = def.layer_thickness.sample(random);
-            replace_with_base(&shape, region, random, at(floor_y), thickness, Direction::Down);
+            replace_with_base(
+                &shape,
+                region,
+                random,
+                at(floor_y),
+                thickness,
+                Direction::Down,
+            );
             if ceiling.is_some() {
                 let difference = def.max_height_diff;
                 0.max(stalactite + random.next_int_bounded(difference * 2 + 1) - difference)
@@ -228,7 +338,8 @@ fn cluster_column<L: FeatureLevel>(
         (Some(ceiling_y), Some(floor_y)) if ceiling_y - stalactite <= floor_y + stalagmite => {
             let lowest_bottom = (ceiling_y - stalactite).max(floor_y + 1);
             let highest_top = (floor_y + stalagmite).min(ceiling_y - 1);
-            let bottom = random.next_int_bounded(highest_top + 1 - lowest_bottom + 1) + lowest_bottom;
+            let bottom =
+                random.next_int_bounded(highest_top + 1 - lowest_bottom + 1) + lowest_bottom;
             (ceiling_y - bottom, bottom - 1 - floor_y)
         }
         _ => (stalactite, stalagmite),
@@ -242,10 +353,24 @@ fn cluster_column<L: FeatureLevel>(
         && actual_stalagmite > 0
         && column_height == Some(actual_stalactite + actual_stalagmite);
     if let Some(ceiling_y) = ceiling {
-        shape.grow(region, random, at(ceiling_y - 1), Direction::Down, actual_stalactite, merge);
+        shape.grow(
+            region,
+            random,
+            at(ceiling_y - 1),
+            Direction::Down,
+            actual_stalactite,
+            merge,
+        );
     }
     if let Some(floor_y) = floor {
-        shape.grow(region, random, at(floor_y + 1), Direction::Up, actual_stalagmite, merge);
+        shape.grow(
+            region,
+            random,
+            at(floor_y + 1),
+            Direction::Up,
+            actual_stalagmite,
+            merge,
+        );
     }
 }
 
@@ -259,12 +384,23 @@ fn can_place_pool<L: FeatureLevel>(def: &ClusterDef, region: &L, position: [i32;
     }
     let adjacent = |at: [i32; 3]| {
         let neighbor = region.block(at);
-        crate::feature::blocks::tag("minecraft:base_stone_overworld").contains(neighbor.block()) || region.fluid(at).is_water()
+        crate::feature::blocks::tag("minecraft:base_stone_overworld").contains(neighbor.block())
+            || region.fluid(at).is_water()
     };
-    HORIZONTAL.iter().all(|direction| adjacent(direction.relative(position))) && adjacent(Direction::Down.relative(position))
+    HORIZONTAL
+        .iter()
+        .all(|direction| adjacent(direction.relative(position)))
+        && adjacent(Direction::Down.relative(position))
 }
 
-fn replace_with_base<L: FeatureLevel>(shape: &Speleothem, region: &mut L, random: &mut L::Random, first: [i32; 3], count: i32, direction: Direction) {
+fn replace_with_base<L: FeatureLevel>(
+    shape: &Speleothem,
+    region: &mut L,
+    random: &mut L::Random,
+    first: [i32; 3],
+    count: i32,
+    direction: Direction,
+) {
     let mut position = first;
     for _ in 0..count {
         if !place_base(region, random, position, shape.base, shape.replaceable) {

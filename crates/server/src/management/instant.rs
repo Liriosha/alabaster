@@ -14,7 +14,11 @@ impl Cursor<'_> {
             return None;
         }
         self.at += count;
-        Some(slice.iter().fold(0, |value, digit| value * 10 + i64::from(digit - b'0')))
+        Some(
+            slice
+                .iter()
+                .fold(0, |value, digit| value * 10 + i64::from(digit - b'0')),
+        )
     }
 
     fn literal(&mut self, expected: u8) -> Option<()> {
@@ -23,10 +27,17 @@ impl Cursor<'_> {
 }
 
 pub fn parse_iso_instant(text: &str) -> Result<Timestamp, String> {
-    let mut cursor = Cursor { bytes: text.as_bytes(), at: 0 };
-    let fields = read_fields(&mut cursor).ok_or_else(|| format!("Text '{text}' could not be parsed at index {}", cursor.at))?;
+    let mut cursor = Cursor {
+        bytes: text.as_bytes(),
+        at: 0,
+    };
+    let fields = read_fields(&mut cursor)
+        .ok_or_else(|| format!("Text '{text}' could not be parsed at index {}", cursor.at))?;
     if cursor.at != text.len() {
-        return Err(format!("Text '{text}' could not be parsed, unparsed text found at index {}", cursor.at));
+        return Err(format!(
+            "Text '{text}' could not be parsed, unparsed text found at index {}",
+            cursor.at
+        ));
     }
     let [year, month, day, hour, minute, second, nanos, offset] = fields;
     for (name, value, low, high) in [
@@ -37,13 +48,17 @@ pub fn parse_iso_instant(text: &str) -> Result<Timestamp, String> {
         ("SecondOfMinute", second, 0, 60),
     ] {
         if !(low..=high).contains(&value) {
-            return Err(format!("Text '{text}' could not be parsed: Invalid value for {name} (valid values {low} - {high}): {value}"));
+            return Err(format!(
+                "Text '{text}' could not be parsed: Invalid value for {name} (valid values {low} - {high}): {value}"
+            ));
         }
     }
     let civil = Date::new(year as i16, month as i8, day as i8)
         .map_err(|_| format!("Text '{text}' could not be parsed: Invalid date"))?
         .at(hour as i8, minute as i8, second.min(59) as i8, nanos as i32);
-    let zoned = civil.to_zoned(TimeZone::UTC).map_err(|error| format!("Text '{text}' could not be parsed: {error}"))?;
+    let zoned = civil
+        .to_zoned(TimeZone::UTC)
+        .map_err(|error| format!("Text '{text}' could not be parsed: {error}"))?;
     Ok(zoned.timestamp() - jiff::SignedDuration::from_secs(offset))
 }
 
@@ -69,13 +84,19 @@ fn fraction(cursor: &mut Cursor) -> i64 {
         return 0;
     }
     let start = cursor.at + 1;
-    let length = cursor.bytes[start..].iter().take(9).take_while(|byte| byte.is_ascii_digit()).count();
+    let length = cursor.bytes[start..]
+        .iter()
+        .take(9)
+        .take_while(|byte| byte.is_ascii_digit())
+        .count();
     if length == 0 {
         return 0;
     }
     cursor.at = start + length;
     let digits = &cursor.bytes[start..start + length];
-    let value = digits.iter().fold(0i64, |value, digit| value * 10 + i64::from(digit - b'0'));
+    let value = digits
+        .iter()
+        .fold(0i64, |value, digit| value * 10 + i64::from(digit - b'0'));
     value * 10i64.pow(9 - length as u32)
 }
 

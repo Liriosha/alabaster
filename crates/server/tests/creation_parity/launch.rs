@@ -48,10 +48,26 @@ pub fn ours(dir: &Path, args: &[&str]) -> Command {
     command
 }
 
-pub fn vanilla_start_and_stop(dir: &Path, args: &[&str], starts: bool, note: impl FnOnce() -> String) -> String {
+pub fn vanilla_start_and_stop(
+    dir: &Path,
+    args: &[&str],
+    starts: bool,
+    note: impl FnOnce() -> String,
+) -> String {
     let mut recipe: Vec<&[u8]> = args.iter().map(|argument| argument.as_bytes()).collect();
-    recipe.extend([STOP.as_bytes(), if starts { STARTS } else { FAILS }.as_bytes(), include_bytes!("launch.rs").as_slice()]);
-    FolderRun { manifest_dir: MANIFEST_DIR, label: &scratch_label(dir), recipe: &recipe, dir, texts: &[STDOUT_LOG, STDERR_LOG] }.run(|| {
+    recipe.extend([
+        STOP.as_bytes(),
+        if starts { STARTS } else { FAILS }.as_bytes(),
+        include_bytes!("launch.rs").as_slice(),
+    ]);
+    FolderRun {
+        manifest_dir: MANIFEST_DIR,
+        label: &scratch_label(dir),
+        recipe: &recipe,
+        dir,
+        texts: &[STDOUT_LOG, STDERR_LOG],
+    }
+    .run(|| {
         start_and_stop(vanilla(dir, args), dir, "vanilla", starts);
         note()
     })
@@ -93,7 +109,9 @@ pub fn start_and_type(mut command: Command, dir: &Path, what: &str, starts: bool
                 if line.contains(READY)
                     && let Some(mut input) = stdin.take()
                 {
-                    input.write_all(typed.as_bytes()).expect("the server reads its console");
+                    input
+                        .write_all(typed.as_bytes())
+                        .expect("the server reads its console");
                     stopping_by = Some(Instant::now() + STOP_LIMIT);
                 }
             }
@@ -104,10 +122,22 @@ pub fn start_and_type(mut command: Command, dir: &Path, what: &str, starts: bool
                     break;
                 }
                 let limit = stopping_by.unwrap_or(deadline);
-                assert!(Instant::now() < limit, "{what} didn't {} in time", if stopping_by.is_some() { "stop" } else { "start" });
+                assert!(
+                    Instant::now() < limit,
+                    "{what} didn't {} in time",
+                    if stopping_by.is_some() {
+                        "stop"
+                    } else {
+                        "start"
+                    }
+                );
             }
         }
     }
     let status = child.0.wait().expect("the server exits");
-    assert_eq!(stopping_by.is_some(), starts, "{what} exited with {status}, and was expected to start: {starts}");
+    assert_eq!(
+        stopping_by.is_some(),
+        starts,
+        "{what} exited with {status}, and was expected to start: {starts}"
+    );
 }

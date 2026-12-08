@@ -16,7 +16,9 @@ pub struct GameRuleDefinition {
 
 impl GameRuleDefinition {
     pub fn available_with(&self, features: &[&str]) -> bool {
-        self.features.iter().all(|feature| features.contains(feature))
+        self.features
+            .iter()
+            .all(|feature| features.contains(feature))
     }
 }
 

@@ -13,12 +13,31 @@ pub struct BlockHitResult {
 }
 
 impl BlockHitResult {
-    pub fn hit(location: [f64; 3], direction: Direction, pos: [i32; 3], inside: bool) -> BlockHitResult {
-        BlockHitResult { location, direction, pos, miss: false, inside, world_border: false }
+    pub fn hit(
+        location: [f64; 3],
+        direction: Direction,
+        pos: [i32; 3],
+        inside: bool,
+    ) -> BlockHitResult {
+        BlockHitResult {
+            location,
+            direction,
+            pos,
+            miss: false,
+            inside,
+            world_border: false,
+        }
     }
 
     pub fn missed(location: [f64; 3], direction: Direction, pos: [i32; 3]) -> BlockHitResult {
-        BlockHitResult { location, direction, pos, miss: true, inside: false, world_border: false }
+        BlockHitResult {
+            location,
+            direction,
+            pos,
+            miss: true,
+            inside: false,
+            world_border: false,
+        }
     }
 
     pub fn with_direction(self, direction: Direction) -> BlockHitResult {
@@ -30,7 +49,10 @@ impl BlockHitResult {
     }
 
     pub fn hit_border(self) -> BlockHitResult {
-        BlockHitResult { world_border: true, ..self }
+        BlockHitResult {
+            world_border: true,
+            ..self
+        }
     }
 
     pub fn distance_to(&self, position: [f64; 3]) -> f64 {
@@ -53,7 +75,11 @@ pub enum HitResult<E> {
 
 impl<E> HitResult<E> {
     pub fn of_block(hit: BlockHitResult) -> HitResult<E> {
-        if hit.miss { HitResult::Miss(hit) } else { HitResult::Block(hit) }
+        if hit.miss {
+            HitResult::Miss(hit)
+        } else {
+            HitResult::Block(hit)
+        }
     }
 
     pub fn location(&self) -> [f64; 3] {

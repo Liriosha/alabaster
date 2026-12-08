@@ -17,7 +17,9 @@ const ATTACK_SOUND: &str = "minecraft:block.conduit.attack.target";
 const ENEMY: &str = "Enemy";
 
 fn closer_than(from: Pos, to: Pos, range: f64) -> bool {
-    let distance: i64 = (0..3).map(|axis| i64::from(from[axis] - to[axis]).pow(2)).sum();
+    let distance: i64 = (0..3)
+        .map(|axis| i64::from(from[axis] - to[axis]).pow(2))
+        .sum();
     (distance as f64) < range * range
 }
 
@@ -38,7 +40,10 @@ impl Game {
         let range = f64::from(pulse.range);
         let [x, y, z] = pulse.pos.map(f64::from);
         let height = f64::from(self.shared.world.levels[level].dimension_type.height);
-        let area = Aabb { min: [x - range, y - range, z - range], max: [x + 1.0 + range, y + 1.0 + range + height, z + 1.0 + range] };
+        let area = Aabb {
+            min: [x - range, y - range, z - range],
+            max: [x + 1.0 + range, y + 1.0 + range + height, z + 1.0 + range],
+        };
         for member in self.entities[level].members_near(&area) {
             let Member::Player(connection) = member else {
                 continue;
@@ -50,7 +55,12 @@ impl Game {
                     && player.in_water_or_rain(&self.shared)
             });
             if powered {
-                self.add_member_effect(level, member, EffectInstance::new(effect, POWER_TICKS, 0, true, true), None);
+                self.add_member_effect(
+                    level,
+                    member,
+                    EffectInstance::new(effect, POWER_TICKS, 0, true, true),
+                    None,
+                );
             }
         }
     }
@@ -60,24 +70,47 @@ impl Game {
             _ if !pulse.hunting => None,
             None => self.new_conduit_target(level, pulse.pos),
             Some(uuid) => self.entities[level].entity_with_uuid(uuid).filter(|&id| {
-                self.entities[level]
-                    .get(id)
-                    .is_some_and(|entity| entity.is_alive() && closer_than(pulse.pos, block_of(entity.body.position), HUNT_RANGE))
+                self.entities[level].get(id).is_some_and(|entity| {
+                    entity.is_alive()
+                        && closer_than(pulse.pos, block_of(entity.body.position), HUNT_RANGE)
+                })
             }),
         };
         if let Some(id) = target
-            && let Some(position) = self.entities[level].get(id).map(|entity| entity.body.position)
+            && let Some(position) = self.entities[level]
+                .get(id)
+                .map(|entity| entity.body.position)
         {
-            self.shared.world.levels[level].play_sound_at(sound_event(ATTACK_SOUND), position, 1.0, 1.0, false);
-            self.hurt_member(level, Member::Entity(id), &DamageSource::of(MAGIC.get()), ATTACK_DAMAGE);
+            self.shared.world.levels[level].play_sound_at(
+                sound_event(ATTACK_SOUND),
+                position,
+                1.0,
+                1.0,
+                false,
+            );
+            self.hurt_member(
+                level,
+                Member::Entity(id),
+                &DamageSource::of(MAGIC.get()),
+                ATTACK_DAMAGE,
+            );
         }
-        let uuid = target.and_then(|id| self.entities[level].get(id)).map(|entity| entity.uuid);
+        let uuid = target
+            .and_then(|id| self.entities[level].get(id))
+            .map(|entity| entity.uuid);
         self.shared.world.levels[level].set_conduit_target(pulse.pos, uuid);
     }
 
     fn new_conduit_target(&mut self, level: usize, pos: Pos) -> Option<i32> {
         let [x, y, z] = pos.map(f64::from);
-        let area = Aabb { min: [x - HUNT_RANGE, y - HUNT_RANGE, z - HUNT_RANGE], max: [x + 1.0 + HUNT_RANGE, y + 1.0 + HUNT_RANGE, z + 1.0 + HUNT_RANGE] };
+        let area = Aabb {
+            min: [x - HUNT_RANGE, y - HUNT_RANGE, z - HUNT_RANGE],
+            max: [
+                x + 1.0 + HUNT_RANGE,
+                y + 1.0 + HUNT_RANGE,
+                z + 1.0 + HUNT_RANGE,
+            ],
+        };
         let candidates: Vec<i32> = self.entities[level]
             .members_near(&area)
             .into_iter()
@@ -97,7 +130,9 @@ impl Game {
         if candidates.is_empty() {
             return None;
         }
-        let index = self.shared.world.levels[level].random.next_int_bounded(candidates.len() as i32);
+        let index = self.shared.world.levels[level]
+            .random
+            .next_int_bounded(candidates.len() as i32);
         Some(candidates[index as usize])
     }
 
@@ -108,6 +143,8 @@ impl Game {
         let place = &self.shared.world.levels[level];
         let block = block_of(entity.body.position);
         let top = entity.bounding_box().max[1].floor() as i32;
-        entity.in_water() || place.is_raining_at(block) || place.is_raining_at([block[0], top, block[2]])
+        entity.in_water()
+            || place.is_raining_at(block)
+            || place.is_raining_at([block[0], top, block[2]])
     }
 }

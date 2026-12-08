@@ -1,4 +1,3 @@
-
 use calcite_data::BlockState;
 use calcite_lighting::{ChunkBlocks, ChunkSkyLightSources, LightChunkGetter};
 use calcite_world::{Chunk, Palette, Section};
@@ -14,7 +13,10 @@ pub(super) struct ChunkView<'a> {
 
 impl<'a> ChunkView<'a> {
     pub(super) fn of(chunk: &'a Chunk) -> ChunkView<'a> {
-        ChunkView { min_y: chunk.min_y, sections: &chunk.sections }
+        ChunkView {
+            min_y: chunk.min_y,
+            sections: &chunk.sections,
+        }
     }
 }
 
@@ -35,7 +37,11 @@ impl ChunkBlocks for ChunkView<'_> {
         let index = usize::try_from((y - self.min_y) >> 4).ok();
         match index.and_then(|index| self.sections.get(index)) {
             None => BlockState::AIR,
-            Some(section) => state(section.blocks.get(((((y & 15) << 4 | local_z) << 4) | local_x) as usize)),
+            Some(section) => state(
+                section
+                    .blocks
+                    .get(((((y & 15) << 4 | local_z) << 4) | local_x) as usize),
+            ),
         }
     }
 
@@ -56,7 +62,10 @@ impl ChunkBlocks for ChunkView<'_> {
 }
 
 fn state(id: u32) -> BlockState {
-    u16::try_from(id).ok().and_then(BlockState::from_id).unwrap_or(BlockState::AIR)
+    u16::try_from(id)
+        .ok()
+        .and_then(BlockState::from_id)
+        .unwrap_or(BlockState::AIR)
 }
 
 fn emits_light(id: u32) -> bool {
@@ -81,7 +90,10 @@ impl LightChunkGetter for LevelChunks<'_> {
         match (self.slots.get(&(x, z)), self.protos.get(&(x, z))) {
             (Some(Slot::Loaded { chunk, .. }), _) => Some(ChunkView::of(chunk)),
             (None, Some(proto)) => Some(ChunkView::of(&proto.chunk)),
-            (None, None) => self.lent.get(&(x, z)).map(|sections| ChunkView { min_y: self.min_y, sections }),
+            (None, None) => self.lent.get(&(x, z)).map(|sections| ChunkView {
+                min_y: self.min_y,
+                sections,
+            }),
         }
     }
 

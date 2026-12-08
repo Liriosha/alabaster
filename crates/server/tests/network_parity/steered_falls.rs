@@ -23,11 +23,24 @@ const FIELD: &[&str] = &[
     "ride @s mount @e[tag=steed,limit=1]",
 ];
 const DROP: [f64; 6] = [-56.0, -57.0, -58.0, -59.0, -59.5, -60.0];
-const LANDED: &[&str] = &["data get entity @e[tag=steed,limit=1] Health", "data get entity @e[tag=steed,limit=1] fall_distance"];
-const CLEARED: &[&str] = &["ride @s dismount", "kill @e[tag=steed]", "fill 4 -59 0 5 -59 0 air", "clear"];
+const LANDED: &[&str] = &[
+    "data get entity @e[tag=steed,limit=1] Health",
+    "data get entity @e[tag=steed,limit=1] fall_distance",
+];
+const CLEARED: &[&str] = &[
+    "ride @s dismount",
+    "kill @e[tag=steed]",
+    "fill 4 -59 0 5 -59 0 air",
+    "clear",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, falls_past_a_vine)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, falls_past_a_vine)],
+    )
 }
 
 fn falls_past_a_vine(session: &mut Session) {
@@ -38,9 +51,19 @@ fn falls_past_a_vine(session: &mut Session) {
     let drops: Vec<Vec<u8>> = DROP
         .iter()
         .enumerate()
-        .map(|(index, &y)| play::move_vehicle(&MoveVehicle { position: [4.5, y, 0.5], rotation: [-90.0, 0.0], on_ground: index == last }))
+        .map(|(index, &y)| {
+            play::move_vehicle(&MoveVehicle {
+                position: [4.5, y, 0.5],
+                rotation: [-90.0, 0.0],
+                on_ground: index == last,
+            })
+        })
         .collect();
-    session.step("drops the pig through a vine onto the ground", &drops, SETTLE);
+    session.step(
+        "drops the pig through a vine onto the ground",
+        &drops,
+        SETTLE,
+    );
     commands::run(session, LANDED);
     commands::run(session, CLEARED);
     session.step("the pig is gone", &[], SETTLE);

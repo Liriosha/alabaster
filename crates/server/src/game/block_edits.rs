@@ -10,11 +10,14 @@ use crate::world::blocks::Pos;
 use crate::world::structure_commands::JigsawRequest;
 
 const TEST_MODES: [&str; 4] = ["start", "log", "fail", "accept"];
-const GENERATE_PACKET: &str = "net.minecraft.network.protocol.game.ServerboundJigsawGeneratePacket@0";
+const GENERATE_PACKET: &str =
+    "net.minecraft.network.protocol.game.ServerboundJigsawGeneratePacket@0";
 
 impl Game {
     fn game_master_level(&self, id: ConnectionId) -> Option<usize> {
-        self.player(id).filter(|player| player.can_use_game_master_blocks(&self.shared)).map(|player| player.level_index())
+        self.player(id)
+            .filter(|player| player.can_use_game_master_blocks(&self.shared))
+            .map(|player| player.level_index())
     }
 
     pub(super) fn edit_jigsaw(&mut self, id: ConnectionId, edit: JigsawEdit) {
@@ -52,7 +55,13 @@ java.lang.IllegalStateException: Missing element ResourceKey[minecraft:worldgen/
         if !self.shared.world.levels[level].has_worldgen() {
             return;
         }
-        let request = JigsawRequest { pool, target: intern(&start.target), max_depth: generate.levels, position: start.position, keep_jigsaws: generate.keep_jigsaws };
+        let request = JigsawRequest {
+            pool,
+            target: intern(&start.target),
+            max_depth: generate.levels,
+            position: start.position,
+            keep_jigsaws: generate.keep_jigsaws,
+        };
         let (world, ids) = self.shared.world_and_ids();
         let arrivals = Arrivals::into(&mut self.entities[level], ids);
         let placed = world.levels[level].place_jigsaw(&request, &arrivals);
@@ -60,16 +69,28 @@ java.lang.IllegalStateException: Missing element ResourceKey[minecraft:worldgen/
         self.admit_placed(level, joined);
         self.send_level_events(level);
         if let Ok(Err(thrown)) = placed {
-            crate::log::error(&format!("Failed to handle packet {GENERATE_PACKET}, suppressing error
-{}: {}", thrown.class, thrown.message));
+            crate::log::error(&format!(
+                "Failed to handle packet {GENERATE_PACKET}, suppressing error
+{}: {}",
+                thrown.class, thrown.message
+            ));
         }
     }
 
-    pub(super) fn edit_test_block(&mut self, id: ConnectionId, pos: Pos, mode: u8, message: String) {
+    pub(super) fn edit_test_block(
+        &mut self,
+        id: ConnectionId,
+        pos: Pos,
+        mode: u8,
+        message: String,
+    ) {
         let Some(level) = self.game_master_level(id) else {
             return;
         };
-        let mode = TEST_MODES.get(usize::from(mode)).copied().unwrap_or(TEST_MODES[0]);
+        let mode = TEST_MODES
+            .get(usize::from(mode))
+            .copied()
+            .unwrap_or(TEST_MODES[0]);
         self.shared.world.levels[level].edit_test_block(pos, mode, message);
         self.send_level_events(level);
     }

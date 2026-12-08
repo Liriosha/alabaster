@@ -1,5 +1,7 @@
 use crate::brain::behavior::{Conditions, Task};
-use crate::brain::keys::{BREEZE_SHOOT, BREEZE_SHOOT_CHARGING, BREEZE_SHOOT_COOLDOWN, BREEZE_SHOOT_RECOVERING};
+use crate::brain::keys::{
+    BREEZE_SHOOT, BREEZE_SHOOT_CHARGING, BREEZE_SHOOT_COOLDOWN, BREEZE_SHOOT_RECOVERING,
+};
 use crate::brain::kinds::MemoryKind;
 use crate::brain::memory::MemoryStatus;
 use crate::controls::Controlled;
@@ -44,7 +46,8 @@ impl<C: BreezeView> Task<C> for Shoot {
         let Some(target) = attack_target(mob).and_then(|target| mob.living(target)) else {
             return false;
         };
-        let within = distance_sqr(mob.body().position(), target.glimpse.position) < ATTACK_RANGE_SQR;
+        let within =
+            distance_sqr(mob.body().position(), target.glimpse.position) < ATTACK_RANGE_SQR;
         if !within {
             mob.memories_mut().erase(MemoryKind::BreezeShoot);
         }
@@ -59,7 +62,11 @@ impl<C: BreezeView> Task<C> for Shoot {
         if mob.memories().has(MemoryKind::AttackTarget) {
             mob.set_pose(SHOOTING);
         }
-        mob.memories_mut().set_with_expiry(BREEZE_SHOOT_CHARGING, (), i64::from(SHOOT_INITIAL_DELAY_TICKS));
+        mob.memories_mut().set_with_expiry(
+            BREEZE_SHOOT_CHARGING,
+            (),
+            i64::from(SHOOT_INITIAL_DELAY_TICKS),
+        );
         mob.play_breeze_sound(BreezeSound::Inhale);
     }
 
@@ -71,10 +78,16 @@ impl<C: BreezeView> Task<C> for Shoot {
             return;
         };
         mob.look_at(living.glimpse.position);
-        if mob.memories().has(MemoryKind::BreezeShootCharging) || mob.memories().has(MemoryKind::BreezeShootRecover) {
+        if mob.memories().has(MemoryKind::BreezeShootCharging)
+            || mob.memories().has(MemoryKind::BreezeShootRecover)
+        {
             return;
         }
-        mob.memories_mut().set_with_expiry(BREEZE_SHOOT_RECOVERING, (), i64::from(SHOOT_RECOVER_DELAY_TICKS));
+        mob.memories_mut().set_with_expiry(
+            BREEZE_SHOOT_RECOVERING,
+            (),
+            i64::from(SHOOT_RECOVER_DELAY_TICKS),
+        );
         mob.shoot_wind_charge(target);
         mob.play_breeze_sound(BreezeSound::Shoot);
     }
@@ -83,7 +96,8 @@ impl<C: BreezeView> Task<C> for Shoot {
         if mob.pose() == SHOOTING {
             mob.set_pose(STANDING);
         }
-        mob.memories_mut().set_with_expiry(BREEZE_SHOOT_COOLDOWN, (), SHOOT_COOLDOWN_TICKS);
+        mob.memories_mut()
+            .set_with_expiry(BREEZE_SHOOT_COOLDOWN, (), SHOOT_COOLDOWN_TICKS);
         mob.memories_mut().erase(MemoryKind::BreezeShoot);
     }
 }
@@ -101,6 +115,7 @@ impl<C: BreezeView> Task<C> for ShootWhenStuck {
     }
 
     fn start(&mut self, mob: &mut C, _time: i64) {
-        mob.memories_mut().set_with_expiry(BREEZE_SHOOT, (), STUCK_SHOOT_TICKS);
+        mob.memories_mut()
+            .set_with_expiry(BREEZE_SHOOT, (), STUCK_SHOOT_TICKS);
     }
 }

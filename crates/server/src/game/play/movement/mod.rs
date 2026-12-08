@@ -3,12 +3,10 @@ mod floating;
 mod support;
 mod teleporting;
 
-
-
-use crate::outbox::Outbox;
 use super::body::{Body, Landing, Physique, Place};
 use crate::game::entities::wetness::{Pushing, Wetness};
 use crate::log::Journal;
+use crate::outbox::Outbox;
 
 pub(super) use accepting::invalid;
 pub(super) use floating::maximum_flying_ticks;
@@ -130,10 +128,20 @@ impl Movement {
 
     pub fn update_fluid_interaction(&mut self, situation: &Situation) {
         let place = &situation.place;
-        let pushing = if situation.physique.flying() { Pushing::None } else { Pushing::Player };
+        let pushing = if situation.physique.flying() {
+            Pushing::None
+        } else {
+            Pushing::Player
+        };
         let level = &place.world.levels[place.level];
         let area = self.body.area(place.size);
-        if let Some(delta) = self.wetness.update(&mut self.body, level, (area, place.size), situation.first_tick, pushing) {
+        if let Some(delta) = self.wetness.update(
+            &mut self.body,
+            level,
+            (area, place.size),
+            situation.first_tick,
+            pushing,
+        ) {
             self.splash = Some(delta);
         }
     }

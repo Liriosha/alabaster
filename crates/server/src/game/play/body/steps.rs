@@ -165,7 +165,11 @@ impl Body {
             }
             self.vibrate(SWIM, None);
         } else {
-            self.stride.unsettled_swim = Some(UnsettledSwim { next_step: physique.next_step(self.stride.move_dist), sounds: emission.sounds(), position: self.position });
+            self.stride.unsettled_swim = Some(UnsettledSwim {
+                next_step: physique.next_step(self.stride.move_dist),
+                sounds: emission.sounds(),
+                position: self.position,
+            });
         }
     }
 
@@ -175,9 +179,16 @@ impl Body {
         };
         self.stride.next_step = swim.next_step;
         if swim.sounds {
-            self.motions.push(Motion::Swam { volume: self.swim_volume(), position: swim.position });
+            self.motions.push(Motion::Swam {
+                volume: self.swim_volume(),
+                position: swim.position,
+            });
         }
-        self.motions.push(Motion::Vibrated { event: GameEvent::named(SWIM), position: swim.position, affected: None });
+        self.motions.push(Motion::Vibrated {
+            event: GameEvent::named(SWIM),
+            position: swim.position,
+            affected: None,
+        });
     }
 
     fn step_effects(
@@ -203,10 +214,18 @@ impl Body {
             match physique.step_sound {
                 StepSound::Block => self.block_step_sound(state),
                 StepSound::Player => self.player_step_sound(place, physique, pos, state),
-                StepSound::Fixed { sound, volume, pitch } => self.play_step(sound, volume, pitch),
+                StepSound::Fixed {
+                    sound,
+                    volume,
+                    pitch,
+                } => self.play_step(sound, volume, pitch),
                 StepSound::Deferred => {
                     let above = place.block([pos[0], pos[1] + 1, pos[2]]);
-                    self.motions.push(Motion::SteppedOn { state, above, position: self.position });
+                    self.motions.push(Motion::SteppedOn {
+                        state,
+                        above,
+                        position: self.position,
+                    });
                 }
                 StepSound::Silent => {}
             }
@@ -220,7 +239,13 @@ impl Body {
         true
     }
 
-    fn player_step_sound(&mut self, place: &Place, physique: &Physique, pos: [i32; 3], state: BlockState) {
+    fn player_step_sound(
+        &mut self,
+        place: &Place,
+        physique: &Physique,
+        pos: [i32; 3],
+        state: BlockState,
+    ) {
         if physique.immersion.in_water {
             self.swim_sound();
             self.muffled_step(state);
@@ -240,12 +265,19 @@ impl Body {
 
     fn muffled_step(&mut self, state: BlockState) {
         let muffled = state.sound_type();
-        self.play_step(muffled.step_sound, muffled.volume * MUFFLED_VOLUME, muffled.pitch * MUFFLED_PITCH);
+        self.play_step(
+            muffled.step_sound,
+            muffled.volume * MUFFLED_VOLUME,
+            muffled.pitch * MUFFLED_PITCH,
+        );
     }
 
     fn swim_sound(&mut self) {
         let volume = self.swim_volume();
-        self.motions.push(Motion::Swam { volume, position: self.position });
+        self.motions.push(Motion::Swam {
+            volume,
+            position: self.position,
+        });
     }
 
     fn swim_volume(&self) -> f32 {
@@ -263,17 +295,28 @@ impl Body {
         );
     }
 
-    pub fn chime(&mut self, tick_count: i32, position: [f64; 3], draw: impl FnOnce() -> f32) -> Option<Footstep> {
+    pub fn chime(
+        &mut self,
+        tick_count: i32,
+        position: [f64; 3],
+        draw: impl FnOnce() -> f32,
+    ) -> Option<Footstep> {
         let stride = &mut self.stride;
         if tick_count < stride.last_chime + CHIME_REST {
             return None;
         }
-        stride.chime_intensity *= calcite_math::pow(CHIME_DECAY, f64::from(tick_count - stride.last_chime)) as f32;
+        stride.chime_intensity *=
+            calcite_math::pow(CHIME_DECAY, f64::from(tick_count - stride.last_chime)) as f32;
         stride.chime_intensity = (stride.chime_intensity + CHIME_GAIN).min(1.0);
         let pitch = CHIME_PITCH + stride.chime_intensity * draw() * CHIME_SPREAD;
         let volume = CHIME_VOLUME + stride.chime_intensity * CHIME_SPREAD;
         stride.last_chime = tick_count;
-        Some(Footstep { sound: *CHIME, volume, pitch, position })
+        Some(Footstep {
+            sound: *CHIME,
+            volume,
+            pitch,
+            position,
+        })
     }
 
     fn beat_wings(&mut self, beat: WingBeat) -> bool {
@@ -288,7 +331,11 @@ impl Body {
     }
 
     fn vibrate(&mut self, event: &str, affected: Option<BlockState>) {
-        self.motions.push(Motion::Vibrated { event: GameEvent::named(event), position: self.position, affected });
+        self.motions.push(Motion::Vibrated {
+            event: GameEvent::named(event),
+            position: self.position,
+            affected,
+        });
     }
 
     fn play_step(&mut self, sound: u32, volume: f32, pitch: f32) {

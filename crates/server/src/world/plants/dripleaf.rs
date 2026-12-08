@@ -21,7 +21,9 @@ impl Level {
     pub(super) fn big_dripleaf_can_grow(&self, pos: Pos) -> bool {
         let state = self.block(pos);
         self.is_inside_build_height(pos[1])
-            && (state.is_air() || state.block() == known().water || state.block() == known().small_dripleaf)
+            && (state.is_air()
+                || state.block() == known().water
+                || state.block() == known().small_dripleaf)
     }
 
     pub(super) fn grow_big_dripleaf(&mut self, state: BlockState, pos: Pos) {
@@ -35,7 +37,8 @@ impl Level {
     }
 
     pub(super) fn big_dripleaf_stem_can_grow(&self, state: BlockState, pos: Pos) -> bool {
-        self.dripleaf_head(state, pos).is_some_and(|head| self.big_dripleaf_can_grow(above(head)))
+        self.dripleaf_head(state, pos)
+            .is_some_and(|head| self.big_dripleaf_can_grow(above(head)))
     }
 
     pub(super) fn grow_big_dripleaf_stem(&mut self, state: BlockState, pos: Pos) {
@@ -73,7 +76,9 @@ impl Level {
     fn place_dripleaf_with_random_height(&mut self, bottom: Pos, facing: &str) {
         let desired = self.random.next_int_bounded(HEIGHT.1 - HEIGHT.0 + 1) + HEIGHT.0;
         let mut height = 0;
-        while height < desired && self.big_dripleaf_can_grow([bottom[0], bottom[1] + height, bottom[2]]) {
+        while height < desired
+            && self.big_dripleaf_can_grow([bottom[0], bottom[1] + height, bottom[2]])
+        {
             height += 1;
         }
         let leaf_y = bottom[1] + height - 1;
@@ -87,6 +92,10 @@ impl Level {
 
     fn place_dripleaf_part(&mut self, part: BlockState, pos: Pos, facing: &str) {
         let water = self.block(pos).fluid().is_water_source();
-        self.set_block(pos, with(with_bool(part, WATERLOGGED, water), FACING, facing), UPDATE_ALL);
+        self.set_block(
+            pos,
+            with(with_bool(part, WATERLOGGED, water), FACING, facing),
+            UPDATE_ALL,
+        );
     }
 }

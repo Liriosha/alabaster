@@ -4,18 +4,35 @@ use super::feature_configs::*;
 use super::placements::{CHANCE, PLACEMENT};
 use super::positions::VEC3I;
 use super::state_providers::BLOCK_STATE_PROVIDER;
-use crate::schema::{Dispatch, HolderSetShape, Kinds, Preset, Schema, case, codec_int_range, defaulted, holder, optional, required};
+use crate::schema::{
+    Dispatch, HolderSetShape, Kinds, Preset, Schema, case, codec_int_range, defaulted, holder,
+    optional, required,
+};
 
 pub const FEATURE_REGISTRY: &str = "minecraft:worldgen/feature";
 pub const PLACED_REGISTRY: &str = "minecraft:worldgen/placed_feature";
 
 pub static FEATURE: Schema = holder(FEATURE_REGISTRY, &FEATURE_DIRECT);
 pub static PLACED_FEATURE: Schema = holder(PLACED_REGISTRY, &PLACED_FEATURE_DIRECT);
-pub static PLACED_LIST: Schema = Schema::Holders(HolderSetShape { registry: PLACED_REGISTRY, inline: &PLACED_FEATURE_DIRECT, always_list: false });
-pub static PLACED_STEP: Schema = Schema::Holders(HolderSetShape { registry: PLACED_REGISTRY, inline: &PLACED_FEATURE_DIRECT, always_list: true });
-pub static PLACED_FEATURE_DIRECT: Schema = Schema::Record(&[required("feature", &FEATURE), required("placement", &PLACEMENT)]);
+pub static PLACED_LIST: Schema = Schema::Holders(HolderSetShape {
+    registry: PLACED_REGISTRY,
+    inline: &PLACED_FEATURE_DIRECT,
+    always_list: false,
+});
+pub static PLACED_STEP: Schema = Schema::Holders(HolderSetShape {
+    registry: PLACED_REGISTRY,
+    inline: &PLACED_FEATURE_DIRECT,
+    always_list: true,
+});
+pub static PLACED_FEATURE_DIRECT: Schema = Schema::Record(&[
+    required("feature", &FEATURE),
+    required("placement", &PLACEMENT),
+]);
 
-static PREDICATED_STATE: Schema = Schema::Record(&[required("state", &BLOCK_STATE), required("can_place_on", &BLOCK_PREDICATE)]);
+static PREDICATED_STATE: Schema = Schema::Record(&[
+    required("state", &BLOCK_STATE),
+    required("can_place_on", &BLOCK_PREDICATE),
+]);
 static PLACED_ONE: Schema = Schema::Record(&[required("feature", &PLACED_FEATURE)]);
 static FEATURES: Schema = Schema::Record(&[required("features", &NON_EMPTY_PLACED)]);
 
@@ -23,10 +40,16 @@ pub static FEATURE_DIRECT: Schema = Schema::Dispatch(Dispatch {
     key: "type",
     kinds: Kinds::Registry("minecraft:worldgen/feature_type"),
     cases: &[
-        case("minecraft:bamboo", &Schema::Record(&[required("probability", &CHANCE)])),
+        case(
+            "minecraft:bamboo",
+            &Schema::Record(&[required("probability", &CHANCE)]),
+        ),
         case("minecraft:block_blob", &PREDICATED_STATE),
         case("minecraft:block_column", &BLOCK_COLUMN),
-        case("minecraft:block_pile", &Schema::Record(&[required("state_provider", &BLOCK_STATE_PROVIDER)])),
+        case(
+            "minecraft:block_pile",
+            &Schema::Record(&[required("state_provider", &BLOCK_STATE_PROVIDER)]),
+        ),
         case("minecraft:blue_ice", &Schema::Unit),
         case("minecraft:bonus_chest", &Schema::Unit),
         case("minecraft:chorus_plant", &Schema::Unit),
@@ -50,13 +73,25 @@ pub static FEATURE_DIRECT: Schema = Schema::Dispatch(Dispatch {
                 required("half_height", &codec_int_range(0, 4)),
             ]),
         ),
-        case("minecraft:end_gateway", &Schema::Record(&[optional("exit", &VEC3I), required("exact", &Schema::Bool)])),
+        case(
+            "minecraft:end_gateway",
+            &Schema::Record(&[optional("exit", &VEC3I), required("exact", &Schema::Bool)]),
+        ),
         case("minecraft:end_island", &Schema::Unit),
         case("minecraft:end_platform", &Schema::Unit),
-        case("minecraft:end_podium", &Schema::Record(&[defaulted("active", &Schema::Bool, Preset::Bool(false))])),
+        case(
+            "minecraft:end_podium",
+            &Schema::Record(&[defaulted("active", &Schema::Bool, Preset::Bool(false))]),
+        ),
         case("minecraft:end_spike", &END_SPIKES),
         case("minecraft:fallen_tree", &FALLEN_TREE),
-        case("minecraft:fill_layer", &Schema::Record(&[required("height", &codec_int_range(0, 4064)), required("state", &BLOCK_STATE)])),
+        case(
+            "minecraft:fill_layer",
+            &Schema::Record(&[
+                required("height", &codec_int_range(0, 4064)),
+                required("state", &BLOCK_STATE),
+            ]),
+        ),
         case("minecraft:fossil", &FOSSIL),
         case("minecraft:freeze_top_layer", &Schema::Unit),
         case("minecraft:geode", &GEODE),
@@ -73,7 +108,10 @@ pub static FEATURE_DIRECT: Schema = Schema::Dispatch(Dispatch {
             ]),
         ),
         case("minecraft:huge_red_mushroom", &HUGE_MUSHROOM),
-        case("minecraft:iceberg", &Schema::Record(&[required("state", &BLOCK_STATE)])),
+        case(
+            "minecraft:iceberg",
+            &Schema::Record(&[required("state", &BLOCK_STATE)]),
+        ),
         case(
             "minecraft:lake",
             &Schema::Record(&[
@@ -89,7 +127,11 @@ pub static FEATURE_DIRECT: Schema = Schema::Dispatch(Dispatch {
         case("minecraft:multiface_growth", &MULTIFACE_GROWTH),
         case(
             "minecraft:netherrack_replace_blobs",
-            &Schema::Record(&[required("target", &BLOCK_STATE), required("state", &BLOCK_STATE), required("radius", &int_provider!(0, 12))]),
+            &Schema::Record(&[
+                required("target", &BLOCK_STATE),
+                required("state", &BLOCK_STATE),
+                required("radius", &int_provider!(0, 12)),
+            ]),
         ),
         case("minecraft:no_op", &Schema::Unit),
         case("minecraft:ore", &ORE),
@@ -103,7 +145,13 @@ pub static FEATURE_DIRECT: Schema = Schema::Dispatch(Dispatch {
                 required("max_projection_height", &crate::schema::NON_NEGATIVE_INT),
             ]),
         ),
-        case("minecraft:random_boolean_selector", &Schema::Record(&[required("feature_true", &PLACED_FEATURE), required("feature_false", &PLACED_FEATURE)])),
+        case(
+            "minecraft:random_boolean_selector",
+            &Schema::Record(&[
+                required("feature_true", &PLACED_FEATURE),
+                required("feature_false", &PLACED_FEATURE),
+            ]),
+        ),
         case("minecraft:random_neighbor_spread", &NEIGHBOR_SPREAD),
         case("minecraft:random_selector", &RANDOM_SELECTOR),
         case("minecraft:replace_single_block", &REPLACE_SINGLE_BLOCK),
@@ -120,14 +168,24 @@ pub static FEATURE_DIRECT: Schema = Schema::Dispatch(Dispatch {
             ]),
         ),
         case("minecraft:sequence", &FEATURES),
-        case("minecraft:simple_block", &Schema::Record(&[required("to_place", &BLOCK_STATE_PROVIDER), defaulted("schedule_tick", &Schema::Bool, Preset::Bool(false))])),
+        case(
+            "minecraft:simple_block",
+            &Schema::Record(&[
+                required("to_place", &BLOCK_STATE_PROVIDER),
+                defaulted("schedule_tick", &Schema::Bool, Preset::Bool(false)),
+            ]),
+        ),
         case("minecraft:simple_random_selector", &FEATURES),
         case("minecraft:single_block_pillar", &PILLAR),
         case("minecraft:speleothem", &SPELEOTHEM),
         case("minecraft:speleothem_cluster", &SPELEOTHEM_CLUSTER),
         case(
             "minecraft:spike",
-            &Schema::Record(&[required("state", &BLOCK_STATE), required("can_place_on", &BLOCK_PREDICATE), required("can_replace", &BLOCK_PREDICATE)]),
+            &Schema::Record(&[
+                required("state", &BLOCK_STATE),
+                required("can_place_on", &BLOCK_PREDICATE),
+                required("can_replace", &BLOCK_PREDICATE),
+            ]),
         ),
         case("minecraft:spring_feature", &SPRING),
         case("minecraft:stepped_column_cluster", &STEPPED_COLUMNS),

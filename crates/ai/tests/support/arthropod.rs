@@ -30,7 +30,11 @@ impl SilverfishView for World {
     fn wake_friend(&mut self, [x, y, z]: [i32; 3], griefing: bool) {
         if griefing {
             let id = self.id();
-            self.record_block([x, y, z], Placed::Air, format!("destroyBlock {x} {y} {z} true {id}"));
+            self.record_block(
+                [x, y, z],
+                Placed::Air,
+                format!("destroyBlock {x} {y} {z} true {id}"),
+            );
         } else {
             self.record_block([x, y, z], Placed::Stone, format!("setBlock {x} {y} {z} 3"));
         }
@@ -44,7 +48,11 @@ impl SilverfishView for World {
     }
 
     fn merge_into(&mut self, [x, y, z]: [i32; 3]) {
-        self.record_block([x, y, z], Placed::Infested, format!("setBlock {x} {y} {z} 3"));
+        self.record_block(
+            [x, y, z],
+            Placed::Infested,
+            format!("setBlock {x} {y} {z} 3"),
+        );
         self.events.push("event 20".to_owned());
         self.events.push("discard".to_owned());
     }
@@ -52,7 +60,11 @@ impl SilverfishView for World {
 
 impl LeaperView for World {
     fn delta_movement(&self) -> [f64; 3] {
-        if self.hunt.skulk.on { self.body.delta } else { self.hunt.delta }
+        if self.hunt.skulk.on {
+            self.body.delta
+        } else {
+            self.hunt.delta
+        }
     }
 
     fn set_delta_movement(&mut self, delta: [f64; 3]) {

@@ -46,11 +46,25 @@ const CHARTING: &[Click] = &[
     click("takes the scaled map", 2, 0, ClickInput::Pickup, &[], ""),
     click("keeps the scaled map", 34, 0, ClickInput::Pickup, &[], ""),
     click("shifts the paper out", 1, 0, ClickInput::QuickMove, &[], ""),
-    click("picks up the scaled map", 34, 0, ClickInput::Pickup, &[], ""),
+    click(
+        "picks up the scaled map",
+        34,
+        0,
+        ClickInput::Pickup,
+        &[],
+        "",
+    ),
     click("puts the scaled map in", 0, 0, ClickInput::Pickup, &[], ""),
     click("picks up glass", 32, 0, ClickInput::Pickup, &[], ""),
     click("puts glass in", 1, 0, ClickInput::Pickup, &[], ""),
-    click("shifts the locked map out", 2, 0, ClickInput::QuickMove, &[], ""),
+    click(
+        "shifts the locked map out",
+        2,
+        0,
+        ClickInput::QuickMove,
+        &[],
+        "",
+    ),
     click("shifts the glass out", 1, 0, ClickInput::QuickMove, &[], ""),
     click("picks up empty maps", 33, 0, ClickInput::Pickup, &[], ""),
     click("puts empty maps in", 1, 0, ClickInput::Pickup, &[], ""),
@@ -105,7 +119,12 @@ const NETHER_SETUP: &[&str] = &[
 const MARKED_MAP: &str = "item replace entity @s weapon.mainhand with filled_map[map_id=0,map_decorations={zeta:{type:\"minecraft:mansion\",x:10d,z:10d,rotation:0f},alpha:{type:\"minecraft:monument\",x:-20d,z:5d,rotation:90f},mid:{type:\"minecraft:red_x\",x:0d,z:-30d,rotation:180f},b:{type:\"minecraft:target_x\",x:25d,z:-5d,rotation:0f},target:{type:\"minecraft:target_point\",x:-8d,z:-8d,rotation:270f}}]";
 
 pub fn compare_nether(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), NETHER_GROUP, &[(OPERATOR, fill_in_nether)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        NETHER_GROUP,
+        &[(OPERATOR, fill_in_nether)],
+    )
 }
 
 fn fill_in_nether(session: &mut Session) {
@@ -117,15 +136,41 @@ fn fill_in_nether(session: &mut Session) {
     use_item(session, &operator, "fills a map in the Nether");
     session.step("holds the map", &[play::client_tick_end()], SCAN);
     run(session, &[MARKED_MAP]);
-    session.step("holds a map with marks of its own", &[play::client_tick_end()], SCAN);
-    run(session, &["item replace entity @s weapon.mainhand with water_bucket"]);
-    session.step("evaporates water", &[operator.use_item(MAIN_HAND, DOWN)], SCAN);
+    session.step(
+        "holds a map with marks of its own",
+        &[play::client_tick_end()],
+        SCAN,
+    );
+    run(
+        session,
+        &["item replace entity @s weapon.mainhand with water_bucket"],
+    );
+    session.step(
+        "evaporates water",
+        &[operator.use_item(MAIN_HAND, DOWN)],
+        SCAN,
+    );
     run(session, &["clear", "tick unfreeze"]);
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    let mut failures = compare_scenarios((vanilla, None), (ours, None), "maps", &[(OPERATOR, fill_and_carry), (OPERATOR, chart), (OPERATOR, frame), (OPERATOR, map_crafting::craft)]);
-    failures.extend(compare_parties((vanilla, None), (ours, None), "maps", share));
+    let mut failures = compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "maps",
+        &[
+            (OPERATOR, fill_and_carry),
+            (OPERATOR, chart),
+            (OPERATOR, frame),
+            (OPERATOR, map_crafting::craft),
+        ],
+    );
+    failures.extend(compare_parties(
+        (vanilla, None),
+        (ours, None),
+        "maps",
+        share,
+    ));
     failures
 }
 
@@ -138,13 +183,37 @@ fn fill_and_carry(session: &mut Session) {
     session.step("holds the first map", &[select(1)], SCAN);
     settle(session, "tp @s 72.5 -60 4.5 90 0");
     settle(session, "tp @s 4.5 -60 4.5 -45 0");
-    settle(session, &format!("setblock {} {} {} white_banner", WHITE_BANNER[0], WHITE_BANNER[1], WHITE_BANNER[2]));
-    settle(session, &format!("setblock {} {} {} red_banner{{CustomName:\"Base\"}}", NAMED_BANNER[0], NAMED_BANNER[1], NAMED_BANNER[2]));
+    settle(
+        session,
+        &format!(
+            "setblock {} {} {} white_banner",
+            WHITE_BANNER[0], WHITE_BANNER[1], WHITE_BANNER[2]
+        ),
+    );
+    settle(
+        session,
+        &format!(
+            "setblock {} {} {} red_banner{{CustomName:\"Base\"}}",
+            NAMED_BANNER[0], NAMED_BANNER[1], NAMED_BANNER[2]
+        ),
+    );
     click_banner(session, &operator, "marks the white banner", WHITE_BANNER);
     click_banner(session, &operator, "marks the named banner", NAMED_BANNER);
     click_banner(session, &operator, "unmarks the white banner", WHITE_BANNER);
-    settle(session, &format!("setblock {} {} {} air", NAMED_BANNER[0], NAMED_BANNER[1], NAMED_BANNER[2]));
-    run(session, &["gamemode creative", "item replace entity @s weapon.mainhand with map"]);
+    settle(
+        session,
+        &format!(
+            "setblock {} {} {} air",
+            NAMED_BANNER[0], NAMED_BANNER[1], NAMED_BANNER[2]
+        ),
+    );
+    run(
+        session,
+        &[
+            "gamemode creative",
+            "item replace entity @s weapon.mainhand with map",
+        ],
+    );
     use_item(session, &operator, "fills a map in creative");
     session.step("holds the second map", &[select(0)], SCAN);
     run(session, &["clear"]);
@@ -156,10 +225,18 @@ fn chart(session: &mut Session) {
     let operator = Sequence::default();
     run(session, CHART_SETUP);
     use_item(session, &operator, "fills a map to chart");
-    session.step("opens the table", &[operator.click(MAIN_HAND, TABLE, Direction::West, TABLE_SIDE)], SCAN);
+    session.step(
+        "opens the table",
+        &[operator.click(MAIN_HAND, TABLE, Direction::West, TABLE_SIDE)],
+        SCAN,
+    );
     container_clicks(session, CHARTING);
     let container = session.transcript.container;
-    session.step("closes the table", &[play::container_close(container)], SCAN);
+    session.step(
+        "closes the table",
+        &[play::container_close(container)],
+        SCAN,
+    );
     run(session, &["clear"]);
 }
 
@@ -168,16 +245,29 @@ fn frame(session: &mut Session) {
     let operator = Sequence::default();
     run(session, FRAME_SETUP);
     use_item(session, &operator, "fills a map to frame");
-    run(session, &["item replace entity @s hotbar.2 from entity @s weapon.mainhand"]);
+    run(
+        session,
+        &["item replace entity @s hotbar.2 from entity @s weapon.mainhand"],
+    );
     session.step("holds the frame", &[select(1)], SCAN);
-    session.step("hangs the frame", &[operator.click(MAIN_HAND, WALL, Direction::South, WALL_FACE)], SCAN);
+    session.step(
+        "hangs the frame",
+        &[operator.click(MAIN_HAND, WALL, Direction::South, WALL_FACE)],
+        SCAN,
+    );
     let framed = last_of(session, ITEM_FRAME);
     settle(session, "tp @s 4.5 -60 4.5 180 0");
     session.step("holds the map", &[select(0)], SCAN);
     session.step("frames the map", &[use_on(framed)], SCAN);
     session.step("holds the copy", &[select(2)], SCAN);
     session.step("knocks the map out", &[play::attack(framed), punch()], SCAN);
-    run(session, &["kill @e[type=item]", "item replace entity @s hotbar.3 from entity @s hotbar.2"]);
+    run(
+        session,
+        &[
+            "kill @e[type=item]",
+            "item replace entity @s hotbar.3 from entity @s hotbar.2",
+        ],
+    );
     session.step("frames the copy", &[use_on(framed)], SCAN);
     settle(session, "kill @e[type=item_frame]");
     run(session, &["clear", "kill @e[type=item]"]);
@@ -192,12 +282,21 @@ fn use_item(session: &mut Session, operator: &Sequence, label: &str) {
 }
 
 fn click_banner(session: &mut Session, operator: &Sequence, label: &str, banner: [i32; 3]) {
-    session.step(label, &[operator.click(MAIN_HAND, banner, Direction::North, BANNER_FACE)], SCAN);
+    session.step(
+        label,
+        &[operator.click(MAIN_HAND, banner, Direction::North, BANNER_FACE)],
+        SCAN,
+    );
 }
 
 fn command(party: &mut Party<'_>, commands: &[&str]) {
     for line in commands {
-        party.step_for(OPERATOR, &format!("/{line}"), &[play::chat_command(line)], SCAN);
+        party.step_for(
+            OPERATOR,
+            &format!("/{line}"),
+            &[play::chat_command(line)],
+            SCAN,
+        );
     }
 }
 
@@ -214,9 +313,24 @@ fn share(party: &mut Party<'_>) {
     party.confirm_teleports(VISITOR);
     party.step(VISITOR, "shortens view", &[short_view()]);
     party.step(VISITOR, "stands", &moving(Some(VISITOR_SPOT), None, true));
-    command(party, &["gamemode survival", "clear", "item replace entity @s weapon.mainhand with map"]);
-    party.step_for(OPERATOR, "fills a map", &[operator.use_item(MAIN_HAND, AHEAD)], SCAN);
-    command(party, &["item replace entity Visitor hotbar.0 from entity Operator weapon.mainhand"]);
+    command(
+        party,
+        &[
+            "gamemode survival",
+            "clear",
+            "item replace entity @s weapon.mainhand with map",
+        ],
+    );
+    party.step_for(
+        OPERATOR,
+        "fills a map",
+        &[operator.use_item(MAIN_HAND, AHEAD)],
+        SCAN,
+    );
+    command(
+        party,
+        &["item replace entity Visitor hotbar.0 from entity Operator weapon.mainhand"],
+    );
     watch(party, "sees the visitor");
     party.leave(VISITOR);
     watch(party, "loses the visitor who left");

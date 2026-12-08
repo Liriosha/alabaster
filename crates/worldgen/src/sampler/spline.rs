@@ -20,7 +20,14 @@ enum Input<'b> {
 }
 
 impl Program {
-    pub(crate) fn sample_spline(&self, ctx: &mut SamplerContext, spline: u32, x: i32, y: i32, z: i32) -> f32 {
+    pub(crate) fn sample_spline(
+        &self,
+        ctx: &mut SamplerContext,
+        spline: u32,
+        x: i32,
+        y: i32,
+        z: i32,
+    ) -> f32 {
         let program = &self.splines[spline as usize];
         let base = ctx.spline_values.len();
         ctx.spline_values
@@ -31,7 +38,13 @@ impl Program {
         value
     }
 
-    pub(crate) fn spline_volume(&self, ctx: &mut SamplerContext, spline: u32, out: &mut [f32], volume: &Volume) {
+    pub(crate) fn spline_volume(
+        &self,
+        ctx: &mut SamplerContext,
+        spline: u32,
+        out: &mut [f32],
+        volume: &Volume,
+    ) {
         let program = &self.splines[spline as usize];
         let mut buffers: [Option<Buffer>; MAX_COORDINATES] = Default::default();
         for (index, value) in out.iter_mut().enumerate() {
@@ -113,7 +126,9 @@ impl Program {
                     self.sample_volume(ctx, program.coordinates[coordinate], &mut buffer, volume);
                     buffers[coordinate] = Some(buffer);
                 }
-                buffers[coordinate].as_ref().expect("the coordinate was just sampled")[*index]
+                buffers[coordinate]
+                    .as_ref()
+                    .expect("the coordinate was just sampled")[*index]
             }
         }
     }
@@ -135,7 +150,13 @@ fn interval_start(locations: &[f32], input: f32) -> Option<usize> {
     from.checked_sub(1)
 }
 
-fn linear_extend(input: f32, locations: &[f32], value: f32, derivatives: &[f32], index: usize) -> f32 {
+fn linear_extend(
+    input: f32,
+    locations: &[f32],
+    value: f32,
+    derivatives: &[f32],
+    index: usize,
+) -> f32 {
     let derivative = derivatives[index];
     if derivative == 0.0 {
         value

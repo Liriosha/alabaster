@@ -5,11 +5,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use jiff::Span;
-use serde_json::Value;
 use calcite_java::date::{JavaDate, ListDateFormat};
 use calcite_java::gson::{self, Json, Style};
 use calcite_java::uuid::uuid_to_string;
+use jiff::Span;
+use serde_json::Value;
 
 use super::entries::name_and_id;
 use super::stored::{read_array, text};
@@ -46,11 +46,14 @@ impl UserCache {
         let elements = match read_array(path) {
             Ok(elements) => elements.unwrap_or_default(),
             Err(error) => {
-                log::warn_from(MAIN_THREAD, &format!(
-                    "Failed to load profile cache {}\n{}",
-                    path.display(),
-                    error.describe()
-                ));
+                log::warn_from(
+                    MAIN_THREAD,
+                    &format!(
+                        "Failed to load profile cache {}\n{}",
+                        path.display(),
+                        error.describe()
+                    ),
+                );
                 Vec::new()
             }
         };
@@ -79,8 +82,13 @@ impl UserCache {
     }
 
     fn add(&mut self, profile: Profile, expires: JavaDate) {
-        let info = Arc::new(Info { profile, expires, last_access: AtomicU64::new(self.next_operation()) });
-        self.by_name.insert(info.profile.name.to_lowercase(), Arc::clone(&info));
+        let info = Arc::new(Info {
+            profile,
+            expires,
+            last_access: AtomicU64::new(self.next_operation()),
+        });
+        self.by_name
+            .insert(info.profile.name.to_lowercase(), Arc::clone(&info));
         self.by_id.insert(info.profile.id, info);
     }
 
@@ -88,13 +96,20 @@ impl UserCache {
         let old_name = self.by_id(profile.id).map(|known| known.name);
         let expires = calcite_java::time_zone::now()
             .checked_add(Span::new().months(1))
-            .map_or_else(|_| JavaDate::now(), |expires| JavaDate::of(expires.timestamp()));
+            .map_or_else(
+                |_| JavaDate::now(),
+                |expires| JavaDate::of(expires.timestamp()),
+            );
         self.add(profile.clone(), expires);
         self.save();
         old_name
     }
 
-    pub fn get(&mut self, name: &str, lookup: impl FnOnce(&str) -> Option<Profile>) -> Option<Profile> {
+    pub fn get(
+        &mut self,
+        name: &str,
+        lookup: impl FnOnce(&str) -> Option<Profile>,
+    ) -> Option<Profile> {
         match self.cached(name) {
             Cached::Hit(profile) => Some(profile),
             Cached::Miss { expired } => {
@@ -106,12 +121,15 @@ impl UserCache {
     }
 
     pub fn holds(&self, name: &str) -> bool {
-        self.by_name.get(&name.to_lowercase()).is_some_and(|info| JavaDate::now() < info.expires)
+        self.by_name
+            .get(&name.to_lowercase())
+            .is_some_and(|info| JavaDate::now() < info.expires)
     }
 
     pub fn by_id(&mut self, id: u128) -> Option<Profile> {
         let info = Arc::clone(self.by_id.get(&id)?);
-        info.last_access.store(self.next_operation(), Ordering::Relaxed);
+        info.last_access
+            .store(self.next_operation(), Ordering::Relaxed);
         Some(info.profile.clone())
     }
 
@@ -124,7 +142,8 @@ impl UserCache {
             self.by_name.remove(&info.profile.name.to_lowercase());
             return Cached::Miss { expired: true };
         }
-        info.last_access.store(self.next_operation(), Ordering::Relaxed);
+        info.last_access
+            .store(self.next_operation(), Ordering::Relaxed);
         Cached::Hit(info.profile.clone())
     }
 
@@ -147,9 +166,15 @@ impl UserCache {
             .take(MOST_RECENT_KEPT)
             .map(|info| {
                 Json::Object(vec![
-                    ("uuid".to_owned(), Json::Text(uuid_to_string(info.profile.id))),
+                    (
+                        "uuid".to_owned(),
+                        Json::Text(uuid_to_string(info.profile.id)),
+                    ),
                     ("name".to_owned(), Json::Text(info.profile.name.clone())),
-                    ("expiresOn".to_owned(), Json::Text(dates.format(info.expires))),
+                    (
+                        "expiresOn".to_owned(),
+                        Json::Text(dates.format(info.expires)),
+                    ),
                 ])
             })
             .collect();
@@ -159,7 +184,10 @@ impl UserCache {
     }
 }
 
-fn read_entry(element: &Value, dates: &mut ListDateFormat) -> Result<Option<(Profile, JavaDate)>, String> {
+fn read_entry(
+    element: &Value,
+    dates: &mut ListDateFormat,
+) -> Result<Option<(Profile, JavaDate)>, String> {
     let Value::Object(object) = element else {
         return Ok(None);
     };
@@ -172,8 +200,13 @@ fn read_entry(element: &Value, dates: &mut ListDateFormat) -> Result<Option<(Pro
     match dates.parse(&date) {
         Some(expires) => Ok(Some((profile, expires))),
         None => {
-            log::warn_from(MAIN_THREAD, &format!("Failed to parse date {date}
-java.text.ParseException: Unparseable date: \"{date}\""));
+            log::warn_from(
+                MAIN_THREAD,
+                &format!(
+                    "Failed to parse date {date}
+java.text.ParseException: Unparseable date: \"{date}\""
+                ),
+            );
             Ok(None)
         }
     }

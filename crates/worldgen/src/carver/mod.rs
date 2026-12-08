@@ -47,7 +47,10 @@ fn biome_carvers<'t>(carvers: &BiomeCarvers, tags: &'t TagSet) -> impl Iterator<
         BiomeCarvers::Listed(ids) => (ids, &[]),
         BiomeCarvers::Tagged(tag) => (&[], tags.get(CARVER_REGISTRY, tag).unwrap_or(&[])),
     };
-    listed.iter().copied().chain(tagged.iter().map(|&id| id as u16))
+    listed
+        .iter()
+        .copied()
+        .chain(tagged.iter().map(|&id| id as u16))
 }
 
 pub fn carve(
@@ -88,7 +91,9 @@ fn set_large_feature_seed(random: &mut LegacyRandom, seed: i64, [x, z]: [i32; 2]
     random.set_wrapped_seed(seed);
     let x_scale = random.next_long();
     let z_scale = random.next_long();
-    random.set_wrapped_seed(i64::from(x).wrapping_mul(x_scale) ^ i64::from(z).wrapping_mul(z_scale) ^ seed);
+    random.set_wrapped_seed(
+        i64::from(x).wrapping_mul(x_scale) ^ i64::from(z).wrapping_mul(z_scale) ^ seed,
+    );
 }
 
 pub struct Carving<'a, 'c> {
@@ -124,14 +129,19 @@ impl Carving<'_, '_> {
                     has_grass = true;
                 }
                 let position = [world_x, world_y, world_z];
-                let Some(state) = self.aquifer.compute_substance(self.state, self.samplers, position, 0.0) else {
+                let Some(state) =
+                    self.aquifer
+                        .compute_substance(self.state, self.samplers, position, 0.0)
+                else {
                     continue;
                 };
                 chunk.set_block(world_x, world_y, world_z, state);
                 if self.aquifer.should_schedule_fluid_update() && state.has_fluid() {
                     chunk.mark_for_post_processing(world_x, world_y, world_z);
                 }
-                if has_grass && chunk.block_state(world_x, world_y - 1, world_z).block() == known.dirt {
+                if has_grass
+                    && chunk.block_state(world_x, world_y - 1, world_z).block() == known.dirt
+                {
                     self.replace_dirt(noise_biome, chunk, [world_x, world_y - 1, world_z], state);
                 }
             }
@@ -150,7 +160,15 @@ impl Carving<'_, '_> {
             resolver: noise_biome,
         };
         let system = self.state.materials();
-        let top = system.top_material(self.state, self.samplers, biomes, self.generation, chunk, [x, y, z], carved.has_fluid());
+        let top = system.top_material(
+            self.state,
+            self.samplers,
+            biomes,
+            self.generation,
+            chunk,
+            [x, y, z],
+            carved.has_fluid(),
+        );
         if let Some(top) = top {
             chunk.set_block(x, y, z, top);
             if top.has_fluid() {

@@ -37,7 +37,11 @@ impl Patch {
     }
 
     pub fn same_entries(&self, other: &Patch) -> bool {
-        self.0.len() == other.0.len() && self.0.iter().all(|(id, value)| other.get(*id) == Some(value))
+        self.0.len() == other.0.len()
+            && self
+                .0
+                .iter()
+                .all(|(id, value)| other.get(*id) == Some(value))
     }
 
     pub fn get(&self, component: u16) -> Option<&Option<Value>> {
@@ -76,7 +80,9 @@ impl PartialEq for Value {
             (Value::Enum(a), Value::Enum(b)) => a == b,
             (Value::Nbt(a), Value::Nbt(b)) => a == b,
             (Value::List(a), Value::List(b)) | (Value::Record(a), Value::Record(b)) => a == b,
-            (Value::Map(a), Value::Map(b)) => a.len() == b.len() && a.iter().all(|entry| b.contains(entry)),
+            (Value::Map(a), Value::Map(b)) => {
+                a.len() == b.len() && a.iter().all(|entry| b.contains(entry))
+            }
             (Value::Choice(a, x), Value::Choice(b, y)) => a == b && x == y,
             (Value::Patch(a), Value::Patch(b)) => a == b,
             _ => false,

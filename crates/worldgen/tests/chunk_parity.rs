@@ -4,7 +4,8 @@ use calcite_parity::{compare_lines, run_java};
 use calcite_worldgen::biome::biome_name;
 use calcite_worldgen::definition::{CLIMATE_BIOMES, CLIMATE_PRESETS, settings};
 use calcite_worldgen::{
-    BiomeRegion, BiomeSource, CarverBiomes, HeightmapKind, LastResult, NoiseGenerator, ParameterList, ProtoChunk, RandomState,
+    BiomeRegion, BiomeSource, CarverBiomes, HeightmapKind, LastResult, NoiseGenerator,
+    ParameterList, ProtoChunk, RandomState,
 };
 
 const SEEDS: [i64; 6] = [0, 1, -1, 42, 123_456_789, -8_935_476_845_738_935];
@@ -17,7 +18,14 @@ const SETTINGS: [&str; 7] = [
     "amplified",
     "large_biomes",
 ];
-const CHUNKS: [[i32; 2]; 6] = [[0, 0], [-1, -1], [-3, -7], [5, 12], [100, -40], [-1_234_567, 1_500_000]];
+const CHUNKS: [[i32; 2]; 6] = [
+    [0, 0],
+    [-1, -1],
+    [-3, -7],
+    [5, 12],
+    [100, -40],
+    [-1_234_567, 1_500_000],
+];
 const FEATURE_CHUNKS: [[i32; 2]; 15] = [
     [-136, 147],
     [5, -219],
@@ -59,14 +67,26 @@ struct Lists {
 impl Lists {
     fn source(&mut self, name: &str) -> (BiomeSource<'_>, Option<&mut LastResult>) {
         match name {
-            "nether" => (BiomeSource::MultiNoise(&self.nether), Some(&mut self.nether_last)),
+            "nether" => (
+                BiomeSource::MultiNoise(&self.nether),
+                Some(&mut self.nether_last),
+            ),
             "end" => (BiomeSource::the_end(), None),
-            _ => (BiomeSource::MultiNoise(&self.overworld), Some(&mut self.overworld_last)),
+            _ => (
+                BiomeSource::MultiNoise(&self.overworld),
+                Some(&mut self.overworld_last),
+            ),
         }
     }
 }
 
-fn region(source: &BiomeSource, state: &RandomState, last: &mut LastResult, name: &str, [x, z]: [i32; 2]) -> Vec<ProtoChunk> {
+fn region(
+    source: &BiomeSource,
+    state: &RandomState,
+    last: &mut LastResult,
+    name: &str,
+    [x, z]: [i32; 2],
+) -> Vec<ProtoChunk> {
     let [min_y, height] = dimension(name);
     (0..9)
         .map(|index| {
@@ -112,15 +132,27 @@ fn print(out: &mut Vec<String>, prefix: &str, chunk: &ProtoChunk) {
                 }
             }
         }
-        out.push(format!("{prefix} section {section_y} blocks={}", hash as i64));
+        out.push(format!(
+            "{prefix} section {section_y} blocks={}",
+            hash as i64
+        ));
         let biomes = (0..4).flat_map(|y| (0..4).flat_map(move |z| (0..4).map(move |x| [x, y, z])));
         let names = run_length(biomes.map(|[x, y, z]| biome_name(section.biome(x, y, z))));
         out.push(format!("{prefix} section {section_y} biomes={names}"));
         let marks = chunk.post_processing(index);
-        let post = marks.iter().fold(FNV_OFFSET, |hash, &mark| fnv(hash, i64::from(mark)));
-        out.push(format!("{prefix} section {section_y} post={}:{}", marks.len(), post as i64));
+        let post = marks
+            .iter()
+            .fold(FNV_OFFSET, |hash, &mark| fnv(hash, i64::from(mark)));
+        out.push(format!(
+            "{prefix} section {section_y} post={}:{}",
+            marks.len(),
+            post as i64
+        ));
     }
-    for (kind, key) in HeightmapKind::WORLDGEN.into_iter().zip(["WORLD_SURFACE_WG", "OCEAN_FLOOR_WG"]) {
+    for (kind, key) in HeightmapKind::WORLDGEN
+        .into_iter()
+        .zip(["WORLD_SURFACE_WG", "OCEAN_FLOOR_WG"])
+    {
         let heights: Vec<String> = (0..16)
             .flat_map(|z| (0..16).map(move |x| [x, z]))
             .map(|[x, z]| chunk.first_available(kind, x, z).to_string())
@@ -135,7 +167,12 @@ fn print(out: &mut Vec<String>, prefix: &str, chunk: &ProtoChunk) {
 
 fn print_final(out: &mut Vec<String>, prefix: &str, chunk: &mut ProtoChunk) {
     chunk.prime_heightmaps(&HeightmapKind::FINAL);
-    let keys = ["WORLD_SURFACE", "OCEAN_FLOOR", "MOTION_BLOCKING", "MOTION_BLOCKING_NO_LEAVES"];
+    let keys = [
+        "WORLD_SURFACE",
+        "OCEAN_FLOOR",
+        "MOTION_BLOCKING",
+        "MOTION_BLOCKING_NO_LEAVES",
+    ];
     for (kind, key) in HeightmapKind::FINAL.into_iter().zip(keys) {
         let heights: Vec<String> = (0..16)
             .flat_map(|z| (0..16).map(move |x| [x, z]))
@@ -182,7 +219,10 @@ impl Coverage {
 fn climate(out: &mut Vec<String>) {
     for preset in &CLIMATE_PRESETS {
         for (index, entry) in preset.entries.iter().enumerate() {
-            let mut line = format!("climate {} {index} {}", preset.name, CLIMATE_BIOMES[entry.biome as usize]);
+            let mut line = format!(
+                "climate {} {index} {}",
+                preset.name, CLIMATE_BIOMES[entry.biome as usize]
+            );
             for [min, max] in &entry.space[..6] {
                 line.push_str(&format!(" {min},{max}"));
             }
@@ -199,7 +239,8 @@ fn chunks_match_vanilla() {
     let mut coverage = Coverage::default();
     climate(&mut out);
     let mut lists = Lists {
-        overworld: ParameterList::preset("minecraft:overworld").expect("the overworld preset exists"),
+        overworld: ParameterList::preset("minecraft:overworld")
+            .expect("the overworld preset exists"),
         nether: ParameterList::preset("minecraft:nether").expect("the nether preset exists"),
         overworld_last: LastResult::default(),
         nether_last: LastResult::default(),
@@ -210,7 +251,10 @@ fn chunks_match_vanilla() {
             let state = RandomState::new(seed, settings);
             let generator = NoiseGenerator::new(settings);
             let mut chunks = CHUNKS.to_vec();
-            chunks.push([(seed.wrapping_mul(31).rem_euclid(41) - 20) as i32, (seed.wrapping_mul(17).rem_euclid(37) - 18) as i32]);
+            chunks.push([
+                (seed.wrapping_mul(31).rem_euclid(41) - 20) as i32,
+                (seed.wrapping_mul(17).rem_euclid(37) - 18) as i32,
+            ]);
             if seed == 0 && name == "overworld" {
                 chunks.extend(FEATURE_CHUNKS);
             }
@@ -248,8 +292,17 @@ fn chunks_match_vanilla() {
         coverage.marks,
         coverage.marked_chunks
     );
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/ChunkParity.java", &[], &[]);
-    let differing: Vec<_> = vanilla.iter().zip(&out).filter(|(expected, actual)| expected != actual).collect();
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/ChunkParity.java",
+        &[],
+        &[],
+    );
+    let differing: Vec<_> = vanilla
+        .iter()
+        .zip(&out)
+        .filter(|(expected, actual)| expected != actual)
+        .collect();
     for (expected, actual) in differing.iter().take(40) {
         println!("vanilla: {expected}\nours:    {actual}");
     }

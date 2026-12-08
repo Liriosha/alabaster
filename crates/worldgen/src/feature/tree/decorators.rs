@@ -4,7 +4,9 @@ use calcite_data::{BlockState, Direction};
 use calcite_random::RandomSource;
 
 use crate::chunk::HeightmapKind;
-use crate::feature::blocks::{HORIZONTAL, above, below, block, known, offset, relative, shuffle, with, with_flag};
+use crate::feature::blocks::{
+    HORIZONTAL, above, below, block, known, offset, relative, shuffle, with, with_flag,
+};
 use crate::feature::defs::{DecoratorDef, ProviderDef};
 use crate::feature::java_set::PosSet;
 use crate::feature::level::FeatureLevel;
@@ -52,7 +54,8 @@ impl<'c, L: FeatureLevel> Context<'c, L> {
         if let Some(decorations) = self.decorations.as_deref_mut() {
             decorations.insert(position);
         }
-        self.level.set_block(self.random, position, state, KNOWN_SHAPE);
+        self.level
+            .set_block(self.random, position, state, KNOWN_SHAPE);
     }
 
     pub fn is_air(&self, position: [i32; 3]) -> bool {
@@ -73,7 +76,10 @@ impl<'c, L: FeatureLevel> Context<'c, L> {
     }
 
     fn place_vine(&mut self, position: [i32; 3], side: &str) {
-        self.set_block(position, with_flag(known().vine.default_state(), side, true));
+        self.set_block(
+            position,
+            with_flag(known().vine.default_state(), side, true),
+        );
     }
 
     fn provided(&mut self, provider: &ProviderDef, position: [i32; 3]) -> BlockState {
@@ -137,11 +143,13 @@ impl<'c, L: FeatureLevel> Context<'c, L> {
                 let mut leaves = self.leaves.clone();
                 shuffle(&mut leaves, self.random);
                 for leaf in leaves {
-                    let direction = directions[self.random.next_int_bounded(directions.len() as i32) as usize];
+                    let direction =
+                        directions[self.random.next_int_bounded(directions.len() as i32) as usize];
                     let position = direction.relative(leaf);
                     if excluded.contains(&position)
                         || self.random.next_float() >= *chance
-                        || !(1..=*required_empty).all(|distance| self.is_air(relative(leaf, direction, distance)))
+                        || !(1..=*required_empty)
+                            .all(|distance| self.is_air(relative(leaf, direction, distance)))
                     {
                         continue;
                     }
@@ -156,11 +164,16 @@ impl<'c, L: FeatureLevel> Context<'c, L> {
                     self.set_block(position, state);
                 }
             }
-            DecoratorDef::AttachedToLogs { chance, provider, directions } => {
+            DecoratorDef::AttachedToLogs {
+                chance,
+                provider,
+                directions,
+            } => {
                 let mut logs = self.logs.clone();
                 shuffle(&mut logs, self.random);
                 for log in logs {
-                    let direction = directions[self.random.next_int_bounded(directions.len() as i32) as usize];
+                    let direction =
+                        directions[self.random.next_int_bounded(directions.len() as i32) as usize];
                     let position = direction.relative(log);
                     if self.random.next_float() <= *chance && self.is_air(position) {
                         let state = self.provided(provider, position);
@@ -168,10 +181,18 @@ impl<'c, L: FeatureLevel> Context<'c, L> {
                     }
                 }
             }
-            DecoratorDef::PlaceOnGround { tries, radius, height, provider } => {
-                self.place_on_ground(*tries, *radius, *height, provider)
-            }
-            DecoratorDef::PaleMoss { leaves, trunk, ground, patch } => self.pale_moss(*leaves, *trunk, *ground, *patch),
+            DecoratorDef::PlaceOnGround {
+                tries,
+                radius,
+                height,
+                provider,
+            } => self.place_on_ground(*tries, *radius, *height, provider),
+            DecoratorDef::PaleMoss {
+                leaves,
+                trunk,
+                ground,
+                patch,
+            } => self.pale_moss(*leaves, *trunk, *ground, *patch),
             DecoratorDef::CreakingHeart(chance) => self.creaking_heart(*chance),
             DecoratorDef::ShelfMushroom(chance) => shelf::place(self, *chance),
         }
@@ -195,7 +216,8 @@ impl<'c, L: FeatureLevel> Context<'c, L> {
         let first_log = self.logs[0][1];
         let hive_y = match self.leaves.first() {
             Some(leaf) => (leaf[1] - 1).max(first_log + 1),
-            None => (first_log + 1 + self.random.next_int_bounded(3)).min(self.logs[self.logs.len() - 1][1]),
+            None => (first_log + 1 + self.random.next_int_bounded(3))
+                .min(self.logs[self.logs.len() - 1][1]),
         };
         let mut placements: Vec<[i32; 3]> = self
             .logs
@@ -207,7 +229,9 @@ impl<'c, L: FeatureLevel> Context<'c, L> {
             return;
         }
         shuffle(&mut placements, self.random);
-        let Some(&hive) = placements.iter().find(|&&at| self.is_air(at) && self.is_air(HIVE_FACING.relative(at)))
+        let Some(&hive) = placements
+            .iter()
+            .find(|&&at| self.is_air(at) && self.is_air(HIVE_FACING.relative(at)))
         else {
             return;
         };
@@ -228,13 +252,21 @@ impl<'c, L: FeatureLevel> Context<'c, L> {
         }
         let tree_y = self.logs[0][1];
         let cocoa = block("minecraft:cocoa").default_state();
-        for log in self.logs.clone().into_iter().filter(|log| log[1] - tree_y <= 2) {
+        for log in self
+            .logs
+            .clone()
+            .into_iter()
+            .filter(|log| log[1] - tree_y <= 2)
+        {
             for direction in HORIZONTAL {
                 if self.random.next_float() <= 0.25 {
                     let position = direction.opposite().relative(log);
                     if self.is_air(position) {
                         let age = self.random.next_int_bounded(3).to_string();
-                        self.set_block(position, with(with(cocoa, "age", &age), "facing", direction.name()));
+                        self.set_block(
+                            position,
+                            with(with(cocoa, "age", &age), "facing", direction.name()),
+                        );
                     }
                 }
             }
@@ -247,7 +279,11 @@ impl<'c, L: FeatureLevel> Context<'c, L> {
             return;
         };
         let min_y = first[1];
-        for position in positions.iter().copied().filter(|position| position[1] == min_y) {
+        for position in positions
+            .iter()
+            .copied()
+            .filter(|position| position[1] == min_y)
+        {
             self.ground_circle(provider, offset(position, -1, 0, -1));
             self.ground_circle(provider, offset(position, 2, 0, -1));
             self.ground_circle(provider, offset(position, -1, 0, 2));
@@ -271,7 +307,8 @@ impl<'c, L: FeatureLevel> Context<'c, L> {
                 let column = offset(center, x, 0, z);
                 for dy in (-3..=2).rev() {
                     let cursor = offset(column, 0, dy, 0);
-                    if let Some(state) = provider.optional_state(&*self.level, self.random, cursor) {
+                    if let Some(state) = provider.optional_state(&*self.level, self.random, cursor)
+                    {
                         self.set_block(cursor, state);
                         break;
                     }
@@ -295,7 +332,9 @@ impl<'c, L: FeatureLevel> Context<'c, L> {
         }
         let min = offset(min, -radius, -height, -radius);
         let max = offset(max, radius, height, radius);
-        let between = |random: &mut L::Random, low: i32, high: i32| random.next_int_bounded(high - low + 1) + low;
+        let between = |random: &mut L::Random, low: i32, high: i32| {
+            random.next_int_bounded(high - low + 1) + low
+        };
         for _ in 0..tries {
             let x = between(self.random, min[0], max[0]);
             let y = between(self.random, min[1], max[1]);
@@ -305,7 +344,10 @@ impl<'c, L: FeatureLevel> Context<'c, L> {
             let over = self.level.block(up);
             if (over.is_air() || over.block() == known().vine)
                 && self.level.block(ground).is_solid_render()
-                && self.level.height(HeightmapKind::MotionBlockingNoLeaves, x, z) <= up[1]
+                && self
+                    .level
+                    .height(HeightmapKind::MotionBlockingNoLeaves, x, z)
+                    <= up[1]
             {
                 let state = self.provided(provider, up);
                 self.set_block(up, state);
@@ -316,7 +358,11 @@ impl<'c, L: FeatureLevel> Context<'c, L> {
     fn pale_moss(&mut self, leaves: f32, trunk: f32, ground: f32, patch: u16) {
         let mut logs = self.logs.clone();
         shuffle(&mut logs, self.random);
-        let Some(lowest) = logs.iter().copied().reduce(|best, log| if log[1] < best[1] { log } else { best }) else {
+        let Some(lowest) = logs
+            .iter()
+            .copied()
+            .reduce(|best, log| if log[1] < best[1] { log } else { best })
+        else {
             return;
         };
         if self.random.next_float() < ground {
@@ -348,11 +394,17 @@ impl<'c, L: FeatureLevel> Context<'c, L> {
         shuffle(&mut placements, self.random);
         let logs = known().logs;
         let Some(&heart) = placements.iter().find(|&&at| {
-            Direction::ALL.iter().all(|direction| logs.contains(self.level.block(direction.relative(at)).block()))
+            Direction::ALL
+                .iter()
+                .all(|direction| logs.contains(self.level.block(direction.relative(at)).block()))
         }) else {
             return;
         };
-        let state = with(block("minecraft:creaking_heart").default_state(), "creaking_heart_state", "dormant");
+        let state = with(
+            block("minecraft:creaking_heart").default_state(),
+            "creaking_heart_state",
+            "dormant",
+        );
         self.set_block(heart, with_flag(state, "natural", true));
     }
 

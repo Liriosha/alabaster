@@ -13,7 +13,8 @@ const HERD: &[&str] = &[
     r#"summon sniffer ~3 ~ ~-4 {NoAI:1b,Silent:1b,Tags:["explorer"],Brain:{memories:{"minecraft:sniffer_explored_positions":{value:[{dimension:"minecraft:overworld",pos:[I;1,2,3]},{dimension:"minecraft:the_nether",pos:[I;-4,5,-6]}]}}}}"#,
 ];
 const HURTS: &[&str] = &["damage @e[tag=adult,limit=1] 2 minecraft:magic"];
-const SEEDS: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:torchflower_seeds 4"];
+const SEEDS: &[&str] =
+    &["item replace entity @s weapon.mainhand with minecraft:torchflower_seeds 4"];
 const EGG: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:sniffer_spawn_egg"];
 const RECORDS: &[&str] = &[
     "execute if entity @e[tag=adult,nbt={InLove:600,Health:12.0f}]",
@@ -35,11 +36,21 @@ fn herd(party: &mut Party<'_>) {
     };
     commands(party, HURTS, SETTLE);
     commands(party, SEEDS, SETTLE);
-    party.step_for(OPERATOR, "feeds the adult sniffer", &[use_on(adult)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "feeds the adult sniffer",
+        &[use_on(adult)],
+        SETTLE,
+    );
     party.step_for(OPERATOR, "feeds the baby sniffer", &[use_on(baby)], SETTLE);
     commands(party, EGG, SETTLE);
     party.mask_mob_heads(true);
-    party.step_for(OPERATOR, "uses a spawn egg on a sniffer", &[use_on(explorer)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "uses a spawn egg on a sniffer",
+        &[use_on(explorer)],
+        SETTLE,
+    );
     party.mask_mob_heads(false);
     commands(party, RECORDS, SETTLE);
 }

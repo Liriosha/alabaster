@@ -5,8 +5,8 @@ use calcite_protocol::play;
 use super::commands::{run, suggest};
 use super::debug_values::{step_with_sorted_values, subscription};
 use super::explorer_maps;
-use super::pair::Pair;
 use super::join::Session;
+use super::pair::Pair;
 use super::players::OPERATOR;
 use super::scenario::compare_scenarios;
 
@@ -77,5 +77,11 @@ fn locate(session: &mut Session) {
     run(session, POIS);
     suggest(session, SUGGESTIONS);
     run(session, BESIDE_THE_MINESHAFT);
-    step_with_sorted_values(session, "subscribes to structures", &[play::debug_subscription_request(&[subscription(DEBUG_STRUCTURES)])]);
+    step_with_sorted_values(
+        session,
+        "subscribes to structures",
+        &[play::debug_subscription_request(&[subscription(
+            DEBUG_STRUCTURES,
+        )])],
+    );
 }

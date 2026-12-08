@@ -13,20 +13,30 @@ pub fn reads(schema: &Schema, shape: &Shape, tag: &Tag) -> bool {
         Shape::Ref(ty) => reads(schema, schema.ty(*ty), tag),
         Shape::List(element) => match tag {
             Tag::List(items) => items.iter().all(|item| reads(schema, element, item)),
-            Tag::ByteArray(_) | Tag::IntArray(_) | Tag::LongArray(_) => array_items(tag).iter().all(|item| reads(schema, element, item)),
+            Tag::ByteArray(_) | Tag::IntArray(_) | Tag::LongArray(_) => array_items(tag)
+                .iter()
+                .all(|item| reads(schema, element, item)),
             _ => false,
         },
         Shape::Map(key, value) => match tag {
-            Tag::Compound(compound) => compound.iter().all(|(name, item)| reads(schema, key, &Tag::String(name.to_owned())) && reads(schema, value, item)),
+            Tag::Compound(compound) => compound.iter().all(|(name, item)| {
+                reads(schema, key, &Tag::String(name.to_owned())) && reads(schema, value, item)
+            }),
             _ => false,
         },
         Shape::Fields(fields) => match tag {
-            Tag::Compound(compound) => fields.iter().filter(|field| field.required).all(|field| compound.get(&field.name).is_some_and(|value| reads(schema, &field.shape, value))),
+            Tag::Compound(compound) => fields.iter().filter(|field| field.required).all(|field| {
+                compound
+                    .get(&field.name)
+                    .is_some_and(|value| reads(schema, &field.shape, value))
+            }),
             _ => fields.iter().all(|field| !field.required),
         },
         Shape::Or(first, second) => reads(schema, first, tag) || reads(schema, second, tag),
         Shape::And(parts) => parts.iter().all(|part| reads(schema, part, tag)),
-        Shape::Choice(choice) => option(schema, choice, tag).is_some_and(|option| reads(schema, option, tag)),
+        Shape::Choice(choice) => {
+            option(schema, choice, tag).is_some_and(|option| reads(schema, option, tag))
+        }
         Shape::Hook(hook, inner) => {
             if hooks::read_changes(*hook, tag) {
                 let mut hooked = tag.clone();
@@ -53,10 +63,17 @@ pub fn reread(schema: &Schema, ty: Ty, tag: &mut Tag) {
 
 pub fn option<'s>(schema: &'s Schema, choice: &'s Choice, tag: &Tag) -> Option<&'s Shape> {
     let key = text(get(tag, &choice.key))?;
-    let key = if choice.namespaced { namespaced(key) } else { key.to_owned() };
+    let key = if choice.namespaced {
+        namespaced(key)
+    } else {
+        key.to_owned()
+    };
     match &choice.options {
         Options::Registry(registry) => schema.option(*registry, &key),
-        Options::Listed(listed) => listed.iter().find(|(name, _)| *name == key).map(|(_, shape)| &**shape),
+        Options::Listed(listed) => listed
+            .iter()
+            .find(|(name, _)| *name == key)
+            .map(|(_, shape)| &**shape),
     }
 }
 
@@ -74,16 +91,24 @@ pub fn read(schema: &Schema, shape: &Shape, tag: &mut Tag) {
                 *tag = Tag::List(array_items(tag));
             }
             if let Tag::List(items) = tag {
-                items.iter_mut().for_each(|item| read(schema, element, item));
+                items
+                    .iter_mut()
+                    .for_each(|item| read(schema, element, item));
             }
         }
         Shape::Map(key, value) => {
             if let Tag::Compound(compound) = tag {
                 if names_change(key) {
-                    let entries: Vec<(String, Tag)> = std::mem::take(compound).into_iter().collect();
-                    *compound = entries.into_iter().map(|(name, item)| (read_name(schema, key, name), item)).collect::<Compound>();
+                    let entries: Vec<(String, Tag)> =
+                        std::mem::take(compound).into_iter().collect();
+                    *compound = entries
+                        .into_iter()
+                        .map(|(name, item)| (read_name(schema, key, name), item))
+                        .collect::<Compound>();
                 }
-                compound.values_mut().for_each(|item| read(schema, value, item));
+                compound
+                    .values_mut()
+                    .for_each(|item| read(schema, value, item));
             }
         }
         Shape::Fields(fields) => {
@@ -129,12 +154,16 @@ pub fn write(schema: &Schema, shape: &Shape, tag: &mut Tag) {
         Shape::Ref(ty) => write(schema, schema.ty(*ty), tag),
         Shape::List(element) => {
             if let Tag::List(items) = tag {
-                items.iter_mut().for_each(|item| write(schema, element, item));
+                items
+                    .iter_mut()
+                    .for_each(|item| write(schema, element, item));
             }
         }
         Shape::Map(_, value) => {
             if let Tag::Compound(compound) = tag {
-                compound.values_mut().for_each(|item| write(schema, value, item));
+                compound
+                    .values_mut()
+                    .for_each(|item| write(schema, value, item));
             }
         }
         Shape::Fields(fields) => {

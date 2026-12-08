@@ -3,11 +3,16 @@ use calcite_random::RandomSource;
 use crate::brain::behavior::{BrainView, Conditions, Trigger};
 use crate::brain::keys::{CANT_REACH_WALK_TARGET_SINCE, WALK_TARGET};
 use crate::brain::kinds::MemoryKind;
-use crate::brain::memory::{GlobalPos, Memory, MemoryStatus, PositionTracker, Positions, WalkTarget};
+use crate::brain::memory::{
+    GlobalPos, Memory, MemoryStatus, PositionTracker, Positions, WalkTarget,
+};
 use crate::brain::vec::block_of;
 use crate::brain::view::BrainMob;
 use crate::controls::Controlled;
-use crate::goals::{VillageView, is_village, land_random_pos, land_random_pos_weighted, pos_towards, section_closest_to_village};
+use crate::goals::{
+    VillageView, is_village, land_random_pos, land_random_pos_weighted, pos_towards,
+    section_closest_to_village,
+};
 
 use super::poi::closer_to_center_than;
 
@@ -24,7 +29,11 @@ const SECTION_CENTER: i32 = 8;
 const TOWARDS_SPREAD: f64 = std::f32::consts::FRAC_PI_2 as f64;
 
 fn walk_to_block(pos: [i32; 3], speed: f32, close_enough: i32) -> WalkTarget {
-    WalkTarget { target: PositionTracker::Block(pos), speed, close_enough }
+    WalkTarget {
+        target: PositionTracker::Block(pos),
+        speed,
+        close_enough,
+    }
 }
 
 fn walk_to_point(point: [f64; 3], speed: f32, close_enough: i32) -> WalkTarget {
@@ -32,7 +41,8 @@ fn walk_to_point(point: [f64; 3], speed: f32, close_enough: i32) -> WalkTarget {
 }
 
 fn near_poi<C: BrainMob>(mob: &C, at: &GlobalPos, distance: i32) -> bool {
-    at.dimension == mob.dimension() && closer_to_center_than(at.pos, mob.body().position(), f64::from(distance))
+    at.dimension == mob.dimension()
+        && closer_to_center_than(at.pos, mob.body().position(), f64::from(distance))
 }
 
 pub struct StrollToPoi {
@@ -45,9 +55,24 @@ pub struct StrollToPoi {
 }
 
 impl StrollToPoi {
-    pub fn new(memory: Memory<GlobalPos>, speed: f32, close_enough: i32, max_distance: i32) -> StrollToPoi {
-        let conditions = [(MemoryKind::WalkTarget, MemoryStatus::Registered), (memory.kind, MemoryStatus::ValuePresent)];
-        StrollToPoi { memory, speed, close_enough, max_distance, next_ok_start: 0, conditions }
+    pub fn new(
+        memory: Memory<GlobalPos>,
+        speed: f32,
+        close_enough: i32,
+        max_distance: i32,
+    ) -> StrollToPoi {
+        let conditions = [
+            (MemoryKind::WalkTarget, MemoryStatus::Registered),
+            (memory.kind, MemoryStatus::ValuePresent),
+        ];
+        StrollToPoi {
+            memory,
+            speed,
+            close_enough,
+            max_distance,
+            next_ok_start: 0,
+            conditions,
+        }
     }
 }
 
@@ -66,7 +91,10 @@ impl<C: BrainMob> Trigger<C> for StrollToPoi {
         if time <= self.next_ok_start {
             return true;
         }
-        mob.memories_mut().set(WALK_TARGET, walk_to_block(at.pos, self.speed, self.close_enough));
+        mob.memories_mut().set(
+            WALK_TARGET,
+            walk_to_block(at.pos, self.speed, self.close_enough),
+        );
         self.next_ok_start = time + TO_POI_INTERVAL;
         true
     }
@@ -82,8 +110,17 @@ pub struct StrollAroundPoi {
 
 impl StrollAroundPoi {
     pub fn new(memory: Memory<GlobalPos>, speed: f32, max_distance: i32) -> StrollAroundPoi {
-        let conditions = [(MemoryKind::WalkTarget, MemoryStatus::Registered), (memory.kind, MemoryStatus::ValuePresent)];
-        StrollAroundPoi { memory, speed, max_distance, next_ok_start: 0, conditions }
+        let conditions = [
+            (MemoryKind::WalkTarget, MemoryStatus::Registered),
+            (memory.kind, MemoryStatus::ValuePresent),
+        ];
+        StrollAroundPoi {
+            memory,
+            speed,
+            max_distance,
+            next_ok_start: 0,
+            conditions,
+        }
     }
 }
 
@@ -103,7 +140,10 @@ impl<C: BrainMob> Trigger<C> for StrollAroundPoi {
             return true;
         }
         let target = land_random_pos(mob, AROUND_POI_HORIZONTAL, AROUND_POI_VERTICAL);
-        mob.memories_mut().set_or_erase(WALK_TARGET, target.map(|point| walk_to_point(point, self.speed, 1)));
+        mob.memories_mut().set_or_erase(
+            WALK_TARGET,
+            target.map(|point| walk_to_point(point, self.speed, 1)),
+        );
         self.next_ok_start = time + AROUND_POI_INTERVAL;
         true
     }
@@ -120,13 +160,27 @@ pub struct StrollToPoiList {
 }
 
 impl StrollToPoiList {
-    pub fn new(list: Memory<Positions>, speed: f32, close_enough: i32, max_distance: i32, stay_close_to: Memory<GlobalPos>) -> StrollToPoiList {
+    pub fn new(
+        list: Memory<Positions>,
+        speed: f32,
+        close_enough: i32,
+        max_distance: i32,
+        stay_close_to: Memory<GlobalPos>,
+    ) -> StrollToPoiList {
         let conditions = [
             (MemoryKind::WalkTarget, MemoryStatus::Registered),
             (list.kind, MemoryStatus::ValuePresent),
             (stay_close_to.kind, MemoryStatus::ValuePresent),
         ];
-        StrollToPoiList { list, speed, close_enough, max_distance, stay_close_to, next_ok_start: 0, conditions }
+        StrollToPoiList {
+            list,
+            speed,
+            close_enough,
+            max_distance,
+            stay_close_to,
+            next_ok_start: 0,
+            conditions,
+        }
     }
 }
 
@@ -136,19 +190,30 @@ impl<C: BrainMob> Trigger<C> for StrollToPoiList {
     }
 
     fn run(&mut self, mob: &mut C, time: i64) -> bool {
-        let (Some(list), Some(stay)) = (mob.memories().get(self.list).cloned(), mob.memories().get(self.stay_close_to).cloned()) else {
+        let (Some(list), Some(stay)) = (
+            mob.memories().get(self.list).cloned(),
+            mob.memories().get(self.stay_close_to).cloned(),
+        ) else {
             return false;
         };
         if list.0.is_empty() {
             return false;
         }
-        let target = list.0[mob.level_random().next_int_bounded(list.0.len() as i32) as usize].clone();
-        let close = closer_to_center_than(stay.pos, mob.body().position(), f64::from(self.max_distance));
+        let target =
+            list.0[mob.level_random().next_int_bounded(list.0.len() as i32) as usize].clone();
+        let close = closer_to_center_than(
+            stay.pos,
+            mob.body().position(),
+            f64::from(self.max_distance),
+        );
         if target.dimension != mob.dimension() || !close {
             return false;
         }
         if time > self.next_ok_start {
-            mob.memories_mut().set(WALK_TARGET, walk_to_block(target.pos, self.speed, self.close_enough));
+            mob.memories_mut().set(
+                WALK_TARGET,
+                walk_to_block(target.pos, self.speed, self.close_enough),
+            );
             self.next_ok_start = time + TO_POI_LIST_INTERVAL;
         }
         true
@@ -167,7 +232,11 @@ impl VillageBoundRandomStroll {
     }
 
     pub fn within(speed: f32, horizontal: i32, vertical: i32) -> VillageBoundRandomStroll {
-        VillageBoundRandomStroll { speed, horizontal, vertical }
+        VillageBoundRandomStroll {
+            speed,
+            horizontal,
+            vertical,
+        }
     }
 
     fn target<C: BrainMob + VillageView>(&self, mob: &mut C) -> Option<[f64; 3]> {
@@ -187,7 +256,8 @@ impl VillageBoundRandomStroll {
     }
 }
 
-const WALK_ABSENT: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
+const WALK_ABSENT: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
 
 impl<C: BrainMob + VillageView> Trigger<C> for VillageBoundRandomStroll {
     fn conditions(&self) -> &Conditions {
@@ -196,7 +266,10 @@ impl<C: BrainMob + VillageView> Trigger<C> for VillageBoundRandomStroll {
 
     fn run(&mut self, mob: &mut C, _time: i64) -> bool {
         let target = self.target(mob);
-        mob.memories_mut().set_or_erase(WALK_TARGET, target.map(|point| walk_to_point(point, self.speed, 0)));
+        mob.memories_mut().set_or_erase(
+            WALK_TARGET,
+            target.map(|point| walk_to_point(point, self.speed, 0)),
+        );
         true
     }
 }
@@ -223,13 +296,29 @@ pub struct SetWalkTargetFromBlockMemory {
 }
 
 impl SetWalkTargetFromBlockMemory {
-    pub fn new(memory: Memory<GlobalPos>, speed: f32, close_enough: i32, too_far: i32, too_long_unreachable: i64) -> SetWalkTargetFromBlockMemory {
+    pub fn new(
+        memory: Memory<GlobalPos>,
+        speed: f32,
+        close_enough: i32,
+        too_far: i32,
+        too_long_unreachable: i64,
+    ) -> SetWalkTargetFromBlockMemory {
         let conditions = [
-            (MemoryKind::CantReachWalkTargetSince, MemoryStatus::Registered),
+            (
+                MemoryKind::CantReachWalkTargetSince,
+                MemoryStatus::Registered,
+            ),
             (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent),
             (memory.kind, MemoryStatus::ValuePresent),
         ];
-        SetWalkTargetFromBlockMemory { memory, speed, close_enough, too_far, too_long_unreachable, conditions }
+        SetWalkTargetFromBlockMemory {
+            memory,
+            speed,
+            close_enough,
+            too_far,
+            too_long_unreachable,
+            conditions,
+        }
     }
 
     fn give_up<C: PoiReleaser>(&self, mob: &mut C, time: i64) {
@@ -240,14 +329,26 @@ impl SetWalkTargetFromBlockMemory {
 
     fn reachable<C: PoiReleaser>(&self, mob: &C, at: &GlobalPos) -> bool {
         let since = mob.memories().get_copy(CANT_REACH_WALK_TARGET_SINCE);
-        at.dimension == mob.dimension() && since.is_none_or(|since| BrainView::game_time(mob) - since <= self.too_long_unreachable)
+        at.dimension == mob.dimension()
+            && since
+                .is_none_or(|since| BrainView::game_time(mob) - since <= self.too_long_unreachable)
     }
 
     fn towards<C: PoiReleaser>(&self, mob: &mut C, target: [i32; 3]) -> Option<[f64; 3]> {
-        let bottom = [f64::from(target[0]) + 0.5, f64::from(target[1]), f64::from(target[2]) + 0.5];
+        let bottom = [
+            f64::from(target[0]) + 0.5,
+            f64::from(target[1]),
+            f64::from(target[2]) + 0.5,
+        ];
         let mut tries = 0;
         loop {
-            let found = pos_towards(mob, BLOCK_MEMORY_HORIZONTAL, BLOCK_MEMORY_VERTICAL, bottom, TOWARDS_SPREAD);
+            let found = pos_towards(
+                mob,
+                BLOCK_MEMORY_HORIZONTAL,
+                BLOCK_MEMORY_VERTICAL,
+                bottom,
+                TOWARDS_SPREAD,
+            );
             tries += 1;
             if tries == BLOCK_MEMORY_TRIES {
                 return None;
@@ -277,11 +378,17 @@ impl<C: PoiReleaser> Trigger<C> for SetWalkTargetFromBlockMemory {
         let distance = manhattan(at.pos, mob.body().block_position());
         if distance > self.too_far {
             match self.towards(mob, at.pos) {
-                Some(point) => mob.memories_mut().set(WALK_TARGET, walk_to_point(point, self.speed, self.close_enough)),
+                Some(point) => mob.memories_mut().set(
+                    WALK_TARGET,
+                    walk_to_point(point, self.speed, self.close_enough),
+                ),
                 None => self.give_up(mob, time),
             }
         } else if distance > self.close_enough {
-            mob.memories_mut().set(WALK_TARGET, walk_to_block(at.pos, self.speed, self.close_enough));
+            mob.memories_mut().set(
+                WALK_TARGET,
+                walk_to_block(at.pos, self.speed, self.close_enough),
+            );
         }
         true
     }
@@ -294,7 +401,10 @@ pub struct GoToClosestVillage {
 
 impl GoToClosestVillage {
     pub fn new(speed: f32, close_enough: i32) -> GoToClosestVillage {
-        GoToClosestVillage { speed, close_enough }
+        GoToClosestVillage {
+            speed,
+            close_enough,
+        }
     }
 }
 
@@ -317,8 +427,14 @@ impl<C: BrainMob + VillageView> Trigger<C> for GoToClosestVillage {
         let here = mob.sections_to_village(section_of(block));
         let mut target = None;
         for _ in 0..CLOSEST_VILLAGE_TRIES {
-            let weigh = |mob: &mut C, pos: [i32; 3]| -f64::from(mob.sections_to_village(section_of(pos)));
-            let Some(land) = land_random_pos_weighted(mob, BLOCK_MEMORY_HORIZONTAL, BLOCK_MEMORY_VERTICAL, weigh) else {
+            let weigh =
+                |mob: &mut C, pos: [i32; 3]| -f64::from(mob.sections_to_village(section_of(pos)));
+            let Some(land) = land_random_pos_weighted(
+                mob,
+                BLOCK_MEMORY_HORIZONTAL,
+                BLOCK_MEMORY_VERTICAL,
+                weigh,
+            ) else {
                 continue;
             };
             let distance = mob.sections_to_village(section_of(block_of(land)));
@@ -331,7 +447,10 @@ impl<C: BrainMob + VillageView> Trigger<C> for GoToClosestVillage {
             }
         }
         if let Some(point) = target {
-            mob.memories_mut().set(WALK_TARGET, walk_to_point(point, self.speed, self.close_enough));
+            mob.memories_mut().set(
+                WALK_TARGET,
+                walk_to_point(point, self.speed, self.close_enough),
+            );
         }
         true
     }

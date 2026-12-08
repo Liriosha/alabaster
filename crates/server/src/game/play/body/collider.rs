@@ -21,7 +21,11 @@ impl Collider {
             walks_on_powder_snow: self.walks_on_powder_snow,
             living: self.living,
             stands_on_lava: self.stands_on_lava,
-            liquid_shape: if self.stands_on_lava { strider_liquid_shape() } else { VoxelShape::empty() },
+            liquid_shape: if self.stands_on_lava {
+                strider_liquid_shape()
+            } else {
+                VoxelShape::empty()
+            },
             player: self.player,
         };
         CollisionContext::of(entity, self.descending, bottom, self.held_item)
@@ -38,7 +42,9 @@ impl Body {
 
     pub fn pre_move_context(&self, physique: &Physique, old_bottom: f64) -> CollisionContext {
         match physique.collider {
-            Some(collider) => collider.context(self.fall_distance, old_bottom).for_placement(),
+            Some(collider) => collider
+                .context(self.fall_distance, old_bottom)
+                .for_placement(),
             None => CollisionContext::placement_without_entity(),
         }
     }

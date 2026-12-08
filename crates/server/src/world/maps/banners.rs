@@ -37,18 +37,30 @@ pub fn banner_at(level: &Level, pos: [i32; 3]) -> Option<MapBanner> {
     Some(MapBanner {
         pos,
         dye: banner_dye(entity.state.block())?,
-        name: banner.name.as_ref().map(|name| Component::Tag(encode(name))),
+        name: banner
+            .name
+            .as_ref()
+            .map(|name| Component::Tag(encode(name))),
     })
 }
 
 impl MapData {
-    pub fn toggle_banner(&mut self, banner: Option<MapBanner>, pos: [i32; 3], game_time: i64) -> bool {
+    pub fn toggle_banner(
+        &mut self,
+        banner: Option<MapBanner>,
+        pos: [i32; 3],
+        game_time: i64,
+    ) -> bool {
         let x = f64::from(pos[0]) + 0.5;
         let z = f64::from(pos[2]) + 0.5;
         let scale = f64::from(1 << self.scale);
         let x_delta = (x - f64::from(self.center_x)) / scale;
         let y_delta = (z - f64::from(self.center_z)) / scale;
-        if !(x_delta >= -HALF_SIZE && y_delta >= -HALF_SIZE && x_delta <= HALF_SIZE && y_delta <= HALF_SIZE) {
+        if !(x_delta >= -HALF_SIZE
+            && y_delta >= -HALF_SIZE
+            && x_delta <= HALF_SIZE
+            && y_delta <= HALF_SIZE)
+        {
             return false;
         }
         let Some(banner) = banner else {
@@ -78,7 +90,12 @@ impl MapData {
         true
     }
 
-    pub fn check_banners(&mut self, x: i32, z: i32, banner_at: &dyn Fn([i32; 3]) -> Option<MapBanner>) {
+    pub fn check_banners(
+        &mut self,
+        x: i32,
+        z: i32,
+        banner_at: &dyn Fn([i32; 3]) -> Option<MapBanner>,
+    ) {
         if self.banners.is_empty() {
             return;
         }

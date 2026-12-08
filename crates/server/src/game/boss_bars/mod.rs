@@ -21,7 +21,13 @@ pub const COLORS: [(&str, &str); 7] = [
     ("purple", "dark_blue"),
     ("white", "white"),
 ];
-pub const OVERLAYS: [&str; 5] = ["progress", "notched_6", "notched_10", "notched_12", "notched_20"];
+pub const OVERLAYS: [&str; 5] = [
+    "progress",
+    "notched_6",
+    "notched_10",
+    "notched_12",
+    "notched_20",
+];
 
 pub use crate::world::boss_event::Outbox;
 
@@ -75,9 +81,20 @@ pub struct BossBar {
 
 impl BossBar {
     fn new(id: &str, name: Component, uuid: u128) -> BossBar {
-        let mut event = ServerBossEvent::new(BossEvent::new(uuid, encode(&name), WHITE as i32, 0, 0));
+        let mut event =
+            ServerBossEvent::new(BossEvent::new(uuid, encode(&name), WHITE as i32, 0, 0));
         event.set_progress(0.0, &mut Outbox::new());
-        BossBar { id: id.to_owned(), event, name, color: WHITE, overlay: 0, value: 0, max: DEFAULT_MAX, players: JavaHashSet::default(), dirty: false }
+        BossBar {
+            id: id.to_owned(),
+            event,
+            name,
+            color: WHITE,
+            overlay: 0,
+            value: 0,
+            max: DEFAULT_MAX,
+            players: JavaHashSet::default(),
+            dirty: false,
+        }
     }
 
     pub fn name(&self) -> &Component {
@@ -111,7 +128,9 @@ impl BossBar {
     pub fn display_name(&self) -> Component {
         let style = Style {
             color: Some(TextColor::Named(COLORS[self.color].1)),
-            hover_event: Some(Box::new(HoverEvent::Text(Component::literal(self.id.clone())))),
+            hover_event: Some(Box::new(HoverEvent::Text(Component::literal(
+                self.id.clone(),
+            )))),
             insertion: Some(self.id.clone()),
             ..Style::default()
         };
@@ -193,7 +212,13 @@ impl BossBar {
             }
         }
         for uuid in &to_remove {
-            if let Some(viewer) = self.event.viewers().iter().find(|viewer| viewer.uuid == *uuid).copied() {
+            if let Some(viewer) = self
+                .event
+                .viewers()
+                .iter()
+                .find(|viewer| viewer.uuid == *uuid)
+                .copied()
+            {
                 self.remove_player(viewer, out);
             }
             self.players.remove(&PlayerUuid(*uuid));
@@ -240,7 +265,8 @@ impl BossBars {
     }
 
     pub fn create(&mut self, id: &str, name: Component, uuid: u128) {
-        self.bars.insert(BarId(id.to_owned()), BossBar::new(id, name, uuid));
+        self.bars
+            .insert(BarId(id.to_owned()), BossBar::new(id, name, uuid));
         self.dirty = true;
     }
 

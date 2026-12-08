@@ -2,9 +2,9 @@ use std::sync::LazyLock;
 
 use calcite_data::{Block, BlockState, Direction, WillDestroyRule};
 
-use super::super::game_events::{BLOCK_DESTROY, Context, Source};
 use super::super::Level;
 use super::super::blocks::{Pos, UPDATE_ALL, UPDATE_SUPPRESS_DROPS};
+use super::super::game_events::{BLOCK_DESTROY, Context, Source};
 use super::{Effect, NotPorted, facing, value, with_bool};
 
 const HALF: &str = "half";
@@ -61,7 +61,13 @@ pub fn will_destroy(
         WillDestroyRule::DecoratedPot => {}
         WillDestroyRule::Beehive => level.beehive_will_destroy(pos, state, breaker)?,
         WillDestroyRule::ShulkerBox => level.shulker_box_will_destroy(pos, state, breaker),
-        WillDestroyRule::CreakingHeart => level.creaking_heart_will_destroy(state, pos, breaker.source.as_ref().map(|source| source.uuid), breaker.prevents_drops, breaker.block_drops),
+        WillDestroyRule::CreakingHeart => level.creaking_heart_will_destroy(
+            state,
+            pos,
+            breaker.source.as_ref().map(|source| source.uuid),
+            breaker.prevents_drops,
+            breaker.block_drops,
+        ),
         WillDestroyRule::Tnt => level.tnt_will_destroy(state, pos, breaker.prevents_drops),
         WillDestroyRule::DoublePlant => {
             if breaker.prevents_drops {
@@ -89,7 +95,13 @@ pub fn will_destroy(
     will_destroy_plain(level, pos, state, breaker, effects)
 }
 
-fn will_destroy_plain(level: &mut Level, pos: Pos, state: BlockState, breaker: &Breaker, effects: &mut Vec<Effect>) -> Result<BlockState, NotPorted> {
+fn will_destroy_plain(
+    level: &mut Level,
+    pos: Pos,
+    state: BlockState,
+    breaker: &Breaker,
+    effects: &mut Vec<Effect>,
+) -> Result<BlockState, NotPorted> {
     if let Some(kind) = state.block().destroy_event() {
         effects.push(Effect::Event {
             kind,
@@ -112,13 +124,22 @@ fn remove_lower_half(level: &mut Level, pos: Pos, state: BlockState, effects: &m
     if below_state.block() != state.block() || value(below_state, HALF) != Some("lower") {
         return;
     }
-    let replacement = if below_state.fluid().is_water_source() { *WATER } else { BlockState::AIR };
+    let replacement = if below_state.fluid().is_water_source() {
+        *WATER
+    } else {
+        BlockState::AIR
+    };
     level.set_block(below, replacement, UPDATE_ALL | UPDATE_SUPPRESS_DROPS);
     level.drain_events(effects);
     effects.push(destroy_event(below, below_state));
 }
 
-fn remove_head(level: &mut Level, pos: Pos, state: BlockState, effects: &mut Vec<Effect>) -> Result<(), NotPorted> {
+fn remove_head(
+    level: &mut Level,
+    pos: Pos,
+    state: BlockState,
+    effects: &mut Vec<Effect>,
+) -> Result<(), NotPorted> {
     if value(state, PART) != Some("foot") {
         return Ok(());
     }

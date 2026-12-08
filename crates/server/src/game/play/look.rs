@@ -3,7 +3,6 @@ use crate::outbox::Outbox;
 use calcite_java::mth::{atan2, rad_to_deg, wrap_degrees};
 use calcite_protocol::play;
 
-
 use super::PlayListener;
 use crate::game::{Shared, send};
 
@@ -25,7 +24,11 @@ impl PlayListener {
 
     pub fn eye_position(&self, shared: &Shared, eyes: bool) -> [f64; 3] {
         let [x, y, z] = self.position();
-        if eyes { [x, y + self.eye_height(shared), z] } else { [x, y, z] }
+        if eyes {
+            [x, y + self.eye_height(shared), z]
+        } else {
+            [x, y, z]
+        }
     }
 
     pub fn look_at(

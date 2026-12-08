@@ -26,7 +26,6 @@ pub struct Cooldowns {
     tick_count: i32,
 }
 
-
 pub fn cooldown_group(stack: &ItemStack) -> String {
     if stack.is_empty() {
         return EMPTY_GROUP.to_owned();

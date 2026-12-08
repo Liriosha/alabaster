@@ -1,8 +1,8 @@
 use std::fmt;
 
+use calcite_java::double_to_string;
 use serde::Deserialize;
 use serde::de::{Deserializer, Error, MapAccess, SeqAccess, Visitor};
-use calcite_java::double_to_string;
 
 const DETAILS: &str = "details";
 const DUPLICATE: &str = "duplicate key: ";
@@ -26,7 +26,10 @@ pub enum Ordered {
 impl Ordered {
     pub fn into_details(self) -> Option<Ordered> {
         match self {
-            Ordered::Map(entries) => entries.into_iter().find(|(name, _)| name == DETAILS).map(|(_, value)| value),
+            Ordered::Map(entries) => entries
+                .into_iter()
+                .find(|(name, _)| name == DETAILS)
+                .map(|(_, value)| value),
             _ => None,
         }
     }
@@ -42,7 +45,10 @@ impl Ordered {
                 format!("[{}]", shown.join(", "))
             }
             Ordered::Map(entries) => {
-                let shown: Vec<String> = entries.iter().map(|(key, value)| format!("{key}={}", value.java_string())).collect();
+                let shown: Vec<String> = entries
+                    .iter()
+                    .map(|(key, value)| format!("{key}={}", value.java_string()))
+                    .collect();
                 format!("{{{}}}", shown.join(", "))
             }
         }

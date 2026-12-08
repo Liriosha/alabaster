@@ -11,7 +11,11 @@ fn markers(timeline: &Value) -> &'static [TimeMarkerData] {
     };
     let markers: Vec<TimeMarkerData> = entries
         .iter()
-        .map(|(name, info)| TimeMarkerData { name: name.text().to_owned().leak(), ticks: info.at(0).int(), show_in_commands: info.at(1).boolean() })
+        .map(|(name, info)| TimeMarkerData {
+            name: name.text().to_owned().leak(),
+            ticks: info.at(0).int(),
+            show_in_commands: info.at(1).boolean(),
+        })
         .collect();
     markers.leak()
 }

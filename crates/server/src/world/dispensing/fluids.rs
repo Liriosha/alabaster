@@ -9,9 +9,11 @@ use super::super::Level;
 use super::super::blocks::{UPDATE_ALL, named, sound_event};
 use super::super::fluids::{Emptying, FLUID_PICKUP, Poured};
 use super::super::game_events::Context;
-use super::super::interaction::{Effect, ParticleEffect, has_tag, is_water_potion, value, water_bottle};
-use super::behaviors::{Done, ITEMS};
+use super::super::interaction::{
+    Effect, ParticleEffect, has_tag, is_water_potion, value, water_bottle,
+};
 use super::Source;
+use super::behaviors::{Done, ITEMS};
 
 const BEEHIVES: &str = "minecraft:beehives";
 const FLUID_PLACE: &str = "minecraft:fluid_place";
@@ -21,14 +23,19 @@ const CONVERTIBLE_TO_MUD: &str = "minecraft:convertible_to_mud";
 const SPLASHES: i32 = 5;
 const SPLASH_SPEED: f32 = 1.0;
 
-static POWDER_SNOW: LazyLock<BlockState> = LazyLock::new(|| named("minecraft:powder_snow").default_state());
+static POWDER_SNOW: LazyLock<BlockState> =
+    LazyLock::new(|| named("minecraft:powder_snow").default_state());
 static MUD: LazyLock<BlockState> = LazyLock::new(|| named("minecraft:mud").default_state());
-static EMPTY_POWDER_SNOW: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:item.bucket.empty_powder_snow"));
+static EMPTY_POWDER_SNOW: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:item.bucket.empty_powder_snow"));
 static BOTTLE_EMPTY: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:item.bottle.empty"));
 static SPLASH: LazyLock<i32> = LazyLock::new(|| calcite_data::particle_id("minecraft:splash"));
 
 pub(super) fn full_hive(state: BlockState) -> bool {
-    has_tag(state, BEEHIVES) && value(state, HONEY_LEVEL).and_then(|level| level.parse::<i32>().ok()).is_some_and(|level| level >= FULL_HONEY)
+    has_tag(state, BEEHIVES)
+        && value(state, HONEY_LEVEL)
+            .and_then(|level| level.parse::<i32>().ok())
+            .is_some_and(|level| level >= FULL_HONEY)
 }
 
 fn single(item: u32) -> ItemStack {
@@ -36,10 +43,24 @@ fn single(item: u32) -> ItemStack {
 }
 
 impl Level {
-    pub(super) fn dispense_filled_bucket(&mut self, source: Source, fluid: FluidType, stack: ItemStack) -> Done {
-        let emptying = Emptying { fluid, shift: false, creative: false, source: None, quiet: false };
+    pub(super) fn dispense_filled_bucket(
+        &mut self,
+        source: Source,
+        fluid: FluidType,
+        stack: ItemStack,
+    ) -> Done {
+        let emptying = Emptying {
+            fluid,
+            shift: false,
+            creative: false,
+            source: None,
+            quiet: false,
+        };
         let mut effects = Vec::new();
-        if self.empty_bucket(&emptying, source.target(), None, &mut effects).is_none() {
+        if self
+            .empty_bucket(&emptying, source.target(), None, &mut effects)
+            .is_none()
+        {
             return Done::ok(self.dispense_default(source, stack));
         }
         for effect in effects {
@@ -52,7 +73,13 @@ impl Level {
         if fluid.is_empty() {
             return Some(Poured::Placed);
         }
-        let emptying = Emptying { fluid, shift: false, creative: false, source: None, quiet: true };
+        let emptying = Emptying {
+            fluid,
+            shift: false,
+            creative: false,
+            source: None,
+            quiet: true,
+        };
         let mut effects = Vec::new();
         let poured = self.empty_bucket(&emptying, source.target(), None, &mut effects)?;
         for effect in effects {
@@ -89,7 +116,11 @@ impl Level {
         }
     }
 
-    pub(super) fn dispense_glass_bottle(&mut self, source: Source, stack: ItemStack) -> Option<Done> {
+    pub(super) fn dispense_glass_bottle(
+        &mut self,
+        source: Source,
+        stack: ItemStack,
+    ) -> Option<Done> {
         let target = source.target();
         let state = self.block(target);
         if full_hive(state) {
@@ -115,8 +146,18 @@ impl Level {
         }
         let [x, y, z] = source.pos.map(f64::from);
         for _ in 0..SPLASHES {
-            let position = [x + self.random.next_double(), y + 1.0, z + self.random.next_double()];
-            self.queue_effect(Effect::Particle(ParticleEffect { kind: *SPLASH, position, spread: [0.0; 3], speed: SPLASH_SPEED, count: 1 }));
+            let position = [
+                x + self.random.next_double(),
+                y + 1.0,
+                z + self.random.next_double(),
+            ];
+            self.queue_effect(Effect::Particle(ParticleEffect {
+                kind: *SPLASH,
+                position,
+                spread: [0.0; 3],
+                speed: SPLASH_SPEED,
+                count: 1,
+            }));
         }
         self.play_sound(*BOTTLE_EMPTY, source.pos, 1.0, 1.0);
         self.block_game_event(FLUID_PLACE, source.pos, Context::default());

@@ -64,7 +64,14 @@ fn opposite(face: usize) -> usize {
 
 impl Layout {
     fn add(&mut self, index: i32) -> usize {
-        self.rooms.push(Room { index, connections: [None; 6], opening: [false; 6], claimed: false, source: false, scan: 0 });
+        self.rooms.push(Room {
+            index,
+            connections: [None; 6],
+            opening: [false; 6],
+            claimed: false,
+            source: false,
+            scan: 0,
+        });
         self.rooms.len() - 1
     }
 
@@ -130,7 +137,11 @@ impl Layout {
                             continue;
                         }
                         if let Some(neighbour) = grid[room_index(nx, ny, nz) as usize] {
-                            let face = if nz == z { direction } else { direction.opposite() };
+                            let face = if nz == z {
+                                direction
+                            } else {
+                                direction.opposite()
+                            };
                             self.connect(room, face as usize, neighbour);
                         }
                     }
@@ -148,7 +159,8 @@ impl Layout {
             self.claim(special);
         }
         self.rooms[source].source = true;
-        let core = grid[room_index(random.next_int_bounded(4), 0, 2) as usize].expect("the core room exists");
+        let core = grid[room_index(random.next_int_bounded(4), 0, 2) as usize]
+            .expect("the core room exists");
         let east = self.link(core, EAST);
         let north = self.link(core, NORTH);
         let east_north = self.link(east, NORTH);
@@ -242,11 +254,18 @@ impl Layout {
             return (ChildKind::DoubleY, room);
         }
         self.claim(room);
-        let walled = [WEST, EAST, NORTH, SOUTH, UP].iter().all(|&face| !self.open(room, face));
+        let walled = [WEST, EAST, NORTH, SOUTH, UP]
+            .iter()
+            .all(|&face| !self.open(room, face));
         if walled {
             return (ChildKind::SimpleTop, room);
         }
-        (ChildKind::Simple { design: random.next_int_bounded(3) }, room)
+        (
+            ChildKind::Simple {
+                design: random.next_int_bounded(3),
+            },
+            room,
+        )
     }
 }
 
@@ -274,11 +293,16 @@ fn size(kind: ChildKind) -> [i32; 3] {
 }
 
 pub fn regenerate(seed: i64, chunk: [i32; 2], building: &Frame) -> Layout {
-    let direction = building.orientation.expect("a monument building has an orientation");
+    let direction = building
+        .orientation
+        .expect("a monument building has an orientation");
     let mut random = LegacyRandom::new(0);
     set_large_feature_seed(&mut random, seed, chunk);
     random.next_int_bounded(4);
-    let mut layout = Layout { rooms: Vec::new(), children: Vec::new() };
+    let mut layout = Layout {
+        rooms: Vec::new(),
+        children: Vec::new(),
+    };
     let (order, source, core) = layout.graph(&mut random);
     layout.claim(source);
     let mut placed = vec![(ChildKind::Entry, source), (ChildKind::Core, core)];
@@ -290,10 +314,17 @@ pub fn regenerate(seed: i64, chunk: [i32; 2], building: &Frame) -> Layout {
     let [ox, oy, oz] = building.world_pos(9, 0, 22);
     for (kind, room) in placed {
         let bb = room_box(direction, layout.rooms[room].index, size(kind)).moved(ox, oy, oz);
-        layout.children.push(Child { kind, room, frame: Frame::new(bb, Some(direction)) });
+        layout.children.push(Child {
+            kind,
+            room,
+            frame: Frame::new(bb, Some(direction)),
+        });
     }
     let corners = |from: [i32; 3], to: [i32; 3]| {
-        BoundingBox::from_corners(building.world_pos(from[0], from[1], from[2]), building.world_pos(to[0], to[1], to[2]))
+        BoundingBox::from_corners(
+            building.world_pos(from[0], from[1], from[2]),
+            building.world_pos(to[0], to[1], to[2]),
+        )
     };
     let left_wing = corners([1, 1, 1], [23, 8, 21]);
     let right_wing = corners([34, 1, 1], [56, 8, 21]);
@@ -301,9 +332,17 @@ pub fn regenerate(seed: i64, chunk: [i32; 2], building: &Frame) -> Layout {
     let wing_random = random.next_int();
     for (bb, offset) in [(left_wing, 0), (right_wing, 1)] {
         let design = wing_random.wrapping_add(offset) & 1;
-        layout.children.push(Child { kind: ChildKind::Wing { design }, room: 0, frame: Frame::new(bb, Some(direction)) });
+        layout.children.push(Child {
+            kind: ChildKind::Wing { design },
+            room: 0,
+            frame: Frame::new(bb, Some(direction)),
+        });
     }
-    layout.children.push(Child { kind: ChildKind::Penthouse, room: 0, frame: Frame::new(penthouse, Some(direction)) });
+    layout.children.push(Child {
+        kind: ChildKind::Penthouse,
+        room: 0,
+        frame: Frame::new(penthouse, Some(direction)),
+    });
     layout
 }
 

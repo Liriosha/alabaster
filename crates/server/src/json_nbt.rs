@@ -1,5 +1,5 @@
-use serde_json::Value;
 use calcite_nbt::{Compound, Tag};
+use serde_json::Value;
 
 pub fn json_to_tag(value: &Value) -> Tag {
     match value {

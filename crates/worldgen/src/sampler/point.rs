@@ -24,9 +24,11 @@ impl Program {
                 xz_scale,
                 y_scale,
             } => {
-                let noise_x = f64::from(x) * xz_scale + f64::from(self.sample(ctx, *shift_x, x, y, z));
+                let noise_x =
+                    f64::from(x) * xz_scale + f64::from(self.sample(ctx, *shift_x, x, y, z));
                 let noise_y = f64::from(y) * y_scale;
-                let noise_z = f64::from(z) * xz_scale + f64::from(self.sample(ctx, *shift_z, x, y, z));
+                let noise_z =
+                    f64::from(z) * xz_scale + f64::from(self.sample(ctx, *shift_z, x, y, z));
                 self.noises[*noise as usize].get(noise_x, noise_y, noise_z)
             }
             Node::ShiftedXyz {
@@ -35,18 +37,27 @@ impl Program {
                 xz_scale,
                 y_scale,
             } => {
-                let noise_x = f64::from(x) * xz_scale + f64::from(self.sample(ctx, shift[0], x, y, z));
-                let noise_y = f64::from(y) * y_scale + f64::from(self.sample(ctx, shift[1], x, y, z));
-                let noise_z = f64::from(z) * xz_scale + f64::from(self.sample(ctx, shift[2], x, y, z));
+                let noise_x =
+                    f64::from(x) * xz_scale + f64::from(self.sample(ctx, shift[0], x, y, z));
+                let noise_y =
+                    f64::from(y) * y_scale + f64::from(self.sample(ctx, shift[1], x, y, z));
+                let noise_z =
+                    f64::from(z) * xz_scale + f64::from(self.sample(ctx, shift[2], x, y, z));
                 self.noises[*noise as usize].get(noise_x, noise_y, noise_z)
             }
             Node::ShiftB(noise) => {
-                self.noises[*noise as usize].get(f64::from(z) * 0.25, f64::from(x) * 0.25, 0.0) * 4.0
+                self.noises[*noise as usize].get(f64::from(z) * 0.25, f64::from(x) * 0.25, 0.0)
+                    * 4.0
             }
             Node::EndIslands => island_density(self.islands(), x, z),
-            Node::Distance([px, py, pz], metric) => {
-                distance(*metric, [px.wrapping_sub(x) as f32, py.wrapping_sub(y) as f32, pz.wrapping_sub(z) as f32])
-            }
+            Node::Distance([px, py, pz], metric) => distance(
+                *metric,
+                [
+                    px.wrapping_sub(x) as f32,
+                    py.wrapping_sub(y) as f32,
+                    pz.wrapping_sub(z) as f32,
+                ],
+            ),
             Node::Gradient(gradient) => gradient.compute(gradient.axis.choose(x, y, z)),
             Node::Map(input, op) => op.apply(self.sample(ctx, *input, x, y, z)),
             Node::Zip(left, right, op) => {
@@ -66,7 +77,9 @@ impl Program {
                 let value = self.sample(ctx, *input, x, y, z);
                 value * value * value
             }
-            Node::LeakyRelu(input, factor) => leaky_relu(self.sample(ctx, *input, x, y, z), *factor),
+            Node::LeakyRelu(input, factor) => {
+                leaky_relu(self.sample(ctx, *input, x, y, z), *factor)
+            }
             Node::Negate(input) => -self.sample(ctx, *input, x, y, z),
             Node::Squeeze(input) => squeeze(self.sample(ctx, *input, x, y, z)),
             Node::Add(left, right) => {
@@ -219,7 +232,9 @@ impl Program {
             Node::SliceX(input, slice) => self.sample(ctx, *input, *slice, y, z),
             Node::SliceY(input, slice) => self.sample(ctx, *input, x, *slice, z),
             Node::SliceZ(input, slice) => self.sample(ctx, *input, x, y, *slice),
-            Node::SliceXz(input, slice_x, slice_z) => self.sample(ctx, *input, *slice_x, y, *slice_z),
+            Node::SliceXz(input, slice_x, slice_z) => {
+                self.sample(ctx, *input, *slice_x, y, *slice_z)
+            }
             Node::FindTopSurface {
                 density,
                 upper_bound,

@@ -31,19 +31,33 @@ pub fn ingredient(input: &JsonElement) -> DataResult<'_, Source> {
     };
     either(tag_key(input), direct).flat_map(|found| match found {
         Either::Left(tag) => match calcite_data::tags().get(ITEMS, &tag) {
-            Some(entries) => DataResult::Success(Source { items: Arc::from(entries), tag: Some(tag.into()) }),
+            Some(entries) => DataResult::Success(Source {
+                items: Arc::from(entries),
+                tag: Some(tag.into()),
+            }),
             None => DataResult::error(move || format!("Missing tag: '{tag}' in '{ITEMS}'")),
         },
         Either::Right(items) if items.is_empty() => DataResult::fixed("List must have contents"),
-        Either::Right(items) => DataResult::Success(Source { tag: None, items: Arc::from(items) }),
+        Either::Right(items) => DataResult::Success(Source {
+            tag: None,
+            items: Arc::from(items),
+        }),
     })
 }
 
-pub fn ingredient_field<'a>(fields: &mut Fields<'a>, members: &'a Members, name: &'static str) -> Option<Source> {
+pub fn ingredient_field<'a>(
+    fields: &mut Fields<'a>,
+    members: &'a Members,
+    name: &'static str,
+) -> Option<Source> {
     fields.take(json::field(members, name, ingredient))
 }
 
-pub fn optional_ingredient<'a>(fields: &mut Fields<'a>, members: &'a Members, name: &'static str) -> Option<Option<Source>> {
+pub fn optional_ingredient<'a>(
+    fields: &mut Fields<'a>,
+    members: &'a Members,
+    name: &'static str,
+) -> Option<Option<Source>> {
     fields.take(json::optional_field(members, name, ingredient))
 }
 
@@ -58,10 +72,14 @@ pub fn sized_list<'a, T>(
         DataResult::Error(_, None) => return decoded,
     };
     if count < min {
-        return DataResult::error(move || format!("List is too short: {count}, expected range [{min}-{max}]"));
+        return DataResult::error(move || {
+            format!("List is too short: {count}, expected range [{min}-{max}]")
+        });
     }
     if count > max {
-        return DataResult::error(move || format!("List is too long: {count}, expected range [{min}-{max}]"));
+        return DataResult::error(move || {
+            format!("List is too long: {count}, expected range [{min}-{max}]")
+        });
     }
     decoded
 }
@@ -104,9 +122,22 @@ fn empty_patch() -> Box<[u8]> {
     wire_patch_bytes(&Patch::default()).into_boxed_slice()
 }
 
-fn count_and_patch<'a>(fields: &mut Fields<'a>, members: &'a Members) -> (Option<i32>, Option<Box<[u8]>>) {
-    let count = fields.take(json::defaulted_field(members, "count", || 1, |count| extra_int_range(count, 1, 99)));
-    let patch = fields.take(json::defaulted_field(members, "components", empty_patch, patch));
+fn count_and_patch<'a>(
+    fields: &mut Fields<'a>,
+    members: &'a Members,
+) -> (Option<i32>, Option<Box<[u8]>>) {
+    let count = fields.take(json::defaulted_field(
+        members,
+        "count",
+        || 1,
+        |count| extra_int_range(count, 1, 99),
+    ));
+    let patch = fields.take(json::defaulted_field(
+        members,
+        "components",
+        empty_patch,
+        patch,
+    ));
     (count, patch)
 }
 
@@ -115,15 +146,29 @@ pub fn stack(input: &JsonElement) -> DataResult<'_, CraftedStack> {
         let mut fields = Fields::new();
         let id = fields.take(json::field(members, "id", item));
         let (count, patch) = count_and_patch(&mut fields, members);
-        fields.finish(|| Some(CraftedStack { item: id?, count: count?, patch: patch? }))
+        fields.finish(|| {
+            Some(CraftedStack {
+                item: id?,
+                count: count?,
+                patch: patch?,
+            })
+        })
     });
     either(full, || item(input)).map(|found| match found {
         Either::Left(stack) => stack,
-        Either::Right(item) => CraftedStack { item, count: 1, patch: empty_patch() },
+        Either::Right(item) => CraftedStack {
+            item,
+            count: 1,
+            patch: empty_patch(),
+        },
     })
 }
 
-pub fn stack_field<'a>(fields: &mut Fields<'a>, members: &'a Members, name: &'static str) -> Option<CraftedStack> {
+pub fn stack_field<'a>(
+    fields: &mut Fields<'a>,
+    members: &'a Members,
+    name: &'static str,
+) -> Option<CraftedStack> {
     fields.take(json::field(members, name, stack))
 }
 
@@ -132,32 +177,59 @@ pub fn transmute_result(input: &JsonElement) -> DataResult<'_, TransmuteResult> 
         let mut fields = Fields::new();
         let id = fields.take(json::optional_field(members, "id", item));
         let (count, patch) = count_and_patch(&mut fields, members);
-        fields.finish(|| Some(TransmuteResult { item: id?, count: count?, patch: patch? }))
+        fields.finish(|| {
+            Some(TransmuteResult {
+                item: id?,
+                count: count?,
+                patch: patch?,
+            })
+        })
     });
     either(full, || item(input)).map(|found| match found {
         Either::Left(result) => result,
-        Either::Right(item) => TransmuteResult { item: Some(item), count: 1, patch: empty_patch() },
+        Either::Right(item) => TransmuteResult {
+            item: Some(item),
+            count: 1,
+            patch: empty_patch(),
+        },
     })
 }
 
-pub fn enumerated<'a>(input: &'a JsonElement, names: &'static [&'static str]) -> DataResult<'a, usize> {
-    json::string(input).flat_map(move |name| match names.iter().position(|known| *known == name) {
-        Some(index) => DataResult::Success(index),
-        None => DataResult::error(move || format!("Unknown element name:{name}")),
-    })
+pub fn enumerated<'a>(
+    input: &'a JsonElement,
+    names: &'static [&'static str],
+) -> DataResult<'a, usize> {
+    json::string(input).flat_map(
+        move |name| match names.iter().position(|known| *known == name) {
+            Some(index) => DataResult::Success(index),
+            None => DataResult::error(move || format!("Unknown element name:{name}")),
+        },
+    )
 }
 
-pub fn bounds(input: &JsonElement, allowed: (i32, i32)) -> DataResult<'_, (Option<i32>, Option<i32>)> {
+pub fn bounds(
+    input: &JsonElement,
+    allowed: (i32, i32),
+) -> DataResult<'_, (Option<i32>, Option<i32>)> {
     calcite_loot::decode::int_bounds(input).flat_map(move |(min, max)| {
         if let (Some(low), Some(high)) = (min, max)
             && low > high
         {
-            return DataResult::error(move || format!("Swapped bounds in range: Optional[{low}] is higher than Optional[{high}]"));
+            return DataResult::error(move || {
+                format!("Swapped bounds in range: Optional[{low}] is higher than Optional[{high}]")
+            });
         }
         if min.is_some_and(|low| low >= allowed.0) && max.is_some_and(|high| high <= allowed.1) {
             return DataResult::Success((min, max));
         }
-        DataResult::error(move || format!("Range must be within [{}..{}], but was {}", allowed.0, allowed.1, range_text(min, max)))
+        DataResult::error(move || {
+            format!(
+                "Range must be within [{}..{}], but was {}",
+                allowed.0,
+                allowed.1,
+                range_text(min, max)
+            )
+        })
     })
 }
 

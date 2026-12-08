@@ -2,11 +2,12 @@ use std::collections::HashMap;
 
 use calcite_data::{BlockState, entry_id};
 use calcite_physics::{
-    Aabb, BlockCollisions, BlockEntityShape, BooleanOp, ClipBlock, ClipContext, ClipFluid, CollidingEntity, CollisionContext, EntityContext,
-    MovingPiston, Mover, VoxelShape, block_collision_shape, blocks_intersected_between, box_shape, clip, collide, collided_along_vector,
-    collision_shape, create, find_supporting_block,
-    interaction_shape, join, join_is_not_empty, join_unoptimized, offset, outline_shape, state_collision_shape, strider_liquid_shape,
-    visual_shape,
+    Aabb, BlockCollisions, BlockEntityShape, BooleanOp, ClipBlock, ClipContext, ClipFluid,
+    CollidingEntity, CollisionContext, EntityContext, Mover, MovingPiston, VoxelShape,
+    block_collision_shape, blocks_intersected_between, box_shape, clip, collide,
+    collided_along_vector, collision_shape, create, find_supporting_block, interaction_shape, join,
+    join_is_not_empty, join_unoptimized, offset, outline_shape, state_collision_shape,
+    strider_liquid_shape, visual_shape,
 };
 
 use super::describe::{describe, hex, vec};
@@ -40,7 +41,11 @@ impl Body {
             walks_on_powder_snow: self.boots,
             living: self.kind != Kind::Falling,
             stands_on_lava: self.lava,
-            liquid_shape: if self.lava { strider_liquid_shape() } else { VoxelShape::empty() },
+            liquid_shape: if self.lava {
+                strider_liquid_shape()
+            } else {
+                VoxelShape::empty()
+            },
             player: self.kind == Kind::Player,
         };
         CollisionContext::Entity(EntityContext {
@@ -62,11 +67,13 @@ pub struct Script {
 }
 
 fn number(text: &str) -> f64 {
-    text.parse().unwrap_or_else(|_| panic!("{text} is not a number"))
+    text.parse()
+        .unwrap_or_else(|_| panic!("{text} is not a number"))
 }
 
 fn int(text: &str) -> i32 {
-    text.parse().unwrap_or_else(|_| panic!("{text} is not an integer"))
+    text.parse()
+        .unwrap_or_else(|_| panic!("{text} is not an integer"))
 }
 
 fn pos(words: &[&str], from: usize) -> [i32; 3] {
@@ -74,7 +81,11 @@ fn pos(words: &[&str], from: usize) -> [i32; 3] {
 }
 
 fn point(words: &[&str], from: usize) -> [f64; 3] {
-    [number(words[from]), number(words[from + 1]), number(words[from + 2])]
+    [
+        number(words[from]),
+        number(words[from + 1]),
+        number(words[from + 2]),
+    ]
 }
 
 fn area(words: &[&str], from: usize) -> Aabb {
@@ -115,12 +126,23 @@ fn shape(text: &str) -> VoxelShape {
     let numbers = |list: &str| -> Vec<f64> { list.split(',').map(number).collect() };
     let mut shape = if let Some(corners) = base.strip_prefix("box:") {
         let corners = numbers(corners);
-        box_shape([corners[0], corners[1], corners[2]], [corners[3], corners[4], corners[5]])
+        box_shape(
+            [corners[0], corners[1], corners[2]],
+            [corners[3], corners[4], corners[5]],
+        )
     } else if let Some(corners) = base.strip_prefix("create:") {
         let corners = numbers(corners);
-        create([corners[0], corners[1], corners[2]], [corners[3], corners[4], corners[5]])
+        create(
+            [corners[0], corners[1], corners[2]],
+            [corners[3], corners[4], corners[5]],
+        )
     } else if let Some(state) = base.strip_prefix("outline:") {
-        outline_shape(parse_state(state), &View(&Layout::default()), [0; 3], &CollisionContext::empty())
+        outline_shape(
+            parse_state(state),
+            &View(&Layout::default()),
+            [0; 3],
+            &CollisionContext::empty(),
+        )
     } else if base == "block" {
         VoxelShape::block()
     } else if base == "empty" {
@@ -156,7 +178,10 @@ impl Script {
             "fluids" => CollisionContext::empty_with_fluid_collisions(),
             "position" => CollisionContext::position(number(parts[1])),
             body => {
-                let body = self.bodies.get(body).unwrap_or_else(|| panic!("unknown body {body}"));
+                let body = self
+                    .bodies
+                    .get(body)
+                    .unwrap_or_else(|| panic!("unknown body {body}"));
                 body.context(parts.contains(&"placement"), parts.contains(&"fluids"))
             }
         }
@@ -168,7 +193,17 @@ impl Script {
             "player" => Kind::Player,
             _ => Kind::Mob,
         };
-        let mut body = Body { kind, descending: false, ground: false, lava: false, boots: false, step: 0.0, held: None, fall: 0.0, y: 0.0 };
+        let mut body = Body {
+            kind,
+            descending: false,
+            ground: false,
+            lava: false,
+            boots: false,
+            step: 0.0,
+            held: None,
+            fall: 0.0,
+            y: 0.0,
+        };
         for option in &words[3..] {
             let (key, value) = option.split_once('=').unwrap_or((option, ""));
             match key {
@@ -220,19 +255,30 @@ impl Script {
                     progress: words[8].parse().expect("a progress is a float"),
                     no_clip: None,
                 };
-                self.layout.entities.insert(at, BlockEntityShape::MovingPiston(piston));
+                self.layout
+                    .entities
+                    .insert(at, BlockEntityShape::MovingPiston(piston));
             }
             "noclip" => self.layout.no_clip = (words[1] != "none").then(|| direction(words[1])),
             "shulker" => {
                 let progress_old = words[4].parse().expect("a progress is a float");
                 let progress = words[5].parse().expect("a progress is a float");
-                self.layout.entities.insert(pos(&words, 1), BlockEntityShape::ShulkerBox { progress_old, progress, closed: false });
+                self.layout.entities.insert(
+                    pos(&words, 1),
+                    BlockEntityShape::ShulkerBox {
+                        progress_old,
+                        progress,
+                        closed: false,
+                    },
+                );
             }
             "body" => self.body(&words),
             "collisions" => {
                 let context = self.context(words[1]);
                 let found: Vec<String> = BlockCollisions::new(view, &context, area(&words, 2))
-                    .map(|(at, shape)| format!("{},{},{} {}", at[0], at[1], at[2], describe(&shape)))
+                    .map(|(at, shape)| {
+                        format!("{},{},{} {}", at[0], at[1], at[2], describe(&shape))
+                    })
                     .collect();
                 out.push(format!("{label} {}", found.len()));
                 out.extend(found.into_iter().map(|entry| format!("{label} {entry}")));
@@ -240,7 +286,13 @@ impl Script {
             "support" => {
                 let context = self.context(words[1]);
                 let best = find_supporting_block(view, &context, area(&words, 2), point(&words, 8));
-                out.push(format!("{label} {}", best.map_or("none".to_owned(), |at| format!("{},{},{}", at[0], at[1], at[2]))));
+                out.push(format!(
+                    "{label} {}",
+                    best.map_or("none".to_owned(), |at| format!(
+                        "{},{},{}",
+                        at[0], at[1], at[2]
+                    ))
+                ));
             }
             "collide" => {
                 let moving = area(&words, 2);
@@ -257,51 +309,96 @@ impl Script {
                     entity_colliders: &[],
                     border: None,
                 };
-                out.push(format!("{label} {}", vec(collide(&mover, point(&words, 8)))));
+                out.push(format!(
+                    "{label} {}",
+                    vec(collide(&mover, point(&words, 8)))
+                ));
             }
             "clip" => {
                 let context = self.context(words[1]);
                 let (block, fluid) = (clip_block(words[2]), clip_fluid(words[3]));
-                let clip_context =
-                    ClipContext { from: point(&words, 4), to: point(&words, 7), block, fluid, collision: &context, instant_nether_portals: false };
+                let clip_context = ClipContext {
+                    from: point(&words, 4),
+                    to: point(&words, 7),
+                    block,
+                    fluid,
+                    collision: &context,
+                    instant_nether_portals: false,
+                };
                 out.push(format!("{label} {}", hit_text(&clip(&view, &clip_context))));
             }
             "walk" => {
                 let limit: usize = words[13].parse().expect("the visit limit is a number");
                 let mut visits = String::new();
                 let mut count = 0;
-                let done = blocks_intersected_between(point(&words, 1), point(&words, 4), &area(&words, 7), &mut |pos, iteration, _| {
-                    visits.push_str(&format!(" {},{},{}@{iteration}", pos[0], pos[1], pos[2]));
-                    count += 1;
-                    count < limit
-                }, &mut Vec::new());
+                let done = blocks_intersected_between(
+                    point(&words, 1),
+                    point(&words, 4),
+                    &area(&words, 7),
+                    &mut |pos, iteration, _| {
+                        visits.push_str(&format!(" {},{},{}@{iteration}", pos[0], pos[1], pos[2]));
+                        count += 1;
+                        count < limit
+                    },
+                    &mut Vec::new(),
+                );
                 out.push(format!("{label} {done}{visits}"));
             }
             "along" => {
-                let parts: Vec<Aabb> = (10..words.len()).step_by(6).filter(|index| index + 5 < words.len()).map(|index| area(&words, index)).collect();
-                out.push(format!("{label} {}", collided_along_vector(&area(&words, 1), point(&words, 7), parts)));
+                let parts: Vec<Aabb> = (10..words.len())
+                    .step_by(6)
+                    .filter(|index| index + 5 < words.len())
+                    .map(|index| area(&words, index))
+                    .collect();
+                out.push(format!(
+                    "{label} {}",
+                    collided_along_vector(&area(&words, 1), point(&words, 7), parts)
+                ));
             }
             "shape" => out.push(format!("{label} {}", describe(&shape(words[1])))),
             "join" => {
                 let (first, second, op) = (shape(words[1]), shape(words[2]), op(words[3]));
-                out.push(format!("{label} raw {}", describe(&join_unoptimized(&first, &second, op))));
-                out.push(format!("{label} optimized {}", describe(&join(&first, &second, op))));
+                out.push(format!(
+                    "{label} raw {}",
+                    describe(&join_unoptimized(&first, &second, op))
+                ));
+                out.push(format!(
+                    "{label} optimized {}",
+                    describe(&join(&first, &second, op))
+                ));
             }
-            "nonempty" => out.push(format!("{label} {}", join_is_not_empty(&shape(words[1]), &shape(words[2]), op(words[3])))),
+            "nonempty" => out.push(format!(
+                "{label} {}",
+                join_is_not_empty(&shape(words[1]), &shape(words[2]), op(words[3]))
+            )),
             "collideshape" => {
-                let distance = shape(words[1]).collide(axis(words[2]), &area(&words, 3), number(words[9]));
+                let distance =
+                    shape(words[1]).collide(axis(words[2]), &area(&words, 3), number(words[9]));
                 out.push(format!("{label} {}", hex(distance)));
             }
             "clipshape" => {
                 let hit = shape(words[1]).clip(point(&words, 2), point(&words, 5), pos(&words, 8));
-                let text = hit.map_or("none".to_owned(), |hit| format!("{} {} {}", vec(hit.location), direction_name(hit.direction), hit.inside));
+                let text = hit.map_or("none".to_owned(), |hit| {
+                    format!(
+                        "{} {} {}",
+                        vec(hit.location),
+                        direction_name(hit.direction),
+                        hit.inside
+                    )
+                });
                 out.push(format!("{label} {text}"));
             }
             "closest" => {
                 let closest = shape(words[1]).closest_point_to(point(&words, 2));
-                out.push(format!("{label} {}", closest.map_or("none".to_owned(), vec)));
+                out.push(format!(
+                    "{label} {}",
+                    closest.map_or("none".to_owned(), vec)
+                ));
             }
-            "offset" => out.push(format!("{label} {}", vec(offset(parse_state(words[1]), pos(&words, 2))))),
+            "offset" => out.push(format!(
+                "{label} {}",
+                vec(offset(parse_state(words[1]), pos(&words, 2)))
+            )),
             "shapes" => {
                 let context = self.context(words[1]);
                 let at = pos(&words, 2);
@@ -317,7 +414,10 @@ impl Script {
                     let state = BlockState::from_id(id as u16).expect("a state id");
                     self.layout.set(at, state);
                     let view = View(&self.layout);
-                    let text: String = shapes(state, view, at, &context).iter().map(|(_, shape)| describe(shape)).collect();
+                    let text: String = shapes(state, view, at, &context)
+                        .iter()
+                        .map(|(_, shape)| describe(shape))
+                        .collect();
                     out.push(format!("{label} {id} {}", calcite_java::string_hash(&text)));
                 }
                 self.layout.set(at, BlockState::AIR);
@@ -347,7 +447,12 @@ fn clip_fluid(name: &str) -> ClipFluid {
     }
 }
 
-fn shapes(state: BlockState, view: View, at: [i32; 3], context: &CollisionContext) -> [(&'static str, VoxelShape); 5] {
+fn shapes(
+    state: BlockState,
+    view: View,
+    at: [i32; 3],
+    context: &CollisionContext,
+) -> [(&'static str, VoxelShape); 5] {
     [
         ("collision", collision_shape(state, &view, at, context)),
         ("outline", outline_shape(state, &view, at, context)),

@@ -30,7 +30,10 @@ pub struct SpawnSettings {
 
 impl SpawnSettings {
     pub fn category(&self, category: usize) -> Option<&[Spawner]> {
-        self.categories.iter().find(|(index, _)| *index == category).map(|(_, spawners)| spawners.as_slice())
+        self.categories
+            .iter()
+            .find(|(index, _)| *index == category)
+            .map(|(_, spawners)| spawners.as_slice())
     }
 
     pub fn spawners(&self, category: usize) -> &[Spawner] {
@@ -38,7 +41,9 @@ impl SpawnSettings {
     }
 
     pub fn cost(&self, entity_type: u16) -> Option<&SpawnCost> {
-        self.costs.iter().find(|cost| cost.entity_type == entity_type)
+        self.costs
+            .iter()
+            .find(|cost| cost.entity_type == entity_type)
     }
 
     pub fn is_empty(&self) -> bool {
@@ -65,11 +70,19 @@ pub enum EnvValue {
 }
 
 fn same_floats(left: &[f32], right: &[f32]) -> bool {
-    left.len() == right.len() && left.iter().zip(right).all(|(a, b)| java_float_bits(*a) == java_float_bits(*b))
+    left.len() == right.len()
+        && left
+            .iter()
+            .zip(right)
+            .all(|(a, b)| java_float_bits(*a) == java_float_bits(*b))
 }
 
 fn java_float_bits(value: f32) -> u32 {
-    if value.is_nan() { f32::NAN.to_bits() } else { value.to_bits() }
+    if value.is_nan() {
+        f32::NAN.to_bits()
+    } else {
+        value.to_bits()
+    }
 }
 
 fn same_tags(left: &Tag, right: &Tag) -> bool {
@@ -146,10 +159,16 @@ impl EnvValue {
             (EnvValue::BedRule(a), EnvValue::BedRule(b)) => a == b,
             (EnvValue::Spawns(a), EnvValue::Spawns(b)) => a == b,
             (EnvValue::Particles(a), EnvValue::Particles(b)) => {
-                a.len() == b.len() && a.iter().zip(b.iter()).all(|(x, y)| same_tags(&x.0, &y.0) && same_floats(&[x.1], &[y.1]))
+                a.len() == b.len()
+                    && a.iter()
+                        .zip(b.iter())
+                        .all(|(x, y)| same_tags(&x.0, &y.0) && same_floats(&[x.1], &[y.1]))
             }
             (EnvValue::Opaque(a), EnvValue::Opaque(b)) => same_tags(a, b),
-            (EnvValue::FloatAlpha(a, b), EnvValue::FloatAlpha(c, d)) | (EnvValue::GrayBlend(a, b), EnvValue::GrayBlend(c, d)) => same_floats(&[*a, *b], &[*c, *d]),
+            (EnvValue::FloatAlpha(a, b), EnvValue::FloatAlpha(c, d))
+            | (EnvValue::GrayBlend(a, b), EnvValue::GrayBlend(c, d)) => {
+                same_floats(&[*a, *b], &[*c, *d])
+            }
             _ => false,
         }
     }
@@ -196,7 +215,10 @@ const OPERATIONS: [(&str, Operation); 16] = [
 
 impl Operation {
     pub fn named(name: &str) -> Option<Operation> {
-        OPERATIONS.iter().find(|(known, _)| *known == name).map(|(_, operation)| *operation)
+        OPERATIONS
+            .iter()
+            .find(|(known, _)| *known == name)
+            .map(|(_, operation)| *operation)
     }
 }
 
@@ -230,7 +252,9 @@ pub fn install_attribute_defaults(defaults: Vec<EnvValue>) {
 }
 
 pub fn attribute_default(attribute: usize) -> &'static EnvValue {
-    &DEFAULTS.get().expect("the world registries are loaded before attribute defaults are read")[attribute]
+    &DEFAULTS
+        .get()
+        .expect("the world registries are loaded before attribute defaults are read")[attribute]
 }
 
 static BIOME_ATTRIBUTES: OnceLock<Vec<Vec<AttributeEntry>>> = OnceLock::new();
@@ -250,13 +274,19 @@ pub fn biome_attributes(biome: u32) -> &'static [AttributeEntry] {
 }
 
 pub fn every_biome_attribute() -> impl Iterator<Item = &'static AttributeEntry> {
-    BIOME_ATTRIBUTES.get().expect("the world registries are loaded before biome attributes are read").iter().flatten()
+    BIOME_ATTRIBUTES
+        .get()
+        .expect("the world registries are loaded before biome attributes are read")
+        .iter()
+        .flatten()
 }
 
 pub fn attributes_provided_by_biomes() -> &'static [usize] {
     static PROVIDED: OnceLock<Vec<usize>> = OnceLock::new();
     PROVIDED.get_or_init(|| {
-        let biomes = BIOME_ATTRIBUTES.get().expect("the world registries are loaded before biome attributes are read");
+        let biomes = BIOME_ATTRIBUTES
+            .get()
+            .expect("the world registries are loaded before biome attributes are read");
         let mut provided: Vec<usize> = Vec::new();
         for entry in biomes.iter().flatten() {
             if !provided.contains(&entry.attribute) {

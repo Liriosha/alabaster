@@ -4,8 +4,9 @@ use super::height_providers::HEIGHT_PROVIDER;
 use super::placements::HEIGHTMAP;
 use super::pools::{LIQUID_SETTINGS, POOL_ALIAS, TEMPLATE_POOL};
 use crate::schema::{
-    Dispatch, Field, Kinds, NON_NEGATIVE_INT, POSITIVE_FLOAT, Preset, Schema, case, codec_float_range, codec_int_range, defaulted, holder, inline, int_range,
-    lenient, list, non_empty_list, optional, required,
+    Dispatch, Field, Kinds, NON_NEGATIVE_INT, POSITIVE_FLOAT, Preset, Schema, case,
+    codec_float_range, codec_int_range, defaulted, holder, inline, int_range, lenient, list,
+    non_empty_list, optional, required,
 };
 use crate::value::Value;
 
@@ -24,7 +25,8 @@ pub const STEPS: Schema = Schema::Enum(&[
     "vegetal_decoration",
     "top_layer_modification",
 ]);
-const TERRAIN_ADJUSTMENTS: Schema = Schema::Enum(&["none", "bury", "beard_thin", "beard_box", "encapsulate"]);
+const TERRAIN_ADJUSTMENTS: Schema =
+    Schema::Enum(&["none", "bury", "beard_thin", "beard_box", "encapsulate"]);
 const BOUNDING_BOXES: Schema = Schema::Enum(&["piece", "full"]);
 const UNIT_FLOAT: Schema = codec_float_range(0.0, 1.0);
 const MAX_HORIZONTAL: i32 = 128;
@@ -33,13 +35,23 @@ const Y_SIZE: i32 = 4064;
 
 pub static STRUCTURE: Schema = holder(STRUCTURE_REGISTRY, &STRUCTURE_DIRECT);
 
-static SPAWN_OVERRIDE: Schema = Schema::Record(&[required("bounding_box", &BOUNDING_BOXES), required("spawns", &SPAWNERS)]);
+static SPAWN_OVERRIDE: Schema = Schema::Record(&[
+    required("bounding_box", &BOUNDING_BOXES),
+    required("spawns", &SPAWNERS),
+]);
 
 pub static SETTINGS: Schema = Schema::Record(&[
     required("biomes", &BIOMES),
-    required("spawn_overrides", &Schema::Map(&MOB_CATEGORIES, &SPAWN_OVERRIDE)),
+    required(
+        "spawn_overrides",
+        &Schema::Map(&MOB_CATEGORIES, &SPAWN_OVERRIDE),
+    ),
     required("step", &STEPS),
-    defaulted("terrain_adaptation", &TERRAIN_ADJUSTMENTS, Preset::Str("none")),
+    defaulted(
+        "terrain_adaptation",
+        &TERRAIN_ADJUSTMENTS,
+        Preset::Str("none"),
+    ),
 ]);
 
 static SIMPLE: Schema = Schema::Record(&[inline(&SETTINGS)]);
@@ -50,7 +62,10 @@ static FULL_DISTANCE: Schema = Schema::Record(&[
 ]);
 static MAX_DISTANCE: Schema = Schema::Either(&FULL_DISTANCE, &codec_int_range(1, MAX_HORIZONTAL));
 
-static PADDING_RECORD: Schema = Schema::Record(&[lenient("bottom", &NON_NEGATIVE_INT, Preset::Int(0)), lenient("top", &NON_NEGATIVE_INT, Preset::Int(0))]);
+static PADDING_RECORD: Schema = Schema::Record(&[
+    lenient("bottom", &NON_NEGATIVE_INT, Preset::Int(0)),
+    lenient("top", &NON_NEGATIVE_INT, Preset::Int(0)),
+]);
 static PADDING: Schema = Schema::Either(&NON_NEGATIVE_INT, &PADDING_RECORD);
 const NO_PADDING: Preset = Preset::Built(|| Value::First(Box::new(Value::Int(0))));
 
@@ -65,7 +80,11 @@ static JIGSAW_FIELDS: [Field; 11] = [
     required("max_distance_from_center", &MAX_DISTANCE),
     defaulted("pool_aliases", &list(&POOL_ALIAS), Preset::EmptyList),
     defaulted("dimension_padding", &PADDING, NO_PADDING),
-    defaulted("liquid_settings", &LIQUID_SETTINGS, Preset::Str("apply_waterlogging")),
+    defaulted(
+        "liquid_settings",
+        &LIQUID_SETTINGS,
+        Preset::Str("apply_waterlogging"),
+    ),
 ];
 
 pub fn max_horizontal(distance: &Value) -> i32 {
@@ -77,12 +96,28 @@ pub fn max_horizontal(distance: &Value) -> i32 {
 }
 
 fn verify_range(value: &Value) -> Option<String> {
-    let edge = if value.at(0).at(3).text() == "none" { 0 } else { TERRAIN_EDGE };
-    (max_horizontal(value.at(7)) + edge > MAX_HORIZONTAL).then(|| "Horizontal structure size including terrain adaptation must not exceed 128".to_owned())
+    let edge = if value.at(0).at(3).text() == "none" {
+        0
+    } else {
+        TERRAIN_EDGE
+    };
+    (max_horizontal(value.at(7)) + edge > MAX_HORIZONTAL).then(|| {
+        "Horizontal structure size including terrain adaptation must not exceed 128".to_owned()
+    })
 }
 
 static SETUP: Schema = Schema::Record(&[
-    required("placement", &Schema::Enum(&["on_land_surface", "partly_buried", "on_ocean_floor", "in_mountain", "underground", "in_nether"])),
+    required(
+        "placement",
+        &Schema::Enum(&[
+            "on_land_surface",
+            "partly_buried",
+            "on_ocean_floor",
+            "in_mountain",
+            "underground",
+            "in_nether",
+        ]),
+    ),
     required("air_pocket_probability", &UNIT_FLOAT),
     required("mossiness", &UNIT_FLOAT),
     required("overgrown", &Schema::Bool),
@@ -101,10 +136,25 @@ pub static STRUCTURE_DIRECT: Schema = Schema::Dispatch(Dispatch {
         case("minecraft:end_city", &SIMPLE),
         case("minecraft:fortress", &SIMPLE),
         case("minecraft:igloo", &SIMPLE),
-        case("minecraft:jigsaw", &Schema::Custom(&Checked { fields: &JIGSAW_FIELDS, check: verify_range })),
+        case(
+            "minecraft:jigsaw",
+            &Schema::Custom(&Checked {
+                fields: &JIGSAW_FIELDS,
+                check: verify_range,
+            }),
+        ),
         case("minecraft:jungle_temple", &SIMPLE),
-        case("minecraft:mineshaft", &Schema::Record(&[inline(&SETTINGS), required("mineshaft_type", &Schema::Enum(&["normal", "mesa"]))])),
-        case("minecraft:nether_fossil", &Schema::Record(&[inline(&SETTINGS), required("height", &HEIGHT_PROVIDER)])),
+        case(
+            "minecraft:mineshaft",
+            &Schema::Record(&[
+                inline(&SETTINGS),
+                required("mineshaft_type", &Schema::Enum(&["normal", "mesa"])),
+            ]),
+        ),
+        case(
+            "minecraft:nether_fossil",
+            &Schema::Record(&[inline(&SETTINGS), required("height", &HEIGHT_PROVIDER)]),
+        ),
         case("minecraft:ocean_monument", &SIMPLE),
         case(
             "minecraft:ocean_ruin",
@@ -115,8 +165,17 @@ pub static STRUCTURE_DIRECT: Schema = Schema::Dispatch(Dispatch {
                 required("cluster_probability", &UNIT_FLOAT),
             ]),
         ),
-        case("minecraft:ruined_portal", &Schema::Record(&[inline(&SETTINGS), required("setups", &non_empty_list(&SETUP))])),
-        case("minecraft:shipwreck", &Schema::Record(&[inline(&SETTINGS), required("is_beached", &Schema::Bool)])),
+        case(
+            "minecraft:ruined_portal",
+            &Schema::Record(&[
+                inline(&SETTINGS),
+                required("setups", &non_empty_list(&SETUP)),
+            ]),
+        ),
+        case(
+            "minecraft:shipwreck",
+            &Schema::Record(&[inline(&SETTINGS), required("is_beached", &Schema::Bool)]),
+        ),
         case("minecraft:stronghold", &SIMPLE),
         case("minecraft:swamp_hut", &SIMPLE),
         case("minecraft:woodland_mansion", &SIMPLE),

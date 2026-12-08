@@ -4,8 +4,8 @@ use calcite_worldgen::feature::LevelReader;
 use calcite_worldgen::feature::shape::alternate_signal;
 
 use super::super::Level;
-use super::super::blocks::{Pos, UPDATE_ALL, UPDATE_CLIENTS};
 use super::super::block_entities::Data;
+use super::super::blocks::{Pos, UPDATE_ALL, UPDATE_CLIENTS};
 use super::super::scheduled::{EXTREMELY_HIGH, HIGH, NORMAL, VERY_HIGH};
 use super::{MAX_SIGNAL, POWERED, facing, is_diode, is_true, number, value, wire, with_powered};
 
@@ -23,11 +23,20 @@ fn subtracts(state: BlockState) -> bool {
 }
 
 fn delay(state: BlockState) -> i32 {
-    if is_comparator(state) { COMPARATOR_DELAY } else { number(state, DELAY) * 2 }
+    if is_comparator(state) {
+        COMPARATOR_DELAY
+    } else {
+        number(state, DELAY) * 2
+    }
 }
 
 impl Level {
-    pub(super) fn comparator_signal(&self, state: BlockState, pos: Pos, direction: Direction) -> i32 {
+    pub(super) fn comparator_signal(
+        &self,
+        state: BlockState,
+        pos: Pos,
+        direction: Direction,
+    ) -> i32 {
         if !is_true(state, POWERED) || facing(state) != Some(direction) {
             return 0;
         }
@@ -117,7 +126,11 @@ impl Level {
         let output = self.comparator_output_target(state, pos);
         let old = self.comparator_output(pos);
         if output != old || is_true(state, POWERED) != self.comparator_should_turn_on(state, pos) {
-            let priority = if self.should_prioritize(state, pos) { HIGH } else { NORMAL };
+            let priority = if self.should_prioritize(state, pos) {
+                HIGH
+            } else {
+                NORMAL
+            };
             self.schedule_tick_with(pos, state.block(), COMPARATOR_DELAY, priority);
         }
     }
@@ -145,7 +158,11 @@ impl Level {
     }
 
     pub(in crate::world) fn diode_should_turn_on(&self, state: BlockState, pos: Pos) -> bool {
-        if is_comparator(state) { self.comparator_should_turn_on(state, pos) } else { self.diode_input(state, pos) > 0 }
+        if is_comparator(state) {
+            self.comparator_should_turn_on(state, pos)
+        } else {
+            self.diode_input(state, pos) > 0
+        }
     }
 
     fn comparator_should_turn_on(&self, state: BlockState, pos: Pos) -> bool {
@@ -165,7 +182,9 @@ impl Level {
         let target_state = self.block(target);
         if target_state.has_analog_output_signal() {
             self.unpack_analog_containers(target_state, target);
-        } else if self.diode_input(state, pos) < MAX_SIGNAL && self.redstone_conductor(target_state, target) {
+        } else if self.diode_input(state, pos) < MAX_SIGNAL
+            && self.redstone_conductor(target_state, target)
+        {
             let behind = direction.relative(target);
             let behind_state = self.block(behind);
             if behind_state.has_analog_output_signal() {
@@ -187,7 +206,9 @@ impl Level {
             let behind = direction.relative(target);
             let behind_state = self.block(behind);
             let frame = self.frames.output_at(behind, direction);
-            let block = behind_state.has_analog_output_signal().then(|| self.analog_output_signal(behind_state, behind, direction.opposite()));
+            let block = behind_state
+                .has_analog_output_signal()
+                .then(|| self.analog_output_signal(behind_state, behind, direction.opposite()));
             if let Some(signal) = frame.max(block) {
                 result = signal;
             }

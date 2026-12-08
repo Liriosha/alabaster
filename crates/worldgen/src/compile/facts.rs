@@ -1,10 +1,10 @@
 use crate::compile::Compiler;
 use crate::compile::ir::{Facts, Ir, IrId, SplineIr, for_each_coordinate};
-use crate::definition::{Binary, noises, Unary};
-use crate::sampler::round;
+use crate::definition::{Binary, Unary, noises};
 use crate::interval::Interval;
 use crate::mth::{max, min};
 use crate::noise::{BlendedNoise, NormalNoise};
+use crate::sampler::round;
 use crate::sampler::{leaky_relu, squeeze};
 
 impl Compiler<'_> {
@@ -33,7 +33,10 @@ impl Compiler<'_> {
                 from_value,
                 to_value,
                 ..
-            } => Interval::encapsulating_values(f32::from_bits(*from_value), f32::from_bits(*to_value)),
+            } => Interval::encapsulating_values(
+                f32::from_bits(*from_value),
+                f32::from_bits(*to_value),
+            ),
             Ir::BlendAlpha => Interval::of(0.0, 1.0),
             Ir::BlendOffset | Ir::Beardifier => Interval::INFINITE,
             Ir::Unary(unary, input) => {
@@ -42,7 +45,9 @@ impl Compiler<'_> {
                     Unary::Abs => Interval::abs(input),
                     Unary::Square => Interval::square(input),
                     Unary::Cube => Interval::map_monotonic(input, |value| value * value * value),
-                    Unary::HalfNegative => Interval::map_monotonic(input, |value| leaky_relu(value, 0.5)),
+                    Unary::HalfNegative => {
+                        Interval::map_monotonic(input, |value| leaky_relu(value, 0.5))
+                    }
                     Unary::QuarterNegative => {
                         Interval::map_monotonic(input, |value| leaky_relu(value, 0.25))
                     }
@@ -54,9 +59,14 @@ impl Compiler<'_> {
                     Unary::Sign => Interval::sign(input),
                 }
             }
-            Ir::Round { rounding, input, multiple } => {
+            Ir::Round {
+                rounding,
+                input,
+                multiple,
+            } => {
                 let multiple = range(*multiple);
-                Interval::map_monotonic(range(*input) / multiple, |value| round(*rounding, value)) * multiple
+                Interval::map_monotonic(range(*input) / multiple, |value| round(*rounding, value))
+                    * multiple
             }
             Ir::Pow(base, exponent) => Interval::pow(range(*base), range(*exponent)),
             Ir::Binary(binary, left, right) => {
@@ -73,7 +83,9 @@ impl Compiler<'_> {
             Ir::Clamp { input, min, max } => {
                 Interval::clamp(range(*input), f32::from_bits(*min), f32::from_bits(*max))
             }
-            Ir::Lerp([alpha, first, second]) => Interval::lerp(range(*alpha), range(*first), range(*second)),
+            Ir::Lerp([alpha, first, second]) => {
+                Interval::lerp(range(*alpha), range(*first), range(*second))
+            }
             Ir::RangeChoice {
                 in_range,
                 out_of_range,
@@ -82,9 +94,9 @@ impl Compiler<'_> {
             Ir::IntervalSelect { functions, .. } => {
                 Interval::encapsulating(functions.iter().map(|function| range(*function)))
             }
-            Ir::BlendDensity(input)
-            | Ir::Interpolated { input, .. }
-            | Ir::Slice { input, .. } => range(*input),
+            Ir::BlendDensity(input) | Ir::Interpolated { input, .. } | Ir::Slice { input, .. } => {
+                range(*input)
+            }
             Ir::FindTopSurface {
                 upper_bound,
                 lower_bound,
@@ -135,7 +147,13 @@ impl Compiler<'_> {
             | Ir::Clamp { input, .. }
             | Ir::BlendDensity(input)
             | Ir::Interpolated { input, .. } => axes(*input),
-            Ir::Binary(_, left, right) | Ir::Pow(left, right) | Ir::Round { input: left, multiple: right, .. } => axes(*left) | axes(*right),
+            Ir::Binary(_, left, right)
+            | Ir::Pow(left, right)
+            | Ir::Round {
+                input: left,
+                multiple: right,
+                ..
+            } => axes(*left) | axes(*right),
             Ir::Lerp(children) => children.iter().fold(0, |all, child| all | axes(*child)),
             Ir::RangeChoice {
                 input,
@@ -143,9 +161,11 @@ impl Compiler<'_> {
                 out_of_range,
                 ..
             } => axes(*input) | axes(*in_range) | axes(*out_of_range),
-            Ir::IntervalSelect { input, functions, .. } => {
-                functions.iter().fold(axes(*input), |all, function| all | axes(*function))
-            }
+            Ir::IntervalSelect {
+                input, functions, ..
+            } => functions
+                .iter()
+                .fold(axes(*input), |all, function| all | axes(*function)),
             Ir::Slice { axis, input, .. } => axes(*input) & !axis.bit(),
             Ir::FindTopSurface {
                 density,
@@ -196,7 +216,10 @@ impl Compiler<'_> {
             low = min(low, min(edge1, edge2));
             high = max(high, max(edge1, edge2));
         }
-        let values: Vec<Interval> = points.iter().map(|point| self.spline_range(&point.value)).collect();
+        let values: Vec<Interval> = points
+            .iter()
+            .map(|point| self.spline_range(&point.value))
+            .collect();
         for value in &values {
             low = min(low, value.min);
             high = max(high, value.max);

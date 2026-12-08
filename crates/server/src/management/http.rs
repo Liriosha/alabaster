@@ -18,22 +18,35 @@ pub enum Received {
 
 impl Request {
     fn invalid() -> Request {
-        Request { method: "GET".to_owned(), uri: "/bad-request".to_owned(), headers: Vec::new() }
+        Request {
+            method: "GET".to_owned(),
+            uri: "/bad-request".to_owned(),
+            headers: Vec::new(),
+        }
     }
 
     pub fn header(&self, name: &str) -> Option<&str> {
-        self.headers.iter().find(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, value)| value.as_str())
+        self.headers
+            .iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.as_str())
     }
 
     pub fn has_token(&self, name: &str, token: &str) -> bool {
         self.headers
             .iter()
             .filter(|(key, _)| key.eq_ignore_ascii_case(name))
-            .any(|(_, value)| value.split(',').any(|part| part.trim().eq_ignore_ascii_case(token)))
+            .any(|(_, value)| {
+                value
+                    .split(',')
+                    .any(|part| part.trim().eq_ignore_ascii_case(token))
+            })
     }
 
     pub fn has_value(&self, name: &str, wanted: &str) -> bool {
-        self.headers.iter().any(|(key, value)| key.eq_ignore_ascii_case(name) && value.eq_ignore_ascii_case(wanted))
+        self.headers.iter().any(|(key, value)| {
+            key.eq_ignore_ascii_case(name) && value.eq_ignore_ascii_case(wanted)
+        })
     }
 }
 
@@ -69,7 +82,10 @@ fn fill(stream: &mut impl Read, pending: &mut Vec<u8>) -> io::Result<bool> {
 }
 
 fn head_end(bytes: &[u8]) -> Option<usize> {
-    bytes.windows(4).position(|window| window == b"\r\n\r\n").map(|index| index + 4)
+    bytes
+        .windows(4)
+        .position(|window| window == b"\r\n\r\n")
+        .map(|index| index + 4)
 }
 
 fn parse_head(head: &[u8]) -> Option<Request> {
@@ -85,13 +101,21 @@ fn parse_head(head: &[u8]) -> Option<Request> {
         headers: parsed
             .headers
             .iter()
-            .map(|header| (header.name.to_owned(), String::from_utf8_lossy(header.value).into_owned()))
+            .map(|header| {
+                (
+                    header.name.to_owned(),
+                    String::from_utf8_lossy(header.value).into_owned(),
+                )
+            })
             .collect(),
     })
 }
 
 fn content_length(request: &Request) -> usize {
-    request.header("content-length").and_then(|value| value.trim().parse().ok()).unwrap_or(0)
+    request
+        .header("content-length")
+        .and_then(|value| value.trim().parse().ok())
+        .unwrap_or(0)
 }
 
 pub fn response(status: &str, headers: &[(&str, String)], body: &[u8]) -> Vec<u8> {

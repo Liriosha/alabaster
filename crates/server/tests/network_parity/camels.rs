@@ -43,8 +43,10 @@ const HERD: &[&str] = &[
     "summon camel ~-3 ~ ~3 {NoAI:1b,Silent:1b,UUID:[I;7,15,1,5],Age:-24000,LastPoseTick:-1L,Tags:[\"rester\"]}",
     "summon camel_husk ~-3 ~ ~-3 {NoAI:1b,Silent:1b,UUID:[I;7,15,1,6],Rotation:[90f,0f],Tags:[\"jockey\"],Passengers:[{id:\"minecraft:husk\",NoAI:1b,Silent:1b,UUID:[I;7,15,1,7]}]}",
 ];
-const HURT_CAMEL: &str = "summon camel ~ ~ ~-4 {NoAI:1b,UUID:[I;7,15,1,9],Health:28f,Tags:[\"hurt\"]}";
-const HURT_HUSK: &str = "summon camel_husk ~ ~ ~4 {NoAI:1b,UUID:[I;7,15,1,10],Health:30f,Tags:[\"sore\"]}";
+const HURT_CAMEL: &str =
+    "summon camel ~ ~ ~-4 {NoAI:1b,UUID:[I;7,15,1,9],Health:28f,Tags:[\"hurt\"]}";
+const HURT_HUSK: &str =
+    "summon camel_husk ~ ~ ~4 {NoAI:1b,UUID:[I;7,15,1,10],Health:30f,Tags:[\"sore\"]}";
 const FIRST_STEP: &[&str] = &["tick step 20"];
 const SYNC_STEP: &str = "tick step 3";
 const DASH_STEP: &[&str] = &["tick step 60"];
@@ -99,7 +101,10 @@ const SAT_DOWN: &[&str] = &[
     "data merge entity @e[tag=rester,limit=1] {LastPoseTick:7L}",
     "execute at @e[tag=rester,limit=1] positioned ~ ~1.39 ~ if entity @e[tag=rester,dx=0,dy=0,dz=0]",
 ];
-const COOLED: &[&str] = &["data get entity @e[tag=stander,limit=1] InLove", "data merge entity @e[tag=stander,limit=1] {InLove:0}"];
+const COOLED: &[&str] = &[
+    "data get entity @e[tag=stander,limit=1] InLove",
+    "data merge entity @e[tag=stander,limit=1] {InLove:0}",
+];
 const LOOKS: &[&str] = &[
     "data get entity @e[tag=stander,limit=1] Health",
     "data get entity @e[tag=stander,limit=1] InLove",
@@ -144,20 +149,55 @@ fn caravan(party: &mut Party<'_>) {
 
 fn heal(party: &mut Party<'_>) {
     let hurt = commands(party, &[HURT_CAMEL], SETTLE)[0];
-    party.step_for(OPERATOR, "feeds the hurt camel a cactus", &[select(CACTUS), use_on(hurt)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "feeds the hurt camel a cactus",
+        &[select(CACTUS), use_on(hurt)],
+        SETTLE,
+    );
     party.step_for(OPERATOR, "feeds it another", &[use_on(hurt)], SETTLE);
     commands(party, &[SYNC_STEP], SETTLE);
     let sore = commands(party, &[HURT_HUSK], SETTLE)[0];
-    party.step_for(OPERATOR, "feeds the hurt camel husk a rabbit foot", &[select(RABBIT_FOOT), use_on(sore)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "feeds the hurt camel husk a rabbit foot",
+        &[select(RABBIT_FOOT), use_on(sore)],
+        SETTLE,
+    );
     commands(party, &[SYNC_STEP], SETTLE);
 }
 
 fn feed(party: &mut Party<'_>, camels: &[i32]) {
-    party.step_for(OPERATOR, "feeds the healthy camel a cactus", &[select(CACTUS), use_on(camels[STANDER])], SETTLE);
-    party.step_for(OPERATOR, "offers it another", &[use_on(camels[STANDER])], SETTLE);
-    party.step_for(OPERATOR, "feeds the calf a cactus", &[use_on(camels[CALF])], SETTLE);
-    party.step_for(OPERATOR, "offers the calf an empty hand", &[select(EMPTY), use_on(camels[CALF])], SETTLE);
-    party.step_for(OPERATOR, "offers the calf a saddle", &[select(SADDLE), use_on(camels[CALF])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "feeds the healthy camel a cactus",
+        &[select(CACTUS), use_on(camels[STANDER])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "offers it another",
+        &[use_on(camels[STANDER])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "feeds the calf a cactus",
+        &[use_on(camels[CALF])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "offers the calf an empty hand",
+        &[select(EMPTY), use_on(camels[CALF])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "offers the calf a saddle",
+        &[select(SADDLE), use_on(camels[CALF])],
+        SETTLE,
+    );
     commands(party, COOLED, SETTLE);
 }
 
@@ -166,28 +206,73 @@ fn jump() -> Vec<u8> {
 }
 
 fn ride(party: &mut Party<'_>, camels: &[i32]) {
-    party.step_for(OPERATOR, "mounts the bare camel with a stick", &[select(STICK), use_on(camels[STANDER])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "mounts the bare camel with a stick",
+        &[select(STICK), use_on(camels[STANDER])],
+        SETTLE,
+    );
     commands(party, SEAT, SETTLE);
-    party.step_for(OPERATOR, "tries to dash without a saddle", &[jump()], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "tries to dash without a saddle",
+        &[jump()],
+        SETTLE,
+    );
     commands(party, DISMOUNT, SETTLE);
-    party.step_for(OPERATOR, "saddles the camel", &[select(SADDLE), use_on(camels[STANDER])], SETTLE);
-    party.step_for(OPERATOR, "mounts it", &[select(EMPTY), use_on(camels[STANDER])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "saddles the camel",
+        &[select(SADDLE), use_on(camels[STANDER])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "mounts it",
+        &[select(EMPTY), use_on(camels[STANDER])],
+        SETTLE,
+    );
     party.step_for(OPERATOR, "dashes", &[jump()], SETTLE);
     party.step_for(OPERATOR, "dashes again at once", &[jump()], SETTLE);
     commands(party, DASH_STEP, SETTLE);
     commands(party, DISMOUNT, SETTLE);
-    party.step_for(OPERATOR, "opens the camel's inventory", &[sneak_on(camels[STANDER])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "opens the camel's inventory",
+        &[sneak_on(camels[STANDER])],
+        SETTLE,
+    );
     party.step_for(OPERATOR, "closes it", &[play::container_close(1)], SETTLE);
-    party.step_for(OPERATOR, "mounts the sitting camel", &[use_on(camels[SITTER])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "mounts the sitting camel",
+        &[use_on(camels[SITTER])],
+        SETTLE,
+    );
     commands(party, SEAT, SETTLE);
     commands(party, DISMOUNT, SETTLE);
 }
 
 fn husks(party: &mut Party<'_>, camels: &[i32]) {
-    party.step_for(OPERATOR, "offers the camel husk a cactus", &[select(CACTUS), use_on(camels[HUSK])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "offers the camel husk a cactus",
+        &[select(CACTUS), use_on(camels[HUSK])],
+        SETTLE,
+    );
     commands(party, DISMOUNT, SETTLE);
-    party.step_for(OPERATOR, "offers it a rabbit foot", &[select(RABBIT_FOOT), use_on(camels[HUSK])], SETTLE);
-    party.step_for(OPERATOR, "leashes the ridden camel husk", &[select(LEAD), use_on(camels[JOCKEY])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "offers it a rabbit foot",
+        &[select(RABBIT_FOOT), use_on(camels[HUSK])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "leashes the ridden camel husk",
+        &[select(LEAD), use_on(camels[JOCKEY])],
+        SETTLE,
+    );
     commands(party, SEAT, SETTLE);
     commands(party, DISMOUNT, SETTLE);
 }

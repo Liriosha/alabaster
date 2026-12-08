@@ -1,5 +1,5 @@
-use calcite_data::packets::configuration::{clientbound, serverbound};
 use calcite_data::TagSet;
+use calcite_data::packets::configuration::{clientbound, serverbound};
 use calcite_nbt::{Accounter, Tag};
 
 use crate::component::Component;
@@ -215,7 +215,10 @@ fn write_known_packs(out: &mut Vec<u8>, packs: &[KnownPack]) -> Result<(), Encod
     Ok(())
 }
 
-pub fn registry_data(name: &str, entries: &[(String, Option<Tag>)]) -> Result<Vec<u8>, EncodeError> {
+pub fn registry_data(
+    name: &str,
+    entries: &[(String, Option<Tag>)],
+) -> Result<Vec<u8>, EncodeError> {
     let mut out = Vec::new();
     write_varint(&mut out, clientbound::REGISTRY_DATA);
     write_utf(&mut out, name, MAX_STRING)?;

@@ -34,7 +34,11 @@ impl Connection<'_> {
                 let reason = unexpected_query();
                 log::info_from(
                     &log::network_thread(self.id),
-                    &format!("Disconnecting {}: {}", self.user_name(), reason.plain_text()),
+                    &format!(
+                        "Disconnecting {}: {}",
+                        self.user_name(),
+                        reason.plain_text()
+                    ),
                 );
                 self.disconnect(&reason)
             }

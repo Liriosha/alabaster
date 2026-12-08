@@ -1,20 +1,23 @@
-use calcite_data::{BlockState, ConditionalHit, HitRequirement, HitSubject, HitTarget, enchantment_attributes, entity_type_id};
-use calcite_loot::{Enchanted, EntityParams};
+use calcite_data::{
+    BlockState, ConditionalHit, HitRequirement, HitSubject, HitTarget, enchantment_attributes,
+    entity_type_id,
+};
 use calcite_items::ItemStack;
 use calcite_java::mth::floor;
+use calcite_loot::{Enchanted, EntityParams};
 use calcite_random::RandomSource;
 
 use super::Game;
 use super::commands::Target;
 use super::enchanted_conditions::enchantment_condition;
-use super::entities::{Behavior, Member, mob};
 use super::enchanted_effects::{Fired, FiredBreak, FiredStack, InUse, Subject, Use, Wielded};
+use super::entities::{Behavior, Member, mob};
 use super::entities::{Entity, projectile_owner};
 use super::play::{Culprit, DamageSource};
-use crate::world::predicate_checks::EnchantedUse;
 use crate::messages::ConnectionId;
-use calcite_items::EquipmentSlot;
 use crate::world::interaction::has_tag;
+use crate::world::predicate_checks::EnchantedUse;
+use calcite_items::EquipmentSlot;
 
 const PLAYER: &str = "minecraft:player";
 const PLAYERS: i32 = 7;
@@ -50,7 +53,13 @@ pub(super) struct Facts {
 
 impl Facts {
     pub(super) fn subject(&self) -> Subject {
-        Subject { member: self.member, silent: self.silent, sound_source: self.sound_source, rotation: self.rotation, in_water: self.in_water }
+        Subject {
+            member: self.member,
+            silent: self.silent,
+            sound_source: self.sound_source,
+            rotation: self.rotation,
+            in_water: self.in_water,
+        }
     }
 }
 
@@ -76,7 +85,8 @@ pub fn clamped_within(pos: [i32; 3], location: [f64; 3]) -> [f64; 3] {
 }
 
 fn is_direct(source: &DamageSource) -> bool {
-    source.causing.as_ref().map(|culprit| culprit.entity_id) == source.direct.as_ref().map(|culprit| culprit.entity_id)
+    source.causing.as_ref().map(|culprit| culprit.entity_id)
+        == source.direct.as_ref().map(|culprit| culprit.entity_id)
 }
 
 impl Game {
@@ -117,9 +127,15 @@ impl Game {
         }
     }
 
-    fn requirement_holds(&mut self, level: usize, (requirement, enchantment_level): (&'static HitRequirement, i32), scene: &Scene) -> bool {
+    fn requirement_holds(
+        &mut self,
+        level: usize,
+        (requirement, enchantment_level): (&'static HitRequirement, i32),
+        scene: &Scene,
+    ) -> bool {
         if let HitRequirement::Chance(chance) = requirement {
-            return self.shared.world.levels[level].random.next_float() < chance.calculate(enchantment_level);
+            return self.shared.world.levels[level].random.next_float()
+                < chance.calculate(enchantment_level);
         }
         let place = &self.shared.world.levels[level];
         let subject = |subject: HitSubject| match subject {
@@ -129,39 +145,81 @@ impl Game {
         };
         match requirement {
             HitRequirement::Thundering(thundering) => place.is_thundering() == *thundering,
-            HitRequirement::EntityIs { subject: who, entity_type } => subject(*who).is_some_and(|facts| facts.kind == *entity_type as usize),
-            HitRequirement::SeesSky { subject: who, sees } => subject(*who).is_some_and(|facts| place.can_see_sky(facts.position.map(floor)) == *sees),
+            HitRequirement::EntityIs {
+                subject: who,
+                entity_type,
+            } => subject(*who).is_some_and(|facts| facts.kind == *entity_type as usize),
+            HitRequirement::SeesSky { subject: who, sees } => subject(*who)
+                .is_some_and(|facts| place.can_see_sky(facts.position.map(floor)) == *sees),
             HitRequirement::BlockIn { tag, sees_sky } => {
                 let pos = scene.origin.map(floor);
-                has_tag(place.block(pos), tag) && sees_sky.is_none_or(|sees| place.can_see_sky(pos) == sees)
+                has_tag(place.block(pos), tag)
+                    && sees_sky.is_none_or(|sees| place.can_see_sky(pos) == sees)
             }
             HitRequirement::Direct(direct) => scene.direct_hit == *direct,
-            HitRequirement::Flying { subject: who, flying } => subject(*who).is_some_and(|facts| facts.flying == *flying),
-            HitRequirement::FallDistanceAtLeast { subject: who, min } => subject(*who).is_some_and(|facts| facts.fall_distance >= *min),
-            HitRequirement::FallFlying { subject: who, flying } => subject(*who).is_some_and(|facts| facts.fall_flying == *flying),
-            HitRequirement::InWater { subject: who, in_water } => subject(*who).is_some_and(|facts| facts.in_water == *in_water),
-            HitRequirement::Riding { subject: who } => subject(*who).is_some_and(|facts| facts.riding),
-            HitRequirement::IsPlayer { subject: who } => subject(*who).is_some_and(|facts| facts.player.is_some()),
-            HitRequirement::GameModeIn { subject: who, modes } => {
-                subject(*who).and_then(|facts| facts.player).is_some_and(|(mode, _)| modes.contains(&GAME_MODES[usize::from(mode)]))
+            HitRequirement::Flying {
+                subject: who,
+                flying,
+            } => subject(*who).is_some_and(|facts| facts.flying == *flying),
+            HitRequirement::FallDistanceAtLeast { subject: who, min } => {
+                subject(*who).is_some_and(|facts| facts.fall_distance >= *min)
             }
-            HitRequirement::FoodLevel { subject: who, min, max } => subject(*who)
+            HitRequirement::FallFlying {
+                subject: who,
+                flying,
+            } => subject(*who).is_some_and(|facts| facts.fall_flying == *flying),
+            HitRequirement::InWater {
+                subject: who,
+                in_water,
+            } => subject(*who).is_some_and(|facts| facts.in_water == *in_water),
+            HitRequirement::Riding { subject: who } => {
+                subject(*who).is_some_and(|facts| facts.riding)
+            }
+            HitRequirement::IsPlayer { subject: who } => {
+                subject(*who).is_some_and(|facts| facts.player.is_some())
+            }
+            HitRequirement::GameModeIn {
+                subject: who,
+                modes,
+            } => subject(*who)
                 .and_then(|facts| facts.player)
-                .is_some_and(|(_, food)| min.is_none_or(|min| min <= food) && max.is_none_or(|max| food <= max)),
-            HitRequirement::Not(terms) => !terms.iter().all(|term| self.requirement_holds(level, (term, enchantment_level), scene)),
-            HitRequirement::AnyOf(alternatives) => alternatives
+                .is_some_and(|(mode, _)| modes.contains(&GAME_MODES[usize::from(mode)])),
+            HitRequirement::FoodLevel {
+                subject: who,
+                min,
+                max,
+            } => subject(*who)
+                .and_then(|facts| facts.player)
+                .is_some_and(|(_, food)| {
+                    min.is_none_or(|min| min <= food) && max.is_none_or(|max| food <= max)
+                }),
+            HitRequirement::Not(terms) => !terms
                 .iter()
-                .any(|terms| terms.iter().all(|term| self.requirement_holds(level, (term, enchantment_level), scene))),
-            HitRequirement::Loot(json) => self.loot_requirement_holds(level, (json, enchantment_level), scene),
+                .all(|term| self.requirement_holds(level, (term, enchantment_level), scene)),
+            HitRequirement::AnyOf(alternatives) => alternatives.iter().any(|terms| {
+                terms
+                    .iter()
+                    .all(|term| self.requirement_holds(level, (term, enchantment_level), scene))
+            }),
+            HitRequirement::Loot(json) => {
+                self.loot_requirement_holds(level, (json, enchantment_level), scene)
+            }
             HitRequirement::Chance(_) => false,
         }
     }
 
-    fn loot_requirement_holds(&mut self, level: usize, (json, enchantment_level): (&'static str, i32), scene: &Scene) -> bool {
+    fn loot_requirement_holds(
+        &mut self,
+        level: usize,
+        (json, enchantment_level): (&'static str, i32),
+        scene: &Scene,
+    ) -> bool {
         let Some(condition) = enchantment_condition(json) else {
             return false;
         };
-        let facts = |facts: Option<&Facts>| facts.and_then(|facts| self.loot_facts(Target::of(level, facts.member)));
+        let facts = |facts: Option<&Facts>| {
+            facts.and_then(|facts| self.loot_facts(Target::of(level, facts.member)))
+        };
         let this = facts(scene.this);
         let params = EntityParams {
             this_absent: this.is_none(),
@@ -171,57 +229,131 @@ impl Game {
             damage_type: scene.damage,
             ..EntityParams::default()
         };
-        let enchanted = EnchantedUse { enchantment: Enchanted { level: enchantment_level, active: None }, state: scene.block };
+        let enchanted = EnchantedUse {
+            enchantment: Enchanted {
+                level: enchantment_level,
+                active: None,
+            },
+            state: scene.block,
+        };
         let place = &mut self.shared.world.levels[level];
         let mut random = place.random.clone();
-        let holds = place.enchanted_holds(condition, scene.origin, &params, &enchanted, &mut random);
+        let holds =
+            place.enchanted_holds(condition, scene.origin, &params, &enchanted, &mut random);
         place.random = random;
         holds
     }
 
-    fn apply_enchanted_hit(&mut self, level: usize, (hit, enchantment_level): (&'static ConditionalHit, i32), scene: &Scene, (target, at): (&Facts, [f64; 3])) {
-        if !hit.requirements.iter().all(|requirement| self.requirement_holds(level, (requirement, enchantment_level), scene)) {
+    fn apply_enchanted_hit(
+        &mut self,
+        level: usize,
+        (hit, enchantment_level): (&'static ConditionalHit, i32),
+        scene: &Scene,
+        (target, at): (&Facts, [f64; 3]),
+    ) {
+        if !hit.requirements.iter().all(|requirement| {
+            self.requirement_holds(level, (requirement, enchantment_level), scene)
+        }) {
             return;
         }
-        let item = Use { wielded: scene.wielded, owner: scene.owner };
+        let item = Use {
+            wielded: scene.wielded,
+            owner: scene.owner,
+        };
         for effect in hit.effects {
-            self.run_entity_effect(level, (effect, enchantment_level), &item, (&target.subject(), at));
+            self.run_entity_effect(
+                level,
+                (effect, enchantment_level),
+                &item,
+                (&target.subject(), at),
+            );
         }
     }
 
     fn victim_equipment(&self, level: usize, victim: Member) -> Vec<(EquipmentSlot, ItemStack)> {
         let worn = |slot: EquipmentSlot| match victim {
-            Member::Player(connection) => self.player(connection).and_then(|player| player.equipped(slot)).cloned(),
-            Member::Entity(id) => self.entities[level].get(id).and_then(mob::state).and_then(|mob| mob.equipment.get(slot)).cloned(),
+            Member::Player(connection) => self
+                .player(connection)
+                .and_then(|player| player.equipped(slot))
+                .cloned(),
+            Member::Entity(id) => self.entities[level]
+                .get(id)
+                .and_then(mob::state)
+                .and_then(|mob| mob.equipment.get(slot))
+                .cloned(),
         };
-        EquipmentSlot::VALUES.into_iter().filter_map(|slot| worn(slot).filter(|stack| !stack.is_empty()).map(|stack| (slot, stack))).collect()
+        EquipmentSlot::VALUES
+            .into_iter()
+            .filter_map(|slot| {
+                worn(slot)
+                    .filter(|stack| !stack.is_empty())
+                    .map(|stack| (slot, stack))
+            })
+            .collect()
     }
 
-    fn run_post_attack(&mut self, level: usize, (stack, slot): (&ItemStack, Option<EquipmentSlot>), enchanted: HitTarget, scene: &Scene) {
+    fn run_post_attack(
+        &mut self,
+        level: usize,
+        (stack, slot): (&ItemStack, Option<EquipmentSlot>),
+        enchanted: HitTarget,
+        scene: &Scene,
+    ) {
         let enchantments = match slot {
             Some(slot) => stack.enchantments_in(slot),
             None => stack.enchantments(),
         };
         for (enchantment, enchantment_level) in enchantments {
-            for targeted in enchantment_attributes(enchantment).post_attack.iter().filter(|targeted| targeted.enchanted == enchanted) {
+            for targeted in enchantment_attributes(enchantment)
+                .post_attack
+                .iter()
+                .filter(|targeted| targeted.enchanted == enchanted)
+            {
                 let target = match targeted.affected {
                     HitTarget::Attacker => scene.attacker,
                     HitTarget::DamagingEntity => scene.direct,
                     HitTarget::Victim => scene.this,
                 };
                 if let Some(target) = target {
-                    self.apply_enchanted_hit(level, (&targeted.hit, enchantment_level), scene, (target, target.position));
+                    self.apply_enchanted_hit(
+                        level,
+                        (&targeted.hit, enchantment_level),
+                        scene,
+                        (target, target.position),
+                    );
                 }
             }
         }
     }
 
-    pub(in crate::game) fn post_attack_effects(&mut self, level: usize, victim: Member, source: &DamageSource) {
-        let weapon = source.causing.as_ref().and_then(|culprit| self.entities[level].member(culprit.entity_id)).and_then(|attacker| self.weapon_of(level, attacker));
-        self.post_attack_with_item(level, victim, source, weapon.as_ref().map(Weapon::Held), false);
+    pub(in crate::game) fn post_attack_effects(
+        &mut self,
+        level: usize,
+        victim: Member,
+        source: &DamageSource,
+    ) {
+        let weapon = source
+            .causing
+            .as_ref()
+            .and_then(|culprit| self.entities[level].member(culprit.entity_id))
+            .and_then(|attacker| self.weapon_of(level, attacker));
+        self.post_attack_with_item(
+            level,
+            victim,
+            source,
+            weapon.as_ref().map(Weapon::Held),
+            false,
+        );
     }
 
-    pub(in crate::game) fn post_attack_with_item(&mut self, level: usize, victim: Member, source: &DamageSource, weapon: Option<Weapon>, attackerless: bool) {
+    pub(in crate::game) fn post_attack_with_item(
+        &mut self,
+        level: usize,
+        victim: Member,
+        source: &DamageSource,
+        weapon: Option<Weapon>,
+        attackerless: bool,
+    ) {
         let victim_id = match victim {
             Member::Player(connection) => self.player(connection).map(|player| player.entity_id()),
             Member::Entity(id) => Some(id),
@@ -229,8 +361,14 @@ impl Game {
         let Some(victim_facts) = victim_id.and_then(|id| self.facts(level, id)) else {
             return;
         };
-        let attacker = source.causing.as_ref().and_then(|culprit| self.facts(level, culprit.entity_id));
-        let direct = source.direct.as_ref().and_then(|culprit| self.facts(level, culprit.entity_id));
+        let attacker = source
+            .causing
+            .as_ref()
+            .and_then(|culprit| self.facts(level, culprit.entity_id));
+        let direct = source
+            .direct
+            .as_ref()
+            .and_then(|culprit| self.facts(level, culprit.entity_id));
         let victim_culprit = self.culprit_of_member(level, victim);
         for (slot, stack) in self.victim_equipment(level, victim) {
             let scene = Scene {
@@ -239,7 +377,10 @@ impl Game {
                 direct: direct.as_ref(),
                 origin: victim_facts.position,
                 direct_hit: is_direct(source),
-                wielded: Some(InUse::Worn(Wielded { owner: victim, slot })),
+                wielded: Some(InUse::Worn(Wielded {
+                    owner: victim,
+                    slot,
+                })),
                 owner: victim_culprit.as_ref(),
                 damage: Some(source.kind),
                 block: None,
@@ -249,16 +390,42 @@ impl Game {
         let Some(weapon) = weapon else {
             return;
         };
-        let living_cause = source.causing.as_ref().is_some_and(|culprit| culprit.living);
+        let living_cause = source
+            .causing
+            .as_ref()
+            .is_some_and(|culprit| culprit.living);
         if (attacker.is_none() || !living_cause) && !attackerless {
             return;
         }
-        let holder = attacker.as_ref().filter(|_| living_cause).map(|attacker| attacker.member);
+        let holder = attacker
+            .as_ref()
+            .filter(|_| living_cause)
+            .map(|attacker| attacker.member);
         let (stack, wielded) = match (weapon, holder) {
-            (Weapon::Held(stack), Some(holder)) => (stack, Some(InUse::Worn(Wielded { owner: holder, slot: EquipmentSlot::MainHand }))),
+            (Weapon::Held(stack), Some(holder)) => (
+                stack,
+                Some(InUse::Worn(Wielded {
+                    owner: holder,
+                    slot: EquipmentSlot::MainHand,
+                })),
+            ),
             (Weapon::Held(stack), None) => (stack, None),
-            (Weapon::Fired(stack, projectile), Some(holder)) => (stack, Some(InUse::Fired(Fired { projectile, stack: FiredStack::Weapon, on_break: FiredBreak::Equipped(holder) }))),
-            (Weapon::Fired(stack, projectile), None) => (stack, Some(InUse::Fired(Fired { projectile, stack: FiredStack::Weapon, on_break: FiredBreak::Own }))),
+            (Weapon::Fired(stack, projectile), Some(holder)) => (
+                stack,
+                Some(InUse::Fired(Fired {
+                    projectile,
+                    stack: FiredStack::Weapon,
+                    on_break: FiredBreak::Equipped(holder),
+                })),
+            ),
+            (Weapon::Fired(stack, projectile), None) => (
+                stack,
+                Some(InUse::Fired(Fired {
+                    projectile,
+                    stack: FiredStack::Weapon,
+                    on_break: FiredBreak::Own,
+                })),
+            ),
         };
         let scene = Scene {
             this: Some(&victim_facts),
@@ -271,13 +438,27 @@ impl Game {
             damage: Some(source.kind),
             block: None,
         };
-        self.run_post_attack(level, (stack, holder.map(|_| EquipmentSlot::MainHand)), HitTarget::Attacker, &scene);
+        self.run_post_attack(
+            level,
+            (stack, holder.map(|_| EquipmentSlot::MainHand)),
+            HitTarget::Attacker,
+            &scene,
+        );
     }
 
     pub(in crate::game) fn post_piercing_attack(&mut self, level: usize, attacker: Member) {
         let found = match attacker {
-            Member::Player(origin) => self.player(origin).map(|player| (player.entity_id(), player.weapon())),
-            Member::Entity(id) => self.entities[level].get(id).map(|entity| (id, mob::main_hand(entity).cloned().unwrap_or_else(ItemStack::empty))),
+            Member::Player(origin) => self
+                .player(origin)
+                .map(|player| (player.entity_id(), player.weapon())),
+            Member::Entity(id) => self.entities[level].get(id).map(|entity| {
+                (
+                    id,
+                    mob::main_hand(entity)
+                        .cloned()
+                        .unwrap_or_else(ItemStack::empty),
+                )
+            }),
         };
         let Some((id, weapon)) = found else {
             return;
@@ -292,20 +473,36 @@ impl Game {
             direct: None,
             origin: user.position,
             direct_hit: true,
-            wielded: Some(InUse::Worn(Wielded { owner: attacker, slot: EquipmentSlot::MainHand })),
+            wielded: Some(InUse::Worn(Wielded {
+                owner: attacker,
+                slot: EquipmentSlot::MainHand,
+            })),
             owner: owner.as_ref(),
             damage: None,
             block: None,
         };
         for (enchantment, enchantment_level) in weapon.enchantments_in(EquipmentSlot::MainHand) {
             for hit in enchantment_attributes(enchantment).post_piercing_attack {
-                self.apply_enchanted_hit(level, (hit, enchantment_level), &scene, (&user, user.position));
+                self.apply_enchanted_hit(
+                    level,
+                    (hit, enchantment_level),
+                    &scene,
+                    (&user, user.position),
+                );
             }
         }
     }
 
-    pub(in crate::game) fn player_hit_block(&mut self, origin: ConnectionId, pos: [i32; 3], state: BlockState) {
-        let Some((level, id, weapon)) = self.player(origin).map(|player| (player.level_index(), player.entity_id(), player.weapon())) else {
+    pub(in crate::game) fn player_hit_block(
+        &mut self,
+        origin: ConnectionId,
+        pos: [i32; 3],
+        state: BlockState,
+    ) {
+        let Some((level, id, weapon)) = self
+            .player(origin)
+            .map(|player| (player.level_index(), player.entity_id(), player.weapon()))
+        else {
             return;
         };
         let Some(user) = self.facts(level, id) else {
@@ -319,7 +516,10 @@ impl Game {
             direct: None,
             origin: center,
             direct_hit: true,
-            wielded: Some(InUse::Worn(Wielded { owner: Member::Player(origin), slot: EquipmentSlot::MainHand })),
+            wielded: Some(InUse::Worn(Wielded {
+                owner: Member::Player(origin),
+                slot: EquipmentSlot::MainHand,
+            })),
             owner: owner.as_ref(),
             damage: None,
             block: Some(state),
@@ -331,22 +531,52 @@ impl Game {
         }
     }
 
-    pub(in crate::game) fn launch_entity(&mut self, level: usize, entity: Entity, item: &ItemStack) {
+    pub(in crate::game) fn launch_entity(
+        &mut self,
+        level: usize,
+        entity: Entity,
+        item: &ItemStack,
+    ) {
         let projectile = entity.id;
         self.spawn_entity(level, entity);
         self.projectile_spawned(level, projectile, item);
     }
 
-    pub(in crate::game) fn projectile_spawned(&mut self, level: usize, projectile: i32, item: &ItemStack) {
+    pub(in crate::game) fn projectile_spawned(
+        &mut self,
+        level: usize,
+        projectile: i32,
+        item: &ItemStack,
+    ) {
         self.spawning_item = Some(item.clone());
-        self.run_spawned_effects(level, item, Fired { projectile, stack: FiredStack::Spawn, on_break: FiredBreak::Nothing });
+        self.run_spawned_effects(
+            level,
+            item,
+            Fired {
+                projectile,
+                stack: FiredStack::Spawn,
+                on_break: FiredBreak::Nothing,
+            },
+        );
         self.spawning_item = None;
-        let weapon = self.entities[level].get(projectile).and_then(|entity| match &entity.behavior {
-            Behavior::Arrow(arrow) => arrow.weapon.clone(),
-            _ => None,
-        });
-        if let Some(weapon) = weapon.filter(|weapon| !weapon.is_empty() && weapon.item != item.item) {
-            self.run_spawned_effects(level, &weapon, Fired { projectile, stack: FiredStack::Weapon, on_break: FiredBreak::Own });
+        let weapon =
+            self.entities[level]
+                .get(projectile)
+                .and_then(|entity| match &entity.behavior {
+                    Behavior::Arrow(arrow) => arrow.weapon.clone(),
+                    _ => None,
+                });
+        if let Some(weapon) = weapon.filter(|weapon| !weapon.is_empty() && weapon.item != item.item)
+        {
+            self.run_spawned_effects(
+                level,
+                &weapon,
+                Fired {
+                    projectile,
+                    stack: FiredStack::Weapon,
+                    on_break: FiredBreak::Own,
+                },
+            );
         }
     }
 
@@ -354,26 +584,72 @@ impl Game {
         let Some(this) = self.facts(level, fired.projectile) else {
             return;
         };
-        let owner = self.entities[level].get(fired.projectile).and_then(projectile_owner);
-        let owner = owner.and_then(|owner| self.culprit_of(level, owner)).filter(|owner| owner.mob || owner.player);
-        let scene = Scene { this: Some(&this), attacker: None, direct: None, origin: this.position, direct_hit: true, wielded: Some(InUse::Fired(fired)), owner: owner.as_ref(), damage: None, block: None };
+        let owner = self.entities[level]
+            .get(fired.projectile)
+            .and_then(projectile_owner);
+        let owner = owner
+            .and_then(|owner| self.culprit_of(level, owner))
+            .filter(|owner| owner.mob || owner.player);
+        let scene = Scene {
+            this: Some(&this),
+            attacker: None,
+            direct: None,
+            origin: this.position,
+            direct_hit: true,
+            wielded: Some(InUse::Fired(fired)),
+            owner: owner.as_ref(),
+            damage: None,
+            block: None,
+        };
         for (enchantment, enchantment_level) in stack.enchantments() {
             for hit in enchantment_attributes(enchantment).projectile_spawned {
-                self.apply_enchanted_hit(level, (hit, enchantment_level), &scene, (&this, this.position));
+                self.apply_enchanted_hit(
+                    level,
+                    (hit, enchantment_level),
+                    &scene,
+                    (&this, this.position),
+                );
             }
         }
     }
 
-    pub(in crate::game) fn hit_block_effects(&mut self, level: usize, projectile: i32, strike: &BlockStrike) {
+    pub(in crate::game) fn hit_block_effects(
+        &mut self,
+        level: usize,
+        projectile: i32,
+        strike: &BlockStrike,
+    ) {
         let Some(this) = self.facts(level, projectile) else {
             return;
         };
-        let owner = strike.owner.and_then(|owner| self.culprit_of(level, owner)).filter(|owner| owner.mob || owner.player);
+        let owner = strike
+            .owner
+            .and_then(|owner| self.culprit_of(level, owner))
+            .filter(|owner| owner.mob || owner.player);
         let block = Some(self.shared.world.levels[level].block(strike.position.map(floor)));
-        let scene = Scene { this: Some(&this), attacker: None, direct: None, origin: strike.position, direct_hit: true, wielded: Some(InUse::Fired(Fired { projectile, stack: FiredStack::Weapon, on_break: FiredBreak::Own })), owner: owner.as_ref(), damage: None, block };
+        let scene = Scene {
+            this: Some(&this),
+            attacker: None,
+            direct: None,
+            origin: strike.position,
+            direct_hit: true,
+            wielded: Some(InUse::Fired(Fired {
+                projectile,
+                stack: FiredStack::Weapon,
+                on_break: FiredBreak::Own,
+            })),
+            owner: owner.as_ref(),
+            damage: None,
+            block,
+        };
         for (enchantment, enchantment_level) in strike.weapon.enchantments() {
             for hit in enchantment_attributes(enchantment).hit_block {
-                self.apply_enchanted_hit(level, (hit, enchantment_level), &scene, (&this, strike.position));
+                self.apply_enchanted_hit(
+                    level,
+                    (hit, enchantment_level),
+                    &scene,
+                    (&this, strike.position),
+                );
             }
         }
     }

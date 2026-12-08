@@ -25,17 +25,26 @@ fn pool(checker: &mut Checker<'_>, scope: &Scope, pool: &LootPool) {
 pub fn entry(checker: &mut Checker<'_>, scope: &Scope, entry: &LootEntry) {
     optional(checker, scope, entry.condition.as_deref());
     modifiers(checker, scope, &entry.modifier);
-    if !matches!(entry.kind, EntryKind::Alternatives(_) | EntryKind::Sequence(_) | EntryKind::Group(_)) {
+    if !matches!(
+        entry.kind,
+        EntryKind::Alternatives(_) | EntryKind::Sequence(_) | EntryKind::Group(_)
+    ) {
         modifiers(checker, scope, &entry.modifier);
     }
     match &entry.kind {
         EntryKind::Alternatives(children) => {
             composite(checker, scope, children);
-            if children.iter().take(children.len().saturating_sub(1)).any(|child| child.condition.is_none()) {
+            if children
+                .iter()
+                .take(children.len().saturating_sub(1))
+                .any(|child| child.condition.is_none())
+            {
                 checker.report(scope, "Unreachable entry!".to_owned(), false);
             }
         }
-        EntryKind::Sequence(children) | EntryKind::Group(children) => composite(checker, scope, children),
+        EntryKind::Sequence(children) | EntryKind::Group(children) => {
+            composite(checker, scope, children)
+        }
         EntryKind::Tables { tables, .. } => {
             for (index, nested) in tables.iter().enumerate() {
                 let scope = scope.field("value").index(index);
@@ -43,7 +52,9 @@ pub fn entry(checker: &mut Checker<'_>, scope: &Scope, entry: &LootEntry) {
                     NestedTable::Named(id) => {
                         let data = checker.data;
                         checker.reference(&scope, TABLES, id, |checker, scope| {
-                            if let Some(found) = data.tables.iter().find(|found| *found.name == **id) {
+                            if let Some(found) =
+                                data.tables.iter().find(|found| *found.name == **id)
+                            {
                                 table(checker, scope, found);
                             }
                         });
@@ -52,7 +63,9 @@ pub fn entry(checker: &mut Checker<'_>, scope: &Scope, entry: &LootEntry) {
                 }
             }
         }
-        EntryKind::Slots(source) => super::slots::holder(checker, &scope.field("slot_source"), source),
+        EntryKind::Slots(source) => {
+            super::slots::holder(checker, &scope.field("slot_source"), source)
+        }
         EntryKind::Item(_) | EntryKind::Dynamic(_) | EntryKind::Tag { .. } | EntryKind::Empty => {}
     }
 }

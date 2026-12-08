@@ -1,7 +1,7 @@
 use std::sync::OnceLock;
 
-use serde::Deserialize;
 use calcite_data::Block;
+use serde::Deserialize;
 
 const FILE: &str = include_str!("../data/physics.toml");
 
@@ -58,13 +58,15 @@ pub struct Tuning {
 }
 
 fn block(name: &str) -> Block {
-    Block::from_name(name).unwrap_or_else(|| panic!("data/physics.toml names {name}, which is not a block"))
+    Block::from_name(name)
+        .unwrap_or_else(|| panic!("data/physics.toml names {name}, which is not a block"))
 }
 
 pub fn tuning() -> &'static Tuning {
     static TUNING: OnceLock<Tuning> = OnceLock::new();
     TUNING.get_or_init(|| {
-        let file: TuningFile = toml::from_str(FILE).unwrap_or_else(|error| panic!("data/physics.toml is invalid: {error}"));
+        let file: TuningFile = toml::from_str(FILE)
+            .unwrap_or_else(|error| panic!("data/physics.toml is invalid: {error}"));
         Tuning {
             powder_snow_falling_distance: file.powder_snow.falling_distance,
             piston_bases: file.piston.bases.iter().map(|name| block(name)).collect(),
@@ -72,7 +74,12 @@ pub fn tuning() -> &'static Tuning {
             moving_piston: block(&file.piston.moving),
             short_progress: file.piston.short_progress,
             fall_damage_resetting: file.clip.fall_damage_resetting,
-            end_portals: file.clip.end_portals.iter().map(|name| block(name)).collect(),
+            end_portals: file
+                .clip
+                .end_portals
+                .iter()
+                .map(|name| block(name))
+                .collect(),
             nether_portal: block(&file.clip.nether_portal),
             water: file.fluids.water,
             lava: file.fluids.lava,

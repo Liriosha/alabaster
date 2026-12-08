@@ -5,9 +5,9 @@ use calcite_random::RandomSource;
 use super::flight::{Hit, Struck};
 use super::state;
 use crate::game::entities::tick::{Effect, Heard};
+use crate::game::entities::{Behavior, Entity, Member};
 use crate::game::play::body::Footstep;
 use crate::game::sounds::sound_id;
-use crate::game::entities::{Behavior, Entity, Member};
 
 const ENTITY_TAGS: &str = "minecraft:entity_type";
 const REDIRECTABLE: &str = "minecraft:redirectable_projectile";
@@ -48,7 +48,9 @@ enum Deflector {
 }
 
 fn in_tag(tag: &str, kind: usize) -> bool {
-    tags().get(ENTITY_TAGS, tag).is_some_and(|types| types.contains(&(kind as u32)))
+    tags()
+        .get(ENTITY_TAGS, tag)
+        .is_some_and(|types| types.contains(&(kind as u32)))
 }
 
 fn deflector(entity: &Entity, struck: usize) -> Option<Deflector> {
@@ -94,7 +96,8 @@ pub fn deflected(entity: &mut Entity, struck: &Struck<Member>) -> Option<Vec<Eff
 
 pub fn deflect_back(entity: &mut Entity, power: [f64; 3]) {
     let turn = TURN + entity.random.next_float() * TURN_SPREAD;
-    entity.body.delta = std::array::from_fn(|axis| entity.body.delta[axis] * (-power[axis] * REVERSE_SCALE));
+    entity.body.delta =
+        std::array::from_fn(|axis| entity.body.delta[axis] * (-power[axis] * REVERSE_SCALE));
     entity.body.rotation[0] += turn;
     entity.body.needs_sync = true;
 }
@@ -133,8 +136,18 @@ impl crate::game::Game {
         let Some(entity) = self.entities[level].get(deflector) else {
             return;
         };
-        let sound = Footstep { sound: sound_id(DEFLECT_SOUND), volume: DEFLECT_VOLUME, pitch: DEFLECT_PITCH, position: entity.body.position };
-        let heard = Heard { sound, source: crate::game::entities::landing::sound_source(entity), entity: true, except: None };
+        let sound = Footstep {
+            sound: sound_id(DEFLECT_SOUND),
+            volume: DEFLECT_VOLUME,
+            pitch: DEFLECT_PITCH,
+            position: entity.body.position,
+        };
+        let heard = Heard {
+            sound,
+            source: crate::game::entities::landing::sound_source(entity),
+            entity: true,
+            except: None,
+        };
         self.play_heard(level, deflector, &heard);
     }
 }

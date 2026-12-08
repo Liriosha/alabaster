@@ -81,7 +81,10 @@ impl fmt::Display for LevelError {
 
 impl LevelData {
     pub fn readable(path: &Path) -> bool {
-        matches!(read_nbt_file(path, Accounter::uncompressed_quota()), Ok(Some(_)))
+        matches!(
+            read_nbt_file(path, Accounter::uncompressed_quota()),
+            Ok(Some(_))
+        )
     }
 
     pub fn load(world: &Path) -> Result<LevelData, LevelError> {
@@ -120,12 +123,17 @@ impl LevelData {
             data_packs: data.compound("DataPacks").and_then(parse_data_packs),
             enabled_features: data.get("enabled_features").and_then(string_list),
             level_name: data.string("LevelName").unwrap_or_default().to_owned(),
-            allow_commands: data.boolean("allowCommands").unwrap_or(data.int("GameType") == Some(CREATIVE)),
+            allow_commands: data
+                .boolean("allowCommands")
+                .unwrap_or(data.int("GameType") == Some(CREATIVE)),
             server_brands: unique(strings_in(data.get("ServerBrands"))),
             was_modded: data.boolean("WasModded").unwrap_or(false),
             removed_features: unique(strings_in(data.get("removed_features"))),
             version_history: match data.get("version_history") {
-                Some(Tag::List(items)) => items.iter().map(|item| item.int_value().unwrap_or(-1)).collect(),
+                Some(Tag::List(items)) => items
+                    .iter()
+                    .map(|item| item.int_value().unwrap_or(-1))
+                    .collect(),
                 _ => Vec::new(),
             },
             singleplayer_uuid: match data.get("singleplayer_uuid") {
@@ -133,7 +141,10 @@ impl LevelData {
                 _ => None,
             },
             initialized: data.boolean("initialized").unwrap_or(true),
-            saved_game_type: data.int("GameType").filter(|id| (0..GAME_TYPES).contains(id)).unwrap_or(0) as u8,
+            saved_game_type: data
+                .int("GameType")
+                .filter(|id| (0..GAME_TYPES).contains(id))
+                .unwrap_or(0) as u8,
             saved_difficulty: difficulty
                 .filter(|settings| valid_difficulty(settings))
                 .and_then(|settings| settings.string("difficulty"))
@@ -142,7 +153,12 @@ impl LevelData {
         })
     }
 
-    pub fn created(level_name: &str, hardcore: bool, data_packs: DataPackLists, (game_type, difficulty): (u8, u8)) -> LevelData {
+    pub fn created(
+        level_name: &str,
+        hardcore: bool,
+        data_packs: DataPackLists,
+        (game_type, difficulty): (u8, u8),
+    ) -> LevelData {
         LevelData {
             spawn: default_spawn(),
             hardcore,
@@ -208,7 +224,9 @@ fn string_list(tag: &Tag) -> Option<Vec<String>> {
 }
 
 fn valid_difficulty(settings: &Compound) -> bool {
-    settings.string("difficulty").is_some_and(|name| DIFFICULTIES.contains(&name))
+    settings
+        .string("difficulty")
+        .is_some_and(|name| DIFFICULTIES.contains(&name))
         && settings.boolean("hardcore").is_some()
         && settings.boolean("locked").is_some()
 }
@@ -217,7 +235,10 @@ impl Spawn {
     pub fn to_nbt(&self) -> Compound {
         let mut out = Compound::new();
         out.insert("dimension".to_owned(), Tag::String(self.dimension.clone()));
-        out.insert("pos".to_owned(), Tag::IntArray(vec![self.x, self.y, self.z]));
+        out.insert(
+            "pos".to_owned(),
+            Tag::IntArray(vec![self.x, self.y, self.z]),
+        );
         out.insert("yaw".to_owned(), Tag::Float(self.yaw));
         out.insert("pitch".to_owned(), Tag::Float(self.pitch));
         out

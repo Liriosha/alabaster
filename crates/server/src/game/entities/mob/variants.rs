@@ -61,13 +61,20 @@ impl Variants {
 
     pub fn step_sound(&self, data: &SynchedData, baby: bool) -> StepSound {
         StepSound::Fixed {
-            sound: self.voice(data, baby, Voice::Step).expect("every sound variant has a step sound"),
+            sound: self
+                .voice(data, baby, Voice::Step)
+                .expect("every sound variant has a step sound"),
             volume: STEP_VOLUME,
             pitch: STEP_PITCH,
         }
     }
 
-    pub fn finalize_spawn(&self, data: &mut SynchedData, context: &SpawnContext, random: &mut impl RandomSource) {
+    pub fn finalize_spawn(
+        &self,
+        data: &mut SynchedData,
+        context: &SpawnContext,
+        random: &mut impl RandomSource,
+    ) {
         if let Some(variant) = select_variant(self.variant_registry, context, random) {
             set_key_in(data, self.variant, self.variant_registry, variant);
         }

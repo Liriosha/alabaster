@@ -20,7 +20,9 @@ fn ticks_to_survive(class: &ShapeClass) -> bool {
 
 impl Level {
     pub(in crate::world) fn plant_tick(&mut self, state: BlockState, pos: Pos) {
-        if shape_classes(state.block()).iter().any(ticks_to_survive) && !can_survive(state, self, pos) {
+        if shape_classes(state.block()).iter().any(ticks_to_survive)
+            && !can_survive(state, self, pos)
+        {
             self.destroy_block(pos, true, UPDATE_LIMIT);
         }
     }

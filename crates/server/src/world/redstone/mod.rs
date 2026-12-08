@@ -3,8 +3,8 @@ mod diode;
 mod experimental_wire;
 mod note;
 mod orientation;
-mod rod;
 mod powered;
+mod rod;
 mod sources;
 mod torch;
 mod wire;
@@ -17,11 +17,11 @@ use calcite_data::{Block, BlockState, Direction, RedstoneRule};
 use calcite_worldgen::feature::LevelReader;
 
 use super::Level;
-use super::creaking_heart::is_creaking_heart;
-use super::tags::block_tag;
-use super::containers::TRAPPED_CHEST;
 use super::blocks::{Pos, UPDATE_ALL};
+use super::containers::TRAPPED_CHEST;
+use super::creaking_heart::is_creaking_heart;
 use super::interaction::{facing, is_true, value, with, with_bool};
+use super::tags::block_tag;
 
 pub use analog::signal_from as container_signal;
 pub(in crate::world) use orientation::{Orientation, with_front};
@@ -33,7 +33,8 @@ const MAX_SIGNAL: i32 = 15;
 const GOLEM_STATUES: &str = "minecraft:copper_golem_statues";
 pub const EXPERIMENT: &str = "minecraft:redstone_experiments";
 
-static REDSTONE_BLOCK: LazyLock<Block> = LazyLock::new(|| Block::from_name("minecraft:redstone_block").expect("a vanilla block"));
+static REDSTONE_BLOCK: LazyLock<Block> =
+    LazyLock::new(|| Block::from_name("minecraft:redstone_block").expect("a vanilla block"));
 
 #[derive(Default)]
 pub struct Redstone {
@@ -61,7 +62,11 @@ impl Level {
     }
 
     pub fn take_wire_orientations(&mut self) -> Vec<(Pos, i32)> {
-        self.redstone.wire_orientations.as_mut().map(std::mem::take).unwrap_or_default()
+        self.redstone
+            .wire_orientations
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default()
     }
 
     pub(in crate::world) fn wire_inputs_written(&mut self, pos: Pos) {
@@ -73,7 +78,12 @@ impl Level {
         self.signal_in(&|pos| self.block(pos), pos, direction)
     }
 
-    fn signal_in(&self, blocks: &impl Fn(Pos) -> BlockState, pos: Pos, direction: Direction) -> i32 {
+    fn signal_in(
+        &self,
+        blocks: &impl Fn(Pos) -> BlockState,
+        pos: Pos,
+        direction: Direction,
+    ) -> i32 {
         let state = blocks(pos);
         let signal = self.weak_signal(state, pos, direction);
         if self.conductor(state, pos) {
@@ -91,14 +101,25 @@ impl Level {
         self.direct_signal_in(&|pos| self.block(pos), pos, direction)
     }
 
-    fn direct_signal_in(&self, blocks: &impl Fn(Pos) -> BlockState, pos: Pos, direction: Direction) -> i32 {
+    fn direct_signal_in(
+        &self,
+        blocks: &impl Fn(Pos) -> BlockState,
+        pos: Pos,
+        direction: Direction,
+    ) -> i32 {
         let state = blocks(pos);
         match state.block().redstone_rule() {
             RedstoneRule::Wire if self.redstone.silent_wires.get() => 0,
-            RedstoneRule::Wire | RedstoneRule::Comparator => self.weak_signal(state, pos, direction),
+            RedstoneRule::Wire | RedstoneRule::Comparator => {
+                self.weak_signal(state, pos, direction)
+            }
             RedstoneRule::Container if state.block() == *TRAPPED_CHEST => {
                 self.redstone.varying.set(true);
-                if direction == Direction::Up { self.trapped_chest_signal(pos) } else { 0 }
+                if direction == Direction::Up {
+                    self.trapped_chest_signal(pos)
+                } else {
+                    0
+                }
             }
             _ => state.direct_signal(direction),
         }
@@ -123,14 +144,24 @@ impl Level {
 
     pub fn best_own_or_neighbor_signal(&self, pos: Pos) -> i32 {
         let state = self.block(pos);
-        let own = if state.is_signal_source() { self.own_signal(state, pos) } else { 0 };
+        let own = if state.is_signal_source() {
+            self.own_signal(state, pos)
+        } else {
+            0
+        };
         self.best_neighbor_signal(pos).max(own)
     }
 
     fn own_signal(&self, state: BlockState, pos: Pos) -> i32 {
         match state.block().redstone_rule() {
-            RedstoneRule::Wire => value(state, POWER).and_then(|power| power.parse().ok()).unwrap_or(0),
-            _ => Direction::ALL.into_iter().map(|direction| self.weak_signal(state, pos, direction)).max().unwrap_or(0),
+            RedstoneRule::Wire => value(state, POWER)
+                .and_then(|power| power.parse().ok())
+                .unwrap_or(0),
+            _ => Direction::ALL
+                .into_iter()
+                .map(|direction| self.weak_signal(state, pos, direction))
+                .max()
+                .unwrap_or(0),
         }
     }
 
@@ -150,11 +181,20 @@ impl Level {
         best
     }
 
-    pub(in crate::world) fn control_input_signal(&self, pos: Pos, direction: Direction, only_diodes: bool) -> i32 {
+    pub(in crate::world) fn control_input_signal(
+        &self,
+        pos: Pos,
+        direction: Direction,
+        only_diodes: bool,
+    ) -> i32 {
         let state = self.block(pos);
         let rule = state.block().redstone_rule();
         if only_diodes {
-            return if is_diode(rule) { self.direct_signal(pos, direction) } else { 0 };
+            return if is_diode(rule) {
+                self.direct_signal(pos, direction)
+            } else {
+                0
+            };
         }
         if state.block() == *REDSTONE_BLOCK {
             return MAX_SIGNAL;
@@ -162,12 +202,22 @@ impl Level {
         if rule == RedstoneRule::Wire {
             return wire::power(state);
         }
-        if state.is_signal_source() { self.direct_signal(pos, direction) } else { 0 }
+        if state.is_signal_source() {
+            self.direct_signal(pos, direction)
+        } else {
+            0
+        }
     }
 
     fn weak_signal(&self, state: BlockState, pos: Pos, direction: Direction) -> i32 {
         let rule = state.block().redstone_rule();
-        if matches!(rule, RedstoneRule::Comparator | RedstoneRule::Jukebox | RedstoneRule::TestBlock | RedstoneRule::Container) {
+        if matches!(
+            rule,
+            RedstoneRule::Comparator
+                | RedstoneRule::Jukebox
+                | RedstoneRule::TestBlock
+                | RedstoneRule::Container
+        ) {
             self.redstone.varying.set(true);
         }
         match rule {
@@ -175,7 +225,9 @@ impl Level {
             RedstoneRule::Comparator => self.comparator_signal(state, pos, direction),
             RedstoneRule::Jukebox => self.jukebox_signal(pos),
             RedstoneRule::TestBlock => self.test_block_signal(state, pos),
-            RedstoneRule::Container if state.block() == *TRAPPED_CHEST => self.trapped_chest_signal(pos),
+            RedstoneRule::Container if state.block() == *TRAPPED_CHEST => {
+                self.trapped_chest_signal(pos)
+            }
             _ => state.signal(direction),
         }
     }
@@ -187,11 +239,21 @@ impl Level {
         self.redstone_conductor(state, pos)
     }
 
-    pub(in crate::world) fn redstone_neighbor_changed(&mut self, state: BlockState, pos: Pos, source: Block, orientation: Option<Orientation>) {
+    pub(in crate::world) fn redstone_neighbor_changed(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        source: Block,
+        orientation: Option<Orientation>,
+    ) {
         match state.block().redstone_rule() {
             RedstoneRule::Wire => self.wire_neighbor_changed(state, pos, source, orientation),
-            RedstoneRule::Torch | RedstoneRule::WallTorch => self.torch_neighbor_changed(state, pos),
-            RedstoneRule::Repeater | RedstoneRule::Comparator => self.diode_neighbor_changed(state, pos),
+            RedstoneRule::Torch | RedstoneRule::WallTorch => {
+                self.torch_neighbor_changed(state, pos)
+            }
+            RedstoneRule::Repeater | RedstoneRule::Comparator => {
+                self.diode_neighbor_changed(state, pos)
+            }
             RedstoneRule::Lamp => self.lamp_neighbor_changed(state, pos),
             RedstoneRule::Door => self.door_neighbor_changed(state, pos, source),
             RedstoneRule::TrapDoor => self.trapdoor_neighbor_changed(state, pos),
@@ -238,12 +300,21 @@ impl Level {
         }
     }
 
-    pub(in crate::world) fn redstone_placed(&mut self, state: BlockState, pos: Pos, old: BlockState) {
+    pub(in crate::world) fn redstone_placed(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        old: BlockState,
+    ) {
         let placed = old.block() != state.block();
         match state.block().redstone_rule() {
             RedstoneRule::Wire if placed => self.wire_placed(state, pos),
-            RedstoneRule::Torch | RedstoneRule::WallTorch => self.notify_torch_neighbors(state, pos),
-            RedstoneRule::Repeater | RedstoneRule::Comparator => self.update_neighbors_in_front(pos, state, Some(Direction::Up)),
+            RedstoneRule::Torch | RedstoneRule::WallTorch => {
+                self.notify_torch_neighbors(state, pos)
+            }
+            RedstoneRule::Repeater | RedstoneRule::Comparator => {
+                self.update_neighbors_in_front(pos, state, Some(Direction::Up))
+            }
             RedstoneRule::Observer if placed => self.observer_placed(state, pos),
             RedstoneRule::Target if placed => self.target_placed(state, pos),
             RedstoneRule::Piston if placed => self.piston_placed(state, pos),
@@ -264,14 +335,24 @@ impl Level {
         let block = state.block();
         match block.redstone_rule() {
             RedstoneRule::Wire if !moved => self.wire_removed(state, pos),
-            RedstoneRule::Torch | RedstoneRule::WallTorch if !moved => self.notify_torch_neighbors(state, pos),
-            RedstoneRule::Repeater | RedstoneRule::Comparator if !moved => self.update_neighbors_in_front(pos, state, Some(Direction::Up)),
+            RedstoneRule::Torch | RedstoneRule::WallTorch if !moved => {
+                self.notify_torch_neighbors(state, pos)
+            }
+            RedstoneRule::Repeater | RedstoneRule::Comparator if !moved => {
+                self.update_neighbors_in_front(pos, state, Some(Direction::Up))
+            }
             RedstoneRule::Button | RedstoneRule::Lever if !moved && is_true(state, POWERED) => {
                 self.update_attached_neighbors(state, pos);
             }
-            RedstoneRule::Plate if !moved && sources::plate_signal(state) > 0 => self.update_plate_neighbors(pos, block),
+            RedstoneRule::Plate if !moved && sources::plate_signal(state) > 0 => {
+                self.update_plate_neighbors(pos, block)
+            }
             RedstoneRule::Observer => self.observer_removed(state, pos),
-            RedstoneRule::Container | RedstoneRule::Jukebox | RedstoneRule::Dispenser | RedstoneRule::Hopper | RedstoneRule::Crafter => {
+            RedstoneRule::Container
+            | RedstoneRule::Jukebox
+            | RedstoneRule::Dispenser
+            | RedstoneRule::Hopper
+            | RedstoneRule::Crafter => {
                 self.update_neighbour_for_output_signal(pos, block);
             }
             RedstoneRule::PistonHead => self.head_removed(state, pos),
@@ -281,7 +362,9 @@ impl Level {
             RedstoneRule::LightningRod => self.rod_removed(state, pos),
             RedstoneRule::SculkSensor => self.sculk_sensor_removed(state, pos),
             RedstoneRule::Shelf => self.shelf_removed(state, pos),
-            _ if block_tag(GOLEM_STATUES).contains(state) || is_creaking_heart(block) => self.update_neighbour_for_output_signal(pos, block),
+            _ if block_tag(GOLEM_STATUES).contains(state) || is_creaking_heart(block) => {
+                self.update_neighbour_for_output_signal(pos, block)
+            }
             _ => {}
         }
     }
@@ -312,7 +395,9 @@ pub fn is_diode(rule: RedstoneRule) -> bool {
 }
 
 fn number(state: BlockState, name: &str) -> i32 {
-    value(state, name).and_then(|value| value.parse().ok()).unwrap_or(0)
+    value(state, name)
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(0)
 }
 
 fn with_number(state: BlockState, name: &str, number: i32) -> BlockState {

@@ -13,30 +13,61 @@ use super::message::{CommandError, Message, failure, runtime_exception, unported
 use super::suggestions::{Builder, Suggester, suggest_resources};
 use super::{Ctx, Executor};
 use crate::world::blocks::{Pos, UPDATE_CLIENTS};
+use crate::world::structure_block::template_random;
 use crate::world::structure_commands::JigsawRequest;
+use crate::world::templates::TemplatePlacement;
 use calcite_structures::definition::{pool_names, structure_index};
 use calcite_worldgen::names::{find, intern};
-use crate::world::structure_block::template_random;
-use crate::world::templates::TemplatePlacement;
 
 const STRICT_FLAGS: u32 = 816;
 const ILLEGAL_ARGUMENT: &str = "java.lang.IllegalArgumentException";
 const MIRRORS: [Mirror; 3] = [Mirror::None, Mirror::LeftRight, Mirror::FrontBack];
 
 pub const EXECUTORS: &[(&str, Executor)] = &[
-    ("place feature feature", |game, context| place_feature(game, context, 0)),
-    ("place feature feature pos", |game, context| place_feature(game, context, 1)),
-    ("place jigsaw pool target max_depth", |game, context| place_jigsaw(game, context, 0)),
-    ("place jigsaw pool target max_depth position", |game, context| place_jigsaw(game, context, 1)),
-    ("place structure structure", |game, context| place_structure(game, context, 0)),
-    ("place structure structure pos", |game, context| place_structure(game, context, 1)),
-    ("place template template", |game, context| place_template(game, context, Options::from(context, 0))),
-    ("place template template pos", |game, context| place_template(game, context, Options::from(context, 1))),
-    ("place template template pos rotation", |game, context| place_template(game, context, Options::from(context, 2))),
-    ("place template template pos rotation mirror", |game, context| place_template(game, context, Options::from(context, 3))),
-    ("place template template pos rotation mirror integrity", |game, context| place_template(game, context, Options::from(context, 4))),
-    ("place template template pos rotation mirror integrity seed", |game, context| place_template(game, context, Options::from(context, 5))),
-    ("place template template pos rotation mirror integrity seed strict", |game, context| place_template(game, context, Options::from(context, 6))),
+    ("place feature feature", |game, context| {
+        place_feature(game, context, 0)
+    }),
+    ("place feature feature pos", |game, context| {
+        place_feature(game, context, 1)
+    }),
+    ("place jigsaw pool target max_depth", |game, context| {
+        place_jigsaw(game, context, 0)
+    }),
+    (
+        "place jigsaw pool target max_depth position",
+        |game, context| place_jigsaw(game, context, 1),
+    ),
+    ("place structure structure", |game, context| {
+        place_structure(game, context, 0)
+    }),
+    ("place structure structure pos", |game, context| {
+        place_structure(game, context, 1)
+    }),
+    ("place template template", |game, context| {
+        place_template(game, context, Options::from(context, 0))
+    }),
+    ("place template template pos", |game, context| {
+        place_template(game, context, Options::from(context, 1))
+    }),
+    ("place template template pos rotation", |game, context| {
+        place_template(game, context, Options::from(context, 2))
+    }),
+    (
+        "place template template pos rotation mirror",
+        |game, context| place_template(game, context, Options::from(context, 3)),
+    ),
+    (
+        "place template template pos rotation mirror integrity",
+        |game, context| place_template(game, context, Options::from(context, 4)),
+    ),
+    (
+        "place template template pos rotation mirror integrity seed",
+        |game, context| place_template(game, context, Options::from(context, 5)),
+    ),
+    (
+        "place template template pos rotation mirror integrity seed strict",
+        |game, context| place_template(game, context, Options::from(context, 6)),
+    ),
 ];
 
 pub const SUGGESTERS: &[(&str, Suggester)] = &[("place template template", suggest_templates)];
@@ -54,10 +85,26 @@ impl Options {
     fn from(context: &Ctx, given: usize) -> Options {
         Options {
             given,
-            rotation: if given >= 2 { Rotation::ALL[named(context, "rotation")] } else { Rotation::None },
-            mirror: if given >= 3 { MIRRORS[named(context, "mirror")] } else { Mirror::None },
-            integrity: if given >= 4 { float(context, "integrity") } else { 1.0 },
-            seed: if given >= 5 { integer(context, "seed") } else { 0 },
+            rotation: if given >= 2 {
+                Rotation::ALL[named(context, "rotation")]
+            } else {
+                Rotation::None
+            },
+            mirror: if given >= 3 {
+                MIRRORS[named(context, "mirror")]
+            } else {
+                Mirror::None
+            },
+            integrity: if given >= 4 {
+                float(context, "integrity")
+            } else {
+                1.0
+            },
+            seed: if given >= 5 {
+                integer(context, "seed")
+            } else {
+                0
+            },
             strict: given >= 6,
         }
     }
@@ -67,7 +114,12 @@ fn position(game: &Game, context: &Ctx, given: usize) -> Result<Pos, CommandErro
     position_named(game, context, given, "pos")
 }
 
-fn position_named(game: &Game, context: &Ctx, given: usize, name: &str) -> Result<Pos, CommandError> {
+fn position_named(
+    game: &Game,
+    context: &Ctx,
+    given: usize,
+    name: &str,
+) -> Result<Pos, CommandError> {
     if given >= 1 {
         return loaded_block_pos(game, context, context.source.level, name);
     }
@@ -101,24 +153,36 @@ fn place_feature(game: &mut Game, context: &Ctx, given: usize) -> Result<i32, Co
     let Some(feature) = feature else {
         return Err(failure("commands.place.feature.failed", Vec::new()));
     };
-    let placed = game.shared.world.levels[level].grow_feature(|growing, random| JavaException::catching(|| place_on_any_level(feature, growing, random, pos)));
+    let placed = game.shared.world.levels[level].grow_feature(|growing, random| {
+        JavaException::catching(|| place_on_any_level(feature, growing, random, pos))
+    });
     game.send_level_events(level);
     if !placed.map_err(|thrown| runtime_exception(thrown.class, thrown.message))? {
         return Err(failure("commands.place.feature.failed", Vec::new()));
     }
     let at = [Tag::Int(x), Tag::Int(y), Tag::Int(z)];
     let (key, args) = match name {
-        Some(id) => ("commands.place.feature.success", [Tag::String(id)].into_iter().chain(at).collect()),
+        Some(id) => (
+            "commands.place.feature.success",
+            [Tag::String(id)].into_iter().chain(at).collect(),
+        ),
         None => ("commands.place.feature.success.inline", at.to_vec()),
     };
-    game.send_success(&context.source, || Text::translatable(key, args).into_tag(), true);
+    game.send_success(
+        &context.source,
+        || Text::translatable(key, args).into_tag(),
+        true,
+    );
     Ok(1)
 }
 
 fn place_jigsaw(game: &mut Game, context: &Ctx, given: usize) -> Result<i32, CommandError> {
     let id = identifier(context, "pool");
     let Some(pool) = find(id).filter(|pool| pool_names().contains(pool)) else {
-        return Err(failure("commands.place.jigsaw.invalid", vec![Tag::String(id.to_owned())]));
+        return Err(failure(
+            "commands.place.jigsaw.invalid",
+            vec![Tag::String(id.to_owned())],
+        ));
     };
     let target = identifier(context, "target");
     let max_depth = integer(context, "max_depth");
@@ -128,7 +192,13 @@ fn place_jigsaw(game: &mut Game, context: &Ctx, given: usize) -> Result<i32, Com
     if !game.shared.world.levels[level].has_worldgen() {
         return Err(unported());
     }
-    let request = JigsawRequest { pool, target: intern(target), max_depth, position: pos, keep_jigsaws: false };
+    let request = JigsawRequest {
+        pool,
+        target: intern(target),
+        max_depth,
+        position: pos,
+        keep_jigsaws: false,
+    };
     let (world, ids) = game.shared.world_and_ids();
     let arrivals = Arrivals::into(&mut game.entities[level], ids);
     let placed = world.levels[level].place_jigsaw(&request, &arrivals);
@@ -140,26 +210,46 @@ fn place_jigsaw(game: &mut Game, context: &Ctx, given: usize) -> Result<i32, Com
     game.send_level_events(level);
     thrown.map_err(|thrown| runtime_exception(thrown.class, thrown.message))?;
     let [x, y, z] = pos;
-    game.send_success(&context.source, || Text::translatable("commands.place.jigsaw.success", vec![Tag::Int(x), Tag::Int(y), Tag::Int(z)]).into_tag(), true);
+    game.send_success(
+        &context.source,
+        || {
+            Text::translatable(
+                "commands.place.jigsaw.success",
+                vec![Tag::Int(x), Tag::Int(y), Tag::Int(z)],
+            )
+            .into_tag()
+        },
+        true,
+    );
     Ok(1)
 }
 
 fn place_structure(game: &mut Game, context: &Ctx, given: usize) -> Result<i32, CommandError> {
     let id = identifier(context, "structure").to_owned();
     let Some(structure) = structure_index(&id) else {
-        return Err(failure("commands.place.structure.invalid", vec![Tag::String(id)]));
+        return Err(failure(
+            "commands.place.structure.invalid",
+            vec![Tag::String(id)],
+        ));
     };
     let pos = position(game, context, given)?;
     let level = context.source.level;
     if !game.shared.world.levels[level].has_worldgen() {
         return Err(unported());
     }
-    let generated = game.shared.world.levels[level].generate_structure_anywhere(structure, pos).map_err(|exception| thrown_exception(&exception))?;
+    let generated = game.shared.world.levels[level]
+        .generate_structure_anywhere(structure, pos)
+        .map_err(|exception| thrown_exception(&exception))?;
     let Some(mut start) = generated else {
         return Err(failure("commands.place.structure.failed", Vec::new()));
     };
     let bb = start.bounding_box();
-    check_loaded(game, level, [bb.min_x, bb.min_y, bb.min_z], [bb.max_x, bb.max_y, bb.max_z])?;
+    check_loaded(
+        game,
+        level,
+        [bb.min_x, bb.min_y, bb.min_z],
+        [bb.max_x, bb.max_y, bb.max_z],
+    )?;
     let (world, ids) = game.shared.world_and_ids();
     let arrivals = Arrivals::into(&mut game.entities[level], ids);
     let placed = world.levels[level].place_structure_start(&mut start, &arrivals);
@@ -169,7 +259,11 @@ fn place_structure(game: &mut Game, context: &Ctx, given: usize) -> Result<i32, 
     placed.map_err(|thrown| runtime_exception(thrown.class, thrown.message))?;
     let [x, y, z] = pos;
     let args = vec![Tag::String(id), Tag::Int(x), Tag::Int(y), Tag::Int(z)];
-    game.send_success(&context.source, || Text::translatable("commands.place.structure.success", args).into_tag(), true);
+    game.send_success(
+        &context.source,
+        || Text::translatable("commands.place.structure.success", args).into_tag(),
+        true,
+    );
     Ok(1)
 }
 
@@ -179,7 +273,10 @@ fn place_template(game: &mut Game, context: &Ctx, options: Options) -> Result<i3
     let level = context.source.level;
     let template = game.shared.world.templates.lock().get(&id).cloned();
     let Some(template) = template else {
-        return Err(failure("commands.place.template.invalid", vec![Tag::String(id)]));
+        return Err(failure(
+            "commands.place.template.invalid",
+            vec![Tag::String(id)],
+        ));
     };
     let far: Pos = std::array::from_fn(|axis| pos[axis] + template.size[axis]);
     check_loaded(game, level, pos, far)?;
@@ -200,7 +297,11 @@ fn place_template(game: &mut Game, context: &Ctx, options: Options) -> Result<i3
     game.send_level_events(level);
     let [x, y, z] = pos;
     let args = vec![Tag::String(id), Tag::Int(x), Tag::Int(y), Tag::Int(z)];
-    game.send_success(&context.source, || Text::translatable("commands.place.template.success", args).into_tag(), true);
+    game.send_success(
+        &context.source,
+        || Text::translatable("commands.place.template.success", args).into_tag(),
+        true,
+    );
     Ok(1)
 }
 

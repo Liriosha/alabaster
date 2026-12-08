@@ -3,7 +3,9 @@ use std::path::Path;
 
 use calcite_vanilla::Vanilla;
 
-use crate::shelf::{self, FILES, Mode, contents, copy, part_hash, read, remove, replaced, toolchain, write};
+use crate::shelf::{
+    self, FILES, Mode, contents, copy, part_hash, read, remove, replaced, toolchain, write,
+};
 
 pub const FOLDER_SHELF: &str = "folders";
 const NOTE: &str = "note";
@@ -25,8 +27,15 @@ impl FolderRun<'_> {
         }
         let vanilla = Vanilla::locate(Path::new(self.manifest_dir));
         let start = part_hash(toolchain(&vanilla), self.label.as_bytes());
-        let key = contents(self.dir, self.recipe.iter().fold(start, |hash, part| part_hash(hash, part)));
-        let tape = shelf::shelf(&vanilla, FOLDER_SHELF).join(self.label).join(format!("{key:016x}"));
+        let key = contents(
+            self.dir,
+            self.recipe
+                .iter()
+                .fold(start, |hash, part| part_hash(hash, part)),
+        );
+        let tape = shelf::shelf(&vanilla, FOLDER_SHELF)
+            .join(self.label)
+            .join(format!("{key:016x}"));
         if mode == Mode::Replay && shelf::complete(&tape) {
             self.restore(&tape);
             shelf::touch(&tape);
@@ -35,8 +44,13 @@ impl FolderRun<'_> {
         let note = live();
         shelf::record(&tape, |recording| {
             write(&recording.join(NOTE), note.as_bytes());
-            write(&recording.join(ORIGIN), self.dir.to_string_lossy().as_bytes());
-            fs::create_dir_all(recording.join(FILES)).unwrap_or_else(|error| panic!("the tape {} can't be filled: {error}", recording.display()));
+            write(
+                &recording.join(ORIGIN),
+                self.dir.to_string_lossy().as_bytes(),
+            );
+            fs::create_dir_all(recording.join(FILES)).unwrap_or_else(|error| {
+                panic!("the tape {} can't be filled: {error}", recording.display())
+            });
             copy(self.dir, &recording.join(FILES));
         });
         note

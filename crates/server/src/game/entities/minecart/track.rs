@@ -42,7 +42,11 @@ pub fn exits(shape: RailShape) -> ([i32; 3], [i32; 3]) {
 
 pub fn rail_or_below(level: &Level, [x, y, z]: [f64; 3]) -> [i32; 3] {
     let (xt, yt, zt) = (mth::floor(x), mth::floor(y), mth::floor(z));
-    if in_rails_tag(level.block([xt, yt - 1, zt])) { [xt, yt - 1, zt] } else { [xt, yt, zt] }
+    if in_rails_tag(level.block([xt, yt - 1, zt])) {
+        [xt, yt - 1, zt]
+    } else {
+        [xt, yt, zt]
+    }
 }
 
 pub fn rail_position(level: &Level, [x, y, z]: [f64; 3]) -> Option<[f64; 3]> {
@@ -85,7 +89,8 @@ pub fn horizontal_length([x, _, z]: [f64; 3]) -> f64 {
 }
 
 pub fn powered_rail(state: calcite_data::BlockState) -> Option<bool> {
-    (state.block().name() == POWERED_RAIL).then(|| crate::world::interaction::is_true(state, POWERED))
+    (state.block().name() == POWERED_RAIL)
+        .then(|| crate::world::interaction::is_true(state, POWERED))
 }
 
 pub struct Rider {
@@ -115,7 +120,11 @@ pub fn align(track: &Track, position: [f64; 3], mut delta: [f64; 3], max_speed: 
     let old_rail = rail_position(track.level, position);
     let power = powered_rail(state);
     let mut halt = power == Some(false);
-    let slide = if track.in_water { SLIDE_SPEED * WATER_SLIDE } else { SLIDE_SPEED };
+    let slide = if track.in_water {
+        SLIDE_SPEED * WATER_SLIDE
+    } else {
+        SLIDE_SPEED
+    };
     let shape = RailShape::of(state);
     let mut y = f64::from(track.pos[1]);
     match shape {
@@ -129,7 +138,10 @@ pub fn align(track: &Track, position: [f64; 3], mut delta: [f64; 3], max_speed: 
         y += 1.0;
     }
     let (exit0, exit1) = exits(shape);
-    let (mut xd, mut zd) = (f64::from(exit1[0] - exit0[0]), f64::from(exit1[2] - exit0[2]));
+    let (mut xd, mut zd) = (
+        f64::from(exit1[0] - exit0[0]),
+        f64::from(exit1[2] - exit0[2]),
+    );
     let length = (xd * xd + zd * zd).sqrt();
     if delta[0] * xd + delta[2] * zd < 0.0 {
         xd = -xd;
@@ -137,25 +149,59 @@ pub fn align(track: &Track, position: [f64; 3], mut delta: [f64; 3], max_speed: 
     }
     let pow = MAX_ALIGNED_SPEED.min(horizontal_length(delta));
     delta = [pow * xd / length, delta[1], pow * zd / length];
-    if let Some(intent) = track.rider.intent.filter(|intent| intent.iter().map(|axis| axis * axis).sum::<f64>() > 0.0) {
+    if let Some(intent) = track
+        .rider
+        .intent
+        .filter(|intent| intent.iter().map(|axis| axis * axis).sum::<f64>() > 0.0)
+    {
         let own = delta[0] * delta[0] + delta[2] * delta[2];
         if normalized_length_squared(intent) > 0.0 && own < RIDER_THRESHOLD {
-            delta = [delta[0] + intent[0] * RIDER_PUSH, delta[1], delta[2] + intent[2] * RIDER_PUSH];
+            delta = [
+                delta[0] + intent[0] * RIDER_PUSH,
+                delta[1],
+                delta[2] + intent[2] * RIDER_PUSH,
+            ];
             halt = false;
         }
     }
     if halt {
-        delta = if horizontal_length(delta) < HALT_SPEED { [0.0; 3] } else { [delta[0] * HALT_DAMPING, delta[1] * 0.0, delta[2] * HALT_DAMPING] };
+        delta = if horizontal_length(delta) < HALT_SPEED {
+            [0.0; 3]
+        } else {
+            [
+                delta[0] * HALT_DAMPING,
+                delta[1] * 0.0,
+                delta[2] * HALT_DAMPING,
+            ]
+        };
     }
     let [px, _, pz] = track.pos.map(f64::from);
-    let (x0, z0) = (px + 0.5 + f64::from(exit0[0]) * 0.5, pz + 0.5 + f64::from(exit0[2]) * 0.5);
-    let (x1, z1) = (px + 0.5 + f64::from(exit1[0]) * 0.5, pz + 0.5 + f64::from(exit1[2]) * 0.5);
+    let (x0, z0) = (
+        px + 0.5 + f64::from(exit0[0]) * 0.5,
+        pz + 0.5 + f64::from(exit0[2]) * 0.5,
+    );
+    let (x1, z1) = (
+        px + 0.5 + f64::from(exit1[0]) * 0.5,
+        pz + 0.5 + f64::from(exit1[2]) * 0.5,
+    );
     let (xd, zd) = (x1 - x0, z1 - z0);
     let progress = progress([position[0], position[2]], [x0, z0], [xd, zd], [px, pz]);
     let start = [x0 + xd * progress, y, z0 + zd * progress];
     let scale = if track.ridden { RIDDEN_SCALE } else { 1.0 };
-    let step = [(scale * delta[0]).clamp(-max_speed, max_speed), 0.0, (scale * delta[2]).clamp(-max_speed, max_speed)];
-    Aligned { start, delta, step, old_rail, exits: (exit0, exit1), shape, power }
+    let step = [
+        (scale * delta[0]).clamp(-max_speed, max_speed),
+        0.0,
+        (scale * delta[2]).clamp(-max_speed, max_speed),
+    ];
+    Aligned {
+        start,
+        delta,
+        step,
+        old_rail,
+        exits: (exit0, exit1),
+        shape,
+        power,
+    }
 }
 
 fn normalized_length_squared(vector: [f64; 3]) -> f64 {
@@ -163,10 +209,18 @@ fn normalized_length_squared(vector: [f64; 3]) -> f64 {
     if length < f64::from(1.0e-5_f32) {
         return 0.0;
     }
-    vector.map(|axis| axis / length).iter().map(|axis| axis * axis).sum()
+    vector
+        .map(|axis| axis / length)
+        .iter()
+        .map(|axis| axis * axis)
+        .sum()
 }
 
-pub fn exit_height(pos: [i32; 3], (exit0, exit1): ([i32; 3], [i32; 3]), [x, _, z]: [f64; 3]) -> i32 {
+pub fn exit_height(
+    pos: [i32; 3],
+    (exit0, exit1): ([i32; 3], [i32; 3]),
+    [x, _, z]: [f64; 3],
+) -> i32 {
     let (dx, dz) = (mth::floor(x) - pos[0], mth::floor(z) - pos[2]);
     if exit0[1] != 0 && dx == exit0[0] && dz == exit0[2] {
         exit0[1]
@@ -193,13 +247,21 @@ pub fn turn_at_border(delta: [f64; 3], pos: [i32; 3], [x, _, z]: [f64; 3]) -> [f
         return delta;
     }
     let pow = horizontal_length(delta);
-    [pow * f64::from(xn - pos[0]), delta[1], pow * f64::from(zn - pos[2])]
+    [
+        pow * f64::from(xn - pos[0]),
+        delta[1],
+        pow * f64::from(zn - pos[2]),
+    ]
 }
 
 pub fn boost(level: &Level, pos: [i32; 3], shape: RailShape, delta: [f64; 3]) -> [f64; 3] {
     let speed = horizontal_length(delta);
     if speed > POWER_THRESHOLD {
-        return [delta[0] + delta[0] / speed * POWER_BOOST, delta[1], delta[2] + delta[2] / speed * POWER_BOOST];
+        return [
+            delta[0] + delta[0] / speed * POWER_BOOST,
+            delta[1],
+            delta[2] + delta[2] / speed * POWER_BOOST,
+        ];
     }
     let conductor = |offset: [i32; 3]| {
         let at = [pos[0] + offset[0], pos[1], pos[2] + offset[2]];

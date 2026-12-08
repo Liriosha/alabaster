@@ -30,5 +30,8 @@ pub struct Aging {
 
 pub fn aging() -> &'static Aging {
     static PARSED: OnceLock<Aging> = OnceLock::new();
-    PARSED.get_or_init(|| toml::from_str(TEMPLATES).unwrap_or_else(|error| panic!("data/templates.toml is invalid: {error}")))
+    PARSED.get_or_init(|| {
+        toml::from_str(TEMPLATES)
+            .unwrap_or_else(|error| panic!("data/templates.toml is invalid: {error}"))
+    })
 }

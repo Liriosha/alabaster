@@ -1,11 +1,11 @@
 mod clock;
 mod code_of_conduct;
 mod config;
+mod connection;
 mod consent;
+mod crafting;
 mod crash_details;
 mod crash_report;
-mod connection;
-mod crafting;
 mod eula;
 mod favicon;
 mod file_util;
@@ -30,10 +30,10 @@ mod properties;
 mod registry_sync;
 mod remote;
 mod server;
-mod server_thread;
 mod server_key;
 mod server_links;
 mod server_pack;
+mod server_thread;
 mod services;
 mod status;
 mod system_info;
@@ -74,8 +74,13 @@ fn main() -> ExitCode {
     let options = match Options::parse(&options::SERVER, args) {
         Ok(options) => options,
         Err(error) => {
-            log::error_from(MAIN_THREAD, &format!("Failed to start the minecraft server
-{error}"));
+            log::error_from(
+                MAIN_THREAD,
+                &format!(
+                    "Failed to start the minecraft server
+{error}"
+                ),
+            );
             return ExitCode::SUCCESS;
         }
     };
@@ -90,13 +95,21 @@ fn main() -> ExitCode {
         && let Err(error) = std::fs::write(&pid_file, std::process::id().to_string())
     {
         let cause = calcite_java::file_exception(&pid_file, &error);
-        log::error_from(MAIN_THREAD, &format!("Failed to start the minecraft server
+        log::error_from(
+            MAIN_THREAD,
+            &format!(
+                "Failed to start the minecraft server
 java.io.UncheckedIOException: {cause}
-Caused by: {cause}"));
+Caused by: {cause}"
+            ),
+        );
         return ExitCode::SUCCESS;
     }
     if options.has("jfrProfile") {
-        log::warn_from(MAIN_THREAD, "Java Flight Recorder profiling is not available in Calcite");
+        log::warn_from(
+            MAIN_THREAD,
+            "Java Flight Recorder profiling is not available in Calcite",
+        );
     }
     let init_settings = options.has("initSettings");
     let config = match bootstrap() {
@@ -111,11 +124,16 @@ Caused by: {cause}"));
     ) {
         Ok(properties) => properties,
         Err(error) => {
-            log::error_from(MAIN_THREAD, &format!("Failed to start the minecraft server\n{error}"));
+            log::error_from(
+                MAIN_THREAD,
+                &format!("Failed to start the minecraft server\n{error}"),
+            );
             return ExitCode::SUCCESS;
         }
     };
-    if let Err(problem) = calcite_world::configure_region_compression(&properties.region_file_compression) {
+    if let Err(problem) =
+        calcite_world::configure_region_compression(&properties.region_file_compression)
+    {
         log::error_from(MAIN_THREAD, &problem);
     }
     calcite_world::configure_sync_writes(properties.sync_chunk_writes);
@@ -137,7 +155,10 @@ Caused by: {cause}"));
         return ExitCode::SUCCESS;
     }
     if !agreed {
-        log::info_from(MAIN_THREAD, "You need to agree to the EULA in order to run the server. Go to eula.txt for more info.");
+        log::info_from(
+            MAIN_THREAD,
+            "You need to agree to the EULA in order to run the server. Go to eula.txt for more info.",
+        );
         return ExitCode::SUCCESS;
     }
     let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
@@ -164,11 +185,17 @@ fn bootstrap() -> Result<Config, ExitCode> {
         }
     };
     if let Err(error) = game_files::load(&config.files) {
-        log::error_from(MAIN_THREAD, &format!("{}\n{error}", config.files.game_files_failed));
+        log::error_from(
+            MAIN_THREAD,
+            &format!("{}\n{error}", config.files.game_files_failed),
+        );
         return Err(ExitCode::FAILURE);
     }
     game::component::install_text_codecs();
-    calcite_items::install_logger(calcite_items::Logger { warn: |line| log::warn(line), error: |line| log::error(line) });
+    calcite_items::install_logger(calcite_items::Logger {
+        warn: |line| log::warn(line),
+        error: |line| log::error(line),
+    });
     if let Err(problem) = calcite_items::check() {
         log::error(&format!("Invalid built-in item components: {problem}"));
         return Err(ExitCode::FAILURE);
@@ -186,7 +213,9 @@ fn bootstrap() -> Result<Config, ExitCode> {
         return Err(ExitCode::FAILURE);
     }
     if let Err(problem) = management::check() {
-        log::error(&format!("Invalid built-in management server data: {problem}"));
+        log::error(&format!(
+            "Invalid built-in management server data: {problem}"
+        ));
         return Err(ExitCode::FAILURE);
     }
     if let Err(problem) = game::entities::mob::check_raider_gear() {

@@ -55,13 +55,26 @@ fn clamp_double(value: f64, min: f64, max: f64) -> f64 {
 
 fn bounds(attribute: usize) -> (f64, f64) {
     match attribute {
-        MAX_HEALTH => (f64::from(max_health(|_| 0)), f64::from(max_health(|bound| bound - 1))),
-        JUMP_STRENGTH => (f64::from(jump_strength(|| 0.0) as f32), f64::from(jump_strength(|| 1.0) as f32)),
-        _ => (f64::from(speed(|| 0.0) as f32), f64::from(speed(|| 1.0) as f32)),
+        MAX_HEALTH => (
+            f64::from(max_health(|_| 0)),
+            f64::from(max_health(|bound| bound - 1)),
+        ),
+        JUMP_STRENGTH => (
+            f64::from(jump_strength(|| 0.0) as f32),
+            f64::from(jump_strength(|| 1.0) as f32),
+        ),
+        _ => (
+            f64::from(speed(|| 0.0) as f32),
+            f64::from(speed(|| 1.0) as f32),
+        ),
     }
 }
 
-pub fn offspring_stat(attribute: usize, parents: (f64, f64), random: &mut impl RandomSource) -> f64 {
+pub fn offspring_stat(
+    attribute: usize,
+    parents: (f64, f64),
+    random: &mut impl RandomSource,
+) -> f64 {
     let (min, max) = bounds(attribute);
     let first = clamp_double(parents.0, min, max);
     let second = clamp_double(parents.1, min, max);

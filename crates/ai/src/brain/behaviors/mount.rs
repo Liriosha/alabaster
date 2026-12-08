@@ -14,7 +14,8 @@ const MOUNT_CONDITIONS: [(MemoryKind, MemoryStatus); 3] = [
     (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent),
     (MemoryKind::RideTarget, MemoryStatus::ValuePresent),
 ];
-const DISMOUNT_CONDITIONS: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::RideTarget, MemoryStatus::Registered)];
+const DISMOUNT_CONDITIONS: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::RideTarget, MemoryStatus::Registered)];
 
 pub trait RiderView: BrainView + MobView {
     fn vehicle(&self) -> Option<i32>;
@@ -50,12 +51,19 @@ impl<C: RiderView> Trigger<C> for Mount {
         let Some(target) = ride_target(mob).and_then(|id| mob.glimpse(id)) else {
             return false;
         };
-        if mob.distance_to_sqr(target.position) < CLOSE_ENOUGH_TO_START_RIDING * CLOSE_ENOUGH_TO_START_RIDING {
+        if mob.distance_to_sqr(target.position)
+            < CLOSE_ENOUGH_TO_START_RIDING * CLOSE_ENOUGH_TO_START_RIDING
+        {
             mob.start_riding(target.id);
             return true;
         }
-        let walk = WalkTarget { target: entity_tracker(target.id, false), speed: self.speed, close_enough: MOUNT_CLOSE_ENOUGH };
-        mob.memories_mut().set(LOOK_TARGET, entity_tracker(target.id, true));
+        let walk = WalkTarget {
+            target: entity_tracker(target.id, false),
+            speed: self.speed,
+            close_enough: MOUNT_CLOSE_ENOUGH,
+        };
+        mob.memories_mut()
+            .set(LOOK_TARGET, entity_tracker(target.id, true));
         mob.memories_mut().set(WALK_TARGET, walk);
         true
     }
@@ -68,7 +76,10 @@ pub struct DismountOrSkipMounting<P> {
 
 impl<P> DismountOrSkipMounting<P> {
     pub fn new(max_walk_distance: i32, dont_ride_if: P) -> DismountOrSkipMounting<P> {
-        DismountOrSkipMounting { max_walk_distance, dont_ride_if }
+        DismountOrSkipMounting {
+            max_walk_distance,
+            dont_ride_if,
+        }
     }
 }
 
@@ -82,7 +93,9 @@ impl<C: RiderView, P: ByTarget<C, bool>> Trigger<C> for DismountOrSkipMounting<P
             return false;
         };
         let max = f64::from(self.max_walk_distance);
-        let valid = mob.glimpse(vehicle).is_some_and(|glimpse| glimpse.alive && mob.distance_to_sqr(glimpse.position) < max * max);
+        let valid = mob.glimpse(vehicle).is_some_and(|glimpse| {
+            glimpse.alive && mob.distance_to_sqr(glimpse.position) < max * max
+        });
         if valid && !self.dont_ride_if.of(mob, vehicle) {
             return false;
         }

@@ -90,7 +90,8 @@ pub trait PhantomView: CombatView {
 }
 
 fn can_attack<C: PhantomView>(mob: &mut C, target: i32) -> bool {
-    mob.combatant(target).is_some_and(|target| TARGETING.test(mob, &target, |_| true))
+    mob.combatant(target)
+        .is_some_and(|target| TARGETING.test(mob, &target, |_| true))
 }
 
 fn can_attack_target<C: PhantomView>(mob: &mut C) -> bool {
@@ -103,7 +104,10 @@ fn own_box<C: PhantomView>(mob: &C) -> [[f64; 3]; 2] {
 }
 
 fn inflated([low, high]: [[f64; 3]; 2], reach: [f64; 3]) -> [[f64; 3]; 2] {
-    [[0, 1, 2].map(|axis| low[axis] - reach[axis]), [0, 1, 2].map(|axis| high[axis] + reach[axis])]
+    [
+        [0, 1, 2].map(|axis| low[axis] - reach[axis]),
+        [0, 1, 2].map(|axis| high[axis] + reach[axis]),
+    ]
 }
 
 fn holds([low, high]: [[f64; 3]; 2], point: [f64; 3]) -> bool {
@@ -116,7 +120,9 @@ pub struct PhantomAttackPlayerTargetGoal {
 
 impl Default for PhantomAttackPlayerTargetGoal {
     fn default() -> PhantomAttackPlayerTargetGoal {
-        PhantomAttackPlayerTargetGoal { next_scan: reduced_tick_delay(FIRST_SCAN_DELAY) }
+        PhantomAttackPlayerTargetGoal {
+            next_scan: reduced_tick_delay(FIRST_SCAN_DELAY),
+        }
     }
 }
 
@@ -133,8 +139,16 @@ impl<C: PhantomView> Goal<C> for PhantomAttackPlayerTargetGoal {
         self.next_scan = reduced_tick_delay(SCAN_DELAY);
         let area = inflated(own_box(mob), SCAN_REACH);
         let scanning = TARGETING.range(SCAN_RANGE);
-        let candidates: Vec<Combatant> = mob.players().iter().filter(|player| holds(area, player.glimpse.position)).map(Combatant::of_player).collect();
-        let mut seen: Vec<Combatant> = candidates.into_iter().filter(|player| scanning.test(mob, player, |_| true)).collect();
+        let candidates: Vec<Combatant> = mob
+            .players()
+            .iter()
+            .filter(|player| holds(area, player.glimpse.position))
+            .map(Combatant::of_player)
+            .collect();
+        let mut seen: Vec<Combatant> = candidates
+            .into_iter()
+            .filter(|player| scanning.test(mob, player, |_| true))
+            .collect();
         seen.sort_by(|left, right| right.glimpse.position[1].total_cmp(&left.glimpse.position[1]));
         for player in seen {
             if TARGETING.test(mob, &player, |_| true) {
@@ -188,7 +202,8 @@ impl<C: PhantomView> Goal<C> for PhantomAttackStrategyGoal {
     fn stop(&mut self, mob: &mut C) {
         if let Some([x, _, z]) = mob.anchor() {
             let ground = mob.motion_blocking_height(x, z);
-            let above = ANCHOR_ABOVE_GROUND + mob.random().next_int_bounded(ANCHOR_ABOVE_GROUND_SPREAD);
+            let above =
+                ANCHOR_ABOVE_GROUND + mob.random().next_int_bounded(ANCHOR_ABOVE_GROUND_SPREAD);
             mob.set_anchor([x, ground + above, z]);
         }
     }
@@ -203,7 +218,10 @@ impl<C: PhantomView> Goal<C> for PhantomAttackStrategyGoal {
         }
         mob.set_phase(PhantomPhase::Swoop);
         Self::set_anchor_above_target(mob);
-        self.next_sweep = reduced_tick_delay((SWEEP_SECONDS + mob.random().next_int_bounded(SWEEP_SECONDS_SPREAD)) * TICKS_PER_SECOND);
+        self.next_sweep = reduced_tick_delay(
+            (SWEEP_SECONDS + mob.random().next_int_bounded(SWEEP_SECONDS_SPREAD))
+                * TICKS_PER_SECOND,
+        );
         let pitch = SWOOP_PITCH + mob.random().next_float() * SWOOP_PITCH_SPREAD;
         mob.play_swoop_sound(pitch);
     }
@@ -234,7 +252,10 @@ impl<C: PhantomView> Goal<C> for PhantomSweepAttackGoal {
         let Some(target) = mob.target().and_then(|target| mob.combatant(target)) else {
             return false;
         };
-        if !target.glimpse.alive || (target.player && target.creative_or_spectator) || !Self::swooping(mob) {
+        if !target.glimpse.alive
+            || (target.player && target.creative_or_spectator)
+            || !Self::swooping(mob)
+        {
             return false;
         }
         if mob.tick_count() > self.cat_search_tick {
@@ -289,8 +310,14 @@ impl PhantomCircleAroundAnchorGoal {
             }
         };
         self.angle += self.clockwise * CIRCLE_STEP_DEGREES * DEG_TO_RAD;
-        let offset = [self.distance * cos(f64::from(self.angle)), CIRCLE_DROP + self.height, self.distance * sin(f64::from(self.angle))];
-        mob.set_move_target([0, 1, 2].map(|axis| f64::from(anchor[axis]) + f64::from(offset[axis])));
+        let offset = [
+            self.distance * cos(f64::from(self.angle)),
+            CIRCLE_DROP + self.height,
+            self.distance * sin(f64::from(self.angle)),
+        ];
+        mob.set_move_target(
+            [0, 1, 2].map(|axis| f64::from(anchor[axis]) + f64::from(offset[axis])),
+        );
     }
 
     fn touching_target<C: PhantomView>(mob: &C) -> bool {
@@ -310,22 +337,38 @@ impl<C: PhantomView> Goal<C> for PhantomCircleAroundAnchorGoal {
     fn start(&mut self, mob: &mut C) {
         self.distance = CIRCLE_MIN_DISTANCE + mob.random().next_float() * CIRCLE_DISTANCE_SPREAD;
         self.height = Self::roll_height(mob);
-        self.clockwise = if mob.random().next_boolean() { 1.0 } else { -1.0 };
+        self.clockwise = if mob.random().next_boolean() {
+            1.0
+        } else {
+            -1.0
+        };
         self.select_next(mob);
     }
 
     fn tick(&mut self, mob: &mut C) {
-        if mob.random().next_int_bounded(reduced_tick_delay(HEIGHT_ODDS)) == 0 {
+        if mob
+            .random()
+            .next_int_bounded(reduced_tick_delay(HEIGHT_ODDS))
+            == 0
+        {
             self.height = Self::roll_height(mob);
         }
-        if mob.random().next_int_bounded(reduced_tick_delay(DISTANCE_ODDS)) == 0 {
+        if mob
+            .random()
+            .next_int_bounded(reduced_tick_delay(DISTANCE_ODDS))
+            == 0
+        {
             self.distance += 1.0;
             if self.distance > CIRCLE_MAX_DISTANCE {
                 self.distance = CIRCLE_MIN_DISTANCE;
                 self.clockwise = -self.clockwise;
             }
         }
-        if mob.random().next_int_bounded(reduced_tick_delay(ANGLE_ODDS)) == 0 {
+        if mob
+            .random()
+            .next_int_bounded(reduced_tick_delay(ANGLE_ODDS))
+            == 0
+        {
             self.angle = mob.random().next_float() * 2.0 * PI;
             self.select_next(mob);
         }
@@ -346,7 +389,11 @@ impl<C: PhantomView> Goal<C> for PhantomCircleAroundAnchorGoal {
 
 fn approach(current: f32, target: f32, step: f32) -> f32 {
     let step = step.abs();
-    if current < target { clamp(current + step, current, target) } else { clamp(current - step, target, current) }
+    if current < target {
+        clamp(current + step, current, target)
+    } else {
+        clamp(current - step, target, current)
+    }
 }
 
 fn approach_degrees(current: f32, target: f32, step: f32) -> f32 {
@@ -394,7 +441,9 @@ pub fn phantom_flight<C: PhantomView>(mob: &mut C) {
             f64::from(speed * sin(f64::from(move_angle * DEG_TO_RAD))) * (tdz / full).abs(),
         ];
         let movement = mob.body().delta_movement();
-        mob.set_delta_movement([0, 1, 2].map(|axis| movement[axis] + (wanted[axis] - movement[axis]) * STEERING));
+        mob.set_delta_movement(
+            [0, 1, 2].map(|axis| movement[axis] + (wanted[axis] - movement[axis]) * STEERING),
+        );
     }
     mob.controls().movement.style = MoveStyle::Phantom { speed };
 }

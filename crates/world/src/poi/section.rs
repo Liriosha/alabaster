@@ -127,14 +127,21 @@ impl PoiSection {
         let slot = self.slots.len();
         self.slots.push(record);
         self.records.insert(key, slot);
-        let members = match self.by_type.iter().position(|(kind, _)| *kind == record.kind) {
+        let members = match self
+            .by_type
+            .iter()
+            .position(|(kind, _)| *kind == record.kind)
+        {
             Some(index) => &mut self.by_type[index].1,
             None => {
                 self.by_type.push((record.kind, JavaHashSet::default()));
                 &mut self.by_type.last_mut().expect("just pushed").1
             }
         };
-        members.insert(Member { pos: record.pos, slot });
+        members.insert(Member {
+            pos: record.pos,
+            slot,
+        });
         Added::New
     }
 
@@ -143,14 +150,23 @@ impl PoiSection {
             return false;
         };
         let record = self.slots[slot];
-        if let Some((_, members)) = self.by_type.iter_mut().find(|(kind, _)| *kind == record.kind) {
-            members.remove(&Member { pos: record.pos, slot });
+        if let Some((_, members)) = self
+            .by_type
+            .iter_mut()
+            .find(|(kind, _)| *kind == record.kind)
+        {
+            members.remove(&Member {
+                pos: record.pos,
+                slot,
+            });
         }
         true
     }
 
     pub fn record(&self, pos: [i32; 3]) -> Option<&PoiRecord> {
-        self.records.get(&local_key(pos)).map(|&slot| &self.slots[slot])
+        self.records
+            .get(&local_key(pos))
+            .map(|&slot| &self.slots[slot])
     }
 
     pub fn release(&mut self, pos: [i32; 3]) -> Option<bool> {
@@ -162,8 +178,16 @@ impl PoiSection {
         self.slots[slot].acquire_ticket()
     }
 
-    pub fn records(&self, predicate: &impl Fn(u16) -> bool, occupancy: Occupancy) -> Vec<(usize, PoiRecord)> {
-        let mut kinds: Vec<&(u16, JavaHashSet<Member>)> = self.by_type.iter().filter(|(kind, _)| predicate(*kind)).collect();
+    pub fn records(
+        &self,
+        predicate: &impl Fn(u16) -> bool,
+        occupancy: Occupancy,
+    ) -> Vec<(usize, PoiRecord)> {
+        let mut kinds: Vec<&(u16, JavaHashSet<Member>)> = self
+            .by_type
+            .iter()
+            .filter(|(kind, _)| predicate(*kind))
+            .collect();
         kinds.sort_by_key(|(kind, _)| *kind);
         kinds
             .into_iter()
@@ -177,13 +201,20 @@ impl PoiSection {
         if self.valid {
             return;
         }
-        let old: Vec<(i32, PoiRecord)> = self.records.iter().map(|(&key, &slot)| (key, self.slots[slot])).collect();
+        let old: Vec<(i32, PoiRecord)> = self
+            .records
+            .iter()
+            .map(|(&key, &slot)| (key, self.slots[slot]))
+            .collect();
         self.slots.clear();
         self.records = OpenHashMap::default();
         self.by_type.clear();
         for (pos, kind) in found {
             let key = local_key(pos);
-            let record = old.iter().find(|(held, _)| *held == key).map_or(PoiRecord::new(pos, kind), |(_, record)| *record);
+            let record = old
+                .iter()
+                .find(|(held, _)| *held == key)
+                .map_or(PoiRecord::new(pos, kind), |(_, record)| *record);
             self.insert(record);
         }
         self.valid = true;
@@ -201,7 +232,10 @@ impl PoiSection {
                 let record = self.slots[slot];
                 let mut tag = Compound::new();
                 tag.insert("pos".to_owned(), Tag::IntArray(record.pos.to_vec()));
-                tag.insert("type".to_owned(), Tag::String(poi_types()[usize::from(record.kind)].name.to_owned()));
+                tag.insert(
+                    "type".to_owned(),
+                    Tag::String(poi_types()[usize::from(record.kind)].name.to_owned()),
+                );
                 if record.free_tickets != 0 {
                     tag.insert("free_tickets".to_owned(), Tag::Int(record.free_tickets));
                 }
@@ -215,7 +249,10 @@ impl PoiSection {
     pub fn unpack(tag: &Compound) -> Option<PoiSection> {
         let records = tag.list("Records")?;
         let mut section = PoiSection {
-            valid: tag.get("Valid").and_then(Tag::byte_value).is_some_and(|valid| valid != 0),
+            valid: tag
+                .get("Valid")
+                .and_then(Tag::byte_value)
+                .is_some_and(|valid| valid != 0),
             ..PoiSection::default()
         };
         for record in records {

@@ -36,8 +36,11 @@ pub fn cos(radians: f64) -> f32 {
     table((radians * STEPS_PER_RADIAN + QUARTER_TURN) as i64)
 }
 
-static SINES: LazyLock<Vec<f32>> =
-    LazyLock::new(|| (0..TABLE_SIZE).map(|index| calcite_math::sin(index as f64 / STEPS_PER_RADIAN) as f32).collect());
+static SINES: LazyLock<Vec<f32>> = LazyLock::new(|| {
+    (0..TABLE_SIZE)
+        .map(|index| calcite_math::sin(index as f64 / STEPS_PER_RADIAN) as f32)
+        .collect()
+});
 
 fn table(step: i64) -> f32 {
     SINES[(step & (TABLE_SIZE - 1)) as usize]
@@ -123,7 +126,9 @@ static ARCSINES: LazyLock<Vec<(f64, f64)>> = LazyLock::new(|| {
             let bits: Vec<u64> = line
                 .split_whitespace()
                 .skip(1)
-                .map(|value| u64::from_str_radix(value, HEX).expect("the atan2 table holds hex bits"))
+                .map(|value| {
+                    u64::from_str_radix(value, HEX).expect("the atan2 table holds hex bits")
+                })
                 .collect();
             (f64::from_bits(bits[0]), f64::from_bits(bits[1]))
         })
@@ -152,7 +157,11 @@ pub fn pack_degrees(angle: f32) -> i8 {
 
 pub fn ceil_double(value: f64) -> i32 {
     let truncated = value as i32;
-    if value > f64::from(truncated) { truncated + 1 } else { truncated }
+    if value > f64::from(truncated) {
+        truncated + 1
+    } else {
+        truncated
+    }
 }
 
 pub fn ceil(value: f32) -> i32 {

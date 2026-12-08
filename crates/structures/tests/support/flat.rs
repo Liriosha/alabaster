@@ -26,7 +26,12 @@ pub const RUNS: [FlatRun; 2] = [
         name: "flat_village",
         seed: 0,
         radius: 48,
-        layers: &[("minecraft:bedrock", 1), ("minecraft:dirt", 2), ("minecraft:grass_block", 1), ("minecraft:snow", 1)],
+        layers: &[
+            ("minecraft:bedrock", 1),
+            ("minecraft:dirt", 2),
+            ("minecraft:grass_block", 1),
+            ("minecraft:snow", 1),
+        ],
         biome: "minecraft:plains",
         lakes: true,
         features: true,
@@ -36,7 +41,12 @@ pub const RUNS: [FlatRun; 2] = [
         name: "flat_desert",
         seed: 42,
         radius: 40,
-        layers: &[("minecraft:bedrock", 1), ("minecraft:stone", 3), ("minecraft:sandstone", 1), ("minecraft:sand", 2)],
+        layers: &[
+            ("minecraft:bedrock", 1),
+            ("minecraft:stone", 3),
+            ("minecraft:sandstone", 1),
+            ("minecraft:sand", 2),
+        ],
         biome: "minecraft:desert",
         lakes: false,
         features: false,
@@ -46,8 +56,11 @@ pub const RUNS: [FlatRun; 2] = [
 
 impl FlatRun {
     pub fn json(&self) -> String {
-        let layers: Vec<String> =
-            self.layers.iter().map(|(block, height)| format!("{{\"block\":\"{block}\",\"height\":{height}}}")).collect();
+        let layers: Vec<String> = self
+            .layers
+            .iter()
+            .map(|(block, height)| format!("{{\"block\":\"{block}\",\"height\":{height}}}"))
+            .collect();
         let overrides = self.overrides.map_or(String::new(), |sets| {
             let quoted: Vec<String> = sets.iter().map(|set| format!("\"{set}\"")).collect();
             format!(",\"structure_overrides\":[{}]", quoted.join(","))
@@ -66,7 +79,9 @@ impl FlatRun {
             .layers
             .iter()
             .flat_map(|(block, height)| {
-                let state = Block::from_name(block).unwrap_or_else(|| panic!("{block} is a block")).default_state();
+                let state = Block::from_name(block)
+                    .unwrap_or_else(|| panic!("{block} is a block"))
+                    .default_state();
                 std::iter::repeat_n(state, *height)
             })
             .collect();
@@ -75,7 +90,14 @@ impl FlatRun {
 
     fn overrides(&self) -> Option<Vec<usize>> {
         self.overrides.map(|sets| {
-            sets.iter().map(|name| structure_sets().iter().position(|set| set.name == *name).expect("the structure set exists")).collect()
+            sets.iter()
+                .map(|name| {
+                    structure_sets()
+                        .iter()
+                        .position(|set| set.name == *name)
+                        .expect("the structure set exists")
+                })
+                .collect()
         })
     }
 }
@@ -125,5 +147,11 @@ pub fn run(run: &FlatRun, collected: Collected, timing: Timing) {
     };
     let mut build_terrain = |_: &Starts, target, _: &mut LastResult| build(&terrain, target);
     let mut last = LastResult::default();
-    place_targets(&placing, &mut last, (collected, timing), &mut build_terrain, &|| terrain.adjust());
+    place_targets(
+        &placing,
+        &mut last,
+        (collected, timing),
+        &mut build_terrain,
+        &|| terrain.adjust(),
+    );
 }

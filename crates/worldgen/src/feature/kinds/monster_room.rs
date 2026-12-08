@@ -7,8 +7,18 @@ use crate::feature::level::FeatureLevel;
 use crate::feature::traits::is_solid;
 use crate::tags::BlockTag;
 
-const HORIZONTAL: [Direction; 4] = [Direction::North, Direction::East, Direction::South, Direction::West];
-const MOBS: [&str; 4] = ["minecraft:skeleton", "minecraft:zombie", "minecraft:zombie", "minecraft:spider"];
+const HORIZONTAL: [Direction; 4] = [
+    Direction::North,
+    Direction::East,
+    Direction::South,
+    Direction::West,
+];
+const MOBS: [&str; 4] = [
+    "minecraft:skeleton",
+    "minecraft:zombie",
+    "minecraft:zombie",
+    "minecraft:spider",
+];
 const LOOT_TABLE: &str = "minecraft:chests/simple_dungeon";
 
 struct Known {
@@ -23,7 +33,11 @@ struct Known {
 fn known() -> &'static Known {
     static KNOWN: OnceLock<Known> = OnceLock::new();
     KNOWN.get_or_init(|| {
-        let state = |name: &str| Block::from_name(name).unwrap_or_else(|| panic!("{name} is a block")).default_state();
+        let state = |name: &str| {
+            Block::from_name(name)
+                .unwrap_or_else(|| panic!("{name} is a block"))
+                .default_state()
+        };
         Known {
             cannot_replace: BlockTag::load("minecraft:features_cannot_replace"),
             cave_air: state("minecraft:cave_air"),
@@ -53,7 +67,11 @@ pub fn place<L: FeatureLevel>(region: &mut L, random: &mut L::Random, origin: [i
                     return false;
                 }
                 let wall = dx == min_x || dx == max_x || dz == min_z || dz == max_z;
-                if wall && dy == 0 && region.is_empty_block(position) && region.is_empty_block(at(dx, dy + 1, dz)) {
+                if wall
+                    && dy == 0
+                    && region.is_empty_block(position)
+                    && region.is_empty_block(at(dx, dy + 1, dz))
+                {
                     holes += 1;
                 }
             }
@@ -69,7 +87,8 @@ pub fn place<L: FeatureLevel>(region: &mut L, random: &mut L::Random, origin: [i
                 let state = region.block(position);
                 let block = state.block();
                 if dx == min_x || dy == -1 || dz == min_z || dx == max_x || dz == max_z {
-                    if position[1] >= region.min_y() && !is_solid(region.block(at(dx, dy - 1, dz))) {
+                    if position[1] >= region.min_y() && !is_solid(region.block(at(dx, dy - 1, dz)))
+                    {
                         region.set_block(random, position, known.cave_air, 2);
                     } else if is_solid(state) && block != known.chest.block() {
                         let wall = if dy == -1 && random.next_int_bounded(4) != 0 {
@@ -106,9 +125,13 @@ pub fn place<L: FeatureLevel>(region: &mut L, random: &mut L::Random, origin: [i
         }
     }
     region.safe_set_block(random, origin, known.spawner, replaceable);
-    if !region.set_spawner_entity(random, origin, |random| MOBS[random.next_int_bounded(MOBS.len() as i32) as usize]) {
+    if !region.set_spawner_entity(random, origin, |random| {
+        MOBS[random.next_int_bounded(MOBS.len() as i32) as usize]
+    }) {
         let [x, y, z] = origin;
-        region.log_error(format!("Failed to fetch mob spawner entity at ({x}, {y}, {z})"));
+        region.log_error(format!(
+            "Failed to fetch mob spawner entity at ({x}, {y}, {z})"
+        ));
     }
     true
 }
@@ -128,7 +151,11 @@ fn reorient<L: FeatureLevel>(region: &L, position: [i32; 3], chest: BlockState) 
             solid_neighbor = Some(direction);
         }
     }
-    let facing = |direction: Direction| chest.with_named("facing", direction.name()).expect("a chest faces horizontally");
+    let facing = |direction: Direction| {
+        chest
+            .with_named("facing", direction.name())
+            .expect("a chest faces horizontally")
+    };
     if let Some(direction) = solid_neighbor {
         return facing(direction.opposite());
     }

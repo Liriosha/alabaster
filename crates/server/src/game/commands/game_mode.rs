@@ -19,7 +19,11 @@ pub const EXECUTORS: &[(&str, Executor)] = &[
 ];
 
 fn mode_name(mode: u8) -> Tag {
-    Text::translatable(&format!("gameMode.{}", GAME_MODES[usize::from(mode)]), Vec::new()).into_tag()
+    Text::translatable(
+        &format!("gameMode.{}", GAME_MODES[usize::from(mode)]),
+        Vec::new(),
+    )
+    .into_tag()
 }
 
 fn set_own(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -65,10 +69,15 @@ impl Game {
             return;
         };
         if !self.is_game_master(id) {
-            let name = self.player(id).map(|player| player.profile.name.clone()).unwrap_or_default();
+            let name = self
+                .player(id)
+                .map(|player| player.profile.name.clone())
+                .unwrap_or_default();
             let mode_key = format!("selectWorld.gameMode.{}", GAME_MODES[usize::from(mode)]);
             let mode_name = calcite_data::translation(&mode_key).unwrap_or(&mode_key);
-            log::warn(&format!("Player {name} tried to change game mode to {mode_name} without required permissions"));
+            log::warn(&format!(
+                "Player {name} tried to change game mode to {mode_name} without required permissions"
+            ));
             return;
         }
         self.set_modes(&source, &[id], mode);
@@ -89,18 +98,33 @@ impl Game {
         if source.entity == Some(Target::Player(target)) {
             self.send_success(
                 source,
-                || Text::translatable("commands.gamemode.success.self", vec![mode_name(mode)]).into_tag(),
+                || {
+                    Text::translatable("commands.gamemode.success.self", vec![mode_name(mode)])
+                        .into_tag()
+                },
                 true,
             );
             return;
         }
         if self.shared.world.rules.boolean(SEND_COMMAND_FEEDBACK) {
-            self.tell(Origin::Player(target), &Text::translatable("gameMode.changed", vec![mode_name(mode)]).into_tag());
+            self.tell(
+                Origin::Player(target),
+                &Text::translatable("gameMode.changed", vec![mode_name(mode)]).into_tag(),
+            );
         }
-        let name = self.player(target).map(|player| player.display_name(&self.scoreboard)).unwrap_or(Tag::String(String::new()));
+        let name = self
+            .player(target)
+            .map(|player| player.display_name(&self.scoreboard))
+            .unwrap_or(Tag::String(String::new()));
         self.send_success(
             source,
-            || Text::translatable("commands.gamemode.success.other", vec![name, mode_name(mode)]).into_tag(),
+            || {
+                Text::translatable(
+                    "commands.gamemode.success.other",
+                    vec![name, mode_name(mode)],
+                )
+                .into_tag()
+            },
             true,
         );
     }
@@ -142,8 +166,16 @@ impl Game {
                 player.remove_entities_on_shoulder(&self.shared);
                 player.stop_location_effects();
             } else if was_spectator {
-                let mut scores = Scores { board: &mut self.scoreboard, to_others: &mut others };
-                player.run_location_changed(&mut Grounds { commands: &peer.commands, shared: &mut self.shared, scores: &mut scores, obstacles: &obstacles });
+                let mut scores = Scores {
+                    board: &mut self.scoreboard,
+                    to_others: &mut others,
+                };
+                player.run_location_changed(&mut Grounds {
+                    commands: &peer.commands,
+                    shared: &mut self.shared,
+                    scores: &mut scores,
+                    obstacles: &obstacles,
+                });
             }
             player.finish_game_mode_change(&peer.commands);
         }

@@ -42,14 +42,20 @@ pub(super) fn update_shape<L: ShapeLevel + ?Sized>(
         }
         ShapeClass::CoralWallFan => {
             update.waterlogged_tick(level, state);
-            Some(if direction.opposite() == facing(state) && breaks(level) { BlockState::AIR } else { state })
+            Some(if direction.opposite() == facing(state) && breaks(level) {
+                BlockState::AIR
+            } else {
+                state
+            })
         }
         other => unreachable!("{other:?} isn't a coral's shape class"),
     }
 }
 
 fn facing(state: BlockState) -> Direction {
-    property(state, "facing").and_then(Direction::from_name).expect("a wall fan faces a direction")
+    property(state, "facing")
+        .and_then(Direction::from_name)
+        .expect("a wall fan faces a direction")
 }
 
 fn schedule_death<L: ShapeLevel + ?Sized>(level: &mut L, state: BlockState, position: [i32; 3]) {
@@ -59,6 +65,13 @@ fn schedule_death<L: ShapeLevel + ?Sized>(level: &mut L, state: BlockState, posi
     }
 }
 
-pub fn coral_has_water<L: LevelReader + ?Sized>(level: &L, state: BlockState, position: [i32; 3]) -> bool {
-    flag(state, "waterlogged") || Direction::ALL.iter().any(|direction| level.fluid(direction.relative(position)).is_water())
+pub fn coral_has_water<L: LevelReader + ?Sized>(
+    level: &L,
+    state: BlockState,
+    position: [i32; 3],
+) -> bool {
+    flag(state, "waterlogged")
+        || Direction::ALL
+            .iter()
+            .any(|direction| level.fluid(direction.relative(position)).is_water())
 }

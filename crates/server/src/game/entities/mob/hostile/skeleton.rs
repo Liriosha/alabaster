@@ -1,6 +1,7 @@
 use calcite_ai::{
-    AvoidEntityGoal, FleeSunGoal, GoalSelector, HurtByTargetGoal, LookAtPlayerGoal, MeleeAttackGoal, NearestAttackableTargetGoal, Prey, RandomLookAroundGoal,
-    RandomStrollGoal, RangedBowAttackGoal, RestrictSunGoal, Threats,
+    AvoidEntityGoal, FleeSunGoal, GoalSelector, HurtByTargetGoal, LookAtPlayerGoal,
+    MeleeAttackGoal, NearestAttackableTargetGoal, Prey, RandomLookAroundGoal, RandomStrollGoal,
+    RangedBowAttackGoal, RestrictSunGoal, Threats,
 };
 use calcite_data::effect_ids::{POISON, SLOWNESS, WEAKNESS, WITHER};
 use calcite_data::entity_data_ids::{BOGGED_DATA_SHEARED, SKELETON_DATA_STRAY_CONVERSION_ID};
@@ -83,7 +84,10 @@ impl Skeleton {
         if bow == self.bow_in_selector {
             return current;
         }
-        let other = self.spare_weapon.take().expect("a skeleton keeps its other weapon goal");
+        let other = self
+            .spare_weapon
+            .take()
+            .expect("a skeleton keeps its other weapon goal");
         self.spare_weapon = Some(current);
         self.bow_in_selector = bow;
         other
@@ -99,7 +103,15 @@ impl Skeleton {
             _ => return None,
         };
         let freezing = (breed == Breed::Skeleton).then(|| ConversionTracker::new(&FREEZING));
-        Some(Skeleton { breed, freezing, spare_weapon: None, bow_in_selector: false, bow_interval: CONSTRUCTED_BOW_INTERVAL, interval_stale: false, reassess_due: false })
+        Some(Skeleton {
+            breed,
+            freezing,
+            spare_weapon: None,
+            bow_in_selector: false,
+            bow_interval: CONSTRUCTED_BOW_INTERVAL,
+            interval_stale: false,
+            reassess_due: false,
+        })
     }
 
     pub fn loot_rule(&self) -> fn(&ItemStack) -> bool {
@@ -137,15 +149,28 @@ impl Skeleton {
             Voice::Step => "step",
             Voice::Eat => return None,
         };
-        Some(sound_id(&format!("minecraft:entity.{}.{sound}", self.sound_prefix())))
+        Some(sound_id(&format!(
+            "minecraft:entity.{}.{sound}",
+            self.sound_prefix()
+        )))
     }
 
     pub fn step_sound(&self) -> StepSound {
-        StepSound::Fixed { sound: self.voice(Voice::Step).expect("skeletons have a step sound"), volume: STEP_VOLUME, pitch: STEP_PITCH }
+        StepSound::Fixed {
+            sound: self
+                .voice(Voice::Step)
+                .expect("skeletons have a step sound"),
+            volume: STEP_VOLUME,
+            pitch: STEP_PITCH,
+        }
     }
 
     pub fn bow_interval(&self, difficulty: u8) -> i32 {
-        if self.interval_stale { self.attack_interval(difficulty) } else { self.bow_interval }
+        if self.interval_stale {
+            self.attack_interval(difficulty)
+        } else {
+            self.bow_interval
+        }
     }
 
     pub fn settle_bow_interval(&mut self, difficulty: u8) {
@@ -191,7 +216,10 @@ impl Skeleton {
             freezing.save(data, in_powder_snow, put);
         }
         if self.breed == Breed::Bogged {
-            put(SHEARED, Tag::Byte(i8::from(data.boolean(BOGGED_DATA_SHEARED))));
+            put(
+                SHEARED,
+                Tag::Byte(i8::from(data.boolean(BOGGED_DATA_SHEARED))),
+            );
         }
     }
 
@@ -232,24 +260,57 @@ fn bow_in_hands(equipment: &MobEquipment) -> bool {
 pub fn register_goals(mob: &mut MobState) {
     let wither = matches!(&mob.kind, MobKind::Hostile(Hostile::Skeleton(skeleton)) if skeleton.breed == Breed::Wither);
     if wither {
-        mob.navigation.malus.set(calcite_pathfinding::PathType::Lava, 8.0);
-        mob.selectors.targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(PIGLINS), true)));
+        mob.navigation
+            .malus
+            .set(calcite_pathfinding::PathType::Lava, 8.0);
+        mob.selectors.targets.add_goal(
+            3,
+            Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(PIGLINS), true)),
+        );
     }
     let goals = &mut mob.selectors.goals;
     goals.add_goal(2, Box::new(RestrictSunGoal));
     goals.add_goal(3, Box::new(FleeSunGoal::new(FLEE_SUN_SPEED)));
-    goals.add_goal(3, Box::new(AvoidEntityGoal::new(Threats::Wolves, AVOID_DISTANCE, AVOID_WALK_SPEED, AVOID_SPRINT_SPEED)));
+    goals.add_goal(
+        3,
+        Box::new(AvoidEntityGoal::new(
+            Threats::Wolves,
+            AVOID_DISTANCE,
+            AVOID_WALK_SPEED,
+            AVOID_SPRINT_SPEED,
+        )),
+    );
     goals.add_goal(5, Box::new(RandomStrollGoal::water_avoiding(STROLL_SPEED)));
     goals.add_goal(6, Box::new(LookAtPlayerGoal::new(LOOK_DISTANCE)));
     goals.add_goal(6, Box::new(RandomLookAroundGoal::default()));
     let targets = &mut mob.selectors.targets;
     targets.add_goal(1, Box::new(HurtByTargetGoal::new()));
-    targets.add_goal(2, Box::new(NearestAttackableTargetGoal::new(Prey::Players, true)));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(IRON_GOLEMS), true)));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::with(Prey::Kinds(TURTLES), TURTLE_INTERVAL, true, Some(super::super::undead::baby_on_land))));
+    targets.add_goal(
+        2,
+        Box::new(NearestAttackableTargetGoal::new(Prey::Players, true)),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(IRON_GOLEMS),
+            true,
+        )),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::with(
+            Prey::Kinds(TURTLES),
+            TURTLE_INTERVAL,
+            true,
+            Some(super::super::undead::baby_on_land),
+        )),
+    );
     if let MobKind::Hostile(Hostile::Skeleton(skeleton)) = &mut mob.kind {
         skeleton.spare_weapon = Some(Box::new(RangedBowAttackGoal::new(BOW_SPEED, BOW_RADIUS)));
-        mob.selectors.goals.add_goal(WEAPON_PRIORITY, Box::new(MeleeAttackGoal::new(MELEE_SPEED, false).as_weapon()));
+        mob.selectors.goals.add_goal(
+            WEAPON_PRIORITY,
+            Box::new(MeleeAttackGoal::new(MELEE_SPEED, false).as_weapon()),
+        );
     }
 }
 
@@ -261,7 +322,12 @@ pub fn settle_bow_interval(mob: &mut MobState, difficulty: u8) {
 
 pub fn reassess_weapon_goal(mob: &mut MobState) {
     let bow = holds_bow(mob);
-    let MobState { kind: MobKind::Hostile(Hostile::Skeleton(skeleton)), selectors, .. } = mob else {
+    let MobState {
+        kind: MobKind::Hostile(Hostile::Skeleton(skeleton)),
+        selectors,
+        ..
+    } = mob
+    else {
         return;
     };
     skeleton.interval_stale |= bow;
@@ -272,7 +338,9 @@ pub fn reassess_weapon_goal(mob: &mut MobState) {
     let Some(current) = selectors.goals.take_where(|goal| goal.weapon_goal()) else {
         return;
     };
-    selectors.goals.add_goal(WEAPON_PRIORITY, skeleton.choose_weapon(current, bow));
+    selectors
+        .goals
+        .add_goal(WEAPON_PRIORITY, skeleton.choose_weapon(current, bow));
 }
 
 pub fn settle_weapon_goal(goals: &mut GoalSelector<MobGoal>, ctx: &mut MobCtx<'_>) {

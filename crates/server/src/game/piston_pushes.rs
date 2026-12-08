@@ -11,7 +11,11 @@ use crate::world::{PistonStep, Stuck};
 
 impl Game {
     pub(super) fn run_block_entity_pass(&mut self, level: usize, runs: bool, lent: &mut Vec<i32>) {
-        while let Some(step) = self.shared.world.tick_block_entities(level, runs, self.entities[level].entities_loaded()) {
+        while let Some(step) = self.shared.world.tick_block_entities(
+            level,
+            runs,
+            self.entities[level].entities_loaded(),
+        ) {
             let moved = match step {
                 BlockEntityStep::Settle => {
                     let reached = self.settle_level_effects(level, lent);
@@ -57,18 +61,27 @@ impl Game {
         let movement = step.movement();
         let mut moved = false;
         if let Some(shove) = step.shove(&self.shared.world.levels[level]) {
-            let targets: Vec<Member> = self.piston_targets(level, &shove.area).into_iter().filter(|member| !self.ignores_pistons(level, *member)).collect();
+            let targets: Vec<Member> = self
+                .piston_targets(level, &shove.area)
+                .into_iter()
+                .filter(|member| !self.ignores_pistons(level, *member))
+                .collect();
             for member in targets {
                 if shove.bounces && self.simulates_movement(level, member) {
                     self.bounce_off_slime(level, member, movement);
                 }
-                let Some(delta) = self.member_box(level, member).and_then(|area| step.shove_distance(&shove, &area)) else {
+                let Some(delta) = self
+                    .member_box(level, member)
+                    .and_then(|area| step.shove_distance(&shove, &area))
+                else {
                     continue;
                 };
                 self.move_member_by_piston(level, member, (movement, movement), delta);
                 moved = true;
                 if step.fixes_base()
-                    && let Some(fix) = self.member_box(level, member).and_then(|area| step.base_fix(&area))
+                    && let Some(fix) = self
+                        .member_box(level, member)
+                        .and_then(|area| step.base_fix(&area))
                 {
                     self.move_member_by_piston(level, member, (movement, movement.opposite()), fix);
                 }
@@ -80,8 +93,16 @@ impl Game {
         let stuck: Vec<Member> = self.entities[level]
             .members_near(&area)
             .into_iter()
-            .filter(|member| self.member_box(level, *member).is_some_and(|other| other.intersects(&area)))
-            .filter(|member| !self.ignores_pistons(level, *member) && self.stuck_by(level, *member, step.pos).is_some_and(|stuck| PistonStep::sticks(&area, &stuck)))
+            .filter(|member| {
+                self.member_box(level, *member)
+                    .is_some_and(|other| other.intersects(&area))
+            })
+            .filter(|member| {
+                !self.ignores_pistons(level, *member)
+                    && self
+                        .stuck_by(level, *member, step.pos)
+                        .is_some_and(|stuck| PistonStep::sticks(&area, &stuck))
+            })
             .collect();
         for member in stuck {
             self.move_member_by_piston(level, member, (movement, movement), step.delta_progress());
@@ -95,8 +116,12 @@ impl Game {
             .members_near(area)
             .into_iter()
             .filter(|member| match member {
-                Member::Player(connection) => self.player(*connection).is_some_and(|player| !player.is_spectator() && player.bounding_box(&self.shared).intersects(area)),
-                Member::Entity(id) => self.entities[level].get(*id).is_some_and(|entity| !entity.removed && entity.bounding_box().intersects(area)),
+                Member::Player(connection) => self.player(*connection).is_some_and(|player| {
+                    !player.is_spectator() && player.bounding_box(&self.shared).intersects(area)
+                }),
+                Member::Entity(id) => self.entities[level].get(*id).is_some_and(|entity| {
+                    !entity.removed && entity.bounding_box().intersects(area)
+                }),
             })
             .collect()
     }
@@ -116,16 +141,25 @@ impl Game {
         let Some(entity) = store.get(id) else {
             return false;
         };
-        let controller = entity.passengers.first().and_then(|passenger| store.player_connection(*passenger));
-        simulated_on_both_sides(entity) || controller.is_none_or(|connection| self.controlled_vehicle(connection) != Some((level, id)))
+        let controller = entity
+            .passengers
+            .first()
+            .and_then(|passenger| store.player_connection(*passenger));
+        simulated_on_both_sides(entity)
+            || controller
+                .is_none_or(|connection| self.controlled_vehicle(connection) != Some((level, id)))
     }
 
     fn bounce_off_slime(&mut self, level: usize, member: Member, movement: Direction) {
         let axis = movement.axis();
         let step = f64::from(movement.offset()[axis]);
         let body = match member {
-            Member::Player(connection) => self.player_mut(connection).map(|player| player.body_mut()),
-            Member::Entity(id) => self.entities[level].get_mut(id).map(|entity| &mut entity.body),
+            Member::Player(connection) => {
+                self.player_mut(connection).map(|player| player.body_mut())
+            }
+            Member::Entity(id) => self.entities[level]
+                .get_mut(id)
+                .map(|entity| &mut entity.body),
         };
         if let Some(body) = body {
             body.delta[axis] = step;
@@ -134,8 +168,13 @@ impl Game {
 
     pub(in crate::game) fn member_box(&self, level: usize, member: Member) -> Option<Aabb> {
         match member {
-            Member::Player(connection) => self.player(connection).map(|player| player.bounding_box(&self.shared)),
-            Member::Entity(id) => self.entities[level].get(id).filter(|entity| !entity.removed).map(|entity| entity.bounding_box()),
+            Member::Player(connection) => self
+                .player(connection)
+                .map(|player| player.bounding_box(&self.shared)),
+            Member::Entity(id) => self.entities[level]
+                .get(id)
+                .filter(|entity| !entity.removed)
+                .map(|entity| entity.bounding_box()),
         }
     }
 
@@ -144,12 +183,24 @@ impl Game {
             Member::Player(connection) => self.player(connection)?.body(),
             Member::Entity(id) => &self.entities[level].get(id)?.body,
         };
-        Some(Stuck { on_ground: body.on_ground, supported_here: body.support() == Some(pos), position: body.position })
+        Some(Stuck {
+            on_ground: body.on_ground,
+            supported_here: body.support() == Some(pos),
+            position: body.position,
+        })
     }
 
-    fn move_member_by_piston(&mut self, level: usize, member: Member, (no_clip, direction): (Direction, Direction), delta: f64) {
+    fn move_member_by_piston(
+        &mut self,
+        level: usize,
+        member: Member,
+        (no_clip, direction): (Direction, Direction),
+        delta: f64,
+    ) {
         let vector = direction.offset().map(|step| delta * f64::from(step));
-        self.shared.world.levels[level].piston_no_clip.set(Some(no_clip));
+        self.shared.world.levels[level]
+            .piston_no_clip
+            .set(Some(no_clip));
         match member {
             Member::Player(connection) => self.move_player_by_piston(level, connection, vector),
             Member::Entity(id) => self.move_one_by_piston(level, id, vector),
@@ -158,14 +209,23 @@ impl Game {
     }
 
     fn move_one_by_piston(&mut self, level: usize, id: i32, vector: [f64; 3]) {
-        let target = self.entities[level].get(id).map(|entity| [0, 1, 2].map(|axis| entity.body.position[axis] + vector[axis]));
-        let colliders = target.map(|target| self.steered_colliders(level, id, target)).unwrap_or_default();
+        let target = self.entities[level]
+            .get(id)
+            .map(|entity| [0, 1, 2].map(|axis| entity.body.position[axis] + vector[axis]));
+        let colliders = target
+            .map(|target| self.steered_colliders(level, id, target))
+            .unwrap_or_default();
         let Some(mut entity) = self.entities[level].take(id) else {
             return;
         };
         entity.body.colliders = colliders;
         let entity_drops = self.shared.world.rules.boolean(ENTITY_DROPS);
-        let effects = move_entity_by_piston(&mut entity, (&self.shared.world, level), vector, entity_drops);
+        let effects = move_entity_by_piston(
+            &mut entity,
+            (&self.shared.world, level),
+            vector,
+            entity_drops,
+        );
         let position = entity.body.position;
         self.entities[level].restore(entity);
         self.apply_tracking_changes(level);
@@ -173,10 +233,17 @@ impl Game {
     }
 
     fn move_player_by_piston(&mut self, level: usize, connection: ConnectionId, vector: [f64; 3]) {
-        let target = self.player(connection).map(|player| [0, 1, 2].map(|axis| player.position()[axis] + vector[axis]));
+        let target = self
+            .player(connection)
+            .map(|player| [0, 1, 2].map(|axis| player.position()[axis] + vector[axis]));
         let colliders = self.player_colliders(connection, target);
         let (mut others, mut announcements) = (Vec::new(), Vec::new());
-        let Game { peers, scoreboard, shared, .. } = self;
+        let Game {
+            peers,
+            scoreboard,
+            shared,
+            ..
+        } = self;
         let Some(peer) = peers.get_mut(&connection) else {
             return;
         };
@@ -184,8 +251,15 @@ impl Game {
             return;
         };
         player.set_colliders(colliders);
-        let mut scores = Scores { board: scoreboard, to_others: &mut others };
-        player.move_by_piston((&peer.commands, shared, &mut scores), &mut announcements, vector);
+        let mut scores = Scores {
+            board: scoreboard,
+            to_others: &mut others,
+        };
+        player.move_by_piston(
+            (&peer.commands, shared, &mut scores),
+            &mut announcements,
+            vector,
+        );
         player.set_colliders(Vec::new());
         let (id, position) = (player.entity_id(), player.position());
         self.entities[level].move_player(id, position);

@@ -1,7 +1,6 @@
 use crate::outbox::Outbox;
 use calcite_random::RandomSource;
 
-
 use super::body::{Afflicted, Bearing, Immersion, Physique};
 use super::{PlayListener, SPECTATOR};
 use crate::game::Shared;
@@ -28,7 +27,15 @@ impl PlayListener {
     }
 
     pub(super) fn physique(&self, shared: &Shared) -> Physique {
-        Physique::of(&self.attributes, &self.entity_data, &self.bearing(), self.immersion(shared), self.afflicted()).colliding(self.collider()).after_powder_snow(self.timers.was_in_powder_snow)
+        Physique::of(
+            &self.attributes,
+            &self.entity_data,
+            &self.bearing(),
+            self.immersion(shared),
+            self.afflicted(),
+        )
+        .colliding(self.collider())
+        .after_powder_snow(self.timers.was_in_powder_snow)
     }
 
     pub(super) fn bearing(&self) -> Bearing {
@@ -41,7 +48,12 @@ impl PlayListener {
     }
 
     pub(super) fn immersion(&self, shared: &Shared) -> Immersion {
-        self.movement.wetness.immersion(self.in_first_tick(), crate::game::entities::wetness::fluid_jump_threshold(self.dimensions(shared).eye_height))
+        self.movement.wetness.immersion(
+            self.in_first_tick(),
+            crate::game::entities::wetness::fluid_jump_threshold(
+                self.dimensions(shared).eye_height,
+            ),
+        )
     }
 
     pub(super) fn afflicted(&self) -> Afflicted {
@@ -54,7 +66,9 @@ impl PlayListener {
 
     pub(super) fn tick_fluids(&mut self, shared: &Shared, commands: &Outbox) {
         self.movement.eyes_were_in_water = self.movement.wetness.contact.eyes_in(true);
-        self.situated(shared, commands, |movement, situation| movement.update_fluid_interaction(situation));
+        self.situated(shared, commands, |movement, situation| {
+            movement.update_fluid_interaction(situation)
+        });
         self.play_splash(shared);
         self.update_swimming(shared);
     }
@@ -73,7 +87,11 @@ impl PlayListener {
             return;
         }
         let volume = splash_volume(delta);
-        let sound = if volume < HIGH_SPEED { SPLASH } else { HIGH_SPEED_SPLASH };
+        let sound = if volume < HIGH_SPEED {
+            SPLASH
+        } else {
+            HIGH_SPEED_SPLASH
+        };
         let pitch = 1.0 + (self.random.next_float() - self.random.next_float()) * PITCH_SPREAD;
         self.play_sound_to_others(sound, volume, pitch, shared);
         self.vibrate(SPLASH_EVENT);
@@ -88,8 +106,17 @@ impl PlayListener {
             sprinting && in_water && self.vehicle.is_none()
         } else {
             let feet = self.movement.body.block_position();
-            let water_here = || shared.world.levels[self.level].fluid(feet).kind().is_water();
-            sprinting && self.movement.eyes_were_in_water && in_water && self.vehicle.is_none() && water_here()
+            let water_here = || {
+                shared.world.levels[self.level]
+                    .fluid(feet)
+                    .kind()
+                    .is_water()
+            };
+            sprinting
+                && self.movement.eyes_were_in_water
+                && in_water
+                && self.vehicle.is_none()
+                && water_here()
         };
         self.entity_data.set_swimming(swimming);
     }

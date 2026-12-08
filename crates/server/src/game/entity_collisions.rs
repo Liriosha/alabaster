@@ -1,7 +1,7 @@
 use super::Game;
-use super::play::TeleportFacts;
 use super::entities::pushing::pushable;
 use super::entities::{Entities, Entity, boat, minecart, mob};
+use super::play::TeleportFacts;
 use crate::messages::ConnectionId;
 use crate::physics::{Aabb, no_entity_collision};
 
@@ -20,8 +20,18 @@ impl Game {
         let Some(entity) = store.get(id) else {
             return Vec::new();
         };
-        let reach = REACH_PER_DELTA * entity.body.delta.iter().fold(0.0_f64, |most, axis| most.max(axis.abs())) + SEARCH_MARGIN;
-        let source = Collider { id, root: store.root_vehicle(id), vehicle: is_vehicle(entity) };
+        let reach = REACH_PER_DELTA
+            * entity
+                .body
+                .delta
+                .iter()
+                .fold(0.0_f64, |most, axis| most.max(axis.abs()))
+            + SEARCH_MARGIN;
+        let source = Collider {
+            id,
+            root: store.root_vehicle(id),
+            vehicle: is_vehicle(entity),
+        };
         self.colliders_in(level, &entity.bounding_box().inflate([reach; 3]), &source)
     }
 
@@ -30,31 +40,61 @@ impl Game {
         let Some(entity) = store.get(id) else {
             return Vec::new();
         };
-        let source = Collider { id, root: store.root_vehicle(id), vehicle: is_vehicle(entity) };
+        let source = Collider {
+            id,
+            root: store.root_vehicle(id),
+            vehicle: is_vehicle(entity),
+        };
         let area = entity.bounding_box();
         let moved = area.moved([0, 1, 2].map(|axis| target[axis] - entity.body.position[axis]));
-        self.colliders_in(level, &area.minmax(&moved).inflate([SEARCH_MARGIN; 3]), &source)
+        self.colliders_in(
+            level,
+            &area.minmax(&moved).inflate([SEARCH_MARGIN; 3]),
+            &source,
+        )
     }
 
-    pub(super) fn player_colliders(&self, connection: ConnectionId, target: Option<[f64; 3]>) -> Vec<Aabb> {
+    pub(super) fn player_colliders(
+        &self,
+        connection: ConnectionId,
+        target: Option<[f64; 3]>,
+    ) -> Vec<Aabb> {
         let Some(player) = self.player(connection) else {
             return Vec::new();
         };
         let level = player.level_index();
         let store = &self.entities[level];
         let id = player.entity_id();
-        let source = Collider { id, root: player.vehicle().map_or(id, |vehicle| store.root_vehicle(vehicle)), vehicle: false };
+        let source = Collider {
+            id,
+            root: player
+                .vehicle()
+                .map_or(id, |vehicle| store.root_vehicle(vehicle)),
+            vehicle: false,
+        };
         let area = player.bounding_box(&self.shared);
-        let offset = target.map_or(player.body().delta, |target| [0, 1, 2].map(|axis| target[axis] - player.position()[axis]));
-        self.colliders_in(level, &area.minmax(&area.moved(offset)).inflate([SEARCH_MARGIN; 3]), &source)
+        let offset = target.map_or(player.body().delta, |target| {
+            [0, 1, 2].map(|axis| target[axis] - player.position()[axis])
+        });
+        self.colliders_in(
+            level,
+            &area.minmax(&area.moved(offset)).inflate([SEARCH_MARGIN; 3]),
+            &source,
+        )
     }
 
     pub(super) fn teleport_facts(&self, connection: ConnectionId) -> TeleportFacts {
-        TeleportFacts { hard_colliders: self.teleport_colliders(connection), leaving: self.teleport_leaving(connection) }
+        TeleportFacts {
+            hard_colliders: self.teleport_colliders(connection),
+            leaving: self.teleport_leaving(connection),
+        }
     }
 
     pub(super) fn teleport_colliders(&self, connection: ConnectionId) -> Vec<Aabb> {
-        let Some((player, diameter)) = self.player(connection).and_then(|player| Some((player, player.random_teleport_reach()?))) else {
+        let Some((player, diameter)) = self
+            .player(connection)
+            .and_then(|player| Some((player, player.random_teleport_reach()?)))
+        else {
             return Vec::new();
         };
         let level = player.level_index();
@@ -62,7 +102,14 @@ impl Game {
         let area = player.bounding_box(&self.shared);
         let reach = f64::from(diameter) / 2.0 + SEARCH_MARGIN;
         let floor = f64::from(self.shared.world.levels[level].min_y());
-        let search = Aabb::new([area.min[0] - reach, floor.min(area.min[1] - reach), area.min[2] - reach], area.max.map(|axis| axis + reach));
+        let search = Aabb::new(
+            [
+                area.min[0] - reach,
+                floor.min(area.min[1] - reach),
+                area.min[2] - reach,
+            ],
+            area.max.map(|axis| axis + reach),
+        );
         store
             .search(&search)
             .into_iter()
@@ -74,7 +121,11 @@ impl Game {
 
     fn colliders_in(&self, level: usize, area: &Aabb, source: &Collider) -> Vec<Aabb> {
         let store = &self.entities[level];
-        let candidates = if source.vehicle { store.search_with_players(area) } else { store.search_kinds(area, may_be_collided_with) };
+        let candidates = if source.vehicle {
+            store.search_with_players(area)
+        } else {
+            store.search_kinds(area, may_be_collided_with)
+        };
         candidates
             .into_iter()
             .filter(|other| *other != source.id)
@@ -86,12 +137,18 @@ impl Game {
         let store = &self.entities[level];
         if let Some(connection) = store.player_connection(other) {
             let player = self.player(connection)?;
-            let other_root = player.vehicle().map_or(other, |carrier| store.root_vehicle(carrier));
-            let collides = source.vehicle && !player.is_spectator() && player.pushable(&self.shared) && other_root != source.root;
+            let other_root = player
+                .vehicle()
+                .map_or(other, |carrier| store.root_vehicle(carrier));
+            let collides = source.vehicle
+                && !player.is_spectator()
+                && player.pushable(&self.shared)
+                && other_root != source.root;
             return collides.then(|| player.bounding_box(&self.shared));
         }
         let entity = store.get(other)?;
-        let collides = can_be_collided_with(entity, store.get(source.id)) || source.vehicle && pushable(entity, &self.shared.world, level);
+        let collides = can_be_collided_with(entity, store.get(source.id))
+            || source.vehicle && pushable(entity, &self.shared.world, level);
         (collides && store.root_vehicle(other) != source.root).then(|| entity.bounding_box())
     }
 }
@@ -118,5 +175,7 @@ fn may_be_collided_with(kind: usize) -> bool {
 }
 
 pub(in crate::game) fn can_be_collided_with(entity: &Entity, other: Option<&Entity>) -> bool {
-    boat::state(entity).is_some() || super::entities::mob::shulker_collidable(entity) || super::entities::mob::happy_ghast_collidable(entity, other)
+    boat::state(entity).is_some()
+        || super::entities::mob::shulker_collidable(entity)
+        || super::entities::mob::happy_ghast_collidable(entity, other)
 }

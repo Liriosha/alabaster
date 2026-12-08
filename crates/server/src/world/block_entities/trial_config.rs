@@ -91,7 +91,13 @@ pub(super) fn failed<T>(message: impl Into<String>) -> Read<T> {
     Err((None, message.into()))
 }
 
-pub fn optional<T>(tag: &Compound, key: &str, default: T, errors: &mut Vec<String>, read: impl Fn(&Tag) -> Read<T>) -> T {
+pub fn optional<T>(
+    tag: &Compound,
+    key: &str,
+    default: T,
+    errors: &mut Vec<String>,
+    read: impl Fn(&Tag) -> Read<T>,
+) -> T {
     match tag.get(key).map(read) {
         None => default,
         Some(Ok(value)) => value,
@@ -106,7 +112,11 @@ pub fn ranged_int(range: std::ops::RangeInclusive<i32>) -> impl Fn(&Tag) -> Read
     move |tag| match codec_int(tag) {
         None => failed(NOT_A_NUMBER),
         Some(value) if range.contains(&value) => Ok(value),
-        Some(value) => failed(format!("Value {value} outside of range [{}:{}]", range.start(), range.end())),
+        Some(value) => failed(format!(
+            "Value {value} outside of range [{}:{}]",
+            range.start(),
+            range.end()
+        )),
     }
 }
 
@@ -121,19 +131,36 @@ pub fn non_negative_int(tag: &Tag) -> Read<i32> {
 fn non_negative_float(tag: &Tag) -> Read<f32> {
     match tag.float_value() {
         None => failed(NOT_A_NUMBER),
-        Some(value) if !value.is_nan() && !value.is_sign_negative() && value <= f32::MAX => Ok(value),
-        Some(value) => failed(format!("Value {} outside of range [{}:{}]", float_to_string(value), float_to_string(0.0), float_to_string(f32::MAX))),
+        Some(value) if !value.is_nan() && !value.is_sign_negative() && value <= f32::MAX => {
+            Ok(value)
+        }
+        Some(value) => failed(format!(
+            "Value {} outside of range [{}:{}]",
+            float_to_string(value),
+            float_to_string(0.0),
+            float_to_string(f32::MAX)
+        )),
     }
 }
 
 fn loot_key(tag: &Tag) -> Read<String> {
     match tag {
-        Tag::String(text) => identifier::read(text).map_err(|message| (None, format!("Not a valid resource location: {text} {message}"))),
+        Tag::String(text) => identifier::read(text).map_err(|message| {
+            (
+                None,
+                format!("Not a valid resource location: {text} {message}"),
+            )
+        }),
         _ => failed(NOT_A_STRING),
     }
 }
 
-pub(super) fn required<T>(entry: &Compound, key: &str, errors: &mut Vec<String>, read: impl Fn(&Tag) -> Read<T>) -> Option<T> {
+pub(super) fn required<T>(
+    entry: &Compound,
+    key: &str,
+    errors: &mut Vec<String>,
+    read: impl Fn(&Tag) -> Read<T>,
+) -> Option<T> {
     let read = match entry.get(key) {
         Some(value) => read(value),
         None => failed(format!("No key {key} in MapLike[{entry}]")),
@@ -181,15 +208,69 @@ impl TrialSpawnerConfig {
         let default = TrialSpawnerConfig::default();
         let mut errors = Vec::new();
         let config = TrialSpawnerConfig {
-            spawn_range: optional(tag, SPAWN_RANGE, default.spawn_range, &mut errors, ranged_int(1..=128)),
-            total_mobs: optional(tag, TOTAL_MOBS, default.total_mobs, &mut errors, non_negative_float),
-            simultaneous_mobs: optional(tag, SIMULTANEOUS_MOBS, default.simultaneous_mobs, &mut errors, non_negative_float),
-            total_added: optional(tag, TOTAL_ADDED, default.total_added, &mut errors, non_negative_float),
-            simultaneous_added: optional(tag, SIMULTANEOUS_ADDED, default.simultaneous_added, &mut errors, non_negative_float),
-            ticks_between_spawn: optional(tag, TICKS_BETWEEN_SPAWN, default.ticks_between_spawn, &mut errors, ranged_int(0..=i32::MAX)),
-            spawn_potentials: optional(tag, SPAWN_POTENTIALS, default.spawn_potentials, &mut errors, potentials),
-            loot_tables: optional(tag, LOOT_TABLES, default.loot_tables, &mut errors, weighted_keys),
-            ominous_drops: optional(tag, OMINOUS_DROPS, default.ominous_drops, &mut errors, loot_key),
+            spawn_range: optional(
+                tag,
+                SPAWN_RANGE,
+                default.spawn_range,
+                &mut errors,
+                ranged_int(1..=128),
+            ),
+            total_mobs: optional(
+                tag,
+                TOTAL_MOBS,
+                default.total_mobs,
+                &mut errors,
+                non_negative_float,
+            ),
+            simultaneous_mobs: optional(
+                tag,
+                SIMULTANEOUS_MOBS,
+                default.simultaneous_mobs,
+                &mut errors,
+                non_negative_float,
+            ),
+            total_added: optional(
+                tag,
+                TOTAL_ADDED,
+                default.total_added,
+                &mut errors,
+                non_negative_float,
+            ),
+            simultaneous_added: optional(
+                tag,
+                SIMULTANEOUS_ADDED,
+                default.simultaneous_added,
+                &mut errors,
+                non_negative_float,
+            ),
+            ticks_between_spawn: optional(
+                tag,
+                TICKS_BETWEEN_SPAWN,
+                default.ticks_between_spawn,
+                &mut errors,
+                ranged_int(0..=i32::MAX),
+            ),
+            spawn_potentials: optional(
+                tag,
+                SPAWN_POTENTIALS,
+                default.spawn_potentials,
+                &mut errors,
+                potentials,
+            ),
+            loot_tables: optional(
+                tag,
+                LOOT_TABLES,
+                default.loot_tables,
+                &mut errors,
+                weighted_keys,
+            ),
+            ominous_drops: optional(
+                tag,
+                OMINOUS_DROPS,
+                default.ominous_drops,
+                &mut errors,
+                loot_key,
+            ),
         };
         settled(Some(config), &errors)
     }
@@ -202,26 +283,44 @@ impl TrialSpawnerConfig {
         }
         for (key, value, fallback) in [
             (TOTAL_MOBS, self.total_mobs, default.total_mobs),
-            (SIMULTANEOUS_MOBS, self.simultaneous_mobs, default.simultaneous_mobs),
+            (
+                SIMULTANEOUS_MOBS,
+                self.simultaneous_mobs,
+                default.simultaneous_mobs,
+            ),
             (TOTAL_ADDED, self.total_added, default.total_added),
-            (SIMULTANEOUS_ADDED, self.simultaneous_added, default.simultaneous_added),
+            (
+                SIMULTANEOUS_ADDED,
+                self.simultaneous_added,
+                default.simultaneous_added,
+            ),
         ] {
             if value.to_bits() != fallback.to_bits() {
                 tag.insert(key.to_owned(), Tag::Float(value));
             }
         }
         if self.ticks_between_spawn != default.ticks_between_spawn {
-            tag.insert(TICKS_BETWEEN_SPAWN.to_owned(), Tag::Int(self.ticks_between_spawn));
+            tag.insert(
+                TICKS_BETWEEN_SPAWN.to_owned(),
+                Tag::Int(self.ticks_between_spawn),
+            );
         }
         if self.spawn_potentials != default.spawn_potentials {
             tag.insert(SPAWN_POTENTIALS.to_owned(), self.spawn_potentials.clone());
         }
         if self.loot_tables != default.loot_tables {
-            let entries = self.loot_tables.iter().map(|(id, weight)| weighted_entry(Tag::String(id.clone()), *weight)).collect();
+            let entries = self
+                .loot_tables
+                .iter()
+                .map(|(id, weight)| weighted_entry(Tag::String(id.clone()), *weight))
+                .collect();
             tag.insert(LOOT_TABLES.to_owned(), Tag::List(entries));
         }
         if self.ominous_drops != default.ominous_drops {
-            tag.insert(OMINOUS_DROPS.to_owned(), Tag::String(self.ominous_drops.clone()));
+            tag.insert(
+                OMINOUS_DROPS.to_owned(),
+                Tag::String(self.ominous_drops.clone()),
+            );
         }
         Tag::Compound(tag)
     }
@@ -239,7 +338,8 @@ impl TrialSpawnerConfig {
     }
 
     pub fn target_simultaneous_mobs(&self, additional_players: usize) -> i32 {
-        (self.simultaneous_mobs + self.simultaneous_added * additional_players as f32).floor() as i32
+        (self.simultaneous_mobs + self.simultaneous_added * additional_players as f32).floor()
+            as i32
     }
 
     pub fn ominous_drops(&self) -> &str {
@@ -257,7 +357,10 @@ impl TrialSpawnerConfig {
     fn with_spawning(&self, entity: &Compound) -> TrialSpawnerConfig {
         let mut data = Compound::new();
         data.insert(ENTITY.to_owned(), Tag::Compound(entity.clone()));
-        TrialSpawnerConfig { spawn_potentials: Tag::List(vec![weighted_entry(Tag::Compound(data), 1)]), ..self.clone() }
+        TrialSpawnerConfig {
+            spawn_potentials: Tag::List(vec![weighted_entry(Tag::Compound(data), 1)]),
+            ..self.clone()
+        }
     }
 }
 
@@ -278,8 +381,12 @@ impl ConfigHolder {
         };
         match named {
             Some(id) if trial_spawner_config(&id).is_some() => Ok(ConfigHolder::Reference(id)),
-            Some(id) => failed(format!("Failed to get element {id} from registry {REGISTRY}")),
-            None => TrialSpawnerConfig::decode(tag).map(ConfigHolder::Direct).map_err(|(partial, message)| (partial.map(ConfigHolder::Direct), message)),
+            Some(id) => failed(format!(
+                "Failed to get element {id} from registry {REGISTRY}"
+            )),
+            None => TrialSpawnerConfig::decode(tag)
+                .map(ConfigHolder::Direct)
+                .map_err(|(partial, message)| (partial.map(ConfigHolder::Direct), message)),
         }
     }
 
@@ -297,12 +404,14 @@ impl ConfigHolder {
     pub(super) fn value(&self) -> Option<TrialSpawnerConfig> {
         match self {
             ConfigHolder::Direct(config) => Some(config.clone()),
-            ConfigHolder::Reference(id) => TrialSpawnerConfig::decode(&trial_spawner_config(id)?).ok(),
+            ConfigHolder::Reference(id) => {
+                TrialSpawnerConfig::decode(&trial_spawner_config(id)?).ok()
+            }
         }
     }
 
     pub fn with_spawning(&self, entity: &Compound) -> Option<ConfigHolder> {
-        self.value().map(|config| ConfigHolder::Direct(config.with_spawning(entity)))
+        self.value()
+            .map(|config| ConfigHolder::Direct(config.with_spawning(entity)))
     }
 }
-

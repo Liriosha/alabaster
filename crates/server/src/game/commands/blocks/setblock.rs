@@ -12,9 +12,15 @@ const SUCCESS: &str = "commands.setblock.success";
 
 pub const EXECUTORS: &[(&str, Executor)] = &[
     ("setblock pos block", set_block::<false, false, false>),
-    ("setblock pos block destroy", set_block::<true, false, false>),
+    (
+        "setblock pos block destroy",
+        set_block::<true, false, false>,
+    ),
     ("setblock pos block keep", set_block::<false, true, false>),
-    ("setblock pos block replace", set_block::<false, false, false>),
+    (
+        "setblock pos block replace",
+        set_block::<false, false, false>,
+    ),
     ("setblock pos block strict", set_block::<false, false, true>),
 ];
 

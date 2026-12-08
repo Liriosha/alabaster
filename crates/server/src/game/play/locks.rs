@@ -1,14 +1,14 @@
 use crate::outbox::Outbox;
 use calcite_items::{ItemStack, Patch};
 
+use super::PlayListener;
 use super::chatting::Followup;
 use super::containers::Provider;
 use super::menu::Acting;
 use super::scores::Scores;
-use super::PlayListener;
+use crate::game::Shared;
 use crate::game::sounds::sound_id;
 use crate::game::text::Text;
-use crate::game::Shared;
 use crate::world::Level;
 use crate::world::block_entities::{BlockEntity, lock};
 use crate::world::cooking::item_id;
@@ -43,7 +43,9 @@ impl PlayListener {
         let mut acting = Acting::new(commands, false, shared, scores, self.level);
         self.refuse_menu(&mut acting);
         let message = Text::translatable(LOCKED, vec![provider.title.clone()]).into_tag();
-        let _ = acting.commands.send(crate::game::SystemChat::new(&message, true).command(self.accepts_system_chat()));
+        let _ = acting
+            .commands
+            .send(crate::game::SystemChat::new(&message, true).command(self.accepts_system_chat()));
         let level = &mut acting.shared.world.levels[self.level];
         level.play_sound_at(sound_id(LOCKED_SOUND), provider.center, 1.0, 1.0, false);
         let mut effects = Vec::new();

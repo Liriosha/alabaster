@@ -5,7 +5,6 @@ use std::net::SocketAddr;
 use calcite_protocol::Component;
 use calcite_protocol::login::login_finished;
 
-
 use super::{Shared, translatable};
 use crate::messages::{Command, Profile};
 
@@ -64,7 +63,12 @@ impl LoginListener {
         let Stage::Verifying(profile) = &self.stage else {
             return Verification::Unchanged;
         };
-        match shared.players.can_login(address, profile, players_in_game, shared.properties.white_list) {
+        match shared.players.can_login(
+            address,
+            profile,
+            players_in_game,
+            shared.properties.white_list,
+        ) {
             Ok(Some(reason)) => return Verification::Refused(reason),
             Ok(None) => {}
             Err(exception) => return Verification::Failed(exception),

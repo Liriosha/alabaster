@@ -10,7 +10,12 @@ pub struct GlobError {
 
 impl GlobError {
     pub fn message(&self, glob: &str) -> String {
-        format!("{} near index {}\n{glob}\n{}^", self.description, self.index, " ".repeat(self.index))
+        format!(
+            "{} near index {}\n{glob}\n{}^",
+            self.description,
+            self.index,
+            " ".repeat(self.index)
+        )
     }
 }
 
@@ -53,13 +58,19 @@ impl Reader<'_> {
     }
 
     fn fail<T>(&self, description: &'static str, back: usize) -> Result<T, GlobError> {
-        Err(GlobError { description, index: self.at.saturating_sub(back) })
+        Err(GlobError {
+            description,
+            index: self.at.saturating_sub(back),
+        })
     }
 }
 
 pub fn to_regex(glob: &str) -> Result<String, GlobError> {
     let chars: Vec<char> = glob.chars().collect();
-    let pieces = pieces(&mut Reader { chars: &chars, at: 0 })?;
+    let pieces = pieces(&mut Reader {
+        chars: &chars,
+        at: 0,
+    })?;
     let mut regex = String::from("^");
     for piece in &pieces {
         write(piece, &mut regex);

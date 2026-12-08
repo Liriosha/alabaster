@@ -4,10 +4,10 @@ use calcite_data::{Block, BlockState};
 use calcite_items::ItemStack;
 use calcite_random::RandomSource;
 
-use super::game_events::{BLOCK_CHANGE, Context};
 use super::Level;
 use super::block_entities::{Data, Jukebox, has_finished, song_of};
 use super::blocks::{Pos, UPDATE_CLIENTS, named};
+use super::game_events::{BLOCK_CHANGE, Context};
 use super::interaction::{Effect, ParticleEffect, is_true, with_bool};
 
 const HAS_RECORD: &str = "has_record";
@@ -47,7 +47,14 @@ impl Level {
     }
 
     pub(in crate::world) fn jukebox_signal(&self, pos: Pos) -> i32 {
-        if self.jukebox(pos).is_some_and(|jukebox| jukebox.song.is_some()) { MAX_SIGNAL } else { 0 }
+        if self
+            .jukebox(pos)
+            .is_some_and(|jukebox| jukebox.song.is_some())
+        {
+            MAX_SIGNAL
+        } else {
+            0
+        }
     }
 
     pub fn has_jukebox(&self, pos: Pos) -> bool {
@@ -73,11 +80,17 @@ impl Level {
     }
 
     pub fn accepts_record(&self, pos: Pos, record: &ItemStack) -> bool {
-        self.jukebox(pos).is_some_and(|jukebox| jukebox.item.is_none()) && record.component("minecraft:jukebox_playable").is_some()
+        self.jukebox(pos)
+            .is_some_and(|jukebox| jukebox.item.is_none())
+            && record.component("minecraft:jukebox_playable").is_some()
     }
 
     pub(in crate::world) fn pop_out_record(&mut self, pos: Pos) {
-        let Some(record) = self.jukebox_mut(pos).and_then(|jukebox| jukebox.item.take()).filter(|item| !item.is_empty()) else {
+        let Some(record) = self
+            .jukebox_mut(pos)
+            .and_then(|jukebox| jukebox.item.take())
+            .filter(|item| !item.is_empty())
+        else {
             return;
         };
         self.notify_record_changed(pos, false);
@@ -111,7 +124,10 @@ impl Level {
         let [x, y, z] = pos.map(f64::from);
         let offset_x = f64::from((self.random.next_float() - 0.5) * OUTPUT_SPREAD);
         let offset_z = f64::from((self.random.next_float() - 0.5) * OUTPUT_SPREAD);
-        self.drop_item([x + 0.5 + offset_x, y + OUTPUT_HEIGHT, z + 0.5 + offset_z], record);
+        self.drop_item(
+            [x + 0.5 + offset_x, y + OUTPUT_HEIGHT, z + 0.5 + offset_z],
+            record,
+        );
         self.song_changed(pos);
     }
 
@@ -137,7 +153,10 @@ impl Level {
     }
 
     fn stop_song(&mut self, pos: Pos) {
-        let Some(jukebox) = self.jukebox_mut(pos).filter(|jukebox| jukebox.song.is_some()) else {
+        let Some(jukebox) = self
+            .jukebox_mut(pos)
+            .filter(|jukebox| jukebox.song.is_some())
+        else {
             return;
         };
         jukebox.song = None;
@@ -159,7 +178,12 @@ impl Level {
     }
 
     pub(in crate::world) fn tick_jukebox(&mut self, pos: Pos) {
-        let Some(&Jukebox { song: Some(song), ticks, .. }) = self.jukebox(pos) else {
+        let Some(&Jukebox {
+            song: Some(song),
+            ticks,
+            ..
+        }) = self.jukebox(pos)
+        else {
             return;
         };
         if has_finished(song, ticks) {
@@ -170,7 +194,8 @@ impl Level {
             let state = self.block(pos);
             self.block_game_event(JUKEBOX_PLAY, pos, Context::of(None, Some(state)));
             let [x, y, z] = pos.map(f64::from);
-            let color = RandomSource::next_int_bounded(&mut self.random, NOTE_COLORS) as f32 / NOTE_COLOR_STEP;
+            let color = RandomSource::next_int_bounded(&mut self.random, NOTE_COLORS) as f32
+                / NOTE_COLOR_STEP;
             self.queue_effect(Effect::Particle(ParticleEffect {
                 kind: *NOTE,
                 position: [x + 0.5, y + f64::from(NOTE_HEIGHT), z + 0.5],

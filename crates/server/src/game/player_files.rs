@@ -1,9 +1,9 @@
 use std::fs;
 use std::path::Path;
 
-use jiff::fmt::strtime;
 use calcite_java::uuid::uuid_to_string;
 use calcite_world::SavedPlayer;
+use jiff::fmt::strtime;
 
 use crate::log;
 use crate::messages::Profile;
@@ -40,8 +40,11 @@ fn back_up(folder: &Path, uuid: &str, name: &str) {
     if !real.is_file() {
         return;
     }
-    let stamp = strtime::format(BACKUP_DATE, &calcite_java::time_zone::now()).expect("the backup date pattern is valid");
+    let stamp = strtime::format(BACKUP_DATE, &calcite_java::time_zone::now())
+        .expect("the backup date pattern is valid");
     if let Err(error) = fs::copy(&real, folder.join(format!("{uuid}_corrupted_{stamp}.dat"))) {
-        log::warn(&format!("Failed to copy the player.dat file for {name}\n{error}"));
+        log::warn(&format!(
+            "Failed to copy the player.dat file for {name}\n{error}"
+        ));
     }
 }

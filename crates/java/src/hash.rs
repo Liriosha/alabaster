@@ -8,7 +8,11 @@ pub fn string_hash(text: &str) -> i32 {
         if (a | b | c | d) >= 0x80 {
             return utf16_hash(text);
         }
-        let packed = a.wrapping_mul(29_791).wrapping_add(b.wrapping_mul(961)).wrapping_add(c.wrapping_mul(31)).wrapping_add(d);
+        let packed = a
+            .wrapping_mul(29_791)
+            .wrapping_add(b.wrapping_mul(961))
+            .wrapping_add(c.wrapping_mul(31))
+            .wrapping_add(d);
         hash = hash.wrapping_mul(923_521).wrapping_add(packed);
     }
     for &byte in chunks.remainder() {
@@ -21,16 +25,22 @@ pub fn string_hash(text: &str) -> i32 {
 }
 
 fn utf16_hash(text: &str) -> i32 {
-    text.encode_utf16().fold(0i32, |hash, unit| hash.wrapping_mul(31).wrapping_add(i32::from(unit)))
+    text.encode_utf16().fold(0i32, |hash, unit| {
+        hash.wrapping_mul(31).wrapping_add(i32::from(unit))
+    })
 }
 
 pub fn identifier_hash(id: &str) -> i32 {
     let (namespace, path) = id.split_once(':').unwrap_or(("minecraft", id));
-    string_hash(namespace).wrapping_mul(31).wrapping_add(string_hash(path))
+    string_hash(namespace)
+        .wrapping_mul(31)
+        .wrapping_add(string_hash(path))
 }
 
 pub fn block_pos_hash([x, y, z]: [i32; 3]) -> i32 {
-    y.wrapping_add(z.wrapping_mul(31)).wrapping_mul(31).wrapping_add(x)
+    y.wrapping_add(z.wrapping_mul(31))
+        .wrapping_mul(31)
+        .wrapping_add(x)
 }
 
 pub fn uuid_hash(uuid: u128) -> i32 {

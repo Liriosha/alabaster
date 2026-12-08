@@ -38,7 +38,11 @@ pub struct TestInstanceDef {
 static TEST_INSTANCES: RwLock<Option<Arc<Vec<TestInstanceDef>>>> = RwLock::new(None);
 
 pub fn test_instances() -> Arc<Vec<TestInstanceDef>> {
-    TEST_INSTANCES.read().expect("no thread panicked holding the test instances").clone().unwrap_or_default()
+    TEST_INSTANCES
+        .read()
+        .expect("no thread panicked holding the test instances")
+        .clone()
+        .unwrap_or_default()
 }
 
 pub fn test_instance(id: &str) -> Option<TestInstanceDef> {
@@ -46,8 +50,13 @@ pub fn test_instance(id: &str) -> Option<TestInstanceDef> {
 }
 
 pub fn load_test_instances() {
-    let loaded = elements(REGISTRY).iter().map(|(id, value)| instance(id, value)).collect();
-    *TEST_INSTANCES.write().expect("no thread panicked holding the test instances") = Some(Arc::new(loaded));
+    let loaded = elements(REGISTRY)
+        .iter()
+        .map(|(id, value)| instance(id, value))
+        .collect();
+    *TEST_INSTANCES
+        .write()
+        .expect("no thread panicked holding the test instances") = Some(Arc::new(loaded));
 }
 
 fn instance(id: &str, value: &Value) -> TestInstanceDef {
@@ -65,7 +74,10 @@ fn instance(id: &str, value: &Value) -> TestInstanceDef {
         max_ticks: data.at(3).int(),
         setup_ticks: data.at(4).int(),
         required: data.at(5).boolean(),
-        rotation: ROTATIONS.iter().position(|name| *name == data.at(6).text()).unwrap_or_default(),
+        rotation: ROTATIONS
+            .iter()
+            .position(|name| *name == data.at(6).text())
+            .unwrap_or_default(),
         manual_only: data.at(7).boolean(),
         max_attempts: data.at(8).int(),
         required_successes: data.at(9).int(),
@@ -84,8 +96,16 @@ pub fn parse_selection(reader: &mut StringReader) -> (String, Vec<TestInstanceDe
         reader.skip();
     }
     let read = &reader.string()[start..reader.cursor()];
-    let pattern = if read.contains(':') { read.to_owned() } else { format!("{DEFAULT_NAMESPACE}{read}") };
-    let found = test_instances().iter().filter(|test| wildcard_match(&test.id, &pattern)).cloned().collect();
+    let pattern = if read.contains(':') {
+        read.to_owned()
+    } else {
+        format!("{DEFAULT_NAMESPACE}{read}")
+    };
+    let found = test_instances()
+        .iter()
+        .filter(|test| wildcard_match(&test.id, &pattern))
+        .cloned()
+        .collect();
     (pattern, found)
 }
 

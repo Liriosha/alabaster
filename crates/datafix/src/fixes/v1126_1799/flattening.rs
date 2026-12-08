@@ -8,7 +8,9 @@ use crate::layout::Ty;
 use crate::raw::restore;
 use crate::read::{reread, typed};
 use crate::tables::{BLOCK_IDS, ITEM_DAMAGE_IDS, ITEM_IDS, SPAWN_EGGS};
-use crate::tag::{get, get_mut, is_number, number_byte, number_int, remove, set, string, text, update};
+use crate::tag::{
+    get, get_mut, is_number, number_byte, number_int, remove, set, string, text, update,
+};
 
 const THROWABLES: [&str; 8] = [
     "minecraft:egg",
@@ -31,7 +33,10 @@ const MINECARTS: [&str; 7] = [
 ];
 
 pub fn block_id(name: &str) -> i32 {
-    BLOCK_IDS.iter().find(|(block, _)| *block == name).map_or(0, |(_, id)| *id)
+    BLOCK_IDS
+        .iter()
+        .find(|(block, _)| *block == name)
+        .map_or(0, |(_, id)| *id)
 }
 
 fn legacy_block(tag: Option<&Tag>) -> Option<i32> {
@@ -43,7 +48,10 @@ fn legacy_block(tag: Option<&Tag>) -> Option<i32> {
 }
 
 pub fn legacy_item(id: i32) -> &'static str {
-    ITEM_IDS.iter().find(|(item, _)| *item == id).map_or("minecraft:air", |(_, name)| *name)
+    ITEM_IDS
+        .iter()
+        .find(|(item, _)| *item == id)
+        .map_or("minecraft:air", |(_, name)| *name)
 }
 
 pub fn block_states(cx: &mut Cx) {
@@ -99,13 +107,21 @@ fn falling_block(entity: &mut Tag) {
 
 pub fn entity_block_states(cx: &mut Cx) {
     cx.each(Ty::Entity, |entity| {
-        let Some(id) = text(get(entity, "id")).map(namespaced) else { return };
+        let Some(id) = text(get(entity, "id")).map(namespaced) else {
+            return;
+        };
         match id.as_str() {
             "minecraft:falling_block" => falling_block(entity),
-            "minecraft:enderman" => block_to_state(entity, "carried", "carriedData", "carriedBlockState"),
-            "minecraft:arrow" | "minecraft:spectral_arrow" => block_to_state(entity, "inTile", "inData", "inBlockState"),
+            "minecraft:enderman" => {
+                block_to_state(entity, "carried", "carriedData", "carriedBlockState")
+            }
+            "minecraft:arrow" | "minecraft:spectral_arrow" => {
+                block_to_state(entity, "inTile", "inData", "inBlockState")
+            }
             id if THROWABLES.contains(&id) => restore(entity, "inTile"),
-            id if MINECARTS.contains(&id) => block_to_state(entity, "DisplayTile", "DisplayData", "DisplayState"),
+            id if MINECARTS.contains(&id) => {
+                block_to_state(entity, "DisplayTile", "DisplayData", "DisplayState")
+            }
             _ => {}
         }
     });
@@ -137,7 +153,9 @@ pub fn block_names(cx: &mut Cx) {
 
 pub fn item_flattening(cx: &mut Cx) {
     cx.each(Ty::ItemStack, |stack| {
-        let Some(id) = text(get(stack, "id")).map(str::to_owned) else { return };
+        let Some(id) = text(get(stack, "id")).map(str::to_owned) else {
+            return;
+        };
         let data = number_int(get(stack, "Damage"), 0);
         if let Some(new) = flatten_item(&id, data) {
             set(stack, "id", string(new));
@@ -150,21 +168,25 @@ pub fn item_flattening(cx: &mut Cx) {
 }
 
 fn dropped_block_entity(input: &crate::layout::Schema, tag: &Tag) -> bool {
-    typed(input, Ty::BlockEntity, tag) && (has_id(tag, "minecraft:noteblock") || has_id(tag, "minecraft:flower_pot"))
+    typed(input, Ty::BlockEntity, tag)
+        && (has_id(tag, "minecraft:noteblock") || has_id(tag, "minecraft:flower_pot"))
 }
 
 pub fn remove_block_entity_tags(cx: &mut Cx) {
     let input = cx.input();
     cx.each(Ty::ItemStack, |stack| {
         if let Some(tag) = get_mut(stack, "tag")
-            && get(tag, "BlockEntityTag").is_some_and(|block_entity| dropped_block_entity(input, block_entity))
+            && get(tag, "BlockEntityTag")
+                .is_some_and(|block_entity| dropped_block_entity(input, block_entity))
         {
             remove(tag, "BlockEntityTag");
             reread(input, Ty::ItemStack, stack);
         }
     });
     cx.entity("minecraft:falling_block", |entity| {
-        if get(entity, "TileEntityData").is_some_and(|block_entity| dropped_block_entity(input, block_entity)) {
+        if get(entity, "TileEntityData")
+            .is_some_and(|block_entity| dropped_block_entity(input, block_entity))
+        {
             remove(entity, "TileEntityData");
             reread(input, Ty::Entity, entity);
         }
@@ -172,7 +194,9 @@ pub fn remove_block_entity_tags(cx: &mut Cx) {
     cx.each(Ty::Structure, |structure| {
         if let Some(Tag::List(blocks)) = get_mut(structure, "blocks") {
             for block in blocks {
-                if get(block, "nbt").is_some_and(|block_entity| dropped_block_entity(input, block_entity)) {
+                if get(block, "nbt")
+                    .is_some_and(|block_entity| dropped_block_entity(input, block_entity))
+                {
                     remove(block, "nbt");
                 }
             }
@@ -183,24 +207,39 @@ pub fn remove_block_entity_tags(cx: &mut Cx) {
 pub fn spawn_eggs(cx: &mut Cx) {
     let input = cx.input();
     cx.items("minecraft:spawn_egg", |stack| {
-        let entity = get(stack, "tag").and_then(|tag| get(tag, "EntityTag")).filter(|entity| typed(input, Ty::EntityTree, entity));
-        let id = entity.and_then(|entity| text(get(entity, "id"))).map_or_else(|| "minecraft:wither".to_owned(), namespaced);
-        let egg = SPAWN_EGGS.iter().find(|(entity, _)| *entity == id).map_or("minecraft:pig_spawn_egg", |(_, egg)| *egg);
+        let entity = get(stack, "tag")
+            .and_then(|tag| get(tag, "EntityTag"))
+            .filter(|entity| typed(input, Ty::EntityTree, entity));
+        let id = entity
+            .and_then(|entity| text(get(entity, "id")))
+            .map_or_else(|| "minecraft:wither".to_owned(), namespaced);
+        let egg = SPAWN_EGGS
+            .iter()
+            .find(|(entity, _)| *entity == id)
+            .map_or("minecraft:pig_spawn_egg", |(_, egg)| *egg);
         set(stack, "id", string(egg));
     });
 }
 
 pub fn wolf_colors(cx: &mut Cx) {
     cx.entity("minecraft:wolf", |wolf| {
-        update(wolf, "CollarColor", |color| Tag::Byte(15i32.wrapping_sub(number_int(Some(&color), 0)) as i8));
+        update(wolf, "CollarColor", |color| {
+            Tag::Byte(15i32.wrapping_sub(number_int(Some(&color), 0)) as i8)
+        });
     });
 }
 
 pub fn banner_colors(cx: &mut Cx) {
     cx.block_entity("minecraft:banner", |banner| {
-        update(banner, "Base", |base| Tag::Int(15i32.wrapping_sub(number_int(Some(&base), 0))));
+        update(banner, "Base", |base| {
+            Tag::Int(15i32.wrapping_sub(number_int(Some(&base), 0)))
+        });
         if let Some(patterns) = get_mut(banner, "Patterns") {
-            update_each(patterns, |pattern| update(pattern, "Color", |color| Tag::Int(15i32.wrapping_sub(number_int(Some(&color), 0)))));
+            update_each(patterns, |pattern| {
+                update(pattern, "Color", |color| {
+                    Tag::Int(15i32.wrapping_sub(number_int(Some(&color), 0)))
+                })
+            });
         }
     });
 }

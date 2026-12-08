@@ -1,7 +1,6 @@
 use crate::outbox::Outbox;
 use calcite_protocol::play;
 
-
 use super::{CREATIVE, PlayListener, SPECTATOR};
 use crate::game::{Shared, send};
 use crate::physics::{Mover, collide, no_collision_for};
@@ -33,19 +32,35 @@ impl PlayListener {
         if !no_collision_for(&shared.world, self.level, area, &context) {
             return false;
         }
-        let mover = Mover { world: &shared.world, level: self.level, area, on_ground: false, max_up_step: 0.0, support: None, others: &[], context: &context };
+        let mover = Mover {
+            world: &shared.world,
+            level: self.level,
+            area,
+            on_ground: false,
+            max_up_step: 0.0,
+            support: None,
+            others: &[],
+            context: &context,
+        };
         let fall = collide(&mover, [0.0, -GROUND_RANGE, 0.0])[1];
         -fall < GROUND_RANGE
     }
 
     pub fn announce_game_mode(&self, commands: &Outbox) {
-        send(commands, play::game_event(CHANGE_GAME_MODE, f32::from(self.game_mode)));
+        send(
+            commands,
+            play::game_event(CHANGE_GAME_MODE, f32::from(self.game_mode)),
+        );
     }
 
     pub(super) fn update_abilities(&mut self, commands: &Outbox) {
         send(commands, self.abilities.packet());
         let look = crate::game::effect_rules::effect_look(&self.effects);
-        self.entity_data.update_invisibility(self.game_mode == SPECTATOR, self.effects.is_empty(), look);
+        self.entity_data.update_invisibility(
+            self.game_mode == SPECTATOR,
+            self.effects.is_empty(),
+            look,
+        );
     }
 
     pub fn finish_game_mode_change(&mut self, commands: &Outbox) {

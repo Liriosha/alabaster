@@ -6,11 +6,29 @@ const WATER_DRAG: f64 = 0.8_f32 as f64;
 const LAVA_DRAG: f64 = 0.5;
 const AIR_DRAG: f64 = 0.91_f32 as f64;
 
-pub fn travel_flying(entity: &mut Entity, place: &Place, physique: &Physique, input: [f32; 3], air_speed: f32) {
-    travel_flying_at(entity, place, physique, input, [FLUID_SPEED, FLUID_SPEED, air_speed]);
+pub fn travel_flying(
+    entity: &mut Entity,
+    place: &Place,
+    physique: &Physique,
+    input: [f32; 3],
+    air_speed: f32,
+) {
+    travel_flying_at(
+        entity,
+        place,
+        physique,
+        input,
+        [FLUID_SPEED, FLUID_SPEED, air_speed],
+    );
 }
 
-pub fn travel_flying_at(entity: &mut Entity, place: &Place, physique: &Physique, input: [f32; 3], [water_speed, lava_speed, air_speed]: [f32; 3]) {
+pub fn travel_flying_at(
+    entity: &mut Entity,
+    place: &Place,
+    physique: &Physique,
+    input: [f32; 3],
+    [water_speed, lava_speed, air_speed]: [f32; 3],
+) {
     let (speed, drag) = if entity.in_water() {
         (water_speed, WATER_DRAG)
     } else if entity.in_lava() {

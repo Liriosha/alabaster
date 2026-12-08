@@ -4,13 +4,13 @@ use super::super::ageable::in_item_tag;
 use super::super::interact::{Held, Interacted, Interactor, Swing, held_is};
 use super::super::monster::HOSTILE;
 use super::super::{MobKind, mob_mut};
-use super::creeper::{self, Creeper};
 use super::Hostile;
+use super::creeper::{self, Creeper};
 use crate::game::entities::data::SILENT;
 use crate::game::entities::entity::{Behavior, Entity};
-use crate::game::entities::tick::{Effect, Heard};
 use crate::game::entities::game_event;
 use crate::game::entities::lingering::EffectCloud;
+use crate::game::entities::tick::{Effect, Heard};
 use crate::game::explosion::{Explosion, Interaction, Source};
 use crate::game::play::body::Footstep;
 use crate::game::sounds::sound_id;
@@ -52,7 +52,15 @@ pub fn tick_swell(entity: &mut Entity, effects: &mut Vec<Effect>) -> bool {
     if swelled.primed {
         if !entity.data.boolean(SILENT) {
             let position = entity.body.position;
-            effects.push(Effect::Sound(Footstep { sound: sound_id(PRIMED_SOUND), volume: PRIMED_VOLUME, pitch: PRIMED_PITCH, position }, HOSTILE));
+            effects.push(Effect::Sound(
+                Footstep {
+                    sound: sound_id(PRIMED_SOUND),
+                    volume: PRIMED_VOLUME,
+                    pitch: PRIMED_PITCH,
+                    position,
+                },
+                HOSTILE,
+            ));
         }
         effects.push(game_event(entity, PRIME_FUSE));
     }
@@ -78,16 +86,26 @@ fn explode(entity: &mut Entity, radius: f32, effects: &mut Vec<Effect>) {
         wind: None,
         shaped: None,
     })));
-    let lingering: Vec<_> = mob_mut(&mut entity.behavior).living.effects.iter().cloned().collect();
+    let lingering: Vec<_> = mob_mut(&mut entity.behavior)
+        .living
+        .effects
+        .iter()
+        .cloned()
+        .collect();
     if !lingering.is_empty() {
-        effects.push(Effect::Cloud(Box::new(EffectCloud { position: entity.body.position, effects: lingering })));
+        effects.push(Effect::Cloud(Box::new(EffectCloud {
+            position: entity.body.position,
+            effects: lingering,
+        })));
     }
     effects.push(Effect::Die);
 }
 
 pub fn drops_skulls(entity: &Entity) -> bool {
     match &entity.behavior {
-        Behavior::Mob(mob) => matches!(&mob.kind, MobKind::Hostile(Hostile::Creeper(creeper)) if creeper.drops_skulls(&entity.data)),
+        Behavior::Mob(mob) => {
+            matches!(&mob.kind, MobKind::Hostile(Hostile::Creeper(creeper)) if creeper.drops_skulls(&entity.data))
+        }
         _ => false,
     }
 }
@@ -115,15 +133,33 @@ pub fn ignite_with(entity: &mut Entity, player: &Interactor) -> Option<Interacte
     if !in_item_tag(player.held.item, IGNITERS) {
         return None;
     }
-    let sound = if held_is(player.held, FIRE_CHARGE) { FIRE_CHARGE_SOUND } else { FLINT_AND_STEEL_SOUND };
+    let sound = if held_is(player.held, FIRE_CHARGE) {
+        FIRE_CHARGE_SOUND
+    } else {
+        FLINT_AND_STEEL_SOUND
+    };
     let pitch = entity.random.next_float() * IGNITE_PITCH_SPREAD + IGNITE_PITCH_BASE;
     let source = mob_mut(&mut entity.behavior).sound_source();
-    let footstep = Footstep { sound: sound_id(sound), volume: 1.0, pitch, position: entity.body.position };
+    let footstep = Footstep {
+        sound: sound_id(sound),
+        volume: 1.0,
+        pitch,
+        position: entity.body.position,
+    };
     creeper::ignite(&mut entity.data);
-    let held = if player.held.is_damageable() { Held::Worn } else { Held::Consumed };
+    let held = if player.held.is_damageable() {
+        Held::Worn
+    } else {
+        Held::Consumed
+    };
     Some(Interacted {
         swing: Some(Swing::Predicted),
         held,
-        effects: vec![Effect::Heard(Heard { sound: footstep, source, entity: false, except: Some(player.uuid) })],
+        effects: vec![Effect::Heard(Heard {
+            sound: footstep,
+            source,
+            entity: false,
+            except: Some(player.uuid),
+        })],
     })
 }

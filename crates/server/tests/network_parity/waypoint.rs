@@ -49,7 +49,12 @@ const TOGETHER: &[&str] = &[
     "attribute Medic minecraft:waypoint_transmit_range base set 0",
     "waypoint list",
 ];
-const WAYPOINT_SUGGESTIONS: &[&str] = &["/waypoint ", "/waypoint modify @s ", "/waypoint modify @s color ", "/waypoint modify @s style "];
+const WAYPOINT_SUGGESTIONS: &[&str] = &[
+    "/waypoint ",
+    "/waypoint modify @s ",
+    "/waypoint modify @s color ",
+    "/waypoint modify @s style ",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_parties((vanilla, None), (ours, None), "waypoint", waypoints)

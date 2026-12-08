@@ -10,9 +10,21 @@ use crate::encode::encode;
 use crate::schema::{Custom, Schema};
 use crate::value::Value;
 
-pub const ENCHANTED_DAMAGE: &[&str] = &["this_entity", "enchantment_level", "origin", "damage_source", "direct_attacking_entity", "attacking_entity"];
+pub const ENCHANTED_DAMAGE: &[&str] = &[
+    "this_entity",
+    "enchantment_level",
+    "origin",
+    "damage_source",
+    "direct_attacking_entity",
+    "attacking_entity",
+];
 pub const ENCHANTED_ITEM: &[&str] = &["tool", "enchantment_level"];
-pub const ENCHANTED_LOCATION: &[&str] = &["this_entity", "enchantment_level", "origin", "enchantment_active"];
+pub const ENCHANTED_LOCATION: &[&str] = &[
+    "this_entity",
+    "enchantment_level",
+    "origin",
+    "enchantment_active",
+];
 pub const ENCHANTED_ENTITY: &[&str] = &["this_entity", "enchantment_level", "origin"];
 pub const HIT_BLOCK: &[&str] = &["this_entity", "enchantment_level", "origin", "block_state"];
 
@@ -24,13 +36,23 @@ pub struct ConditionalList {
 
 impl Custom for ConditionalList {
     fn decode<'a>(&self, decoding: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
-        let requirements = self.element.field_index("requirements").expect("a conditional effect has requirements");
+        let requirements = self
+            .element
+            .field_index("requirements")
+            .expect("a conditional effect has requirements");
         let allowed = self.allowed;
         decode(decoding, self.inner, input).flat_map(move |value| {
-            let mut checker = Checker { allowed, problems: Vec::new() };
+            let mut checker = Checker {
+                allowed,
+                problems: Vec::new(),
+            };
             for (index, effect) in value.items().iter().enumerate() {
                 if let Some(requirement) = effect.field(requirements) {
-                    checker.held(&format!("[{index}].requirements"), requirement, Checker::condition);
+                    checker.held(
+                        &format!("[{index}].requirements"),
+                        requirement,
+                        Checker::condition,
+                    );
                 }
             }
             match checker.report() {
@@ -74,9 +96,21 @@ impl Checker {
         if self.problems.is_empty() {
             return None;
         }
-        let hashes: Vec<i32> = self.problems.iter().map(|(path, _)| string_hash(path)).collect();
-        let lines: Vec<String> =
-            hash_map_order(&hashes).into_iter().map(|index| format!(" at {}: {}", self.problems[index].0, self.problems[index].1.join("; "))).collect();
+        let hashes: Vec<i32> = self
+            .problems
+            .iter()
+            .map(|(path, _)| string_hash(path))
+            .collect();
+        let lines: Vec<String> = hash_map_order(&hashes)
+            .into_iter()
+            .map(|index| {
+                format!(
+                    " at {}: {}",
+                    self.problems[index].0,
+                    self.problems[index].1.join("; ")
+                )
+            })
+            .collect();
         Some(lines.join("\n"))
     }
 
@@ -89,9 +123,19 @@ impl Checker {
     }
 
     fn uses(&mut self, path: &str, params: &[&str]) {
-        let missing: Vec<String> = params.iter().filter(|param| !self.allowed.contains(param)).map(|param| format!("<parameter minecraft:{param}>")).collect();
+        let missing: Vec<String> = params
+            .iter()
+            .filter(|param| !self.allowed.contains(param))
+            .map(|param| format!("<parameter minecraft:{param}>"))
+            .collect();
         if !missing.is_empty() {
-            self.problem(path, format!("Parameters [{}] are not provided in this context", missing.join(", ")));
+            self.problem(
+                path,
+                format!(
+                    "Parameters [{}] are not provided in this context",
+                    missing.join(", ")
+                ),
+            );
         }
     }
 
@@ -101,7 +145,13 @@ impl Checker {
         }
     }
 
-    fn set(&mut self, path: &str, set: &Value, min: usize, validate: fn(&mut Checker, &str, &Value)) {
+    fn set(
+        &mut self,
+        path: &str,
+        set: &Value,
+        min: usize,
+        validate: fn(&mut Checker, &str, &Value),
+    ) {
         let Value::List(items) = set else {
             return;
         };
@@ -133,15 +183,25 @@ impl Checker {
         let child = |name: &str| format!("{path}.{name}");
         match kind {
             "minecraft:inverted" => self.held(&child("term"), body.at(0), Checker::condition),
-            "minecraft:any_of" | "minecraft:all_of" => self.set(&child("terms"), body.at(0), 0, Checker::condition),
-            "minecraft:random_chance_with_enchanted_bonus" => self.uses(path, &["attacking_entity"]),
-            "minecraft:entity_properties" => self.uses(path, &["origin", target_param(body.at(1).text())]),
+            "minecraft:any_of" | "minecraft:all_of" => {
+                self.set(&child("terms"), body.at(0), 0, Checker::condition)
+            }
+            "minecraft:random_chance_with_enchanted_bonus" => {
+                self.uses(path, &["attacking_entity"])
+            }
+            "minecraft:entity_properties" => {
+                self.uses(path, &["origin", target_param(body.at(1).text())])
+            }
             "minecraft:killed_by_player" => self.uses(path, &["last_damage_player"]),
             "minecraft:entity_scores" => {
                 self.uses(path, &[target_param(body.at(1).text())]);
                 if let Value::Map(scores) = body.at(0) {
                     for (name, range) in scores {
-                        self.range(&format!("{path}.scores[{}]", name.text()), range, Checker::int);
+                        self.range(
+                            &format!("{path}.scores[{}]", name.text()),
+                            range,
+                            Checker::int,
+                        );
                     }
                 }
             }
@@ -166,7 +226,9 @@ impl Checker {
                 self.range(&child("range"), body.at(1), Checker::float);
             }
             "minecraft:enchantment_active_check" => self.uses(path, &["enchantment_active"]),
-            "minecraft:environment_attribute_check" if positional(body.at(0)) => self.uses(path, &["origin"]),
+            "minecraft:environment_attribute_check" if positional(body.at(0)) => {
+                self.uses(path, &["origin"])
+            }
             _ => {}
         }
     }
@@ -179,17 +241,32 @@ impl Checker {
         self.number(path, value, &FLOAT_TYPED, Checker::float, Checker::int);
     }
 
-    fn number(&mut self, path: &str, value: &Value, typed: &'static Schema, same: fn(&mut Checker, &str, &Value), other: fn(&mut Checker, &str, &Value)) {
+    fn number(
+        &mut self,
+        path: &str,
+        value: &Value,
+        typed: &'static Schema,
+        same: fn(&mut Checker, &str, &Value),
+        other: fn(&mut Checker, &str, &Value),
+    ) {
         let Value::Case(index, body) = value else {
             return;
         };
         let child = |name: &str| format!("{path}.{name}");
         match typed.case_name(*index) {
-            "minecraft:from_int" | "minecraft:from_float" => self.held(&child("input"), body.at(0), other),
-            "minecraft:abs" | "minecraft:ceil" | "minecraft:cos" | "minecraft:floor" | "minecraft:negate" | "minecraft:round" | "minecraft:sin" | "minecraft:sqrt"
+            "minecraft:from_int" | "minecraft:from_float" => {
+                self.held(&child("input"), body.at(0), other)
+            }
+            "minecraft:abs" | "minecraft:ceil" | "minecraft:cos" | "minecraft:floor"
+            | "minecraft:negate" | "minecraft:round" | "minecraft:sin" | "minecraft:sqrt"
             | "minecraft:truncate" => self.held(&child("input"), body.at(0), same),
-            "minecraft:avg" | "minecraft:length" | "minecraft:max" | "minecraft:min" | "minecraft:mul" | "minecraft:add" => self.set(&child("inputs"), body.at(0), 1, same),
-            "minecraft:sub" | "minecraft:mod" | "minecraft:div" | "minecraft:floor_mod" | "minecraft:floor_div" => {
+            "minecraft:avg" | "minecraft:length" | "minecraft:max" | "minecraft:min"
+            | "minecraft:mul" | "minecraft:add" => self.set(&child("inputs"), body.at(0), 1, same),
+            "minecraft:sub"
+            | "minecraft:mod"
+            | "minecraft:div"
+            | "minecraft:floor_mod"
+            | "minecraft:floor_div" => {
                 self.held(&child("left"), body.at(0), same);
                 self.held(&child("right"), body.at(1), same);
             }
@@ -212,14 +289,22 @@ impl Checker {
             }
             "minecraft:number_dispatcher" => {
                 for (case, entry) in body.at(0).items().iter().enumerate() {
-                    self.held(&format!("{path}.cases[{case}].condition"), entry.at(0), Checker::condition);
+                    self.held(
+                        &format!("{path}.cases[{case}].condition"),
+                        entry.at(0),
+                        Checker::condition,
+                    );
                     self.held(&format!("{path}.cases[{case}].value"), entry.at(1), same);
                 }
                 self.held(&child("default"), body.at(1), same);
             }
             "minecraft:weighted_list" => {
                 for (entry, weighted) in body.at(0).items().iter().enumerate() {
-                    self.held(&format!("{path}.distribution[{entry}]"), weighted.at(0), same);
+                    self.held(
+                        &format!("{path}.distribution[{entry}]"),
+                        weighted.at(0),
+                        same,
+                    );
                 }
             }
             "minecraft:storage" => self.held(&child("fallback"), body.at(2), same),
@@ -230,7 +315,9 @@ impl Checker {
                 self.held(&child("fallback"), body.at(2), same);
             }
             "minecraft:enchantment_level" => self.uses(path, &["enchantment_level"]),
-            "minecraft:environment_attribute" if positional(body.at(0)) => self.uses(path, &["origin"]),
+            "minecraft:environment_attribute" if positional(body.at(0)) => {
+                self.uses(path, &["origin"])
+            }
             _ => {}
         }
     }

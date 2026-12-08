@@ -9,10 +9,16 @@ use crate::physics::Aabb;
 use crate::world::blocks::Pos;
 use crate::world::templates::{TemplateCapture, TemplateEffect, TemplateEntity, TemplatePlacement};
 
-const TEMPLATE_LOGGER: &str = "net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate";
+const TEMPLATE_LOGGER: &str =
+    "net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate";
 
 impl Game {
-    pub(in crate::game) fn fill_template(&mut self, level: usize, capture: &TemplateCapture, include_entities: bool) {
+    pub(in crate::game) fn fill_template(
+        &mut self,
+        level: usize,
+        capture: &TemplateCapture,
+        include_entities: bool,
+    ) {
         let Some((min, max)) = self.shared.world.levels[level].fill_template(capture) else {
             return;
         };
@@ -29,7 +35,9 @@ impl Game {
         placement: &mut TemplatePlacement,
         random: &mut LegacyRandom,
     ) -> bool {
-        let Some(entities) = self.shared.world.levels[level].place_template(id, position, placement, random) else {
+        let Some(entities) =
+            self.shared.world.levels[level].place_template(id, position, placement, random)
+        else {
             return false;
         };
         self.spawn_template_entities(level, entities);
@@ -38,7 +46,9 @@ impl Game {
 
     pub(in crate::game) fn template_effect(&mut self, level: usize, effect: TemplateEffect) {
         match effect {
-            TemplateEffect::Capture { id, min, max } => self.capture_template_entities(level, &id, min, max),
+            TemplateEffect::Capture { id, min, max } => {
+                self.capture_template_entities(level, &id, min, max)
+            }
             TemplateEffect::Spawn(tags) => self.spawn_template_entities(level, tags),
         }
     }
@@ -59,10 +69,16 @@ impl Game {
             .map(|(id, entity)| {
                 let pos = [0, 1, 2].map(|axis| entity.body.position[axis] - f64::from(min[axis]));
                 let block_pos = match &entity.behavior {
-                    Behavior::Painting(painting) => [0, 1, 2].map(|axis| painting.hanging.pos[axis] - min[axis]),
+                    Behavior::Painting(painting) => {
+                        [0, 1, 2].map(|axis| painting.hanging.pos[axis] - min[axis])
+                    }
                     _ => pos.map(|value| value.floor() as i32),
                 };
-                TemplateEntity { pos, block_pos, nbt: store.save_root(id).unwrap_or_default() }
+                TemplateEntity {
+                    pos,
+                    block_pos,
+                    nbt: store.save_root(id).unwrap_or_default(),
+                }
             })
             .collect()
     }

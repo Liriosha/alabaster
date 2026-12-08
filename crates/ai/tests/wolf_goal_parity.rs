@@ -3,10 +3,12 @@ use crate::support;
 use std::collections::HashSet;
 
 use calcite_ai::{
-    BegGoal, BodyRotationControl, BreedGoal, CombatView, Combatant, Controlled, Controls, FloatGoal, FollowOwnerGoal, Goal, HurtByTargetGoal,
-    LeapAtTargetGoal, LookAtPlayerGoal, MeleeAttackGoal, MobView, NearestAttackableTargetGoal, NonTameRandomTargetGoal, OwnerTargetGoal, Prey,
-    RandomLookAroundGoal, RandomStrollGoal, ResetUniversalAngerTargetGoal, Selectors, Sensing, SitWhenOrderedToGoal, TamablePanicGoal,
-    WolfAvoidEntityGoal, server_ai_step,
+    BegGoal, BodyRotationControl, BreedGoal, CombatView, Combatant, Controlled, Controls,
+    FloatGoal, FollowOwnerGoal, Goal, HurtByTargetGoal, LeapAtTargetGoal, LookAtPlayerGoal,
+    MeleeAttackGoal, MobView, NearestAttackableTargetGoal, NonTameRandomTargetGoal,
+    OwnerTargetGoal, Prey, RandomLookAroundGoal, RandomStrollGoal, ResetUniversalAngerTargetGoal,
+    Selectors, Sensing, SitWhenOrderedToGoal, TamablePanicGoal, WolfAvoidEntityGoal,
+    server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -16,25 +18,66 @@ use support::{TestMob, angle, bits, offset};
 
 const SEEDS: [i64; 4] = [5, 81, 2026, -411];
 const TICKS: i32 = 3000;
-const GOALS: [&str; 12] = ["float", "panic", "sit", "avoid", "leap", "melee", "follow", "breed", "stroll", "beg", "lookAtPlayer", "lookAround"];
-const TARGETS: [&str; 8] = ["ownerHurtBy", "ownerHurt", "hurtBy", "angry", "prey", "turtle", "skeleton", "reset"];
+const GOALS: [&str; 12] = [
+    "float",
+    "panic",
+    "sit",
+    "avoid",
+    "leap",
+    "melee",
+    "follow",
+    "breed",
+    "stroll",
+    "beg",
+    "lookAtPlayer",
+    "lookAround",
+];
+const TARGETS: [&str; 8] = [
+    "ownerHurtBy",
+    "ownerHurt",
+    "hurtBy",
+    "angry",
+    "prey",
+    "turtle",
+    "skeleton",
+    "reset",
+];
 const OWNER_SPREAD: f64 = 16.0;
 const OWNER_REACH_SQR: f64 = 132.25;
 const FOLLOW_RANGE: f64 = 16.0;
 const PREY: &[&str] = &["minecraft:sheep", "minecraft:rabbit", "minecraft:fox"];
 const TURTLES: &[&str] = &["minecraft:turtle"];
-const SKELETONS: &[&str] = &["minecraft:skeleton", "minecraft:stray", "minecraft:wither_skeleton", "minecraft:bogged", "minecraft:parched"];
+const SKELETONS: &[&str] = &[
+    "minecraft:skeleton",
+    "minecraft:stray",
+    "minecraft:wither_skeleton",
+    "minecraft:bogged",
+    "minecraft:parched",
+];
 
 fn baby_on_land(target: &Combatant) -> bool {
     target.baby && !target.in_water
 }
 
 fn player(id: i32, x: f64, z: f64) -> Player {
-    Player { id, position: [x, 0.0, z], rotation: [0.0; 2], spectator: false, alive: true, visibility: 1.0, hands: [0, 0], creative: false }
+    Player {
+        id,
+        position: [x, 0.0, z],
+        rotation: [0.0; 2],
+        spectator: false,
+        alive: true,
+        visibility: 1.0,
+        hands: [0, 0],
+        creative: false,
+    }
 }
 
 fn owner_mut(world: &mut World) -> &mut Player {
-    world.players.iter_mut().find(|player| player.id == OWNER).expect("the owner plays")
+    world
+        .players
+        .iter_mut()
+        .find(|player| player.id == OWNER)
+        .expect("the owner plays")
 }
 
 fn place_owner(world: &mut World) {
@@ -86,7 +129,11 @@ fn change(world: &mut World) {
         }
         11 => world.hunt.universal_anger = script.next_int_bounded(4) == 0,
         12 => {
-            world.hunt.den.anger_end = if script.next_boolean() { world.hunt.game_time + i64::from(script.next_int_bounded(200)) } else { -1 };
+            world.hunt.den.anger_end = if script.next_boolean() {
+                world.hunt.game_time + i64::from(script.next_int_bounded(200))
+            } else {
+                -1
+            };
             let target = script.next_int_bounded(3);
             world.hunt.den.anger_target = (target != 2).then(|| world.players[target as usize].id);
         }
@@ -104,7 +151,12 @@ fn change(world: &mut World) {
         17 => world.hunt.peaceful = script.next_int_bounded(8) == 0,
         _ => {}
     }
-    let owner = world.players.iter().find(|player| player.id == OWNER).expect("the owner plays").position;
+    let owner = world
+        .players
+        .iter()
+        .find(|player| player.id == OWNER)
+        .expect("the owner plays")
+        .position;
     if world.distance_to_sqr(owner) >= OWNER_REACH_SQR {
         place_owner(world);
     }
@@ -188,17 +240,46 @@ fn selectors() -> Selectors<dyn Goal<World>> {
     targets.add_goal(1, Box::new(OwnerTargetGoal::hurt_by()));
     targets.add_goal(2, Box::new(OwnerTargetGoal::hurt()));
     targets.add_goal(3, Box::new(HurtByTargetGoal::alerting_others(&[])));
-    targets.add_goal(4, Box::new(NearestAttackableTargetGoal::angry(Prey::Players, 10, true)));
-    targets.add_goal(5, Box::new(NonTameRandomTargetGoal::new(Prey::Kinds(PREY), false, None, FOLLOW_RANGE)));
-    targets.add_goal(6, Box::new(NonTameRandomTargetGoal::new(Prey::Kinds(TURTLES), false, Some(baby_on_land), FOLLOW_RANGE)));
-    targets.add_goal(7, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(SKELETONS), false)));
+    targets.add_goal(
+        4,
+        Box::new(NearestAttackableTargetGoal::angry(Prey::Players, 10, true)),
+    );
+    targets.add_goal(
+        5,
+        Box::new(NonTameRandomTargetGoal::new(
+            Prey::Kinds(PREY),
+            false,
+            None,
+            FOLLOW_RANGE,
+        )),
+    );
+    targets.add_goal(
+        6,
+        Box::new(NonTameRandomTargetGoal::new(
+            Prey::Kinds(TURTLES),
+            false,
+            Some(baby_on_land),
+            FOLLOW_RANGE,
+        )),
+    );
+    targets.add_goal(
+        7,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(SKELETONS),
+            false,
+        )),
+    );
     targets.add_goal(8, Box::new(ResetUniversalAngerTargetGoal::new(true)));
     selectors
 }
 
 fn running(selectors: &Selectors<dyn Goal<World>>) -> Vec<&'static str> {
-    let goals = (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| GOALS[index]);
-    let targets = (0..selectors.targets.len()).filter(|&index| selectors.targets.is_running(index)).map(|index| TARGETS[index]);
+    let goals = (0..selectors.goals.len())
+        .filter(|&index| selectors.goals.is_running(index))
+        .map(|index| GOALS[index]);
+    let targets = (0..selectors.targets.len())
+        .filter(|&index| selectors.targets.is_running(index))
+        .map(|index| TARGETS[index]);
     goals.chain(targets).collect()
 }
 
@@ -250,7 +331,12 @@ fn wolf_goals_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/WolfGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/WolfGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

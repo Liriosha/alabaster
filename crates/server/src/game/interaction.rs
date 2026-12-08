@@ -3,10 +3,10 @@ use calcite_protocol::play::{UseItemOnRequest, UseItemRequest};
 
 use calcite_items::ItemStack;
 
-use super::play::{BedRest, EntityRoom, Nearby, PlayListener, Scores, UseAround, Used};
-use super::sleepers::Dormitory;
 use super::commands::{Target, View};
 use super::entities::pick_result::pick_result;
+use super::play::{BedRest, EntityRoom, Nearby, PlayListener, Scores, UseAround, Used};
+use super::sleepers::Dormitory;
 use super::{Game, Listener, send};
 use crate::messages::ConnectionId;
 use crate::physics::Aabb;
@@ -31,7 +31,8 @@ impl Game {
                         to_others: &mut others,
                     };
                     player.tick_client_load_timeout();
-                    let acted = player.tick_game_mode(&peer.commands, &mut self.shared, &mut scores);
+                    let acted =
+                        player.tick_game_mode(&peer.commands, &mut self.shared, &mut scores);
                     player.tick_demo(&peer.commands, self.shared.world.data.game_time);
                     acted
                 }
@@ -53,11 +54,20 @@ impl Game {
         }
     }
 
-    fn lie_down_from_vehicle(&mut self, id: ConnectionId, request: &UseItemOnRequest, now: u64, rest: BedRest) {
+    fn lie_down_from_vehicle(
+        &mut self,
+        id: ConnectionId,
+        request: &UseItemOnRequest,
+        now: u64,
+        rest: BedRest,
+    ) {
         let Some(level) = self.player(id).map(PlayListener::level_index) else {
             return;
         };
-        let held = self.player(id).map(|player| player.held_in(request.hand)).filter(|stack| !stack.is_empty());
+        let held = self
+            .player(id)
+            .map(|player| player.held_in(request.hand))
+            .filter(|stack| !stack.is_empty());
         self.stop_player_riding(id);
         let roommates = self.roommates(id, level);
         let mut dormitory = Dormitory::new(&mut self.sleep_status[level], roommates);
@@ -65,27 +75,66 @@ impl Game {
         if let Some(peer) = self.peers.get_mut(&id)
             && let Listener::Play(player) = &mut peer.listener
         {
-            let mut scores = Scores { board: &mut self.scoreboard, to_others: &mut others };
-            player.fall_asleep(rest, &mut dormitory, &peer.commands, &mut self.shared, &mut scores);
+            let mut scores = Scores {
+                board: &mut self.scoreboard,
+                to_others: &mut others,
+            };
+            player.fall_asleep(
+                rest,
+                &mut dormitory,
+                &peer.commands,
+                &mut self.shared,
+                &mut scores,
+            );
         }
         self.flush_signals(id);
         self.broadcast_from(id, &others);
         self.continue_use_item_on(id, request, now, Used::Success { to_self: true }, held);
     }
 
-    pub(super) fn continue_use_item_on(&mut self, id: ConnectionId, request: &UseItemOnRequest, now: u64, used: Used, held: Option<ItemStack>) {
+    pub(super) fn continue_use_item_on(
+        &mut self,
+        id: ConnectionId,
+        request: &UseItemOnRequest,
+        now: u64,
+        used: Used,
+        held: Option<ItemStack>,
+    ) {
         self.use_item_on_staged(id, request, now, Some((used, held)));
     }
 
-    fn use_item_on_staged(&mut self, id: ConnectionId, request: &UseItemOnRequest, now: u64, block_used: Option<(Used, Option<ItemStack>)>) -> Deferred {
+    fn use_item_on_staged(
+        &mut self,
+        id: ConnectionId,
+        request: &UseItemOnRequest,
+        now: u64,
+        block_used: Option<(Used, Option<ItemStack>)>,
+    ) -> Deferred {
         let Some(level) = self.player(id).map(|player| player.level_index()) else {
             return Deferred::Nothing;
         };
-        let players = self.building_blockers(level, &Aabb::of_block(request.hit.pos).inflate([2.0; 3]));
+        let players =
+            self.building_blockers(level, &Aabb::of_block(request.hit.pos).inflate([2.0; 3]));
         self.refresh_sitting_cats(level);
-        let bed = self.shared.world.levels[level].block(request.hit.pos).block().use_rule() == UseRule::Bed;
-        let monsters = if bed { self.rest_blockers(level, request.hit.pos, self.player(id).map(|player| player.uuid())) } else { Vec::new() };
-        let bed_villagers = if bed { self.bed_villagers(level, request.hit.pos) } else { Vec::new() };
+        let bed = self.shared.world.levels[level]
+            .block(request.hit.pos)
+            .block()
+            .use_rule()
+            == UseRule::Bed;
+        let monsters = if bed {
+            self.rest_blockers(
+                level,
+                request.hit.pos,
+                self.player(id).map(|player| player.uuid()),
+            )
+        } else {
+            Vec::new()
+        };
+        let bed_villagers = if bed {
+            self.bed_villagers(level, request.hit.pos)
+        } else {
+            Vec::new()
+        };
         let mut others = Vec::new();
         let mut followups = Vec::new();
         let roommates = self.roommates(id, level);
@@ -118,9 +167,25 @@ impl Game {
             player.set_lectern_book(lectern_book);
             player.set_store_facts(store_facts);
             match block_used {
-                None => player.handle_use_item_on(request, now, &mut nearby, &peer.commands, &mut self.shared, &mut scores, &mut followups),
+                None => player.handle_use_item_on(
+                    request,
+                    now,
+                    &mut nearby,
+                    &peer.commands,
+                    &mut self.shared,
+                    &mut scores,
+                    &mut followups,
+                ),
                 Some((used, held)) => {
-                    player.continue_use_item_on(request, held.as_ref(), used, &mut nearby, &peer.commands, &mut self.shared, (&mut scores, &mut followups));
+                    player.continue_use_item_on(
+                        request,
+                        held.as_ref(),
+                        used,
+                        &mut nearby,
+                        &peer.commands,
+                        &mut self.shared,
+                        (&mut scores, &mut followups),
+                    );
                 }
             }
             player.set_store_facts(super::play::StoreFacts::default());
@@ -133,7 +198,11 @@ impl Game {
         let portal = nearby.portal.take();
         let kicked = nearby.kicked.take();
         let (bound, tail) = (nearby.leash.bound, nearby.leash.tail);
-        let placed = nearby.placing.placed.take().map(|entity| (entity, nearby.placing.hatched_at));
+        let placed = nearby
+            .placing
+            .placed
+            .take()
+            .map(|entity| (entity, nearby.placing.hatched_at));
         if let (Some(pos), Some(tail)) = (bound, tail) {
             self.bind_to_fence(level, id, pos);
             if let Some(peer) = self.peers.get_mut(&id)
@@ -163,7 +232,12 @@ impl Game {
             if let Some(peer) = self.peers.get_mut(&id)
                 && let Listener::Play(player) = &mut peer.listener
             {
-                player.finish_spectated_portal(request, level, &peer.commands, (&self.shared, &self.scoreboard));
+                player.finish_spectated_portal(
+                    request,
+                    level,
+                    &peer.commands,
+                    (&self.shared, &self.scoreboard),
+                );
             }
         }
         self.flush_signals(id);
@@ -190,8 +264,21 @@ impl Game {
                 board: &mut self.scoreboard,
                 to_others: &mut others,
             };
-            let around = UseAround { steered: vehicle.as_deref_mut(), room: &room, book };
-            player.handle_use_item(request, now, &peer.commands, &mut self.shared, &mut scores, &mut announcements, &mut followups, around);
+            let around = UseAround {
+                steered: vehicle.as_deref_mut(),
+                room: &room,
+                book,
+            };
+            player.handle_use_item(
+                request,
+                now,
+                &peer.commands,
+                &mut self.shared,
+                &mut scores,
+                &mut announcements,
+                &mut followups,
+                around,
+            );
         }
         if let (Some((level, _)), Some(vehicle)) = (steered, vehicle) {
             self.entities[level].restore(vehicle);
@@ -204,7 +291,6 @@ impl Game {
         }
     }
 
-
     fn use_room(&self, id: ConnectionId, request: &UseItemRequest) -> EntityRoom {
         let Some(player) = self.player(id) else {
             return EntityRoom::default();
@@ -212,9 +298,19 @@ impl Game {
         match item_interaction(player.held_in(request.hand).item).use_rule {
             ItemUseRule::PlaceOnWater => {
                 let reach = player.block_interaction_range() + 2.0;
-                EntityRoom { blockers: self.building_blockers(player.level_index(), &player.bounding_box(&self.shared).inflate([reach; 3])), ..EntityRoom::default() }
+                EntityRoom {
+                    blockers: self.building_blockers(
+                        player.level_index(),
+                        &player.bounding_box(&self.shared).inflate([reach; 3]),
+                    ),
+                    ..EntityRoom::default()
+                }
             }
-            ItemUseRule::Bottle => EntityRoom { dragon_breath: self.dragon_breath_near(player.level_index(), player.bounding_box(&self.shared)), ..EntityRoom::default() },
+            ItemUseRule::Bottle => EntityRoom {
+                dragon_breath: self
+                    .dragon_breath_near(player.level_index(), player.bounding_box(&self.shared)),
+                ..EntityRoom::default()
+            },
             _ => self.boat_room(id, request),
         }
     }
@@ -224,7 +320,13 @@ impl Game {
         if let Some(peer) = self.peers.get_mut(&id)
             && let Listener::Play(player) = &mut peer.listener
         {
-            player.pick_block((pos, include_data), &peer.commands, &self.shared, &self.scoreboard, &mut announcements);
+            player.pick_block(
+                (pos, include_data),
+                &peer.commands,
+                &self.shared,
+                &self.scoreboard,
+                &mut announcements,
+            );
         }
         self.announce(id, &announcements);
     }
@@ -247,7 +349,10 @@ impl Game {
             Some(connection) => Target::Player(connection),
             None => Target::Entity(level, entity),
         };
-        let Some(view) = self.view(target).filter(|_| self.entities[level].accessible(entity)) else {
+        let Some(view) = self
+            .view(target)
+            .filter(|_| self.entities[level].accessible(entity))
+        else {
             return;
         };
         if !player.within_interaction_range(&view.bounding_box(&self.shared), eye, PICK_BUFFER) {
@@ -259,7 +364,8 @@ impl Game {
         };
         let game_master = player.can_use_game_master_blocks(&self.shared);
         self.give_picked(id, picked);
-        if include_data && game_master
+        if include_data
+            && game_master
             && let Some(source) = self.player_source(id)
         {
             self.print_for_avatar(&source, target);
@@ -272,12 +378,25 @@ impl Game {
             && let Some(peer) = self.peers.get_mut(&id)
             && let Listener::Play(player) = &mut peer.listener
         {
-            player.try_pick_item(picked, &peer.commands, &self.shared, &self.scoreboard, &mut announcements);
+            player.try_pick_item(
+                picked,
+                &peer.commands,
+                &self.shared,
+                &self.scoreboard,
+                &mut announcements,
+            );
         }
         self.announce(id, &announcements);
     }
 
-    pub(in crate::game) fn send_nearby(&self, level: usize, origin: ConnectionId, position: [f64; 3], range: f64, packet: &[u8]) {
+    pub(in crate::game) fn send_nearby(
+        &self,
+        level: usize,
+        origin: ConnectionId,
+        position: [f64; 3],
+        range: f64,
+        packet: &[u8],
+    ) {
         for (id, player) in self.in_game() {
             if id == origin || player.level_index() != level {
                 continue;

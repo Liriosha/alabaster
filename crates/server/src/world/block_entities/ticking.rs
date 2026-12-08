@@ -5,10 +5,10 @@ use calcite_data::BlockState;
 use super::level::{block_pos, state_name};
 use super::{Pos, type_name};
 use crate::log;
-use crate::world::{Level, World};
-use crate::world::interaction::{self, is_true, within_border};
 use crate::world::containers::ShulkerPush;
+use crate::world::interaction::{self, is_true, within_border};
 use crate::world::pistons::PistonStep;
+use crate::world::{Level, World};
 
 const HAS_RECORD: &str = "has_record";
 const POTENT_SULFUR_STATE: &str = "potent_sulfur_state";
@@ -61,13 +61,17 @@ fn ticker(kind: u16, state: BlockState) -> Option<Ticker> {
         "minecraft:piston" => Some(Ticker::MovingPiston),
         "minecraft:hopper" => Some(Ticker::Hopper),
         "minecraft:shulker_box" => Some(Ticker::ShulkerBox),
-        "minecraft:furnace" | "minecraft:blast_furnace" | "minecraft:smoker" => Some(Ticker::Furnace),
+        "minecraft:furnace" | "minecraft:blast_furnace" | "minecraft:smoker" => {
+            Some(Ticker::Furnace)
+        }
         "minecraft:brewing_stand" => Some(Ticker::Brewing),
         "minecraft:beacon" => Some(Ticker::Beacon),
         "minecraft:crafter" => Some(Ticker::Crafter),
         "minecraft:campfire" => Some(Ticker::Campfire),
         "minecraft:end_gateway" => Some(Ticker::Gateway),
-        "minecraft:sculk_sensor" | "minecraft:calibrated_sculk_sensor" | "minecraft:sculk_shrieker" => Some(Ticker::Vibrations),
+        "minecraft:sculk_sensor"
+        | "minecraft:calibrated_sculk_sensor"
+        | "minecraft:sculk_shrieker" => Some(Ticker::Vibrations),
         "minecraft:sculk_catalyst" => Some(Ticker::Catalyst),
         "minecraft:sign" | "minecraft:hanging_sign" => Some(Ticker::Sign),
         "minecraft:daylight_detector" => Some(Ticker::DaylightDetector),
@@ -77,8 +81,16 @@ fn ticker(kind: u16, state: BlockState) -> Option<Ticker> {
         "minecraft:trial_spawner" => Some(Ticker::TrialSpawner),
         "minecraft:beehive" => Some(Ticker::Beehive),
         "minecraft:bell" => Some(Ticker::Bell),
-        "minecraft:creaking_heart" if interaction::value(state, CREAKING_HEART_STATE) != Some(UPROOTED) => Some(Ticker::CreakingHeart),
-        "minecraft:potent_sulfur" if interaction::value(state, POTENT_SULFUR_STATE) != Some(DRY) => Some(Ticker::PotentSulfur),
+        "minecraft:creaking_heart"
+            if interaction::value(state, CREAKING_HEART_STATE) != Some(UPROOTED) =>
+        {
+            Some(Ticker::CreakingHeart)
+        }
+        "minecraft:potent_sulfur"
+            if interaction::value(state, POTENT_SULFUR_STATE) != Some(DRY) =>
+        {
+            Some(Ticker::PotentSulfur)
+        }
         _ => None,
     }
 }
@@ -138,9 +150,19 @@ impl Tickers {
             self.bound.push(None);
             self.bound.len() as u64 - 1
         });
-        self.bound[id as usize] = Some(Bound { pos, ticker: Some(ticker), kind, warned: false, cooking_hint: None });
+        self.bound[id as usize] = Some(Bound {
+            pos,
+            ticker: Some(ticker),
+            kind,
+            warned: false,
+            cooking_hint: None,
+        });
         self.at.insert(pos, id);
-        if self.ticking { self.pending.push(id) } else { self.list.push(id) }
+        if self.ticking {
+            self.pending.push(id)
+        } else {
+            self.list.push(id)
+        }
     }
 
     pub(in crate::world) fn cooking_hint(&self, id: u64) -> Option<Arc<str>> {
@@ -155,7 +177,14 @@ impl Tickers {
 
     pub(in crate::world) fn positions_of(&self, ticker: Ticker) -> Vec<Pos> {
         let passing = self.pass.iter().flat_map(|pass| &pass.list);
-        self.list.iter().chain(&self.pending).chain(passing).filter_map(|&id| self.bound(id)).filter(|bound| bound.ticker == Some(ticker)).map(|bound| bound.pos).collect()
+        self.list
+            .iter()
+            .chain(&self.pending)
+            .chain(passing)
+            .filter_map(|&id| self.bound(id))
+            .filter(|bound| bound.ticker == Some(ticker))
+            .map(|bound| bound.pos)
+            .collect()
     }
 
     fn start_pass(&mut self) -> Pass {
@@ -163,7 +192,11 @@ impl Tickers {
         let pending = std::mem::take(&mut self.pending);
         self.list.extend(pending);
         let list = std::mem::take(&mut self.list);
-        Pass { kept: Vec::with_capacity(list.len()), list, next: 0 }
+        Pass {
+            kept: Vec::with_capacity(list.len()),
+            list,
+            next: 0,
+        }
     }
 
     pub(in crate::world) fn remove(&mut self, pos: Pos) {
@@ -183,21 +216,38 @@ impl Tickers {
     }
 
     fn release(&mut self, id: u64) {
-        if let Some(slot) = self.bound.get_mut(id as usize) && slot.take().is_some() {
+        if let Some(slot) = self.bound.get_mut(id as usize)
+            && slot.take().is_some()
+        {
             self.free.push(id);
         }
     }
 }
 
 impl World {
-    pub fn tick_block_entities(&mut self, level: usize, runs: bool, entities_loaded: &crate::world::pos_hash::PosSet<(i32, i32)>) -> Option<BlockEntityStep> {
-        self.levels[level].tick_block_entities(runs, |level, chunk| level.chunk_map.is_ticking(chunk) && entities_loaded.contains(&chunk))
+    pub fn tick_block_entities(
+        &mut self,
+        level: usize,
+        runs: bool,
+        entities_loaded: &crate::world::pos_hash::PosSet<(i32, i32)>,
+    ) -> Option<BlockEntityStep> {
+        self.levels[level].tick_block_entities(runs, |level, chunk| {
+            level.chunk_map.is_ticking(chunk) && entities_loaded.contains(&chunk)
+        })
     }
 }
 
 impl Level {
-    fn tick_block_entities(&mut self, runs: bool, can_tick: impl Fn(&Level, (i32, i32)) -> bool) -> Option<BlockEntityStep> {
-        let mut pass = self.tickers.pass.take().unwrap_or_else(|| self.tickers.start_pass());
+    fn tick_block_entities(
+        &mut self,
+        runs: bool,
+        can_tick: impl Fn(&Level, (i32, i32)) -> bool,
+    ) -> Option<BlockEntityStep> {
+        let mut pass = self
+            .tickers
+            .pass
+            .take()
+            .unwrap_or_else(|| self.tickers.start_pass());
         let mut last_chunk = None;
         loop {
             if runs && (self.has_reaching_effects() || self.has_touched_loose_items()) {
@@ -208,7 +258,10 @@ impl Level {
                 break;
             };
             pass.next += 1;
-            let Some((pos, ticker, kind)) = self.tickers.bound(id).and_then(|bound| Some((bound.pos, bound.ticker?, bound.kind)))
+            let Some((pos, ticker, kind)) = self
+                .tickers
+                .bound(id)
+                .and_then(|bound| Some((bound.pos, bound.ticker?, bound.kind)))
             else {
                 self.tickers.release(id);
                 continue;
@@ -223,7 +276,8 @@ impl Level {
                     ticking
                 }
             };
-            if ticking && within_border(&self.border, pos)
+            if ticking
+                && within_border(&self.border, pos)
                 && let Some(step) = self.tick_bound(id, pos, ticker, kind)
             {
                 self.tickers.pass = Some(pass);
@@ -235,7 +289,13 @@ impl Level {
         None
     }
 
-    fn tick_bound(&mut self, id: u64, pos: Pos, ticker: Ticker, kind: u16) -> Option<BlockEntityStep> {
+    fn tick_bound(
+        &mut self,
+        id: u64,
+        pos: Pos,
+        ticker: Ticker,
+        kind: u16,
+    ) -> Option<BlockEntityStep> {
         let state = self.block(pos);
         if state.block_entity_type() != Some(kind) {
             if let Some(bound) = self.tickers.bound_mut(id)
@@ -255,7 +315,9 @@ impl Level {
             bound.warned = false;
         }
         match ticker {
-            Ticker::MovingPiston => return self.tick_moving_piston(pos).map(BlockEntityStep::Piston),
+            Ticker::MovingPiston => {
+                return self.tick_moving_piston(pos).map(BlockEntityStep::Piston);
+            }
             Ticker::Hopper => self.tick_hopper(pos, state),
             Ticker::ShulkerBox => return self.tick_shulker_box(pos).map(BlockEntityStep::Shulker),
             Ticker::Furnace => self.tick_furnace(pos),

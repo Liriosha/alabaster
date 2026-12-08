@@ -65,9 +65,16 @@ pub fn login(login: &Login) -> Result<Vec<u8>, EncodeError> {
     Ok(packet.finish())
 }
 
-pub(super) fn write_spawn_info(packet: &mut PacketWriter, spawn: &SpawnInfo) -> Result<(), EncodeError> {
+pub(super) fn write_spawn_info(
+    packet: &mut PacketWriter,
+    spawn: &SpawnInfo,
+) -> Result<(), EncodeError> {
     packet
-        .varint(spawn.dimension_type.ok_or(EncodeError::UnregisteredHolder)?)
+        .varint(
+            spawn
+                .dimension_type
+                .ok_or(EncodeError::UnregisteredHolder)?,
+        )
         .utf(spawn.dimension, MAX_STRING)?
         .i64(spawn.hashed_seed)
         .varint(spawn.game_type)
@@ -275,7 +282,9 @@ pub fn post_effects(ids: &[String]) -> Vec<u8> {
     let mut packet = PacketWriter::new(clientbound::POST_EFFECTS);
     packet.varint(ids.len() as i32);
     for id in ids {
-        packet.utf(id, crate::reader::MAX_STRING).expect("identifiers fit in a string");
+        packet
+            .utf(id, crate::reader::MAX_STRING)
+            .expect("identifiers fit in a string");
     }
     packet.finish()
 }

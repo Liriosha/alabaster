@@ -41,16 +41,26 @@ const SHELTERED: &str = r#"summon zombie 14.5 -60 0.5 {UUID:[I;7,7,13,2],NoAI:1b
 const SETTLING_TICKS: u64 = 4;
 const NOON: &[&str] = &["time set noon"];
 const SUN_TICKS: u64 = 100;
-const UNBURNT: &[&str] = &["data get entity @e[tag=sheltered,limit=1] Fire", "time set midnight"];
+const UNBURNT: &[&str] = &[
+    "data get entity @e[tag=sheltered,limit=1] Fire",
+    "time set midnight",
+];
 const FIRST_GONE: &[&str] = &["kill @e[type=endermite]", "kill @e[tag=sheltered]"];
 const DYING_TICKS: u64 = 25;
 const BESIDE_SCAFFOLD: &[&str] = &["tp @s 20.5 -60 -1.0 0 0"];
 const HIDDEN: &str = r#"summon spider 20.5 -60 0.5 {UUID:[I;7,7,13,3],Silent:1b,PersistenceRequired:1b,Rotation:[180f,0f],Tags:["hidden"],attributes:[{id:"minecraft:movement_speed",base:0.0d},{id:"minecraft:attack_damage",base:1.0d},{id:"minecraft:knockback_resistance",base:1.0d},{id:"minecraft:jump_strength",base:0.0d}]}"#;
 const WARM_UP: u64 = 41;
-const PROVOKE: &[&str] = &["gamemode survival", "damage @e[tag=hidden,limit=1] 1 minecraft:player_attack by @s"];
+const PROVOKE: &[&str] = &[
+    "gamemode survival",
+    "damage @e[tag=hidden,limit=1] 1 minecraft:player_attack by @s",
+];
 const FIGHT_TICKS: u64 = 30;
 const STRUCK: &[&str] = &["data get entity @s Health"];
-const CALM: &[&str] = &["gamemode creative", "effect give @s minecraft:instant_health 1 5 true", "kill @e[tag=hidden]"];
+const CALM: &[&str] = &[
+    "gamemode creative",
+    "effect give @s minecraft:instant_health 1 5 true",
+    "kill @e[tag=hidden]",
+];
 const BESIDE_STEED: &[&str] = &["tp @s 5.5 -60 8.5 0 0"];
 const STEED: &str = r#"summon llama 5.5 -60 10.5 {UUID:[I;7,7,13,4],NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[0f,0f],Tags:["steed"]}"#;
 const RIDDEN: &[&str] = &["ride @s mount @e[tag=steed,limit=1]"];
@@ -64,7 +74,12 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 fn collide(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     session.transcript.mask_mob_heads = true;
-    session.transcript.hidden_mover_kinds.extend([type_id(ENDERMITE), type_id(ZOMBIE), type_id(SPIDER), type_id(LLAMA)]);
+    session.transcript.hidden_mover_kinds.extend([
+        type_id(ENDERMITE),
+        type_id(ZOMBIE),
+        type_id(SPIDER),
+        type_id(LLAMA),
+    ]);
     commands::run(session, FIELD);
     let summoned = synced_command(session, CLIMBER, SETTLE);
     step_ticks_in_phase(session, summoned, CLIMB_TICKS);
@@ -87,13 +102,23 @@ fn collide(session: &mut Session) {
     session.transcript.hide_system_chat = true;
     commands::run(session, CALM);
     step_ticks_in_phase(session, summoned, DYING_TICKS);
-    session.awaiting("waits until the fight is forgotten", &[], fight_forgotten, SETTLE);
+    session.awaiting(
+        "waits until the fight is forgotten",
+        &[],
+        fight_forgotten,
+        SETTLE,
+    );
     session.transcript.hide_system_chat = false;
     commands::run(session, BESIDE_STEED);
     command_in_phase(session, summoned, STEED, SETTLE);
     commands::run(session, RIDDEN);
     session.transcript.dropped_data = vec![ABSTRACT_HORSE_DATA_ID_FLAGS];
-    session.awaiting("kills the llama under its rider", &[play::chat_command(STEED_GONE)], teleported, SETTLE);
+    session.awaiting(
+        "kills the llama under its rider",
+        &[play::chat_command(STEED_GONE)],
+        teleported,
+        SETTLE,
+    );
     commands::run(session, DISMOUNTED);
     commands::run(session, &["tick unfreeze"]);
 }

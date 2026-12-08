@@ -32,13 +32,19 @@ impl Game {
     }
 
     fn handled_on_arrival(&self, event: &Event) -> bool {
-        if matches!(event, Event::ProfileFetched { .. } | Event::ProfileNamed { .. }) {
+        if matches!(
+            event,
+            Event::ProfileFetched { .. } | Event::ProfileNamed { .. }
+        ) {
             return true;
         }
         let Event::Play { id, packet } = event else {
             return false;
         };
-        let playing = self.peers.get(id).is_some_and(|peer| matches!(peer.listener, Listener::Play(_)));
+        let playing = self
+            .peers
+            .get(id)
+            .is_some_and(|peer| matches!(peer.listener, Listener::Play(_)));
         playing
             && matches!(
                 packet,
@@ -101,7 +107,10 @@ impl Game {
                     && let Some(profile) = login.profile()
                 {
                     let started = self.shared.millis(at);
-                    let optional = (!self.shared.code_of_conduct.is_empty(), self.shared.properties.server_pack.is_some());
+                    let optional = (
+                        !self.shared.code_of_conduct.is_empty(),
+                        self.shared.properties.server_pack.is_some(),
+                    );
                     peer.listener = Listener::Configuration(Box::new(ConfigurationListener::new(
                         profile.clone(),
                         started,
@@ -110,7 +119,11 @@ impl Game {
                 }
             }
             Event::Configuration { id, packet } => {
-                let Some(peer) = self.peers.get_mut(&id).filter(|peer| peer.closing.is_none()) else {
+                let Some(peer) = self
+                    .peers
+                    .get_mut(&id)
+                    .filter(|peer| peer.closing.is_none())
+                else {
                     return;
                 };
                 let Listener::Configuration(configuration) = &mut peer.listener else {
@@ -136,7 +149,11 @@ impl Game {
                     _ => None,
                 };
                 let store_facts = self.store_facts(id, turned, false);
-                let Some(peer) = self.peers.get_mut(&id).filter(|peer| peer.closing.is_none()) else {
+                let Some(peer) = self
+                    .peers
+                    .get_mut(&id)
+                    .filter(|peer| peer.closing.is_none())
+                else {
                     return;
                 };
                 let Listener::Play(player) = &mut peer.listener else {
@@ -151,7 +168,16 @@ impl Game {
                     to_others: &mut others,
                 };
                 let name = packet_report::describe(&packet);
-                let handled = suppressing(|| player.handle(packet, now, &peer.commands, &mut self.shared, &mut followups, (&mut scores, &obstacles)));
+                let handled = suppressing(|| {
+                    player.handle(
+                        packet,
+                        now,
+                        &peer.commands,
+                        &mut self.shared,
+                        &mut followups,
+                        (&mut scores, &obstacles),
+                    )
+                });
                 let handled = handled.unwrap_or_else(|Escaped(exception)| {
                     packet_report::suppress_error(&name, &exception);
                     followups.clear();
@@ -170,7 +196,9 @@ impl Game {
                 for followup in followups {
                     if followup.is_server_task() {
                         self.submit_task(id, followup);
-                    } else if let Err(Escaped(exception)) = suppressing(|| self.follow_up(id, followup)) {
+                    } else if let Err(Escaped(exception)) =
+                        suppressing(|| self.follow_up(id, followup))
+                    {
                         packet_report::suppress_error(&name, &exception);
                         break;
                     }
@@ -181,13 +209,18 @@ impl Game {
             }
             Event::Closed { id, reason } => self.closed(id, reason),
             Event::Console(line) => {
-                self.console_input.push((line, CommandSource::console(&self.shared.world)));
+                self.console_input
+                    .push((line, CommandSource::console(&self.shared.world)));
             }
             Event::ConsoleSuggestions(command) => self.suggest_for_console(&command),
             Event::Rcon(request) => self.submit_rcon(request),
             Event::Management(request) => self.submit_management(request),
             Event::ProfileFetched { request, profile } => self.profile_fetched(request, profile),
-            Event::ProfileNamed { request, found, expired } => self.profile_named(request, found, expired),
+            Event::ProfileNamed {
+                request,
+                found,
+                expired,
+            } => self.profile_named(request, found, expired),
             Event::TextFiltered { ticket, texts } => self.text_filtered(ticket, texts),
             Event::Stop => self.stopping = true,
         }

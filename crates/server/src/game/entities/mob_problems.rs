@@ -2,20 +2,28 @@ use std::cmp::Ordering;
 
 use calcite_codec::{self as codec, DataResult, Fields, Message};
 use calcite_data::entity_types;
-use calcite_items::{EquipmentSlot, ItemStack, Stored, decode_component, decode_mob_effects, decode_offers_reported};
+use calcite_items::{
+    EquipmentSlot, ItemStack, Stored, decode_component, decode_mob_effects, decode_offers_reported,
+};
 use calcite_java::float_to_string;
 use calcite_nbt::{Compound, Tag};
 use calcite_world::load_problems::attributes;
 
-use super::load_codecs::{block_pos, identifier_of, named, positive_int, uuid, vector};
 use super::data::profile_component;
+use super::load_codecs::{block_pos, identifier_of, named, positive_int, uuid, vector};
 use super::mob::{COPPER_GOLEM, COPPER_WEATHER_STATES, MobKind, MobState};
 use super::states::block_state;
 use crate::game::component::{self, Decoding};
 use crate::game::value_input::Input;
 
 const NO_HOME: i32 = -1;
-const FISHES: [&str; 5] = ["minecraft:cod", "minecraft:salmon", "minecraft:pufferfish", "minecraft:tropical_fish", "minecraft:tadpole"];
+const FISHES: [&str; 5] = [
+    "minecraft:cod",
+    "minecraft:salmon",
+    "minecraft:pufferfish",
+    "minecraft:tropical_fish",
+    "minecraft:tadpole",
+];
 const SALMON: &str = "minecraft:salmon";
 const ARMADILLO: &str = "minecraft:armadillo";
 const VILLAGER: &str = "minecraft:villager";
@@ -32,15 +40,42 @@ const PIGLIN: &str = "minecraft:piglin";
 const ZOMBIE_VILLAGER: &str = "minecraft:zombie_villager";
 const HOGLIN: &str = "minecraft:hoglin";
 const ZOGLIN: &str = "minecraft:zoglin";
-const RAIDERS: [&str; 6] = ["minecraft:pillager", "minecraft:vindicator", "minecraft:evoker", "minecraft:illusioner", "minecraft:ravager", "minecraft:witch"];
+const RAIDERS: [&str; 6] = [
+    "minecraft:pillager",
+    "minecraft:vindicator",
+    "minecraft:evoker",
+    "minecraft:illusioner",
+    "minecraft:ravager",
+    "minecraft:witch",
+];
 const SPELLCASTERS: [&str; 2] = ["minecraft:evoker", "minecraft:illusioner"];
 const PIGLINS: [&str; 2] = ["minecraft:piglin", "minecraft:piglin_brute"];
-const ZOMBIES: [&str; 5] = ["minecraft:zombie", "minecraft:husk", "minecraft:drowned", "minecraft:zombie_villager", "minecraft:zombified_piglin"];
+const ZOMBIES: [&str; 5] = [
+    "minecraft:zombie",
+    "minecraft:husk",
+    "minecraft:drowned",
+    "minecraft:zombie_villager",
+    "minecraft:zombified_piglin",
+];
 const NOT_CONVERTING: i32 = -1;
 const SALMON_SIZES: [&str; 3] = ["small", "medium", "large"];
 const ARMADILLO_STATES: [&str; 4] = ["idle", "rolling", "scared", "unrolling"];
-const GOSSIP_TYPES: [&str; 5] = ["major_negative", "minor_negative", "minor_positive", "major_positive", "trading"];
-const MODEL_PARTS: [&str; 7] = ["cape", "jacket", "left_sleeve", "right_sleeve", "left_pants_leg", "right_pants_leg", "hat"];
+const GOSSIP_TYPES: [&str; 5] = [
+    "major_negative",
+    "minor_negative",
+    "minor_positive",
+    "major_positive",
+    "trading",
+];
+const MODEL_PARTS: [&str; 7] = [
+    "cape",
+    "jacket",
+    "left_sleeve",
+    "right_sleeve",
+    "left_pants_leg",
+    "right_pants_leg",
+    "hat",
+];
 const ARMS: [&str; 2] = ["left", "right"];
 pub(super) const POSES: [&str; 18] = [
     "standing",
@@ -62,7 +97,13 @@ pub(super) const POSES: [&str; 18] = [
     "shooting",
     "inhaling",
 ];
-const MANNEQUIN_POSES: [&str; 5] = ["standing", "crouching", "swimming", "fall_flying", "sleeping"];
+const MANNEQUIN_POSES: [&str; 5] = [
+    "standing",
+    "crouching",
+    "swimming",
+    "fall_flying",
+    "sleeping",
+];
 
 pub fn report(kind: usize, mob: &MobState, input: &mut Input) {
     living(input);
@@ -126,7 +167,9 @@ fn drop_chances(tag: &Tag) -> DataResult<'_, ()> {
         let mut failed = Compound::new();
         for (key, value) in map.iter_java_order() {
             let slot = EquipmentSlot::VALUES.iter().any(|slot| slot.name() == key);
-            let chance = codec::float(value).flat_map(non_negative_float).into_result();
+            let chance = codec::float(value)
+                .flat_map(non_negative_float)
+                .into_result();
             if !slot || chance.is_err() {
                 failed.insert(key.to_owned(), value.clone());
             }
@@ -141,23 +184,40 @@ fn drop_chances(tag: &Tag) -> DataResult<'_, ()> {
             return DataResult::Success(());
         }
         messages.reverse();
-        DataResult::Error(Message::new(move || format!("{} missed input: {}", messages.join("; "), Tag::Compound(failed))), Some(()))
+        DataResult::Error(
+            Message::new(move || {
+                format!(
+                    "{} missed input: {}",
+                    messages.join("; "),
+                    Tag::Compound(failed)
+                )
+            }),
+            Some(()),
+        )
     })
 }
 
 fn non_negative_float<'a>(value: f32) -> DataResult<'a, f32> {
     let least = value.total_cmp(&0.0) != Ordering::Less;
     let most = value.total_cmp(&f32::MAX) != Ordering::Greater;
-    if least && most { DataResult::Success(value) } else { DataResult::error(move || format!("Value must be non-negative: {}", float_to_string(value))) }
+    if least && most {
+        DataResult::Success(value)
+    } else {
+        DataResult::error(move || format!("Value must be non-negative: {}", float_to_string(value)))
+    }
 }
 
 fn leash(tag: &Tag) -> DataResult<'_, ()> {
-    let holder = codec::map(tag).flat_map(|map| codec::field(map, "UUID", uuid)).map(|_| ());
+    let holder = codec::map(tag)
+        .flat_map(|map| codec::field(map, "UUID", uuid))
+        .map(|_| ());
     if holder.is_success() {
         return holder;
     }
     match (holder, block_pos(tag).map(|_| ())) {
-        (DataResult::Error(holder, _), DataResult::Error(knot, _)) => DataResult::Error(knot.append(holder), None),
+        (DataResult::Error(holder, _), DataResult::Error(knot, _)) => {
+            DataResult::Error(knot.append(holder), None)
+        }
         (_, knot) => knot,
     }
 }
@@ -236,7 +296,9 @@ fn own_fields(name: &str, input: &mut Input) {
             input.read("home_pos", block_pos);
         }
         MOOSHROOM => {
-            input.read("stew_effects", |tag| decode_component(&Stored, super::mob::mooshroom::stew_component(), tag));
+            input.read("stew_effects", |tag| {
+                decode_component(&Stored, super::mob::mooshroom::stew_component(), tag)
+            });
         }
         COPPER_GOLEM => {
             input.long_or("next_weather_age", -1);
@@ -247,19 +309,29 @@ fn own_fields(name: &str, input: &mut Input) {
 }
 
 fn mannequin_fields(input: &mut Input) {
-    input.read("profile", |tag| decode_component(&Stored, profile_component(), tag));
-    input.read("hidden_layers", |tag| codec::list(tag, |part| named(part, &MODEL_PARTS)));
+    input.read("profile", |tag| {
+        decode_component(&Stored, profile_component(), tag)
+    });
+    input.read("hidden_layers", |tag| {
+        codec::list(tag, |part| named(part, &MODEL_PARTS))
+    });
     input.read("main_hand", |tag| named(tag, &ARMS));
     input.read("pose", mannequin_pose);
     input.boolean_or("immovable", false);
     input.boolean_or("hide_description", false);
-    input.read("description", |tag| component::decode(&Decoding::new(), tag));
+    input.read("description", |tag| {
+        component::decode(&Decoding::new(), tag)
+    });
 }
 
 fn mannequin_pose(tag: &Tag) -> DataResult<'_, usize> {
     named(tag, &POSES).flat_map(|pose| {
         let name = POSES[pose];
-        if MANNEQUIN_POSES.contains(&name) { DataResult::Success(pose) } else { DataResult::error(move || format!("Invalid pose: {name}")) }
+        if MANNEQUIN_POSES.contains(&name) {
+            DataResult::Success(pose)
+        } else {
+            DataResult::error(move || format!("Invalid pose: {name}"))
+        }
     })
 }
 

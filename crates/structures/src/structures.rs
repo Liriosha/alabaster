@@ -1,6 +1,7 @@
 use calcite_data::Direction;
 
 use crate::context::{Context, Logged};
+use crate::definition::HeightDef;
 use crate::definition::{StructureDef, StructureKind};
 use crate::generate::Stub;
 use crate::jigsaw::{Aliases, JigsawStart, add_pieces};
@@ -10,13 +11,18 @@ use crate::legacy::mansion::woodland_mansion;
 use crate::legacy::mineshaft::mineshaft;
 use crate::legacy::monument::ocean_monument;
 use crate::legacy::ruined_portal::ruined_portal;
-use crate::legacy::stronghold::stronghold;
 use crate::legacy::scattered_templates::{ocean_ruin, shipwreck};
-use crate::legacy::simple::{DESERT_PYRAMID, JUNGLE_TEMPLE, buried_treasure, igloo, nether_fossil_pieces, single_piece, swamp_hut};
-use crate::definition::HeightDef;
+use crate::legacy::simple::{
+    DESERT_PYRAMID, JUNGLE_TEMPLE, buried_treasure, igloo, nether_fossil_pieces, single_piece,
+    swamp_hut,
+};
+use crate::legacy::stronghold::stronghold;
 use calcite_random::RandomSource;
 
-pub fn find_generation_point<'g>(def: &'static StructureDef, ctx: &mut Context) -> Option<Stub<'g>> {
+pub fn find_generation_point<'g>(
+    def: &'static StructureDef,
+    ctx: &mut Context,
+) -> Option<Stub<'g>> {
     match &def.kind {
         StructureKind::BuriedTreasure => buried_treasure(ctx),
         StructureKind::DesertPyramid => single_piece(ctx, DESERT_PYRAMID),
@@ -24,9 +30,11 @@ pub fn find_generation_point<'g>(def: &'static StructureDef, ctx: &mut Context) 
         StructureKind::SwampHut => swamp_hut(ctx),
         StructureKind::Igloo => igloo(ctx),
         StructureKind::Shipwreck { beached } => shipwreck(ctx, *beached),
-        StructureKind::OceanRuin { warm, large_probability, cluster_probability } => {
-            ocean_ruin(ctx, *warm, *large_probability, *cluster_probability)
-        }
+        StructureKind::OceanRuin {
+            warm,
+            large_probability,
+            cluster_probability,
+        } => ocean_ruin(ctx, *warm, *large_probability, *cluster_probability),
         StructureKind::RuinedPortal { setups } => ruined_portal(ctx, setups),
         StructureKind::NetherFossil { height } => nether_fossil(ctx, height),
         StructureKind::Mineshaft { mesa } => mineshaft(ctx, *mesa),
@@ -36,7 +44,9 @@ pub fn find_generation_point<'g>(def: &'static StructureDef, ctx: &mut Context) 
         StructureKind::EndCity => end_city(ctx),
         StructureKind::WoodlandMansion => woodland_mansion(ctx),
         StructureKind::Jigsaw(jigsaw) => {
-            let height = ctx.dimension.sample_height(&jigsaw.start_height, &mut ctx.random);
+            let height = ctx
+                .dimension
+                .sample_height(&jigsaw.start_height, &mut ctx.random);
             let position = [ctx.min_block_x(), height, ctx.min_block_z()];
             let aliases = match Aliases::new(jigsaw.pool_aliases, position, ctx.seed) {
                 Ok(aliases) => aliases,
@@ -60,7 +70,8 @@ fn nether_fossil<'g>(ctx: &mut Context, height: &HeightDef) -> Option<Stub<'g>> 
         let current = column.block(y);
         y -= 1;
         let below = column.block(y);
-        if current.is_air() && (below.block() == soul_sand() || below.is_face_sturdy(Direction::Up)) {
+        if current.is_air() && (below.block() == soul_sand() || below.is_face_sturdy(Direction::Up))
+        {
             break;
         }
     }
@@ -68,7 +79,9 @@ fn nether_fossil<'g>(ctx: &mut Context, height: &HeightDef) -> Option<Stub<'g>> 
         return None;
     }
     let position = [block_x, y, block_z];
-    Some(Stub::new(position, move |ctx| nether_fossil_pieces(ctx, position)))
+    Some(Stub::new(position, move |ctx| {
+        nether_fossil_pieces(ctx, position)
+    }))
 }
 
 fn soul_sand() -> calcite_data::Block {

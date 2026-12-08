@@ -2,11 +2,11 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::Path;
 
-use flate2::Compression;
-use flate2::write::GzEncoder;
 use calcite_data::{STABLE, VERSION_NAME, VERSION_SERIES};
 use calcite_java::{hash_map_order, string_hash};
 use calcite_nbt::{Compound, Tag, write_named};
+use flate2::Compression;
+use flate2::write::GzEncoder;
 
 use crate::level_data::{DATA_VERSION, DIFFICULTIES, LEVEL_FORMAT_VERSION, LevelData};
 
@@ -36,11 +36,20 @@ impl LevelData {
         {
             brands.push(brand.to_owned());
         }
-        data.insert("ServerBrands".to_owned(), strings(brands.iter().map(String::as_str)));
+        data.insert(
+            "ServerBrands".to_owned(),
+            strings(brands.iter().map(String::as_str)),
+        );
         data.insert("WasModded".to_owned(), Tag::Byte(i8::from(self.was_modded)));
         if !self.removed_features.is_empty() {
-            let hashes: Vec<i32> = self.removed_features.iter().map(|name| string_hash(name)).collect();
-            let ordered = hash_map_order(&hashes).into_iter().map(|index| self.removed_features[index].as_str());
+            let hashes: Vec<i32> = self
+                .removed_features
+                .iter()
+                .map(|name| string_hash(name))
+                .collect();
+            let ordered = hash_map_order(&hashes)
+                .into_iter()
+                .map(|index| self.removed_features[index].as_str());
             data.insert("removed_features".to_owned(), strings(ordered));
         }
         data.insert("Version".to_owned(), Tag::Compound(version_tag()));
@@ -48,7 +57,10 @@ impl LevelData {
         if history.last() != Some(&DATA_VERSION) {
             history.push(DATA_VERSION);
         }
-        data.insert("version_history".to_owned(), Tag::List(history.into_iter().map(Tag::Int).collect()));
+        data.insert(
+            "version_history".to_owned(),
+            Tag::List(history.into_iter().map(Tag::Int).collect()),
+        );
         data.insert("DataVersion".to_owned(), Tag::Int(DATA_VERSION));
         data.insert("GameType".to_owned(), Tag::Int(i32::from(save.game_type)));
         data.insert("spawn".to_owned(), Tag::Compound(self.spawn.to_nbt()));
@@ -56,20 +68,38 @@ impl LevelData {
         data.insert("LastPlayed".to_owned(), Tag::Long(save.last_played));
         data.insert("LevelName".to_owned(), Tag::String(self.level_name.clone()));
         data.insert("version".to_owned(), Tag::Int(LEVEL_FORMAT_VERSION));
-        data.insert("allowCommands".to_owned(), Tag::Byte(i8::from(self.allow_commands)));
-        data.insert("initialized".to_owned(), Tag::Byte(i8::from(self.initialized)));
-        data.insert("difficulty_settings".to_owned(), Tag::Compound(self.difficulty_settings(save.difficulty)));
+        data.insert(
+            "allowCommands".to_owned(),
+            Tag::Byte(i8::from(self.allow_commands)),
+        );
+        data.insert(
+            "initialized".to_owned(),
+            Tag::Byte(i8::from(self.initialized)),
+        );
+        data.insert(
+            "difficulty_settings".to_owned(),
+            Tag::Compound(self.difficulty_settings(save.difficulty)),
+        );
         if let Some(uuid) = &self.singleplayer_uuid {
             data.insert("singleplayer_uuid".to_owned(), Tag::IntArray(uuid.clone()));
         }
         if !save.default_packs {
             let mut packs = Compound::new();
-            packs.insert("Enabled".to_owned(), strings(save.enabled_packs.iter().map(String::as_str)));
-            packs.insert("Disabled".to_owned(), strings(save.disabled_packs.iter().map(String::as_str)));
+            packs.insert(
+                "Enabled".to_owned(),
+                strings(save.enabled_packs.iter().map(String::as_str)),
+            );
+            packs.insert(
+                "Disabled".to_owned(),
+                strings(save.disabled_packs.iter().map(String::as_str)),
+            );
             data.insert("DataPacks".to_owned(), Tag::Compound(packs));
         }
         if let Some(features) = &save.enabled_features {
-            data.insert("enabled_features".to_owned(), strings(features.iter().copied()));
+            data.insert(
+                "enabled_features".to_owned(),
+                strings(features.iter().copied()),
+            );
         }
         let mut root = Compound::new();
         root.insert("Data".to_owned(), Tag::Compound(data));
@@ -78,9 +108,15 @@ impl LevelData {
 
     fn difficulty_settings(&self, difficulty: u8) -> Compound {
         let mut settings = Compound::new();
-        settings.insert("difficulty".to_owned(), Tag::String(DIFFICULTIES[usize::from(difficulty)].to_owned()));
+        settings.insert(
+            "difficulty".to_owned(),
+            Tag::String(DIFFICULTIES[usize::from(difficulty)].to_owned()),
+        );
         settings.insert("hardcore".to_owned(), Tag::Byte(i8::from(self.hardcore)));
-        settings.insert("locked".to_owned(), Tag::Byte(i8::from(self.difficulty_locked)));
+        settings.insert(
+            "locked".to_owned(),
+            Tag::Byte(i8::from(self.difficulty_locked)),
+        );
         settings
     }
 

@@ -23,15 +23,29 @@ pub enum Operation {
 pub enum MoveStyle {
     #[default]
     Walking,
-    Hopping { next_jump_speed: f64, in_water: bool },
-    Flying { max_turn: i32, hovers_in_place: bool },
+    Hopping {
+        next_jump_speed: f64,
+        in_water: bool,
+    },
+    Flying {
+        max_turn: i32,
+        hovers_in_place: bool,
+    },
     SmoothSwimming(SmoothSwimming),
     Fish,
     Turtle(TurtleSteering),
-    Guardian { phase: i32 },
-    Ghast { float_duration: i32, careful: bool, stopped: bool },
+    Guardian {
+        phase: i32,
+    },
+    Ghast {
+        float_duration: i32,
+        careful: bool,
+        stopped: bool,
+    },
     Vex,
-    Phantom { speed: f32 },
+    Phantom {
+        speed: f32,
+    },
     Drowned(DrownedSteering),
     Cube(CubeSteering),
 }
@@ -93,7 +107,9 @@ impl MoveControl {
         if self.operation != Operation::Jumping {
             self.operation = Operation::MoveTo;
         }
-        if let MoveStyle::Hopping { next_jump_speed, .. } = &mut self.style
+        if let MoveStyle::Hopping {
+            next_jump_speed, ..
+        } = &mut self.style
             && speed_modifier > 0.0
         {
             *next_jump_speed = speed_modifier;
@@ -102,7 +118,9 @@ impl MoveControl {
 
     pub fn next_jump_speed(&self) -> f64 {
         match self.style {
-            MoveStyle::Hopping { next_jump_speed, .. } => next_jump_speed,
+            MoveStyle::Hopping {
+                next_jump_speed, ..
+            } => next_jump_speed,
             _ => self.speed_modifier,
         }
     }
@@ -162,19 +180,38 @@ impl MoveControl {
         (speed_modified, block)
     }
 
-    pub fn tick(&mut self, mob: &mut (impl Controlled + ?Sized), jump: &mut JumpControl, navigating: bool) {
+    pub fn tick(
+        &mut self,
+        mob: &mut (impl Controlled + ?Sized),
+        jump: &mut JumpControl,
+        navigating: bool,
+    ) {
         match self.style {
-            MoveStyle::Flying { max_turn, hovers_in_place } => self.tick_flying(mob, max_turn, hovers_in_place),
-            MoveStyle::SmoothSwimming(swimming) => self.tick_smooth_swimming(mob, &swimming, navigating),
+            MoveStyle::Flying {
+                max_turn,
+                hovers_in_place,
+            } => self.tick_flying(mob, max_turn, hovers_in_place),
+            MoveStyle::SmoothSwimming(swimming) => {
+                self.tick_smooth_swimming(mob, &swimming, navigating)
+            }
             MoveStyle::Fish => self.tick_fish(mob, navigating),
             MoveStyle::Turtle(steering) => self.tick_turtle(mob, &steering, navigating),
             MoveStyle::Drowned(steering) => self.tick_drowned(mob, jump, steering, navigating),
-            MoveStyle::Walking | MoveStyle::Hopping { .. } | MoveStyle::Guardian { .. } => self.tick_walking(mob, jump),
-            MoveStyle::Ghast { .. } | MoveStyle::Cube(_) | MoveStyle::Vex | MoveStyle::Phantom { .. } => {}
+            MoveStyle::Walking | MoveStyle::Hopping { .. } | MoveStyle::Guardian { .. } => {
+                self.tick_walking(mob, jump)
+            }
+            MoveStyle::Ghast { .. }
+            | MoveStyle::Cube(_)
+            | MoveStyle::Vex
+            | MoveStyle::Phantom { .. } => {}
         }
     }
 
-    pub(super) fn tick_walking(&mut self, mob: &mut (impl Controlled + ?Sized), jump: &mut JumpControl) {
+    pub(super) fn tick_walking(
+        &mut self,
+        mob: &mut (impl Controlled + ?Sized),
+        jump: &mut JumpControl,
+    ) {
         match self.operation {
             Operation::Strafe => self.tick_strafe(mob),
             Operation::MoveTo => self.tick_move_to(mob, jump),
@@ -190,7 +227,11 @@ impl MoveControl {
 
     fn tick_strafe(&mut self, mob: &mut (impl Controlled + ?Sized)) {
         let (speed_modified, block) = self.strafe_target(mob);
-        let walkable = self.strafe_walkable.take().filter(|(judged, _)| *judged == block).is_none_or(|(_, walkable)| walkable);
+        let walkable = self
+            .strafe_walkable
+            .take()
+            .filter(|(judged, _)| *judged == block)
+            .is_none_or(|(_, walkable)| walkable);
         if !walkable {
             self.strafe_forwards = 1.0;
             self.strafe_right = 0.0;
@@ -214,8 +255,11 @@ impl MoveControl {
         mob.set_y_rot(rotlerp(mob.y_rot(), y_rot_towards(xd, zd), MAX_TURN));
         mob.set_speed((self.speed_modifier * mob.movement_speed()) as f32);
         let block = mob.block_position();
-        let climbs = yd > f64::from(mob.max_up_step()) && xd * xd + zd * zd < f64::from(mob.width().max(1.0));
-        let blocked = mob.obstacle_top(block).is_some_and(|top| y < top + f64::from(block[1]));
+        let climbs = yd > f64::from(mob.max_up_step())
+            && xd * xd + zd * zd < f64::from(mob.width().max(1.0));
+        let blocked = mob
+            .obstacle_top(block)
+            .is_some_and(|top| y < top + f64::from(block[1]));
         if climbs || blocked {
             jump.jump();
             self.operation = Operation::Jumping;

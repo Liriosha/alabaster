@@ -11,17 +11,56 @@ use crate::decode::{Decoding, decode};
 use crate::encode::encode;
 use crate::load::{LoadError, LoadedRegistry};
 use crate::references::identifier;
-use crate::schema::{Custom, FLOAT, NON_NEGATIVE_INT, POSITIVE_INT, Preset, Schema, defaulted, fixed_reference, optional, required, filtered};
+use crate::schema::{
+    Custom, FLOAT, NON_NEGATIVE_INT, POSITIVE_INT, Preset, Schema, defaulted, filtered,
+    fixed_reference, optional, required,
+};
 use crate::value::Value;
 
 const STATE_EXCEPTION: &str = "java.lang.IllegalStateException";
 const EASINGS: [&str; 32] = [
-    "constant", "linear", "in_back", "in_bounce", "in_circ", "in_cubic", "in_elastic", "in_expo", "in_quad", "in_quart", "in_quint", "in_sine", "in_out_back", "in_out_bounce",
-    "in_out_circ", "in_out_cubic", "in_out_elastic", "in_out_expo", "in_out_quad", "in_out_quart", "in_out_quint", "in_out_sine", "out_back", "out_bounce", "out_circ", "out_cubic",
-    "out_elastic", "out_expo", "out_quad", "out_quart", "out_quint", "out_sine",
+    "constant",
+    "linear",
+    "in_back",
+    "in_bounce",
+    "in_circ",
+    "in_cubic",
+    "in_elastic",
+    "in_expo",
+    "in_quad",
+    "in_quart",
+    "in_quint",
+    "in_sine",
+    "in_out_back",
+    "in_out_bounce",
+    "in_out_circ",
+    "in_out_cubic",
+    "in_out_elastic",
+    "in_out_expo",
+    "in_out_quad",
+    "in_out_quart",
+    "in_out_quint",
+    "in_out_sine",
+    "out_back",
+    "out_bounce",
+    "out_circ",
+    "out_cubic",
+    "out_elastic",
+    "out_expo",
+    "out_quad",
+    "out_quart",
+    "out_quint",
+    "out_sine",
 ];
-const CONTROLS: Schema = Schema::List(crate::schema::ListShape { element: &FLOAT, min: 4, max: 4 });
-const MARKER_INFO_FULL: Schema = Schema::Record(&[required("ticks", &NON_NEGATIVE_INT), defaulted("show_in_commands", &Schema::Bool, Preset::Bool(false))]);
+const CONTROLS: Schema = Schema::List(crate::schema::ListShape {
+    element: &FLOAT,
+    min: 4,
+    max: 4,
+});
+const MARKER_INFO_FULL: Schema = Schema::Record(&[
+    required("ticks", &NON_NEGATIVE_INT),
+    defaulted("show_in_commands", &Schema::Bool, Preset::Bool(false)),
+]);
 const CLOCK: Schema = fixed_reference("minecraft:world_clock");
 
 pub struct Easing;
@@ -29,7 +68,10 @@ pub struct Easing;
 impl Easing {
     fn bezier<'a>(decoding: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
         json::map(input).flat_map(move |members| {
-            json::field(members, "cubic_bezier", |controls| decode(decoding, &CONTROLS, controls)).flat_map(|controls| {
+            json::field(members, "cubic_bezier", |controls| {
+                decode(decoding, &CONTROLS, controls)
+            })
+            .flat_map(|controls| {
                 let x = |index: usize| controls.items()[index].float();
                 if !(0.0..=1.0).contains(&x(0)) {
                     return DataResult::fixed("x1 must be in range [0; 1]");
@@ -70,7 +112,10 @@ fn keyframe_problem(keyframes: &[Value]) -> Option<String> {
     if keyframes.is_empty() {
         return Some("Keyframes must not be empty".to_owned());
     }
-    let ticks: Vec<i32> = keyframes.iter().map(|keyframe| keyframe.at(0).int()).collect();
+    let ticks: Vec<i32> = keyframes
+        .iter()
+        .map(|keyframe| keyframe.at(0).int())
+        .collect();
     if ticks.windows(2).any(|pair| pair[0] > pair[1]) {
         return Some("Keyframes must be ordered by ticks field".to_owned());
     }
@@ -91,19 +136,35 @@ fn keyframe_problem(keyframes: &[Value]) -> Option<String> {
     None
 }
 
-fn keyframe<'a>(decoding: &Decoding, data: &'static EnvironmentAttributeData, operation: &'static str, input: &'a JsonElement) -> DataResult<'a, Value> {
+fn keyframe<'a>(
+    decoding: &Decoding,
+    data: &'static EnvironmentAttributeData,
+    operation: &'static str,
+    input: &'a JsonElement,
+) -> DataResult<'a, Value> {
     json::map(input).flat_map(move |members| {
         let mut fields = Fields::new();
-        let ticks = fields.take(json::field(members, "ticks", |ticks| decode(decoding, &NON_NEGATIVE_INT, ticks)));
+        let ticks = fields.take(json::field(members, "ticks", |ticks| {
+            decode(decoding, &NON_NEGATIVE_INT, ticks)
+        }));
         let value = fields.take(json::field(members, "value", |value| match operation {
-            "override" => decode(decoding, value_schema(data.kind), value).flat_map(move |value| ranged(data, value)),
-            _ => decode(decoding, argument_schema(data.kind, operation).expect("the operation was checked"), value),
+            "override" => decode(decoding, value_schema(data.kind), value)
+                .flat_map(move |value| ranged(data, value)),
+            _ => decode(
+                decoding,
+                argument_schema(data.kind, operation).expect("the operation was checked"),
+                value,
+            ),
         }));
         fields.finish(|| Some(Value::Record(vec![ticks, value])))
     })
 }
 
-fn track<'a>(decoding: &Decoding, data: &'static EnvironmentAttributeData, input: &'a JsonElement) -> DataResult<'a, Value> {
+fn track<'a>(
+    decoding: &Decoding,
+    data: &'static EnvironmentAttributeData,
+    input: &'a JsonElement,
+) -> DataResult<'a, Value> {
     json::map(input).flat_map(move |members| {
         let operation = match json::get(members, "modifier") {
             None => DataResult::Success("override"),
@@ -112,20 +173,37 @@ fn track<'a>(decoding: &Decoding, data: &'static EnvironmentAttributeData, input
         operation.flat_map(move |operation| {
             let mut fields = Fields::new();
             let keyframes = fields.take(json::field(members, "keyframes", |list| {
-                json::list(list, |item| keyframe(decoding, data, operation, item)).flat_map(|keyframes| match keyframe_problem(&keyframes) {
-                    Some(problem) => DataResult::error(move || problem),
-                    None => DataResult::Success(Value::List(keyframes)),
-                })
+                json::list(list, |item| keyframe(decoding, data, operation, item)).flat_map(
+                    |keyframes| match keyframe_problem(&keyframes) {
+                        Some(problem) => DataResult::error(move || problem),
+                        None => DataResult::Success(Value::List(keyframes)),
+                    },
+                )
             }));
-            let ease = fields.take(json::defaulted_field(members, "ease", || Value::String("linear".to_owned()), |ease| decode(decoding, &EASING, ease)));
-            fields.finish(|| Some(Value::Record(vec![Some(Value::String(operation.to_owned())), keyframes, ease])))
+            let ease = fields.take(json::defaulted_field(
+                members,
+                "ease",
+                || Value::String("linear".to_owned()),
+                |ease| decode(decoding, &EASING, ease),
+            ));
+            fields.finish(|| {
+                Some(Value::Record(vec![
+                    Some(Value::String(operation.to_owned())),
+                    keyframes,
+                    ease,
+                ]))
+            })
         })
     })
 }
 
 fn encode_track(data: &EnvironmentAttributeData, value: &Value) -> Tag {
     let operation = value.at(0).text();
-    let argument = if operation == "override" { value_schema(data.kind) } else { argument_schema(data.kind, operation).expect("a decoded track has an argument") };
+    let argument = if operation == "override" {
+        value_schema(data.kind)
+    } else {
+        argument_schema(data.kind, operation).expect("a decoded track has an argument")
+    };
     let mut compound = Compound::new();
     if operation != "override" {
         compound.insert("modifier".to_owned(), Tag::String(operation.to_owned()));
@@ -153,7 +231,11 @@ impl Custom for Tracks {
             let mut results = Fields::new();
             let mut entries = Vec::new();
             for (key, value) in members {
-                let Some(data) = results.take(identifier(&JsonElement::String(key.clone())).detach().flat_map(attribute)) else {
+                let Some(data) = results.take(
+                    identifier(&JsonElement::String(key.clone()))
+                        .detach()
+                        .flat_map(attribute),
+                ) else {
                     continue;
                 };
                 if let Some(track) = results.take(track(decoding, data, value)) {
@@ -184,7 +266,10 @@ pub struct MarkerInfo;
 impl Custom for MarkerInfo {
     fn decode<'a>(&self, decoding: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
         let plain = json::int(input).flat_map(|ticks| match ticks >= 0 {
-            true => DataResult::Success(Value::Record(vec![Some(Value::Int(ticks)), Some(Value::Bool(false))])),
+            true => DataResult::Success(Value::Record(vec![
+                Some(Value::Int(ticks)),
+                Some(Value::Bool(false)),
+            ])),
             false => DataResult::error(move || format!("Value must be non-negative: {ticks}")),
         });
         either(plain, || decode(decoding, &MARKER_INFO_FULL, input)).map(Either::unwrap)
@@ -203,13 +288,21 @@ const EMPTY_MAP: Preset = Preset::Built(|| Value::Map(Vec::new()));
 const DIRECT_FIELDS: Schema = Schema::Record(&[
     required("clock", &CLOCK),
     optional("period_ticks", &POSITIVE_INT),
-    defaulted("tracks", &Schema::Custom(&Tracks { network: false }), EMPTY_MAP),
+    defaulted(
+        "tracks",
+        &Schema::Custom(&Tracks { network: false }),
+        EMPTY_MAP,
+    ),
     defaulted("time_markers", &MARKERS, EMPTY_MAP),
 ]);
 const NETWORK_FIELDS: Schema = Schema::Record(&[
     required("clock", &CLOCK),
     optional("period_ticks", &POSITIVE_INT),
-    filtered("tracks", &Schema::Custom(&Tracks { network: true }), EMPTY_MAP),
+    filtered(
+        "tracks",
+        &Schema::Custom(&Tracks { network: true }),
+        EMPTY_MAP,
+    ),
     defaulted("time_markers", &MARKERS, EMPTY_MAP),
 ]);
 
@@ -227,13 +320,24 @@ fn period_problems(timeline: &Value) -> Vec<String> {
     for (marker, info) in entries(timeline.at(3)) {
         let ticks = info.at(0).int();
         if ticks < 0 || ticks >= period {
-            return vec![format!("Time Marker ResourceKey[minecraft:clock_time_marker / {}] must be in range [0; {period})", marker.text())];
+            return vec![format!(
+                "Time Marker ResourceKey[minecraft:clock_time_marker / {}] must be in range [0; {period})",
+                marker.text()
+            )];
         }
     }
     let mut problems = Vec::new();
     for (_, track) in entries(timeline.at(2)) {
-        if let Some(keyframe) = track.at(1).items().iter().find(|keyframe| !(0..=period).contains(&keyframe.at(0).int())) {
-            problems.push(format!("Keyframe at tick {} must be in range [0; {period}]", keyframe.at(0).int()));
+        if let Some(keyframe) = track
+            .at(1)
+            .items()
+            .iter()
+            .find(|keyframe| !(0..=period).contains(&keyframe.at(0).int()))
+        {
+            problems.push(format!(
+                "Keyframe at tick {} must be in range [0; {period}]",
+                keyframe.at(0).int()
+            ));
         }
     }
     problems
@@ -243,8 +347,12 @@ pub struct Timeline {
     fields: &'static Schema,
 }
 
-pub const TIMELINE: Schema = Schema::Custom(&Timeline { fields: &DIRECT_FIELDS });
-pub const TIMELINE_NETWORK: Schema = Schema::Custom(&Timeline { fields: &NETWORK_FIELDS });
+pub const TIMELINE: Schema = Schema::Custom(&Timeline {
+    fields: &DIRECT_FIELDS,
+});
+pub const TIMELINE_NETWORK: Schema = Schema::Custom(&Timeline {
+    fields: &NETWORK_FIELDS,
+});
 
 impl Custom for Timeline {
     fn decode<'a>(&self, decoding: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
@@ -253,7 +361,10 @@ impl Custom for Timeline {
             if problems.is_empty() {
                 return DataResult::Success(timeline);
             }
-            DataResult::Error(calcite_codec::Message::new(move || problems.join("; ")), Some(timeline))
+            DataResult::Error(
+                calcite_codec::Message::new(move || problems.join("; ")),
+                Some(timeline),
+            )
         })
     }
 
@@ -270,8 +381,15 @@ pub fn validate_timelines(registry: &LoadedRegistry) -> Vec<LoadError> {
         let clock = timeline.at(0).text();
         for (marker, _) in entries(timeline.at(3)) {
             if !seen.insert((clock.to_owned(), marker.text().to_owned())) {
-                let message = format!("{STATE_EXCEPTION}: ResourceKey[minecraft:clock_time_marker / {}] was defined multiple times in {clock}", marker.text());
-                errors.push(LoadError { registry: registry.data.name.to_owned(), element: entry.id.clone(), exception: vec![message] });
+                let message = format!(
+                    "{STATE_EXCEPTION}: ResourceKey[minecraft:clock_time_marker / {}] was defined multiple times in {clock}",
+                    marker.text()
+                );
+                errors.push(LoadError {
+                    registry: registry.data.name.to_owned(),
+                    element: entry.id.clone(),
+                    exception: vec![message],
+                });
             }
         }
     }

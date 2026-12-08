@@ -1,4 +1,7 @@
-use calcite_ai::{CubeAttackGoal, CubeFloatGoal, CubeKeepOnJumpingGoal, CubeRandomDirectionGoal, NearestAttackableTargetGoal, Prey};
+use calcite_ai::{
+    CubeAttackGoal, CubeFloatGoal, CubeKeepOnJumpingGoal, CubeRandomDirectionGoal,
+    NearestAttackableTargetGoal, Prey,
+};
 use calcite_data::attribute_ids::{ARMOR, ATTACK_DAMAGE, MAX_HEALTH, MOVEMENT_SPEED};
 use calcite_data::entity_data_ids::ABSTRACT_CUBE_MOB_ID_SIZE;
 use calcite_nbt::{Compound, Tag};
@@ -67,7 +70,11 @@ impl Cube {
             SULFUR_CUBE => Breed::Sulfur(Box::default()),
             _ => return None,
         };
-        Some(Cube { breed, size: MIN_SIZE, was_on_ground: false })
+        Some(Cube {
+            breed,
+            size: MIN_SIZE,
+            was_on_ground: false,
+        })
     }
 
     pub fn class_name(&self) -> &'static str {
@@ -104,7 +111,12 @@ impl Cube {
         self.size <= MIN_SIZE
     }
 
-    pub fn set_size(&mut self, size: i32, data: &mut SynchedData, attributes: &mut Attributes) -> bool {
+    pub fn set_size(
+        &mut self,
+        size: i32,
+        data: &mut SynchedData,
+        attributes: &mut Attributes,
+    ) -> bool {
         let actual = size.clamp(MIN_SIZE, MAX_SIZE);
         let changed = data.int(SIZE) != actual;
         data.set(SIZE, EntityValue::Int(actual));
@@ -114,7 +126,10 @@ impl Cube {
             Breed::Slime | Breed::Magma => actual * actual,
         };
         attributes.set_base(MAX_HEALTH, f64::from(health));
-        attributes.set_base(MOVEMENT_SPEED, f64::from(BASE_SPEED + SPEED_PER_SIZE * actual as f32));
+        attributes.set_base(
+            MOVEMENT_SPEED,
+            f64::from(BASE_SPEED + SPEED_PER_SIZE * actual as f32),
+        );
         if !matches!(self.breed, Breed::Sulfur(_)) {
             attributes.set_base(ATTACK_DAMAGE, f64::from(actual));
         }
@@ -138,39 +153,83 @@ impl Cube {
             Breed::Magma => magma,
             Breed::Sulfur(_) => sulfur,
         };
-        sound_id(if self.tiny() { sounds.small } else { sounds.big })
+        sound_id(if self.tiny() {
+            sounds.small
+        } else {
+            sounds.big
+        })
     }
 
     pub fn voice(&self, voice: Voice) -> Option<u32> {
         match voice {
             Voice::Hurt => Some(self.sound(
-                Sounds { big: "minecraft:entity.slime.hurt", small: "minecraft:entity.slime.hurt_small" },
-                Sounds { big: "minecraft:entity.magma_cube.hurt", small: "minecraft:entity.magma_cube.hurt_small" },
-                Sounds { big: "minecraft:entity.sulfur_cube.hurt", small: "minecraft:entity.small_sulfur_cube.hurt" },
+                Sounds {
+                    big: "minecraft:entity.slime.hurt",
+                    small: "minecraft:entity.slime.hurt_small",
+                },
+                Sounds {
+                    big: "minecraft:entity.magma_cube.hurt",
+                    small: "minecraft:entity.magma_cube.hurt_small",
+                },
+                Sounds {
+                    big: "minecraft:entity.sulfur_cube.hurt",
+                    small: "minecraft:entity.small_sulfur_cube.hurt",
+                },
             )),
             Voice::Death => Some(self.sound(
-                Sounds { big: "minecraft:entity.slime.death", small: "minecraft:entity.slime.death_small" },
-                Sounds { big: "minecraft:entity.magma_cube.death", small: "minecraft:entity.magma_cube.death_small" },
-                Sounds { big: "minecraft:entity.sulfur_cube.death", small: "minecraft:entity.small_sulfur_cube.death" },
+                Sounds {
+                    big: "minecraft:entity.slime.death",
+                    small: "minecraft:entity.slime.death_small",
+                },
+                Sounds {
+                    big: "minecraft:entity.magma_cube.death",
+                    small: "minecraft:entity.magma_cube.death_small",
+                },
+                Sounds {
+                    big: "minecraft:entity.sulfur_cube.death",
+                    small: "minecraft:entity.small_sulfur_cube.death",
+                },
             )),
             Voice::Ambient | Voice::Eat | Voice::Step => None,
         }
     }
 
     pub fn squish_sound(&self, swallowed: bool) -> u32 {
-        let sulfur = if swallowed { "minecraft:entity.sulfur_cube.bounce" } else { "minecraft:entity.sulfur_cube.squish" };
+        let sulfur = if swallowed {
+            "minecraft:entity.sulfur_cube.bounce"
+        } else {
+            "minecraft:entity.sulfur_cube.squish"
+        };
         self.sound(
-            Sounds { big: "minecraft:entity.slime.squish", small: "minecraft:entity.slime.squish_small" },
-            Sounds { big: "minecraft:entity.magma_cube.squish", small: "minecraft:entity.magma_cube.squish_small" },
-            Sounds { big: sulfur, small: "minecraft:entity.small_sulfur_cube.squish" },
+            Sounds {
+                big: "minecraft:entity.slime.squish",
+                small: "minecraft:entity.slime.squish_small",
+            },
+            Sounds {
+                big: "minecraft:entity.magma_cube.squish",
+                small: "minecraft:entity.magma_cube.squish_small",
+            },
+            Sounds {
+                big: sulfur,
+                small: "minecraft:entity.small_sulfur_cube.squish",
+            },
         )
     }
 
     pub fn jump_sound(&self) -> u32 {
         self.sound(
-            Sounds { big: "minecraft:entity.slime.jump", small: "minecraft:entity.slime.jump_small" },
-            Sounds { big: "minecraft:entity.magma_cube.jump", small: "minecraft:entity.magma_cube.jump" },
-            Sounds { big: "minecraft:entity.sulfur_cube.jump", small: "minecraft:entity.small_sulfur_cube.jump" },
+            Sounds {
+                big: "minecraft:entity.slime.jump",
+                small: "minecraft:entity.slime.jump_small",
+            },
+            Sounds {
+                big: "minecraft:entity.magma_cube.jump",
+                small: "minecraft:entity.magma_cube.jump",
+            },
+            Sounds {
+                big: "minecraft:entity.sulfur_cube.jump",
+                small: "minecraft:entity.small_sulfur_cube.jump",
+            },
         )
     }
 
@@ -181,7 +240,11 @@ impl Cube {
 
     pub fn jump_delay(&self, random: &mut impl RandomSource) -> i32 {
         let delay = random.next_int_bounded(JUMP_DELAY_SPREAD) + JUMP_DELAY_MIN;
-        if self.magma() { delay * MAGMA_JUMP_DELAY_SCALE } else { delay }
+        if self.magma() {
+            delay * MAGMA_JUMP_DELAY_SCALE
+        } else {
+            delay
+        }
     }
 
     pub fn deals_damage(&self, effective_ai: bool) -> bool {
@@ -194,15 +257,24 @@ impl Cube {
 
     pub fn attack_damage(&self, attribute: f64) -> f32 {
         let damage = attribute as f32;
-        if self.magma() { damage + MAGMA_EXTRA_DAMAGE } else { damage }
+        if self.magma() {
+            damage + MAGMA_EXTRA_DAMAGE
+        } else {
+            damage
+        }
     }
 
     pub fn ground_jump(&self, power: f32) -> f32 {
-        if self.magma() { power + self.size as f32 * MAGMA_JUMP_PER_SIZE } else { power }
+        if self.magma() {
+            power + self.size as f32 * MAGMA_JUMP_PER_SIZE
+        } else {
+            power
+        }
     }
 
     pub fn lava_jump(&self) -> Option<f32> {
-        self.magma().then(|| MAGMA_LAVA_JUMP + self.size as f32 * MAGMA_LAVA_JUMP_PER_SIZE)
+        self.magma()
+            .then(|| MAGMA_LAVA_JUMP + self.size as f32 * MAGMA_LAVA_JUMP_PER_SIZE)
     }
 
     pub fn spawn_size(random: &mut impl RandomSource, special: f32) -> i32 {
@@ -221,11 +293,20 @@ impl Cube {
         }
     }
 
-    pub fn load_size(&mut self, tag: &Compound, data: &mut SynchedData, attributes: &mut Attributes) {
+    pub fn load_size(
+        &mut self,
+        tag: &Compound,
+        data: &mut SynchedData,
+        attributes: &mut Attributes,
+    ) {
         if let Breed::Sulfur(sulfur) = &mut self.breed {
             sulfur.load(tag, data);
         }
-        self.set_size(tag.int(SIZE_KEY).unwrap_or(0).wrapping_add(1), data, attributes);
+        self.set_size(
+            tag.int(SIZE_KEY).unwrap_or(0).wrapping_add(1),
+            data,
+            attributes,
+        );
     }
 
     pub fn load(&mut self, tag: &Compound) {
@@ -244,11 +325,21 @@ pub fn register_goals(mob: &mut MobState) {
         super::sulfur_goals::add_behaviour_goals(mob);
         return;
     }
-    mob.selectors.goals.add_goal(2, Box::new(CubeAttackGoal::default()));
+    mob.selectors
+        .goals
+        .add_goal(2, Box::new(CubeAttackGoal::default()));
     let targets = &mut mob.selectors.targets;
-    let players = NearestAttackableTargetGoal::with(Prey::Players, PLAYER_TARGET_INTERVAL, true, None).within_height(PLAYER_TARGET_HEIGHT);
+    let players =
+        NearestAttackableTargetGoal::with(Prey::Players, PLAYER_TARGET_INTERVAL, true, None)
+            .within_height(PLAYER_TARGET_HEIGHT);
     targets.add_goal(1, Box::new(players));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(IRON_GOLEMS), true)));
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(IRON_GOLEMS),
+            true,
+        )),
+    );
 }
 
 #[cfg(test)]
@@ -269,6 +360,9 @@ mod tests {
         let magma = Cube::create(MAGMA_CUBE).expect("magma cubes are cubes");
         let mut first = calcite_random::LegacyRandom::new(7);
         let mut second = calcite_random::LegacyRandom::new(7);
-        assert_eq!(slime.jump_delay(&mut first) * 4, magma.jump_delay(&mut second));
+        assert_eq!(
+            slime.jump_delay(&mut first) * 4,
+            magma.jump_delay(&mut second)
+        );
     }
 }

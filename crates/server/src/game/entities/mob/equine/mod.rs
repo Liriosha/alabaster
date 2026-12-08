@@ -4,24 +4,27 @@ mod camel_view;
 mod chest;
 mod coat;
 mod eating;
-mod foals;
+mod falls;
 #[cfg(test)]
 mod foal_parity;
-mod stats;
-mod falls;
-mod undead;
-mod zombie_rider;
+mod foals;
 mod interact;
 mod llama;
 mod llama_view;
 mod mount;
 mod riding;
 mod spawning;
-mod steps;
+mod stats;
 mod steed;
+mod steps;
+mod undead;
 mod view;
+mod zombie_rider;
 
-use calcite_ai::{BreedGoal, FloatGoal, FollowParentGoal, LookAtPlayerGoal, MountPanicGoal, RandomLookAroundGoal, RandomStandGoal, RandomStrollGoal, RunAroundLikeCrazyGoal, TemptGoal};
+use calcite_ai::{
+    BreedGoal, FloatGoal, FollowParentGoal, LookAtPlayerGoal, MountPanicGoal, RandomLookAroundGoal,
+    RandomStandGoal, RandomStrollGoal, RunAroundLikeCrazyGoal, TemptGoal,
+};
 use calcite_items::ItemStack;
 use calcite_nbt::{Compound, Tag};
 use calcite_random::RandomSource;
@@ -34,23 +37,40 @@ use crate::game::entities::data::SynchedData;
 use crate::game::entities::entity::{Behavior, Entity};
 use crate::game::entities::tick::Effect;
 pub use breed::Breed;
-pub use camel::{CAMEL, CAMEL_HUSK, MAX_HEAD_Y_ROT as CAMEL_MAX_HEAD_Y_ROT, SITTING_POSE as CAMEL_SITTING_POSE, Seat as CamelSeat, dimensions as camel_dimensions, hurt as camel_hurt, refuses_to_move as camel_refuses_to_move, rider_seat as camel_seat, tick as camel_tick, travel_input as camel_travel_input, hold_ridden_rotation as hold_camel_rotation, pose_tick_of as camel_pose_tick, set_pose_state as set_camel_pose};
-pub use camel_view::{after_brain as camel_after_brain, controls as camel_controls, make_brain as make_camel_brain};
-pub use chest::{columns, drop_inventory, set_slot as set_steed_slot, slot_items as steed_slots, takes_dispensed_chest, CHEST_SLOT};
+pub use camel::{
+    CAMEL, CAMEL_HUSK, MAX_HEAD_Y_ROT as CAMEL_MAX_HEAD_Y_ROT, SITTING_POSE as CAMEL_SITTING_POSE,
+    Seat as CamelSeat, dimensions as camel_dimensions, hold_ridden_rotation as hold_camel_rotation,
+    hurt as camel_hurt, pose_tick_of as camel_pose_tick, refuses_to_move as camel_refuses_to_move,
+    rider_seat as camel_seat, set_pose_state as set_camel_pose, tick as camel_tick,
+    travel_input as camel_travel_input,
+};
+pub use camel_view::{
+    after_brain as camel_after_brain, controls as camel_controls, make_brain as make_camel_brain,
+};
+pub use chest::{
+    CHEST_SLOT, columns, drop_inventory, set_slot as set_steed_slot, slot_items as steed_slots,
+    takes_dispensed_chest,
+};
+pub use coat::{coat_name, set_coat};
+pub use falls::cause_fall_damage;
+pub use foals::{Foal, Parent, draw_foal, pass_on};
 pub use interact::interact;
-pub use zombie_rider::FRESH_STEED_VIEW;
+pub use llama::{
+    LEASH_SPEED, LLAMA, Pack, TRADER_LLAMA, apply_variant as apply_llama_variant,
+    despawn_due as trader_llama_despawn_due, variant_name as llama_variant_name,
+};
+pub use llama_view::{Spit, is_wandering_trader};
 pub use mount::{mount_alive, mount_facts, mount_items, set_mount_gear, set_mount_items};
 pub use riding::{controller, handle_start_jump};
-pub use steed::{Steed, tamed};
-pub use view::{SteedCtx, can_mate, shares_partners};
 pub use spawning::finalize;
-pub use coat::{coat_name, set_coat};
-pub use foals::{Foal, Parent, draw_foal, pass_on};
-pub use falls::cause_fall_damage;
+pub use steed::{Steed, tamed};
 pub use steps::step_sounds;
-pub use llama::{despawn_due as trader_llama_despawn_due, LEASH_SPEED, LLAMA, Pack, TRADER_LLAMA, apply_variant as apply_llama_variant, variant_name as llama_variant_name};
-pub use llama_view::{Spit, is_wandering_trader};
-pub use undead::{Trap, TrapSpring, arm_trap, can_be_leashed, disarm, load_trap, tame_adult, swim_sound, touched, trap_expired};
+pub use undead::{
+    Trap, TrapSpring, arm_trap, can_be_leashed, disarm, load_trap, swim_sound, tame_adult, touched,
+    trap_expired,
+};
+pub use view::{SteedCtx, can_mate, shares_partners};
+pub use zombie_rider::FRESH_STEED_VIEW;
 
 pub const HORSE: &str = "minecraft:horse";
 pub const MAX_CLUSTER_SIZE: i32 = 6;
@@ -94,13 +114,24 @@ impl Equine {
         let mut animal = super::ageable::Animal::default();
         animal.ageable.never_grows = breed.undead();
         animal.ageable.never_baby = breed == Breed::CamelHusk;
-        Some(Equine { breed, animal, steed: Steed::default(), trap: Trap::default(), pack: Pack::default(), camel: camel::Camel::default() })
+        Some(Equine {
+            breed,
+            animal,
+            steed: Steed::default(),
+            trap: Trap::default(),
+            pack: Pack::default(),
+            camel: camel::Camel::default(),
+        })
     }
 
     pub fn save(&self, data: &SynchedData, put: &mut impl FnMut(&str, Tag)) {
-        self.steed.save(data, self.breed.always_tame() || tamed(data), put);
+        self.steed
+            .save(data, self.breed.always_tame() || tamed(data), put);
         match self.breed {
-            Breed::Horse => put(VARIANT, Tag::Int(data.int(calcite_data::entity_data_ids::HORSE_DATA_ID_TYPE_VARIANT))),
+            Breed::Horse => put(
+                VARIANT,
+                Tag::Int(data.int(calcite_data::entity_data_ids::HORSE_DATA_ID_TYPE_VARIANT)),
+            ),
             Breed::Donkey | Breed::Mule => chest::save(&self.steed, data, put),
             Breed::Llama | Breed::TraderLlama => {
                 chest::save(&self.steed, data, put);
@@ -117,12 +148,22 @@ impl Equine {
         match self.breed {
             Breed::Horse => {
                 let variant = tag.int(VARIANT).unwrap_or(0);
-                data.set(calcite_data::entity_data_ids::HORSE_DATA_ID_TYPE_VARIANT, calcite_protocol::play::EntityValue::Int(variant));
+                data.set(
+                    calcite_data::entity_data_ids::HORSE_DATA_ID_TYPE_VARIANT,
+                    calcite_protocol::play::EntityValue::Int(variant),
+                );
             }
-            Breed::Donkey | Breed::Mule => chest::load(&mut self.steed, tag, data, self.breed.chest_columns(0)),
+            Breed::Donkey | Breed::Mule => {
+                chest::load(&mut self.steed, tag, data, self.breed.chest_columns(0))
+            }
             Breed::Llama | Breed::TraderLlama => {
                 llama::load_strength(tag, data);
-                chest::load(&mut self.steed, tag, data, self.breed.chest_columns(llama::strength(data)));
+                chest::load(
+                    &mut self.steed,
+                    tag,
+                    data,
+                    self.breed.chest_columns(llama::strength(data)),
+                );
                 llama::load(self.breed, &mut self.pack, tag, data);
             }
             Breed::Skeleton | Breed::Zombie => {}
@@ -191,14 +232,24 @@ pub fn register_goals(mob: &mut MobState) {
         Breed::Zombie => {
             goals.add_goal(0, Box::new(FloatGoal::new()));
             mob.navigation.path.set_can_float(true);
-            goals.add_goal(3, Box::new(TemptGoal::new(TEMPT_SPEED, Box::new(|item: u32| is_food_item(Breed::Zombie, item)), false)));
+            goals.add_goal(
+                3,
+                Box::new(TemptGoal::new(
+                    TEMPT_SPEED,
+                    Box::new(|item: u32| is_food_item(Breed::Zombie, item)),
+                    false,
+                )),
+            );
         }
         Breed::Llama | Breed::TraderLlama | Breed::Camel | Breed::CamelHusk => {}
         Breed::Horse | Breed::Donkey | Breed::Mule => {
             goals.add_goal(0, Box::new(FloatGoal::new()));
             mob.navigation.path.set_can_float(true);
             goals.add_goal(1, Box::new(MountPanicGoal::new(PANIC_SPEED)));
-            goals.add_goal(3, Box::new(TemptGoal::new(TEMPT_SPEED, Box::new(tempts), false)));
+            goals.add_goal(
+                3,
+                Box::new(TemptGoal::new(TEMPT_SPEED, Box::new(tempts), false)),
+            );
         }
     }
 }
@@ -218,7 +269,13 @@ pub fn make_mad(entity: &mut Entity, effects: &mut Vec<Effect>) {
     let baby = mob_mut(&mut entity.behavior).baby();
     let breed = breed_of(entity);
     stand_if_possible(entity);
-    let Entity { data, behavior, random, body, .. } = entity;
+    let Entity {
+        data,
+        behavior,
+        random,
+        body,
+        ..
+    } = entity;
     let Some(sound) = breed.angry_sound(baby) else {
         return;
     };
@@ -235,7 +292,11 @@ pub fn ai_step_start(entity: &mut Entity) {
     }
 }
 
-pub fn ai_step_end(entity: &mut Entity, (world, level): (&crate::world::World, usize), alive: bool) {
+pub fn ai_step_end(
+    entity: &mut Entity,
+    (world, level): (&crate::world::World, usize),
+    alive: bool,
+) {
     if equine(entity).is_none() || !alive {
         return;
     }
@@ -252,8 +313,21 @@ pub fn ai_step_end(entity: &mut Entity, (world, level): (&crate::world::World, u
     }
     let carrying = !entity.passengers.is_empty();
     let below = entity.body.block_position();
-    let Entity { data, behavior, random, .. } = entity;
-    if !steed::eating(data) && !carrying && random.next_int_bounded(GRAZE_ODDS) == 0 && world.block_state(level, [below[0], below[1] - 1, below[2]]).block().name() == GRASS_BLOCK {
+    let Entity {
+        data,
+        behavior,
+        random,
+        ..
+    } = entity;
+    if !steed::eating(data)
+        && !carrying
+        && random.next_int_bounded(GRAZE_ODDS) == 0
+        && world
+            .block_state(level, [below[0], below[1] - 1, below[2]])
+            .block()
+            .name()
+            == GRASS_BLOCK
+    {
         steed::set_flag(data, steed::EATING, true);
     }
     steed_of(behavior).count_eating(data);
@@ -278,12 +352,17 @@ pub fn rider_offset(entity: &Entity) -> Option<[f64; 3]> {
     let stand = f64::from(equine(entity)?.steed.stand_anim_o);
     let scale = f64::from(super::state(entity)?.living.attributes.scale());
     let local = [0.0, RIDER_RISE * stand * scale, RIDER_BACK * stand * scale];
-    Some(crate::game::entities::turned(local, entity.body.rotation[0]))
+    Some(crate::game::entities::turned(
+        local,
+        entity.body.rotation[0],
+    ))
 }
 
 pub fn baby_seat(entity: &Entity) -> Option<[f64; 3]> {
     let equine = equine(entity).filter(|equine| !equine.breed.camel())?;
-    super::state(entity)?.baby().then(|| equine.breed.baby_seat())
+    super::state(entity)?
+        .baby()
+        .then(|| equine.breed.baby_seat())
 }
 
 pub fn mount_snap(entity: &Entity) -> Option<[f32; 2]> {
@@ -310,7 +389,8 @@ pub fn immobile(entity: &Entity, dead: bool) -> bool {
     if breed_of(entity).llama() {
         return dead || steed::eating(&entity.data);
     }
-    let ridden_saddled = dead && !entity.passengers.is_empty() && super::wearing::is_saddled(entity);
+    let ridden_saddled =
+        dead && !entity.passengers.is_empty() && super::wearing::is_saddled(entity);
     ridden_saddled || steed::eating(&entity.data) || steed::standing(&entity.data)
 }
 
@@ -324,14 +404,24 @@ pub fn hurt_server(entity: &mut Entity) {
 }
 
 pub fn equip_sound(breed: Breed, slot: calcite_items::EquipmentSlot) -> Option<u32> {
-    (slot == calcite_items::EquipmentSlot::Saddle).then(|| if breed.camel() { camel::equip_sound(breed) } else { sound_id(SADDLE_SOUND) })
+    (slot == calcite_items::EquipmentSlot::Saddle).then(|| {
+        if breed.camel() {
+            camel::equip_sound(breed)
+        } else {
+            sound_id(SADDLE_SOUND)
+        }
+    })
 }
 
 pub fn is_tamed(entity: &Entity) -> bool {
     equine(entity).is_some_and(|equine| equine.breed.always_tame()) || tamed(&entity.data)
 }
 
-pub fn on_elastic_leash_pull(entity: &mut Entity, level: &crate::world::Level, effects: &mut Vec<Effect>) {
+pub fn on_elastic_leash_pull(
+    entity: &mut Entity,
+    level: &crate::world::Level,
+    effects: &mut Vec<Effect>,
+) {
     if equine(entity).is_none() {
         return;
     }
@@ -341,5 +431,7 @@ pub fn on_elastic_leash_pull(entity: &mut Entity, level: &crate::world::Level, e
 
 pub fn can_use_slot(entity: &Entity, slot: calcite_items::EquipmentSlot, alive: bool) -> bool {
     let baby = super::state(entity).is_some_and(MobState::baby);
-    breed_of(entity).uses_every_slot() || slot != calcite_items::EquipmentSlot::Saddle || alive && !baby && is_tamed(entity)
+    breed_of(entity).uses_every_slot()
+        || slot != calcite_items::EquipmentSlot::Saddle
+        || alive && !baby && is_tamed(entity)
 }

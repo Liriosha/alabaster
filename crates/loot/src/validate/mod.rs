@@ -88,7 +88,11 @@ impl Scope {
     }
 
     fn child(&self, element: String) -> Scope {
-        Scope { id: next_scope(), path: format!("{}{element}", self.path), ..self.clone() }
+        Scope {
+            id: next_scope(),
+            path: format!("{}{element}", self.path),
+            ..self.clone()
+        }
     }
 }
 
@@ -111,11 +115,18 @@ pub fn target_param(target: EntityTarget) -> &'static str {
 
 impl Checker<'_> {
     pub fn report(&mut self, scope: &Scope, description: String, fatal: bool) {
-        if self.reported.iter().any(|(id, known)| *id == scope.id && *known == description) {
+        if self
+            .reported
+            .iter()
+            .any(|(id, known)| *id == scope.id && *known == description)
+        {
             return;
         }
         self.reported.push((scope.id, description.clone()));
-        self.found.problems.push(Problem { path: scope.path.clone(), description });
+        self.found.problems.push(Problem {
+            path: scope.path.clone(),
+            description,
+        });
         self.found.fatal |= fatal;
     }
 
@@ -126,19 +137,44 @@ impl Checker<'_> {
             .map(|param| format!("<parameter minecraft:{param}>"))
             .collect();
         if !missing.is_empty() {
-            self.report(scope, format!("Parameters [{}] are not provided in this context", missing.join(", ")), false);
+            self.report(
+                scope,
+                format!(
+                    "Parameters [{}] are not provided in this context",
+                    missing.join(", ")
+                ),
+                false,
+            );
         }
     }
 
     pub fn at_least(&mut self, scope: &Scope, count: usize, min: usize) {
         if count < min {
-            self.report(scope, format!("List must contain at least {min} element(s)"), false);
+            self.report(
+                scope,
+                format!("List must contain at least {min} element(s)"),
+                false,
+            );
         }
     }
 
-    pub fn reference(&mut self, scope: &Scope, registry: &'static str, id: &str, validate: impl FnOnce(&mut Checker<'_>, &Scope)) {
-        if scope.visited.iter().any(|(known, element)| *known == registry && element == id) {
-            self.report(scope, format!("{id} of type {registry} is recursively called"), true);
+    pub fn reference(
+        &mut self,
+        scope: &Scope,
+        registry: &'static str,
+        id: &str,
+        validate: impl FnOnce(&mut Checker<'_>, &Scope),
+    ) {
+        if scope
+            .visited
+            .iter()
+            .any(|(known, element)| *known == registry && element == id)
+        {
+            self.report(
+                scope,
+                format!("{id} of type {registry} is recursively called"),
+                true,
+            );
             return;
         }
         let mut entered = scope.child(format!("->{{{id}@{registry}}}"));
@@ -146,8 +182,19 @@ impl Checker<'_> {
         validate(self, &entered);
     }
 
-    fn root(&mut self, registry: &'static str, id: &str, set: &str, validate: impl FnOnce(&mut Checker<'_>, &Scope)) {
-        let scope = Scope { id: next_scope(), path: format!("{{{id}@{registry}}}"), allowed: allowed(set), visited: vec![(registry, id.to_owned())] };
+    fn root(
+        &mut self,
+        registry: &'static str,
+        id: &str,
+        set: &str,
+        validate: impl FnOnce(&mut Checker<'_>, &Scope),
+    ) {
+        let scope = Scope {
+            id: next_scope(),
+            path: format!("{{{id}@{registry}}}"),
+            allowed: allowed(set),
+            visited: vec![(registry, id.to_owned())],
+        };
         validate(self, &scope);
     }
 }
@@ -167,33 +214,58 @@ fn sorted<T>(entries: &[T], name: impl Fn(&T) -> &str) -> Vec<&T> {
 }
 
 pub fn validate(data: &LootData) -> Validation {
-    let mut checker = Checker { data, found: Validation::default(), reported: Vec::new() };
+    let mut checker = Checker {
+        data,
+        found: Validation::default(),
+        reported: Vec::new(),
+    };
     let generic = default_set();
     for (id, condition) in sorted(&data.predicates, |entry| &entry.0) {
-        checker.root(PREDICATES, id, generic, |checker, scope| conditions::condition(checker, scope, condition));
+        checker.root(PREDICATES, id, generic, |checker, scope| {
+            conditions::condition(checker, scope, condition)
+        });
     }
     for (id, function) in sorted(&data.modifiers, |entry| &entry.0) {
-        checker.root(MODIFIERS, id, generic, |checker, scope| functions::function(checker, scope, function));
+        checker.root(MODIFIERS, id, generic, |checker, scope| {
+            functions::function(checker, scope, function)
+        });
     }
     for (id, source) in sorted(&data.slot_sources, |entry| &entry.0) {
-        checker.root(SLOT_SOURCES, id, generic, |checker, scope| slots::source(checker, scope, source));
+        checker.root(SLOT_SOURCES, id, generic, |checker, scope| {
+            slots::source(checker, scope, source)
+        });
     }
     for table in sorted(&data.tables, |table| &table.name) {
-        checker.root(TABLES, &table.name, &table.params, |checker, scope| tables::table(checker, scope, table));
+        checker.root(TABLES, &table.name, &table.params, |checker, scope| {
+            tables::table(checker, scope, table)
+        });
     }
     for (id, value) in sorted(&data.floats, |entry| &entry.0) {
-        checker.root(FLOATS, id, generic, |checker, scope| numbers::float(checker, scope, value));
+        checker.root(FLOATS, id, generic, |checker, scope| {
+            numbers::float(checker, scope, value)
+        });
     }
     for (id, value) in sorted(&data.ints, |entry| &entry.0) {
-        checker.root(INTS, id, generic, |checker, scope| numbers::int(checker, scope, value));
+        checker.root(INTS, id, generic, |checker, scope| {
+            numbers::int(checker, scope, value)
+        });
     }
     checker.found
 }
 
 pub fn parts(data: &LootData, set: &str, parts: &[(&str, Part<'_>)]) -> Vec<Problem> {
-    let mut checker = Checker { data, found: Validation::default(), reported: Vec::new() };
+    let mut checker = Checker {
+        data,
+        found: Validation::default(),
+        reported: Vec::new(),
+    };
     for (path, part) in parts {
-        let scope = Scope { id: next_scope(), path: (*path).to_owned(), allowed: allowed(set), visited: Vec::new() };
+        let scope = Scope {
+            id: next_scope(),
+            path: (*path).to_owned(),
+            allowed: allowed(set),
+            visited: Vec::new(),
+        };
         match part {
             Part::Condition(condition) => conditions::value(&mut checker, &scope, condition),
             Part::Function(function) => functions::function(&mut checker, &scope, function),
@@ -205,9 +277,18 @@ pub fn parts(data: &LootData, set: &str, parts: &[(&str, Part<'_>)]) -> Vec<Prob
 }
 
 pub fn fields(data: &LootData, fields: &[Field<'_>]) -> Vec<Problem> {
-    let mut checker = Checker { data, found: Validation::default(), reported: Vec::new() };
+    let mut checker = Checker {
+        data,
+        found: Validation::default(),
+        reported: Vec::new(),
+    };
     for field in fields {
-        let scope = Scope { id: next_scope(), path: field.path.clone(), allowed: allowed(field.set), visited: Vec::new() };
+        let scope = Scope {
+            id: next_scope(),
+            path: field.path.clone(),
+            allowed: allowed(field.set),
+            visited: Vec::new(),
+        };
         match field.entered {
             true => conditions::condition(&mut checker, &scope, field.condition),
             false => conditions::value(&mut checker, &scope, field.condition),

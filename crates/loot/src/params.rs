@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
-use serde::Deserialize;
 use calcite_codec::json::{self, Members};
+use serde::Deserialize;
 
 const CONTEXT: &str = include_str!("../data/context.toml");
 
@@ -13,8 +13,12 @@ struct ContextSets {
 }
 
 static SETS: LazyLock<ContextSets> = LazyLock::new(|| {
-    let sets: ContextSets = toml::from_str(CONTEXT).unwrap_or_else(|error| panic!("crates/loot/data/context.toml is broken: {error}"));
-    assert!(sets.sets.contains_key(&sets.default), "crates/loot/data/context.toml names a default set it lacks");
+    let sets: ContextSets = toml::from_str(CONTEXT)
+        .unwrap_or_else(|error| panic!("crates/loot/data/context.toml is broken: {error}"));
+    assert!(
+        sets.sets.contains_key(&sets.default),
+        "crates/loot/data/context.toml names a default set it lacks"
+    );
     sets
 });
 

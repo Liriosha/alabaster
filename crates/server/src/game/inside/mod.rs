@@ -8,8 +8,8 @@ use calcite_data::damage_type_ids::{IN_FIRE, LAVA};
 use calcite_physics::CollisionContext;
 
 use self::collector::{Action, Collector, Deferred, InsideEffect};
-use crate::game::play::{DamageSource, EffectInstance};
 use crate::game::play::body::{Body, Footstep, Place};
+use crate::game::play::{DamageSource, EffectInstance};
 use crate::physics::{Intersection, Movement, Walker};
 use crate::world::World;
 use crate::world::game_events::Source;
@@ -153,7 +153,6 @@ pub trait Insider {
         true
     }
 
-
     fn poison_bee(&mut self) {}
 }
 
@@ -171,12 +170,22 @@ pub struct Survey {
     intersections: Vec<Intersection>,
 }
 
-pub fn survey(body: &Body, around: &Surroundings, movements: &[Movement], every_block: bool) -> Survey {
+pub fn survey(
+    body: &Body,
+    around: &Surroundings,
+    movements: &[Movement],
+    every_block: bool,
+) -> Survey {
     let stepped_on = body.on_ground.then(|| {
         let pos = body.on_pos_below(&around.place, LEGACY_OFFSET);
         (pos, around.world.block_state(around.level, pos))
     });
-    let walker = Walker { world: around.world, level: around.level, size: around.place.size, context: around.context };
+    let walker = Walker {
+        world: around.world,
+        level: around.level,
+        size: around.place.size,
+        context: around.context,
+    };
     let intersections = match walker.quiet_chunk(movements) {
         Some(chunk) if !every_block => {
             around.world.levels[around.level].touch_chunk(chunk);
@@ -184,7 +193,10 @@ pub fn survey(body: &Body, around: &Surroundings, movements: &[Movement], every_
         }
         _ => walker.intersections(movements),
     };
-    Survey { stepped_on, intersections }
+    Survey {
+        stepped_on,
+        intersections,
+    }
 }
 
 pub fn apply_block_effects(insider: &mut impl Insider, around: &Surroundings, survey: Survey) {
@@ -224,7 +236,12 @@ pub fn inside_block(insider: &mut impl Insider, around: &Surroundings, at: &Inte
     blocks::entity_inside(insider, around, at, &mut Collector::default());
 }
 
-fn inside(insider: &mut impl Insider, around: &Surroundings, at: &Intersection, collector: &mut Collector) {
+fn inside(
+    insider: &mut impl Insider,
+    around: &Surroundings,
+    at: &Intersection,
+    collector: &mut Collector,
+) {
     if at.block {
         collector.advance_step(at.step);
         blocks::entity_inside(insider, around, at, collector);
@@ -267,7 +284,10 @@ fn apply(insider: &mut impl Insider, around: &Surroundings, action: Action) {
         }
         Action::Deferred(Deferred::LavaHurt) => lava_hurt(insider),
         Action::Deferred(Deferred::DestroyPowderSnow(pos)) => {
-            if insider.on_fire() && (around.mob_griefing || insider.player()) && insider.may_interact(pos) {
+            if insider.on_fire()
+                && (around.mob_griefing || insider.player())
+                && insider.may_interact(pos)
+            {
                 insider.outcome(Outcome::DestroyBlock(pos));
             }
         }
@@ -318,7 +338,10 @@ fn lava_hurt(insider: &mut impl Insider) {
     if insider.fire_immune() {
         return;
     }
-    if insider.hurt(&DamageSource::of(LAVA.get()), LAVA_DAMAGE) && insider.lava_hurt_sound() && !insider.silent() {
+    if insider.hurt(&DamageSource::of(LAVA.get()), LAVA_DAMAGE)
+        && insider.lava_hurt_sound()
+        && !insider.silent()
+    {
         let pitch = BURN_PITCH + insider.next_float() * BURN_SPREAD;
         let sound = Footstep {
             sound: crate::game::sounds::sound_id(BURN_SOUND),
@@ -332,7 +355,8 @@ fn lava_hurt(insider: &mut impl Insider) {
 }
 
 fn extinguish_sound(insider: &mut impl Insider) {
-    let pitch = EXTINGUISH_PITCH + (insider.next_float() - insider.next_float()) * EXTINGUISH_SPREAD;
+    let pitch =
+        EXTINGUISH_PITCH + (insider.next_float() - insider.next_float()) * EXTINGUISH_SPREAD;
     let sound = Footstep {
         sound: crate::game::sounds::sound_id(EXTINGUISH_SOUND),
         volume: EXTINGUISH_VOLUME,

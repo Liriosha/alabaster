@@ -37,7 +37,11 @@ impl Level {
         }
         self.set_block(pos, changed, UPDATE_ALL);
         self.play_sound(if signal { *POWER_ON } else { *POWER_OFF }, pos, 1.0, 1.0);
-        self.block_game_event(if signal { ACTIVATE } else { DEACTIVATE }, pos, Context::of(None, Some(changed)));
+        self.block_game_event(
+            if signal { ACTIVATE } else { DEACTIVATE },
+            pos,
+            Context::of(None, Some(changed)),
+        );
     }
 
     pub(in crate::world) fn shelf_placed(&mut self, state: BlockState, pos: Pos, old: BlockState) {
@@ -53,25 +57,50 @@ impl Level {
         chain::power_down(self, pos, state);
     }
 
-    pub(in crate::world) fn shelf_signal(&self, state: BlockState, pos: Pos, direction: calcite_data::Direction) -> i32 {
+    pub(in crate::world) fn shelf_signal(
+        &self,
+        state: BlockState,
+        pos: Pos,
+        direction: calcite_data::Direction,
+    ) -> i32 {
         if facing(state).map(calcite_data::Direction::opposite) != Some(direction) {
             return 0;
         }
         let Some(Data::Shelf(shelf)) = self.block_entity(pos).map(|entity| &entity.data) else {
             return 0;
         };
-        (0..SLOTS).filter(|slot| shelf.items.items[*slot].as_ref().is_some_and(|item| !item.is_empty())).map(|slot| 1 << slot).sum()
+        (0..SLOTS)
+            .filter(|slot| {
+                shelf.items.items[*slot]
+                    .as_ref()
+                    .is_some_and(|item| !item.is_empty())
+            })
+            .map(|slot| 1 << slot)
+            .sum()
     }
 
     pub fn is_shelf(&self, pos: Pos) -> bool {
-        matches!(self.block_entity(pos).map(|entity| &entity.data), Some(Data::Shelf(_)))
+        matches!(
+            self.block_entity(pos).map(|entity| &entity.data),
+            Some(Data::Shelf(_))
+        )
     }
 
-    pub fn swap_shelf_item(&mut self, pos: Pos, slot: usize, stack: Option<ItemStack>) -> Option<ItemStack> {
-        let Some(Data::Shelf(shelf)) = self.block_entity_mut(pos).map(|entity| &mut entity.data) else {
+    pub fn swap_shelf_item(
+        &mut self,
+        pos: Pos,
+        slot: usize,
+        stack: Option<ItemStack>,
+    ) -> Option<ItemStack> {
+        let Some(Data::Shelf(shelf)) = self.block_entity_mut(pos).map(|entity| &mut entity.data)
+        else {
             return stack;
         };
-        std::mem::replace(&mut shelf.items.items[slot], stack.filter(|stack| !stack.is_empty())).filter(|item| !item.is_empty())
+        std::mem::replace(
+            &mut shelf.items.items[slot],
+            stack.filter(|stack| !stack.is_empty()),
+        )
+        .filter(|item| !item.is_empty())
     }
 
     pub(in crate::world) fn shelf_set_changed(&mut self, pos: Pos) {

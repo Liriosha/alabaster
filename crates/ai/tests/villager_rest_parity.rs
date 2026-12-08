@@ -3,9 +3,17 @@ use crate::town;
 use std::collections::HashMap;
 
 use calcite_ai::brain::behaviors::InteractWithDoor;
-use calcite_ai::brain::keys::{CANT_REACH_WALK_TARGET_SINCE, DOORS_TO_CLOSE, HOME, LAST_SLEPT, LAST_WOKEN, NEAREST_BED, NEAREST_LIVING_ENTITIES, PATH, WALK_TARGET};
-use calcite_ai::brain::mobs::villager::{InsideBrownianWalk, JumpOnBed, SetClosestHomeAsWalkTarget, SleepInBed, WakeUp};
-use calcite_ai::brain::{Activity, Behavior, Entities, GlobalPos, MemoryKind, OneShot, PositionTracker, Positions, Status, Timed};
+use calcite_ai::brain::keys::{
+    CANT_REACH_WALK_TARGET_SINCE, DOORS_TO_CLOSE, HOME, LAST_SLEPT, LAST_WOKEN, NEAREST_BED,
+    NEAREST_LIVING_ENTITIES, PATH, WALK_TARGET,
+};
+use calcite_ai::brain::mobs::villager::{
+    InsideBrownianWalk, JumpOnBed, SetClosestHomeAsWalkTarget, SleepInBed, WakeUp,
+};
+use calcite_ai::brain::{
+    Activity, Behavior, Entities, GlobalPos, MemoryKind, OneShot, PositionTracker, Positions,
+    Status, Timed,
+};
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
 use town::rest::{PIG, RestBlock};
@@ -68,7 +76,14 @@ fn path(script: &mut LegacyRandom, at: [i32; 3]) -> (Vec<[i32; 3]>, usize) {
 }
 
 fn townie_mut(town: &mut Town, id: i32) -> &mut Townie {
-    if id == town.body.id { &mut town.body } else { town.neighbours.iter_mut().find(|neighbour| neighbour.id == id).expect("a scripted townie") }
+    if id == town.body.id {
+        &mut town.body
+    } else {
+        town.neighbours
+            .iter_mut()
+            .find(|neighbour| neighbour.id == id)
+            .expect("a scripted townie")
+    }
 }
 
 fn plant_path(script: &mut LegacyRandom, town: &mut Town, id: i32, erase: bool) {
@@ -86,7 +101,11 @@ fn plant_path(script: &mut LegacyRandom, town: &mut Town, id: i32, erase: bool) 
 fn change(script: &mut LegacyRandom, town: &mut Town) {
     match script.next_int_bounded(18) {
         0 | 1 => {
-            let y = if script.next_int_bounded(3) == 0 { BED_HEIGHT } else { 0.0 };
+            let y = if script.next_int_bounded(3) == 0 {
+                BED_HEIGHT
+            } else {
+                0.0
+            };
             let x = f64::from(around(script, SPAN)) + 0.5 + f64::from(around(script, 1)) * 0.25;
             let z = f64::from(around(script, SPAN)) + 0.5 + f64::from(around(script, 1)) * 0.25;
             town.body.position = [x, y, z];
@@ -103,12 +122,26 @@ fn change(script: &mut LegacyRandom, town: &mut Town) {
                 town.body.mind.memories.erase(MemoryKind::Home);
             } else {
                 let [x, _, z] = near(script, town.body.block(), 1);
-                let dimension = if script.next_int_bounded(8) == 0 { NETHER } else { OVERWORLD };
-                town.body.mind.memories.set(HOME, GlobalPos { dimension: dimension.to_owned(), pos: [x, 0, z] });
+                let dimension = if script.next_int_bounded(8) == 0 {
+                    NETHER
+                } else {
+                    OVERWORLD
+                };
+                town.body.mind.memories.set(
+                    HOME,
+                    GlobalPos {
+                        dimension: dimension.to_owned(),
+                        pos: [x, 0, z],
+                    },
+                );
             }
         }
         5 => {
-            let activity = if script.next_boolean() { Activity::Rest } else { Activity::Idle };
+            let activity = if script.next_boolean() {
+                Activity::Rest
+            } else {
+                Activity::Idle
+            };
             town.body.mind.set_default_activity(activity);
             town.body.mind.use_default_activity();
         }
@@ -154,7 +187,10 @@ fn change(script: &mut LegacyRandom, town: &mut Town) {
             if nearby.is_empty() && script.next_boolean() {
                 town.body.mind.memories.erase(MemoryKind::Mobs);
             } else {
-                town.body.mind.memories.set(NEAREST_LIVING_ENTITIES, Entities(nearby));
+                town.body
+                    .mind
+                    .memories
+                    .set(NEAREST_LIVING_ENTITIES, Entities(nearby));
             }
         }
         12 => {
@@ -175,9 +211,19 @@ fn change(script: &mut LegacyRandom, town: &mut Town) {
             }
         }
         15 => {
-            let dimension = if script.next_int_bounded(8) == 0 { NETHER } else { OVERWORLD };
+            let dimension = if script.next_int_bounded(8) == 0 {
+                NETHER
+            } else {
+                OVERWORLD
+            };
             let pos = near(script, town.body.block(), 3);
-            town.body.mind.memories.set(DOORS_TO_CLOSE, Positions(vec![GlobalPos { dimension: dimension.to_owned(), pos }]));
+            town.body.mind.memories.set(
+                DOORS_TO_CLOSE,
+                Positions(vec![GlobalPos {
+                    dimension: dimension.to_owned(),
+                    pos,
+                }]),
+            );
         }
         16 => town.body.sleeping = script.next_int_bounded(3) == 0,
         _ => {}
@@ -185,16 +231,30 @@ fn change(script: &mut LegacyRandom, town: &mut Town) {
 }
 
 fn walk(town: &Town) -> String {
-    town.body.mind.memories.get(WALK_TARGET).map_or("-".to_owned(), |walk| {
-        let PositionTracker::Block([x, y, z]) = walk.target else {
-            panic!("rest behaviours only walk to blocks");
-        };
-        format!("{x},{y},{z}@{}/{}", walk.speed.to_bits() as i32, walk.close_enough)
-    })
+    town.body
+        .mind
+        .memories
+        .get(WALK_TARGET)
+        .map_or("-".to_owned(), |walk| {
+            let PositionTracker::Block([x, y, z]) = walk.target else {
+                panic!("rest behaviours only walk to blocks");
+            };
+            format!(
+                "{x},{y},{z}@{}/{}",
+                walk.speed.to_bits() as i32,
+                walk.close_enough
+            )
+        })
 }
 
 fn doors(town: &Town) -> String {
-    let Some(doors) = town.body.mind.memories.get(DOORS_TO_CLOSE).filter(|doors| !doors.0.is_empty()) else {
+    let Some(doors) = town
+        .body
+        .mind
+        .memories
+        .get(DOORS_TO_CLOSE)
+        .filter(|doors| !doors.0.is_empty())
+    else {
         return "-".to_owned();
     };
     let mut listed: Vec<String> = doors
@@ -202,7 +262,10 @@ fn doors(town: &Town) -> String {
         .iter()
         .map(|at| {
             let [x, y, z] = at.pos;
-            format!("{}{x},{y},{z}", if at.dimension == OVERWORLD { "" } else { "N:" })
+            format!(
+                "{}{x},{y},{z}",
+                if at.dimension == OVERWORLD { "" } else { "N:" }
+            )
         })
         .collect();
     listed.sort();
@@ -215,8 +278,20 @@ fn field(town: &Town) -> String {
         for z in -SPAN..=SPAN {
             for y in 0..=1 {
                 line.push(match town.rest.block([x, y, z]) {
-                    RestBlock::Door(open) => if open { 'O' } else { 'D' },
-                    RestBlock::Bed(occupied) => if occupied { 'B' } else { 'b' },
+                    RestBlock::Door(open) => {
+                        if open {
+                            'O'
+                        } else {
+                            'D'
+                        }
+                    }
+                    RestBlock::Bed(occupied) => {
+                        if occupied {
+                            'B'
+                        } else {
+                            'b'
+                        }
+                    }
                     RestBlock::Air => '.',
                     RestBlock::Stone => '#',
                 });
@@ -233,14 +308,28 @@ fn sorted_paths(event: String) -> String {
     let fields: Vec<&str> = event.split(' ').collect();
     let mut targets = fields[2..fields.len() - 2].to_vec();
     targets.sort();
-    format!("{} {} {} -> {}", fields[0], fields[1], targets.join(" "), fields[fields.len() - 1])
+    format!(
+        "{} {} {} -> {}",
+        fields[0],
+        fields[1],
+        targets.join(" "),
+        fields[fields.len() - 1]
+    )
 }
 
 fn ours(seed: i64, kinds: &HashMap<u16, town::KindFacts>) -> Vec<String> {
     let mut script = LegacyRandom::new(seed);
     let mut town = Town {
         body: Townie::new(7, seed + 10, &MEMORIES),
-        neighbours: (0..NEIGHBOURS).map(|index| Townie::new(20 + index as i32, seed + 20 + index as i64 * 2, &[MemoryKind::Path])).collect(),
+        neighbours: (0..NEIGHBOURS)
+            .map(|index| {
+                Townie::new(
+                    20 + index as i32,
+                    seed + 20 + index as i64 * 2,
+                    &[MemoryKind::Path],
+                )
+            })
+            .collect(),
         pois: Vec::new(),
         beds: HashMap::new(),
         kinds: kinds.clone(),
@@ -267,13 +356,22 @@ fn ours(seed: i64, kinds: &HashMap<u16, town::KindFacts>) -> Vec<String> {
             if behavior.status() == Status::Running {
                 behavior.tick_or_stop(&mut town, time);
             }
-            running.push(if behavior.status() == Status::Running { 'R' } else { '.' });
+            running.push(if behavior.status() == Status::Running {
+                'R'
+            } else {
+                '.'
+            });
         }
         let memories = &town.body.mind.memories;
         let slept = memories.get_copy(LAST_SLEPT).unwrap_or(-1);
         let woken = memories.get_copy(LAST_WOKEN).unwrap_or(-1);
-        let cant_reach = memories.get_copy(CANT_REACH_WALK_TARGET_SINCE).unwrap_or(-1);
-        let mut events: Vec<String> = std::mem::take(&mut town.body.log).into_iter().map(sorted_paths).collect();
+        let cant_reach = memories
+            .get_copy(CANT_REACH_WALK_TARGET_SINCE)
+            .unwrap_or(-1);
+        let mut events: Vec<String> = std::mem::take(&mut town.body.log)
+            .into_iter()
+            .map(sorted_paths)
+            .collect();
         events.sort();
         let sleeping = if town.body.sleeping { "S" } else { "-" };
         let y = town.body.position[1].to_bits() as i64;
@@ -293,12 +391,32 @@ fn villager_rest_matches_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/VillagerRestParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/VillagerRestParity.java",
+        &args,
+        &[],
+    );
     let kinds = Town::read_kinds(&vanilla);
-    let vanilla: Vec<String> = vanilla.into_iter().filter(|line| !line.starts_with("kind ")).collect();
+    let vanilla: Vec<String> = vanilla
+        .into_iter()
+        .filter(|line| !line.starts_with("kind "))
+        .collect();
     let lines: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed, &kinds)).collect();
-    for marker in ["sleep ", " true", "wake", "jump", "paths ", "setBlock ", "/0 ", "/1 "] {
-        assert!(lines.iter().any(|line| line.contains(marker)), "the scene never produced {marker}");
+    for marker in [
+        "sleep ",
+        " true",
+        "wake",
+        "jump",
+        "paths ",
+        "setBlock ",
+        "/0 ",
+        "/1 ",
+    ] {
+        assert!(
+            lines.iter().any(|line| line.contains(marker)),
+            "the scene never produced {marker}"
+        );
     }
     compare_lines(&vanilla, &lines);
 }

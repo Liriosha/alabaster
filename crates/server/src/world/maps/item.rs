@@ -25,7 +25,14 @@ pub fn filled_map_item() -> u32 {
 pub fn create_map(store: &mut MapStore, new: NewMap) -> ItemStack {
     let mut stack = ItemStack::new(filled_map_item(), 1, Patch::default());
     let [x, z] = new.origin.map(f64::from);
-    let map = MapData::create_fresh(x, z, new.scale, new.tracking_position, new.unlimited_tracking, new.dimension);
+    let map = MapData::create_fresh(
+        x,
+        z,
+        new.scale,
+        new.tracking_position,
+        new.unlimited_tracking,
+        new.dimension,
+    );
     let id = store.create(map);
     stack.set_component(MAP_ID, Value::Int(id));
     stack
@@ -53,7 +60,11 @@ pub fn post_process(stack: &mut ItemStack, store: &mut MapStore) {
     let Some(map) = store.get(id) else {
         return;
     };
-    let processed = if kind == LOCK { map.locked_copy() } else { map.scaled() };
+    let processed = if kind == LOCK {
+        map.locked_copy()
+    } else {
+        map.scaled()
+    };
     let id = store.create(processed);
     stack.set_component(MAP_ID, Value::Int(id));
 }

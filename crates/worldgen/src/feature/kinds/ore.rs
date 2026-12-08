@@ -3,13 +3,18 @@ use calcite_java::mth::{ceil, floor, sin as table_sin};
 use calcite_java::round_float;
 use calcite_random::RandomSource;
 
-use crate::feature::level::FeatureLevel;
 use crate::chunk::HeightmapKind;
 use crate::feature::defs::{OreDef, Replacement};
+use crate::feature::level::FeatureLevel;
 
 const PI: f32 = std::f64::consts::PI as f32;
 
-pub fn place<L: FeatureLevel>(def: &OreDef, region: &mut L, random: &mut L::Random, [x, y, z]: [i32; 3]) -> bool {
+pub fn place<L: FeatureLevel>(
+    def: &OreDef,
+    region: &mut L,
+    random: &mut L::Random,
+    [x, y, z]: [i32; 3],
+) -> bool {
     let direction = random.next_float() * PI;
     let spread = def.size as f32 / 8.0;
     let max_radius = ceil((def.size as f32 / 16.0 * 2.0 + 1.0) / 2.0);
@@ -24,7 +29,11 @@ pub fn place<L: FeatureLevel>(def: &OreDef, region: &mut L, random: &mut L::Rand
         f64::from(y + random.next_int_bounded(3) - 2),
     ];
     let reach = ceil(spread);
-    let start = [x - reach - max_radius, y - 2 - max_radius, z - reach - max_radius];
+    let start = [
+        x - reach - max_radius,
+        y - 2 - max_radius,
+        z - reach - max_radius,
+    ];
     let size_xz = 2 * (reach + max_radius);
     let size_y = 2 * (2 + max_radius);
     for probe_x in start[0]..=start[0] + size_xz {
@@ -102,7 +111,9 @@ fn place_blob<L: FeatureLevel>(
                     if xd * xd + yd * yd + zd * zd >= 1.0 || region.is_outside_build_height(y) {
                         continue;
                     }
-                    let bit = (x - start[0] + (y - start[1]) * size_xz + (z - start[2]) * size_xz * size_y) as usize;
+                    let bit = (x - start[0]
+                        + (y - start[1]) * size_xz
+                        + (z - start[2]) * size_xz * size_y) as usize;
                     if tested.len() <= bit {
                         tested.resize(bit + 1, false);
                     }
@@ -116,7 +127,14 @@ fn place_blob<L: FeatureLevel>(
                     }
                     let state = region.section_block(position);
                     for target in def.targets {
-                        if can_place(def, state, |at| region.section_block(at), random, target, position) {
+                        if can_place(
+                            def,
+                            state,
+                            |at| region.section_block(at),
+                            random,
+                            target,
+                            position,
+                        ) {
                             region.set_section_block(position, target.state.get());
                             placed += 1;
                             break;
@@ -129,7 +147,12 @@ fn place_blob<L: FeatureLevel>(
     placed > 0
 }
 
-pub fn place_scattered<L: FeatureLevel>(def: &OreDef, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn place_scattered<L: FeatureLevel>(
+    def: &OreDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     let tries = random.next_int_bounded(def.size + 1);
     for index in 0..tries {
         let reach = index.min(7);
@@ -167,5 +190,8 @@ fn can_place(
     } else {
         random.next_float() >= def.discard_chance
     };
-    skip_air_check || !Direction::ALL.iter().any(|direction| block(direction.relative(position)).is_air())
+    skip_air_check
+        || !Direction::ALL
+            .iter()
+            .any(|direction| block(direction.relative(position)).is_air())
 }

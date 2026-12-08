@@ -11,17 +11,28 @@ const MIN_SPEED: f32 = 0.1;
 const SPEED_SPREAD: f32 = 0.2;
 const KEPT_MOTION: f64 = 0.75;
 
-pub fn move_towards_closest_space(entity: &mut Entity, world: &World, level: usize, position: [f64; 3]) {
+pub fn move_towards_closest_space(
+    entity: &mut Entity,
+    world: &World,
+    level: usize,
+    position: [f64; 3],
+) {
     let block = position.map(floor);
     let offset: [f64; 3] = std::array::from_fn(|axis| position[axis] - f64::from(block[axis]));
     let mut closest = (UP, f64::MAX);
     for (axis, step) in ESCAPES {
         let mut neighbor = block;
         neighbor[axis] += step;
-        if world.levels[level].collision_shape_full_block(world.block_state(level, neighbor), neighbor) {
+        if world.levels[level]
+            .collision_shape_full_block(world.block_state(level, neighbor), neighbor)
+        {
             continue;
         }
-        let distance = if step > 0 { 1.0 - offset[axis] } else { offset[axis] };
+        let distance = if step > 0 {
+            1.0 - offset[axis]
+        } else {
+            offset[axis]
+        };
         if distance < closest.1 {
             closest = ((axis, step), distance);
         }

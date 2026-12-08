@@ -1,9 +1,17 @@
 use calcite_nbt::{Compound, Tag};
 
 use crate::fixes::v3818_items::{StackData, empty, hidden, is_empty};
-use crate::tag::{as_double, boolean, compound, get, is_number, list_of, number_bool, number_int, remove, rename_field, set, string, text};
+use crate::tag::{
+    as_double, boolean, compound, get, is_number, list_of, number_bool, number_int, remove,
+    rename_field, set, string, text,
+};
 
-const POTION_HOLDERS: [&str; 4] = ["minecraft:potion", "minecraft:splash_potion", "minecraft:lingering_potion", "minecraft:tipped_arrow"];
+const POTION_HOLDERS: [&str; 4] = [
+    "minecraft:potion",
+    "minecraft:splash_potion",
+    "minecraft:lingering_potion",
+    "minecraft:tipped_arrow",
+];
 
 const BUCKETED_MOBS: [&str; 6] = [
     "minecraft:pufferfish_bucket",
@@ -14,7 +22,18 @@ const BUCKETED_MOBS: [&str; 6] = [
     "minecraft:tadpole_bucket",
 ];
 
-const BUCKETED_MOB_TAGS: [&str; 10] = ["NoAI", "Silent", "NoGravity", "Glowing", "Invulnerable", "Health", "Age", "Variant", "HuntingCooldown", "BucketVariantTag"];
+const BUCKETED_MOB_TAGS: [&str; 10] = [
+    "NoAI",
+    "Silent",
+    "NoGravity",
+    "Glowing",
+    "Invulnerable",
+    "Health",
+    "Age",
+    "Variant",
+    "HuntingCooldown",
+    "BucketVariantTag",
+];
 
 const MAP_DECORATION_TYPES: [&str; 34] = [
     "player",
@@ -67,11 +86,16 @@ pub fn by_item(stack: &mut StackData) {
         id if POTION_HOLDERS.contains(&id) => potion_contents(stack),
         "minecraft:writable_book" => {
             if let Some(pages) = book_pages(stack) {
-                stack.set_component("minecraft:writable_book_content", compound([("pages", pages)]));
+                stack.set_component(
+                    "minecraft:writable_book_content",
+                    compound([("pages", pages)]),
+                );
             }
         }
         "minecraft:written_book" => written_book(stack),
-        "minecraft:suspicious_stew" => stack.move_tag("effects", "minecraft:suspicious_stew_effects"),
+        "minecraft:suspicious_stew" => {
+            stack.move_tag("effects", "minecraft:suspicious_stew_effects")
+        }
         "minecraft:debug_stick" => stack.move_tag("DebugProperty", "minecraft:debug_stick_state"),
         id if BUCKETED_MOBS.contains(&id) => {
             let mut data = empty();
@@ -86,13 +110,18 @@ pub fn by_item(stack: &mut StackData) {
         "minecraft:knowledge_book" => stack.move_tag("Recipes", "minecraft:recipes"),
         "minecraft:compass" => lodestone_tracker(stack),
         "minecraft:firework_rocket" => stack.fix_sub_tag("Fireworks", true, fireworks),
-        "minecraft:firework_star" => stack.fix_sub_tag("Explosion", true, |stack, mut explosion| {
-            stack.set_component("minecraft:firework_explosion", firework_explosion(explosion.clone()));
-            for key in ["Type", "Colors", "FadeColors", "Trail", "Flicker"] {
-                remove(&mut explosion, key);
-            }
-            explosion
-        }),
+        "minecraft:firework_star" => {
+            stack.fix_sub_tag("Explosion", true, |stack, mut explosion| {
+                stack.set_component(
+                    "minecraft:firework_explosion",
+                    firework_explosion(explosion.clone()),
+                );
+                for key in ["Type", "Colors", "FadeColors", "Trail", "Flicker"] {
+                    remove(&mut explosion, key);
+                }
+                explosion
+            })
+        }
         "minecraft:player_head" => {
             if let Some(owner) = stack.remove_tag("SkullOwner") {
                 stack.set_component("minecraft:profile", fix_profile(&owner));
@@ -122,7 +151,10 @@ pub fn enchantments(stack: &mut StackData, key: &str, ty: &str, hide: bool) {
         .filter(|(_, level)| *level > 0)
         .collect();
     if !parsed.is_empty() || hide {
-        let levels: Compound = parsed.iter().map(|(id, level)| (id.clone(), Tag::Int(*level))).collect();
+        let levels: Compound = parsed
+            .iter()
+            .map(|(id, level)| (id.clone(), Tag::Int(*level)))
+            .collect();
         let mut component = compound([("levels", Tag::Compound(levels))]);
         hidden(&mut component, hide);
         stack.set_component(ty, component);
@@ -133,7 +165,9 @@ pub fn enchantments(stack: &mut StackData, key: &str, ty: &str, hide: bool) {
 }
 
 pub fn block_predicates(stack: &mut StackData, key: &str, ty: &str, hide: bool) {
-    let Some(old) = stack.remove_tag(key) else { return };
+    let Some(old) = stack.remove_tag(key) else {
+        return;
+    };
     let predicates = list_of(Some(&old))
         .into_iter()
         .map(|value| match &value {
@@ -164,7 +198,10 @@ fn block_predicate(text: &str) -> Tag {
         let mut properties = Compound::new();
         for property in inside.split(',') {
             if let Some(at) = property.find('=') {
-                properties.insert(java_trim(&property[..at]).to_owned(), string(java_trim(&property[at + 1..])));
+                properties.insert(
+                    java_trim(&property[..at]).to_owned(),
+                    string(java_trim(&property[at + 1..])),
+                );
             }
         }
         set(&mut predicate, "state", Tag::Compound(properties));
@@ -178,7 +215,9 @@ fn block_predicate(text: &str) -> Tag {
 }
 
 pub fn attribute_modifiers(stack: &mut StackData, hide: bool) {
-    let Some(raw) = stack.remove_tag("AttributeModifiers") else { return };
+    let Some(raw) = stack.remove_tag("AttributeModifiers") else {
+        return;
+    };
     let modifiers = list_of(Some(&raw)).iter().map(attribute_modifier).collect();
     let mut component = compound([("modifiers", Tag::List(modifiers))]);
     hidden(&mut component, hide);
@@ -186,8 +225,18 @@ pub fn attribute_modifiers(stack: &mut StackData, hide: bool) {
 }
 
 fn attribute_modifier(input: &Tag) -> Tag {
-    let mut modifier = compound([("name", string("")), ("amount", Tag::Double(0.0)), ("operation", string("add_value"))]);
-    for (from, to) in [("AttributeName", "type"), ("Slot", "slot"), ("UUID", "uuid"), ("Name", "name"), ("Amount", "amount")] {
+    let mut modifier = compound([
+        ("name", string("")),
+        ("amount", Tag::Double(0.0)),
+        ("operation", string("add_value")),
+    ]);
+    for (from, to) in [
+        ("AttributeName", "type"),
+        ("Slot", "slot"),
+        ("UUID", "uuid"),
+        ("Name", "name"),
+        ("Amount", "amount"),
+    ] {
         if let Some(value) = get(input, from) {
             set(&mut modifier, to, value.clone());
         }
@@ -214,12 +263,18 @@ fn map_decorations(stack: &mut StackData) {
         if decorations.contains_key(&id) {
             continue;
         }
-        let kind = usize::try_from(number_int(get(&decoration, "type"), 0)).ok().and_then(|index| MAP_DECORATION_TYPES.get(index)).unwrap_or(&"player");
+        let kind = usize::try_from(number_int(get(&decoration, "type"), 0))
+            .ok()
+            .and_then(|index| MAP_DECORATION_TYPES.get(index))
+            .unwrap_or(&"player");
         let value = compound([
             ("type", string(kind)),
             ("x", Tag::from_double(as_double(get(&decoration, "x"), 0.0))),
             ("z", Tag::from_double(as_double(get(&decoration, "z"), 0.0))),
-            ("rotation", Tag::from_float(as_double(get(&decoration, "rot"), 0.0) as f32)),
+            (
+                "rotation",
+                Tag::from_float(as_double(get(&decoration, "rot"), 0.0) as f32),
+            ),
         ]);
         decorations.insert(id, value);
     }
@@ -243,16 +298,27 @@ fn potion_contents(stack: &mut StackData) {
 }
 
 fn book_pages(stack: &mut StackData) -> Option<Tag> {
-    let pages: Vec<String> = list_of(stack.remove_tag("pages").as_ref()).iter().map(|page| text(Some(page)).unwrap_or("").to_owned()).collect();
+    let pages: Vec<String> = list_of(stack.remove_tag("pages").as_ref())
+        .iter()
+        .map(|page| text(Some(page)).unwrap_or("").to_owned())
+        .collect();
     let filtered = stack.remove_tag("filtered_pages");
     if pages.is_empty() {
         return None;
     }
     let filtered_page = |index: usize| match &filtered {
-        Some(Tag::Compound(entries)) => entries.get(&index.to_string()).map(|page| text(Some(page)).unwrap_or("")),
+        Some(Tag::Compound(entries)) => entries
+            .get(&index.to_string())
+            .map(|page| text(Some(page)).unwrap_or("")),
         _ => None,
     };
-    Some(Tag::List(pages.iter().enumerate().map(|(index, page)| filtered_text(page, filtered_page(index))).collect()))
+    Some(Tag::List(
+        pages
+            .iter()
+            .enumerate()
+            .map(|(index, page)| filtered_text(page, filtered_page(index)))
+            .collect(),
+    ))
 }
 
 fn filtered_text(raw: &str, filtered: Option<&str>) -> Tag {
@@ -267,7 +333,13 @@ fn written_book(stack: &mut StackData) {
     let pages = book_pages(stack);
     let title = stack.remove_tag("title");
     let filtered_title = stack.remove_tag("filtered_title");
-    let mut content = compound([("title", filtered_text(text(title.as_ref()).unwrap_or(""), text(filtered_title.as_ref())))]);
+    let mut content = compound([(
+        "title",
+        filtered_text(
+            text(title.as_ref()).unwrap_or(""),
+            text(filtered_title.as_ref()),
+        ),
+    )]);
     for key in ["author", "resolved", "generation"] {
         stack.move_tag_into(key, &mut content, key);
     }
@@ -286,7 +358,11 @@ fn lodestone_tracker(stack: &mut StackData) {
     let tracked = number_bool(stack.remove_tag("LodestoneTracked").as_ref(), true);
     let mut tracker = empty();
     if let (Some(pos), Some(dimension)) = (pos, dimension) {
-        set(&mut tracker, "target", compound([("pos", pos), ("dimension", dimension)]));
+        set(
+            &mut tracker,
+            "target",
+            compound([("pos", pos), ("dimension", dimension)]),
+        );
     }
     if !tracked {
         set(&mut tracker, "tracked", boolean(false));
@@ -295,9 +371,18 @@ fn lodestone_tracker(stack: &mut StackData) {
 }
 
 fn fireworks(stack: &mut StackData, mut fireworks: Tag) -> Tag {
-    let explosions = list_of(get(&fireworks, "Explosions")).into_iter().map(firework_explosion).collect();
+    let explosions = list_of(get(&fireworks, "Explosions"))
+        .into_iter()
+        .map(firework_explosion)
+        .collect();
     let flight = number_int(get(&fireworks, "Flight"), 0);
-    stack.set_component("minecraft:fireworks", compound([("explosions", Tag::List(explosions)), ("flight_duration", Tag::Byte(flight as i8))]));
+    stack.set_component(
+        "minecraft:fireworks",
+        compound([
+            ("explosions", Tag::List(explosions)),
+            ("flight_duration", Tag::Byte(flight as i8)),
+        ]),
+    );
     remove(&mut fireworks, "Explosions");
     remove(&mut fireworks, "Flight");
     fireworks
@@ -322,7 +407,11 @@ fn firework_explosion(mut explosion: Tag) -> Tag {
 
 pub fn fix_profile(owner: &Tag) -> Tag {
     if let Tag::String(name) = owner {
-        return if valid_player_name(name) { compound([("name", string(name))]) } else { empty() };
+        return if valid_player_name(name) {
+            compound([("name", string(name))])
+        } else {
+            empty()
+        };
     }
     let mut profile = empty();
     let name = text(get(owner, "Name")).unwrap_or("");
@@ -343,14 +432,19 @@ fn valid_player_name(name: &str) -> bool {
 }
 
 fn profile_properties(properties: Option<&Tag>) -> Option<Tag> {
-    let Some(Tag::Compound(entries)) = properties else { return None };
+    let Some(Tag::Compound(entries)) = properties else {
+        return None;
+    };
     if entries.is_empty() {
         return None;
     }
     let mut out = Vec::new();
     for (name, values) in entries.iter_java_order() {
         for property in list_of(Some(values)) {
-            let mut entry = compound([("name", string(name)), ("value", string(text(get(&property, "Value")).unwrap_or("")))]);
+            let mut entry = compound([
+                ("name", string(name)),
+                ("value", string(text(get(&property, "Value")).unwrap_or(""))),
+            ]);
             if let Some(signature) = text(get(&property, "Signature")) {
                 set(&mut entry, "signature", string(signature));
             }

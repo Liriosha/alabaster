@@ -14,7 +14,10 @@ const HERD: &[&str] = &[
     r#"summon goat ~-3 ~ ~3 {NoAI:1b,Tags:["kid"],Age:-24000}"#,
     r#"summon goat ~-3 ~ ~-3 {NoAI:1b,Tags:["lover"],HasRightHorn:0b,InLove:40}"#,
 ];
-const HURTS: &[&str] = &["damage @e[tag=plain,limit=1] 2 minecraft:magic", "damage @e[tag=screamer,limit=1] 2 minecraft:magic"];
+const HURTS: &[&str] = &[
+    "damage @e[tag=plain,limit=1] 2 minecraft:magic",
+    "damage @e[tag=screamer,limit=1] 2 minecraft:magic",
+];
 const BUCKETS: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:bucket 4"];
 const WHEAT: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:wheat 4"];
 const RECORDS: &[&str] = &[
@@ -24,9 +27,9 @@ const RECORDS: &[&str] = &[
     r#"execute if entity @e[tag=plain,nbt={attributes:[{id:"minecraft:attack_damage"}]}]"#,
     r#"execute if entity @e[tag=plain,nbt={Brain:{memories:{"minecraft:long_jump_cooling_down":{}}}}]"#,
 ];
-const SHAFT: &[&str] = &["execute align xyz run fill ~10 ~-1 ~-1 ~12 ~22 ~1 minecraft:stone hollow"];
-const FALLER: &str =
-    r#"execute align xyz positioned ~11.5 ~20 ~0.5 run summon goat ~ ~ ~ {Tags:["faller"],Brain:{memories:{"minecraft:long_jump_cooling_down":{value:5000},"minecraft:ram_cooldown_ticks":{value:5000}}}}"#;
+const SHAFT: &[&str] =
+    &["execute align xyz run fill ~10 ~-1 ~-1 ~12 ~22 ~1 minecraft:stone hollow"];
+const FALLER: &str = r#"execute align xyz positioned ~11.5 ~20 ~0.5 run summon goat ~ ~ ~ {Tags:["faller"],Brain:{memories:{"minecraft:long_jump_cooling_down":{value:5000},"minecraft:ram_cooldown_ticks":{value:5000}}}}"#;
 const FALL_TICKS: u64 = 60;
 const LANDED: &[&str] = &[
     "execute if entity @e[tag=faller,nbt={Health:5.0f}]",
@@ -52,11 +55,21 @@ fn herd(party: &mut Party<'_>) {
     commands(party, HURTS, SETTLE);
     commands(party, BUCKETS, SETTLE);
     for (label, target) in [("plain", plain), ("screaming", screamer), ("baby", kid)] {
-        party.step_for(OPERATOR, &format!("milks the {label} goat"), &[use_on(target)], SETTLE);
+        party.step_for(
+            OPERATOR,
+            &format!("milks the {label} goat"),
+            &[use_on(target)],
+            SETTLE,
+        );
     }
     commands(party, WHEAT, SETTLE);
     for (label, target) in [("plain", plain), ("baby", kid), ("loving", lover)] {
-        party.step_for(OPERATOR, &format!("feeds the {label} goat"), &[use_on(target)], SETTLE);
+        party.step_for(
+            OPERATOR,
+            &format!("feeds the {label} goat"),
+            &[use_on(target)],
+            SETTLE,
+        );
     }
     commands(party, RECORDS, SETTLE);
 }

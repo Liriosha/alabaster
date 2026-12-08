@@ -117,7 +117,9 @@ impl PlayListener {
         };
         let current = self.menus.active().contents.result.as_ref();
         let same = match (&result, current) {
-            (Some(result), Some(current)) => result.count == current.count && result.same_item_same_components(current),
+            (Some(result), Some(current)) => {
+                result.count == current.count && result.same_item_same_components(current)
+            }
             (None, None) => true,
             _ => false,
         };
@@ -127,7 +129,10 @@ impl PlayListener {
     }
 
     pub(super) fn select_pattern(&mut self, button: i32) -> bool {
-        let Some(&pattern) = usize::try_from(button).ok().and_then(|index| self.state().choices.get(index)) else {
+        let Some(&pattern) = usize::try_from(button)
+            .ok()
+            .and_then(|index| self.state().choices.get(index))
+        else {
             return false;
         };
         self.state().selected = button;

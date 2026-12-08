@@ -15,15 +15,21 @@ const STAB_TOLERANCE: i32 = 5;
 
 const FIRST_CREATIVE_SLOT: i16 = 1;
 const LAST_CREATIVE_SLOT: i16 = 45;
-const MALFORMED: &str =
-    "io.netty.handler.codec.DecoderException: Failed to decode packet 'serverbound/minecraft:set_creative_mode_slot'";
+const MALFORMED: &str = "io.netty.handler.codec.DecoderException: Failed to decode packet 'serverbound/minecraft:set_creative_mode_slot'";
 
 impl PlayListener {
     pub(in super::super) fn close_container(&mut self, acting: &mut Acting) {
         self.do_close_container(acting);
     }
 
-    pub(in crate::game) fn remove_menus(&mut self, dropping: bool, commands: &Outbox, shared: &mut Shared, scores: &mut Scores, followups: &mut Vec<Followup>) {
+    pub(in crate::game) fn remove_menus(
+        &mut self,
+        dropping: bool,
+        commands: &Outbox,
+        shared: &mut Shared,
+        scores: &mut Scores,
+        followups: &mut Vec<Followup>,
+    ) {
         let mut acting = Acting::new(commands, false, shared, scores, self.level);
         let open = self.menus.open.take();
         self.menu_removed(dropping, &mut acting);
@@ -47,7 +53,10 @@ impl PlayListener {
     fn menu_removed(&mut self, dropping: bool, acting: &mut Acting) {
         let kind = self.menus.active().kind;
         let payment = match kind {
-            Kind::Station { station: Station::Beacon, .. } => self.menus.active_mut().contents.craft[0].take(),
+            Kind::Station {
+                station: Station::Beacon,
+                ..
+            } => self.menus.active_mut().contents.craft[0].take(),
             _ => None,
         };
         for stack in self.menus.active_mut().take_leftovers() {
@@ -67,17 +76,27 @@ impl PlayListener {
         let infinite = self.game_mode == CREATIVE;
         for slot in self.inventory.place_back(&mut stack, infinite) {
             let item = encoded(self.inventory.get(slot));
-            send(acting.commands, play::set_player_inventory(slot as i32, &item));
+            send(
+                acting.commands,
+                play::set_player_inventory(slot as i32, &item),
+            );
         }
         self.drop_stack(stack, false, false, acting);
     }
 
-    pub(in super::super) fn set_creative_slot(&mut self, slot: i16, item: &[u8], acting: &mut Acting) -> Result<(), String> {
+    pub(in super::super) fn set_creative_slot(
+        &mut self,
+        slot: i16,
+        item: &[u8],
+        acting: &mut Acting,
+    ) -> Result<(), String> {
         let stack = ItemStack::read_untrusted(item).map_err(|_| MALFORMED.to_owned())?;
         if self.game_mode != CREATIVE {
             return Ok(());
         }
-        let valid = stack.as_ref().is_none_or(|stack| stack.count <= stack.max_stack_size());
+        let valid = stack
+            .as_ref()
+            .is_none_or(|stack| stack.count <= stack.max_stack_size());
         if valid && slot < 0 {
             let seconds = acting.shared.settings.play.creative_drop_spam_seconds;
             if self.menus.drop_spam.under_threshold(seconds) {
@@ -105,20 +124,45 @@ impl PlayListener {
         Ok(())
     }
 
-    pub(in super::super) fn item_action(&mut self, request: &ActionRequest, now: u64, acting: &mut Acting) {
+    pub(in super::super) fn item_action(
+        &mut self,
+        request: &ActionRequest,
+        now: u64,
+        acting: &mut Acting,
+    ) {
         if !self.movement.client_loaded() {
             return;
         }
         self.last_action = now;
-        if matches!(request.action, ItemAction::DropItem | ItemAction::DropAllItems) {
+        if matches!(
+            request.action,
+            ItemAction::DropItem | ItemAction::DropAllItems
+        ) {
             self.drop_selected(request.action == ItemAction::DropAllItems, acting);
         }
         if request.action == ItemAction::SwapItemWithOffhand && self.game_mode != SPECTATOR {
-            let main = self.inventory.item_by_slot(EquipmentSlot::MainHand).cloned();
-            let offhand = self.inventory.set_item_by_slot(EquipmentSlot::OffHand, main.clone());
-            self.on_equip_item(EquipmentSlot::OffHand, offhand.as_ref(), main.as_ref(), acting);
-            let replaced = self.inventory.set_item_by_slot(EquipmentSlot::MainHand, offhand.clone());
-            self.on_equip_item(EquipmentSlot::MainHand, replaced.as_ref(), offhand.as_ref(), acting);
+            let main = self
+                .inventory
+                .item_by_slot(EquipmentSlot::MainHand)
+                .cloned();
+            let offhand = self
+                .inventory
+                .set_item_by_slot(EquipmentSlot::OffHand, main.clone());
+            self.on_equip_item(
+                EquipmentSlot::OffHand,
+                offhand.as_ref(),
+                main.as_ref(),
+                acting,
+            );
+            let replaced = self
+                .inventory
+                .set_item_by_slot(EquipmentSlot::MainHand, offhand.clone());
+            self.on_equip_item(
+                EquipmentSlot::MainHand,
+                replaced.as_ref(),
+                offhand.as_ref(),
+                acting,
+            );
             self.stop_using_item();
         }
         if request.action == ItemAction::Stab && self.game_mode != SPECTATOR {
@@ -140,6 +184,9 @@ impl Menu {
             contents.result = None;
         }
         let carried = contents.carried.take();
-        carried.into_iter().chain(contents.craft.iter_mut().filter_map(Option::take)).collect()
+        carried
+            .into_iter()
+            .chain(contents.craft.iter_mut().filter_map(Option::take))
+            .collect()
     }
 }

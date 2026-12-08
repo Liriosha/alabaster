@@ -40,11 +40,16 @@ pub fn splash_volume(delta: [f64; 3]) -> f32 {
 }
 
 pub fn motion_volume([dx, dy, dz]: [f64; 3], modifier: f32) -> f32 {
-    ((dx * dx * SPLASH_HORIZONTAL + dy * dy + dz * dz * SPLASH_HORIZONTAL).sqrt() as f32 * modifier).min(1.0)
+    ((dx * dx * SPLASH_HORIZONTAL + dy * dy + dz * dz * SPLASH_HORIZONTAL).sqrt() as f32 * modifier)
+        .min(1.0)
 }
 
 pub fn fluid_jump_threshold(eye_height: f32) -> f64 {
-    if eye_height < LOW_EYES { 0.0 } else { FLUID_JUMP_THRESHOLD }
+    if eye_height < LOW_EYES {
+        0.0
+    } else {
+        FLUID_JUMP_THRESHOLD
+    }
 }
 
 impl Wetness {
@@ -60,8 +65,20 @@ impl Wetness {
         }
     }
 
-    pub fn update(&mut self, body: &mut Body, place: &Level, (area, size): (Aabb, Dimensions), first_tick: bool, pushing: Pushing) -> Option<[f64; 3]> {
-        let wading = Wading { cover: self.vehicle_cover, pushing, first_tick, in_water: self.touching_water };
+    pub fn update(
+        &mut self,
+        body: &mut Body,
+        place: &Level,
+        (area, size): (Aabb, Dimensions),
+        first_tick: bool,
+        pushing: Pushing,
+    ) -> Option<[f64; 3]> {
+        let wading = Wading {
+            cover: self.vehicle_cover,
+            pushing,
+            first_tick,
+            in_water: self.touching_water,
+        };
         let waded = body.wade(place, area, size.eye_height, &wading);
         self.settle(waded)
     }
@@ -112,8 +129,17 @@ impl Entity {
         if !matches!(self.behavior, Behavior::Mob(_)) || super::mob::shulker_box(self).is_some() {
             return;
         }
-        let pushing = if self.pushed_by_fluid() { Pushing::Entity } else { Pushing::None };
-        let wading = Wading { cover: self.wetness.vehicle_cover, pushing, first_tick: self.first_tick, in_water: self.wetness.touching_water };
+        let pushing = if self.pushed_by_fluid() {
+            Pushing::Entity
+        } else {
+            Pushing::None
+        };
+        let wading = Wading {
+            cover: self.wetness.vehicle_cover,
+            pushing,
+            first_tick: self.first_tick,
+            in_water: self.wetness.touching_water,
+        };
         self.body.start_wading(wading);
     }
 
@@ -132,9 +158,19 @@ impl Entity {
 
     pub fn update_fluid_interaction(&mut self, place: &Level, effects: &mut Vec<Effect>) {
         let size = self.size();
-        let pushing = if self.pushed_by_fluid() { Pushing::Entity } else { Pushing::None };
+        let pushing = if self.pushed_by_fluid() {
+            Pushing::Entity
+        } else {
+            Pushing::None
+        };
         let area = self.bounding_box();
-        if let Some(delta) = self.wetness.update(&mut self.body, place, (area, size), self.first_tick, pushing) {
+        if let Some(delta) = self.wetness.update(
+            &mut self.body,
+            place,
+            (area, size),
+            self.first_tick,
+            pushing,
+        ) {
             self.splash(delta, effects);
         }
     }
@@ -164,9 +200,12 @@ impl Entity {
             Some(motion) => motion_volume(motion, CONTROLLED_SPLASH_VOLUME),
             None => splash_volume(delta),
         };
-        let pitch = 1.0 + (self.random.next_float() - self.random.next_float()) * SPLASH_PITCH_SPREAD;
+        let pitch =
+            1.0 + (self.random.next_float() - self.random.next_float()) * SPLASH_PITCH_SPREAD;
         let particles = 1.0 + self.size().width * SPLASH_PARTICLES_PER_WIDTH;
-        let count = (0..).take_while(|index| (*index as f32) < particles).count();
+        let count = (0..)
+            .take_while(|index| (*index as f32) < particles)
+            .count();
         for _ in 0..count * (BUBBLE_DRAWS + SPLASH_DRAWS) {
             self.random.next_double();
         }
@@ -189,7 +228,12 @@ impl Entity {
             Behavior::Item(_) => AMBIENT,
             _ => NEUTRAL,
         };
-        let step = Footstep { sound, volume: speed, pitch, position: self.body.position };
+        let step = Footstep {
+            sound,
+            volume: speed,
+            pitch,
+            position: self.body.position,
+        };
         effects.push(Effect::Sound(step, source));
     }
 }

@@ -70,4 +70,3 @@ fn java_signed_hex(bytes: &[u8]) -> String {
         digits.to_owned()
     }
 }
-

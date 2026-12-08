@@ -1,6 +1,6 @@
+use crate::clock::Moment;
 use std::rc::Rc;
 use std::time::Duration;
-use crate::clock::Moment;
 
 use calcite_data::VERSION_ID;
 use calcite_java::format_fixed;
@@ -40,7 +40,11 @@ fn start(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         return Err(failure("commands.perf.alreadyRunning", Vec::new()));
     }
     game.perf = Some(PerfRecorder::Pending(Rc::clone(&context.source)));
-    game.send_success(&context.source, || Text::translatable("commands.perf.started", Vec::new()).into_tag(), false);
+    game.send_success(
+        &context.source,
+        || Text::translatable("commands.perf.started", Vec::new()).into_tag(),
+        false,
+    );
     Ok(0)
 }
 
@@ -62,7 +66,14 @@ impl Game {
                     return;
                 };
                 self.profiler.record(0);
-                self.perf = Some(PerfRecorder::Recording(Recording { source, started: Moment::now(), ticks: 1, ending: false, metrics: Metrics::start(self.shared.world.levels.len()), deviations: Vec::new() }));
+                self.perf = Some(PerfRecorder::Recording(Recording {
+                    source,
+                    started: Moment::now(),
+                    ticks: 1,
+                    ending: false,
+                    metrics: Metrics::start(self.shared.world.levels.len()),
+                    deviations: Vec::new(),
+                }));
             }
             Some(PerfRecorder::Recording(recording)) => {
                 recording.ticks += 1;
@@ -88,12 +99,25 @@ impl Game {
         };
         if deviates && let Some(sections) = single {
             let nanos = sections.nanos();
-            recording.deviations.push(Deviation { tick: recording.ticks, time: calcite_java::time_zone::now(), sections, nanos });
+            recording.deviations.push(Deviation {
+                tick: recording.ticks,
+                time: calcite_java::time_zone::now(),
+                sections,
+                nanos,
+            });
         }
         if !finished {
             return;
         }
-        let Some(PerfRecorder::Recording(Recording { source, started, ticks, metrics, deviations, .. })) = self.perf.take() else {
+        let Some(PerfRecorder::Recording(Recording {
+            source,
+            started,
+            ticks,
+            metrics,
+            deviations,
+            ..
+        })) = self.perf.take()
+        else {
             return;
         };
         let seconds = started.elapsed().as_nanos() as f64 / NANOS_PER_SECOND;
@@ -102,12 +126,24 @@ impl Game {
             Tag::Int(ticks),
             Tag::String(format_fixed(f64::from(ticks) / seconds, DECIMALS)),
         ];
-        self.send_success(&source, || Text::translatable("commands.perf.stopped", arguments).into_tag(), false);
+        self.send_success(
+            &source,
+            || Text::translatable("commands.perf.stopped", arguments).into_tag(),
+            false,
+        );
         let profile = whole.map(|sections| {
             let nanos = sections.nanos();
             (sections, nanos, ticks)
         });
-        self.save_perf_report(&source, Report { metrics, deviations, profile, debug: self.debug_report() });
+        self.save_perf_report(
+            &source,
+            Report {
+                metrics,
+                deviations,
+                profile,
+                debug: self.debug_report(),
+            },
+        );
     }
 
     fn save_perf_report(&mut self, source: &Source, report: Report) {
@@ -116,7 +152,10 @@ impl Game {
         let name = match available_name(&base) {
             Ok(name) => name,
             Err(error) => {
-                self.send_failure(source, Text::translatable("commands.perf.reportFailed", Vec::new()).into_tag());
+                self.send_failure(
+                    source,
+                    Text::translatable("commands.perf.reportFailed", Vec::new()).into_tag(),
+                );
                 log::error(&format!("Failed to create report name\n{error}"));
                 return;
             }
@@ -125,7 +164,8 @@ impl Game {
             log::error(&format!("Failed to save profiling report {name}\n{error}"));
             return;
         }
-        let message = Text::translatable("commands.perf.reportSaved", vec![Tag::String(name)]).into_tag();
+        let message =
+            Text::translatable("commands.perf.reportSaved", vec![Tag::String(name)]).into_tag();
         self.send_success_from(log::IO_THREAD, source, &message);
     }
 }

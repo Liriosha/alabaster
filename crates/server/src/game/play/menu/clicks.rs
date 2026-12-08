@@ -22,7 +22,12 @@ fn click_thrown(thrown: &str) -> String {
 }
 
 impl PlayListener {
-    pub(in super::super) fn container_click(&mut self, click: &ContainerClick, now: u64, acting: &mut Acting) {
+    pub(in super::super) fn container_click(
+        &mut self,
+        click: &ContainerClick,
+        now: u64,
+        acting: &mut Acting,
+    ) {
         self.last_action = now;
         if click.container != self.menus.active().id {
             return;
@@ -37,13 +42,19 @@ impl PlayListener {
             return;
         }
         let slot = click.slot;
-        if !(slot == NO_SLOT || slot == OUTSIDE || (slot as i32) < self.menus.active().slot_count() as i32) {
+        if !(slot == NO_SLOT
+            || slot == OUTSIDE
+            || (slot as i32) < self.menus.active().slot_count() as i32)
+        {
             return;
         }
         let resync = click.state_id != self.menus.active().state_id;
         self.menus.active_mut().suppressed = true;
         if let Err(problem) = self.do_click(slot, click.button, click.input, acting) {
-            crate::log::error(&format!("Failed to handle packet {}, suppressing error\n{problem}", super::click_report::describe(click)));
+            crate::log::error(&format!(
+                "Failed to handle packet {}, suppressing error\n{problem}",
+                super::click_report::describe(click)
+            ));
             return;
         }
         self.menus.active_mut().suppressed = false;
@@ -52,16 +63,33 @@ impl PlayListener {
         let board = &*acting.scores.board;
         if resync {
             self.broadcast_full_menu(acting.commands, acting.shared, board, &mut announcements);
-        } else if let Err(thrown) = self.broadcast_inventory_or_throw(acting.commands, acting.shared, board, &mut announcements) {
-            crate::log::error(&format!("Failed to handle packet {}, suppressing error
-{thrown}", super::click_report::describe(click)));
+        } else if let Err(thrown) = self.broadcast_inventory_or_throw(
+            acting.commands,
+            acting.shared,
+            board,
+            &mut announcements,
+        ) {
+            crate::log::error(&format!(
+                "Failed to handle packet {}, suppressing error
+{thrown}",
+                super::click_report::describe(click)
+            ));
         }
         acting.others.extend(announcements);
     }
 
-    pub(super) fn button_click(&mut self, container: i32, button: i32, now: u64, acting: &mut Acting) {
+    pub(super) fn button_click(
+        &mut self,
+        container: i32,
+        button: i32,
+        now: u64,
+        acting: &mut Acting,
+    ) {
         self.last_action = now;
-        if self.game_mode == SPECTATOR || container != self.menus.active().id || !self.menu_still_valid(acting.shared) {
+        if self.game_mode == SPECTATOR
+            || container != self.menus.active().id
+            || !self.menu_still_valid(acting.shared)
+        {
             return;
         }
         if self.station_button(button, acting) || self.lectern_button(button, acting) {
@@ -74,15 +102,25 @@ impl PlayListener {
     }
 
     fn valid_index(&self, slot: i16) -> Option<usize> {
-        usize::try_from(slot).ok().filter(|index| *index < self.menus.active().slot_count())
+        usize::try_from(slot)
+            .ok()
+            .filter(|index| *index < self.menus.active().slot_count())
     }
 
     fn slot_error(&self, slot: i16) -> String {
         let count = self.menus.active().slot_count();
-        click_thrown(&format!("java.lang.IndexOutOfBoundsException: Index {slot} out of bounds for length {count}"))
+        click_thrown(&format!(
+            "java.lang.IndexOutOfBoundsException: Index {slot} out of bounds for length {count}"
+        ))
     }
 
-    fn do_click(&mut self, slot: i16, button: i8, input: ClickInput, acting: &mut Acting) -> Result<(), String> {
+    fn do_click(
+        &mut self,
+        slot: i16,
+        button: i8,
+        input: ClickInput,
+        acting: &mut Acting,
+    ) -> Result<(), String> {
         if input == ClickInput::QuickCraft {
             return self.quick_craft(slot, button, acting);
         }
@@ -92,7 +130,9 @@ impl PlayListener {
         }
         let index = self.valid_index(slot);
         match input {
-            ClickInput::Pickup | ClickInput::QuickMove if button == PRIMARY || button == SECONDARY => {
+            ClickInput::Pickup | ClickInput::QuickMove
+                if button == PRIMARY || button == SECONDARY =>
+            {
                 if slot == OUTSIDE {
                     self.drop_carried(button == PRIMARY, acting);
                     return Ok(());
@@ -106,7 +146,9 @@ impl PlayListener {
                     self.pickup(index, button == PRIMARY, acting)?;
                 }
             }
-            ClickInput::Swap if (0..HOTBAR_BUTTONS).contains(&button) || button == OFFHAND_BUTTON => {
+            ClickInput::Swap
+                if (0..HOTBAR_BUTTONS).contains(&button) || button == OFFHAND_BUTTON =>
+            {
                 let Some(index) = index else {
                     return Err(self.slot_error(slot));
                 };
@@ -117,7 +159,10 @@ impl PlayListener {
                     && let Some(stack) = self.menu_item(acting, index)
                 {
                     let mut clone = stack.copy_with_count(stack.max_stack_size());
-                    if matches!(self.rule(index), Rule::Result | Rule::Product(Station::Cartography)) {
+                    if matches!(
+                        self.rule(index),
+                        Rule::Result | Rule::Product(Station::Cartography)
+                    ) {
                         post_process(&mut clone, &mut acting.shared.world.maps.lock());
                     }
                     self.menus.set_carried(Some(clone));
@@ -142,7 +187,11 @@ impl PlayListener {
         let Some(mut carried) = self.menus.carried().cloned() else {
             return;
         };
-        let dropped = if all { carried.split(carried.count) } else { carried.split(1) };
+        let dropped = if all {
+            carried.split(carried.count)
+        } else {
+            carried.split(1)
+        };
         self.menus.set_carried(Some(carried));
         self.drop_stack(dropped, true, true, acting);
     }
@@ -153,14 +202,19 @@ impl PlayListener {
         }
         let mut clicked = self.quick_move_stack(index, acting);
         while let Some(moved) = &clicked
-            && self.menu_item(acting, index).is_some_and(|stack| stack.item == moved.item)
+            && self
+                .menu_item(acting, index)
+                .is_some_and(|stack| stack.item == moved.item)
         {
             clicked = self.quick_move_stack(index, acting);
         }
     }
 
     fn pickup(&mut self, index: usize, primary: bool, acting: &mut Acting) -> Result<(), String> {
-        if self.bundle_click(index, primary, acting).map_err(click_thrown)? {
+        if self
+            .bundle_click(index, primary, acting)
+            .map_err(click_thrown)?
+        {
             self.slot_changed(index, acting);
             return Ok(());
         }
@@ -175,7 +229,11 @@ impl PlayListener {
             }
             (Some(clicked), carried) if self.may_pickup(acting, index) => match carried {
                 None => {
-                    let amount = if primary { clicked.count } else { (clicked.count + 1) / 2 };
+                    let amount = if primary {
+                        clicked.count
+                    } else {
+                        (clicked.count + 1) / 2
+                    };
                     if let Some(mut taken) = self.try_remove(index, amount, i32::MAX, acting) {
                         self.on_take(index, &mut taken, acting);
                         self.menus.set_carried(Some(taken));
@@ -264,11 +322,17 @@ impl PlayListener {
         let Some(mut carried) = self.menus.carried().cloned() else {
             return;
         };
-        if self.menu_item(acting, index).is_some() && self.may_pickup(acting, index) || matches!(self.menus.active().kind, Kind::Merchant(_)) {
+        if self.menu_item(acting, index).is_some() && self.may_pickup(acting, index)
+            || matches!(self.menus.active().kind, Kind::Merchant(_))
+        {
             return;
         }
         let count = self.menus.active().slot_count();
-        let order: Vec<usize> = if forward { (0..count).collect() } else { (0..count).rev().collect() };
+        let order: Vec<usize> = if forward {
+            (0..count).collect()
+        } else {
+            (0..count).rev().collect()
+        };
         for pass in 0..2 {
             for &target in &order {
                 if carried.count >= carried.max_stack_size() {
@@ -283,7 +347,10 @@ impl PlayListener {
                     Rule::Product(station) => station.excluded_from_pickup_all(),
                     _ => false,
                 };
-                if !can_quick_replace(Some(stack), &carried, true) || !self.may_pickup(acting, target) || excluded {
+                if !can_quick_replace(Some(stack), &carried, true)
+                    || !self.may_pickup(acting, target)
+                    || excluded
+                {
                     continue;
                 }
                 if pass == 0 && stack.count == stack.max_stack_size() {
@@ -332,7 +399,8 @@ impl PlayListener {
                 let quick_craft = &self.menus.active().quick_craft;
                 if can_quick_replace(self.menu_item(acting, index), &carried, true)
                     && self.may_place(index, &carried, acting)
-                    && (quick_craft.kind == QUICK_CRAFT_CLONE || carried.count > quick_craft.slots.len() as i32)
+                    && (quick_craft.kind == QUICK_CRAFT_CLONE
+                        || carried.count > quick_craft.slots.len() as i32)
                     && !quick_craft.slots.contains(&index)
                 {
                     self.menus.active_mut().quick_craft.slots.push(index);
@@ -348,7 +416,11 @@ impl PlayListener {
         Ok(())
     }
 
-    fn finish_quick_craft(&mut self, carried: ItemStack, acting: &mut Acting) -> Result<(), String> {
+    fn finish_quick_craft(
+        &mut self,
+        carried: ItemStack,
+        acting: &mut Acting,
+    ) -> Result<(), String> {
         let menu = self.menus.active_mut();
         let mut slots = std::mem::take(&mut menu.quick_craft.slots);
         let kind = menu.quick_craft.kind;
@@ -370,12 +442,15 @@ impl PlayListener {
                 continue;
             }
             let existing = self.menu_item(acting, index).map_or(0, |stack| stack.count);
-            let max = carried.max_stack_size().min(self.slot_max_stack_size(index, &carried));
+            let max = carried
+                .max_stack_size()
+                .min(self.slot_max_stack_size(index, &carried));
             let placed = (place_count(slots.len(), kind, &carried) + existing).min(max);
             remaining -= placed - existing;
             self.set_by_player(index, Some(carried.copy_with_count(placed)), acting);
         }
-        self.menus.set_carried(Some(carried.copy_with_count(remaining)));
+        self.menus
+            .set_carried(Some(carried.copy_with_count(remaining)));
         Ok(())
     }
 }

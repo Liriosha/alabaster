@@ -83,7 +83,11 @@ struct Parser {
 }
 
 pub fn parse(text: &str) -> Result<Vec<Delta>, String> {
-    let mut parser = Parser { tokens: tokenize(text)?, at: 0, lets: HashMap::new() };
+    let mut parser = Parser {
+        tokens: tokenize(text)?,
+        at: 0,
+        lets: HashMap::new(),
+    };
     let mut deltas: Vec<Delta> = Vec::new();
     while parser.at < parser.tokens.len() {
         if parser.eat(&Token::End) {
@@ -93,11 +97,18 @@ pub fn parse(text: &str) -> Result<Vec<Delta>, String> {
         let keyword = parser.word()?;
         let change = match keyword.as_str() {
             "schema" => {
-                let key = schema_key(&parser.word()?).ok_or_else(|| format!("line {line}: a schema needs a version like 1451 or 1451.3"))?;
+                let key = schema_key(&parser.word()?).ok_or_else(|| {
+                    format!("line {line}: a schema needs a version like 1451 or 1451.3")
+                })?;
                 if deltas.last().is_some_and(|last| last.key >= key) {
-                    return Err(format!("line {line}: schemas must come in increasing order"));
+                    return Err(format!(
+                        "line {line}: schemas must come in increasing order"
+                    ));
                 }
-                deltas.push(Delta { key, changes: Vec::new() });
+                deltas.push(Delta {
+                    key,
+                    changes: Vec::new(),
+                });
                 None
             }
             "let" => {
@@ -109,14 +120,19 @@ pub fn parse(text: &str) -> Result<Vec<Delta>, String> {
             }
             "type" => {
                 let name = parser.word()?;
-                let ty = Ty::named(&name).ok_or_else(|| format!("line {line}: unknown type {name}"))?;
+                let ty =
+                    Ty::named(&name).ok_or_else(|| format!("line {line}: unknown type {name}"))?;
                 parser.expect('=')?;
                 Some(Change::Type(ty, parser.shape()?))
             }
             "entity" | "block_entity" => {
                 let registry = registry(&keyword);
                 let id = parser.word()?;
-                let shape = if parser.eat(&Token::Punct('=')) { parser.shape()? } else { Arc::new(Shape::Any) };
+                let shape = if parser.eat(&Token::Punct('=')) {
+                    parser.shape()?
+                } else {
+                    Arc::new(Shape::Any)
+                };
                 Some(Change::Put(registry, id, shape))
             }
             "remove" => {
@@ -139,17 +155,28 @@ pub fn parse(text: &str) -> Result<Vec<Delta>, String> {
             other => return Err(format!("line {line}: unknown statement {other}")),
         };
         if let Some(change) = change {
-            deltas.last_mut().ok_or_else(|| format!("line {line}: a change before the first schema"))?.changes.push(change);
+            deltas
+                .last_mut()
+                .ok_or_else(|| format!("line {line}: a change before the first schema"))?
+                .changes
+                .push(change);
         }
         if !parser.eat(&Token::End) {
-            return Err(format!("line {}: expected the end of the line", parser.line()));
+            return Err(format!(
+                "line {}: expected the end of the line",
+                parser.line()
+            ));
         }
     }
     Ok(deltas)
 }
 
 fn registry(word: &str) -> Registry {
-    if word.starts_with("block_entit") { Registry::BlockEntities } else { Registry::Entities }
+    if word.starts_with("block_entit") {
+        Registry::BlockEntities
+    } else {
+        Registry::Entities
+    }
 }
 
 fn schema_key(word: &str) -> Option<u32> {
@@ -177,7 +204,9 @@ fn tokenize(text: &str) -> Result<Vec<(Token, usize)>, String> {
                     tokens.push((Token::Punct(c), line));
                 }
                 ')' | ']' | '}' => {
-                    depth = depth.checked_sub(1).ok_or_else(|| format!("line {line}: unmatched {c}"))?;
+                    depth = depth
+                        .checked_sub(1)
+                        .ok_or_else(|| format!("line {line}: unmatched {c}"))?;
                     tokens.push((Token::Punct(c), line));
                 }
                 ',' | '|' | '&' | '=' | '!' => tokens.push((Token::Punct(c), line)),
@@ -208,7 +237,10 @@ fn word_char(c: char) -> bool {
 
 impl Parser {
     fn line(&self) -> usize {
-        self.tokens.get(self.at).or(self.tokens.last()).map_or(0, |(_, line)| *line)
+        self.tokens
+            .get(self.at)
+            .or(self.tokens.last())
+            .map_or(0, |(_, line)| *line)
     }
 
     fn peek(&self) -> Option<&Token> {
@@ -224,7 +256,11 @@ impl Parser {
     }
 
     fn expect(&mut self, c: char) -> Result<(), String> {
-        if self.eat(&Token::Punct(c)) { Ok(()) } else { Err(format!("line {}: expected {c}", self.line())) }
+        if self.eat(&Token::Punct(c)) {
+            Ok(())
+        } else {
+            Err(format!("line {}: expected {c}", self.line()))
+        }
     }
 
     fn word(&mut self) -> Result<String, String> {
@@ -240,7 +276,11 @@ impl Parser {
 
     fn shape(&mut self) -> Result<Arc<Shape>, String> {
         let first = self.conjunction()?;
-        if self.eat(&Token::Punct('|')) { Ok(Arc::new(Shape::Or(first, self.shape()?))) } else { Ok(first) }
+        if self.eat(&Token::Punct('|')) {
+            Ok(Arc::new(Shape::Or(first, self.shape()?)))
+        } else {
+            Ok(first)
+        }
     }
 
     fn conjunction(&mut self) -> Result<Arc<Shape>, String> {
@@ -248,7 +288,11 @@ impl Parser {
         while self.eat(&Token::Punct('&')) {
             parts.push(self.atom()?);
         }
-        Ok(if parts.len() == 1 { parts.remove(0) } else { Arc::new(Shape::And(parts)) })
+        Ok(if parts.len() == 1 {
+            parts.remove(0)
+        } else {
+            Arc::new(Shape::And(parts))
+        })
     }
 
     fn atom(&mut self) -> Result<Arc<Shape>, String> {
@@ -260,7 +304,11 @@ impl Parser {
         }
         if self.eat(&Token::Punct('{')) {
             let first = self.shape()?;
-            let shape = if self.eat(&Token::Punct('=')) { Shape::Map(first, self.shape()?) } else { Shape::Map(Arc::new(Shape::Str), first) };
+            let shape = if self.eat(&Token::Punct('=')) {
+                Shape::Map(first, self.shape()?)
+            } else {
+                Shape::Map(Arc::new(Shape::Str), first)
+            };
             self.expect('}')?;
             return Ok(Arc::new(shape));
         }
@@ -269,7 +317,11 @@ impl Parser {
             loop {
                 let name = self.word()?;
                 let required = self.eat(&Token::Punct('!'));
-                fields.push(Field { name, required, shape: self.shape()? });
+                fields.push(Field {
+                    name,
+                    required,
+                    shape: self.shape()?,
+                });
                 if !self.eat(&Token::Punct(',')) {
                     break;
                 }
@@ -279,7 +331,11 @@ impl Parser {
         }
         let word = self.word()?;
         if let Some(name) = word.strip_prefix('$') {
-            return self.lets.get(name).cloned().ok_or_else(|| format!("line {line}: no shape named {name}"));
+            return self
+                .lets
+                .get(name)
+                .cloned()
+                .ok_or_else(|| format!("line {line}: no shape named {name}"));
         }
         Ok(Arc::new(match word.as_str() {
             "any" => Shape::Any,
@@ -298,7 +354,9 @@ impl Parser {
                 };
                 Shape::Hook(hook, self.atom()?)
             }
-            name => Shape::Ref(Ty::named(name).ok_or_else(|| format!("line {line}: unknown type {name}"))?),
+            name => Shape::Ref(
+                Ty::named(name).ok_or_else(|| format!("line {line}: unknown type {name}"))?,
+            ),
         }))
     }
 
@@ -308,7 +366,11 @@ impl Parser {
         let namespaced = match self.word()?.as_str() {
             "string" => false,
             "id" => true,
-            other => return Err(format!("line {line}: a choice key is string or id, not {other}")),
+            other => {
+                return Err(format!(
+                    "line {line}: a choice key is string or id, not {other}"
+                ));
+            }
         };
         let options = if self.eat(&Token::Punct('{')) {
             let mut listed = Vec::new();
@@ -328,6 +390,10 @@ impl Parser {
                 other => return Err(format!("line {line}: unknown choice options {other}")),
             }
         };
-        Ok(Shape::Choice(Choice { key, namespaced, options }))
+        Ok(Shape::Choice(Choice {
+            key,
+            namespaced,
+            options,
+        }))
     }
 }

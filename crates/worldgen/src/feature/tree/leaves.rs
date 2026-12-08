@@ -38,7 +38,12 @@ pub fn update_leaves<L: FeatureLevel>(
             }
             if smallest != 0 {
                 let state = level.block(position);
-                level.set_block(random, position, with(state, "distance", DISTANCES[smallest]), 19);
+                level.set_block(
+                    random,
+                    position,
+                    with(state, "distance", DISTANCES[smallest]),
+                    19,
+                );
             }
             shape.fill(bounds.local(position));
             for direction in Direction::ALL {

@@ -22,24 +22,41 @@ impl SavedRetrogen {
             false => ChunkStatus::named(&format!("minecraft:{name}")),
         }
         .filter(|&status| status != ChunkStatus::Empty)?;
-        let mut missing_bedrock = saved.get(MISSING_BEDROCK).and_then(longs).unwrap_or_default();
+        let mut missing_bedrock = saved
+            .get(MISSING_BEDROCK)
+            .and_then(longs)
+            .unwrap_or_default();
         while missing_bedrock.last() == Some(&0) {
             missing_bedrock.pop();
         }
-        Some(SavedRetrogen { target, missing_bedrock })
+        Some(SavedRetrogen {
+            target,
+            missing_bedrock,
+        })
     }
 
     pub fn write(&self, tag: &mut Compound) {
         let mut saved = Compound::new();
-        saved.insert(TARGET.to_owned(), Tag::String(self.target.name().to_owned()));
+        saved.insert(
+            TARGET.to_owned(),
+            Tag::String(self.target.name().to_owned()),
+        );
         if !self.missing_bedrock.is_empty() {
-            saved.insert(MISSING_BEDROCK.to_owned(), Tag::LongArray(self.missing_bedrock.clone()));
+            saved.insert(
+                MISSING_BEDROCK.to_owned(),
+                Tag::LongArray(self.missing_bedrock.clone()),
+            );
         }
         tag.insert(KEY.to_owned(), Tag::Compound(saved));
     }
 
     pub fn raw(&self) -> Retrogen {
-        Retrogen::new(self.missing_bedrock.iter().map(|&word| word as u64).collect())
+        Retrogen::new(
+            self.missing_bedrock
+                .iter()
+                .map(|&word| word as u64)
+                .collect(),
+        )
     }
 }
 

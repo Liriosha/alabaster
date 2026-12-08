@@ -12,7 +12,9 @@ const ITEMS: &str = "minecraft:item";
 static SPAWN_EGGS: LazyLock<HashMap<usize, u32>> = LazyLock::new(|| {
     let items = registry(ITEMS).expect("vanilla has the item registry");
     (0..items.entries.len() as u32)
-        .filter_map(|item| egg_type(&ItemStack::new(item, 1, Patch::default())).map(|kind| (kind, item)))
+        .filter_map(|item| {
+            egg_type(&ItemStack::new(item, 1, Patch::default())).map(|kind| (kind, item))
+        })
         .collect()
 });
 
@@ -31,7 +33,9 @@ pub fn pick_result(entity: &Entity) -> Option<ItemStack> {
             Behavior::Frame(_) => Some(hanging::frame::pick_result(entity)),
             Behavior::Cushion(_) => item(&cushion::item_name(cushion::color(entity))),
             Behavior::Boat(_) | Behavior::Minecart(_) => item(name),
-            Behavior::Mob(_) => SPAWN_EGGS.get(&entity.kind).map(|&egg| ItemStack::new(egg, 1, Patch::default())),
+            Behavior::Mob(_) => SPAWN_EGGS
+                .get(&entity.kind)
+                .map(|&egg| ItemStack::new(egg, 1, Patch::default())),
             _ => None,
         },
     }

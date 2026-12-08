@@ -2,7 +2,6 @@ use crate::outbox::Outbox;
 use calcite_protocol::play;
 use calcite_world::{SavedAbilities, SavedPlayer, SnapshotAbilities};
 
-
 use super::entity_data::EntityData;
 use super::food::Food;
 use crate::config::Play;
@@ -156,7 +155,12 @@ impl Vitals {
         }
     }
 
-    pub fn respawned(kept: Option<&Vitals>, max_health: f32, score: i32, data: &mut EntityData) -> Vitals {
+    pub fn respawned(
+        kept: Option<&Vitals>,
+        max_health: f32,
+        score: i32,
+        data: &mut EntityData,
+    ) -> Vitals {
         let mut vitals = Vitals::load(None, max_health, data);
         if let Some(old) = kept {
             vitals.experience_level = old.experience_level;
@@ -173,7 +177,12 @@ impl Vitals {
         self.last_sent_food = RESEND;
     }
 
-    pub fn give_experience_points(&mut self, points: i32, data: &mut EntityData, age: u32) -> Option<f32> {
+    pub fn give_experience_points(
+        &mut self,
+        points: i32,
+        data: &mut EntityData,
+        age: u32,
+    ) -> Option<f32> {
         if points == 0 {
             return None;
         }
@@ -216,12 +225,19 @@ impl Vitals {
             self.experience_total = 0;
         }
         let since = age as f32 - LEVEL_UP_SOUND_COOLDOWN;
-        if levels <= 0 || self.experience_level % LEVEL_UP_SOUND_LEVELS != 0 || (self.last_level_up_time as f32) >= since {
+        if levels <= 0
+            || self.experience_level % LEVEL_UP_SOUND_LEVELS != 0
+            || (self.last_level_up_time as f32) >= since
+        {
             return None;
         }
         self.last_level_up_time = age as i32;
         let level = self.experience_level;
-        let loudness = if level > LEVEL_UP_FULL_VOLUME_LEVEL { 1.0 } else { level as f32 / LEVEL_UP_FULL_VOLUME_LEVEL as f32 };
+        let loudness = if level > LEVEL_UP_FULL_VOLUME_LEVEL {
+            1.0
+        } else {
+            level as f32 / LEVEL_UP_FULL_VOLUME_LEVEL as f32
+        };
         Some(loudness * LEVEL_UP_VOLUME)
     }
 

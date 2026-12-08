@@ -29,10 +29,21 @@ pub struct ParticleSpawn {
 
 pub enum DiskTest {
     All(&'static [DiskTest]),
-    BlockTag { offset: [i32; 3], tag: &'static str },
-    Blocks { offset: [i32; 3], blocks: &'static [u32] },
-    Fluids { offset: [i32; 3], fluids: &'static [u32] },
-    Unobstructed { offset: [i32; 3] },
+    BlockTag {
+        offset: [i32; 3],
+        tag: &'static str,
+    },
+    Blocks {
+        offset: [i32; 3],
+        blocks: &'static [u32],
+    },
+    Fluids {
+        offset: [i32; 3],
+        fluids: &'static [u32],
+    },
+    Unobstructed {
+        offset: [i32; 3],
+    },
 }
 
 pub struct Disk {

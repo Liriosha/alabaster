@@ -49,7 +49,8 @@ impl Level {
     }
 
     pub fn gateway_open(&self, pos: Pos) -> bool {
-        self.gateway(pos).is_some_and(|gateway| !gateway.is_cooling_down())
+        self.gateway(pos)
+            .is_some_and(|gateway| !gateway.is_cooling_down())
     }
 
     pub(in crate::world) fn tick_gateway(&mut self, pos: Pos) {
@@ -63,7 +64,9 @@ impl Level {
         } else if gateway.age % ATTENTION_INTERVAL == 0 {
             self.trigger_gateway_cooldown(pos, pos);
         }
-        if self.gateway(pos).is_some_and(|gateway| spawning != gateway.is_spawning() || cooling != gateway.is_cooling_down()) {
+        if self.gateway(pos).is_some_and(|gateway| {
+            spawning != gateway.is_spawning() || cooling != gateway.is_cooling_down()
+        }) {
             self.block_entity_changed(pos);
         }
     }
@@ -90,17 +93,28 @@ impl Level {
     pub fn gateway_destination(&self, pos: Pos) -> Option<[f64; 3]> {
         let gateway = self.gateway(pos)?;
         let exit = gateway.exit?;
-        let [x, y, z] = if gateway.exact { exit } else { self.exit_above_tallest(exit) };
+        let [x, y, z] = if gateway.exact {
+            exit
+        } else {
+            self.exit_above_tallest(exit)
+        };
         Some([f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5])
     }
 
     fn exit_above_tallest(&self, exit: Pos) -> Pos {
-        let [x, y, z] = self.tallest_block([exit[0], exit[1] + EXIT_SEARCH_RISE, exit[2]], EXIT_SEARCH_REACH, false);
+        let [x, y, z] = self.tallest_block(
+            [exit[0], exit[1] + EXIT_SEARCH_RISE, exit[2]],
+            EXIT_SEARCH_REACH,
+            false,
+        );
         [x, y + 1, z]
     }
 
     pub(super) fn tallest_block(&self, around: Pos, reach: i32, allow_bedrock: bool) -> Pos {
-        let (min_y, max_y) = (self.dimension_type.min_y, self.dimension_type.min_y + self.dimension_type.height - 1);
+        let (min_y, max_y) = (
+            self.dimension_type.min_y,
+            self.dimension_type.min_y + self.dimension_type.height - 1,
+        );
         let mut tallest: Option<Pos> = None;
         for dx in -reach..=reach {
             for dz in -reach..=reach {
@@ -111,7 +125,9 @@ impl Level {
                 for y in (floor + 1..=max_y).rev() {
                     let pos = [around[0] + dx, y, around[2] + dz];
                     let state = self.block(pos);
-                    if self.collision_shape_full_block(state, pos) && (allow_bedrock || state.block() != *BEDROCK) {
+                    if self.collision_shape_full_block(state, pos)
+                        && (allow_bedrock || state.block() != *BEDROCK)
+                    {
                         tallest = Some(pos);
                         break;
                     }

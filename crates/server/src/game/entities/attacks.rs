@@ -1,28 +1,27 @@
-use calcite_loot::EntityParams;
-use calcite_data::{host_block, infested_block};
 use crate::world::blocks::{UPDATE_ALL, UPDATE_LIMIT};
 use calcite_data::attribute_ids::{ATTACK_KNOCKBACK, KNOCKBACK_RESISTANCE};
 use calcite_data::damage_type_ids::{MOB_ATTACK, PLAYER_ATTACK};
-use calcite_java::uuid::uuid_to_string;
+use calcite_data::{host_block, infested_block};
 use calcite_items::{EquipmentSlot, ItemStack};
+use calcite_java::uuid::uuid_to_string;
+use calcite_loot::EntityParams;
 use calcite_protocol::play::SimpleParticles;
 use calcite_random::RandomSource;
 
-
-use super::{Behavior, Member};
 use super::effect::particle_id;
 use super::mob::{self, Alert, MobAttack};
-use crate::game::play::{Arena, EffectInstance, PlayListener};
-use crate::messages::ConnectionId;
+use super::{Behavior, Member};
 use crate::game::Game;
-use crate::game::commands::Target;
-use crate::game::play::body::Footstep;
 use crate::game::attacking::{attack_damage_type, swing_direction};
+use crate::game::commands::Target;
 use crate::game::enchanted::{DAMAGE, WeaponKnockback, weapon_reads_loot};
 use crate::game::enchanted_conditions::StruckVictim;
 use crate::game::mace::{DENSITY, Smasher, can_smash, is_mace, smash_bonus};
+use crate::game::play::body::Footstep;
+use crate::game::play::{Arena, EffectInstance, PlayListener};
 use crate::game::play::{Culprit, DamageSource, Shoves, pushing};
 use crate::game::sounds::sound_id;
+use crate::messages::ConnectionId;
 
 const KNOCKBACK_SLOWDOWN: f64 = 0.6;
 const BLOCKS: i32 = 4;
@@ -62,7 +61,9 @@ impl Game {
             living: true,
             player: false,
             may_build: true,
-            weapon: mob::state(entity).and_then(|mob| mob.equipment.get(EquipmentSlot::MainHand)).cloned(),
+            weapon: mob::state(entity)
+                .and_then(|mob| mob.equipment.get(EquipmentSlot::MainHand))
+                .cloned(),
             worn_enchantments: mob::worn_value_enchantments(entity),
             loot_facts: None,
             drop_random: None,
@@ -97,14 +98,30 @@ impl Game {
             burning_arrow: None,
         };
         let victim = connection.map_or(Member::Entity(attack.target), Member::Player);
-        let damage = self.mob_blow_damage(level, victim, (&source, main_hand.as_ref()), (&blow, attack));
-        let weapon = blow.knockback.map(|base| WeaponKnockback { weapon: main_hand.as_ref(), base, bonus: 0.0 });
-        let shoves = Shoves { push: None, weapon, direction: swing_direction(attack.yaw) };
+        let damage = self.mob_blow_damage(
+            level,
+            victim,
+            (&source, main_hand.as_ref()),
+            (&blow, attack),
+        );
+        let weapon = blow.knockback.map(|base| WeaponKnockback {
+            weapon: main_hand.as_ref(),
+            base,
+            bonus: 0.0,
+        });
+        let shoves = Shoves {
+            push: None,
+            weapon,
+            direction: swing_direction(attack.yaw),
+        };
         let hurt = match connection {
             Some(connection) => self.player_suffers(connection, |player, arena| {
                 let hurt = player.hurt(&source, damage, arena);
                 let shoves = match hurt {
-                    true => shoves.resolve(&player.struck_victim((&source, arena), shoves.reads_loot()), player.random()),
+                    true => shoves.resolve(
+                        &player.struck_victim((&source, arena), shoves.reads_loot()),
+                        player.random(),
+                    ),
                     false => Vec::new(),
                 };
                 for shove in shoves.iter().filter(|shove| shove.power > 0.0) {
@@ -115,12 +132,26 @@ impl Game {
             None => self.affect_mob(level, attack.target, |entity, place, effects| {
                 let hurt = mob::hurt(entity, &source, damage, place, effects);
                 let shoves = match hurt {
-                    true => shoves.resolve(&StruckVictim::of_entity(entity, &place.world.levels[level], &source, shoves.reads_loot()), &mut entity.random),
+                    true => shoves.resolve(
+                        &StruckVictim::of_entity(
+                            entity,
+                            &place.world.levels[level],
+                            &source,
+                            shoves.reads_loot(),
+                        ),
+                        &mut entity.random,
+                    ),
                     false => Vec::new(),
                 };
                 for shove in shoves.iter().filter(|shove| shove.power > 0.0) {
                     let (x, z) = shove.direction;
-                    mob::knock_back(entity, &source, (f64::from(shove.power), x, z), (damage, shove.from_effect), effects);
+                    mob::knock_back(
+                        entity,
+                        &source,
+                        (f64::from(shove.power), x, z),
+                        (damage, shove.from_effect),
+                        effects,
+                    );
                 }
                 (hurt, pushing(&shoves))
             }),
@@ -131,16 +162,26 @@ impl Game {
             }
             return;
         };
-        if let Some(entity) = self.entities[level].get_mut(attacker).filter(|_| pushes > 0) {
+        if let Some(entity) = self.entities[level]
+            .get_mut(attacker)
+            .filter(|_| pushes > 0)
+        {
             entity.body.delta[0] *= KNOCKBACK_SLOWDOWN;
             entity.body.delta[2] *= KNOCKBACK_SLOWDOWN;
         }
         if attack.lift {
             self.lift_victim(level, attack.target);
         }
-        let living = connection.is_some() || self.entities[level].get(attack.target).is_some_and(|entity| matches!(entity.behavior, Behavior::Mob(_)));
+        let living = connection.is_some()
+            || self.entities[level]
+                .get(attack.target)
+                .is_some_and(|entity| matches!(entity.behavior, Behavior::Mob(_)));
         if blow.smash && living {
-            let smasher = Smasher { member: Member::Entity(attacker), position: attack.position, fall_distance: attack.fall_distance };
+            let smasher = Smasher {
+                member: Member::Entity(attacker),
+                position: attack.position,
+                fall_distance: attack.fall_distance,
+            };
             self.mace_smash(level, &smasher, victim);
         }
         self.post_attack_effects(level, victim, &source);
@@ -150,12 +191,18 @@ impl Game {
         if attack.throw {
             self.throw_victim(level, attacker, attack.target);
         }
-        let Some(block) = self.entities[level].get(attacker).map(|entity| entity.body.block_position()) else {
+        let Some(block) = self.entities[level]
+            .get(attacker)
+            .map(|entity| entity.body.block_position())
+        else {
             return;
         };
         let difficulty = self.shared.world.effective_difficulty(level, block);
         let world_difficulty = self.shared.difficulty();
-        let Some(hit) = self.entities[level].get_mut(attacker).map(|entity| mob::on_hit(entity, (difficulty, world_difficulty), attack)) else {
+        let Some(hit) = self.entities[level]
+            .get_mut(attacker)
+            .map(|entity| mob::on_hit(entity, (difficulty, world_difficulty), attack))
+        else {
             return;
         };
         if let Some((sound, source)) = &hit.sound {
@@ -167,34 +214,75 @@ impl Game {
         self.apply_hit(level, (attacker, attack.target), connection, &hit);
     }
 
-    fn mob_blow(&self, level: usize, (attacker, culprit): (i32, &Culprit), attack: &MobAttack) -> MobBlow {
-        let unarmed = MobBlow { kind: MOB_ATTACK.get(), knockback: None, smash: false };
-        let Some(entity) = self.entities[level].get(attacker).filter(|_| !attack.own_strike) else {
+    fn mob_blow(
+        &self,
+        level: usize,
+        (attacker, culprit): (i32, &Culprit),
+        attack: &MobAttack,
+    ) -> MobBlow {
+        let unarmed = MobBlow {
+            kind: MOB_ATTACK.get(),
+            knockback: None,
+            smash: false,
+        };
+        let Some(entity) = self.entities[level]
+            .get(attacker)
+            .filter(|_| !attack.own_strike)
+        else {
             return unarmed;
         };
         let weapon = culprit.weapon.as_ref();
-        let smashing = weapon.is_some_and(|weapon| is_mace(weapon) && can_smash(attack.fall_distance, mob::fall_flying(entity)));
-        let kind = weapon.map_or(MOB_ATTACK.get(), |weapon| attack_damage_type(weapon, smashing, MOB_ATTACK.get()));
-        let base = mob::state(entity).map_or(0.0, |mob| mob.living.attributes.value(ATTACK_KNOCKBACK)) as f32;
-        MobBlow { kind, knockback: Some(base), smash: smashing }
+        let smashing = weapon.is_some_and(|weapon| {
+            is_mace(weapon) && can_smash(attack.fall_distance, mob::fall_flying(entity))
+        });
+        let kind = weapon.map_or(MOB_ATTACK.get(), |weapon| {
+            attack_damage_type(weapon, smashing, MOB_ATTACK.get())
+        });
+        let base = mob::state(entity)
+            .map_or(0.0, |mob| mob.living.attributes.value(ATTACK_KNOCKBACK))
+            as f32;
+        MobBlow {
+            kind,
+            knockback: Some(base),
+            smash: smashing,
+        }
     }
 
-    fn mob_blow_damage(&mut self, level: usize, victim: Member, (source, weapon): (&DamageSource, Option<&ItemStack>), (blow, attack): (&MobBlow, &MobAttack)) -> f32 {
+    fn mob_blow_damage(
+        &mut self,
+        level: usize,
+        victim: Member,
+        (source, weapon): (&DamageSource, Option<&ItemStack>),
+        (blow, attack): (&MobBlow, &MobAttack),
+    ) -> f32 {
         let Some(weapon) = weapon.filter(|_| blow.knockback.is_some()) else {
             return attack.damage;
         };
         let reads = weapon_reads_loot(weapon, &[DAMAGE, DENSITY]);
         let struck = self.with_struck(level, victim, (source, reads), |struck, random| {
             let damage = struck.weapon_value(random, (weapon, DAMAGE), attack.damage);
-            damage + if blow.smash { smash_bonus(weapon, attack.fall_distance, (struck, random)) } else { 0.0 }
+            damage
+                + if blow.smash {
+                    smash_bonus(weapon, attack.fall_distance, (struck, random))
+                } else {
+                    0.0
+                }
         });
         struck.unwrap_or(attack.damage)
     }
 
-    pub(in crate::game) fn remember_victim(&mut self, level: usize, attacker: Member, victim: Member) {
+    pub(in crate::game) fn remember_victim(
+        &mut self,
+        level: usize,
+        attacker: Member,
+        victim: Member,
+    ) {
         let hurt = match victim {
             Member::Player(connection) => self.player(connection).map(PlayListener::entity_id),
-            Member::Entity(id) => self.entities[level].get(id).filter(|entity| matches!(entity.behavior, Behavior::Mob(_))).map(|_| id),
+            Member::Entity(id) => self.entities[level]
+                .get(id)
+                .filter(|entity| matches!(entity.behavior, Behavior::Mob(_)))
+                .map(|_| id),
         };
         match attacker {
             Member::Player(connection) => {
@@ -214,13 +302,23 @@ impl Game {
         }
     }
 
-    pub(in crate::game) fn remember_shot(&mut self, level: usize, owner: Option<u128>, victim: Member) {
+    pub(in crate::game) fn remember_shot(
+        &mut self,
+        level: usize,
+        owner: Option<u128>,
+        victim: Member,
+    ) {
         if let Some(shooter) = owner.and_then(|owner| self.member_with_uuid(level, owner)) {
             self.remember_victim(level, shooter, victim);
         }
     }
 
-    pub(in crate::game) fn mob_blocked(&mut self, level: usize, attacker: i32, defender: ConnectionId) {
+    pub(in crate::game) fn mob_blocked(
+        &mut self,
+        level: usize,
+        attacker: i32,
+        defender: ConnectionId,
+    ) {
         let Some(target) = self.player(defender).map(|player| player.entity_id()) else {
             return;
         };
@@ -236,15 +334,30 @@ impl Game {
         let connection = self.entities[level].player_connection(target);
         let (resistance, position) = match connection {
             Some(connection) => match self.player(connection) {
-                Some(player) => (player.attributes().value(KNOCKBACK_RESISTANCE), player.position()),
+                Some(player) => (
+                    player.attributes().value(KNOCKBACK_RESISTANCE),
+                    player.position(),
+                ),
                 None => return,
             },
             None => match self.entities[level].get(target) {
-                Some(entity) => (mob::state(entity).map_or(0.0, |mob| mob.living.attributes.value(KNOCKBACK_RESISTANCE)), entity.body.position),
+                Some(entity) => (
+                    mob::state(entity)
+                        .map_or(0.0, |mob| mob.living.attributes.value(KNOCKBACK_RESISTANCE)),
+                    entity.body.position,
+                ),
                 None => return,
             },
         };
-        let Some((power, origin)) = self.entities[level].get(attacker).and_then(|entity| Some((mob::state(entity)?.living.attributes.value(ATTACK_KNOCKBACK), entity.body.position))) else {
+        let Some((power, origin)) = self.entities[level].get(attacker).and_then(|entity| {
+            Some((
+                mob::state(entity)?
+                    .living
+                    .attributes
+                    .value(ATTACK_KNOCKBACK),
+                entity.body.position,
+            ))
+        }) else {
             return;
         };
         let random = &mut self.shared.world.levels[level].random;
@@ -257,8 +370,13 @@ impl Game {
 
     pub(super) fn knockback_resistance_of(&self, level: usize, target: i32) -> f64 {
         match self.entities[level].player_connection(target) {
-            Some(connection) => self.player(connection).map_or(0.0, |player| player.attributes().value(KNOCKBACK_RESISTANCE)),
-            None => self.entities[level].get(target).and_then(mob::state).map_or(0.0, |mob| mob.living.attributes.value(KNOCKBACK_RESISTANCE)),
+            Some(connection) => self.player(connection).map_or(0.0, |player| {
+                player.attributes().value(KNOCKBACK_RESISTANCE)
+            }),
+            None => self.entities[level]
+                .get(target)
+                .and_then(mob::state)
+                .map_or(0.0, |mob| mob.living.attributes.value(KNOCKBACK_RESISTANCE)),
         }
     }
 
@@ -280,7 +398,11 @@ impl Game {
     }
 
     pub(super) fn devour(&mut self, level: usize, eater: i32, attack: &MobAttack) {
-        let alive = |game: &Game| game.entities[level].get(attack.target).is_some_and(|entity| !entity.removed && !mob::dead_or_dying(entity));
+        let alive = |game: &Game| {
+            game.entities[level]
+                .get(attack.target)
+                .is_some_and(|entity| !entity.removed && !mob::dead_or_dying(entity))
+        };
         if !alive(self) {
             return;
         }
@@ -292,27 +414,51 @@ impl Game {
 
     pub(super) fn rider_falls(&mut self, level: usize, fall: &mob::RiderFall) {
         match self.entities[level].player_connection(fall.rider) {
-            Some(connection) => self.player_suffers(connection, |player, arena| player.cause_fall_damage(&fall.impact, arena)),
-            None => self.affect_mob(level, fall.rider, |entity, place, effects| mob::cause_fall_damage(entity, &fall.impact, place, effects)),
+            Some(connection) => self.player_suffers(connection, |player, arena| {
+                player.cause_fall_damage(&fall.impact, arena)
+            }),
+            None => self.affect_mob(level, fall.rider, |entity, place, effects| {
+                mob::cause_fall_damage(entity, &fall.impact, place, effects)
+            }),
         };
     }
 
-    pub(in crate::game) fn hurt_by_player_attack(&mut self, level: usize, id: i32, player: u128, amount: f32) {
+    pub(in crate::game) fn hurt_by_player_attack(
+        &mut self,
+        level: usize,
+        id: i32,
+        player: u128,
+        amount: f32,
+    ) {
         let Some(culprit) = self.culprit_of(level, player) else {
             return;
         };
-        let source = DamageSource { causing: Some(culprit.clone()), direct: Some(culprit), ..DamageSource::of(PLAYER_ATTACK.get()) };
+        let source = DamageSource {
+            causing: Some(culprit.clone()),
+            direct: Some(culprit),
+            ..DamageSource::of(PLAYER_ATTACK.get())
+        };
         self.hurt_mob(level, id, &source, amount);
     }
 
-    pub(in crate::game) fn afflict(&mut self, level: usize, source: i32, target: i32, instance: EffectInstance) {
+    pub(in crate::game) fn afflict(
+        &mut self,
+        level: usize,
+        source: i32,
+        target: i32,
+        instance: EffectInstance,
+    ) {
         match self.entities[level].player_connection(target) {
             Some(connection) => {
                 let facts = self.loot_facts(Target::Entity(level, source));
-                self.player_suffers(connection, |player, arena| player.add_effect_from(instance, facts.as_ref(), arena));
+                self.player_suffers(connection, |player, arena| {
+                    player.add_effect_from(instance, facts.as_ref(), arena)
+                });
             }
             None => {
-                self.affect_mob(level, target, |entity, _, effects| mob::add_effect(entity, instance, effects));
+                self.affect_mob(level, target, |entity, _, effects| {
+                    mob::add_effect(entity, instance, effects)
+                });
             }
         }
     }
@@ -333,10 +479,16 @@ impl Game {
             return;
         };
         let facts = self.loot_facts(Target::Entity(level, axolotl));
-        self.player_suffers(connection, |player, arena| player.receive_axolotl_support(facts.as_ref(), arena));
+        self.player_suffers(connection, |player, arena| {
+            player.receive_axolotl_support(facts.as_ref(), arena)
+        });
     }
 
-    pub(in crate::game) fn player_suffers<T>(&mut self, connection: ConnectionId, act: impl FnOnce(&mut PlayListener, &mut Arena) -> T) -> Option<T> {
+    pub(in crate::game) fn player_suffers<T>(
+        &mut self,
+        connection: ConnectionId,
+        act: impl FnOnce(&mut PlayListener, &mut Arena) -> T,
+    ) -> Option<T> {
         let mut others = Vec::new();
         let result = self.with_arena(connection, &mut others, act);
         self.broadcast_from(connection, &others);
@@ -344,11 +496,21 @@ impl Game {
         result
     }
 
-    fn apply_hit(&mut self, level: usize, (attacker, target): (i32, i32), connection: Option<ConnectionId>, hit: &mob::Hit) {
-        let inflicted = hit.inflicted.map(|(effect, ticks)| EffectInstance::new(effect, ticks, 0, false, true));
+    fn apply_hit(
+        &mut self,
+        level: usize,
+        (attacker, target): (i32, i32),
+        connection: Option<ConnectionId>,
+        hit: &mob::Hit,
+    ) {
+        let inflicted = hit
+            .inflicted
+            .map(|(effect, ticks)| EffectInstance::new(effect, ticks, 0, false, true));
         match connection {
             Some(connection) => {
-                let facts = inflicted.as_ref().and_then(|_| self.loot_facts(Target::Entity(level, attacker)));
+                let facts = inflicted
+                    .as_ref()
+                    .and_then(|_| self.loot_facts(Target::Entity(level, attacker)));
                 self.player_suffers(connection, |player, arena| {
                     if let Some(ticks) = hit.ignite_ticks {
                         player.ignite_for_ticks(ticks);
@@ -365,7 +527,9 @@ impl Game {
                     mob::ignite(entity, ticks);
                 }
                 if let Some(inflicted) = inflicted {
-                    self.affect_mob(level, target, |entity, _, effects| mob::add_effect(entity, inflicted, effects));
+                    self.affect_mob(level, target, |entity, _, effects| {
+                        mob::add_effect(entity, inflicted, effects)
+                    });
                 }
             }
         }
@@ -376,7 +540,11 @@ impl Game {
             if player.level_index() != level {
                 continue;
             }
-            let distance: f64 = block.iter().zip(player.position()).map(|(&from, to)| (f64::from(from) - to) * (f64::from(from) - to)).sum();
+            let distance: f64 = block
+                .iter()
+                .zip(player.position())
+                .map(|(&from, to)| (f64::from(from) - to) * (f64::from(from) - to))
+                .sum();
             if distance < PROGRESS_RANGE_SQUARED {
                 crate::game::send(&self.peers[&id].commands, packet.to_vec());
             }
@@ -393,9 +561,14 @@ impl Game {
     }
 
     pub(super) fn alert(&mut self, level: usize, alert: &Alert) {
-        let target = self.entities[level].player_connection(alert.target).map_or(Member::Entity(alert.target), Member::Player);
+        let target = self.entities[level]
+            .player_connection(alert.target)
+            .map_or(Member::Entity(alert.target), Member::Player);
         for id in &alert.mobs {
-            if alert.alert_others && (self.valid_mob_target(level, *id).is_some() || self.allied(level, Member::Entity(*id), target)) {
+            if alert.alert_others
+                && (self.valid_mob_target(level, *id).is_some()
+                    || self.allied(level, Member::Entity(*id), target))
+            {
                 continue;
             }
             if let Some(entity) = self.entities[level].get_mut(*id)
@@ -420,7 +593,12 @@ impl Game {
     pub(super) fn wake_infested(&mut self, level: usize, id: i32, block: [i32; 3], griefing: bool) {
         let uuid = self.entities[level].get(id).map(|entity| entity.uuid);
         let breaker = uuid.and_then(|uuid| self.source_of(level, uuid));
-        let facts = self.loot_facts(crate::game::commands::Target::Entity(level, id)).map(|this| EntityParams { this, ..EntityParams::default() });
+        let facts = self
+            .loot_facts(crate::game::commands::Target::Entity(level, id))
+            .map(|this| EntityParams {
+                this,
+                ..EntityParams::default()
+            });
         let world = &mut self.shared.world.levels[level];
         let state = world.block(block);
         match (griefing, breaker) {
@@ -432,7 +610,11 @@ impl Game {
             }
             (false, _) => {
                 if let Some(host) = host_block(state.block()) {
-                    world.set_block(block, host.default_state().with_properties_of(state), UPDATE_ALL);
+                    world.set_block(
+                        block,
+                        host.default_state().with_properties_of(state),
+                        UPDATE_ALL,
+                    );
                 }
             }
         }
@@ -443,12 +625,21 @@ impl Game {
         let world = &mut self.shared.world.levels[level];
         let state = world.block(block);
         if let Some(infested) = infested_block(state.block()) {
-            world.set_block(block, infested.default_state().with_properties_of(state), UPDATE_ALL);
+            world.set_block(
+                block,
+                infested.default_state().with_properties_of(state),
+                UPDATE_ALL,
+            );
         }
         self.send_level_events(level);
     }
 
-    pub(super) fn remove_block_by_mob(&mut self, level: usize, [x, y, z]: [i32; 3], poofs: &[[f64; 3]]) {
+    pub(super) fn remove_block_by_mob(
+        &mut self,
+        level: usize,
+        [x, y, z]: [i32; 3],
+        poofs: &[[f64; 3]],
+    ) {
         let world = &mut self.shared.world.levels[level];
         world.remove_block([x, y, z]);
         let pitch = EGG_BREAK_PITCH + world.random.next_float() * EGG_BREAK_SPREAD;
@@ -456,10 +647,25 @@ impl Game {
         let at = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
         for poof in poofs {
             let spread = poof.map(|axis| axis as f32);
-            self.send_nearby_particles(level, at, &SimpleParticles { particle: particle_id(POOF), position: at, spread, speed: [POOF_SPEED; 3], count: 1 });
+            self.send_nearby_particles(
+                level,
+                at,
+                &SimpleParticles {
+                    particle: particle_id(POOF),
+                    position: at,
+                    spread,
+                    speed: [POOF_SPEED; 3],
+                    count: 1,
+                },
+            );
         }
         let position = [f64::from(x) + 0.5, f64::from(y) + 0.5, f64::from(z) + 0.5];
-        let sound = Footstep { sound: sound_id(EGG_BREAK_SOUND), volume: EGG_BREAK_VOLUME, pitch, position };
+        let sound = Footstep {
+            sound: sound_id(EGG_BREAK_SOUND),
+            volume: EGG_BREAK_VOLUME,
+            pitch,
+            position,
+        };
         self.play_footstep(level, &sound, BLOCKS, None);
     }
 }

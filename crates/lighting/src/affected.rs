@@ -20,7 +20,9 @@ impl AffectedSections {
         for dx in 0..3_i32 {
             for dz in 0..3_i32 {
                 let shift = dx * 9 + dz;
-                let bits = (mask >> shift & 1) | (mask >> (shift + 3) & 1) << 1 | (mask >> (shift + 6) & 1) << 2;
+                let bits = (mask >> shift & 1)
+                    | (mask >> (shift + 3) & 1) << 1
+                    | (mask >> (shift + 6) & 1) << 2;
                 if bits == 0 {
                     continue;
                 }

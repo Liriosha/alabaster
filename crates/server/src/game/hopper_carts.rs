@@ -18,7 +18,11 @@ impl Game {
     pub(super) fn hopper_cart_consume(&mut self, level: usize, id: i32) {
         let Some((position, area)) = self.entities[level]
             .get(id)
-            .filter(|entity| !entity.removed && minecart::state(entity).is_some_and(|cart| cart.kind == CartKind::Hopper && cart.enabled))
+            .filter(|entity| {
+                !entity.removed
+                    && minecart::state(entity)
+                        .is_some_and(|cart| cart.kind == CartKind::Hopper && cart.enabled)
+            })
             .map(|entity| (entity.body.position, entity.bounding_box()))
         else {
             return;
@@ -32,20 +36,36 @@ impl Game {
 
     fn cart_neighbours(&self, level: usize, id: i32, [x, y, z]: [f64; 3]) -> Vec<i32> {
         let center = [x, y + SOURCE_RISE, z];
-        let area = Aabb::new(center.map(|axis| axis - SOURCE_HALF), center.map(|axis| axis + SOURCE_HALF));
+        let area = Aabb::new(
+            center.map(|axis| axis - SOURCE_HALF),
+            center.map(|axis| axis + SOURCE_HALF),
+        );
         let store = &self.entities[level];
         let mut ids = vec![id];
-        ids.extend(store.search(&area).into_iter().filter(|other| *other != id && store.get(*other).and_then(vehicle::cargo).is_some()));
+        ids.extend(
+            store.search(&area).into_iter().filter(|other| {
+                *other != id && store.get(*other).and_then(vehicle::cargo).is_some()
+            }),
+        );
         ids
     }
 
-    fn hopper_cart_suck(&mut self, level: usize, id: i32, level_position: [f64; 3], area: &Aabb) -> bool {
+    fn hopper_cart_suck(
+        &mut self,
+        level: usize,
+        id: i32,
+        level_position: [f64; 3],
+        area: &Aabb,
+    ) -> bool {
         let pulled = self.shared.world.levels[level].hopper_cart_pull(id, level_position);
         if pulled == CartPull::Taken {
             return true;
         }
         let [x, y, z] = level_position;
-        let suck = Aabb::new([x - SUCK_HALF, y - SUCK_HALF + SUCK_BOTTOM, z - SUCK_HALF], [x + SUCK_HALF, y - SUCK_HALF + SUCK_TOP, z + SUCK_HALF]);
+        let suck = Aabb::new(
+            [x - SUCK_HALF, y - SUCK_HALF + SUCK_BOTTOM, z - SUCK_HALF],
+            [x + SUCK_HALF, y - SUCK_HALF + SUCK_TOP, z + SUCK_HALF],
+        );
         if pulled == CartPull::NoContainer && self.suck_items_in(level, id, &suck) {
             return true;
         }
@@ -57,19 +77,33 @@ impl Game {
         let items: Vec<i32> = store
             .search(area)
             .into_iter()
-            .filter(|other| store.get(*other).is_some_and(|entity| !entity.removed && matches!(entity.behavior, Behavior::Item(_)) && entity.bounding_box().intersects(area)))
+            .filter(|other| {
+                store.get(*other).is_some_and(|entity| {
+                    !entity.removed
+                        && matches!(entity.behavior, Behavior::Item(_))
+                        && entity.bounding_box().intersects(area)
+                })
+            })
             .collect();
-        items.into_iter().any(|item| self.take_item_entity(level, id, item))
+        items
+            .into_iter()
+            .any(|item| self.take_item_entity(level, id, item))
     }
 
     fn take_item_entity(&mut self, level: usize, id: i32, item: i32) -> bool {
-        let Some(stack) = self.entities[level].get(item).and_then(|entity| match &entity.behavior {
-            Behavior::Item(state) => Some(state.stack.clone()),
-            _ => None,
-        }) else {
+        let Some(stack) =
+            self.entities[level]
+                .get(item)
+                .and_then(|entity| match &entity.behavior {
+                    Behavior::Item(state) => Some(state.stack.clone()),
+                    _ => None,
+                })
+        else {
             return false;
         };
-        let left = self.shared.world.levels[level].insert_into_entity_chest(id, stack.clone()).unwrap_or_else(|| stack.copy_with_count(0));
+        let left = self.shared.world.levels[level]
+            .insert_into_entity_chest(id, stack.clone())
+            .unwrap_or_else(|| stack.copy_with_count(0));
         let taken = left.is_empty();
         if let Some(entity) = self.entities[level].get_mut(item)
             && let Behavior::Item(state) = &mut entity.behavior
@@ -88,14 +122,20 @@ impl Game {
         let mut loose = LooseItems::default();
         let store = &self.entities[level];
         let holding = store.sections_holding(super::entities::item_kind());
-        let hoppers = if holding.is_empty() { Vec::new() } else { self.shared.world.levels[level].hopper_positions() };
+        let hoppers = if holding.is_empty() {
+            Vec::new()
+        } else {
+            self.shared.world.levels[level].hopper_positions()
+        };
         for hopper in hoppers {
             let area = suck_area(hopper);
             if !super::entities::Entities::may_hold(&area, &holding) {
                 continue;
             }
             for id in store.search(&area) {
-                if let Some(entity) = store.get(id).filter(|entity| !entity.removed && entity.bounding_box().intersects(&area))
+                if let Some(entity) = store
+                    .get(id)
+                    .filter(|entity| !entity.removed && entity.bounding_box().intersects(&area))
                     && let Behavior::Item(item) = &entity.behavior
                 {
                     loose.add(hopper, id, &item.stack);

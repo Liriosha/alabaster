@@ -9,7 +9,9 @@ use super::rules::{RuleContext, check_spawn_rules};
 use super::spawners::{lit_within, spawn_spot, unconfigured};
 use crate::game::entities::load_codecs::entity_kind;
 use crate::game::entities::mob::{self, SpawnReason};
-use crate::game::entities::{Behavior, ENTITY_TYPE_LOGGER, load_tree_reporting, read_kind, report_problems, vibration_source};
+use crate::game::entities::{
+    Behavior, ENTITY_TYPE_LOGGER, load_tree_reporting, read_kind, report_problems, vibration_source,
+};
 use crate::game::value_input::Input;
 use crate::game::{Game, Problems};
 use crate::world::block_entities::{LightLimits, TrialSpawnerConfig};
@@ -37,13 +39,19 @@ fn reporter_name([x, y, z]: Pos) -> String {
 
 impl Game {
     pub(super) fn show_trial_mob(&mut self, level: usize, pos: Pos, ominous: bool) -> bool {
-        if self.shared.world.levels[level].trial_spawner(pos).is_some_and(|spawner| spawner.displayed) {
+        if self.shared.world.levels[level]
+            .trial_spawner(pos)
+            .is_some_and(|spawner| spawner.displayed)
+        {
             return true;
         }
         let Some(data) = self.shared.world.levels[level].trial_next_spawn_data(pos, ominous) else {
             return false;
         };
-        let Some(entity) = data.compound(ENTITY).filter(|entity| entity.string(ID).is_some()) else {
+        let Some(entity) = data
+            .compound(ENTITY)
+            .filter(|entity| entity.string(ID).is_some())
+        else {
             return false;
         };
         let mut problems = Problems::new("");
@@ -58,32 +66,57 @@ impl Game {
         shown
     }
 
-    pub(super) fn spawn_trial_mob(&mut self, level: usize, pos: Pos, ominous: bool, config: &TrialSpawnerConfig) -> Option<u128> {
+    pub(super) fn spawn_trial_mob(
+        &mut self,
+        level: usize,
+        pos: Pos,
+        ominous: bool,
+        config: &TrialSpawnerConfig,
+    ) -> Option<u128> {
         let data = self.shared.world.levels[level].trial_next_spawn_data(pos, ominous)?;
         let mut problems = Problems::new(&reporter_name(pos));
-        let spawned = self.spawn_trial_mob_reporting(level, (pos, ominous), &data, config, &mut problems);
+        let spawned =
+            self.spawn_trial_mob_reporting(level, (pos, ominous), &data, config, &mut problems);
         report_problems(LOGGER, &problems);
         spawned
     }
 
-    fn spawn_trial_mob_reporting(&mut self, level: usize, (pos, ominous): (Pos, bool), data: &Compound, config: &TrialSpawnerConfig, problems: &mut Problems) -> Option<u128> {
+    fn spawn_trial_mob_reporting(
+        &mut self,
+        level: usize,
+        (pos, ominous): (Pos, bool),
+        data: &Compound,
+        config: &TrialSpawnerConfig,
+        problems: &mut Problems,
+    ) -> Option<u128> {
         let empty = Compound::new();
         let entity_tag = data.compound(ENTITY).unwrap_or(&empty);
         let kind = Input::new(entity_tag, problems).read(ID, entity_kind)?;
         let peaceful = self.shared.difficulty() == PEACEFUL;
         let here = &mut self.shared.world.levels[level];
         let at = spawn_spot(entity_tag, pos, config.spawn_range(), &mut here.random);
-        if !no_collision_among(here, &self.entities[level], spawn_box(kind, at)) || !here.trial_line_of_sight(block_center(pos), at) {
+        if !no_collision_among(here, &self.entities[level], spawn_box(kind, at))
+            || !here.trial_line_of_sight(block_center(pos), at)
+        {
             return None;
         }
         let block = at.map(|axis| axis.floor() as i32);
         let players = self.spawn_players(level);
         let here = &mut self.shared.world.levels[level];
-        let mut context = RuleContext { level: here, players: &players, peaceful, reason: SpawnReason::TrialSpawner };
+        let mut context = RuleContext {
+            level: here,
+            players: &players,
+            peaceful,
+            reason: SpawnReason::TrialSpawner,
+        };
         if check_spawn_rules(&mut context, kind, block) != Some(true) {
             return None;
         }
-        if data.compound(CUSTOM_SPAWN_RULES).map(LightLimits::read).is_some_and(|limits| !lit_within(&limits, here, block)) {
+        if data
+            .compound(CUSTOM_SPAWN_RULES)
+            .map(LightLimits::read)
+            .is_some_and(|limits| !lit_within(&limits, here, block))
+        {
             return None;
         }
         let shared = &mut self.shared;
@@ -106,7 +139,10 @@ impl Game {
                 self.equip_from_table(level, &mut tree[0], equipment);
             }
         }
-        if tree.iter().any(|entity| self.entities[level].has_uuid(entity.uuid)) {
+        if tree
+            .iter()
+            .any(|entity| self.entities[level].has_uuid(entity.uuid))
+        {
             return None;
         }
         let (uuid, source) = (tree[0].uuid, vibration_source(&tree[0]));
@@ -118,7 +154,11 @@ impl Game {
         here.level_event(SPAWNED_AT_SPAWNER, pos, flame);
         here.level_event(SPAWNED_AT_MOB, block, flame);
         self.send_level_events(level);
-        self.shared.world.levels[level].game_event(GameEvent::named(ENTITY_PLACE), block_center(block), Context::of(Some(source), None));
+        self.shared.world.levels[level].game_event(
+            GameEvent::named(ENTITY_PLACE),
+            block_center(block),
+            Context::of(Some(source), None),
+        );
         Some(uuid)
     }
 
@@ -148,7 +188,11 @@ impl Game {
         };
         let mut random = world.levels[level].random.clone();
         let drops = match &table.random_sequence {
-            Some(sequence) => crate::uncaught::uncaught(roll(&table, &params, &mut world.random_sequences.lock().get(sequence, world.seed))),
+            Some(sequence) => crate::uncaught::uncaught(roll(
+                &table,
+                &params,
+                &mut world.random_sequences.lock().get(sequence, world.seed),
+            )),
             None => crate::uncaught::uncaught(roll(&table, &params, &mut random)),
         };
         if table.random_sequence.is_none() {

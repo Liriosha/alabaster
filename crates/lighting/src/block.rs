@@ -3,10 +3,14 @@ use calcite_data::{BlockState, LightProperties};
 use crate::chunk::{ChunkCache, LightChunkGetter, for_each_light_source};
 use crate::engine::{LayerKind, LightEngine, Source};
 use crate::occlusion::{opacity, shape_occludes};
-use crate::pos::{Direction, Node, block_node, block_to_section, column_node, nibble_index, node_x, node_y, node_z};
+use crate::pos::{
+    Direction, Node, block_node, block_to_section, column_node, nibble_index, node_x, node_y,
+    node_z,
+};
 use crate::queue::{
-    PULL_LIGHT_IN, decrease_all_directions, decrease_skip_one_direction, from_level, increase_from_emission,
-    increase_only_one_direction, increase_skip_one_direction, is_from_empty_shape, propagates,
+    PULL_LIGHT_IN, decrease_all_directions, decrease_skip_one_direction, from_level,
+    increase_from_emission, increase_only_one_direction, increase_skip_one_direction,
+    is_from_empty_shape, propagates,
 };
 use crate::storage::{LayerStorage, NewLayer, SectionStorage};
 
@@ -14,17 +18,29 @@ pub(crate) struct BlockLayer;
 
 impl LayerStorage for BlockLayer {
     fn create_data_layer(storage: &mut SectionStorage<Self>, section: i64) -> NewLayer {
-        if storage.queued.contains_key(&section) { NewLayer::Queued } else { NewLayer::Fresh(Default::default()) }
+        if storage.queued.contains_key(&section) {
+            NewLayer::Queued
+        } else {
+            NewLayer::Fresh(Default::default())
+        }
     }
 }
 
 fn emission(engine: &LightEngine<BlockLayer>, section: i64, state: LightProperties) -> u8 {
     let emission = state.emission();
-    if emission > 0 && engine.storage.light_on_in_section(section) { emission } else { 0 }
+    if emission > 0 && engine.storage.light_on_in_section(section) {
+        emission
+    } else {
+        0
+    }
 }
 
 impl LayerKind for BlockLayer {
-    fn check_node<G: LightChunkGetter>(engine: &mut LightEngine<Self>, chunks: &mut ChunkCache<G>, node: i64) {
+    fn check_node<G: LightChunkGetter>(
+        engine: &mut LightEngine<Self>,
+        chunks: &mut ChunkCache<G>,
+        node: i64,
+    ) {
         let section = block_to_section(node);
         let Some(slot) = engine.storage.slot(section) else {
             return;
@@ -40,7 +56,10 @@ impl LayerKind for BlockLayer {
             engine.enqueue_decrease(node, PULL_LIGHT_IN);
         }
         if emission > 0 {
-            engine.enqueue_increase(node, increase_from_emission(emission, state.is_empty_shape()));
+            engine.enqueue_increase(
+                node,
+                increase_from_emission(emission, state.is_empty_shape()),
+            );
         }
     }
 
@@ -69,7 +88,11 @@ impl LayerKind for BlockLayer {
                 continue;
             }
             let from_light = *from_state.get_or_insert_with(|| {
-                if is_from_empty_shape(entry) { BlockState::AIR.light() } else { chunks.state(from.node).light() }
+                if is_from_empty_shape(entry) {
+                    BlockState::AIR.light()
+                } else {
+                    chunks.state(from.node).light()
+                }
             });
             if shape_occludes(from_light, to_state, direction) {
                 continue;
@@ -79,7 +102,11 @@ impl LayerKind for BlockLayer {
             if new_level > 1 {
                 engine.enqueue_increase(
                     to.pack(),
-                    increase_skip_one_direction(new_level, to_state.is_empty_shape(), direction.opposite()),
+                    increase_skip_one_direction(
+                        new_level,
+                        to_state.is_empty_shape(),
+                        direction.opposite(),
+                    ),
                 );
             }
         }
@@ -108,27 +135,45 @@ impl LayerKind for BlockLayer {
                 let to_emission = emission(engine, to.section(), to_state);
                 engine.storage.set_level(slot, to_index, 0);
                 if to_emission < to_level {
-                    engine.enqueue_decrease(to.pack(), decrease_skip_one_direction(to_level, direction.opposite()));
+                    engine.enqueue_decrease(
+                        to.pack(),
+                        decrease_skip_one_direction(to_level, direction.opposite()),
+                    );
                 }
                 if to_emission > 0 {
-                    engine.enqueue_increase(to.pack(), increase_from_emission(to_emission, to_state.is_empty_shape()));
+                    engine.enqueue_increase(
+                        to.pack(),
+                        increase_from_emission(to_emission, to_state.is_empty_shape()),
+                    );
                 }
             } else {
-                engine.enqueue_increase(to.pack(), increase_only_one_direction(to_level, false, direction.opposite()));
+                engine.enqueue_increase(
+                    to.pack(),
+                    increase_only_one_direction(to_level, false, direction.opposite()),
+                );
             }
         }
     }
 }
 
 impl LightEngine<BlockLayer> {
-    pub(crate) fn propagate_light_sources<G: LightChunkGetter>(&mut self, getter: &G, chunk_x: i32, chunk_z: i32) {
-        self.storage.set_light_enabled(column_node(chunk_x, chunk_z), true);
+    pub(crate) fn propagate_light_sources<G: LightChunkGetter>(
+        &mut self,
+        getter: &G,
+        chunk_x: i32,
+        chunk_z: i32,
+    ) {
+        self.storage
+            .set_light_enabled(column_node(chunk_x, chunk_z), true);
         let Some(blocks) = getter.blocks(chunk_x, chunk_z) else {
             return;
         };
         for_each_light_source(&blocks, chunk_x, chunk_z, |x, y, z, state| {
             let state = state.light();
-            self.enqueue_increase(block_node(x, y, z), increase_from_emission(state.emission(), state.is_empty_shape()));
+            self.enqueue_increase(
+                block_node(x, y, z),
+                increase_from_emission(state.emission(), state.is_empty_shape()),
+            );
         });
     }
 
@@ -136,6 +181,8 @@ impl LightEngine<BlockLayer> {
         let x = node_x(node) & 15;
         let y = node_y(node) & 15;
         let z = node_z(node) & 15;
-        self.storage.layer(block_to_section(node)).map_or(0, |layer| layer.get(x, y, z))
+        self.storage
+            .layer(block_to_section(node))
+            .map_or(0, |layer| layer.get(x, y, z))
     }
 }

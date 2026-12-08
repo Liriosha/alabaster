@@ -24,5 +24,8 @@ static KINDS: LazyLock<[(Block, PortalKind); 3]> = LazyLock::new(|| {
 });
 
 pub fn portal_kind(state: BlockState) -> Option<PortalKind> {
-    KINDS.iter().find(|(block, _)| *block == state.block()).map(|(_, kind)| *kind)
+    KINDS
+        .iter()
+        .find(|(block, _)| *block == state.block())
+        .map(|(_, kind)| *kind)
 }

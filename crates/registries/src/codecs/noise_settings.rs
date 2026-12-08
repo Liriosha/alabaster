@@ -4,12 +4,21 @@ use super::climate::CLIMATE_PARAMETER;
 use super::density_function::DENSITY_FUNCTION;
 use super::materials::MATERIAL_RULE;
 use super::positions::{DIMENSION_MAX_Y, DIMENSION_MIN_Y};
-use crate::schema::{Field, INT, Preset, Schema, codec_int_range, defaulted, fixed_reference, list, optional, required};
+use crate::schema::{
+    Field, INT, Preset, Schema, codec_int_range, defaulted, fixed_reference, list, optional,
+    required,
+};
 use crate::value::Value;
 
 const Y_SIZE: i32 = 4064;
-const NOISE_FIELDS: [Field; 2] = [required("min_y", &codec_int_range(DIMENSION_MIN_Y, DIMENSION_MAX_Y)), required("height", &codec_int_range(0, Y_SIZE))];
-const NOISE: Schema = Schema::Custom(&Checked { fields: &NOISE_FIELDS, check: guard_y });
+const NOISE_FIELDS: [Field; 2] = [
+    required("min_y", &codec_int_range(DIMENSION_MIN_Y, DIMENSION_MAX_Y)),
+    required("height", &codec_int_range(0, Y_SIZE)),
+];
+const NOISE: Schema = Schema::Custom(&Checked {
+    fields: &NOISE_FIELDS,
+    check: guard_y,
+});
 static ROUTER: Schema = Schema::Record(&[
     required("temperature", &DENSITY_FUNCTION),
     required("vegetation", &DENSITY_FUNCTION),
@@ -28,8 +37,14 @@ static AQUIFERS: Schema = Schema::Record(&[
     required("exclusion", &DENSITY_FUNCTION),
     required("surface_level", &DENSITY_FUNCTION),
 ]);
-static SPAWN_TARGET: Schema = Schema::Map(&fixed_reference("minecraft:worldgen/density_function"), &CLIMATE_PARAMETER);
-static DEBUG_ENTRY: Schema = Schema::Record(&[required("label", &Schema::String), required("function", &DENSITY_FUNCTION)]);
+static SPAWN_TARGET: Schema = Schema::Map(
+    &fixed_reference("minecraft:worldgen/density_function"),
+    &CLIMATE_PARAMETER,
+);
+static DEBUG_ENTRY: Schema = Schema::Record(&[
+    required("label", &Schema::String),
+    required("function", &DENSITY_FUNCTION),
+]);
 
 pub const MIN_Y: usize = 0;
 pub const HEIGHT: usize = 1;
@@ -51,7 +66,10 @@ pub static NOISE_SETTINGS: Schema = Schema::Record(&[
 fn guard_y(value: &Value) -> Option<String> {
     let (min_y, height) = (value.at(MIN_Y).int(), value.at(HEIGHT).int());
     if min_y + height > DIMENSION_MAX_Y + 1 {
-        return Some(format!("min_y + height cannot be higher than: {}", DIMENSION_MAX_Y + 1));
+        return Some(format!(
+            "min_y + height cannot be higher than: {}",
+            DIMENSION_MAX_Y + 1
+        ));
     }
     if height % 16 != 0 {
         return Some("height has to be a multiple of 16".to_owned());

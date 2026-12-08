@@ -29,12 +29,17 @@ pub struct PackConfig {
 }
 
 pub static PACKS: LazyLock<PackConfig> = LazyLock::new(|| {
-    let config: PackConfig = toml::from_str(BUILT_IN).unwrap_or_else(|error| panic!("data/datapacks.toml is broken: {error}"));
+    let config: PackConfig = toml::from_str(BUILT_IN)
+        .unwrap_or_else(|error| panic!("data/datapacks.toml is broken: {error}"));
     assert!(
         config.feature_flags.len() <= 64,
         "data/datapacks.toml lists more feature flags than a set can hold"
     );
-    for name in config.default_features.iter().chain(&config.game_test_excluded_features) {
+    for name in config
+        .default_features
+        .iter()
+        .chain(&config.game_test_excluded_features)
+    {
         assert!(
             config.feature_flags.contains(name),
             "data/datapacks.toml has an unknown feature {name}"

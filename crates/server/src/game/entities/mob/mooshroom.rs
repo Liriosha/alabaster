@@ -11,8 +11,8 @@ use super::interact::{Held, Interacted, Interactor, Swing, held_is, stack_of};
 use super::offspring::Inherit;
 use super::voice::{Voice, sound_id};
 use crate::game::entities::data::{SILENT, SynchedData};
-use crate::game::entities::entity::Entity;
 use crate::game::entities::effect::particle_id;
+use crate::game::entities::entity::Entity;
 use crate::game::entities::tick::{Effect, Heard};
 use crate::game::play::body::{Footstep, StepSound};
 use crate::game::sounds::{NEUTRAL, PLAYERS};
@@ -63,7 +63,8 @@ pub struct Mooshroom {
 }
 
 pub fn variant(data: &SynchedData) -> usize {
-    data.int(MUSHROOM_COW_DATA_TYPE).clamp(0, VARIANTS.len() as i32 - 1) as usize
+    data.int(MUSHROOM_COW_DATA_TYPE)
+        .clamp(0, VARIANTS.len() as i32 - 1) as usize
 }
 
 pub fn set_variant(data: &mut SynchedData, variant: usize) {
@@ -94,10 +95,19 @@ pub fn offspring(random: &mut LegacyRandom, mother: &SynchedData, father: &Synch
     if variant(mother) == variant(father) && random.next_int_bounded(MUTATE_CHANCE) == 0 {
         return Inherit::Mutant;
     }
-    if random.next_boolean() { Inherit::Mother } else { Inherit::Father }
+    if random.next_boolean() {
+        Inherit::Mother
+    } else {
+        Inherit::Father
+    }
 }
 
-pub fn pass_on(child: &mut SynchedData, mother: &SynchedData, father: &SynchedData, inherit: Inherit) {
+pub fn pass_on(
+    child: &mut SynchedData,
+    mother: &SynchedData,
+    father: &SynchedData,
+    inherit: Inherit,
+) {
     let chosen = match inherit {
         Inherit::Mother | Inherit::Mixed | Inherit::Foal(_) => variant(mother),
         Inherit::Father => variant(father),
@@ -115,9 +125,14 @@ impl Mooshroom {
     }
 
     pub fn load(&mut self, tag: &Compound, data: &mut SynchedData) {
-        let chosen = tag.string(TYPE).and_then(|name| VARIANTS.iter().position(|variant| *variant == name)).unwrap_or(0);
+        let chosen = tag
+            .string(TYPE)
+            .and_then(|name| VARIANTS.iter().position(|variant| *variant == name))
+            .unwrap_or(0);
         set_variant(data, chosen);
-        self.stew_effects = tag.get(STEW_EFFECTS).and_then(|saved| decode_component(&Stored, stew_component(), saved).result_or_partial());
+        self.stew_effects = tag.get(STEW_EFFECTS).and_then(|saved| {
+            decode_component(&Stored, stew_component(), saved).result_or_partial()
+        });
     }
 }
 
@@ -134,12 +149,22 @@ pub fn struck_by_lightning(entity: &mut Entity, bolt: u128) -> Option<Effect> {
     mooshroom.last_bolt = Some(bolt);
     let flipped = 1 - variant(&entity.data);
     set_variant(&mut entity.data, flipped);
-    let convert = Footstep { sound: sound_id(CONVERT_SOUND), volume: CONVERT_VOLUME, pitch: MILK_PITCH, position: entity.body.position };
+    let convert = Footstep {
+        sound: sound_id(CONVERT_SOUND),
+        volume: CONVERT_VOLUME,
+        pitch: MILK_PITCH,
+        position: entity.body.position,
+    };
     (!entity.data.boolean(SILENT)).then_some(Effect::Sound(convert, NEUTRAL))
 }
 
 fn sound(name: &str, position: [f64; 3]) -> Footstep {
-    Footstep { sound: sound_id(name), volume: MILK_VOLUME, pitch: MILK_PITCH, position }
+    Footstep {
+        sound: sound_id(name),
+        volume: MILK_VOLUME,
+        pitch: MILK_PITCH,
+        position,
+    }
 }
 
 pub fn stew_component() -> u16 {
@@ -157,13 +182,18 @@ fn mooshroom_mut(entity: &mut Entity) -> Option<&mut Mooshroom> {
 }
 
 fn voiced(entity: &Entity, sound: Footstep) -> Vec<Effect> {
-    if entity.data.boolean(SILENT) { Vec::new() } else { vec![Effect::Sound(sound, NEUTRAL)] }
+    if entity.data.boolean(SILENT) {
+        Vec::new()
+    } else {
+        vec![Effect::Sound(sound, NEUTRAL)]
+    }
 }
 
 pub fn interact(entity: &mut Entity, baby: bool, player: &Interactor) -> Option<Interacted> {
     let position = entity.body.position;
     if held_is(player.held, BOWL) && !baby {
-        let stew_effects = mooshroom_mut(entity).and_then(|mooshroom| mooshroom.stew_effects.take());
+        let stew_effects =
+            mooshroom_mut(entity).and_then(|mooshroom| mooshroom.stew_effects.take());
         let (result, milk) = match stew_effects {
             Some(effects) => {
                 let mut stew = stack_of(SUSPICIOUS_STEW);
@@ -174,7 +204,10 @@ pub fn interact(entity: &mut Entity, baby: bool, player: &Interactor) -> Option<
         };
         return Some(Interacted {
             swing: Some(Swing::Predicted),
-            held: Held::Filled { result, limit_creative: false },
+            held: Held::Filled {
+                result,
+                limit_creative: false,
+            },
             effects: voiced(entity, sound(milk, position)),
         });
     }
@@ -182,7 +215,10 @@ pub fn interact(entity: &mut Entity, baby: bool, player: &Interactor) -> Option<
         return Some(Interacted {
             swing: Some(Swing::Predicted),
             held: Held::Worn,
-            effects: shear_effects(entity, PLAYERS, player.held).into_iter().chain([super::interact::sheared_by(entity, player)]).collect(),
+            effects: shear_effects(entity, PLAYERS, player.held)
+                .into_iter()
+                .chain([super::interact::sheared_by(entity, player)])
+                .collect(),
         });
     }
     if variant(&entity.data) == BROWN && !baby {
@@ -192,28 +228,68 @@ pub fn interact(entity: &mut Entity, baby: bool, player: &Interactor) -> Option<
 }
 
 fn feed(entity: &mut Entity, held: &ItemStack) -> Option<Interacted> {
-    let effects = (!held.is_empty()).then(|| calcite_data::suspicious_effects(held.item)).flatten()?;
+    let effects = (!held.is_empty())
+        .then(|| calcite_data::suspicious_effects(held.item))
+        .flatten()?;
     let [x, y, z] = entity.body.position;
     let center = [x, y + f64::from(entity.size().height) * HALF, z];
-    let particles = |particle: &str, count| SimpleParticles { particle: particle_id(particle), position: center, spread: FEED_SPREAD, speed: FEED_SPEED, count };
+    let particles = |particle: &str, count| SimpleParticles {
+        particle: particle_id(particle),
+        position: center,
+        spread: FEED_SPREAD,
+        speed: FEED_SPEED,
+        count,
+    };
     let mooshroom = mooshroom_mut(entity)?;
     if mooshroom.stew_effects.is_some() {
         let smoke = play::speed_particles(&particles(SMOKE, SMOKE_COUNT), &[]);
-        return Some(Interacted { swing: Some(Swing::Predicted), held: Held::Kept, effects: vec![Effect::Nearby(smoke, center)] });
+        return Some(Interacted {
+            swing: Some(Swing::Predicted),
+            held: Held::Kept,
+            effects: vec![Effect::Nearby(smoke, center)],
+        });
     }
-    let entries = effects.iter().map(|effect| Value::Record(vec![Value::Reference(effect.effect), Value::Int(effect.duration)])).collect();
+    let entries = effects
+        .iter()
+        .map(|effect| {
+            Value::Record(vec![
+                Value::Reference(effect.effect),
+                Value::Int(effect.duration),
+            ])
+        })
+        .collect();
     mooshroom.stew_effects = Some(Value::List(entries));
-    let options: Vec<u8> = SPELL_COLOR.to_be_bytes().into_iter().chain(SPELL_POWER.to_be_bytes()).collect();
+    let options: Vec<u8> = SPELL_COLOR
+        .to_be_bytes()
+        .into_iter()
+        .chain(SPELL_POWER.to_be_bytes())
+        .collect();
     let spell = play::speed_particles(&particles(SPELL, SPELL_COUNT), &options);
-    let eat = Footstep { sound: sound_id(EAT_SOUND), volume: EAT_VOLUME, pitch: MILK_PITCH, position: entity.body.position };
-    let effects = std::iter::once(Effect::Nearby(spell, center)).chain(voiced(entity, eat)).collect();
-    Some(Interacted { swing: Some(Swing::Predicted), held: Held::Consumed, effects })
+    let eat = Footstep {
+        sound: sound_id(EAT_SOUND),
+        volume: EAT_VOLUME,
+        pitch: MILK_PITCH,
+        position: entity.body.position,
+    };
+    let effects = std::iter::once(Effect::Nearby(spell, center))
+        .chain(voiced(entity, eat))
+        .collect();
+    Some(Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Consumed,
+        effects,
+    })
 }
 
 pub fn shear_effects(entity: &Entity, source: i32, tool: &ItemStack) -> Vec<Effect> {
     let position = entity.body.position;
     let height = f64::from(entity.size().height);
-    let heard = Heard { sound: sound(SHEAR_SOUND, position), source, entity: true, except: None };
+    let heard = Heard {
+        sound: sound(SHEAR_SOUND, position),
+        source,
+        entity: true,
+        except: None,
+    };
     let shearing = Shearing {
         table: SHEARING_TABLE,
         tool: tool.clone(),
@@ -222,7 +298,10 @@ pub fn shear_effects(entity: &Entity, source: i32, tool: &ItemStack) -> Vec<Effe
     let conversion = Conversion {
         kind: COW,
         keep: false,
-        after: vec![Effect::ParticleAbove(EXPLOSION, height * HALF), Effect::Shear(Box::new(shearing))],
+        after: vec![
+            Effect::ParticleAbove(EXPLOSION, height * HALF),
+            Effect::Shear(Box::new(shearing)),
+        ],
         grown_from: None,
         finalized: false,
     };

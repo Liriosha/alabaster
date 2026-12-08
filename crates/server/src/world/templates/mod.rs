@@ -37,7 +37,8 @@ pub struct StructureTemplate {
 
 impl Level {
     pub fn fill_template(&mut self, capture: &TemplateCapture) -> Option<(Pos, Pos)> {
-        let captured = self.capture_template_blocks(capture.position, capture.size, capture.ignored);
+        let captured =
+            self.capture_template_blocks(capture.position, capture.size, capture.ignored);
         let templates = self.templates.clone();
         let mut manager = templates.lock();
         let template = manager.get_or_create(capture.id);

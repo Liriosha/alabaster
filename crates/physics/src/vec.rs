@@ -1,11 +1,19 @@
 use calcite_data::Direction;
 
 pub fn add(first: [f64; 3], second: [f64; 3]) -> [f64; 3] {
-    [first[0] + second[0], first[1] + second[1], first[2] + second[2]]
+    [
+        first[0] + second[0],
+        first[1] + second[1],
+        first[2] + second[2],
+    ]
 }
 
 pub fn subtract(first: [f64; 3], second: [f64; 3]) -> [f64; 3] {
-    [first[0] - second[0], first[1] - second[1], first[2] - second[2]]
+    [
+        first[0] - second[0],
+        first[1] - second[1],
+        first[2] - second[2],
+    ]
 }
 
 pub fn scale(vector: [f64; 3], factor: f64) -> [f64; 3] {

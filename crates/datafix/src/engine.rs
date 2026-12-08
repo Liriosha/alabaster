@@ -16,7 +16,10 @@ pub(crate) fn run(root: Ty, data: &mut Tag, from: i32, to: i32) -> Result<(), &'
         raw::remember(input, root, data, false);
     }
     let mut refusal = None;
-    for &(key, apply) in fix::fixes().iter().filter(|(key, _)| *key > first && key / 10 <= last) {
+    for &(key, apply) in fix::fixes()
+        .iter()
+        .filter(|(key, _)| *key > first && key / 10 <= last)
+    {
         let mut cx = fix::Cx::new(key, root, data);
         apply(&mut cx);
         refusal = refusal.or(cx.refusal());

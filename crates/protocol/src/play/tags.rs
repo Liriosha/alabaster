@@ -1,9 +1,9 @@
 use calcite_data::TagSet;
 use calcite_data::packets::play::clientbound;
 
-use crate::writer::PacketWriter;
 use crate::EncodeError;
 use crate::reader::MAX_STRING;
+use crate::writer::PacketWriter;
 
 pub fn update_tags(tags: &TagSet) -> Result<Vec<u8>, EncodeError> {
     let mut packet = PacketWriter::new(clientbound::UPDATE_TAGS);

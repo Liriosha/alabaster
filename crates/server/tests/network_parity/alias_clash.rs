@@ -7,7 +7,10 @@ use super::scenario::compare_scenarios;
 
 pub const GROUP: &str = "alias-clash";
 
-const PLACED: &[&str] = &["place structure clash:twice 40 -50 40", "place structure clash:twice"];
+const PLACED: &[&str] = &[
+    "place structure clash:twice 40 -50 40",
+    "place structure clash:twice",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, place)])

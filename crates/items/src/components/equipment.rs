@@ -4,8 +4,8 @@ use super::shared::{
     TEMPLATE, UNIT_FLOAT, holder_set,
 };
 use crate::schema::{
-    Check, EnumWire, Preset, Schema, checked_float, defaulted, float_range, lenient_defaulted, list, list_up_to, optional,
-    reference, required,
+    Check, EnumWire, Preset, Schema, checked_float, defaulted, float_range, lenient_defaulted,
+    list, list_up_to, optional, reference, required,
 };
 use crate::value::Value;
 
@@ -25,7 +25,11 @@ pub static TOOL: Schema = Schema::Record(&[
 
 pub static WEAPON: Schema = Schema::Record(&[
     defaulted("item_damage_per_attack", &NON_NEGATIVE_INT, Preset::Int(1)),
-    defaulted("disable_blocking_for_seconds", &NON_NEGATIVE_FLOAT, Preset::Float(0.0)),
+    defaulted(
+        "disable_blocking_for_seconds",
+        &NON_NEGATIVE_FLOAT,
+        Preset::Float(0.0),
+    ),
 ]);
 
 static REACH: Schema = float_range(0.0, 64.0);
@@ -36,7 +40,11 @@ pub static ATTACK_RANGE: Schema = Schema::Record(&[
     defaulted("min_creative_reach", &REACH, Preset::Float(0.0)),
     defaulted("max_creative_reach", &REACH, Preset::Float(5.0)),
     defaulted("hitbox_margin", &UNIT_FLOAT, Preset::Float(0.3)),
-    defaulted("mob_factor", &checked_float(0.0, 2.0, false, Check::Outside), Preset::Float(1.0)),
+    defaulted(
+        "mob_factor",
+        &checked_float(0.0, 2.0, false, Check::Outside),
+        Preset::Float(1.0),
+    ),
 ]);
 
 pub static ENCHANTABLE: Schema = Schema::Record(&[required("value", &POSITIVE_INT)]);
@@ -67,18 +75,33 @@ pub static EQUIPPABLE: Schema = Schema::Record(&[
 
 pub static REPAIRABLE: Schema = Schema::Record(&[required("items", &holder_set("minecraft:item"))]);
 
-pub static DEATH_PROTECTION: Schema =
-    Schema::Record(&[defaulted("death_effects", &CONSUME_EFFECTS, Preset::EmptyList)]);
+pub static DEATH_PROTECTION: Schema = Schema::Record(&[defaulted(
+    "death_effects",
+    &CONSUME_EFFECTS,
+    Preset::EmptyList,
+)]);
 
 static DAMAGE_TYPES: Schema = holder_set("minecraft:damage_type");
 
 pub static BLOCKS_ATTACKS: Schema = Schema::Record(&[
-    defaulted("block_delay_seconds", &NON_NEGATIVE_FLOAT, Preset::Float(0.0)),
-    defaulted("disable_cooldown_scale", &NON_NEGATIVE_FLOAT, Preset::Float(1.0)),
+    defaulted(
+        "block_delay_seconds",
+        &NON_NEGATIVE_FLOAT,
+        Preset::Float(0.0),
+    ),
+    defaulted(
+        "disable_cooldown_scale",
+        &NON_NEGATIVE_FLOAT,
+        Preset::Float(1.0),
+    ),
     defaulted(
         "damage_reductions",
         &list(&Schema::Record(&[
-            defaulted("horizontal_blocking_angle", &POSITIVE_FLOAT, Preset::Float(90.0)),
+            defaulted(
+                "horizontal_blocking_angle",
+                &POSITIVE_FLOAT,
+                Preset::Float(90.0),
+            ),
             optional("type", &DAMAGE_TYPES),
             required("base", &FLOAT),
             required("factor", &FLOAT),
@@ -109,7 +132,11 @@ fn default_reductions() -> Value {
 }
 
 fn default_item_damage() -> Value {
-    Value::Record(vec![Value::Float(1.0), Value::Float(0.0), Value::Float(1.0)])
+    Value::Record(vec![
+        Value::Float(1.0),
+        Value::Float(0.0),
+        Value::Float(1.0),
+    ])
 }
 
 pub static PIERCING_WEAPON: Schema = Schema::Record(&[

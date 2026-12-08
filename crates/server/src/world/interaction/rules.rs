@@ -22,10 +22,15 @@ const WATERLOGGED: &str = "waterlogged";
 pub fn can_light(state: BlockState) -> bool {
     let unlit = value(state, LIT) == Some("false");
     let dry = value(state, WATERLOGGED) == Some("false");
-    (has_tag(state, CAMPFIRES) || has_tag(state, CANDLE_BLOCKS)) && dry && unlit || has_tag(state, CANDLE_CAKES) && unlit
+    (has_tag(state, CAMPFIRES) || has_tag(state, CANDLE_BLOCKS)) && dry && unlit
+        || has_tag(state, CANDLE_CAKES) && unlit
 }
 
-pub fn can_be_replaced(level: &Level, state: BlockState, context: &PlaceContext) -> Result<bool, NotPorted> {
+pub fn can_be_replaced(
+    level: &Level,
+    state: BlockState,
+    context: &PlaceContext,
+) -> Result<bool, NotPorted> {
     let block = state.block();
     let plain = block.is_replaceable() && (context.item_empty() || !context.holds(block));
     Ok(match block.replace_rule() {
@@ -39,7 +44,13 @@ pub fn can_be_replaced(level: &Level, state: BlockState, context: &PlaceContext)
         ReplaceRule::Multiface => !context.holds(block) || has_vacant_face(state),
         ReplaceRule::Vine => {
             let clicked = level.block(context.pos());
-            if clicked.block() == block { Direction::ALL.iter().any(|side| value(clicked, side.name()) == Some("false")) } else { plain }
+            if clicked.block() == block {
+                Direction::ALL
+                    .iter()
+                    .any(|side| value(clicked, side.name()) == Some("false"))
+            } else {
+                plain
+            }
         }
         ReplaceRule::PlantBody => plain && !context.holds(block.plant_parts().0),
         ReplaceRule::Never => false,
@@ -48,7 +59,9 @@ pub fn can_be_replaced(level: &Level, state: BlockState, context: &PlaceContext)
 }
 
 fn stacks(state: BlockState, context: &PlaceContext, property: &str) -> bool {
-    let amount: usize = value(state, property).and_then(|amount| amount.parse().ok()).unwrap_or(1);
+    let amount: usize = value(state, property)
+        .and_then(|amount| amount.parse().ok())
+        .unwrap_or(1);
     !context.secondary && context.holds(state.block()) && amount < MAX_STACK
 }
 
@@ -69,11 +82,15 @@ fn slab_replaceable(state: BlockState, context: &PlaceContext) -> bool {
 }
 
 pub(super) fn candles(state: BlockState) -> usize {
-    value(state, CANDLES).and_then(|candles| candles.parse().ok()).unwrap_or(1)
+    value(state, CANDLES)
+        .and_then(|candles| candles.parse().ok())
+        .unwrap_or(1)
 }
 
 fn layers(state: BlockState) -> usize {
-    value(state, LAYERS).and_then(|layers| layers.parse().ok()).unwrap_or(1)
+    value(state, LAYERS)
+        .and_then(|layers| layers.parse().ok())
+        .unwrap_or(1)
 }
 
 fn snow_replaceable(state: BlockState, context: &PlaceContext) -> bool {

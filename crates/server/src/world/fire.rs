@@ -2,8 +2,8 @@ use std::sync::LazyLock;
 
 use calcite_data::{Block, BlockState, Direction, HolderSet};
 use calcite_physics::SupportType;
-use calcite_worldgen::feature::LevelReader;
 use calcite_random::RandomSource;
+use calcite_worldgen::feature::LevelReader;
 use calcite_worldgen::feature::survive::can_survive;
 use calcite_worldgen::feature::traits::{burn_odds, ignite_odds, ignited_by_lava};
 
@@ -43,7 +43,12 @@ pub struct FireRules {
 
 impl Default for FireRules {
     fn default() -> FireRules {
-        FireRules { difficulty: 0, spread_radius: -1, players: Vec::new(), tnt_explodes: true }
+        FireRules {
+            difficulty: 0,
+            spread_radius: -1,
+            players: Vec::new(),
+            tnt_explodes: true,
+        }
     }
 }
 
@@ -53,22 +58,36 @@ struct Known {
 
 fn known() -> &'static Known {
     static KNOWN: LazyLock<Known> = LazyLock::new(|| {
-        let block = |name: &str| Block::from_name(name).unwrap_or_else(|| panic!("{name} is a vanilla block"));
-        Known { fire: block("minecraft:fire") }
+        let block = |name: &str| {
+            Block::from_name(name).unwrap_or_else(|| panic!("{name} is a vanilla block"))
+        };
+        Known {
+            fire: block("minecraft:fire"),
+        }
     });
     &KNOWN
 }
 
 fn age(state: BlockState) -> i32 {
-    value(state, AGE).and_then(|age| age.parse().ok()).unwrap_or(0)
+    value(state, AGE)
+        .and_then(|age| age.parse().ok())
+        .unwrap_or(0)
 }
 
 fn state_ignite_odds(state: BlockState) -> i32 {
-    if is_true(state, WATERLOGGED) { 0 } else { ignite_odds(state.block()) }
+    if is_true(state, WATERLOGGED) {
+        0
+    } else {
+        ignite_odds(state.block())
+    }
 }
 
 fn state_burn_odds(state: BlockState) -> i32 {
-    if is_true(state, WATERLOGGED) { 0 } else { burn_odds(state.block()) }
+    if is_true(state, WATERLOGGED) {
+        0
+    } else {
+        burn_odds(state.block())
+    }
 }
 
 fn can_burn(state: BlockState) -> bool {
@@ -81,7 +100,11 @@ impl Level {
         let target = [f64::from(x), f64::from(y), f64::from(z)];
         radius == -1
             || self.fire.players.iter().any(|player| {
-                let distance: f64 = player.iter().zip(target).map(|(from, to)| (from - to) * (from - to)).sum();
+                let distance: f64 = player
+                    .iter()
+                    .zip(target)
+                    .map(|(from, to)| (from - to) * (from - to))
+                    .sum();
                 distance.sqrt() < f64::from(radius)
             })
     }
@@ -92,11 +115,17 @@ impl Level {
 
     fn fire_with_age(&self, pos: Pos, age: i32) -> BlockState {
         let state = self.fire_state(pos);
-        if state.block() == known().fire { with(state, AGE, &age.to_string()) } else { state }
+        if state.block() == known().fire {
+            with(state, AGE, &age.to_string())
+        } else {
+            state
+        }
     }
 
     fn valid_fire_location(&self, pos: Pos) -> bool {
-        Direction::ALL.iter().any(|direction| can_burn(self.block(direction.relative(pos))))
+        Direction::ALL
+            .iter()
+            .any(|direction| can_burn(self.block(direction.relative(pos))))
     }
 
     pub fn can_place_fire(&mut self, pos: Pos, forward: Direction) -> bool {
@@ -116,7 +145,11 @@ impl Level {
     }
 
     fn is_portal(&mut self, pos: Pos, forward: Direction) -> bool {
-        if !self.in_portal_dimension() || !Direction::ALL.iter().any(|direction| is_frame(self.block(direction.relative(pos)))) {
+        if !self.in_portal_dimension()
+            || !Direction::ALL
+                .iter()
+                .any(|direction| is_frame(self.block(direction.relative(pos))))
+        {
             return false;
         }
         let axis = if forward.is_horizontal() {
@@ -152,17 +185,28 @@ impl Level {
         self.schedule_tick(pos, known().fire, delay);
     }
 
-    pub(in crate::world) fn soul_fire_placed(&mut self, state: BlockState, pos: Pos, old: BlockState) {
-        if old.block() != state.block() && !self.light_portal(pos) && !can_survive(state, self, pos) {
+    pub(in crate::world) fn soul_fire_placed(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        old: BlockState,
+    ) {
+        if old.block() != state.block() && !self.light_portal(pos) && !can_survive(state, self, pos)
+        {
             self.remove_block(pos);
         }
     }
 
     fn is_near_rain(&self, pos: Pos) -> bool {
         self.is_raining_at(pos)
-            || [Direction::West, Direction::East, Direction::North, Direction::South]
-                .iter()
-                .any(|direction| self.is_raining_at(direction.relative(pos)))
+            || [
+                Direction::West,
+                Direction::East,
+                Direction::North,
+                Direction::South,
+            ]
+            .iter()
+            .any(|direction| self.is_raining_at(direction.relative(pos)))
     }
 
     fn increased_fire_burnout(&self, pos: Pos) -> bool {
@@ -202,12 +246,17 @@ impl Level {
         }
         if !infiniburn {
             if !self.valid_fire_location(pos) {
-                if !self.face_sturdy(self.block(below), below, Direction::Up, SupportType::Full) || age > 3 {
+                if !self.face_sturdy(self.block(below), below, Direction::Up, SupportType::Full)
+                    || age > 3
+                {
                     self.remove_block(pos);
                 }
                 return;
             }
-            if age == MAX_AGE && self.random.next_int_bounded(4) == 0 && !can_burn(self.block(below)) {
+            if age == MAX_AGE
+                && self.random.next_int_bounded(4) == 0
+                && !can_burn(self.block(below))
+            {
                 self.remove_block(pos);
                 return;
             }
@@ -234,13 +283,19 @@ impl Level {
                     if dx == 0 && dy == 0 && dz == 0 {
                         continue;
                     }
-                    let rate = if dy > 1 { SPREAD_RATE + (dy - 1) * SPREAD_RATE } else { SPREAD_RATE };
+                    let rate = if dy > 1 {
+                        SPREAD_RATE + (dy - 1) * SPREAD_RATE
+                    } else {
+                        SPREAD_RATE
+                    };
                     let target = [x + dx, y + dy, z + dz];
                     let ignite = self.ignite_odds_at(target);
                     if ignite <= 0 {
                         continue;
                     }
-                    let mut odds = (ignite + SPREAD_BASE + self.fire.difficulty * DIFFICULTY_SPREAD) / (age + AGE_DAMPING);
+                    let mut odds =
+                        (ignite + SPREAD_BASE + self.fire.difficulty * DIFFICULTY_SPREAD)
+                            / (age + AGE_DAMPING);
                     if increased {
                         odds /= 2;
                     }
@@ -261,7 +316,11 @@ impl Level {
         if !self.is_empty_block(pos) {
             return 0;
         }
-        Direction::ALL.iter().map(|direction| state_ignite_odds(self.block(direction.relative(pos)))).max().unwrap_or(0)
+        Direction::ALL
+            .iter()
+            .map(|direction| state_ignite_odds(self.block(direction.relative(pos))))
+            .max()
+            .unwrap_or(0)
     }
 
     fn check_burn_out(&mut self, pos: Pos, chance: i32, age: i32) {
@@ -270,7 +329,9 @@ impl Level {
             return;
         }
         let burnt = self.block(pos).block();
-        if self.random.next_int_bounded(age + BURN_OUT_DAMPING) < BURN_OUT_ODDS && !self.is_raining_at(pos) {
+        if self.random.next_int_bounded(age + BURN_OUT_DAMPING) < BURN_OUT_ODDS
+            && !self.is_raining_at(pos)
+        {
             let new_age = (age + self.random.next_int_bounded(5) / 4).min(MAX_AGE);
             let fire = self.fire_with_age(pos, new_age);
             self.set_block(pos, fire, UPDATE_ALL);
@@ -298,7 +359,10 @@ impl Level {
                 }
                 let state = self.block(target);
                 if state.is_air() {
-                    if Direction::ALL.iter().any(|direction| self.lava_ignites(direction.relative(target))) {
+                    if Direction::ALL
+                        .iter()
+                        .any(|direction| self.lava_ignites(direction.relative(target)))
+                    {
                         let fire = self.fire_state(target);
                         self.set_block(target, fire, UPDATE_ALL);
                         return;
@@ -325,6 +389,7 @@ impl Level {
     }
 
     fn lava_ignites(&self, pos: Pos) -> bool {
-        (!self.is_inside_build_height(pos[1]) || self.has_chunk_at(pos)) && ignited_by_lava(self.block(pos).block())
+        (!self.is_inside_build_height(pos[1]) || self.has_chunk_at(pos))
+            && ignited_by_lava(self.block(pos).block())
     }
 }

@@ -11,7 +11,14 @@ const MERGE_SPEED: f64 = 1.0;
 const WAKE_DELAY: i32 = 20;
 const WAKE_VERTICAL: i32 = 5;
 const WAKE_HORIZONTAL: i32 = 10;
-const DIRECTIONS: [[i32; 3]; 6] = [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]];
+const DIRECTIONS: [[i32; 3]; 6] = [
+    [0, -1, 0],
+    [0, 1, 0],
+    [0, 0, -1],
+    [0, 0, 1],
+    [-1, 0, 0],
+    [1, 0, 0],
+];
 
 pub trait SilverfishView: CombatView {
     fn mob_griefing(&self) -> bool;
@@ -30,7 +37,11 @@ pub trait SilverfishView: CombatView {
 }
 
 pub fn notify_hurt(look_for_friends: i32) -> i32 {
-    if look_for_friends == 0 { adjusted_tick_delay(false, WAKE_DELAY) } else { look_for_friends }
+    if look_for_friends == 0 {
+        adjusted_tick_delay(false, WAKE_DELAY)
+    } else {
+        look_for_friends
+    }
 }
 
 fn next_offset(offset: i32) -> i32 {
@@ -38,7 +49,8 @@ fn next_offset(offset: i32) -> i32 {
 }
 
 fn offsets(limit: i32) -> impl Iterator<Item = i32> {
-    std::iter::successors(Some(0), |&offset| Some(next_offset(offset))).take_while(move |offset| (-limit..=limit).contains(offset))
+    std::iter::successors(Some(0), |&offset| Some(next_offset(offset)))
+        .take_while(move |offset| (-limit..=limit).contains(offset))
 }
 
 #[derive(Default)]
@@ -101,7 +113,11 @@ impl Default for SilverfishMergeWithStoneGoal {
 
 fn merge_block<C: SilverfishView>(mob: &C, [dx, dy, dz]: [i32; 3]) -> [i32; 3] {
     let [x, y, z] = mob.body().position();
-    [x.floor() as i32 + dx, (y + 0.5).floor() as i32 + dy, z.floor() as i32 + dz]
+    [
+        x.floor() as i32 + dx,
+        (y + 0.5).floor() as i32 + dy,
+        z.floor() as i32 + dz,
+    ]
 }
 
 impl<C: SilverfishView> Goal<C> for SilverfishMergeWithStoneGoal {
@@ -113,8 +129,14 @@ impl<C: SilverfishView> Goal<C> for SilverfishMergeWithStoneGoal {
         if mob.target().is_some() || !mob.navigation_done() {
             return false;
         }
-        if mob.mob_griefing() && mob.random().next_int_bounded(reduced_tick_delay(MERGE_INTERVAL)) == 0 {
-            let direction = DIRECTIONS[mob.random().next_int_bounded(DIRECTIONS.len() as i32) as usize];
+        if mob.mob_griefing()
+            && mob
+                .random()
+                .next_int_bounded(reduced_tick_delay(MERGE_INTERVAL))
+                == 0
+        {
+            let direction =
+                DIRECTIONS[mob.random().next_int_bounded(DIRECTIONS.len() as i32) as usize];
             self.selected = Some(direction);
             if mob.is_host_block(merge_block(mob, direction)) {
                 self.do_merge = true;

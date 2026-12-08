@@ -1,8 +1,13 @@
 use calcite_ai::{
-    FloatGoal, FollowParentGoal, PandaAttackGoal, PandaAvoidGoal, PandaBreedGoal, PandaGene, PandaHurtByTargetGoal, PandaLieOnBackGoal, PandaLookAtPlayerGoal, PandaPanicGoal,
-    PandaRollGoal, PandaSitGoal, PandaSneezeGoal, RandomLookAroundGoal, RandomStrollGoal, TemptGoal, Threats,
+    FloatGoal, FollowParentGoal, PandaAttackGoal, PandaAvoidGoal, PandaBreedGoal, PandaGene,
+    PandaHurtByTargetGoal, PandaLieOnBackGoal, PandaLookAtPlayerGoal, PandaPanicGoal,
+    PandaRollGoal, PandaSitGoal, PandaSneezeGoal, RandomLookAroundGoal, RandomStrollGoal,
+    TemptGoal, Threats,
 };
-use calcite_data::entity_data_ids::{PANDA_DATA_ID_FLAGS, PANDA_EAT_COUNTER, PANDA_HIDDEN_GENE_ID, PANDA_MAIN_GENE_ID, PANDA_SNEEZE_COUNTER, PANDA_UNHAPPY_COUNTER};
+use calcite_data::entity_data_ids::{
+    PANDA_DATA_ID_FLAGS, PANDA_EAT_COUNTER, PANDA_HIDDEN_GENE_ID, PANDA_MAIN_GENE_ID,
+    PANDA_SNEEZE_COUNTER, PANDA_UNHAPPY_COUNTER,
+};
 use calcite_nbt::{Compound, Tag};
 use calcite_protocol::play::EntityValue;
 use calcite_random::RandomSource;
@@ -16,13 +21,33 @@ use crate::physics::Dimensions;
 
 pub const PANDA: &str = "minecraft:panda";
 pub const CLASS_NAME: &str = "Panda";
-pub const BABY_DIMENSIONS: Dimensions = Dimensions { width: 1.3 * 0.5, height: 1.25 * 0.5, eye_height: 0.281_25 };
+pub const BABY_DIMENSIONS: Dimensions = Dimensions {
+    width: 1.3 * 0.5,
+    height: 1.25 * 0.5,
+    eye_height: 0.281_25,
+};
 pub const BABY_CHANCE: f32 = 0.2;
 pub const SNEEZE_TABLE: &str = "minecraft:gameplay/panda_sneeze";
 pub const EATS_FROM_GROUND: &str = "minecraft:panda_eats_from_ground";
 const PANDA_FOOD: &str = "minecraft:panda_food";
-const GENES: [PandaGene; 7] = [PandaGene::Normal, PandaGene::Lazy, PandaGene::Worried, PandaGene::Playful, PandaGene::Brown, PandaGene::Weak, PandaGene::Aggressive];
-const GENE_NAMES: [&str; 7] = ["normal", "lazy", "worried", "playful", "brown", "weak", "aggressive"];
+const GENES: [PandaGene; 7] = [
+    PandaGene::Normal,
+    PandaGene::Lazy,
+    PandaGene::Worried,
+    PandaGene::Playful,
+    PandaGene::Brown,
+    PandaGene::Weak,
+    PandaGene::Aggressive,
+];
+const GENE_NAMES: [&str; 7] = [
+    "normal",
+    "lazy",
+    "worried",
+    "playful",
+    "brown",
+    "weak",
+    "aggressive",
+];
 const GENE_ROLL: i32 = 16;
 const MAIN_GENE: &str = "MainGene";
 const HIDDEN_GENE: &str = "HiddenGene";
@@ -61,7 +86,11 @@ pub fn is_food(item: u32) -> bool {
 }
 
 pub fn gene_by_id(id: i32) -> PandaGene {
-    usize::try_from(id).ok().and_then(|index| GENES.get(index)).copied().unwrap_or(PandaGene::Normal)
+    usize::try_from(id)
+        .ok()
+        .and_then(|index| GENES.get(index))
+        .copied()
+        .unwrap_or(PandaGene::Normal)
 }
 
 fn gene_id(gene: PandaGene) -> i8 {
@@ -101,7 +130,11 @@ pub fn set_hidden_gene(data: &mut SynchedData, gene: PandaGene) {
 }
 
 pub fn variant_from_genes(main: PandaGene, hidden: PandaGene) -> PandaGene {
-    if !recessive(main) || main == hidden { main } else { PandaGene::Normal }
+    if !recessive(main) || main == hidden {
+        main
+    } else {
+        PandaGene::Normal
+    }
 }
 
 pub fn variant(data: &SynchedData) -> PandaGene {
@@ -159,7 +192,13 @@ pub fn scared(data: &SynchedData, thundering: bool) -> bool {
 }
 
 pub fn can_perform_action(data: &SynchedData, thundering: bool) -> bool {
-    let busy = [calcite_ai::PANDA_ON_BACK, calcite_ai::PANDA_ROLLING, calcite_ai::PANDA_SITTING].into_iter().any(|flag| has(data, flag));
+    let busy = [
+        calcite_ai::PANDA_ON_BACK,
+        calcite_ai::PANDA_ROLLING,
+        calcite_ai::PANDA_SITTING,
+    ]
+    .into_iter()
+    .any(|flag| has(data, flag));
     !busy && !scared(data, thundering) && eat_counter(data) <= 0
 }
 
@@ -179,7 +218,11 @@ pub fn voice(data: &SynchedData, voice: Voice) -> Option<u32> {
 }
 
 pub fn step_sound(data: &SynchedData) -> StepSound {
-    voice(data, Voice::Step).map_or(StepSound::Block, |sound| StepSound::Fixed { sound, volume: STEP_VOLUME, pitch: 1.0 })
+    voice(data, Voice::Step).map_or(StepSound::Block, |sound| StepSound::Fixed {
+        sound,
+        volume: STEP_VOLUME,
+        pitch: 1.0,
+    })
 }
 
 pub fn register_goals(mob: &mut MobState) {
@@ -189,9 +232,28 @@ pub fn register_goals(mob: &mut MobState) {
     goals.add_goal(2, Box::new(PandaPanicGoal::new(PANIC_SPEED)));
     goals.add_goal(2, Box::new(PandaBreedGoal::new(BREED_SPEED)));
     goals.add_goal(3, Box::new(PandaAttackGoal::new(ATTACK_SPEED, true)));
-    goals.add_goal(4, Box::new(TemptGoal::new(TEMPT_SPEED, Box::new(is_food), false)));
-    goals.add_goal(6, Box::new(PandaAvoidGoal::new(Threats::Players, PLAYER_AVOID_DISTANCE, AVOID_SPEED, AVOID_SPEED)));
-    goals.add_goal(6, Box::new(PandaAvoidGoal::new(Threats::Monsters, MONSTER_AVOID_DISTANCE, AVOID_SPEED, AVOID_SPEED)));
+    goals.add_goal(
+        4,
+        Box::new(TemptGoal::new(TEMPT_SPEED, Box::new(is_food), false)),
+    );
+    goals.add_goal(
+        6,
+        Box::new(PandaAvoidGoal::new(
+            Threats::Players,
+            PLAYER_AVOID_DISTANCE,
+            AVOID_SPEED,
+            AVOID_SPEED,
+        )),
+    );
+    goals.add_goal(
+        6,
+        Box::new(PandaAvoidGoal::new(
+            Threats::Monsters,
+            MONSTER_AVOID_DISTANCE,
+            AVOID_SPEED,
+            AVOID_SPEED,
+        )),
+    );
     goals.add_goal(7, Box::new(PandaSitGoal::default()));
     goals.add_goal(8, Box::new(PandaLieOnBackGoal::default()));
     goals.add_goal(8, Box::new(PandaSneezeGoal));
@@ -200,17 +262,27 @@ pub fn register_goals(mob: &mut MobState) {
     goals.add_goal(12, Box::new(PandaRollGoal));
     goals.add_goal(13, Box::new(FollowParentGoal::new(FOLLOW_SPEED)));
     goals.add_goal(14, Box::new(RandomStrollGoal::water_avoiding(STROLL_SPEED)));
-    mob.selectors.targets.add_goal(1, Box::new(PandaHurtByTargetGoal::alerting_others()));
+    mob.selectors
+        .targets
+        .add_goal(1, Box::new(PandaHurtByTargetGoal::alerting_others()));
     mob.can_pick_up_loot = true;
 }
 
 pub fn save(data: &SynchedData, put: &mut impl FnMut(&str, Tag)) {
-    put(MAIN_GENE, Tag::String(GENE_NAMES[gene_id(main_gene(data)) as usize].to_owned()));
-    put(HIDDEN_GENE, Tag::String(GENE_NAMES[gene_id(hidden_gene(data)) as usize].to_owned()));
+    put(
+        MAIN_GENE,
+        Tag::String(GENE_NAMES[gene_id(main_gene(data)) as usize].to_owned()),
+    );
+    put(
+        HIDDEN_GENE,
+        Tag::String(GENE_NAMES[gene_id(hidden_gene(data)) as usize].to_owned()),
+    );
 }
 
 fn named_gene(tag: &Compound, key: &str) -> PandaGene {
-    tag.string(key).and_then(|name| GENE_NAMES.iter().position(|known| *known == name)).map_or(PandaGene::Normal, |index| GENES[index])
+    tag.string(key)
+        .and_then(|name| GENE_NAMES.iter().position(|known| *known == name))
+        .map_or(PandaGene::Normal, |index| GENES[index])
 }
 
 pub fn load(tag: &Compound, data: &mut SynchedData) {

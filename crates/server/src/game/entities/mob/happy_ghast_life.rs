@@ -8,7 +8,9 @@ use calcite_data::attribute_ids::FLYING_SPEED;
 
 use super::afflictions::heal;
 use super::flight::travel_flying_at;
-use super::happy_ghast::{MAX_STILL_TIMEOUT, flight_speed, ghast_of, ghast_of_mut, is_happy_ghast, on_still_timeout};
+use super::happy_ghast::{
+    MAX_STILL_TIMEOUT, flight_speed, ghast_of, ghast_of_mut, is_happy_ghast, on_still_timeout,
+};
 use super::living::health;
 use super::voice::sound_id;
 use super::{MobKind, mob_mut, state_mut};
@@ -41,7 +43,12 @@ const SOUND_PITCH: f32 = 1.0;
 
 fn position_sync(entity: &Entity) -> Effect {
     let [y_rot, x_rot] = entity.body.rotation;
-    Effect::ToTrackers(play::entity_position_sync(entity.id, &Path::Linear(entity.body.position), [y_rot, x_rot], entity.body.on_ground))
+    Effect::ToTrackers(play::entity_position_sync(
+        entity.id,
+        &Path::Linear(entity.body.position),
+        [y_rot, x_rot],
+        entity.body.on_ground,
+    ))
 }
 
 pub fn still_timeout(entity: &Entity) -> Option<i32> {
@@ -64,7 +71,10 @@ fn set_still_timeout(entity: &mut Entity, timeout: i32, effects: &mut Vec<Effect
     if let Some(ghast) = ghast_of_mut(entity) {
         ghast.still_timeout = timeout;
     }
-    entity.data.set(HAPPY_GHAST_STAYS_STILL, calcite_protocol::play::EntityValue::Bool(timeout > 0));
+    entity.data.set(
+        HAPPY_GHAST_STAYS_STILL,
+        calcite_protocol::play::EntityValue::Bool(timeout > 0),
+    );
 }
 
 fn detection_box(entity: &Entity) -> Aabb {
@@ -72,24 +82,35 @@ fn detection_box(entity: &Entity) -> Aabb {
     let top = area.max[1];
     let height = area.size_along(1);
     Aabb::new(
-        [area.min[0] - DETECTION_SPREAD, top - DETECTION_FLOOR, area.min[2] - DETECTION_SPREAD],
-        [area.max[0] + DETECTION_SPREAD, top + height / 2.0, area.max[2] + DETECTION_SPREAD],
+        [
+            area.min[0] - DETECTION_SPREAD,
+            top - DETECTION_FLOOR,
+            area.min[2] - DETECTION_SPREAD,
+        ],
+        [
+            area.max[0] + DETECTION_SPREAD,
+            top + height / 2.0,
+            area.max[2] + DETECTION_SPREAD,
+        ],
     )
 }
 
 pub fn player_above(entity: &Entity, store: &Entities, players: &[PlayerGlimpse]) -> bool {
     let area = detection_box(entity);
-    players.iter().filter(|player| !player.spectator).any(|player| {
-        let root = match player.vehicle {
-            Some(vehicle) => store.get(store.root_vehicle(vehicle)),
-            None => None,
-        };
-        match root {
-            Some(root) if is_happy_ghast(root) => false,
-            Some(root) => area.contains(root.body.position),
-            None => player.vehicle.is_none() && area.contains(player.glimpse.position),
-        }
-    })
+    players
+        .iter()
+        .filter(|player| !player.spectator)
+        .any(|player| {
+            let root = match player.vehicle {
+                Some(vehicle) => store.get(store.root_vehicle(vehicle)),
+                None => None,
+            };
+            match root {
+                Some(root) if is_happy_ghast(root) => false,
+                Some(root) => area.contains(root.body.position),
+                None => player.vehicle.is_none() && area.contains(player.glimpse.position),
+            }
+        })
 }
 
 pub fn ai_step_start(entity: &mut Entity) {
@@ -103,7 +124,10 @@ pub fn ai_step_start(entity: &mut Entity) {
     if let MoveStyle::Ghast { stopped, .. } = &mut mob.controls.movement.style {
         *stopped = still;
     }
-    if let LookStyle::HappyGhast { still: looking_still } = &mut mob.controls.look.style {
+    if let LookStyle::HappyGhast {
+        still: looking_still,
+    } = &mut mob.controls.look.style
+    {
         *looking_still = still;
     }
     if let MobKind::HappyGhast(ghast) = &mut mob.kind {
@@ -132,14 +156,24 @@ pub fn heal_continuously(entity: &mut Entity, level: &Level) {
     if current <= 0.0 || mob.living.death_time != 0 || mob.living.max_health() == current {
         return;
     }
-    let fast = in_clouds(entity, level) || level.precipitation_at(entity.body.block_position()) != Precipitation::None;
-    let period = if fast { FAST_HEALING_TICKS } else { SLOW_HEALING_TICKS };
+    let fast = in_clouds(entity, level)
+        || level.precipitation_at(entity.body.block_position()) != Precipitation::None;
+    let period = if fast {
+        FAST_HEALING_TICKS
+    } else {
+        SLOW_HEALING_TICKS
+    };
     if entity.tick_count % period == 0 {
         heal(entity, HEALING);
     }
 }
 
-pub fn tick_end(entity: &mut Entity, store: &Entities, players: &[PlayerGlimpse], effects: &mut Vec<Effect>) {
+pub fn tick_end(
+    entity: &mut Entity,
+    store: &Entities,
+    players: &[PlayerGlimpse],
+    effects: &mut Vec<Effect>,
+) {
     let tick_count = entity.tick_count;
     let Some(ghast) = ghast_of_mut(entity) else {
         return;
@@ -149,9 +183,16 @@ pub fn tick_end(entity: &mut Entity, store: &Entities, players: &[PlayerGlimpse]
     }
     let holding = ghast.leash_holder_time > 0;
     let timeout = ghast.still_timeout;
-    entity.data.set(HAPPY_GHAST_IS_LEASH_HOLDER, calcite_protocol::play::EntityValue::Bool(holding));
+    entity.data.set(
+        HAPPY_GHAST_IS_LEASH_HOLDER,
+        calcite_protocol::play::EntityValue::Bool(holding),
+    );
     if timeout > 0 {
-        let left = if tick_count > LOAD_GRACE { timeout - 1 } else { timeout };
+        let left = if tick_count > LOAD_GRACE {
+            timeout - 1
+        } else {
+            timeout
+        };
         set_still_timeout(entity, left, effects);
     }
     if player_above(entity, store, players) {
@@ -170,12 +211,19 @@ fn goggles(entity: &Entity, sound: &str) -> Option<Effect> {
 }
 
 fn goggles_step(entity: &Entity, sound: &str) -> Option<Footstep> {
-    let step = Footstep { sound: sound_id(sound), volume: SOUND_VOLUME, pitch: SOUND_PITCH, position: entity.body.position };
+    let step = Footstep {
+        sound: sound_id(sound),
+        volume: SOUND_VOLUME,
+        pitch: SOUND_PITCH,
+        position: entity.body.position,
+    };
     (!entity.data.boolean(SILENT)).then_some(step)
 }
 
 pub fn goggles_on_leaving(carrier: &Entity, rider: i32) -> Option<Footstep> {
-    (is_happy_ghast(carrier) && carrier.passengers == [rider]).then(|| goggles_step(carrier, GOGGLES_UP)).flatten()
+    (is_happy_ghast(carrier) && carrier.passengers == [rider])
+        .then(|| goggles_step(carrier, GOGGLES_UP))
+        .flatten()
 }
 
 pub fn passengers_changed(entity: &mut Entity, player_above: bool, effects: &mut Vec<Effect>) {
@@ -237,7 +285,12 @@ pub fn travel(entity: &mut Entity, place: &Place, physique: &Physique, input: [f
     if !is_happy_ghast(entity) {
         return false;
     }
-    let speed = flight_speed(mob_mut(&mut entity.behavior).living.attributes.value(FLYING_SPEED));
+    let speed = flight_speed(
+        mob_mut(&mut entity.behavior)
+            .living
+            .attributes
+            .value(FLYING_SPEED),
+    );
     travel_flying_at(entity, place, physique, input, [speed; 3]);
     true
 }

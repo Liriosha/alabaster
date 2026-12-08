@@ -1,430 +1,430 @@
 mod advancement;
+mod adventure_predicates;
+mod alias_clash;
+mod allays;
+mod amethyst_steps;
+mod angry_loads;
+mod archery;
+mod armadillos;
+mod armor_stands;
+mod armor_wear;
 mod attached;
-mod bells;
-mod books;
-mod catalysts;
-mod dolphins;
-mod debug_entities;
-mod sculk;
-mod sculk_drops;
-mod vibrations;
-mod shriekers;
+mod attack_goals;
 mod attribute;
+mod axolotls;
 mod batch_order;
+mod bats;
 mod beacon;
-mod debug_values;
+mod beehives;
+mod bees;
+mod bells;
 mod biomes;
+mod blazes;
 mod block_changes;
 mod block_entities;
+mod block_experience;
+mod block_hits;
+mod block_uses;
 mod blocks;
+mod boat_passengers;
+mod boats;
+mod books;
+mod border_collisions;
 mod bossbar;
+mod bounces;
+mod breezes;
 mod brewing;
+mod broken_stats;
+mod brushing;
+mod bucket_fills;
 mod buckets;
+mod bundles;
+mod burning;
+mod burning_objects;
+mod camels;
+mod cart_hoppers;
+mod catalysts;
+mod cats;
 mod cauldrons;
+mod channeling;
 mod chat;
+mod chest_boats;
 mod chickens;
 mod chunks;
 mod circuits;
-mod combat;
 mod clicks;
-mod clock;
-mod climbing;
-mod command_order;
 mod client_requests;
-mod commands;
-mod commands_extra;
+mod climbing;
+mod clock;
+mod cods;
+mod combat;
 mod command_blocks;
 mod command_editing;
-mod geysers;
-mod vaults;
-mod pushing_up;
-mod entity_blocks;
-mod crafter;
+mod command_order;
+mod commands;
+mod commands_extra;
 mod composting;
-mod crafting;
-mod crafting_table;
-mod crossing;
-mod cows;
-mod undead;
-mod drowned;
-mod zombie_villagers;
-mod critters;
-mod silverfish;
-mod effect_hooks;
-mod far_owners;
-mod skeletons;
-mod bees;
-mod cods;
-mod fishes;
-mod guardians;
-mod squids;
-mod bats;
-mod golems;
-mod witches;
-mod withers;
-mod dragon_limbs;
-mod dragons;
-mod illagers;
-mod omens;
-mod raids;
-mod evokers;
-mod ravagers;
-mod striders;
-mod hoglins;
-mod mob_shields;
-mod slimes;
-mod sulfur_cubes;
-mod copper_golems;
-mod angry_loads;
-mod piglin_brutes;
-mod piglin_guards;
-mod piglin_riders;
-mod melee_reach;
-mod mob_smashes;
-mod frozen_deaths;
-mod open_deaths;
-mod death_scores;
-mod demo;
-mod forced_support;
-mod jump_scores;
-mod fall_locations;
-mod steered_falls;
-mod impulse_resets;
-mod submerged_digs;
-mod puffer_stings;
-mod bucket_fills;
-mod negative_sequences;
-mod block_uses;
-mod item_triggers;
-mod adventure_predicates;
-mod block_hits;
-mod special_breaks;
-mod spectator_portals;
-mod crystal_blasts;
-mod amethyst_steps;
-mod burning_objects;
-mod mob_commands;
-mod conversions;
-mod piglins;
-mod blazes;
-mod ghasts;
-mod happy_ghast_riders;
-mod happy_ghasts;
-mod quad_leashes;
-mod zombified_piglins;
-mod beehives;
-mod hive_alarms;
-mod gear_shearing;
-mod giants;
-mod phantoms;
-mod camels;
-mod spiders;
-mod creakings;
-mod creepers;
-mod enchanted;
-mod enchanted_steps;
-mod smashing;
-mod enchantments;
-mod end_travel;
-mod gateways;
-mod broken_stats;
 mod configuration_tasks;
 mod console;
 mod consuming;
 mod containers;
+mod conversions;
+mod copper_golems;
+mod cows;
+mod crafter;
+mod crafting;
+mod crafting_table;
+mod creakings;
+mod creepers;
+mod critters;
+mod crossbows;
+mod crossing;
+mod crowding;
+mod crystal_blasts;
+mod cushions;
+mod custom_advancements;
+mod custom_dialogs;
+mod custom_enchantments;
+mod custom_recipes;
 mod data;
 mod datapacks;
+mod daylight;
+mod death_scores;
+mod debug_entities;
+mod debug_trace;
+mod debug_values;
+mod demo;
 mod designing;
 mod dialog;
 mod digging;
+mod dispensed_tools;
 mod dispensers;
+mod displays;
+mod dolphins;
+mod donkeys;
 mod doubles;
+mod dragon_breath;
+mod dragon_limbs;
+mod dragons;
+mod drop_chances;
 mod dropping;
 mod drops;
+mod drowned;
+mod drowning;
 mod duplicate;
 mod dying_order;
+mod effect_hooks;
+mod enchanted;
+mod enchanted_steps;
 mod enchanting;
 mod enchanting_table;
+mod enchantment_providers;
+mod enchantments;
+mod end_travel;
+mod endermen;
+mod entity_blocks;
 mod entity_commands;
 mod entity_files;
 mod entity_moves;
-mod execute;
-mod falling;
-mod farm;
-mod fireballs;
-mod floating;
-mod insides;
-mod landings;
-mod armor_stands;
-mod armor_wear;
-mod boats;
-mod chest_boats;
-mod minecarts;
-mod minecart_uses;
-mod crowding;
-mod cushions;
-mod displays;
-mod border_collisions;
-mod pistons_entities;
-mod hidden_sections;
 mod entity_reload;
-mod boat_passengers;
-mod hopper_items;
-mod dragon_breath;
-mod mannequins;
-mod item_frames;
-mod paintings;
-mod leashes;
-mod map_crafting;
-mod map_data;
-mod explorer_maps;
-mod maps;
-mod game_test_runs;
-mod game_tests;
-mod general;
-mod gliding;
-mod harvesting;
-mod igniting;
-mod gadgets;
-mod bundles;
-mod spawn_eggs;
-mod spawners;
-mod trial_spawners;
-mod mob_waypoints;
-mod brushing;
+mod event_sources;
+mod evokers;
+mod execute;
 mod experience;
+mod explorer_maps;
 mod explosions;
+mod fall_locations;
+mod falling;
+mod far_owners;
+mod far_structures;
+mod farm;
+mod farms;
+mod fetch_profiles;
+mod fireballs;
+mod fireworks;
+mod fishes;
+mod fishing;
+mod floating;
 mod fluids;
+mod forced_support;
+mod forceload_now;
+mod foxes;
 mod frames;
-mod furnishings;
+mod frogs;
+mod frozen_deaths;
 mod functions;
 mod furnaces;
-mod farms;
-mod hoppers;
+mod furnishings;
+mod gadgets;
+mod game_test_runs;
+mod game_tests;
+mod gateways;
+mod gear_shearing;
+mod general;
+mod geysers;
+mod ghasts;
+mod giants;
+mod gliding;
+mod goats;
+mod golems;
 mod growth;
+mod guardians;
+mod happy_ghast_riders;
+mod happy_ghasts;
+mod harvesting;
+mod headroom;
+mod hidden_sections;
+mod hive_alarms;
+mod hive_fires;
+mod hoglins;
+mod hopper_blocks;
+mod hopper_items;
+mod hoppers;
+mod horses;
+mod igniting;
+mod illagers;
+mod impulse_resets;
+mod infiniburn;
+mod insides;
 mod interaction;
+mod item_collections;
+mod item_frames;
+mod item_triggers;
 mod items;
 mod join;
+mod jump_scores;
+mod key_items;
+mod key_reach;
 mod landing;
+mod landings;
+mod leashes;
 mod lectern;
+mod lecterns;
 mod light;
 mod light_updates;
-mod sky_gap;
-mod login;
-mod far_structures;
+mod llamas;
 mod locate;
+mod login;
 mod loot;
-mod fishing;
+mod loot_entities;
+mod loot_functions;
+mod loot_packs;
+mod loot_players;
+mod loot_slots;
+mod loot_world;
+mod mannequins;
+mod map_crafting;
+mod map_data;
+mod maps;
+mod melee_reach;
+mod minecart_uses;
+mod minecarts;
+mod mob_climbing;
+mod mob_collisions;
+mod mob_commands;
+mod mob_insides;
+mod mob_shields;
+mod mob_smashes;
+mod mob_waypoints;
 mod mobs;
-mod turtles;
-mod two_sleepers;
-mod restless;
-mod villagers;
-mod trading;
-mod villager_life;
-mod armadillos;
-mod goats;
-mod frogs;
-mod axolotls;
-mod sniffers;
-mod allays;
-mod tadpoles;
-mod taming;
-mod offerings;
 mod mounts;
 mod movement;
 mod nautiluses;
-mod riders;
 mod nbt_path;
-mod noise;
+mod negative_sequences;
 mod network_threads;
+mod noise;
 mod normalize;
-mod recipe_entries;
+mod ocelots;
+mod offerings;
+mod omens;
 mod online;
+mod open_deaths;
 mod operator;
+mod overrun;
 mod pack_files;
 mod packs;
-mod particles;
+mod paintings;
 mod pair;
-mod progress;
+mod pandas;
+mod parrots;
+mod particles;
 mod party;
-mod placement;
-mod plant_ages;
-mod spawn_times;
-mod special_placement;
-mod shelves;
-mod daylight;
-mod placing;
-mod portal_entities;
-mod portals;
+mod pearls;
+mod phantoms;
+mod piglin_brutes;
+mod piglin_guards;
+mod piglin_riders;
+mod piglins;
+mod pistons_entities;
 mod place_features;
 mod place_structures;
 mod place_templates;
+mod placement;
+mod placing;
+mod plant_ages;
+mod player_collisions;
+mod player_info;
 mod players;
-mod pushing;
-mod wolves;
-mod cats;
-mod ocelots;
-mod foxes;
 mod polar_bears;
-mod endermen;
-mod shulkers;
-mod breezes;
-mod warden_minds;
-mod wardens;
-mod pandas;
-mod parrots;
-mod horses;
-mod donkeys;
-mod undead_horses;
-mod llamas;
-mod wandering_traders;
+mod portal_entities;
+mod portal_spawns;
+mod portals;
+mod potions;
+mod profiling;
+mod progress;
+mod projectile_blocks;
+mod prune;
+mod puffer_stings;
+mod pushing;
+mod pushing_up;
+mod pvp;
+mod pvp_weapons;
+mod quad_leashes;
 mod rabbits;
-mod refreshed;
+mod raids;
 mod rails;
 mod random;
+mod ravagers;
 mod raw;
-mod lecterns;
 mod reach;
-mod records;
-mod respawn;
 mod recipe;
+mod recipe_entries;
+mod records;
 mod redstone;
+mod redstone_uses;
+mod refreshed;
 mod regions;
-mod reloading;
-mod item_collections;
-mod loot_functions;
-mod loot_world;
-mod loot_entities;
-mod loot_players;
-mod loot_slots;
-mod suffocation;
-mod loot_packs;
-mod custom_advancements;
-mod custom_recipes;
 mod registry_order;
 mod registry_tags;
-mod returning;
+mod reloading;
 mod remounting;
+mod respawn;
+mod restless;
+mod returning;
 mod ride;
+mod riders;
 mod riding;
+mod riptide;
 mod rotate;
+mod run_times;
+mod runner;
 mod sand;
 mod saved;
 mod scaffolding;
-mod prune;
-mod headroom;
-mod overrun;
-mod runner;
 mod scenario;
 mod schedule;
 mod scoreboard;
+mod sculk;
+mod sculk_drops;
 mod selectors;
-mod sheep;
 mod server_settings;
 mod services;
+mod sheep;
+mod shelves;
+mod shriekers;
+mod shulkers;
 mod sight;
-mod signs;
-mod redstone_uses;
 mod signed_chat;
+mod signs;
+mod silverfish;
+mod skeletons;
+mod sky_gap;
 mod sleeping;
-mod special_crafting;
+mod slimes;
+mod smashing;
+mod sniffer_eggs;
+mod sniffers;
 mod sounds;
-#[path = "../remote_parity/ws.rs"]
-#[allow(dead_code)]
-mod ws;
-mod swimming;
 mod spawn;
-mod stations;
+mod spawn_eggs;
+mod spawn_times;
+mod spawned;
+mod spawners;
+mod spears;
+mod special_breaks;
+mod special_crafting;
+mod special_placement;
 mod spectate;
-mod sponges;
-mod statistics;
+mod spectator_portals;
 mod speed;
+mod spiders;
 mod splashes;
+mod sponges;
 mod spread;
+mod squids;
 mod stance;
 mod startup_properties;
+mod stations;
+mod statistics;
 mod status;
-mod stepping;
+mod steered_falls;
 mod stepped_blocks;
-mod sniffer_eggs;
-mod portal_spawns;
-mod dispensed_tools;
-mod alias_clash;
-mod infiniburn;
-mod forceload_now;
-mod enchantment_providers;
-mod drop_chances;
-mod event_sources;
-mod block_experience;
-mod mob_insides;
-mod hive_fires;
+mod stepping;
 mod steps;
 mod stopwatch;
+mod striders;
+mod structure_blocks;
+mod submerged_digs;
+mod suffocation;
+mod sulfur_cubes;
 mod summon;
+mod swimming;
 mod swing;
+mod tadpoles;
 mod tag;
+mod taming;
 mod tape;
-mod pearls;
-mod potions;
-mod profiling;
 mod tape_key;
-mod key_items;
-mod key_reach;
-mod text_filter;
-mod archery;
-mod crossbows;
-mod tridents;
-mod fireworks;
-mod channeling;
-mod riptide;
-mod burning;
-mod drowning;
-mod fetch_profiles;
-mod debug_trace;
-mod text_sources;
-mod bounces;
-mod player_collisions;
-mod player_info;
-mod mob_collisions;
-mod mob_climbing;
-mod attack_goals;
-mod cart_hoppers;
-mod hopper_blocks;
-mod throwing;
-mod projectile_blocks;
-mod spawned;
-mod spears;
-mod pvp;
-mod pvp_weapons;
-mod wild_mobs;
-mod wind;
 mod team;
-mod tellraw;
 mod teleport;
-mod run_times;
+mod tellraw;
+mod text_filter;
+mod text_sources;
+mod throwing;
 mod tick;
 mod time;
 mod tnt;
 mod tnt_priming;
-mod structure_blocks;
-mod travel;
-mod unpacking;
+mod trading;
 mod transfer;
 mod transforming;
+mod travel;
+mod trial_spawners;
+mod tridents;
 mod tripwires;
+mod turtles;
+mod two_sleepers;
+mod undead;
+mod undead_horses;
+mod unpacking;
 mod uses;
 mod using;
+mod vaults;
+mod vibrations;
+mod villager_life;
+mod villagers;
 mod waits;
-mod window;
+mod wandering_traders;
+mod warden_minds;
+mod wardens;
 mod waypoint;
 mod weather;
+mod wild_mobs;
+mod wind;
+mod window;
+mod witches;
+mod withers;
+mod wolves;
 mod world;
 mod world_border;
 mod world_registries;
 mod worldgen_pack;
-mod custom_dialogs;
-mod custom_enchantments;
+#[path = "../remote_parity/ws.rs"]
+#[allow(dead_code)]
+mod ws;
+mod zombie_villagers;
+mod zombified_piglins;
 
 use std::env;
 use std::path::Path;
@@ -606,7 +606,12 @@ const GROUPS: &[Group] = &[
     Group {
         name: "commands",
         mode: Mode::Whitelisted,
-        whitelisted: &[commands::ASKER, commands::COMMANDER, players::OPERATOR, login::WHITELISTED],
+        whitelisted: &[
+            commands::ASKER,
+            commands::COMMANDER,
+            players::OPERATOR,
+            login::WHITELISTED,
+        ],
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             commands::compare(vanilla, ours)
@@ -625,7 +630,12 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             let mut failures = status::compare(vanilla, ours);
-            failures.extend(online::compare(vanilla, &pair.vanilla.services, ours, &pair.ours.services));
+            failures.extend(online::compare(
+                vanilla,
+                &pair.vanilla.services,
+                ours,
+                &pair.ours.services,
+            ));
             failures.extend(signed_chat::compare(
                 (vanilla, Some(&pair.vanilla.services)),
                 (ours, Some(&pair.ours.services)),
@@ -640,7 +650,17 @@ const GROUPS: &[Group] = &[
     Group {
         name: "chat",
         mode: Mode::Offline,
-        whitelisted: &[chat::TALKER, chat::RUDE, chat::QUIET, chat::SPAMMER, chat::CONFUSED, chat::UNSYNCED, chat::HASTY, chat::MUFFLED, chat::ABRUPT],
+        whitelisted: &[
+            chat::TALKER,
+            chat::RUDE,
+            chat::QUIET,
+            chat::SPAMMER,
+            chat::CONFUSED,
+            chat::UNSYNCED,
+            chat::HASTY,
+            chat::MUFFLED,
+            chat::ABRUPT,
+        ],
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             chat::compare(vanilla, ours)
@@ -3554,7 +3574,11 @@ const GROUPS: &[Group] = &[
     Group {
         name: "enchanting",
         mode: Mode::Offline,
-        whitelisted: &[players::OPERATOR, enchanting_table::ENCHANTER, enchanting_table::SCHOLAR],
+        whitelisted: &[
+            players::OPERATOR,
+            enchanting_table::ENCHANTER,
+            enchanting_table::SCHOLAR,
+        ],
         run: |pair| {
             interaction::set_up(pair, containers::SETUP);
             let (vanilla, ours) = pair.addresses();
@@ -4379,10 +4403,13 @@ fn selected_groups() -> Vec<&'static Group> {
     };
     only.split(',')
         .map(|name| {
-            GROUPS.iter().find(|group| group.name == name).unwrap_or_else(|| {
-                let names: Vec<&str> = GROUPS.iter().map(|group| group.name).collect();
-                panic!("{ONLY_VARIABLE} names unknown group {name:?}; groups are {names:?}")
-            })
+            GROUPS
+                .iter()
+                .find(|group| group.name == name)
+                .unwrap_or_else(|| {
+                    let names: Vec<&str> = GROUPS.iter().map(|group| group.name).collect();
+                    panic!("{ONLY_VARIABLE} names unknown group {name:?}; groups are {names:?}")
+                })
         })
         .collect()
 }
@@ -4393,21 +4420,31 @@ fn network_matches_vanilla() {
     let saved_players = returning::saved_players();
     let known: Vec<&str> = GROUPS.iter().map(|group| group.name).collect();
     let failures = runner::run_all(&selected_groups(), &known, &saved_players, key);
-    assert!(failures.is_empty(), "{}", failures.join("
-"));
+    assert!(
+        failures.is_empty(),
+        "{}",
+        failures.join(
+            "
+"
+        )
+    );
 }
 
 #[test]
 #[ignore]
 fn prune_tapes() {
     let names: Vec<&str> = GROUPS.iter().map(|group| group.name).collect();
-    prune::run(&names, env::var(PRUNE_VARIABLE).is_ok_and(|mode| mode == PRUNE_DELETE));
+    prune::run(
+        &names,
+        env::var(PRUNE_VARIABLE).is_ok_and(|mode| mode == PRUNE_DELETE),
+    );
 }
 
 #[test]
 #[ignore]
 fn tape_rekeys() {
-    let other = env::var(REKEYS_VARIABLE).expect("PARITY_REKEYS names another checkout's network_parity folder");
+    let other = env::var(REKEYS_VARIABLE)
+        .expect("PARITY_REKEYS names another checkout's network_parity folder");
     tape_key::print_rekeys(Path::new(&other));
 }
 
@@ -4415,10 +4452,16 @@ fn tape_rekeys() {
 #[ignore]
 fn generation_speed() {
     let key = &*MOJANG_KEY;
-    for (name, world) in [(speed::FLAT, world::World::Flat.generated()), (speed::NOISE, world::World::Noise.generated())] {
+    for (name, world) in [
+        (speed::FLAT, world::World::Flat.generated()),
+        (speed::NOISE, world::World::Noise.generated()),
+    ] {
         for (side, measured) in speed::measure_pair(name, &world, key) {
             let rate = measured.chunks as f64 / measured.seconds;
-            println!("{name}\t{side}\t{} chunks sent in {:.2} s, {rate:.1} chunks/s", measured.chunks, measured.seconds);
+            println!(
+                "{name}\t{side}\t{} chunks sent in {:.2} s, {rate:.1} chunks/s",
+                measured.chunks, measured.seconds
+            );
         }
     }
 }
@@ -4426,9 +4469,24 @@ fn generation_speed() {
 #[test]
 #[ignore]
 fn vanilla_runs_agree() {
-    let runs = env::var("PARITY_RUNS").expect("PARITY_RUNS names two vanilla folders, comma separated");
+    let runs =
+        env::var("PARITY_RUNS").expect("PARITY_RUNS names two vanilla folders, comma separated");
     let (left, right) = runs.split_once(',').expect("two folders");
-    let failures = regions::compare(Path::new(left), Path::new(right), if env::var("PARITY_NOISE").is_ok() { regions::View::Generated } else { regions::View::Saved }, None);
-    println!("{}", failures.join("
-"));
+    let failures = regions::compare(
+        Path::new(left),
+        Path::new(right),
+        if env::var("PARITY_NOISE").is_ok() {
+            regions::View::Generated
+        } else {
+            regions::View::Saved
+        },
+        None,
+    );
+    println!(
+        "{}",
+        failures.join(
+            "
+"
+        )
+    );
 }

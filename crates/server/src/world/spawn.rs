@@ -1,5 +1,5 @@
-use calcite_data::game_rule_ids::RESPAWN_RADIUS;
 use calcite_data::Direction;
+use calcite_data::game_rule_ids::RESPAWN_RADIUS;
 use calcite_world::{HeightmapKind, Spawn};
 use calcite_worldgen::feature::LevelReader;
 
@@ -97,7 +97,13 @@ impl SpawnSearch {
     }
 }
 
-pub fn find_spawn_now(world: &mut World, level: usize, origin: (i32, i32, i32), adventure: bool, size: &Dimensions) -> [f64; 3] {
+pub fn find_spawn_now(
+    world: &mut World,
+    level: usize,
+    origin: (i32, i32, i32),
+    adventure: bool,
+    size: &Dimensions,
+) -> [f64; 3] {
     let mut search = match SpawnSearch::start(world, level, origin, adventure, size) {
         Search::Found(position) => return position,
         Search::Searching(search) => search,
@@ -126,7 +132,13 @@ impl World {
         let (center_x, center_z) = border.center();
         let (x, z) = (center_x.floor() as i32, center_z.floor() as i32);
         let y = match self.chunk(level, x >> 4, z >> 4) {
-            ChunkState::Loaded(chunk) => chunk.height(HeightmapKind::MotionBlocking, (x & 15) as usize, (z & 15) as usize) + 1,
+            ChunkState::Loaded(chunk) => {
+                chunk.height(
+                    HeightmapKind::MotionBlocking,
+                    (x & 15) as usize,
+                    (z & 15) as usize,
+                ) + 1
+            }
             _ => self.levels[level].dimension_type.min_y,
         };
         self.respawn_data = Spawn {

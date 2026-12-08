@@ -2,11 +2,12 @@ use crate::outbox::Outbox;
 use calcite_items::ItemStack;
 use calcite_protocol::play::{self, HashedItem};
 
-
 use super::super::PlayListener;
 use super::super::advancements::{Broadcast, InventoryContents};
 use super::layout::Place;
-use super::{Acting, Holders, Menu, Remote, STATE_MASK, data, detached, encoded, gone, matches, shown};
+use super::{
+    Acting, Holders, Menu, Remote, STATE_MASK, data, detached, encoded, gone, matches, shown,
+};
 use crate::game::scoreboard::Scoreboard;
 use crate::game::{Shared, send};
 
@@ -36,7 +37,8 @@ impl Menu {
             return None;
         }
         self.last[index] = current.cloned();
-        matches!(self.kind.slot(index).0, Place::Inventory(_)).then(|| current.cloned().unwrap_or_else(ItemStack::empty))
+        matches!(self.kind.slot(index).0, Place::Inventory(_))
+            .then(|| current.cloned().unwrap_or_else(ItemStack::empty))
     }
 
     fn changes(&mut self, holders: &Holders, changes: &mut Vec<SlotChange>) -> Result<(), String> {
@@ -51,7 +53,10 @@ impl Menu {
                 false => match self.remote[index].matches(current) {
                     Ok(matched) => matched,
                     Err(thrown) => {
-                        changes.extend(trigger.map(|trigger| SlotChange { trigger: Some(trigger), packet: None }));
+                        changes.extend(trigger.map(|trigger| SlotChange {
+                            trigger: Some(trigger),
+                            packet: None,
+                        }));
                         return Err(thrown);
                     }
                 },
@@ -60,7 +65,12 @@ impl Menu {
             if !matched {
                 self.remote[index] = Remote::Stack(current.cloned());
                 let state = next_state(&mut self.state_id);
-                packet = Some(play::container_set_slot(self.id, state, index as i16, &encoded(current)));
+                packet = Some(play::container_set_slot(
+                    self.id,
+                    state,
+                    index as i16,
+                    &encoded(current),
+                ));
             }
             if trigger.is_some() || packet.is_some() {
                 changes.push(SlotChange { trigger, packet });
@@ -80,12 +90,19 @@ impl Menu {
         if detached(holders.level, &self.owners) {
             return Ok(());
         }
-        for (index, value) in data(self.kind, &self.contents, holders).into_iter().enumerate() {
+        for (index, value) in data(self.kind, &self.contents, holders)
+            .into_iter()
+            .enumerate()
+        {
             if self.remote_data[index] != value {
                 self.remote_data[index] = value;
                 changes.push(SlotChange {
                     trigger: None,
-                    packet: Some(play::container_set_data(self.id, index as i16, value as i16)),
+                    packet: Some(play::container_set_data(
+                        self.id,
+                        index as i16,
+                        value as i16,
+                    )),
                 });
             }
         }
@@ -100,10 +117,14 @@ impl Menu {
                 packet: None,
             })
             .collect();
-        changes.extend(self.content_packets(holders).into_iter().map(|packet| SlotChange {
-            trigger: None,
-            packet: Some(packet),
-        }));
+        changes.extend(
+            self.content_packets(holders)
+                .into_iter()
+                .map(|packet| SlotChange {
+                    trigger: None,
+                    packet: Some(packet),
+                }),
+        );
         changes
     }
 
@@ -111,7 +132,11 @@ impl Menu {
         let mut packets = vec![self.content_packet(holders)];
         self.remote_data = data(self.kind, &self.contents, holders);
         for (index, value) in self.remote_data.iter().enumerate() {
-            packets.push(play::container_set_data(self.id, index as i16, *value as i16));
+            packets.push(play::container_set_data(
+                self.id,
+                index as i16,
+                *value as i16,
+            ));
         }
         packets
     }
@@ -139,7 +164,10 @@ impl Menu {
 
     fn receive(&mut self, changed: &[(i16, Option<HashedItem>)], carried: &Option<HashedItem>) {
         for (slot, hashed) in changed {
-            if let Some(remote) = usize::try_from(*slot).ok().and_then(|slot| self.remote.get_mut(slot)) {
+            if let Some(remote) = usize::try_from(*slot)
+                .ok()
+                .and_then(|slot| self.remote.get_mut(slot))
+            {
                 *remote = Remote::Hashed(hashed.clone());
             }
         }
@@ -155,7 +183,8 @@ impl PlayListener {
         board: &Scoreboard,
         announcements: &mut Vec<Broadcast>,
     ) {
-        let _left_for_the_tick = self.broadcast(Which::Active, false, commands, shared, board, announcements);
+        let _left_for_the_tick =
+            self.broadcast(Which::Active, false, commands, shared, board, announcements);
     }
 
     pub fn broadcast_inventory_or_throw(
@@ -168,7 +197,11 @@ impl PlayListener {
         self.broadcast(Which::Active, false, commands, shared, board, announcements)
     }
 
-    pub(in crate::game::play) fn send_all_inventory_data(&mut self, commands: &Outbox, shared: &Shared) {
+    pub(in crate::game::play) fn send_all_inventory_data(
+        &mut self,
+        commands: &Outbox,
+        shared: &Shared,
+    ) {
         for packet in self.all_inventory_data(shared) {
             send(commands, packet);
         }
@@ -190,7 +223,8 @@ impl PlayListener {
         board: &Scoreboard,
         announcements: &mut Vec<Broadcast>,
     ) {
-        let _hashes_unread = self.broadcast(Which::Active, true, commands, shared, board, announcements);
+        let _hashes_unread =
+            self.broadcast(Which::Active, true, commands, shared, board, announcements);
     }
 
     pub(super) fn broadcast_open_menu(&mut self, acting: &mut Acting) {
@@ -202,7 +236,11 @@ impl PlayListener {
                 ender: self.carried.ender_items(),
                 level: &acting.shared.world.levels[self.level],
             };
-            let menu = self.menus.open.as_mut().unwrap_or(&mut self.menus.inventory);
+            let menu = self
+                .menus
+                .open
+                .as_mut()
+                .unwrap_or(&mut self.menus.inventory);
             let changes: Vec<SlotChange> = (0..menu.slot_count())
                 .filter_map(|index| menu.trigger(&holders, index))
                 .map(|trigger| SlotChange {
@@ -210,9 +248,22 @@ impl PlayListener {
                     packet: None,
                 })
                 .collect();
-            self.apply_changes(changes, acting.commands, acting.shared, board, &mut announcements);
+            self.apply_changes(
+                changes,
+                acting.commands,
+                acting.shared,
+                board,
+                &mut announcements,
+            );
         } else {
-            let _left_for_the_tick = self.broadcast(Which::Active, false, acting.commands, acting.shared, board, &mut announcements);
+            let _left_for_the_tick = self.broadcast(
+                Which::Active,
+                false,
+                acting.commands,
+                acting.shared,
+                board,
+                &mut announcements,
+            );
         }
         acting.others.extend(announcements);
     }
@@ -220,7 +271,14 @@ impl PlayListener {
     pub(super) fn broadcast_inventory_menu(&mut self, acting: &mut Acting) {
         let mut announcements = Vec::new();
         let board = &*acting.scores.board;
-        let _left_for_the_tick = self.broadcast(Which::Inventory, false, acting.commands, acting.shared, board, &mut announcements);
+        let _left_for_the_tick = self.broadcast(
+            Which::Inventory,
+            false,
+            acting.commands,
+            acting.shared,
+            board,
+            &mut announcements,
+        );
         acting.others.extend(announcements);
     }
 
@@ -239,7 +297,11 @@ impl PlayListener {
             level: &shared.world.levels[self.level],
         };
         let menu = match which {
-            Which::Active => self.menus.open.as_mut().unwrap_or(&mut self.menus.inventory),
+            Which::Active => self
+                .menus
+                .open
+                .as_mut()
+                .unwrap_or(&mut self.menus.inventory),
             Which::Inventory => &mut self.menus.inventory,
         };
         menu.refresh_crafter(&holders);
@@ -270,12 +332,20 @@ impl PlayListener {
             ender: self.carried.ender_items(),
             level: acting.world_level(),
         };
-        let menu = self.menus.open.as_mut().unwrap_or(&mut self.menus.inventory);
+        let menu = self
+            .menus
+            .open
+            .as_mut()
+            .unwrap_or(&mut self.menus.inventory);
         menu.refresh_crafter(&holders);
         menu.content_packets(&holders)
     }
 
-    pub(super) fn receive_remote(&mut self, changed: &[(i16, Option<HashedItem>)], carried: &Option<HashedItem>) {
+    pub(super) fn receive_remote(
+        &mut self,
+        changed: &[(i16, Option<HashedItem>)],
+        carried: &Option<HashedItem>,
+    ) {
         self.menus.active_mut().receive(changed, carried);
     }
 
@@ -291,7 +361,10 @@ impl PlayListener {
             return;
         }
         let stacks = self.inventory.container_stacks();
-        let inventory = InventoryContents { stacks: &stacks, size: self.inventory.container_size() };
+        let inventory = InventoryContents {
+            stacks: &stacks,
+            size: self.inventory.container_size(),
+        };
         let (advancements, mut rewards) = self.rewards(commands, shared, board, announcements);
         for change in changes {
             if let Some(changed) = change.trigger {

@@ -1,15 +1,16 @@
 use calcite_ai::{
-    BreedGoal, FloatGoal, FollowParentGoal, LookAtPlayerGoal, PanicGoal, RandomLookAroundGoal, RandomStrollGoal, TemptGoal,
+    BreedGoal, FloatGoal, FollowParentGoal, LookAtPlayerGoal, PanicGoal, RandomLookAroundGoal,
+    RandomStrollGoal, TemptGoal,
 };
 use calcite_data::entity_data_ids::{PIG_DATA_SOUND_VARIANT_ID, PIG_DATA_VARIANT_ID};
 use calcite_data::registry;
 use calcite_items::EquipmentSlot;
 
+use super::MobState;
 use super::ageable::{Animal, in_item_tag};
 use super::steering::ItemSteering;
 use super::variants::Variants;
 use super::voice::sound_id;
-use super::MobState;
 use crate::game::entities::entity::{Behavior, Entity};
 use crate::physics::Dimensions;
 
@@ -63,8 +64,18 @@ pub fn register_goals(mob: &mut MobState) {
     mob.navigation.path.set_can_float(true);
     goals.add_goal(1, Box::new(PanicGoal::new(PANIC_SPEED)));
     goals.add_goal(3, Box::new(BreedGoal::new(BREED_SPEED)));
-    goals.add_goal(4, Box::new(TemptGoal::new(TEMPT_SPEED, Box::new(move |item| Some(item) == carrot_on_a_stick), false)));
-    goals.add_goal(4, Box::new(TemptGoal::new(TEMPT_SPEED, Box::new(is_food), false)));
+    goals.add_goal(
+        4,
+        Box::new(TemptGoal::new(
+            TEMPT_SPEED,
+            Box::new(move |item| Some(item) == carrot_on_a_stick),
+            false,
+        )),
+    );
+    goals.add_goal(
+        4,
+        Box::new(TemptGoal::new(TEMPT_SPEED, Box::new(is_food), false)),
+    );
     goals.add_goal(5, Box::new(FollowParentGoal::new(FOLLOW_SPEED)));
     goals.add_goal(6, Box::new(RandomStrollGoal::water_avoiding(STROLL_SPEED)));
     goals.add_goal(7, Box::new(LookAtPlayerGoal::new(LOOK_DISTANCE)));

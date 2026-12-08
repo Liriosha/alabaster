@@ -15,7 +15,10 @@ impl PlayerAdvancements {
     }
 
     pub(super) fn listener_capacity(&self, kind: TriggerKind, listening: usize) -> usize {
-        self.listener_maps.get(&kind).copied().unwrap_or_else(|| grown_capacity(NEW_MAP_CAPACITY, listening))
+        self.listener_maps
+            .get(&kind)
+            .copied()
+            .unwrap_or_else(|| grown_capacity(NEW_MAP_CAPACITY, listening))
     }
 
     pub(super) fn open_listener_maps(&mut self) {
@@ -23,7 +26,8 @@ impl PlayerAdvancements {
         for (&kind, keys) in &set.listeners.by_kind {
             let listening = keys.iter().filter(|&&key| self.listening(key)).count();
             if listening > 0 {
-                self.listener_maps.insert(kind, grown_capacity(NEW_MAP_CAPACITY, listening));
+                self.listener_maps
+                    .insert(kind, grown_capacity(NEW_MAP_CAPACITY, listening));
             }
         }
     }
@@ -32,8 +36,13 @@ impl PlayerAdvancements {
         for kind in self.kinds_in(advancement) {
             let listening = self.listening_of_kind(kind).count();
             if listening > 0 {
-                let capacity = self.listener_maps.get(&kind).copied().unwrap_or(NEW_MAP_CAPACITY);
-                self.listener_maps.insert(kind, grown_capacity(capacity, listening));
+                let capacity = self
+                    .listener_maps
+                    .get(&kind)
+                    .copied()
+                    .unwrap_or(NEW_MAP_CAPACITY);
+                self.listener_maps
+                    .insert(kind, grown_capacity(capacity, listening));
             }
         }
     }
@@ -47,7 +56,14 @@ impl PlayerAdvancements {
     }
 
     fn listening_of_kind(&self, kind: TriggerKind) -> impl Iterator<Item = Key> + '_ {
-        self.set.listeners.by_kind.get(&kind).into_iter().flatten().copied().filter(|&key| self.listening(key))
+        self.set
+            .listeners
+            .by_kind
+            .get(&kind)
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|&key| self.listening(key))
     }
 
     fn kinds_in(&self, advancement: u16) -> Vec<TriggerKind> {

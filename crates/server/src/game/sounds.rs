@@ -2,9 +2,9 @@ use calcite_data::{SoundHolder, registry};
 use calcite_protocol::play::{self, SimpleParticles, Sound};
 use calcite_random::RandomSource;
 
-use super::play::{HeldSound, PARTICLE_RANGE, ShieldSound};
 use super::entities::Heard;
 use super::play::body::Footstep;
+use super::play::{HeldSound, PARTICLE_RANGE, ShieldSound};
 use super::{Game, send};
 use crate::messages::ConnectionId;
 
@@ -40,7 +40,11 @@ impl PlacedSound {
 }
 
 pub fn range(volume: f32) -> f32 {
-    if volume > 1.0 { DEFAULT_RANGE * volume } else { DEFAULT_RANGE }
+    if volume > 1.0 {
+        DEFAULT_RANGE * volume
+    } else {
+        DEFAULT_RANGE
+    }
 }
 
 pub fn sound_id(name: &str) -> u32 {
@@ -52,29 +56,69 @@ pub fn sound_id(name: &str) -> u32 {
 pub fn holder_packet(holder: SoundHolder, sound: &Sound) -> (Vec<u8>, Option<f32>) {
     match holder {
         SoundHolder::Registered(name) => (play::sound(sound_id(name) as i32, sound), None),
-        SoundHolder::Direct(name, range) => (play::direct_sound(name, range, sound).expect("an identifier fits a sound packet"), range),
+        SoundHolder::Direct(name, range) => (
+            play::direct_sound(name, range, sound).expect("an identifier fits a sound packet"),
+            range,
+        ),
     }
 }
 
-pub fn sound_packet(event: &SoundEvent, position: [f64; 3], volume: f32, pitch: f32, seed: i64) -> Vec<u8> {
-    play::sound(sound_id(event.name) as i32, &Sound {
-        source: event.source,
-        position,
-        volume,
-        pitch,
-        seed,
-    })
+pub fn sound_packet(
+    event: &SoundEvent,
+    position: [f64; 3],
+    volume: f32,
+    pitch: f32,
+    seed: i64,
+) -> Vec<u8> {
+    play::sound(
+        sound_id(event.name) as i32,
+        &Sound {
+            source: event.source,
+            position,
+            volume,
+            pitch,
+            seed,
+        },
+    )
 }
 
 impl Game {
-    pub(super) fn play_sound(&self, level: usize, event: &SoundEvent, position: [f64; 3], volume: f32, pitch: f32) {
-        let seed = self.shared.world.levels[level].sound_seeds.borrow_mut().next_long();
+    pub(super) fn play_sound(
+        &self,
+        level: usize,
+        event: &SoundEvent,
+        position: [f64; 3],
+        volume: f32,
+        pitch: f32,
+    ) {
+        let seed = self.shared.world.levels[level]
+            .sound_seeds
+            .borrow_mut()
+            .next_long();
         let packet = sound_packet(event, position, volume, pitch, seed);
-        self.send_sound(&PlacedSound { range: None, level, position, volume, packet }, None);
+        self.send_sound(
+            &PlacedSound {
+                range: None,
+                level,
+                position,
+                volume,
+                packet,
+            },
+            None,
+        );
     }
 
-    pub(super) fn play_footstep(&self, level: usize, step: &Footstep, source: i32, except: Option<ConnectionId>) {
-        let seed = self.shared.world.levels[level].sound_seeds.borrow_mut().next_long();
+    pub(super) fn play_footstep(
+        &self,
+        level: usize,
+        step: &Footstep,
+        source: i32,
+        except: Option<ConnectionId>,
+    ) {
+        let seed = self.shared.world.levels[level]
+            .sound_seeds
+            .borrow_mut()
+            .next_long();
         let sound = Sound {
             source,
             position: step.position,
@@ -83,30 +127,75 @@ impl Game {
             seed,
         };
         let packet = play::sound(step.sound as i32, &sound);
-        self.send_sound(&PlacedSound { range: None, level, position: step.position, volume: step.volume, packet }, except);
+        self.send_sound(
+            &PlacedSound {
+                range: None,
+                level,
+                position: step.position,
+                volume: step.volume,
+                packet,
+            },
+            except,
+        );
     }
 
     pub(super) fn play_heard(&self, level: usize, entity: i32, heard: &Heard) {
         let except = heard.except.and_then(|uuid| self.player_by_profile(uuid));
         let step = &heard.sound;
-        let seed = self.shared.world.levels[level].sound_seeds.borrow_mut().next_long();
+        let seed = self.shared.world.levels[level]
+            .sound_seeds
+            .borrow_mut()
+            .next_long();
         let packet = if heard.entity {
-            play::sound_entity(step.sound as i32, heard.source, entity, step.volume, step.pitch, seed)
+            play::sound_entity(
+                step.sound as i32,
+                heard.source,
+                entity,
+                step.volume,
+                step.pitch,
+                seed,
+            )
         } else {
-            let sound = Sound { source: heard.source, position: step.position, volume: step.volume, pitch: step.pitch, seed };
+            let sound = Sound {
+                source: heard.source,
+                position: step.position,
+                volume: step.volume,
+                pitch: step.pitch,
+                seed,
+            };
             play::sound(step.sound as i32, &sound)
         };
-        self.send_sound(&PlacedSound { range: None, level, position: step.position, volume: step.volume, packet }, except);
+        self.send_sound(
+            &PlacedSound {
+                range: None,
+                level,
+                position: step.position,
+                volume: step.volume,
+                packet,
+            },
+            except,
+        );
     }
 
-    pub(super) fn send_nearby_particles(&self, level: usize, position: [f64; 3], particles: &SimpleParticles) {
+    pub(super) fn send_nearby_particles(
+        &self,
+        level: usize,
+        position: [f64; 3],
+        particles: &SimpleParticles,
+    ) {
         self.send_nearby_packet(level, position, play::simple_particles(particles));
     }
 
-    pub(super) fn send_nearby_packet(&self, level: usize, position: [f64; 3], packet: Vec<u8>) -> bool {
+    pub(super) fn send_nearby_packet(
+        &self,
+        level: usize,
+        position: [f64; 3],
+        packet: Vec<u8>,
+    ) -> bool {
         let mut sent = false;
         for (id, player) in self.in_game() {
-            if player.level_index() == level && player.block_center_within(position, PARTICLE_RANGE) {
+            if player.level_index() == level && player.block_center_within(position, PARTICLE_RANGE)
+            {
                 send(&self.peers[&id].commands, packet.clone());
                 sent = true;
             }
@@ -134,16 +223,53 @@ impl Game {
 
     pub(super) fn play_shield_sound(&mut self, level: usize, shield: &ShieldSound) {
         let pitch = ShieldSound::pitch(self.shared.world.levels[level].random.next_float());
-        self.play_held(level, &shield.sound, PLAYERS, shield.position, (shield.volume, pitch), None);
+        self.play_held(
+            level,
+            &shield.sound,
+            PLAYERS,
+            shield.position,
+            (shield.volume, pitch),
+            None,
+        );
     }
 
-    pub(super) fn play_held(&self, level: usize, sound: &HeldSound, source: i32, position: [f64; 3], (volume, pitch): (f32, f32), except: Option<ConnectionId>) {
-        let seed = self.shared.world.levels[level].sound_seeds.borrow_mut().next_long();
-        let placed = Sound { source, position, volume, pitch, seed };
+    pub(super) fn play_held(
+        &self,
+        level: usize,
+        sound: &HeldSound,
+        source: i32,
+        position: [f64; 3],
+        (volume, pitch): (f32, f32),
+        except: Option<ConnectionId>,
+    ) {
+        let seed = self.shared.world.levels[level]
+            .sound_seeds
+            .borrow_mut()
+            .next_long();
+        let placed = Sound {
+            source,
+            position,
+            volume,
+            pitch,
+            seed,
+        };
         let (packet, range) = match sound {
             HeldSound::Registered(id) => (play::sound(*id as i32, &placed), None),
-            HeldSound::Direct(name, range) => (play::direct_sound(name, *range, &placed).expect("an identifier fits a sound packet"), *range),
+            HeldSound::Direct(name, range) => (
+                play::direct_sound(name, *range, &placed)
+                    .expect("an identifier fits a sound packet"),
+                *range,
+            ),
         };
-        self.send_sound(&PlacedSound { range, level, position, volume, packet }, except);
+        self.send_sound(
+            &PlacedSound {
+                range,
+                level,
+                position,
+                volume,
+                packet,
+            },
+            except,
+        );
     }
 }

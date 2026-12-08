@@ -27,14 +27,22 @@ pub fn executors() -> Vec<(String, Executor)> {
     let mut list: Vec<(String, Executor)> = Vec::new();
     let mut with_modes = |path: &str, plain: Executor, modes: [Executor; 4]| {
         list.push((path.to_owned(), plain));
-        for (mode, executor) in ["outline", "hollow", "destroy", "strict"].into_iter().zip(modes) {
+        for (mode, executor) in ["outline", "hollow", "destroy", "strict"]
+            .into_iter()
+            .zip(modes)
+        {
             list.push((format!("{path} {mode}"), executor));
         }
     };
     with_modes(
         "fill from to block",
         fill::<REPLACE, false, ANY>,
-        [fill::<OUTLINE, false, ANY>, fill::<HOLLOW, false, ANY>, fill::<DESTROY, false, ANY>, fill::<REPLACE, true, ANY>],
+        [
+            fill::<OUTLINE, false, ANY>,
+            fill::<HOLLOW, false, ANY>,
+            fill::<DESTROY, false, ANY>,
+            fill::<REPLACE, true, ANY>,
+        ],
     );
     with_modes(
         "fill from to block replace filter",
@@ -46,12 +54,21 @@ pub fn executors() -> Vec<(String, Executor)> {
             fill::<REPLACE, true, MATCHING>,
         ],
     );
-    list.push(("fill from to block replace".to_owned(), fill::<REPLACE, false, ANY>));
-    list.push(("fill from to block keep".to_owned(), fill::<REPLACE, false, EMPTY>));
+    list.push((
+        "fill from to block replace".to_owned(),
+        fill::<REPLACE, false, ANY>,
+    ));
+    list.push((
+        "fill from to block keep".to_owned(),
+        fill::<REPLACE, false, EMPTY>,
+    ));
     list
 }
 
-fn fill<const MODE: u8, const STRICT: bool, const FILTERED: u8>(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
+fn fill<const MODE: u8, const STRICT: bool, const FILTERED: u8>(
+    game: &mut Game,
+    context: &Ctx,
+) -> Result<i32, CommandError> {
     let level_index = context.source.level;
     let region = Region::from_corners(
         loaded_block_pos(game, context, level_index, FROM)?,

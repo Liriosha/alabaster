@@ -51,7 +51,10 @@ impl SlotArgument {
 
     pub fn with_source<T>(&self, read: impl FnOnce(&SlotSource) -> T) -> T {
         match self {
-            SlotArgument::Range(index) => read(&SlotSource::Range { holder: SlotHolder::Container, slots: slot_ranges()[*index].slots }),
+            SlotArgument::Range(index) => read(&SlotSource::Range {
+                holder: SlotHolder::Container,
+                slots: slot_ranges()[*index].slots,
+            }),
             SlotArgument::Named(_, found) => read(found),
             SlotArgument::Inline(inline) => read(inline),
         }
@@ -69,7 +72,9 @@ pub fn parse_slot_source(reader: &mut StringReader) -> Result<SlotArgument, Comm
     }
     reader.set_cursor(start);
     let decoder = LootDecoder::inline(crate::game::check_loot_path);
-    let found = parse_decoded(reader, REGISTRY, calcite_loot::slot_source, |tag| decoder.inline_slot_source(tag))?;
+    let found = parse_decoded(reader, REGISTRY, calcite_loot::slot_source, |tag| {
+        decoder.inline_slot_source(tag)
+    })?;
     decoder.note_inline_reads();
     Ok(match found {
         ResourceOrId::Id(id, found) => SlotArgument::Named(id, found),
@@ -88,7 +93,11 @@ pub fn parse_item_slot(reader: &mut StringReader) -> Result<i32, CommandError> {
     };
     match range.slots {
         [slot] => Ok(*slot),
-        _ => Err(failure_at("slot.only_single_allowed", vec![string_tag(name)], reader)),
+        _ => Err(failure_at(
+            "slot.only_single_allowed",
+            vec![string_tag(name)],
+            reader,
+        )),
     }
 }
 

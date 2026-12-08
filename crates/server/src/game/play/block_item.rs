@@ -2,11 +2,12 @@ use crate::outbox::Outbox;
 use std::sync::LazyLock;
 
 use calcite_data::game_rule_ids::SEND_COMMAND_FEEDBACK;
-use calcite_data::{Block, BlockState, Direction, ItemPlaceRule, PlaceRule, PlacedByRule, item_interaction};
+use calcite_data::{
+    Block, BlockState, Direction, ItemPlaceRule, PlaceRule, PlacedByRule, item_interaction,
+};
 use calcite_items::ItemStack;
 use calcite_physics::CollisionContext;
 use calcite_protocol::play::BlockHit;
-
 
 use super::PlayListener;
 use super::signs::can_hang_sign;
@@ -14,11 +15,12 @@ use crate::game::Shared;
 use crate::game::push_up::lift_height;
 use crate::game::scoreboard::Scoreboard;
 use crate::physics::Aabb;
-use crate::world::game_events::{BLOCK_PLACE, Context};
 use crate::world::Level;
 use crate::world::blocks::{UPDATE_ALL, UPDATE_KNOWN_SHAPE};
+use crate::world::game_events::{BLOCK_PLACE, Context};
 use crate::world::interaction::{
-    Extended, Looking, NotPorted, PlaceContext, Placer, can_survive, extend_scaffolding, roll_for_placement, set_placed_by, state_for_placement, unobstructed,
+    Extended, Looking, NotPorted, PlaceContext, Placer, can_survive, extend_scaffolding,
+    roll_for_placement, set_placed_by, state_for_placement, unobstructed,
     update_block_state_from_item,
 };
 
@@ -89,12 +91,21 @@ impl PlayListener {
         board: &Scoreboard,
     ) -> Result<bool, NotPorted> {
         let interaction = item_interaction(stack.item);
-        let block = u16::try_from(interaction.block).ok().and_then(Block::from_id).ok_or(NotPorted)?;
+        let block = u16::try_from(interaction.block)
+            .ok()
+            .and_then(Block::from_id)
+            .ok_or(NotPorted)?;
         if !block.is_enabled() {
             return Ok(false);
         }
         let level = &shared.world.levels[self.level];
-        let mut context = PlaceContext::new(level, hit, stack, self.looking(), self.entity_data.shift_key_down())?;
+        let mut context = PlaceContext::new(
+            level,
+            hit,
+            stack,
+            self.looking(),
+            self.entity_data.shift_key_down(),
+        )?;
         context.game_master = self.can_use_game_master_blocks(shared);
         if !context.can_place(level)? {
             return Ok(false);
@@ -112,7 +123,9 @@ impl PlayListener {
         if interaction.place == ItemPlaceRule::Block {
             roll_for_placement(&mut shared.world.levels[self.level], block, &mut context);
             if block.place_rule() == PlaceRule::DirtPath
-                && let Some(dirt) = state_for_placement(&shared.world.levels[self.level], block, &context)?.filter(|state| pushes_up(block, *state))
+                && let Some(dirt) =
+                    state_for_placement(&shared.world.levels[self.level], block, &context)?
+                        .filter(|state| pushes_up(block, *state))
             {
                 let level = &mut shared.world.levels[self.level];
                 level.push_entities_up(block.default_state(), dirt, context.pos());
@@ -121,7 +134,8 @@ impl PlayListener {
                 self.apply_effects(commands, pushed);
             }
         }
-        let Some(state) = self.placement_state(stack.item, block, &context, obstacles, shared)? else {
+        let Some(state) = self.placement_state(stack.item, block, &context, obstacles, shared)?
+        else {
             return Ok(false);
         };
         let pos = context.pos();
@@ -132,8 +146,16 @@ impl PlayListener {
         let mut effects = Vec::new();
         if interaction.place == ItemPlaceRule::DoubleHigh {
             let above = Direction::Up.relative(pos);
-            let fill = if level.block(above).fluid().is_water() { *WATER } else { BlockState::AIR };
-            level.set_block(above, fill, UPDATE_ALL | UPDATE_IMMEDIATE | UPDATE_KNOWN_SHAPE);
+            let fill = if level.block(above).fluid().is_water() {
+                *WATER
+            } else {
+                BlockState::AIR
+            };
+            level.set_block(
+                above,
+                fill,
+                UPDATE_ALL | UPDATE_IMMEDIATE | UPDATE_KNOWN_SHAPE,
+            );
             level.drain_events(&mut effects);
         }
         let placed = level.set_block(pos, state, UPDATE_ALL | UPDATE_IMMEDIATE);
@@ -148,7 +170,18 @@ impl PlayListener {
             level.drain_events(&mut effects);
             level.load_item_data(pos, stack, game_master);
             level.apply_item_components(pos, stack);
-            set_placed_by(level, pos, placed_state, &Placer { stack, peaceful, command_feedback, name: &self.profile.name }, &mut effects)?;
+            set_placed_by(
+                level,
+                pos,
+                placed_state,
+                &Placer {
+                    stack,
+                    peaceful,
+                    command_feedback,
+                    name: &self.profile.name,
+                },
+                &mut effects,
+            )?;
             self.apply_effects(commands, std::mem::take(&mut effects));
             if placed_state.block().placed_by_rule() == PlacedByRule::Sign {
                 self.sign_placed(pos, commands, shared);
@@ -158,8 +191,17 @@ impl PlayListener {
         let level = &mut shared.world.levels[self.level];
         let sound = placed_state.place_sound();
         let event = interaction.place_sound.unwrap_or(sound.event);
-        effects.push(level.sound_effect(event, pos, (sound.volume + 1.0) / 2.0, sound.pitch * PLACE_PITCH));
-        level.block_game_event(BLOCK_PLACE, pos, Context::of(Some(self.vibration_source()), Some(placed_state)));
+        effects.push(level.sound_effect(
+            event,
+            pos,
+            (sound.volume + 1.0) / 2.0,
+            sound.pitch * PLACE_PITCH,
+        ));
+        level.block_game_event(
+            BLOCK_PLACE,
+            pos,
+            Context::of(Some(self.vibration_source()), Some(placed_state)),
+        );
         level.drain_events(&mut effects);
         self.apply_effects(commands, effects);
         if !self.has_infinite_materials() {
@@ -187,28 +229,57 @@ impl PlayListener {
             ItemPlaceRule::Block | ItemPlaceRule::DoubleHigh | ItemPlaceRule::Scaffolding => {}
             ItemPlaceRule::GameMaster if self.can_use_game_master_blocks(shared) => {}
             ItemPlaceRule::GameMaster => return Ok(None),
-            ItemPlaceRule::StandingAndWall => return standing_or_wall(level, item, block, context, obstacles, &self.placement_context(), false),
-            ItemPlaceRule::HangingSign => return standing_or_wall(level, item, block, context, obstacles, &self.placement_context(), true),
+            ItemPlaceRule::StandingAndWall => {
+                return standing_or_wall(
+                    level,
+                    item,
+                    block,
+                    context,
+                    obstacles,
+                    &self.placement_context(),
+                    false,
+                );
+            }
+            ItemPlaceRule::HangingSign => {
+                return standing_or_wall(
+                    level,
+                    item,
+                    block,
+                    context,
+                    obstacles,
+                    &self.placement_context(),
+                    true,
+                );
+            }
             ItemPlaceRule::None => return Err(NotPorted),
         }
         let Some(state) = state_for_placement(level, block, context)? else {
             return Ok(None);
         };
-        let grown = pushes_up(block, state).then(|| level.grown_shape(block.default_state(), state, pos)).flatten();
+        let grown = pushes_up(block, state)
+            .then(|| level.grown_shape(block.default_state(), state, pos))
+            .flatten();
         let lifted: Vec<Aabb>;
         let obstacles = match &grown {
             Some(grown) => {
                 let bounds = grown.bounds();
                 lifted = obstacles
                     .iter()
-                    .map(|entity| if entity.intersects(&bounds) { entity.moved([0.0, lift_height(entity, grown), 0.0]) } else { *entity })
+                    .map(|entity| {
+                        if entity.intersects(&bounds) {
+                            entity.moved([0.0, lift_height(entity, grown), 0.0])
+                        } else {
+                            *entity
+                        }
+                    })
                     .collect();
                 &lifted[..]
             }
             None => obstacles,
         };
         let must_survive = interaction.place != ItemPlaceRule::Scaffolding;
-        let fits = (!must_survive || can_survive(level, state, pos)?) && unobstructed(level, state, pos, obstacles, &self.placement_context());
+        let fits = (!must_survive || can_survive(level, state, pos)?)
+            && unobstructed(level, state, pos, obstacles, &self.placement_context());
         Ok(fits.then_some(state))
     }
 }
@@ -227,7 +298,10 @@ fn standing_or_wall(
     hanging: bool,
 ) -> Result<Option<BlockState>, NotPorted> {
     let interaction = item_interaction(item);
-    let wall = u16::try_from(interaction.wall).ok().and_then(Block::from_id).ok_or(NotPorted)?;
+    let wall = u16::try_from(interaction.wall)
+        .ok()
+        .and_then(Block::from_id)
+        .ok_or(NotPorted)?;
     let attachment = usize::try_from(interaction.attachment)
         .ok()
         .and_then(|index| Direction::ALL.get(index).copied())
@@ -239,7 +313,11 @@ fn standing_or_wall(
         if direction == attachment.opposite() {
             continue;
         }
-        let possible = if direction == attachment { state_for_placement(level, block, context)? } else { wall_state };
+        let possible = if direction == attachment {
+            state_for_placement(level, block, context)?
+        } else {
+            wall_state
+        };
         if let Some(possible) = possible
             && (!hanging || can_hang_sign(level, possible, pos))
             && can_survive(level, possible, pos)?

@@ -24,10 +24,16 @@ pub struct Pusher {
 }
 
 pub fn contact_damages(entity: &Entity) -> Vec<ContactDamage> {
-    sulfur(entity).map(|sulfur| sulfur.contact_damages.clone()).unwrap_or_default()
+    sulfur(entity)
+        .map(|sulfur| sulfur.contact_damages.clone())
+        .unwrap_or_default()
 }
 
-pub fn push_by_player(entity: &mut Entity, pusher: &Pusher, effects: &mut Vec<Effect>) -> Option<Vec<ContactDamage>> {
+pub fn push_by_player(
+    entity: &mut Entity,
+    pusher: &Pusher,
+    effects: &mut Vec<Effect>,
+) -> Option<Vec<ContactDamage>> {
     if !swallowed(entity) {
         return None;
     }
@@ -36,15 +42,27 @@ pub fn push_by_player(entity: &mut Entity, pusher: &Pusher, effects: &mut Vec<Ef
     let bottom = y;
     let top = bottom + f64::from(entity.size().height);
     let feet = pusher.position[1];
-    if (dx * dx + dz * dz).sqrt() >= f64::from(REACH) || feet > top || feet + pusher.height <= bottom {
+    if (dx * dx + dz * dz).sqrt() >= f64::from(REACH)
+        || feet > top
+        || feet + pusher.height <= bottom
+    {
         return None;
     }
     let knockback = (1.0 - state(entity)?.living.attributes.value(KNOCKBACK_RESISTANCE)).max(0.0);
     let [nx, _, nz] = normalize([dx, 0.0, dz]).map(|axis| axis * knockback);
-    let scale = if pusher.riding { RIDING_SPEED_SCALE } else { WALKING_SPEED_SCALE };
+    let scale = if pusher.riding {
+        RIDING_SPEED_SCALE
+    } else {
+        WALKING_SPEED_SCALE
+    };
     let [sx, sy, sz] = pusher.known_speed;
-    let speed = ((sx * sx + sy * sy + sz * sz).sqrt() * SPEED_FACTOR * f64::from(scale)).clamp(0.0, MAX_SPEED);
-    let lift = if entity.body.on_ground { knockback * f64::from(LIFT) } else { 0.0 };
+    let speed = ((sx * sx + sy * sy + sz * sz).sqrt() * SPEED_FACTOR * f64::from(scale))
+        .clamp(0.0, MAX_SPEED);
+    let lift = if entity.body.on_ground {
+        knockback * f64::from(LIFT)
+    } else {
+        0.0
+    };
     let velocity = [nx * speed, lift * speed, nz * speed];
     entity.body.needs_sync = true;
     let sounds = sulfur(entity)?.sounds;
@@ -56,6 +74,10 @@ pub fn push_by_player(entity: &mut Entity, pusher: &Pusher, effects: &mut Vec<Ef
         effects.extend(sounds.push.and_then(|sound| plain_sound(entity, sound)));
     }
     let delta = &mut entity.body.delta;
-    *delta = [delta[0] + velocity[0], delta[1] + velocity[1], delta[2] + velocity[2]];
+    *delta = [
+        delta[0] + velocity[0],
+        delta[1] + velocity[1],
+        delta[2] + velocity[2],
+    ];
     Some(contact_damages(entity))
 }

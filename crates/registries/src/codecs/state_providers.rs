@@ -10,7 +10,10 @@ use super::positions::{DIRECTION, decode_xor};
 use super::ranges::InclusiveRange;
 use crate::decode::{Decoding, decode};
 use crate::encode::encode;
-use crate::schema::{Custom, Dispatch, Field, Kinds, NON_NEGATIVE_INT, POSITIVE_FLOAT, Schema, case, codec_float_range, holder, list, non_empty_list, optional, required};
+use crate::schema::{
+    Custom, Dispatch, Field, Kinds, NON_NEGATIVE_INT, POSITIVE_FLOAT, Schema, case,
+    codec_float_range, holder, list, non_empty_list, optional, required,
+};
 use crate::value::Value;
 
 pub const COPY_PROPERTIES: u16 = 0;
@@ -29,9 +32,15 @@ const SEED: Field = required("seed", &Schema::Long);
 const NOISE_FIELD: Field = required("noise", &NOISE_PARAMETERS);
 const SCALE: Field = required("scale", &POSITIVE_FLOAT);
 const VARIETY: Schema = Schema::Custom(&InclusiveRange { min: 1, max: 64 });
-static RULE: Schema = Schema::Record(&[required("if_true", &BLOCK_PREDICATE), required("then", &BLOCK_STATE_PROVIDER)]);
+static RULE: Schema = Schema::Record(&[
+    required("if_true", &BLOCK_PREDICATE),
+    required("then", &BLOCK_STATE_PROVIDER),
+]);
 static RULES: Schema = list(&RULE);
-const WEIGHTED_STATE: Schema = Schema::Record(&[required("data", &BLOCK_STATE), required("weight", &NON_NEGATIVE_INT)]);
+const WEIGHTED_STATE: Schema = Schema::Record(&[
+    required("data", &BLOCK_STATE),
+    required("weight", &NON_NEGATIVE_INT),
+]);
 const WEIGHTED_STATES: Schema = Schema::Custom(&WeightedStates);
 const THRESHOLD: Schema = codec_float_range(-1.0, 1.0);
 const HIGH_CHANCE: Schema = codec_float_range(0.0, 1.0);
@@ -40,12 +49,26 @@ static TYPED: Schema = Schema::Dispatch(Dispatch {
     key: "type",
     kinds: Kinds::Registry("minecraft:block_state_provider_type"),
     cases: &[
-        case("minecraft:copy_properties", &Schema::Record(&[required("source", &BLOCK_STATE_PROVIDER)])),
+        case(
+            "minecraft:copy_properties",
+            &Schema::Record(&[required("source", &BLOCK_STATE_PROVIDER)]),
+        ),
         case(
             "minecraft:dual_noise",
-            &Schema::Record(&[required("variety", &VARIETY), required("slow_noise", &NOISE_PARAMETERS), required("slow_scale", &POSITIVE_FLOAT), SEED, NOISE_FIELD, SCALE, required("states", &STATES)]),
+            &Schema::Record(&[
+                required("variety", &VARIETY),
+                required("slow_noise", &NOISE_PARAMETERS),
+                required("slow_scale", &POSITIVE_FLOAT),
+                SEED,
+                NOISE_FIELD,
+                SCALE,
+                required("states", &STATES),
+            ]),
         ),
-        case("minecraft:noise", &Schema::Record(&[SEED, NOISE_FIELD, SCALE, required("states", &STATES)])),
+        case(
+            "minecraft:noise",
+            &Schema::Record(&[SEED, NOISE_FIELD, SCALE, required("states", &STATES)]),
+        ),
         case(
             "minecraft:noise_threshold",
             &Schema::Record(&[
@@ -59,19 +82,48 @@ static TYPED: Schema = Schema::Dispatch(Dispatch {
                 required("high_states", &STATES),
             ]),
         ),
-        case("minecraft:random_block", &Schema::Record(&[required("blocks", &Schema::HolderSet("minecraft:block"))])),
-        case("minecraft:randomized_int", &Schema::Record(&[required("source", &BLOCK_STATE_PROVIDER), required("property", &Schema::String), required("values", &INT_PROVIDER)])),
-        case("minecraft:rotated", &Schema::Record(&[required("state", &BLOCK_STATE_PROVIDER), optional("direction", &DIRECTION)])),
-        case("minecraft:rule_based", &Schema::Record(&[optional("fallback", &BLOCK_STATE_PROVIDER), required("rules", &RULES)])),
-        case("minecraft:simple", &Schema::Record(&[required("state", &BLOCK_STATE)])),
-        case("minecraft:weighted", &Schema::Record(&[required("entries", &WEIGHTED_STATES)])),
+        case(
+            "minecraft:random_block",
+            &Schema::Record(&[required("blocks", &Schema::HolderSet("minecraft:block"))]),
+        ),
+        case(
+            "minecraft:randomized_int",
+            &Schema::Record(&[
+                required("source", &BLOCK_STATE_PROVIDER),
+                required("property", &Schema::String),
+                required("values", &INT_PROVIDER),
+            ]),
+        ),
+        case(
+            "minecraft:rotated",
+            &Schema::Record(&[
+                required("state", &BLOCK_STATE_PROVIDER),
+                optional("direction", &DIRECTION),
+            ]),
+        ),
+        case(
+            "minecraft:rule_based",
+            &Schema::Record(&[
+                optional("fallback", &BLOCK_STATE_PROVIDER),
+                required("rules", &RULES),
+            ]),
+        ),
+        case(
+            "minecraft:simple",
+            &Schema::Record(&[required("state", &BLOCK_STATE)]),
+        ),
+        case(
+            "minecraft:weighted",
+            &Schema::Record(&[required("entries", &WEIGHTED_STATES)]),
+        ),
     ],
 });
 
 pub struct StateProvider;
 
 pub const STATE_PROVIDER: Schema = Schema::Custom(&StateProvider);
-pub static BLOCK_STATE_PROVIDER: Schema = holder("minecraft:worldgen/block_state_provider", &STATE_PROVIDER);
+pub static BLOCK_STATE_PROVIDER: Schema =
+    holder("minecraft:worldgen/block_state_provider", &STATE_PROVIDER);
 
 impl Custom for StateProvider {
     fn decode<'a>(&self, decoding: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
@@ -97,15 +149,25 @@ pub struct WeightedStates;
 
 impl Custom for WeightedStates {
     fn decode<'a>(&self, decoding: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
-        calcite_codec::json::list(input, |entry| decode(decoding, &WEIGHTED_STATE, entry)).flat_map(|entries| {
-            if entries.iter().all(|entry| entry.at(1).int() == 0) {
-                return DataResult::fixed("Weighted list must contain at least one entry with non-zero weight");
-            }
-            DataResult::Success(Value::List(entries))
-        })
+        calcite_codec::json::list(input, |entry| decode(decoding, &WEIGHTED_STATE, entry)).flat_map(
+            |entries| {
+                if entries.iter().all(|entry| entry.at(1).int() == 0) {
+                    return DataResult::fixed(
+                        "Weighted list must contain at least one entry with non-zero weight",
+                    );
+                }
+                DataResult::Success(Value::List(entries))
+            },
+        )
     }
 
     fn encode(&self, value: &Value) -> Tag {
-        Tag::List(value.items().iter().map(|entry| encode(&WEIGHTED_STATE, entry)).collect())
+        Tag::List(
+            value
+                .items()
+                .iter()
+                .map(|entry| encode(&WEIGHTED_STATE, entry))
+                .collect(),
+        )
     }
 }

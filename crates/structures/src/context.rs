@@ -4,7 +4,8 @@ use calcite_worldgen::debug::DEBUG_SHAPE;
 use calcite_worldgen::flat::FLAT_SHAPE;
 use calcite_worldgen::providers::Generation;
 use calcite_worldgen::{
-    Biome, BiomeSource, FlatTerrain, GeneratorShape, HeightmapKind, LastResult, NoiseColumn, NoiseGenerator, RandomState, SamplerContext,
+    Biome, BiomeSource, FlatTerrain, GeneratorShape, HeightmapKind, LastResult, NoiseColumn,
+    NoiseGenerator, RandomState, SamplerContext,
 };
 
 use crate::definition::{BiomeSetDef, HeightDef};
@@ -12,7 +13,11 @@ use crate::geometry::Rotation;
 use crate::random::set_large_feature_seed;
 
 pub enum Generator<'a> {
-    Noise { state: &'a RandomState, noise: &'a NoiseGenerator, biomes: &'a BiomeSource<'a> },
+    Noise {
+        state: &'a RandomState,
+        noise: &'a NoiseGenerator,
+        biomes: &'a BiomeSource<'a>,
+    },
     Flat(&'a FlatTerrain),
     Debug(Biome),
 }
@@ -24,16 +29,37 @@ pub struct Dimension<'a> {
 }
 
 impl<'a> Dimension<'a> {
-    pub fn noise(state: &'a RandomState, noise: &'a NoiseGenerator, biomes: &'a BiomeSource<'a>, [min_y, height]: [i32; 2]) -> Dimension<'a> {
-        Dimension { generator: Generator::Noise { state, noise, biomes }, min_y, height }
+    pub fn noise(
+        state: &'a RandomState,
+        noise: &'a NoiseGenerator,
+        biomes: &'a BiomeSource<'a>,
+        [min_y, height]: [i32; 2],
+    ) -> Dimension<'a> {
+        Dimension {
+            generator: Generator::Noise {
+                state,
+                noise,
+                biomes,
+            },
+            min_y,
+            height,
+        }
     }
 
     pub fn flat(terrain: &'a FlatTerrain, [min_y, height]: [i32; 2]) -> Dimension<'a> {
-        Dimension { generator: Generator::Flat(terrain), min_y, height }
+        Dimension {
+            generator: Generator::Flat(terrain),
+            min_y,
+            height,
+        }
     }
 
     pub fn debug(biome: Biome, [min_y, height]: [i32; 2]) -> Dimension<'a> {
-        Dimension { generator: Generator::Debug(biome), min_y, height }
+        Dimension {
+            generator: Generator::Debug(biome),
+            min_y,
+            height,
+        }
     }
 
     pub fn fixed_biome(&self) -> Option<Biome> {
@@ -66,7 +92,9 @@ impl<'a> Dimension<'a> {
 
     pub fn base_height(&self, x: i32, z: i32, kind: HeightmapKind) -> i32 {
         match self.generator {
-            Generator::Noise { state, noise, .. } => noise.base_height(state, [x, z], [self.min_y, self.height], kind),
+            Generator::Noise { state, noise, .. } => {
+                noise.base_height(state, [x, z], [self.min_y, self.height], kind)
+            }
             Generator::Flat(terrain) => terrain.base_height(kind, [self.min_y, self.height]),
             Generator::Debug(_) => 0,
         }
@@ -78,9 +106,14 @@ impl<'a> Dimension<'a> {
 
     pub fn base_column(&self, x: i32, z: i32) -> NoiseColumn {
         match self.generator {
-            Generator::Noise { state, noise, .. } => noise.base_column(state, [x, z], [self.min_y, self.height]),
+            Generator::Noise { state, noise, .. } => {
+                noise.base_column(state, [x, z], [self.min_y, self.height])
+            }
             Generator::Flat(terrain) => terrain.base_column([self.min_y, self.height]),
-            Generator::Debug(_) => NoiseColumn { min_y: 0, blocks: Vec::new() },
+            Generator::Debug(_) => NoiseColumn {
+                min_y: 0,
+                blocks: Vec::new(),
+            },
         }
     }
 
@@ -110,7 +143,12 @@ impl<'a> Dimension<'a> {
         }
     }
 
-    pub fn resolve_biome(&self, ctx: &mut SamplerContext, quart: [i32; 3], last: &mut LastResult) -> Biome {
+    pub fn resolve_biome(
+        &self,
+        ctx: &mut SamplerContext,
+        quart: [i32; 3],
+        last: &mut LastResult,
+    ) -> Biome {
         match self.generator {
             Generator::Noise { state, biomes, .. } => biomes.resolve(state, ctx, quart, last),
             Generator::Flat(terrain) => terrain.biome(),
@@ -118,14 +156,27 @@ impl<'a> Dimension<'a> {
         }
     }
 
-    fn column_has_biome(&self, ctx: &mut SamplerContext, [x, z]: [i32; 2], [min_quart_y, max_quart_y]: [i32; 2], valid: &BiomeMask, last: &mut LastResult) -> bool {
+    fn column_has_biome(
+        &self,
+        ctx: &mut SamplerContext,
+        [x, z]: [i32; 2],
+        [min_quart_y, max_quart_y]: [i32; 2],
+        valid: &BiomeMask,
+        last: &mut LastResult,
+    ) -> bool {
         let (state, biomes) = match self.generator {
             Generator::Noise { state, biomes, .. } => (state, biomes),
             Generator::Flat(terrain) => return valid.has(terrain.biome()),
             Generator::Debug(biome) => return valid.has(biome),
         };
-        let column = biomes.column_resolver(state, ctx, [x, min_quart_y, z], max_quart_y - min_quart_y + 1);
-        (min_quart_y..=max_quart_y).any(|y| valid.has(biomes.column_biome(&column, state, ctx, [x, y, z], last)))
+        let column = biomes.column_resolver(
+            state,
+            ctx,
+            [x, min_quart_y, z],
+            max_quart_y - min_quart_y + 1,
+        );
+        (min_quart_y..=max_quart_y)
+            .any(|y| valid.has(biomes.column_biome(&column, state, ctx, [x, y, z], last)))
     }
 }
 
@@ -202,14 +253,35 @@ impl<'a, 'c> Context<'a, 'c> {
         self.valid_biomes.has(biome)
     }
 
-    pub fn could_structure_exist_in_column(&mut self, block_x: i32, block_z: i32, min_block_y: i32, max_block_y: i32) -> bool {
+    pub fn could_structure_exist_in_column(
+        &mut self,
+        block_x: i32,
+        block_z: i32,
+        min_block_y: i32,
+        max_block_y: i32,
+    ) -> bool {
         let quarts = [block_x >> 2, block_z >> 2];
-        self.dimension.column_has_biome(self.climate, quarts, [min_block_y >> 2, max_block_y >> 2], self.valid_biomes, self.last)
+        self.dimension.column_has_biome(
+            self.climate,
+            quarts,
+            [min_block_y >> 2, max_block_y >> 2],
+            self.valid_biomes,
+            self.last,
+        )
     }
 
-    pub fn could_valid_biome_exist_in_terrain_column(&mut self, block_x: i32, block_z: i32) -> bool {
+    pub fn could_valid_biome_exist_in_terrain_column(
+        &mut self,
+        block_x: i32,
+        block_z: i32,
+    ) -> bool {
         let dimension = self.dimension;
-        self.could_structure_exist_in_column(block_x, block_z, dimension.min_y - 1, dimension.max_y())
+        self.could_structure_exist_in_column(
+            block_x,
+            block_z,
+            dimension.min_y - 1,
+            dimension.max_y(),
+        )
     }
 
     pub fn could_valid_biome_exist_on_top_of_chunk_center(&mut self) -> bool {
@@ -234,7 +306,10 @@ impl<'a, 'c> Context<'a, 'c> {
     }
 
     fn corner_heights(&self, min_x: i32, size_x: i32, min_z: i32, size_z: i32) -> [i32; 4] {
-        let height = |x, z| self.dimension.first_occupied_height(x, z, HeightmapKind::WorldSurfaceWg);
+        let height = |x, z| {
+            self.dimension
+                .first_occupied_height(x, z, HeightmapKind::WorldSurfaceWg)
+        };
         [
             height(min_x, min_z),
             height(min_x, min_z + size_z),
@@ -243,7 +318,13 @@ impl<'a, 'c> Context<'a, 'c> {
         ]
     }
 
-    pub fn mean_first_occupied_height(&self, min_x: i32, size_x: i32, min_z: i32, size_z: i32) -> i32 {
+    pub fn mean_first_occupied_height(
+        &self,
+        min_x: i32,
+        size_x: i32,
+        min_z: i32,
+        size_z: i32,
+    ) -> i32 {
         let corners = self.corner_heights(min_x, size_x, min_z, size_z);
         (corners[0] + corners[1] + corners[2] + corners[3]) / 4
     }

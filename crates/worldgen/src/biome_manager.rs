@@ -43,7 +43,8 @@ impl BiomeRegion {
         let center_xz = [center.x(), center.z()];
         let min_quart_y = center.min_y() >> 2;
         let max_quart_y = min_quart_y + (center.height() >> 2) - 1;
-        let chunks: Vec<Vec<[Biome; SECTION_BIOMES]>> = chunks.into_iter().map(|chunk| chunk.sections).collect();
+        let chunks: Vec<Vec<[Biome; SECTION_BIOMES]>> =
+            chunks.into_iter().map(|chunk| chunk.sections).collect();
         let possible = BiomeMask::of(chunks.iter().flatten().flatten().copied());
         BiomeRegion {
             center: center_xz,
@@ -62,7 +63,9 @@ impl BiomeRegion {
     pub fn noise_biome(&self, x: i32, y: i32, z: i32) -> Biome {
         let column = [(x >> 2) - self.center[0] + 1, (z >> 2) - self.center[1] + 1];
         assert!(
-            column.iter().all(|offset| (0..REGION_SIDE).contains(offset)),
+            column
+                .iter()
+                .all(|offset| (0..REGION_SIDE).contains(offset)),
             "the biome at quart {x},{z} is outside the region"
         );
         let sections = &self.chunks[(column[1] * REGION_SIDE + column[0]) as usize];
@@ -104,21 +107,33 @@ impl BiomeMask {
 
     pub fn has(&self, biome: Biome) -> bool {
         let biome = usize::from(biome);
-        self.0.get(biome / WORD_BITS).is_some_and(|word| word & (1 << (biome % WORD_BITS)) != 0)
+        self.0
+            .get(biome / WORD_BITS)
+            .is_some_and(|word| word & (1 << (biome % WORD_BITS)) != 0)
     }
 
     pub fn intersects(&self, other: &BiomeMask) -> bool {
-        self.0.iter().zip(other.0.iter()).any(|(word, other)| word & other != 0)
+        self.0
+            .iter()
+            .zip(other.0.iter())
+            .any(|(word, other)| word & other != 0)
     }
 
     pub fn is_within(&self, other: &BiomeMask) -> bool {
-        self.0.iter().enumerate().all(|(index, word)| word & !other.0.get(index).copied().unwrap_or(0) == 0)
+        self.0
+            .iter()
+            .enumerate()
+            .all(|(index, word)| word & !other.0.get(index).copied().unwrap_or(0) == 0)
     }
 }
 
 pub fn obfuscate_seed(seed: i64) -> i64 {
     let digest = Sha256::digest(seed.to_le_bytes());
-    i64::from_le_bytes(digest[..8].try_into().expect("a SHA-256 digest has 32 bytes"))
+    i64::from_le_bytes(
+        digest[..8]
+            .try_into()
+            .expect("a SHA-256 digest has 32 bytes"),
+    )
 }
 
 #[derive(Clone, Copy, Default)]
@@ -137,13 +152,20 @@ thread_local! {
 
 pub fn remembered_zoomed_quart(block: [i32; 3], seed: i64) -> [i32; 3] {
     let [x, y, z] = block;
-    let mixed = (x.wrapping_mul(73_856_093) ^ y.wrapping_mul(19_349_663) ^ z.wrapping_mul(83_492_791)) as u32;
+    let mixed = (x.wrapping_mul(73_856_093)
+        ^ y.wrapping_mul(19_349_663)
+        ^ z.wrapping_mul(83_492_791)) as u32;
     let slot = mixed as usize % REMEMBERED;
     REMEMBERED_QUARTS.with(|remembered| {
         let mut remembered = remembered.borrow_mut();
         let entry = &mut remembered[slot];
         if !(entry.filled && entry.block == block && entry.seed == seed) {
-            *entry = Remembered { filled: true, block, seed, quart: zoomed_quart(block, seed) };
+            *entry = Remembered {
+                filled: true,
+                block,
+                seed,
+                quart: zoomed_quart(block, seed),
+            };
         }
         entry.quart
     })
@@ -158,7 +180,13 @@ pub fn zoomed_quart([x, y, z]: [i32; 3], seed: i64) -> [i32; 3] {
     for corner in 0..CORNERS {
         let even = [corner & 4 == 0, corner & 2 == 0, corner & 1 == 0];
         let cell = [0, 1, 2].map(|axis| parent[axis] + i32::from(!even[axis]));
-        let offset = [0, 1, 2].map(|axis| if even[axis] { fraction[axis] } else { fraction[axis] - 1.0 });
+        let offset = [0, 1, 2].map(|axis| {
+            if even[axis] {
+                fraction[axis]
+            } else {
+                fraction[axis] - 1.0
+            }
+        });
         let distance = fiddled_distance(seed, cell, offset);
         if closest_distance > distance {
             closest = corner;

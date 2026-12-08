@@ -128,7 +128,10 @@ pub fn read_any(data: &[u8], accounter: &mut Accounter) -> Result<Option<Tag>, N
     }
 }
 
-pub fn read_any_prefix(data: &[u8], accounter: &mut Accounter) -> Result<(Option<Tag>, usize), NbtError> {
+pub fn read_any_prefix(
+    data: &[u8],
+    accounter: &mut Accounter,
+) -> Result<(Option<Tag>, usize), NbtError> {
     let mut reader = Reader {
         data,
         position: 0,

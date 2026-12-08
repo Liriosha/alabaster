@@ -1,4 +1,6 @@
-use calcite_data::entity_data_ids::{SHULKER_DATA_ATTACH_FACE_ID, SHULKER_DATA_COLOR_ID, SHULKER_DATA_PEEK_ID};
+use calcite_data::entity_data_ids::{
+    SHULKER_DATA_ATTACH_FACE_ID, SHULKER_DATA_COLOR_ID, SHULKER_DATA_PEEK_ID,
+};
 use calcite_data::{Direction, data_serializers};
 use calcite_java::mth;
 use calcite_nbt::{Compound, Tag};
@@ -79,7 +81,12 @@ pub fn physical_peek(amount: f32) -> f32 {
     HALF - mth::sin(f64::from((HALF + amount) * std::f32::consts::PI)) * HALF
 }
 
-pub fn progress_delta_box(size: f32, direction: Direction, (from, to): (f32, f32), [x, y, z]: [f64; 3]) -> Aabb {
+pub fn progress_delta_box(
+    size: f32,
+    direction: Direction,
+    (from, to): (f32, f32),
+    [x, y, z]: [f64; 3],
+) -> Aabb {
     let size = f64::from(size);
     let (most, least) = (f64::from(from.max(to)), f64::from(from.min(to)));
     let step = direction.offset().map(f64::from);
@@ -99,7 +106,10 @@ pub fn progress_delta_box(size: f32, direction: Direction, (from, to): (f32, f32
             high[axis] -= shrink;
         }
     }
-    Aabb::new([low[0] + x, low[1] + y, low[2] + z], [high[0] + x, high[1] + y, high[2] + z])
+    Aabb::new(
+        [low[0] + x, low[1] + y, low[2] + z],
+        [high[0] + x, high[1] + y, high[2] + z],
+    )
 }
 
 pub fn progress_box(size: f32, direction: Direction, to: f32, position: [f64; 3]) -> Aabb {
@@ -112,11 +122,20 @@ pub fn snapped([x, y, z]: [f64; 3]) -> [f64; 3] {
 
 impl Shulker {
     pub fn bounding_box(&self, data: &SynchedData, size: f32, position: [f64; 3]) -> Aabb {
-        progress_box(size, attach_face(data).opposite(), physical_peek(self.current_peek), position)
+        progress_box(
+            size,
+            attach_face(data).opposite(),
+            physical_peek(self.current_peek),
+            position,
+        )
     }
 
     pub fn height_factor(&self, data: &SynchedData) -> f32 {
-        if attach_face(data) != Direction::Down || self.current_peek <= 0.0 { 1.0 } else { 1.0 + self.current_peek }
+        if attach_face(data) != Direction::Down || self.current_peek <= 0.0 {
+            1.0
+        } else {
+            1.0 + self.current_peek
+        }
     }
 
     pub fn dimensions(&self, adult: Dimensions, data: &SynchedData) -> Dimensions {
@@ -124,7 +143,11 @@ impl Shulker {
         if factor == 1.0 {
             return adult;
         }
-        Dimensions { width: adult.width, height: adult.height * factor, eye_height: adult.eye_height * factor }
+        Dimensions {
+            width: adult.width,
+            height: adult.height * factor,
+            eye_height: adult.eye_height * factor,
+        }
     }
 
     pub fn update_peek(&mut self, data: &SynchedData) -> bool {
@@ -160,10 +183,18 @@ impl Shulker {
     }
 
     pub fn load(&mut self, tag: &Compound, data: &mut SynchedData) {
-        let face = tag.byte(ATTACH_KEY).map_or(Direction::Down, |value| Direction::ALL[(i32::from(value) % 6).unsigned_abs() as usize]);
+        let face = tag.byte(ATTACH_KEY).map_or(Direction::Down, |value| {
+            Direction::ALL[(i32::from(value) % 6).unsigned_abs() as usize]
+        });
         set_attach_face(data, face);
-        data.set(PEEK, EntityValue::Byte(tag.byte(PEEK_KEY).unwrap_or(0) as u8));
-        set_color(data, tag.byte(COLOR_KEY).map_or(NO_COLOR, |value| value as u8));
+        data.set(
+            PEEK,
+            EntityValue::Byte(tag.byte(PEEK_KEY).unwrap_or(0) as u8),
+        );
+        set_color(
+            data,
+            tag.byte(COLOR_KEY).map_or(NO_COLOR, |value| value as u8),
+        );
     }
 }
 
@@ -184,6 +215,9 @@ mod tests {
         let area = progress_box(1.0, Direction::Down, 0.5, [0.5, 4.0, 0.5]);
         assert_eq!((area.min, area.max), ([0.0, 3.5, 0.0], [1.0, 5.0, 1.0]));
         let pushed = progress_delta_box(1.0, Direction::Down, (0.25, 0.5), [0.5, 4.0, 0.5]);
-        assert_eq!((pushed.min, pushed.max), ([0.0, 3.5, 0.0], [1.0, 3.75, 1.0]));
+        assert_eq!(
+            (pushed.min, pushed.max),
+            ([0.0, 3.5, 0.0], [1.0, 3.75, 1.0])
+        );
     }
 }

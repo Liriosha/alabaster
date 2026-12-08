@@ -7,9 +7,13 @@ use crate::chunk::HeightmapKind;
 use crate::feature::LevelReader;
 use crate::feature::blocks::block;
 use crate::feature::defs::{FossilDef, TemplateFeatureDef};
-use crate::template::geometry::{BoundingBox, Mirror, Rotation, rotated_size, template_box, zero_position};
+use crate::template::geometry::{
+    BoundingBox, Mirror, Rotation, rotated_size, template_box, zero_position,
+};
 use crate::template::processor::processor_list;
-use crate::template::{PlaceSettings, SettingsRandom, Target, TemplateId, TemplateLevel, place_in_world, template};
+use crate::template::{
+    PlaceSettings, SettingsRandom, Target, TemplateId, TemplateLevel, place_in_world, template,
+};
 
 const UPDATE_ALL: u32 = 3;
 const FOSSIL_FLAGS: u32 = 260;
@@ -18,7 +22,11 @@ const FOSSIL_DEPTH_SPREAD: i32 = 10;
 const FOSSIL_FLOOR: i32 = 10;
 const FOSSIL_MARGIN: i32 = 16;
 
-fn settings(rotation: Rotation, bounding_box: Option<BoundingBox>, processors: Option<u16>) -> PlaceSettings<'static> {
+fn settings(
+    rotation: Rotation,
+    bounding_box: Option<BoundingBox>,
+    processors: Option<u16>,
+) -> PlaceSettings<'static> {
     PlaceSettings {
         mirror: Mirror::None,
         rotation,
@@ -32,23 +40,50 @@ fn settings(rotation: Rotation, bounding_box: Option<BoundingBox>, processors: O
     }
 }
 
-fn place<L: TemplateLevel>(id: TemplateId, position: [i32; 3], settings: &PlaceSettings, level: &mut L, random: &mut L::Random, flags: u32) -> bool {
-    let mut target = Target { level, random, settings_random: SettingsRandom::Placement, spawning: None };
+fn place<L: TemplateLevel>(
+    id: TemplateId,
+    position: [i32; 3],
+    settings: &PlaceSettings,
+    level: &mut L,
+    random: &mut L::Random,
+    flags: u32,
+) -> bool {
+    let mut target = Target {
+        level,
+        random,
+        settings_random: SettingsRandom::Placement,
+        spawning: None,
+    };
     place_in_world(id, position, position, settings, &mut target, flags)
 }
 
 fn rotated_offset(rotation: Rotation, negative: Direction, size: i32) -> [i32; 3] {
-    rotation.rotate(negative).offset().map(|unit| unit * (size / 2))
+    rotation
+        .rotate(negative)
+        .offset()
+        .map(|unit| unit * (size / 2))
 }
 
-pub fn place_template<L: TemplateLevel>(def: &TemplateFeatureDef, level: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn place_template<L: TemplateLevel>(
+    def: &TemplateFeatureDef,
+    level: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     let entry = def.templates.pick(random);
     let rotation = entry.rotations[random.next_int_bounded(entry.rotations.len() as i32) as usize];
     let [size_x, _, size_z] = template(entry.template).size;
     let [ox, _, oz] = rotated_offset(rotation, Direction::West, size_x);
     let [px, _, pz] = rotated_offset(rotation, Direction::North, size_z);
     let position = [origin[0] + ox + px, origin[1], origin[2] + oz + pz];
-    place(entry.template, position, &settings(rotation, None, def.processors), level, random, UPDATE_ALL)
+    place(
+        entry.template,
+        position,
+        &settings(rotation, None, def.processors),
+        level,
+        random,
+        UPDATE_ALL,
+    )
 }
 
 static LAVA: LazyLock<Block> = LazyLock::new(|| block("minecraft:lava"));
@@ -69,7 +104,12 @@ fn empty_corners(level: &impl LevelReader, bounds: &BoundingBox) -> i32 {
     count
 }
 
-pub fn place_fossil<L: TemplateLevel>(def: &FossilDef, level: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn place_fossil<L: TemplateLevel>(
+    def: &FossilDef,
+    level: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     let rotation = Rotation::random(random);
     let index = random.next_int_bounded(def.fossils.len() as i32) as usize;
     let (fossil, overlay) = (def.fossils[index], def.overlays[index]);
@@ -91,8 +131,14 @@ pub fn place_fossil<L: TemplateLevel>(def: &FossilDef, level: &mut L, random: &m
             lowest = lowest.min(level.height(HeightmapKind::OceanFloorWg, low[0] + x, low[2] + z));
         }
     }
-    let target_y = (lowest - FOSSIL_DEPTH - random.next_int_bounded(FOSSIL_DEPTH_SPREAD)).max(level.min_y() + FOSSIL_FLOOR);
-    let position = zero_position([low[0], target_y, low[2]], Mirror::None, rotation, base_size);
+    let target_y = (lowest - FOSSIL_DEPTH - random.next_int_bounded(FOSSIL_DEPTH_SPREAD))
+        .max(level.min_y() + FOSSIL_FLOOR);
+    let position = zero_position(
+        [low[0], target_y, low[2]],
+        Mirror::None,
+        rotation,
+        base_size,
+    );
     let bounds = template_box(position, rotation, [0; 3], Mirror::None, base_size);
     if empty_corners(level, &bounds) > def.max_empty_corners {
         return false;

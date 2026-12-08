@@ -30,7 +30,9 @@ pub struct Macro {
 
 impl Macro {
     pub fn new(entries: Vec<MacroEntry>, parameters: Vec<String>) -> Macro {
-        let instance_suffix = parameters.iter().fold(1i32, |hash, parameter| hash.wrapping_mul(31).wrapping_add(string_hash(parameter)));
+        let instance_suffix = parameters.iter().fold(1i32, |hash, parameter| {
+            hash.wrapping_mul(31).wrapping_add(string_hash(parameter))
+        });
         Macro {
             entries,
             parameters,
@@ -39,16 +41,26 @@ impl Macro {
         }
     }
 
-    pub fn instantiate(&self, id: &str, arguments: Option<&Compound>) -> Result<Rc<Instantiated>, Instantiation> {
+    pub fn instantiate(
+        &self,
+        id: &str,
+        arguments: Option<&Compound>,
+    ) -> Result<Rc<Instantiated>, Instantiation> {
         let id_tag = || Tag::String(id.to_owned());
         let Some(arguments) = arguments else {
-            return Err(Instantiation::Failed(Text::translatable("commands.function.error.missing_arguments", vec![id_tag()]).into_tag()));
+            return Err(Instantiation::Failed(
+                Text::translatable("commands.function.error.missing_arguments", vec![id_tag()])
+                    .into_tag(),
+            ));
         };
         let mut values = Vec::with_capacity(self.parameters.len());
         for parameter in &self.parameters {
             let Some(value) = arguments.get(parameter) else {
                 let message = vec![id_tag(), Tag::String(parameter.clone())];
-                return Err(Instantiation::Failed(Text::translatable("commands.function.error.missing_argument", message).into_tag()));
+                return Err(Instantiation::Failed(
+                    Text::translatable("commands.function.error.missing_argument", message)
+                        .into_tag(),
+                ));
             };
             values.push(stringify(value));
         }
@@ -67,7 +79,11 @@ impl Macro {
         Ok(function)
     }
 
-    fn substitute_and_parse(&self, id: &str, values: &[String]) -> Result<Instantiated, Instantiation> {
+    fn substitute_and_parse(
+        &self,
+        id: &str,
+        values: &[String],
+    ) -> Result<Instantiated, Instantiation> {
         let mut lines = Vec::with_capacity(self.entries.len());
         for entry in &self.entries {
             match entry {
@@ -77,21 +93,32 @@ impl Macro {
                     indices,
                     compilation,
                 } => {
-                    let arguments: Vec<&str> = indices.iter().map(|&index| values[index].as_str()).collect();
-                    let command = template.substitute(&arguments).map_err(Instantiation::Thrown)?;
+                    let arguments: Vec<&str> = indices
+                        .iter()
+                        .map(|&index| values[index].as_str())
+                        .collect();
+                    let command = template
+                        .substitute(&arguments)
+                        .map_err(Instantiation::Thrown)?;
                     let line = parse_line(&command, compilation).map_err(|error| {
                         let arguments = vec![
                             Tag::String(id.to_owned()),
                             Tag::String(command.clone()),
                             Tag::String(exception_text(&error)),
                         ];
-                        Instantiation::Failed(Text::translatable("commands.function.error.parse", arguments).into_tag())
+                        Instantiation::Failed(
+                            Text::translatable("commands.function.error.parse", arguments)
+                                .into_tag(),
+                        )
                     })?;
                     lines.push(Rc::new(line));
                 }
             }
         }
-        Ok(Instantiated { id: Rc::from(format!("{id}/{}", self.instance_suffix)), lines })
+        Ok(Instantiated {
+            id: Rc::from(format!("{id}/{}", self.instance_suffix)),
+            lines,
+        })
     }
 }
 
@@ -106,4 +133,3 @@ fn stringify(tag: &Tag) -> String {
         other => other.to_string(),
     }
 }
-

@@ -1,13 +1,16 @@
 use calcite_data::registry;
 use calcite_items::ItemStack;
 use calcite_loot::empty_slot;
-use calcite_loot::slot_writes::{Counters, Distribution, ItemProvider, Selector, SlotHost, modify_items, replace_slots};
+use calcite_loot::slot_writes::{
+    Counters, Distribution, ItemProvider, Selector, SlotHost, modify_items, replace_slots,
+};
 use calcite_nbt::Tag;
 
-use super::super::item_display::display_name;
-use super::super::text::Text;
 use super::super::Game;
 use super::super::component::{Component, encode};
+use super::super::item_display::display_name;
+use super::super::text::Text;
+use super::Target;
 use super::arguments::{create_stack, entity, integer, item, loot_argument, slot_source};
 use super::blocks::loaded_block_pos;
 use super::give::broadcast_inventory;
@@ -15,7 +18,6 @@ use super::item_sources::{no_such_source_slot, source_slot_items};
 use super::item_writes::{CommandSlots, Writable, modified, modifier_site};
 use super::message::{CommandError, escaped, failure, string as string_tag};
 use super::scoreboard::Tracker;
-use super::Target;
 use super::{COMMANDS, Ctx, Executor};
 use crate::world::blocks::Pos;
 
@@ -69,11 +71,20 @@ pub fn executors() -> Vec<(String, Executor)> {
             list.push((format!("{slots} with {ITEM}"), replace_with));
             list.push((format!("{slots} with {ITEM} {COUNT}"), replace_with_count));
             for source in KINDS {
-                list.push((format!("{slots} from {source} {SOURCE} {SOURCE_SLOTS}"), replace_from));
-                list.push((format!("{slots} from {source} {SOURCE} {SOURCE_SLOTS} {MODIFIER}"), replace_from));
+                list.push((
+                    format!("{slots} from {source} {SOURCE} {SOURCE_SLOTS}"),
+                    replace_from,
+                ));
+                list.push((
+                    format!("{slots} from {source} {SOURCE} {SOURCE_SLOTS} {MODIFIER}"),
+                    replace_from,
+                ));
             }
         }
-        list.push((format!("item modify {kind} {TARGET} {SLOTS} {MODIFIER}"), modify));
+        list.push((
+            format!("item modify {kind} {TARGET} {SLOTS} {MODIFIER}"),
+            modify,
+        ));
     }
     list
 }
@@ -90,7 +101,12 @@ fn node_name(context: &Ctx, index: usize) -> &'static str {
     COMMANDS.tree.node(context.nodes[index].node).name()
 }
 
-pub(super) fn container_pos(game: &Game, context: &Ctx, name: &str, error: &'static str) -> Result<Pos, CommandError> {
+pub(super) fn container_pos(
+    game: &Game,
+    context: &Ctx,
+    name: &str,
+    error: &'static str,
+) -> Result<Pos, CommandError> {
     let pos = loaded_block_pos(game, context, context.source.level, name)?;
     match game.shared.world.levels[context.source.level].command_container_items(pos) {
         Some(_) => Ok(pos),
@@ -105,14 +121,28 @@ enum Access {
 
 fn access_targets(game: &Game, context: &Ctx) -> Result<Access, CommandError> {
     if node_name(context, KIND_NODE) == BLOCK {
-        return Ok(Access::Block(loaded_block_pos(game, context, context.source.level, TARGET)?));
+        return Ok(Access::Block(loaded_block_pos(
+            game,
+            context,
+            context.source.level,
+            TARGET,
+        )?));
     }
-    Ok(Access::Entities(game.get_entities(entity(context, TARGET), &context.source)?.into_iter().map(Writable::of).collect()))
+    Ok(Access::Entities(
+        game.get_entities(entity(context, TARGET), &context.source)?
+            .into_iter()
+            .map(Writable::of)
+            .collect(),
+    ))
 }
 
 fn targets(game: &Game, context: &Ctx, access: Access) -> Result<Vec<Writable>, CommandError> {
     match access {
-        Access::Block(pos) if game.shared.world.levels[context.source.level].command_container_items(pos).is_none() => {
+        Access::Block(pos)
+            if game.shared.world.levels[context.source.level]
+                .command_container_items(pos)
+                .is_none() =>
+        {
             Err(failure(TARGET_NOT_A_CONTAINER, pos.map(Tag::Int).to_vec()))
         }
         Access::Block(pos) => Ok(vec![Writable::Block(pos)]),
@@ -120,12 +150,26 @@ fn targets(game: &Game, context: &Ctx, access: Access) -> Result<Vec<Writable>, 
     }
 }
 
-fn write_targets(game: &mut Game, context: &Ctx, access: Access, written: Written, items: Vec<ItemStack>) -> Result<(Tracker, Option<Pos>), CommandError> {
+fn write_targets(
+    game: &mut Game,
+    context: &Ctx,
+    access: Access,
+    written: Written,
+    items: Vec<ItemStack>,
+) -> Result<(Tracker, Option<Pos>), CommandError> {
     let targets = targets(game, context, access)?;
     let argument = slot_source(context, SLOTS);
     let modifier = (written == Written::Modified).then(|| {
         let argument = loot_argument(context, MODIFIER);
-        (argument, modifier_site(game, context.source.position, context.source.entity, argument))
+        (
+            argument,
+            modifier_site(
+                game,
+                context.source.position,
+                context.source.entity,
+                argument,
+            ),
+        )
     });
     let mut provider = ItemProvider::new(items, distribution(context));
     let mut counters = Counters::default();
@@ -144,7 +188,9 @@ fn write_targets(game: &mut Game, context: &Ctx, access: Access, written: Writte
         provider.restart();
         let host: &mut dyn SlotHost = &mut slots;
         let updated = argument.with_source(|source| match written {
-            Written::Replaced => replace_slots(source, host, &mut provider, &selector, &mut counters),
+            Written::Replaced => {
+                replace_slots(source, host, &mut provider, &selector, &mut counters)
+            }
             Written::Modified => modify_items(source, host, &selector, &mut counters),
         });
         if let Some(thrown) = slots.thrown.take() {
@@ -202,22 +248,51 @@ fn replace_with_count(game: &mut Game, context: &Ctx) -> Result<i32, CommandErro
 fn replace_with_item(game: &mut Game, context: &Ctx, count: i32) -> Result<i32, CommandError> {
     let access = access_targets(game, context)?;
     let stack = create_stack(item(context, ITEM), count)?;
-    let (tracker, block) = write_targets(game, context, access, Written::Replaced, vec![stack.clone()])?;
+    let (tracker, block) = write_targets(
+        game,
+        context,
+        access,
+        Written::Replaced,
+        vec![stack.clone()],
+    )?;
     if tracker.nonzero_count() == 0 {
-        let name = registry(ITEMS).and_then(|items| items.name_of(stack.item as usize)).unwrap_or_default();
-        return Err(failure("commands.item.target.failed.known_item", vec![string_tag(&format!("{} {name}", stack.count))]));
+        let name = registry(ITEMS)
+            .and_then(|items| items.name_of(stack.item as usize))
+            .unwrap_or_default();
+        return Err(failure(
+            "commands.item.target.failed.known_item",
+            vec![string_tag(&format!("{} {name}", stack.count))],
+        ));
     }
     let shown = display_name(&stack);
     if let Some(pos) = block {
-        let single = block_success(pos, "commands.item.block.replace.success.known_item", Some(shown));
-        return Ok(tracker.feedback(game, context, false, single, |_, _| encode(&Component::empty())));
+        let single = block_success(
+            pos,
+            "commands.item.block.replace.success.known_item",
+            Some(shown),
+        );
+        return Ok(tracker.feedback(game, context, false, single, |_, _| {
+            encode(&Component::empty())
+        }));
     }
     Ok(tracker.feedback(
         game,
         context,
         false,
-        |target, total| Text::translatable("commands.item.entity.replace.success.single.known_item", vec![Tag::Int(total), target, shown.clone()]).into_tag(),
-        |targets, _| Text::translatable("commands.item.entity.replace.success.multiple.known_item", vec![Tag::Int(targets), shown.clone()]).into_tag(),
+        |target, total| {
+            Text::translatable(
+                "commands.item.entity.replace.success.single.known_item",
+                vec![Tag::Int(total), target, shown.clone()],
+            )
+            .into_tag()
+        },
+        |targets, _| {
+            Text::translatable(
+                "commands.item.entity.replace.success.multiple.known_item",
+                vec![Tag::Int(targets), shown.clone()],
+            )
+            .into_tag()
+        },
     ))
 }
 
@@ -234,12 +309,24 @@ fn modify(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     report(game, context, &tracker, block, &MODIFIED)
 }
 
-fn report(game: &Game, context: &Ctx, tracker: &Tracker, block: Option<Pos>, keys: &Feedback) -> Result<i32, CommandError> {
+fn report(
+    game: &Game,
+    context: &Ctx,
+    tracker: &Tracker,
+    block: Option<Pos>,
+    keys: &Feedback,
+) -> Result<i32, CommandError> {
     if tracker.nonzero_count() == 0 {
         return Err(failure("commands.item.target.failed", Vec::new()));
     }
     if let Some(pos) = block {
-        return Ok(tracker.feedback(game, context, false, block_success(pos, keys.block, None), |_, _| encode(&Component::empty())));
+        return Ok(tracker.feedback(
+            game,
+            context,
+            false,
+            block_success(pos, keys.block, None),
+            |_, _| encode(&Component::empty()),
+        ));
     }
     Ok(tracker.feedback(
         game,
@@ -251,7 +338,9 @@ fn report(game: &Game, context: &Ctx, tracker: &Tracker, block: Option<Pos>, key
 }
 
 fn source_kind(context: &Ctx) -> &'static str {
-    let from = (0..context.nodes.len()).find(|&index| node_name(context, index) == FROM).expect("a source follows from");
+    let from = (0..context.nodes.len())
+        .find(|&index| node_name(context, index) == FROM)
+        .expect("a source follows from");
     node_name(context, from + 1)
 }
 
@@ -261,12 +350,21 @@ fn source_items(game: &mut Game, context: &Ctx) -> Result<Vec<ItemStack>, Comman
     if items.is_empty() {
         return Err(no_such_source_slot(slots));
     }
-    let items = items.into_iter().map(|stack| stack.unwrap_or_else(empty_slot));
+    let items = items
+        .into_iter()
+        .map(|stack| stack.unwrap_or_else(empty_slot));
     if context.argument(MODIFIER).is_none() {
         return Ok(items.collect());
     }
     let argument = loot_argument(context, MODIFIER);
-    let site = modifier_site(game, context.source.position, context.source.entity, argument);
+    let site = modifier_site(
+        game,
+        context.source.position,
+        context.source.entity,
+        argument,
+    );
     let level = &mut game.shared.world.levels[context.source.level];
-    items.map(|stack| modified(level, argument, &site, stack).map_err(escaped)).collect()
+    items
+        .map(|stack| modified(level, argument, &site, stack).map_err(escaped))
+        .collect()
 }

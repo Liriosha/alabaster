@@ -7,7 +7,10 @@ use serde_json::Value;
 use crate::extractor::Extraction;
 use crate::read_json;
 
-pub const EXTRACTION: Extraction = Extraction { source: "build/BlockInteractions.java", outputs: &["block_interactions.json"] };
+pub const EXTRACTION: Extraction = Extraction {
+    source: "build/BlockInteractions.java",
+    outputs: &["block_interactions.json"],
+};
 const PLACE_RULES: [(&str, &str); 113] = [
     ("Block", "Plain"),
     ("SlabBlock", "Slab"),
@@ -217,11 +220,19 @@ const USE_ITEM_RULES: [(&str, &str); 26] = [
     ("SweetBerryBushBlock", "SweetBerryBush"),
     ("RedStoneOreBlock", "RedstoneOre"),
     ("CopperGolemStatueBlock", "CopperGolemStatue"),
-    ("WeatheringCopperGolemStatueBlock", "WeatheringCopperGolemStatue"),
+    (
+        "WeatheringCopperGolemStatueBlock",
+        "WeatheringCopperGolemStatue",
+    ),
     ("ShelfBlock", "Shelf"),
     ("VaultBlock", "Vault"),
 ];
-const ATTACK_RULES: [(&str, &str); 4] = [("BlockBehaviour", "Nothing"), ("NoteBlock", "Note"), ("RedStoneOreBlock", "RedstoneOre"), ("DragonEggBlock", "DragonEgg")];
+const ATTACK_RULES: [(&str, &str); 4] = [
+    ("BlockBehaviour", "Nothing"),
+    ("NoteBlock", "Note"),
+    ("RedStoneOreBlock", "RedstoneOre"),
+    ("DragonEggBlock", "DragonEgg"),
+];
 const WILL_DESTROY_RULES: [(&str, &str); 12] = [
     ("Block", "Plain"),
     ("DoorBlock", "Door"),
@@ -292,7 +303,8 @@ const CLONE_RULES: [(&str, &str); 26] = [
     ("PistonHeadBlock", "PistonHead"),
     ("TestBlock", "TestBlock"),
 ];
-const DESTROY_RULES: [(&str, &str); 2] = [("Block", "Plain"), ("MovingPistonBlock", "MovingPiston")];
+const DESTROY_RULES: [(&str, &str); 2] =
+    [("Block", "Plain"), ("MovingPistonBlock", "MovingPiston")];
 const ITEM_PLACE_RULES: [(&str, &str); 10] = [
     ("BlockItem", "Block"),
     ("SolidBucketItem", "Block"),
@@ -384,7 +396,10 @@ const TRIGGERED_BY_EXPLOSIONS: [(&str, &str); 7] = [
     ("LeverBlock", "Lever"),
     ("TrapDoorBlock", "TrapDoor"),
 ];
-const EXPLOSION_HIT_RULES: [(&str, &str); 2] = [("BeehiveBlock", "Beehive"), ("CreakingHeartBlock", "CreakingHeart")];
+const EXPLOSION_HIT_RULES: [(&str, &str); 2] = [
+    ("BeehiveBlock", "Beehive"),
+    ("CreakingHeartBlock", "CreakingHeart"),
+];
 const PROJECTILE_HIT_RULES: [(&str, &str); 11] = [
     ("BlockBehaviour", "Nothing"),
     ("AbstractCandleBlock", "Candle"),
@@ -423,33 +438,87 @@ const BEACON_BEAM_FIELD: usize = 25;
 const EXPLOSION_FIELD: usize = 27;
 const LOOT_FIELD: usize = 23;
 const CAULDRON_FIELD: usize = 26;
-const CAULDRONS: [(&str, &str); 5] = [("", "None"), ("EMPTY", "Empty"), ("WATER", "Water"), ("LAVA", "Lava"), ("POWDER_SNOW", "PowderSnow")];
+const CAULDRONS: [(&str, &str); 5] = [
+    ("", "None"),
+    ("EMPTY", "Empty"),
+    ("WATER", "Water"),
+    ("LAVA", "Lava"),
+    ("POWDER_SNOW", "PowderSnow"),
+];
 const HOOKS: usize = 9;
 
 pub fn generate(state_count: usize, out: &mut String) {
     let out_dir = env::var("OUT_DIR").expect("cargo sets OUT_DIR");
     let extracted = Path::new(&out_dir).join(EXTRACTION.outputs[0]);
     let interactions = read_json(&extracted);
-    let blocks: Vec<String> = list(&interactions["blocks"], "blocks").iter().map(block).collect();
-    writeln!(out, "pub static BLOCK_INTERACTIONS: [BlockInteraction; {}] = [{}];", blocks.len(), blocks.join(",")).unwrap();
+    let blocks: Vec<String> = list(&interactions["blocks"], "blocks")
+        .iter()
+        .map(block)
+        .collect();
+    writeln!(
+        out,
+        "pub static BLOCK_INTERACTIONS: [BlockInteraction; {}] = [{}];",
+        blocks.len(),
+        blocks.join(",")
+    )
+    .unwrap();
     let states = list(&interactions["states"], "states");
-    assert_eq!(states.len(), state_count, "the interaction extractor and blocks.json disagree on the state count");
+    assert_eq!(
+        states.len(),
+        state_count,
+        "the interaction extractor and blocks.json disagree on the state count"
+    );
     let states: Vec<String> = states.iter().map(state).collect();
-    writeln!(out, "pub static STATE_INTERACTIONS: [StateInteraction; {}] = [{}];", states.len(), states.join(",")).unwrap();
-    let items: Vec<String> = list(&interactions["items"], "items").iter().map(item).collect();
-    writeln!(out, "pub static ITEM_INTERACTIONS: [ItemInteraction; {}] = [{}];", items.len(), items.join(",")).unwrap();
+    writeln!(
+        out,
+        "pub static STATE_INTERACTIONS: [StateInteraction; {}] = [{}];",
+        states.len(),
+        states.join(",")
+    )
+    .unwrap();
+    let items: Vec<String> = list(&interactions["items"], "items")
+        .iter()
+        .map(item)
+        .collect();
+    writeln!(
+        out,
+        "pub static ITEM_INTERACTIONS: [ItemInteraction; {}] = [{}];",
+        items.len(),
+        items.join(",")
+    )
+    .unwrap();
     let mut waxed = pairs(&interactions["waxed"], "waxed blocks");
     waxed.sort_unstable();
-    writeln!(out, "pub static WAXED: [(u16, u16); {}] = {waxed:?};", waxed.len()).unwrap();
+    writeln!(
+        out,
+        "pub static WAXED: [(u16, u16); {}] = {waxed:?};",
+        waxed.len()
+    )
+    .unwrap();
     let mut infested = pairs(&interactions["infested"], "infested blocks");
     infested.sort_unstable();
-    writeln!(out, "pub static INFESTED: [(u16, u16); {}] = {infested:?};", infested.len()).unwrap();
-    let plant_heads: Vec<i64> = list(&interactions["plant_heads"], "plant heads").iter().map(number).collect();
-    writeln!(out, "pub static PLANT_HEADS: [u16; {}] = {plant_heads:?};", plant_heads.len()).unwrap();
+    writeln!(
+        out,
+        "pub static INFESTED: [(u16, u16); {}] = {infested:?};",
+        infested.len()
+    )
+    .unwrap();
+    let plant_heads: Vec<i64> = list(&interactions["plant_heads"], "plant heads")
+        .iter()
+        .map(number)
+        .collect();
+    writeln!(
+        out,
+        "pub static PLANT_HEADS: [u16; {}] = {plant_heads:?};",
+        plant_heads.len()
+    )
+    .unwrap();
 }
 
 fn list<'a>(value: &'a Value, what: &str) -> &'a Vec<Value> {
-    value.as_array().unwrap_or_else(|| panic!("extracted {what} are a list"))
+    value
+        .as_array()
+        .unwrap_or_else(|| panic!("extracted {what} are a list"))
 }
 
 fn number(value: &Value) -> i64 {
@@ -483,7 +552,11 @@ fn hooked(table: &[(&str, &str)], hook: &str, class: &str) -> String {
 }
 
 fn after_break(fields: &[Value]) -> String {
-    let rule = hooked(&AFTER_BREAK_RULES, "spawnAfterBreak", text(&fields[HOOKS + 13]));
+    let rule = hooked(
+        &AFTER_BREAK_RULES,
+        "spawnAfterBreak",
+        text(&fields[HOOKS + 13]),
+    );
     if rule != "Experience" {
         return format!("AfterBreakRule::{rule}");
     }
@@ -492,8 +565,15 @@ fn after_break(fields: &[Value]) -> String {
         panic!("an experience block has no experience range");
     };
     match text(kind) {
-        "constant" => format!("AfterBreakRule::Experience(ExperienceRange::Constant({}))", number(min)),
-        _ => format!("AfterBreakRule::Experience(ExperienceRange::Uniform({}, {}))", number(min), number(max)),
+        "constant" => format!(
+            "AfterBreakRule::Experience(ExperienceRange::Constant({}))",
+            number(min)
+        ),
+        _ => format!(
+            "AfterBreakRule::Experience(ExperienceRange::Uniform({}, {}))",
+            number(min),
+            number(max)
+        ),
     }
 }
 
@@ -504,12 +584,18 @@ fn explosion(fields: &[Value]) -> String {
     let rule = match (hit, exploded, drops) {
         ("BlockBehaviour", "Block", "Block") => "Plain".to_owned(),
         ("BlockBehaviour", "TntBlock", "TntBlock") => "Tnt".to_owned(),
-        (hit, "Block", "Block") => match TRIGGERED_BY_EXPLOSIONS.iter().find(|(class, _)| *class == hit) {
+        (hit, "Block", "Block") => match TRIGGERED_BY_EXPLOSIONS
+            .iter()
+            .find(|(class, _)| *class == hit)
+        {
             Some((_, trigger)) => format!("Triggered(ExplosionTrigger::{trigger})"),
             None => hooked(&EXPLOSION_HIT_RULES, "onExplosionHit", hit),
         },
         _ => {
-            crate::unmapped::note("onExplosionHit, wasExploded and dropFromExplosion", &format!("{hit}, {exploded} and {drops}"));
+            crate::unmapped::note(
+                "onExplosionHit, wasExploded and dropFromExplosion",
+                &format!("{hit}, {exploded} and {drops}"),
+            );
             "Unmapped".to_owned()
         }
     };
@@ -539,7 +625,11 @@ fn projectile_hit(fields: &[Value]) -> String {
 
 fn block(value: &Value) -> String {
     let fields = list(value, "block fields");
-    assert_eq!(fields.len(), BLOCK_FIELDS, "an extracted block has {BLOCK_FIELDS} fields");
+    assert_eq!(
+        fields.len(),
+        BLOCK_FIELDS,
+        "an extracted block has {BLOCK_FIELDS} fields"
+    );
     let hook = |index: usize| text(&fields[HOOKS + index]);
     let default = |index: usize, class: &str| hook(index) == class;
     format!(
@@ -572,7 +662,11 @@ fn block(value: &Value) -> String {
         after_break(fields),
         text(&fields[LOOT_FIELD]),
         flag(&fields[BEACON_BEAM_FIELD]),
-        hooked(&CAULDRONS, "the cauldron interactions", text(&fields[CAULDRON_FIELD])),
+        hooked(
+            &CAULDRONS,
+            "the cauldron interactions",
+            text(&fields[CAULDRON_FIELD])
+        ),
         float(&fields[EXPLOSION_FIELD]),
         explosion(fields),
         projectile_hit(fields),
@@ -598,8 +692,32 @@ fn state(value: &Value) -> String {
 
 fn item(value: &Value) -> String {
     let fields = list(value, "item fields");
-    let [class, block, wall, attachment, enabled, places_fluid, dispenses, use_class, use_on_class, duration_class, fixed_duration, cleaning, steered, steer_damage, place_sound, name_class, description, destroyed_class, click_class, applies_to_signs] = &fields[..] else {
-        panic!("an extracted item is [class, block, wall, attachment, enabled, places fluid, dispenses, use, useOn, getUseDuration, fixed duration, cauldron cleaning, steered type, steer damage, place sound, getName, description id, onDestroyed, overrideStackedOnOther, is a sign applicator]");
+    let [
+        class,
+        block,
+        wall,
+        attachment,
+        enabled,
+        places_fluid,
+        dispenses,
+        use_class,
+        use_on_class,
+        duration_class,
+        fixed_duration,
+        cleaning,
+        steered,
+        steer_damage,
+        place_sound,
+        name_class,
+        description,
+        destroyed_class,
+        click_class,
+        applies_to_signs,
+    ] = &fields[..]
+    else {
+        panic!(
+            "an extracted item is [class, block, wall, attachment, enabled, places fluid, dispenses, use, useOn, getUseDuration, fixed duration, cauldron cleaning, steered type, steer damage, place sound, getName, description id, onDestroyed, overrideStackedOnOther, is a sign applicator]"
+        );
     };
     let name = match hooked(&ITEM_NAME_RULES, "getName", text(name_class)) {
         rule if rule == "Default" || rule == "Air" || rule == "Compass" => rule,
@@ -616,8 +734,17 @@ fn item(value: &Value) -> String {
         "BundleItem" => true,
         other => panic!("{other}.overrideStackedOnOther isn't ported"),
     };
-    let place_sound = u32::try_from(number(place_sound)).map_or("None".to_owned(), |sound| format!("Some({sound})"));
-    let steering = if number(steered) < 0 { "None".to_owned() } else { format!("Some(Steering {{ entity_type: {}, damage: {} }})", number(steered), number(steer_damage)) };
+    let place_sound = u32::try_from(number(place_sound))
+        .map_or("None".to_owned(), |sound| format!("Some({sound})"));
+    let steering = if number(steered) < 0 {
+        "None".to_owned()
+    } else {
+        format!(
+            "Some(Steering {{ entity_type: {}, damage: {} }})",
+            number(steered),
+            number(steer_damage)
+        )
+    };
     let use_duration = match text(duration_class) {
         "Item" => "UseDuration::Components".to_owned(),
         "InstrumentItem" => "UseDuration::Instrument".to_owned(),
@@ -640,6 +767,10 @@ fn item(value: &Value) -> String {
         hooked(&ITEM_USE_RULES, "Item.use", text(use_class)),
         hooked(&ITEM_USE_ON_RULES, "Item.useOn", text(use_on_class)),
         text(cleaning),
-        if flag(applies_to_signs) { hooked(&SIGN_APPLICATORS, "tryApplyToSign", text(class)) } else { "None".to_owned() },
+        if flag(applies_to_signs) {
+            hooked(&SIGN_APPLICATORS, "tryApplyToSign", text(class))
+        } else {
+            "None".to_owned()
+        },
     )
 }

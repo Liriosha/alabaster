@@ -8,8 +8,8 @@ use calcite_data::{BlockState, GameEvent};
 
 pub use catalyst::is_catalyst;
 pub use listeners::GameListeners;
-pub use shrieker::is_shrieker;
 pub use sensor::{avoided_vibration, valid_vibration_for};
+pub use shrieker::is_shrieker;
 pub use vibration::{VibrationInfo, Vibrations};
 
 use super::Level;
@@ -72,15 +72,24 @@ pub struct Context {
 
 impl Context {
     pub fn of(source: Option<Source>, affected: Option<BlockState>) -> Context {
-        Context { source, affected, dying: None }
+        Context {
+            source,
+            affected,
+            dying: None,
+        }
     }
 
     pub fn dying(source: Source, dying: Dying) -> Context {
-        Context { source: Some(source), affected: None, dying: Some(dying) }
+        Context {
+            source: Some(source),
+            affected: None,
+            dying: Some(dying),
+        }
     }
 
     fn dampened(&self) -> bool {
-        self.affected.is_some_and(|state| block_tag(DAMPENS_VIBRATIONS).contains(state))
+        self.affected
+            .is_some_and(|state| block_tag(DAMPENS_VIBRATIONS).contains(state))
     }
 }
 
@@ -90,11 +99,15 @@ pub fn containing(position: [f64; 3]) -> Pos {
 
 fn distance_to(position: [f64; 3], pos: Pos) -> f64 {
     let center = block_center(pos);
-    (0..3).map(|axis| (position[axis] - center[axis]).powi(2)).sum()
+    (0..3)
+        .map(|axis| (position[axis] - center[axis]).powi(2))
+        .sum()
 }
 
 fn dist_sqr(a: Pos, b: Pos) -> f64 {
-    (0..3).map(|axis| f64::from(a[axis] - b[axis]).powi(2)).sum()
+    (0..3)
+        .map(|axis| f64::from(a[axis] - b[axis]).powi(2))
+        .sum()
 }
 
 struct Visit {
@@ -145,12 +158,20 @@ impl Level {
     pub fn game_event(&mut self, event: GameEvent, position: [f64; 3], context: Context) {
         let visits = self.listeners_in_range(event, position);
         let heard = !visits.is_empty();
-        let (mut by_distance, immediate): (Vec<Visit>, Vec<Visit>) = visits.into_iter().partition(|visit| visit.kind.by_distance());
+        let (mut by_distance, immediate): (Vec<Visit>, Vec<Visit>) = visits
+            .into_iter()
+            .partition(|visit| visit.kind.by_distance());
         for visit in immediate {
             self.hear_vibration(visit.pos, visit.kind, event, position, context);
         }
-        self.posted.push(Posted { event, position, context, heard });
-        by_distance.sort_by(|a, b| distance_to(position, a.pos).total_cmp(&distance_to(position, b.pos)));
+        self.posted.push(Posted {
+            event,
+            position,
+            context,
+            heard,
+        });
+        by_distance
+            .sort_by(|a, b| distance_to(position, a.pos).total_cmp(&distance_to(position, b.pos)));
         let mut consumed = false;
         for visit in by_distance {
             consumed |= self.catalyst_heard(visit.pos, event, context, position, consumed);

@@ -18,11 +18,21 @@ pub fn suggest_worldgen_keys(registry: &str, tags: bool, builder: &mut Builder) 
     match registry {
         STRUCTURE_REGISTRY => {
             if tags {
-                suggest_resources(structure_tag_names().iter().map(String::as_str), builder, "#");
+                suggest_resources(
+                    structure_tag_names().iter().map(String::as_str),
+                    builder,
+                    "#",
+                );
             }
-            suggest_resources(structures().iter().map(|structure| structure.name), builder, "");
+            suggest_resources(
+                structures().iter().map(|structure| structure.name),
+                builder,
+                "",
+            );
         }
-        TEMPLATE_POOL_REGISTRY => suggest_resources(pool_names().iter().map(|&pool| name(pool)), builder, ""),
+        TEMPLATE_POOL_REGISTRY => {
+            suggest_resources(pool_names().iter().map(|&pool| name(pool)), builder, "")
+        }
         _ => {}
     }
 }

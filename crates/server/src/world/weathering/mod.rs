@@ -24,7 +24,8 @@ struct Known {
 fn known() -> &'static Known {
     static KNOWN: LazyLock<Known> = LazyLock::new(|| Known {
         snow: Block::from_name("minecraft:snow").expect("snow is a vanilla block"),
-        netherrack: Block::from_name("minecraft:netherrack").expect("netherrack is a vanilla block"),
+        netherrack: Block::from_name("minecraft:netherrack")
+            .expect("netherrack is a vanilla block"),
         maintains_farmland: Tag::load(BLOCK_REGISTRY, "minecraft:maintains_farmland"),
         water: Tag::load(FLUID_REGISTRY, "minecraft:water"),
     });

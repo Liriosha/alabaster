@@ -24,13 +24,22 @@ const SOAKING: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "sponges", &[(OPERATOR, soak)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "sponges",
+        &[(OPERATOR, soak)],
+    )
 }
 
 fn soak(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, SETUP);
     for command in SOAKING {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
 }

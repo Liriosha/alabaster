@@ -6,7 +6,9 @@ use calcite_protocol::crypto::server_hash;
 use calcite_protocol::login;
 
 use super::login::{Scenario, compare_scenarios, hello};
-use super::services::{CROWDED, GARBLED, GHOST, MISFILED, MockServices, NAMELESS, OUTAGE, PREMIUM, TWICE};
+use super::services::{
+    CROWDED, GARBLED, GHOST, MISFILED, MockServices, NAMELESS, OUTAGE, PREMIUM, TWICE,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum KeyAnswer {
@@ -53,7 +55,10 @@ fn scenarios() -> Vec<Scenario> {
         answered("wrong challenge", "Fumbler", KeyAnswer::WrongChallenge),
         answered("short secret", "Shorty", KeyAnswer::ShortSecret),
         answered("key twice", TWICE, KeyAnswer::Twice),
-        Scenario::new("hello twice before the key", vec![hello("Echo"), hello("Echo")]),
+        Scenario::new(
+            "hello twice before the key",
+            vec![hello("Echo"), hello("Echo")],
+        ),
         Scenario::new(
             "acknowledged before the key",
             vec![hello("Eager"), login::login_acknowledged()],
@@ -61,7 +66,12 @@ fn scenarios() -> Vec<Scenario> {
     ]
 }
 
-pub fn answer(client: &mut Client, packet: &[u8], key: Option<Key>, services: Option<&MockServices>) -> String {
+pub fn answer(
+    client: &mut Client,
+    packet: &[u8],
+    key: Option<Key>,
+    services: Option<&MockServices>,
+) -> String {
     let request = login::read_encryption_request(packet).expect("vanilla's encryption request");
     let shown = format!(
         "encryption request id {:?} key {} bytes challenge {} bytes authenticate {}",

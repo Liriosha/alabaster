@@ -1,6 +1,9 @@
-use calcite_nbt::Compound;
-use calcite_data::{BlockState, DimensionType, Direction, EnvValue, Placement, Spawner, entity_types, env_ids, spawn_type};
+use calcite_data::{
+    BlockState, DimensionType, Direction, EnvValue, Placement, Spawner, entity_types, env_ids,
+    spawn_type,
+};
 use calcite_lighting::LightLayer;
+use calcite_nbt::Compound;
 use calcite_pathfinding::{BlockPathTypes, PathComputationType};
 use calcite_random::{LegacyRandom, RandomSource};
 use calcite_world::HeightmapKind;
@@ -14,13 +17,17 @@ use super::placement::is_spawn_position_ok;
 use super::rules::{RuleContext, check_spawn_rules, is_thundering, sample};
 use super::space::{SpawnSpace, SpawnView};
 use super::tuning::tuning;
-use calcite_worldgen::template::Nobody;
 use crate::game::entities::mob::{SpawnGroup, SpawnReason, walk_target};
-use crate::game::entities::{Behavior, Entity, NO_INHABITED_TIME, create_entity, finalize_placed, placed_circumstances};
-use crate::physics::{Aabb, can_stand_on_in_chunk, contains_any_liquid_in_chunk, no_collision_in_chunk};
-use crate::world::interaction::within_bounds;
+use crate::game::entities::{
+    Behavior, Entity, NO_INHABITED_TIME, create_entity, finalize_placed, placed_circumstances,
+};
+use crate::physics::{
+    Aabb, can_stand_on_in_chunk, contains_any_liquid_in_chunk, no_collision_in_chunk,
+};
 use crate::world::environment::{AttributeBiomes, Weather, block_center};
+use crate::world::interaction::within_bounds;
 use crate::world::{LightReader, OriginalSpawn, SpawnedMobs};
+use calcite_worldgen::template::Nobody;
 
 const FULL_TURN: f32 = 360.0;
 const UNSET_ID: i32 = 0;
@@ -36,7 +43,12 @@ impl GenerationSpace<'_> {
     }
 
     fn attribute(&self, attribute: usize, pos: [i32; 3]) -> EnvValue {
-        self.spawn.level.fixed_environment.value(attribute, block_center(pos), &Weather::CLEAR, self)
+        self.spawn.level.fixed_environment.value(
+            attribute,
+            block_center(pos),
+            &Weather::CLEAR,
+            self,
+        )
     }
 }
 
@@ -66,7 +78,13 @@ impl LightReader for GenerationSpace<'_> {
 
 impl SpawnView for GenerationSpace<'_> {
     fn block(&self, [x, y, z]: [i32; 3]) -> BlockState {
-        if self.holds(x, z) { self.spawn.chunk.block((x & 15) as usize, y, (z & 15) as usize) } else { BlockState::AIR }
+        if self.holds(x, z) {
+            self.spawn
+                .chunk
+                .block((x & 15) as usize, y, (z & 15) as usize)
+        } else {
+            BlockState::AIR
+        }
     }
 
     fn face_sturdy_up(&self, pos: [i32; 3]) -> bool {
@@ -86,7 +104,14 @@ impl SpawnView for GenerationSpace<'_> {
     }
 
     fn height(&self, kind: HeightmapKind, x: i32, z: i32) -> i32 {
-        if self.holds(x, z) { self.spawn.chunk.height(kind, (x & 15) as usize, (z & 15) as usize) + 1 } else { self.min_y() }
+        if self.holds(x, z) {
+            self.spawn
+                .chunk
+                .height(kind, (x & 15) as usize, (z & 15) as usize)
+                + 1
+        } else {
+            self.min_y()
+        }
     }
 
     fn biome_id(&self, [x, y, z]: [i32; 3]) -> Option<u32> {
@@ -106,7 +131,8 @@ impl SpawnView for GenerationSpace<'_> {
     }
 
     fn surface_slime_chance(&self, pos: [i32; 3]) -> f32 {
-        self.attribute(env_ids::SURFACE_SLIME_SPAWN_CHANCE, pos).float()
+        self.attribute(env_ids::SURFACE_SLIME_SPAWN_CHANCE, pos)
+            .float()
     }
 
     fn seed(&self) -> i64 {
@@ -138,7 +164,12 @@ impl Obstacles for GenerationSpace<'_> {
     }
 
     fn can_stand_on(&self, entity: &Entity, block: [i32; 3]) -> bool {
-        can_stand_on_in_chunk(self.spawn.chunk, self.spawn.pos, block, &entity.collision_context())
+        can_stand_on_in_chunk(
+            self.spawn.chunk,
+            self.spawn.pos,
+            block,
+            &entity.collision_context(),
+        )
     }
 }
 
@@ -158,7 +189,10 @@ enum Attempt {
 
 fn heightmap(kind: usize) -> HeightmapKind {
     let name = spawn_type(kind).heightmap;
-    HeightmapKind::ALL.into_iter().find(|each| each.key() == name).expect("spawn heightmaps are vanilla heightmaps")
+    HeightmapKind::ALL
+        .into_iter()
+        .find(|each| each.key() == name)
+        .expect("spawn heightmaps are vanilla heightmaps")
 }
 
 fn top_non_colliding(space: &GenerationSpace, kind: usize, x: i32, z: i32) -> [i32; 3] {
@@ -175,11 +209,24 @@ fn top_non_colliding(space: &GenerationSpace, kind: usize, x: i32, z: i32) -> [i
     }
     let below = [x, y - 1, z];
     let on_ground = spawn_type(kind).placement == Placement::OnGround;
-    if on_ground && BlockPathTypes::current().is_pathfindable(space.block(below), PathComputationType::Land) { below } else { [x, y, z] }
+    if on_ground
+        && BlockPathTypes::current().is_pathfindable(space.block(below), PathComputationType::Land)
+    {
+        below
+    } else {
+        [x, y, z]
+    }
 }
 
 impl GenerationSpace<'_> {
-    fn attempt(&mut self, spawner: &Spawner, [x, z]: [i32; 2], random: &mut LegacyRandom, group: &mut Option<SpawnGroup>, created: &mut usize) -> Attempt {
+    fn attempt(
+        &mut self,
+        spawner: &Spawner,
+        [x, z]: [i32; 2],
+        random: &mut LegacyRandom,
+        group: &mut Option<SpawnGroup>,
+        created: &mut usize,
+    ) -> Attempt {
         let kind = usize::from(spawner.entity_type);
         let pos = top_non_colliding(self, kind, x, z);
         if !entity_types()[kind].summon || !is_spawn_position_ok(self, kind, pos) {
@@ -192,7 +239,18 @@ impl GenerationSpace<'_> {
         let at = [fx, f64::from(pos[1]), fz];
         let block = at.map(|value| value.floor() as i32);
         let peaceful = self.spawn.conditions.difficulty == PEACEFUL;
-        if !self.no_collision(spawn_box(kind, at)) || check_spawn_rules(&mut RuleContext { level: self, players: &[], peaceful, reason: SpawnReason::ChunkGeneration }, kind, block) != Some(true) {
+        if !self.no_collision(spawn_box(kind, at))
+            || check_spawn_rules(
+                &mut RuleContext {
+                    level: self,
+                    players: &[],
+                    peaceful,
+                    reason: SpawnReason::ChunkGeneration,
+                },
+                kind,
+                block,
+            ) != Some(true)
+        {
             return Attempt::Retry;
         }
         *created += 1;
@@ -209,7 +267,12 @@ impl GenerationSpace<'_> {
         if walk_target(&mob.kind)(self, block) < 0.0 || !check_spawn_obstruction(&entity, self) {
             return Attempt::Moved;
         }
-        let spawn = placed_circumstances(&self.spawn.conditions, (self.biome_id(block), NO_INHABITED_TIME), SpawnReason::ChunkGeneration, &[]);
+        let spawn = placed_circumstances(
+            &self.spawn.conditions,
+            (self.biome_id(block), NO_INHABITED_TIME),
+            SpawnReason::ChunkGeneration,
+            &[],
+        );
         match finalize_placed(entity, &spawn, self.random(), group, (true, &Nobody)) {
             Some(placed) => Attempt::Spawned(placed.tag),
             None => Attempt::Moved,
@@ -243,7 +306,9 @@ pub fn spawn_original_mobs(spawn: OriginalSpawn) -> SpawnedMobs {
     if total_weight(mobs) == 0 {
         return spawned;
     }
-    let probability = space.attribute(env_ids::CREATURE_WORLD_GEN_SPAWN_PROBABILITY, source).float();
+    let probability = space
+        .attribute(env_ids::CREATURE_WORLD_GEN_SPAWN_PROBABILITY, source)
+        .float();
     let mut random = LegacyRandom::new(0);
     set_decoration_seed(&mut random, space.spawn.seed, origin[0], origin[1]);
     while random.next_float() < probability {
@@ -252,7 +317,10 @@ pub fn spawn_original_mobs(spawn: OriginalSpawn) -> SpawnedMobs {
         };
         let count = sample(spawner.count, &mut random);
         let mut group = None;
-        let start = [origin[0] + random.next_int_bounded(16), origin[1] + random.next_int_bounded(16)];
+        let start = [
+            origin[0] + random.next_int_bounded(16),
+            origin[1] + random.next_int_bounded(16),
+        ];
         let mut at = start;
         for _ in 0..count {
             let mut attempts = 0;

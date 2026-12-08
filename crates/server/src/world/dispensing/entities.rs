@@ -22,8 +22,17 @@ pub struct EntityDispense {
 }
 
 impl Level {
-    pub(super) fn defer_to_entities(&mut self, source: Source, stack: ItemStack, reach: Reach) -> Dispensed {
-        self.queue_effect(Effect::Dispense(Box::new(EntityDispense { source, stack, reach })));
+    pub(super) fn defer_to_entities(
+        &mut self,
+        source: Source,
+        stack: ItemStack,
+        reach: Reach,
+    ) -> Dispensed {
+        self.queue_effect(Effect::Dispense(Box::new(EntityDispense {
+            source,
+            stack,
+            reach,
+        })));
         Dispensed::Deferred
     }
 

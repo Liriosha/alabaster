@@ -36,7 +36,10 @@ pub fn template_random(seed: i64) -> LegacyRandom {
 }
 
 fn rotation(name: &str) -> Rotation {
-    ROTATIONS.iter().position(|known| *known == name).map_or(Rotation::None, |index| Rotation::ALL[index])
+    ROTATIONS
+        .iter()
+        .position(|known| *known == name)
+        .map_or(Rotation::None, |index| Rotation::ALL[index])
 }
 
 fn mirror(name: &str) -> Mirror {
@@ -54,7 +57,12 @@ pub fn placement_of(structure: &StructureBlock) -> TemplatePlacement {
         pivot: [0; 3],
         ignore_entities: structure.ignore_entities,
         known_shape: structure.strict,
-        integrity: (structure.integrity < 1.0).then(|| (structure.integrity.clamp(0.0, 1.0), template_random(structure.seed))),
+        integrity: (structure.integrity < 1.0).then(|| {
+            (
+                structure.integrity.clamp(0.0, 1.0),
+                template_random(structure.seed),
+            )
+        }),
         flags: UPDATE_CLIENTS | if structure.strict { STRICT_FLAGS } else { 0 },
     }
 }
@@ -106,7 +114,11 @@ impl Level {
                 if let Some(filled) = self.fill_structure_template(pos)
                     && let (true, Some((min, max))) = (filled.include_entities, filled.bounds)
                 {
-                    self.queue_effect(Effect::Template(Box::new(TemplateEffect::Capture { id: filled.id, min, max })));
+                    self.queue_effect(Effect::Template(Box::new(TemplateEffect::Capture {
+                        id: filled.id,
+                        min,
+                        max,
+                    })));
                 }
             }
             LOAD => {
@@ -136,24 +148,50 @@ impl Level {
         }
         let state = self.block(pos);
         if state.block() == *STRUCTURE_BLOCK {
-            self.set_block(pos, with(state, MODE, &mode.to_ascii_lowercase()), UPDATE_CLIENTS);
+            self.set_block(
+                pos,
+                with(state, MODE, &mode.to_ascii_lowercase()),
+                UPDATE_CLIENTS,
+            );
         }
     }
 
     pub fn fill_structure_template(&mut self, pos: Pos) -> Option<Filled> {
         let structure = self.structure_block(pos)?;
         let id = structure.name.clone()?;
-        let (position, size, include_entities, author) = (origin(pos, structure), structure.size, !structure.ignore_entities, structure.author.clone());
-        let capture = TemplateCapture { id: &id, position, size, author: &author, ignored: &[*STRUCTURE_VOID] };
+        let (position, size, include_entities, author) = (
+            origin(pos, structure),
+            structure.size,
+            !structure.ignore_entities,
+            structure.author.clone(),
+        );
+        let capture = TemplateCapture {
+            id: &id,
+            position,
+            size,
+            author: &author,
+            ignored: &[*STRUCTURE_VOID],
+        };
         let bounds = self.fill_template(&capture);
-        Some(Filled { id, bounds, include_entities })
+        Some(Filled {
+            id,
+            bounds,
+            include_entities,
+        })
     }
 
     pub fn load_structure_info(&mut self, pos: Pos) -> bool {
-        let Some(id) = self.structure_block(pos).and_then(|structure| structure.name.clone()) else {
+        let Some(id) = self
+            .structure_block(pos)
+            .and_then(|structure| structure.name.clone())
+        else {
             return false;
         };
-        let info = self.templates.lock().get(&id).map(|template| (template.author.clone(), template.size));
+        let info = self
+            .templates
+            .lock()
+            .get(&id)
+            .map(|template| (template.author.clone(), template.size));
         let Some((author, size)) = info else {
             return false;
         };
@@ -165,12 +203,20 @@ impl Level {
         true
     }
 
-    pub fn structure_placement(&mut self, pos: Pos) -> Option<(String, Pos, TemplatePlacement, LegacyRandom)> {
+    pub fn structure_placement(
+        &mut self,
+        pos: Pos,
+    ) -> Option<(String, Pos, TemplatePlacement, LegacyRandom)> {
         if !self.load_structure_info(pos) {
             return None;
         }
         let structure = self.structure_block(pos)?;
-        let (id, position, placement, seed) = (structure.name.clone()?, origin(pos, structure), placement_of(structure), structure.seed);
+        let (id, position, placement, seed) = (
+            structure.name.clone()?,
+            origin(pos, structure),
+            placement_of(structure),
+            structure.seed,
+        );
         self.templates.lock().get(&id)?;
         Some((id, position, placement, template_random(seed)))
     }
@@ -179,11 +225,15 @@ impl Level {
         let Some((id, position, mut placement, mut random)) = self.structure_placement(pos) else {
             return Vec::new();
         };
-        self.place_template(&id, position, &mut placement, &mut random).unwrap_or_default()
+        self.place_template(&id, position, &mut placement, &mut random)
+            .unwrap_or_default()
     }
 
     pub fn detect_structure_size(&mut self, pos: Pos) -> bool {
-        let Some(structure) = self.structure_block(pos).filter(|structure| structure.mode == SAVE) else {
+        let Some(structure) = self
+            .structure_block(pos)
+            .filter(|structure| structure.mode == SAVE)
+        else {
             return false;
         };
         let name = structure.name.clone();
@@ -206,12 +256,17 @@ impl Level {
     fn corner_bounds(&self, pos: Pos, name: Option<&str>) -> Option<(Pos, Pos)> {
         let mut found: Option<(Pos, Pos)> = None;
         let mut count = 0;
-        let (low, high) = ([pos[0] - CORNER_REACH, pos[2] - CORNER_REACH], [pos[0] + CORNER_REACH, pos[2] + CORNER_REACH]);
+        let (low, high) = (
+            [pos[0] - CORNER_REACH, pos[2] - CORNER_REACH],
+            [pos[0] + CORNER_REACH, pos[2] + CORNER_REACH],
+        );
         for chunk_z in low[1] >> 4..=high[1] >> 4 {
             for chunk_x in low[0] >> 4..=high[0] >> 4 {
                 for entity in self.chunk_block_entities((chunk_x, chunk_z)) {
                     let at = entity.pos;
-                    let inside = (low[0]..=high[0]).contains(&at[0]) && (low[1]..=high[1]).contains(&at[2]) && self.is_inside_build_height(at[1]);
+                    let inside = (low[0]..=high[0]).contains(&at[0])
+                        && (low[1]..=high[1]).contains(&at[2])
+                        && self.is_inside_build_height(at[1]);
                     let corner = matches!(&entity.data, Data::StructureBlock(corner) if corner.mode == CORNER && corner.name.as_deref() == name);
                     if !inside || !corner || self.block(at).block() != *STRUCTURE_BLOCK {
                         continue;
@@ -231,6 +286,9 @@ impl Level {
 fn encapsulate(bounds: Option<(Pos, Pos)>, at: Pos) -> (Pos, Pos) {
     match bounds {
         None => (at, at),
-        Some((min, max)) => ([0, 1, 2].map(|axis| min[axis].min(at[axis])), [0, 1, 2].map(|axis| max[axis].max(at[axis]))),
+        Some((min, max)) => (
+            [0, 1, 2].map(|axis| min[axis].min(at[axis])),
+            [0, 1, 2].map(|axis| max[axis].max(at[axis])),
+        ),
     }
 }

@@ -2,10 +2,9 @@ use crate::outbox::Outbox;
 use calcite_data::attribute_ids::MAX_HEALTH;
 use calcite_data::game_rule_ids::KEEP_INVENTORY;
 use calcite_java::mth::wrap_degrees;
-use calcite_world::Spawn;
 use calcite_protocol::play;
 use calcite_random::RandomSource;
-
+use calcite_world::Spawn;
 
 use super::body::{Body, NEW_ENTITY_TURN};
 use super::combat::{Arena, Combat};
@@ -54,7 +53,9 @@ impl PlayListener {
     pub fn respawn(&mut self, rebirth: &Rebirth, now: u64, arena: &mut Arena) {
         let (commands, shared) = (arena.commands, arena.shared);
         let play = &shared.settings.play;
-        let keep = rebirth.keep_all || shared.world.rules.boolean(KEEP_INVENTORY) || self.game_mode == SPECTATOR;
+        let keep = rebirth.keep_all
+            || shared.world.rules.boolean(KEEP_INVENTORY)
+            || self.game_mode == SPECTATOR;
         self.level = rebirth.level;
         self.life += 1;
         self.last_action = now;
@@ -66,7 +67,12 @@ impl PlayListener {
         entity_data.set_client_options(&self.information);
         let max_health = self.attributes.value(MAX_HEALTH) as f32;
         let kept_vitals = keep.then_some(&self.vitals);
-        self.vitals = Vitals::respawned(kept_vitals, max_health, self.entity_data.score(), &mut entity_data);
+        self.vitals = Vitals::respawned(
+            kept_vitals,
+            max_health,
+            self.entity_data.score(),
+            &mut entity_data,
+        );
         if rebirth.keep_all {
             entity_data.set_health(self.entity_data.health().clamp(0.0, max_health));
         }
@@ -76,7 +82,8 @@ impl PlayListener {
         self.entity_data = entity_data;
         let fresh = Effects::default();
         let look = crate::game::effect_rules::effect_look(&fresh);
-        self.entity_data.update_invisibility(self.game_mode == SPECTATOR, true, look);
+        self.entity_data
+            .update_invisibility(self.game_mode == SPECTATOR, true, look);
         if rebirth.keep_all {
             let kept = self.effects.take_copies();
             self.restore_effects(kept, rebirth.restored_id, arena);
@@ -103,7 +110,11 @@ impl PlayListener {
         self.restart_first_tick();
         self.interaction = self.interaction.reborn();
         self.item_use = Default::default();
-        let Arrival { position, yaw, pitch } = rebirth.arrival;
+        let Arrival {
+            position,
+            yaw,
+            pitch,
+        } = rebirth.arrival;
         let mut body = Body::spawned(position, [yaw, pitch], [0.0; 3]);
         body.head = head;
         self.movement.respawn(body);
@@ -112,13 +123,26 @@ impl PlayListener {
         }
         let game_modes = (self.game_mode, self.carried.previous_game_type());
         let last_death = self.combat.last_death.as_ref();
-        let spawn = common_spawn_info(&shared.world, self.level, game_modes, last_death, self.timers.portal_cooldown);
-        let kept = if rebirth.keep_all { KEEP_ATTRIBUTE_MODIFIERS } else { KEEP_NOTHING };
+        let spawn = common_spawn_info(
+            &shared.world,
+            self.level,
+            game_modes,
+            last_death,
+            self.timers.portal_cooldown,
+        );
+        let kept = if rebirth.keep_all {
+            KEEP_ATTRIBUTE_MODIFIERS
+        } else {
+            KEEP_NOTHING
+        };
         send_spawn_packet(commands, play::respawn(&spawn, kept), "respawn");
         self.movement.teleport_after_respawn(commands);
         let world = &shared.world;
         send(commands, spawn_position(&world.respawn_data));
-        send(commands, play::change_difficulty(shared.difficulty(), world.data.difficulty_locked));
+        send(
+            commands,
+            play::change_difficulty(shared.difficulty(), world.data.difficulty_locked),
+        );
         let (progress, level, total) = self.vitals.experience();
         send(commands, play::set_experience(progress, level, total));
         for packet in self.active_effect_packets() {
@@ -126,7 +150,11 @@ impl PlayListener {
         }
         send(commands, self.carried.post_effects_packet());
         send_level_info(commands, shared, self.level);
-        send_permission_level(commands, self.entity_id, shared.players.op_level(self.profile.id));
+        send_permission_level(
+            commands,
+            self.entity_id,
+            shared.players.op_level(self.profile.id),
+        );
     }
 
     pub fn finish_respawn(&mut self, commands: &Outbox, shared: &Shared) {

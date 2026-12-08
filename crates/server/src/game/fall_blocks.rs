@@ -28,11 +28,18 @@ impl Game {
     pub(in crate::game) fn trample_farmland(&mut self, level: usize, trampled: Trampled) {
         let pos = trampled.pos;
         let state = self.shared.world.levels[level].block(pos);
-        let Some(base) = state.block().base_block().map(|block| block.default_state()) else {
+        let Some(base) = state
+            .block()
+            .base_block()
+            .map(|block| block.default_state())
+        else {
             return;
         };
         if let Some(grown) = self.shared.world.levels[level].grown_shape(state, base, pos) {
-            let lifted = trampled.lifted.then(|| self.player_by_uuid(trampled.trampler)).flatten();
+            let lifted = trampled
+                .lifted
+                .then(|| self.player_by_uuid(trampled.trampler))
+                .flatten();
             self.push_entities_up_except(level, &grown, lifted);
         }
         self.shared.world.levels[level].set_block(pos, base, UPDATE_ALL);
@@ -50,18 +57,34 @@ impl Game {
         }
     }
 
-    pub(in crate::game) fn crack_turtle_egg(&mut self, level: usize, pos: [i32; 3], state: BlockState) {
+    pub(in crate::game) fn crack_turtle_egg(
+        &mut self,
+        level: usize,
+        pos: [i32; 3],
+        state: BlockState,
+    ) {
         let world = &mut self.shared.world.levels[level];
         let pitch = EGG_BREAK_PITCH + world.random.next_float() * EGG_BREAK_SPREAD;
         let position = pos.map(|axis| f64::from(axis) + 0.5);
-        let sound = Footstep { sound: sound_id(EGG_BREAK_SOUND), volume: EGG_BREAK_VOLUME, pitch, position };
+        let sound = Footstep {
+            sound: sound_id(EGG_BREAK_SOUND),
+            volume: EGG_BREAK_VOLUME,
+            pitch,
+            position,
+        };
         self.play_footstep(level, &sound, BLOCKS, None);
-        let eggs: i32 = value(state, EGGS).and_then(|eggs| eggs.parse().ok()).unwrap_or(1);
+        let eggs: i32 = value(state, EGGS)
+            .and_then(|eggs| eggs.parse().ok())
+            .unwrap_or(1);
         let world = &mut self.shared.world.levels[level];
         if eggs <= 1 {
             world.destroy_block(pos, false, UPDATE_LIMIT);
         } else {
-            world.set_block(pos, with(state, EGGS, &(eggs - 1).to_string()), UPDATE_CLIENTS);
+            world.set_block(
+                pos,
+                with(state, EGGS, &(eggs - 1).to_string()),
+                UPDATE_CLIENTS,
+            );
             world.block_game_event(BLOCK_DESTROY, pos, Context::of(None, Some(state)));
             world.level_event(DESTROY_EVENT, pos, i32::from(state.id()));
         }

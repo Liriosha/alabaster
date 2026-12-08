@@ -33,7 +33,11 @@ pub struct SteedCtx<'a> {
 
 impl SteedCtx<'_> {
     fn set(&mut self, flag: u8, on: bool) {
-        self.flags = if on { self.flags | flag } else { self.flags & !flag };
+        self.flags = if on {
+            self.flags | flag
+        } else {
+            self.flags & !flag
+        };
     }
 
     fn has(&self, flag: u8) -> bool {
@@ -55,7 +59,12 @@ impl<'a> MobCtx<'a> {
             return;
         }
         let source = NEUTRAL;
-        let step = Footstep { sound, volume, pitch, position: self.me.body.position };
+        let step = Footstep {
+            sound,
+            volume,
+            pitch,
+            position: self.me.body.position,
+        };
         self.effects.push(Effect::Sound(step, source));
     }
 
@@ -96,14 +105,20 @@ impl HorseView for MobCtx<'_> {
     }
 
     fn tame_with_name(&mut self, player: i32) {
-        let Some(owner) = self.players.iter().find(|glimpse| glimpse.glimpse.id == player).map(|glimpse| glimpse.uuid) else {
+        let Some(owner) = self
+            .players
+            .iter()
+            .find(|glimpse| glimpse.glimpse.id == player)
+            .map(|glimpse| glimpse.uuid)
+        else {
             return;
         };
         let horse = self.horse_mut();
         horse.steed.owner = Some(owner);
         horse.set(TAME, true);
         self.effects.push(Effect::Tamed(owner));
-        self.effects.push(Effect::ToTrackers(play::entity_event(self.id, TAMED_EVENT)));
+        self.effects
+            .push(Effect::ToTrackers(play::entity_event(self.id, TAMED_EVENT)));
     }
 
     fn eject_passengers(&mut self) {
@@ -123,7 +138,8 @@ impl HorseView for MobCtx<'_> {
     }
 
     fn entity_event(&mut self, event: u8) {
-        self.effects.push(Effect::ToTrackers(play::entity_event(self.id, event)));
+        self.effects
+            .push(Effect::ToTrackers(play::entity_event(self.id, event)));
     }
 
     fn immobile(&self) -> bool {
@@ -149,7 +165,11 @@ impl HorseView for MobCtx<'_> {
     }
 
     fn play_ambient_stand_sound(&mut self) {
-        if let Some(sound) = self.horse().breed.voice(self.baby, Voice::Ambient, self.me.eye_in_water) {
+        if let Some(sound) =
+            self.horse()
+                .breed
+                .voice(self.baby, Voice::Ambient, self.me.eye_in_water)
+        {
             self.horse_sound(sound, STAND_VOLUME, STAND_PITCH);
         }
     }
@@ -159,9 +179,17 @@ fn can_parent(entity: &crate::game::entities::entity::Entity) -> bool {
     let Some(mob) = super::super::state(entity) else {
         return false;
     };
-    let in_love = mob.kind.animal().is_some_and(super::super::ageable::Animal::is_in_love);
+    let in_love = mob
+        .kind
+        .animal()
+        .is_some_and(super::super::ageable::Animal::is_in_love);
     let healthy = super::super::living::health(&entity.data) >= mob.living.max_health();
-    entity.passengers.is_empty() && entity.vehicle.is_none() && super::is_tamed(entity) && !mob.baby() && healthy && in_love
+    entity.passengers.is_empty()
+        && entity.vehicle.is_none()
+        && super::is_tamed(entity)
+        && !mob.baby()
+        && healthy
+        && in_love
 }
 
 pub fn can_mate(ctx: &MobCtx<'_>, partner: i32) -> Option<bool> {
@@ -172,8 +200,16 @@ pub fn can_mate(ctx: &MobCtx<'_>, partner: i32) -> Option<bool> {
     };
     let mates = super::equine(mate).is_some_and(|other| breed.mates_with(other.breed));
     let healthy = super::super::living::health(ctx.data) >= ctx.me.living.max_health();
-    let in_love = ctx.animal.as_deref().is_some_and(super::super::ageable::Animal::is_in_love);
-    let parent = !ctx.carrying && !ctx.passenger && (breed.always_tame() || horse.has(TAME)) && !ctx.baby && healthy && in_love;
+    let in_love = ctx
+        .animal
+        .as_deref()
+        .is_some_and(super::super::ageable::Animal::is_in_love);
+    let parent = !ctx.carrying
+        && !ctx.passenger
+        && (breed.always_tame() || horse.has(TAME))
+        && !ctx.baby
+        && healthy
+        && in_love;
     Some(mates && parent && can_parent(mate))
 }
 

@@ -4,42 +4,58 @@ pub mod rules;
 
 use std::sync::LazyLock;
 
-use calcite_data::{Block, BlockState};
-use calcite_nbt::Compound;
-use calcite_random::{LegacyRandom, PositionalRandomFactory, RandomSource, position_seed};
 use crate::HeightmapKind;
 use crate::feature::LevelReader;
 use crate::feature::defs::{BlockSet, IntDef, RuleTestDef};
+use calcite_data::{Block, BlockState};
+use calcite_nbt::Compound;
+use calcite_random::{LegacyRandom, PositionalRandomFactory, RandomSource, position_seed};
 
-use crate::template::classes::is_full_shape;
-use crate::template::geometry::shuffle;
-use crate::template::final_state::parse_for_block;
 use crate::template::Template;
+use crate::template::classes::is_full_shape;
+use crate::template::final_state::parse_for_block;
+use crate::template::geometry::shuffle;
 use rules::{Modifier, Rule};
 
 pub use defs::processor_list;
 
 pub fn ignore_structure_blocks() -> &'static Processor {
-    static IGNORE: LazyLock<Processor> = LazyLock::new(|| Processor::Ignore(vec![crate::block!("minecraft:structure_block")]));
+    static IGNORE: LazyLock<Processor> =
+        LazyLock::new(|| Processor::Ignore(vec![crate::block!("minecraft:structure_block")]));
     &IGNORE
 }
 
 pub fn ignore_structure_blocks_and_air() -> &'static Processor {
-    static IGNORE: LazyLock<Processor> =
-        LazyLock::new(|| Processor::Ignore(vec![crate::block!("minecraft:air"), crate::block!("minecraft:structure_block")]));
+    static IGNORE: LazyLock<Processor> = LazyLock::new(|| {
+        Processor::Ignore(vec![
+            crate::block!("minecraft:air"),
+            crate::block!("minecraft:structure_block"),
+        ])
+    });
     &IGNORE
 }
 
 pub enum Processor {
     Rule(Vec<Rule>),
-    BlockRot { rottable: Option<BlockSet>, integrity: f32 },
+    BlockRot {
+        rottable: Option<BlockSet>,
+        integrity: f32,
+    },
     Protected(BlockSet),
-    Capped { delegate: Box<Processor>, limit: IntDef },
+    Capped {
+        delegate: Box<Processor>,
+        limit: IntDef,
+    },
     Nop,
     Ignore(Vec<Block>),
-    Gravity { heightmap: HeightmapKind, offset: i32 },
+    Gravity {
+        heightmap: HeightmapKind,
+        offset: i32,
+    },
     JigsawReplacement,
-    BlockAge { mossiness: f32 },
+    BlockAge {
+        mossiness: f32,
+    },
     Blackstone,
     LavaSubmerged,
 }
@@ -99,7 +115,9 @@ impl TagRef {
 
 impl Processed {
     fn same(&self, other: &Processed, template: &Template) -> bool {
-        self.pos == other.pos && self.state == other.state && self.tag.get(template) == other.tag.get(template)
+        self.pos == other.pos
+            && self.state == other.state
+            && self.tag.get(template) == other.tag.get(template)
     }
 }
 
@@ -108,20 +126,33 @@ impl Processor {
         matches!(self, Processor::Capped { .. })
     }
 
-    pub fn process<L: LevelReader, R: RandomSource>(&self, context: &mut Context<L, R>, relative: [i32; 3], info: Processed) -> Option<Processed> {
+    pub fn process<L: LevelReader, R: RandomSource>(
+        &self,
+        context: &mut Context<L, R>,
+        relative: [i32; 3],
+        info: Processed,
+    ) -> Option<Processed> {
         match self {
             Processor::Rule(rules) => Some(apply_rules(rules, context, info)),
-            Processor::BlockRot { rottable, integrity } => {
+            Processor::BlockRot {
+                rottable,
+                integrity,
+            } => {
                 let rots = rottable.as_ref().is_none_or(|set| set.contains(info.state));
                 (!rots || context.next_float(info.pos) <= *integrity).then_some(info)
             }
-            Processor::Protected(set) => (!set.contains(context.level.block(info.pos))).then_some(info),
+            Processor::Protected(set) => {
+                (!set.contains(context.level.block(info.pos))).then_some(info)
+            }
             Processor::Capped { .. } | Processor::Nop => Some(info),
             Processor::Ignore(blocks) => (!blocks.contains(&info.state.block())).then_some(info),
             Processor::Gravity { heightmap, offset } => {
                 let [x, _, z] = info.pos;
                 let height = context.level.height(*heightmap, x, z) + offset;
-                Some(Processed { pos: [x, height + relative[1], z], ..info })
+                Some(Processed {
+                    pos: [x, height + relative[1], z],
+                    ..info
+                })
             }
             Processor::JigsawReplacement => replace_jigsaw(context.template, info),
             Processor::BlockAge { mossiness } => {
@@ -134,13 +165,19 @@ impl Processor {
             Processor::Blackstone => Some(replaced(aging::blackstone(info.state), info)),
             Processor::LavaSubmerged => {
                 let lava = crate::state!("minecraft:lava");
-                let submerged = context.level.block(info.pos).block() == lava.block() && !is_full_shape(info.state);
+                let submerged = context.level.block(info.pos).block() == lava.block()
+                    && !is_full_shape(info.state);
                 Some(replaced(submerged.then_some(lava), info))
             }
         }
     }
 
-    pub fn finalize<L: LevelReader, R: RandomSource>(&self, context: &mut Context<L, R>, originals: &[[i32; 3]], processed: &mut [Processed]) {
+    pub fn finalize<L: LevelReader, R: RandomSource>(
+        &self,
+        context: &mut Context<L, R>,
+        originals: &[[i32; 3]],
+        processed: &mut [Processed],
+    ) {
         let Processor::Capped { delegate, limit } = self else {
             return;
         };
@@ -148,7 +185,9 @@ impl Processor {
             return;
         }
         let [x, y, z] = context.position;
-        let mut random = LegacyRandom::new(context.level.seed()).fork_positional().at(x, y, z);
+        let mut random = LegacyRandom::new(context.level.seed())
+            .fork_positional()
+            .at(x, y, z);
         let most = limit.sample(&mut random).min(processed.len() as i32);
         if most < 1 {
             return;
@@ -179,19 +218,33 @@ fn replaced(state: Option<BlockState>, info: Processed) -> Processed {
     }
 }
 
-fn apply_rules<L: LevelReader, R>(rules: &[Rule], context: &Context<L, R>, info: Processed) -> Processed {
+fn apply_rules<L: LevelReader, R>(
+    rules: &[Rule],
+    context: &Context<L, R>,
+    info: Processed,
+) -> Processed {
     let mut random = positional(info.pos);
     for rule in rules {
-        let world = if matches!(rule.location, RuleTestDef::AlwaysTrue) { BlockState::AIR } else { context.level.block(info.pos) };
+        let world = if matches!(rule.location, RuleTestDef::AlwaysTrue) {
+            BlockState::AIR
+        } else {
+            context.level.block(info.pos)
+        };
         if rule.input.test(info.state, info.pos, &mut random)
             && rule.location.test(world, info.pos, &mut random)
             && rule.position.test(info.pos, context.reference, &mut random)
         {
             let tag = match rule.modifier {
                 Modifier::Passthrough => info.tag,
-                ref modifier => modifier.apply(info.tag.into_owned(context.template), &mut random).map_or(TagRef::None, |tag| TagRef::Owned(Box::new(tag))),
+                ref modifier => modifier
+                    .apply(info.tag.into_owned(context.template), &mut random)
+                    .map_or(TagRef::None, |tag| TagRef::Owned(Box::new(tag))),
             };
-            return Processed { pos: info.pos, state: rule.output, tag };
+            return Processed {
+                pos: info.pos,
+                state: rule.output,
+                tag,
+            };
         }
     }
     info
@@ -204,7 +257,13 @@ fn replace_jigsaw(template: &Template, info: Processed) -> Option<Processed> {
     let final_state = match &info.tag {
         TagRef::None => return Some(info),
         TagRef::Template(index) => template.final_state(*index)?,
-        TagRef::Owned(tag) => parse_for_block(tag.string("final_state").unwrap_or("minecraft:air"))?,
+        TagRef::Owned(tag) => {
+            parse_for_block(tag.string("final_state").unwrap_or("minecraft:air"))?
+        }
     };
-    (final_state.block() != crate::block!("minecraft:structure_void")).then_some(Processed { pos: info.pos, state: final_state, tag: TagRef::None })
+    (final_state.block() != crate::block!("minecraft:structure_void")).then_some(Processed {
+        pos: info.pos,
+        state: final_state,
+        tag: TagRef::None,
+    })
 }

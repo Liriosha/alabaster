@@ -3,7 +3,6 @@ use calcite_data::BlockState;
 use crate::chunk::{Chunk, HeightmapKind, Section, biome_registry, weights};
 use crate::container::{Container, Kind, Palette, ceil_log2};
 
-
 impl Section {
     pub fn set_block(&mut self, [x, y, z]: [usize; 3], state: BlockState) -> BlockState {
         let index = ((y << 4 | z) << 4) | x;
@@ -11,15 +10,32 @@ impl Section {
         let old = self
             .blocks
             .get_and_set(Kind::Blocks, global_bits, index, u32::from(state.id()));
-        let old = u16::try_from(old).ok().and_then(BlockState::from_id).unwrap_or(BlockState::AIR);
-        let [non_air, fluids, ticking_blocks, ticking_fluids, odd_shapes, inside_effects] = weights(old);
+        let old = u16::try_from(old)
+            .ok()
+            .and_then(BlockState::from_id)
+            .unwrap_or(BlockState::AIR);
+        let [
+            non_air,
+            fluids,
+            ticking_blocks,
+            ticking_fluids,
+            odd_shapes,
+            inside_effects,
+        ] = weights(old);
         self.non_air -= non_air;
         self.fluids -= fluids;
         self.ticking_blocks -= ticking_blocks;
         self.ticking_fluids -= ticking_fluids;
         self.odd_shapes -= odd_shapes;
         self.inside_effects -= inside_effects;
-        let [non_air, fluids, ticking_blocks, ticking_fluids, odd_shapes, inside_effects] = weights(state);
+        let [
+            non_air,
+            fluids,
+            ticking_blocks,
+            ticking_fluids,
+            odd_shapes,
+            inside_effects,
+        ] = weights(state);
         self.non_air += non_air;
         self.fluids += fluids;
         self.ticking_blocks += ticking_blocks;
@@ -31,7 +47,11 @@ impl Section {
 }
 
 impl Chunk {
-    pub fn fill_biomes(&mut self, [quart_x, quart_z]: [i32; 2], mut resolve: impl FnMut([i32; 3], u32) -> u32) {
+    pub fn fill_biomes(
+        &mut self,
+        [quart_x, quart_z]: [i32; 2],
+        mut resolve: impl FnMut([i32; 3], u32) -> u32,
+    ) {
         let global_bits = ceil_log2(biome_registry().len());
         let min_section = self.min_y >> 4;
         for (offset, section) in self.sections.iter_mut().enumerate() {
@@ -48,7 +68,12 @@ impl Chunk {
                         let index = (((y << 2) | z) << 2) | x;
                         let current = section.biomes.get(index);
                         let quart = [quart_x + x as i32, quart_y + y as i32, quart_z + z as i32];
-                        fresh.get_and_set(Kind::Biomes, global_bits, index, resolve(quart, current));
+                        fresh.get_and_set(
+                            Kind::Biomes,
+                            global_bits,
+                            index,
+                            resolve(quart, current),
+                        );
                     }
                 }
             }
@@ -62,7 +87,9 @@ impl HeightmapKind {
         match self {
             HeightmapKind::WorldSurface => !state.is_air(),
             HeightmapKind::OceanFloor => state.blocks_motion_in_heightmap(),
-            HeightmapKind::MotionBlocking => state.blocks_motion_in_heightmap() || state.has_fluid(),
+            HeightmapKind::MotionBlocking => {
+                state.blocks_motion_in_heightmap() || state.has_fluid()
+            }
             HeightmapKind::MotionBlockingNoLeaves => {
                 state.blocks_motion_in_heightmap_no_leaves() || state.has_fluid()
             }
@@ -103,7 +130,14 @@ impl Chunk {
         })
     }
 
-    fn update_heightmap(&mut self, kind: HeightmapKind, x: usize, y: i32, z: usize, state: BlockState) {
+    fn update_heightmap(
+        &mut self,
+        kind: HeightmapKind,
+        x: usize,
+        y: i32,
+        z: usize,
+        state: BlockState,
+    ) {
         let first_available = self.height(kind, x, z) + 1;
         if y <= first_available - 2 {
             return;
@@ -126,6 +160,10 @@ impl Chunk {
 
     fn set_height(&mut self, kind: HeightmapKind, x: usize, z: usize, height: i32) {
         let packing = self.height_packing();
-        packing.set(&mut self.heightmaps[kind as usize], x + z * 16, (height - self.min_y) as u64);
+        packing.set(
+            &mut self.heightmaps[kind as usize],
+            x + z * 16,
+            (height - self.min_y) as u64,
+        );
     }
 }

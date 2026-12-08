@@ -46,7 +46,11 @@ impl Body {
         let [x, y, z] = self.position;
         let eye = [x, y + f64::from(eye_height), z];
         let contact = match covered(area.deflate(MARGIN), wading.cover) {
-            Some(covered) => level.fluid_contact((&covered, area.min[1]), eye, wading.pushing != Pushing::None),
+            Some(covered) => level.fluid_contact(
+                (&covered, area.min[1]),
+                eye,
+                wading.pushing != Pushing::None,
+            ),
             None => FluidContact::default(),
         };
         let in_water = contact.is_in(true);
@@ -56,15 +60,26 @@ impl Body {
         }
         if wading.pushing != Pushing::None {
             let player = wading.pushing == Pushing::Player;
-            if in_water && let Some(impulse) = contact.impulse(true, self.delta, WATER_PUSH, player) {
+            if in_water && let Some(impulse) = contact.impulse(true, self.delta, WATER_PUSH, player)
+            {
                 self.delta = [0, 1, 2].map(|axis| self.delta[axis] + impulse[axis]);
             }
-            let lava_push = if level.dimension_flag(calcite_data::env_ids::FAST_LAVA) { FAST_LAVA_PUSH } else { LAVA_PUSH };
-            if contact.is_in(false) && let Some(impulse) = contact.impulse(false, self.delta, lava_push, player) {
+            let lava_push = if level.dimension_flag(calcite_data::env_ids::FAST_LAVA) {
+                FAST_LAVA_PUSH
+            } else {
+                LAVA_PUSH
+            };
+            if contact.is_in(false)
+                && let Some(impulse) = contact.impulse(false, self.delta, lava_push, player)
+            {
                 self.delta = [0, 1, 2].map(|axis| self.delta[axis] + impulse[axis]);
             }
         }
-        Waded { contact, in_water, splashed }
+        Waded {
+            contact,
+            in_water,
+            splashed,
+        }
     }
 
     pub fn start_wading(&mut self, wading: Wading) {
@@ -85,7 +100,10 @@ impl Body {
         if let Some(earlier) = self.waded.take() {
             waded.splashed = waded.splashed.or(earlier.splashed);
         }
-        self.wading = Some(Wading { in_water: waded.in_water, ..wading });
+        self.wading = Some(Wading {
+            in_water: waded.in_water,
+            ..wading
+        });
         self.waded = Some(waded);
     }
 

@@ -76,7 +76,9 @@ fn deflate(data: &[u8], out: &mut Vec<u8>) {
     DEFLATER.with_borrow_mut(|compressor| {
         let start = out.len();
         out.resize(start + compressor.zlib_compress_bound(data.len()), 0);
-        let written = compressor.zlib_compress(data, &mut out[start..]).expect("the bound always fits the compressed chunk");
+        let written = compressor
+            .zlib_compress(data, &mut out[start..])
+            .expect("the bound always fits the compressed chunk");
         out.truncate(start + written);
     });
 }

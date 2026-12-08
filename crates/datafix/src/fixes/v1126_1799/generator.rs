@@ -27,19 +27,35 @@ fn java_split<'a>(text: &'a str, separator: char) -> Vec<&'a str> {
 }
 
 fn generator_is(level: &Tag, name: &str) -> bool {
-    text(get(level, "generatorName")).unwrap_or("").eq_ignore_ascii_case(name)
+    text(get(level, "generatorName"))
+        .unwrap_or("")
+        .eq_ignore_ascii_case(name)
 }
 
 fn flat_layer(layer: &str, version: i32) -> String {
-    let amount: Vec<&str> = layer.splitn(2, if version < 3 { 'x' } else { '*' }).collect();
-    let (height, kind) = if amount.len() == 2 { (to_int(amount[0], 0), amount[1]) } else { (1, amount[0]) };
+    let amount: Vec<&str> = layer
+        .splitn(2, if version < 3 { 'x' } else { '*' })
+        .collect();
+    let (height, kind) = if amount.len() == 2 {
+        (to_int(amount[0], 0), amount[1])
+    } else {
+        (1, amount[0])
+    };
     let parts: Vec<&str> = kind.splitn(3, ':').collect();
     let name_index = usize::from(parts[0] == "minecraft");
     let block = parts.get(name_index).copied().unwrap_or("");
-    let block = if version == 3 { block_id(&format!("minecraft:{block}")) } else { to_int(block, 0) };
+    let block = if version == 3 {
+        block_id(&format!("minecraft:{block}"))
+    } else {
+        to_int(block, 0)
+    };
     let data = parts.get(name_index + 1).map_or(0, |data| to_int(data, 0));
     let name = text(get(get_tag(block << 4 | data), "Name")).unwrap_or("");
-    if height == 1 { name.to_owned() } else { format!("{height}*{name}") }
+    if height == 1 {
+        name.to_owned()
+    } else {
+        format!("{height}*{name}")
+    }
 }
 
 fn flat_string(options: &str) -> String {
@@ -55,7 +71,11 @@ fn flat_string(options: &str) -> String {
     if !(0..=3).contains(&version) {
         return DEFAULT.to_owned();
     }
-    let mut out = layers.split(',').map(|layer| flat_layer(layer, version)).collect::<Vec<_>>().join(",");
+    let mut out = layers
+        .split(',')
+        .map(|layer| flat_layer(layer, version))
+        .collect::<Vec<_>>()
+        .join(",");
     for part in parts {
         out.push(';');
         out.push_str(part);
@@ -75,12 +95,20 @@ pub fn flat_generator_info(cx: &mut Cx) {
 
 fn layer_info(depth: &str) -> Option<(i32, String)> {
     let parts: Vec<&str> = depth.splitn(2, '*').collect();
-    let height = if parts.len() == 2 { parts[0].parse().ok()? } else { 1 };
+    let height = if parts.len() == 2 {
+        parts[0].parse().ok()?
+    } else {
+        1
+    };
     Some((height, parts[parts.len() - 1].to_owned()))
 }
 
 fn layers_info(layers: &str) -> Vec<(i32, String)> {
-    java_split(layers, ',').into_iter().map(layer_info).collect::<Option<Vec<_>>>().unwrap_or_default()
+    java_split(layers, ',')
+        .into_iter()
+        .map(layer_info)
+        .collect::<Option<Vec<_>>>()
+        .unwrap_or_default()
 }
 
 fn structure_options(structures: &str) -> Vec<(String, Compound)> {
@@ -116,7 +144,10 @@ fn flat_options(options: &str) -> Tag {
             let layers = layers_info(layers);
             if !layers.is_empty() {
                 if let Some(id) = parts.next() {
-                    biome = GENERATOR_BIOMES.iter().find(|(key, _)| *key == id).map_or("minecraft:plains", |(_, biome)| *biome);
+                    biome = GENERATOR_BIOMES
+                        .iter()
+                        .find(|(key, _)| *key == id)
+                        .map_or("minecraft:plains", |(_, biome)| *biome);
                 }
                 match parts.next() {
                     Some(list) => structures = structure_options(list),
@@ -127,7 +158,11 @@ fn flat_options(options: &str) -> Tag {
         }
         None => {
             structures.push(("village".to_owned(), Compound::new()));
-            vec![(1, "minecraft:bedrock".to_owned()), (2, "minecraft:dirt".to_owned()), (1, "minecraft:grass_block".to_owned())]
+            vec![
+                (1, "minecraft:bedrock".to_owned()),
+                (2, "minecraft:dirt".to_owned()),
+                (1, "minecraft:grass_block".to_owned()),
+            ]
         }
     };
     let layers = layers
@@ -139,7 +174,10 @@ fn flat_options(options: &str) -> Tag {
             Tag::Compound(layer)
         })
         .collect();
-    let structures: Compound = structures.into_iter().map(|(name, options)| (name.to_lowercase(), Tag::Compound(options))).collect();
+    let structures: Compound = structures
+        .into_iter()
+        .map(|(name, options)| (name.to_lowercase(), Tag::Compound(options)))
+        .collect();
     let mut out = Compound::new();
     out.insert("layers".to_owned(), Tag::List(layers));
     out.insert("biome".to_owned(), string(biome));
@@ -152,7 +190,11 @@ pub fn generator_options(cx: &mut Cx) {
     cx.each(Ty::Level, |level| {
         let options = text(get(level, "generatorOptions")).map(str::to_owned);
         if generator_is(level, "flat") {
-            set(level, "generatorOptions", flat_options(options.as_deref().unwrap_or("")));
+            set(
+                level,
+                "generatorOptions",
+                flat_options(options.as_deref().unwrap_or("")),
+            );
         } else if generator_is(level, "buffet")
             && let Some(options) = options
             && let Some(parsed) = lenient_to_nbt(&options)

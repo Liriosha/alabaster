@@ -1,4 +1,6 @@
-use calcite_ai::brain::mobs::camel::{SITDOWN_DURATION_TICKS, STANDUP_DURATION_TICKS, in_pose_transition};
+use calcite_ai::brain::mobs::camel::{
+    SITDOWN_DURATION_TICKS, STANDUP_DURATION_TICKS, in_pose_transition,
+};
 use calcite_data::GameEvent;
 use calcite_data::entity_data_ids::{CAMEL_DASH, CAMEL_LAST_POSE_CHANGE_TICK};
 use calcite_nbt::{Compound, Tag};
@@ -45,7 +47,11 @@ const HUSK_STEP_VOLUME: f32 = 0.4;
 const LAST_POSE_TICK: &str = "LastPoseTick";
 const SITTING_HEIGHT_DIFFERENCE: f32 = 1.43;
 const ADULT_SITTING_EYE_HEIGHT: f32 = 0.845;
-const BABY_SITTING_DIMENSIONS: Dimensions = Dimensions { width: 0.95, height: 0.425, eye_height: 0.41 };
+const BABY_SITTING_DIMENSIONS: Dimensions = Dimensions {
+    width: 0.95,
+    height: 0.425,
+    eye_height: 0.41,
+};
 const BABY_SCALE: f32 = 0.6;
 const DRIVER_OFFSET: f32 = 0.5;
 const BACK_SEAT_OFFSET: f32 = -0.7;
@@ -73,7 +79,9 @@ pub struct Seat {
 }
 
 pub fn breed(entity: &Entity) -> Option<Breed> {
-    equine(entity).map(|equine| equine.breed).filter(|breed| breed.camel())
+    equine(entity)
+        .map(|equine| equine.breed)
+        .filter(|breed| breed.camel())
 }
 
 pub fn last_pose_tick(data: &SynchedData) -> i64 {
@@ -81,7 +89,11 @@ pub fn last_pose_tick(data: &SynchedData) -> i64 {
 }
 
 pub fn pose_tick_of(breed: Breed, data: &SynchedData) -> i64 {
-    if breed.camel() { last_pose_tick(data) } else { 0 }
+    if breed.camel() {
+        last_pose_tick(data)
+    } else {
+        0
+    }
 }
 
 pub fn set_pose_state(data: &mut SynchedData, tick: i64, pose: i32) {
@@ -122,7 +134,11 @@ pub fn refuses_to_move(entity: &Entity, game_time: i64) -> bool {
 pub fn dimensions(adult: Dimensions, baby: bool, sitting: bool) -> Dimensions {
     match (sitting, baby) {
         (true, true) => BABY_SITTING_DIMENSIONS,
-        (true, false) => Dimensions { width: adult.width, height: adult.height - SITTING_HEIGHT_DIFFERENCE, eye_height: ADULT_SITTING_EYE_HEIGHT },
+        (true, false) => Dimensions {
+            width: adult.width,
+            height: adult.height - SITTING_HEIGHT_DIFFERENCE,
+            eye_height: ADULT_SITTING_EYE_HEIGHT,
+        },
         (false, true) => Breed::Camel.baby_dimensions(adult),
         (false, false) => adult,
     }
@@ -143,7 +159,9 @@ pub fn load(tag: &Compound, data: &mut SynchedData) {
 fn camel_mut(entity: &mut Entity) -> Option<&mut Camel> {
     match &mut entity.behavior {
         Behavior::Mob(mob) => match &mut mob.kind {
-            super::super::MobKind::Equine(Equine { camel, breed, .. }) if breed.camel() => Some(camel),
+            super::super::MobKind::Equine(Equine { camel, breed, .. }) if breed.camel() => {
+                Some(camel)
+            }
             _ => None,
         },
         _ => None,
@@ -151,11 +169,21 @@ fn camel_mut(entity: &mut Entity) -> Option<&mut Camel> {
 }
 
 fn action_event(entity: &Entity) -> Effect {
-    Effect::GameEvent(GameEvent::named(ENTITY_ACTION), entity.body.position, Context::of(Some(vibration_source(entity)), None))
+    Effect::GameEvent(
+        GameEvent::named(ENTITY_ACTION),
+        entity.body.position,
+        Context::of(Some(vibration_source(entity)), None),
+    )
 }
 
 fn voiced(entity: &mut Entity, sound: u32, effects: &mut Vec<Effect>) {
-    let Entity { data, behavior, random, body, .. } = entity;
+    let Entity {
+        data,
+        behavior,
+        random,
+        body,
+        ..
+    } = entity;
     let voicing = mob_mut(behavior).voicing();
     effects.extend(sound_effect(data, random, body.position, sound, &voicing));
 }
@@ -189,8 +217,16 @@ fn can_change_pose(entity: &Entity, level: &Level) -> bool {
     let Some(mob) = state(entity) else {
         return false;
     };
-    let target = dimensions(entity.type_size(), mob.baby(), last_pose_tick(&entity.data) >= 0);
-    crate::physics::no_collision_in(level, entity.body.area(target), crate::physics::Fluids::Pass)
+    let target = dimensions(
+        entity.type_size(),
+        mob.baby(),
+        last_pose_tick(&entity.data) >= 0,
+    );
+    crate::physics::no_collision_in(
+        level,
+        entity.body.area(target),
+        crate::physics::Fluids::Pass,
+    )
 }
 
 pub fn on_elastic_leash_pull(entity: &mut Entity, level: &Level, effects: &mut Vec<Effect>) {
@@ -234,7 +270,8 @@ pub fn tick(entity: &mut Entity, level: &Level, effects: &mut Vec<Effect>) {
         return;
     };
     let cooldown = camel_mut(entity).map_or(0, |camel| camel.dash_cooldown);
-    let settled = entity.body.on_ground || entity.in_water() || entity.in_lava() || entity.vehicle.is_some();
+    let settled =
+        entity.body.on_ground || entity.in_water() || entity.in_lava() || entity.vehicle.is_some();
     if entity.data.boolean(CAMEL_DASH) && cooldown < DASH_MINIMUM_COOLDOWN && settled {
         set_dashing(entity, false);
     }
@@ -243,7 +280,12 @@ pub fn tick(entity: &mut Entity, level: &Level, effects: &mut Vec<Effect>) {
         camel.dash_cooldown -= 1;
         if camel.dash_cooldown == 0 {
             let position = block.map(|axis| f64::from(axis) + BLOCK_CENTER);
-            let ready = Footstep { sound: breed.own_sound(DASH_READY_SOUND), volume: DASH_READY_VOLUME, pitch: DASH_READY_PITCH, position };
+            let ready = Footstep {
+                sound: breed.own_sound(DASH_READY_SOUND),
+                volume: DASH_READY_VOLUME,
+                pitch: DASH_READY_PITCH,
+                position,
+            };
             effects.push(Effect::Sound(ready, NEUTRAL));
         }
     }
@@ -251,7 +293,11 @@ pub fn tick(entity: &mut Entity, level: &Level, effects: &mut Vec<Effect>) {
     if refuses(tick, level.game_time()) {
         let Entity { body, behavior, .. } = entity;
         let y_body_rot = mob_mut(behavior).living.y_body_rot;
-        body.head = super::super::armadillo_view::clamped_head(body.head, y_body_rot, MAX_HEAD_Y_ROT as f32);
+        body.head = super::super::armadillo_view::clamped_head(
+            body.head,
+            y_body_rot,
+            MAX_HEAD_Y_ROT as f32,
+        );
     }
     if tick < 0 && entity.in_water() {
         stand_up_instantly(entity, level, effects);
@@ -277,17 +323,40 @@ pub fn equip_sound(breed: Breed) -> u32 {
 }
 
 pub fn step_sound(breed: Breed, state: calcite_data::BlockState, position: [f64; 3]) -> Footstep {
-    let name = if state.is_in_tag(SAND_STEP_BLOCKS) { STEP_SAND_SOUND } else { STEP_SOUND };
-    let volume = if breed == Breed::CamelHusk { HUSK_STEP_VOLUME } else { CAMEL_STEP_VOLUME };
-    Footstep { sound: breed.own_sound(name), volume, pitch: STEP_PITCH, position }
+    let name = if state.is_in_tag(SAND_STEP_BLOCKS) {
+        STEP_SAND_SOUND
+    } else {
+        STEP_SOUND
+    };
+    let volume = if breed == Breed::CamelHusk {
+        HUSK_STEP_VOLUME
+    } else {
+        CAMEL_STEP_VOLUME
+    };
+    Footstep {
+        sound: breed.own_sound(name),
+        volume,
+        pitch: STEP_PITCH,
+        position,
+    }
 }
 
 fn lerp(delta: f32, start: f32, end: f32) -> f32 {
     start + delta * (end - start)
 }
 
-fn body_anchor_y(front: bool, baby: bool, height: f32, scale: f32, (tick, game_time): (i64, i64)) -> f64 {
-    let age_sit_y_offset = if baby { BABY_SIT_Y_OFFSET } else { ADULT_SIT_Y_OFFSET };
+fn body_anchor_y(
+    front: bool,
+    baby: bool,
+    height: f32,
+    scale: f32,
+    (tick, game_time): (i64, i64),
+) -> f64 {
+    let age_sit_y_offset = if baby {
+        BABY_SIT_Y_OFFSET
+    } else {
+        ADULT_SIT_Y_OFFSET
+    };
     let mut base = f64::from(height) - age_sit_y_offset;
     let difference = scale * SITTING_HEIGHT_DIFFERENCE;
     let drop = difference - scale * BOTTOM_LIFT;
@@ -296,7 +365,11 @@ fn body_anchor_y(front: bool, baby: bool, height: f32, scale: f32, (tick, game_t
     let time = pose_time(tick, game_time);
     let transition = in_pose_transition(sitting, time);
     if transition {
-        let duration = if sitting { SITDOWN_DURATION_TICKS } else { STANDUP_DURATION_TICKS };
+        let duration = if sitting {
+            SITDOWN_DURATION_TICKS
+        } else {
+            STANDUP_DURATION_TICKS
+        };
         let (half, flex_offset) = match (sitting, front) {
             (true, true) => (SIT_HALF_POINT, SIT_FRONT_FLEX),
             (true, false) => (SIT_HALF_POINT, SIT_BACK_FLEX),
@@ -305,7 +378,11 @@ fn body_anchor_y(front: bool, baby: bool, height: f32, scale: f32, (tick, game_t
         };
         let time = (time as f32).clamp(0.0, duration as f32);
         let first = time < half as f32;
-        let part = if first { time / half as f32 } else { (time - half as f32) / (duration - half) as f32 };
+        let part = if first {
+            time / half as f32
+        } else {
+            (time - half as f32) / (duration - half) as f32
+        };
         let flex = difference - flex_offset * drop;
         let moved = match (sitting, first) {
             (true, true) => lerp(part, difference, flex),
@@ -330,7 +407,13 @@ pub fn rider_seat(carrier: &Entity, seat: &Seat, game_time: i64) -> Option<[f64;
     let height = if carrier.removed {
         REMOVED_SEAT_HEIGHT
     } else {
-        body_anchor_y(driver, baby, carrier.size().height, scale, (last_pose_tick(&carrier.data), game_time)) as f32
+        body_anchor_y(
+            driver,
+            baby,
+            carrier.size().height,
+            scale,
+            (last_pose_tick(&carrier.data), game_time),
+        ) as f32
     };
     let mut offset = DRIVER_OFFSET;
     if carrier.passengers.len() > 1 {
@@ -341,5 +424,8 @@ pub fn rider_seat(carrier: &Entity, seat: &Seat, game_time: i64) -> Option<[f64;
             offset += ANIMAL_OFFSET;
         }
     }
-    Some(crate::game::entities::turned([0.0, f64::from(height), f64::from(offset * scale)], carrier.body.rotation[0]))
+    Some(crate::game::entities::turned(
+        [0.0, f64::from(height), f64::from(offset * scale)],
+        carrier.body.rotation[0],
+    ))
 }

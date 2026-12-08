@@ -13,7 +13,12 @@ const FISH_ACCELERATION: f32 = 0.125;
 const FISH_CLIMB: f64 = 0.1;
 
 impl MoveControl {
-    pub(super) fn tick_smooth_swimming(&mut self, mob: &mut (impl Controlled + ?Sized), swimming: &SmoothSwimming, navigating: bool) {
+    pub(super) fn tick_smooth_swimming(
+        &mut self,
+        mob: &mut (impl Controlled + ?Sized),
+        swimming: &SmoothSwimming,
+        navigating: bool,
+    ) {
         if swimming.apply_gravity && mob.in_water() {
             mob.push(BUOYANCY);
         }
@@ -36,10 +41,17 @@ impl MoveControl {
         mob.set_y_head_rot(mob.y_rot());
         let speed = (self.speed_modifier * mob.movement_speed()) as f32;
         if mob.in_water() {
-            swim_towards(mob, [speed, swimming.in_water_speed_modifier], (yd, (xd * xd + zd * zd).sqrt()), swimming.max_turn_x as f32);
+            swim_towards(
+                mob,
+                [speed, swimming.in_water_speed_modifier],
+                (yd, (xd * xd + zd * zd).sqrt()),
+                swimming.max_turn_x as f32,
+            );
         } else {
             let left_to_turn = wrap_degrees(mob.y_rot() - y_rot_d).abs();
-            mob.set_speed(speed * swimming.outside_water_speed_modifier * turning_speed_factor(left_to_turn));
+            mob.set_speed(
+                speed * swimming.outside_water_speed_modifier * turning_speed_factor(left_to_turn),
+            );
         }
     }
 
@@ -67,7 +79,12 @@ impl MoveControl {
     }
 }
 
-fn swim_towards(mob: &mut (impl Controlled + ?Sized), [speed, modifier]: [f32; 2], (yd, sd): (f64, f64), max_turn_x: f32) {
+fn swim_towards(
+    mob: &mut (impl Controlled + ?Sized),
+    [speed, modifier]: [f32; 2],
+    (yd, sd): (f64, f64),
+    max_turn_x: f32,
+) {
     mob.set_speed(speed * modifier);
     if yd.abs() > NEAR || sd.abs() > NEAR {
         let x_rot_d = clamp(wrap_degrees(x_rot_towards(yd, sd)), -max_turn_x, max_turn_x);
@@ -80,5 +97,9 @@ fn swim_towards(mob: &mut (impl Controlled + ?Sized), [speed, modifier]: [f32; 2
 }
 
 fn turning_speed_factor(left_to_turn: f32) -> f32 {
-    1.0 - clamp((left_to_turn - FULL_SPEED_TURN_THRESHOLD) / STOP_TURN_RANGE, 0.0, 1.0)
+    1.0 - clamp(
+        (left_to_turn - FULL_SPEED_TURN_THRESHOLD) / STOP_TURN_RANGE,
+        0.0,
+        1.0,
+    )
 }

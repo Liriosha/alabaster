@@ -23,16 +23,28 @@ pub fn moon_brightness(phase: u8) -> f32 {
 }
 
 pub fn overworld_clock_time(clocks: &Clocks) -> i64 {
-    clocks.id_of(OVERWORLD_CLOCK).map_or(0, |clock| clocks.state(clock).total_ticks)
+    clocks
+        .id_of(OVERWORLD_CLOCK)
+        .map_or(0, |clock| clocks.state(clock).total_ticks)
 }
 
-pub fn effective_difficulty(difficulty: u8, total_game_time: i64, local_game_time: i64, moon_brightness: f32) -> f32 {
+pub fn effective_difficulty(
+    difficulty: u8,
+    total_game_time: i64,
+    local_game_time: i64,
+    moon_brightness: f32,
+) -> f32 {
     if difficulty == PEACEFUL {
         return 0.0;
     }
-    let global = ((total_game_time as f32 + GLOBAL_OFFSET) / MAX_GLOBAL_TIME).clamp(0.0, 1.0) * GLOBAL_WEIGHT;
+    let global = ((total_game_time as f32 + GLOBAL_OFFSET) / MAX_GLOBAL_TIME).clamp(0.0, 1.0)
+        * GLOBAL_WEIGHT;
     let scale = BASE_SCALE + global;
-    let weight = if difficulty == HARD { HARD_LOCAL_WEIGHT } else { LOCAL_WEIGHT };
+    let weight = if difficulty == HARD {
+        HARD_LOCAL_WEIGHT
+    } else {
+        LOCAL_WEIGHT
+    };
     let mut local = (local_game_time as f32 / MAX_LOCAL_TIME).clamp(0.0, 1.0) * weight;
     local += (moon_brightness * MOON_WEIGHT).clamp(0.0, global);
     if difficulty == EASY {
@@ -41,7 +53,12 @@ pub fn effective_difficulty(difficulty: u8, total_game_time: i64, local_game_tim
     f32::from(difficulty) * (scale + local)
 }
 
-pub fn effective_difficulty_at(difficulty: u8, clocks: &Clocks, moon_phase: u8, inhabited_time: Option<i64>) -> f32 {
+pub fn effective_difficulty_at(
+    difficulty: u8,
+    clocks: &Clocks,
+    moon_phase: u8,
+    inhabited_time: Option<i64>,
+) -> f32 {
     let (local, moon) = match inhabited_time {
         Some(time) => (time, moon_brightness(moon_phase)),
         None => (0, 0.0),

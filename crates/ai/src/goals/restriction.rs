@@ -16,7 +16,10 @@ pub struct MoveTowardsRestrictionGoal {
 
 impl MoveTowardsRestrictionGoal {
     pub fn new(speed_modifier: f64) -> MoveTowardsRestrictionGoal {
-        MoveTowardsRestrictionGoal { wanted: [0.0; 3], speed_modifier }
+        MoveTowardsRestrictionGoal {
+            wanted: [0.0; 3],
+            speed_modifier,
+        }
     }
 }
 

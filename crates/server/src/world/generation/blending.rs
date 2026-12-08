@@ -5,7 +5,10 @@ use calcite_nbt::Tag;
 use calcite_physics::BlockGetter;
 use calcite_world::Chunk;
 use calcite_worldgen::Biome;
-use calcite_worldgen::blending::{BlendingData, Blender, CarvingFilter, DIRECTION8, HEIGHT_RANGE_CHUNKS, OldArea, OldChunk, Packed, Sides};
+use calcite_worldgen::blending::{
+    Blender, BlendingData, CarvingFilter, DIRECTION8, HEIGHT_RANGE_CHUNKS, OldArea, OldChunk,
+    Packed, Sides,
+};
 
 use crate::world::chunk_map::{ChunkPos, ChunkStatus};
 use crate::world::{Level, Slot};
@@ -79,7 +82,9 @@ impl Level {
     }
 
     fn old_chunk_around(&self, (x, z): ChunkPos, range: i32) -> bool {
-        (x - range..=x + range).any(|other_x| (z - range..=z + range).any(|other_z| self.blending.is_old((other_x, other_z))))
+        (x - range..=x + range).any(|other_x| {
+            (z - range..=z + range).any(|other_z| self.blending.is_old((other_x, other_z)))
+        })
     }
 
     fn blending_data(&mut self, pos: ChunkPos) -> Option<Arc<BlendingData>> {
@@ -106,18 +111,29 @@ impl Level {
     }
 
     fn old_chunk(&self, pos: ChunkPos) -> Option<(Packed, ChunkView<'_>)> {
-        let proto = self.drafts.get(&pos).map(|draft| &draft.proto).or_else(|| self.protos.get(&pos));
+        let proto = self
+            .drafts
+            .get(&pos)
+            .map(|draft| &draft.proto)
+            .or_else(|| self.protos.get(&pos));
         if let Some(proto) = proto {
             if proto.highest_status() < ChunkStatus::Biomes {
                 return None;
             }
-            let view = ChunkView { chunk: &proto.chunk, surface: proto.world_surface_wg() };
+            let view = ChunkView {
+                chunk: &proto.chunk,
+                surface: proto.world_surface_wg(),
+            };
             return Some((proto.blending()?, view));
         }
         let Some(Slot::Loaded { chunk, .. }) = self.chunks.get(&pos) else {
             return None;
         };
-        let packed = chunk.kept.blending_data.as_ref().and_then(Packed::from_tag)?;
+        let packed = chunk
+            .kept
+            .blending_data
+            .as_ref()
+            .and_then(Packed::from_tag)?;
         let surface = chunk.kept.worldgen_heightmaps[1].as_deref();
         Some((packed, ChunkView { chunk, surface }))
     }
@@ -135,7 +151,12 @@ impl Level {
     fn carving_filter(&self, pos: ChunkPos) -> Option<CarvingFilter> {
         let sides: Vec<([i32; 2], OldArea)> = DIRECTION8
             .iter()
-            .filter_map(|&(_, step)| self.blending.areas.get(&(pos.0 + step[0], pos.1 + step[1])).map(|&area| (step, area)))
+            .filter_map(|&(_, step)| {
+                self.blending
+                    .areas
+                    .get(&(pos.0 + step[0], pos.1 + step[1]))
+                    .map(|&area| (step, area))
+            })
             .collect();
         CarvingFilter::new(self.blending.areas.get(&pos).copied(), &sides)
     }

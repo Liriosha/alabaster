@@ -21,11 +21,19 @@ impl StatusBoard {
     }
 
     pub fn current(&self) -> Arc<StatusReplies> {
-        Arc::clone(&self.0.read().unwrap_or_else(|poisoned| poisoned.into_inner()))
+        Arc::clone(
+            &self
+                .0
+                .read()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()),
+        )
     }
 
     pub fn replace(&self, replies: StatusReplies) {
-        *self.0.write().unwrap_or_else(|poisoned| poisoned.into_inner()) = Arc::new(replies);
+        *self
+            .0
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Arc::new(replies);
     }
 }
 
@@ -44,18 +52,35 @@ pub struct StatusSnapshot<'a> {
 }
 
 impl StatusReplies {
-    pub fn build(properties: &ServerProperties, snapshot: &StatusSnapshot, players: Vec<String>) -> StatusReplies {
+    pub fn build(
+        properties: &ServerProperties,
+        snapshot: &StatusSnapshot,
+        players: Vec<String>,
+    ) -> StatusReplies {
         StatusReplies::with_status(properties, status_reply(properties, snapshot), players)
     }
 
-    pub fn with_status(properties: &ServerProperties, status: Option<Vec<u8>>, players: Vec<String>) -> StatusReplies {
+    pub fn with_status(
+        properties: &ServerProperties,
+        status: Option<Vec<u8>>,
+        players: Vec<String>,
+    ) -> StatusReplies {
         let max = properties.max_players;
         let online = players.len() as i32;
         StatusReplies {
             players,
             status,
-            legacy_before_1_3: legacy::response(&legacy::before_1_3_text(&properties.motd, online, max)),
-            legacy_since_1_4: legacy::response(&legacy::since_1_4_text(VERSION_NAME, &properties.motd, online, max)),
+            legacy_before_1_3: legacy::response(&legacy::before_1_3_text(
+                &properties.motd,
+                online,
+                max,
+            )),
+            legacy_since_1_4: legacy::response(&legacy::since_1_4_text(
+                VERSION_NAME,
+                &properties.motd,
+                online,
+                max,
+            )),
         }
     }
 }
@@ -64,7 +89,12 @@ fn status_reply(properties: &ServerProperties, snapshot: &StatusSnapshot) -> Opt
     let max = properties.max_players;
     let mut json = String::from("{\"description\":");
     push_string(&mut json, &properties.motd, false);
-    write!(json, ",\"players\":{{\"max\":{max},\"online\":{}", snapshot.online).expect("String writes never fail");
+    write!(
+        json,
+        ",\"players\":{{\"max\":{max},\"online\":{}",
+        snapshot.online
+    )
+    .expect("String writes never fail");
     push_sample(&mut json, snapshot.sample);
     json.push('}');
     json.push_str(",\"version\":{\"name\":");
@@ -78,7 +108,9 @@ fn status_reply(properties: &ServerProperties, snapshot: &StatusSnapshot) -> Opt
         json.push_str(",\"enforcesSecureChat\":true");
     }
     json.push('}');
-    status::status_response(&json).and_then(|body| frame(&body)).ok()
+    status::status_response(&json)
+        .and_then(|body| frame(&body))
+        .ok()
 }
 
 fn push_sample(json: &mut String, sample: &[SampleEntry]) {

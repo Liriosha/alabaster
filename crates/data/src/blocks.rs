@@ -3,8 +3,13 @@ use std::sync::LazyLock;
 use crate::generated::{BLOCKS, PROPERTIES, STATE_TO_BLOCK};
 use crate::name_hash::NameMap;
 
-static BLOCKS_BY_NAME: LazyLock<NameMap<u16>> =
-    LazyLock::new(|| BLOCKS.iter().enumerate().map(|(id, block)| (block.name, id as u16)).collect());
+static BLOCKS_BY_NAME: LazyLock<NameMap<u16>> = LazyLock::new(|| {
+    BLOCKS
+        .iter()
+        .enumerate()
+        .map(|(id, block)| (block.name, id as u16))
+        .collect()
+});
 
 pub(crate) struct PropertyDefinition {
     pub(crate) name: &'static str,
@@ -84,12 +89,15 @@ impl Block {
     }
 
     pub fn with_properties_of(self, source: BlockState) -> BlockState {
-        source.block().properties().fold(self.default_state(), |state, property| {
-            source
-                .value(property)
-                .and_then(|value| state.with(property, value))
-                .unwrap_or(state)
-        })
+        source
+            .block()
+            .properties()
+            .fold(self.default_state(), |state, property| {
+                source
+                    .value(property)
+                    .and_then(|value| state.with(property, value))
+                    .unwrap_or(state)
+            })
     }
 
     fn definition(self) -> &'static BlockDefinition {
@@ -150,7 +158,10 @@ impl BlockState {
 
     pub fn with_properties_of(self, source: BlockState) -> BlockState {
         source.block().properties().fold(self, |state, property| {
-            let own = state.block().property(property.name()).filter(|own| own.values() == property.values());
+            let own = state
+                .block()
+                .property(property.name())
+                .filter(|own| own.values() == property.values());
             match (own, source.value(property)) {
                 (Some(own), Some(value)) => state.with(own, value).unwrap_or(state),
                 _ => state,

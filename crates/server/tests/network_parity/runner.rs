@@ -15,8 +15,11 @@ use super::pair::{self, Mode, Pair, Reference, Setup};
 use super::schedule::{Kind, Remembered, Timed};
 use super::services::MojangKey;
 use super::tape::Tape;
-use super::{Group, clock, crossing, dragons, explorer_maps, far_structures, locate, maps, noise, players, portal_entities, portals, reloading, returning, schedule, tape_key, wild_mobs};
 use super::world::World;
+use super::{
+    Group, clock, crossing, dragons, explorer_maps, far_structures, locate, maps, noise, players,
+    portal_entities, portals, reloading, returning, schedule, tape_key, wild_mobs,
+};
 
 const JOBS_VARIABLE: &str = "PARITY_JOBS";
 const PAIRS_VARIABLE: &str = "PARITY_PAIRS";
@@ -47,14 +50,16 @@ impl Permits {
         drop(free);
         let held = self.host.lock().expect("no permit holder panicked").len();
         let lock = host_permit(held);
-        self.host.lock().expect("no permit holder panicked").push(lock);
+        self.host
+            .lock()
+            .expect("no permit holder panicked")
+            .push(lock);
         Permit(self)
     }
 
     fn any_free(&self) -> bool {
         *self.free.lock().expect("no permit holder panicked") > 0
     }
-
 }
 
 struct Permit<'a>(&'a Permits);
@@ -62,8 +67,15 @@ struct Permit<'a>(&'a Permits);
 impl Drop for Permit<'_> {
     fn drop(&mut self) {
         let permits = self.0;
-        permits.host.lock().unwrap_or_else(std::sync::PoisonError::into_inner).pop();
-        *permits.free.lock().unwrap_or_else(std::sync::PoisonError::into_inner) += 1;
+        permits
+            .host
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .pop();
+        *permits
+            .free
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) += 1;
         permits.freed.notify_one();
     }
 }
@@ -85,9 +97,29 @@ struct Outcome {
 }
 
 pub fn group_world(group: &str) -> World {
-    if [noise::GROUP, explorer_maps::GROUP, locate::GROUP, far_structures::GROUP, wild_mobs::NOISE_SPAWNING_GROUP, wild_mobs::NOISE_TICKS_GROUP].contains(&group) {
+    if [
+        noise::GROUP,
+        explorer_maps::GROUP,
+        locate::GROUP,
+        far_structures::GROUP,
+        wild_mobs::NOISE_SPAWNING_GROUP,
+        wild_mobs::NOISE_TICKS_GROUP,
+    ]
+    .contains(&group)
+    {
         World::Noise
-    } else if [portals::GROUP, crossing::GROUP, portal_entities::GROUP, maps::NETHER_GROUP, reloading::GROUP, dragons::GROUP, wild_mobs::NETHER_SPAWNING_GROUP, wild_mobs::END_SPAWNING_GROUP].contains(&group) {
+    } else if [
+        portals::GROUP,
+        crossing::GROUP,
+        portal_entities::GROUP,
+        maps::NETHER_GROUP,
+        reloading::GROUP,
+        dragons::GROUP,
+        wild_mobs::NETHER_SPAWNING_GROUP,
+        wild_mobs::END_SPAWNING_GROUP,
+    ]
+    .contains(&group)
+    {
         World::Portal
     } else {
         World::Flat
@@ -95,15 +127,26 @@ pub fn group_world(group: &str) -> World {
 }
 
 fn load(group: &str) -> usize {
-    if pair::wide_view(group) || group_world(group) != World::Flat { HEAVY_LOAD } else { 1 }
+    if pair::wide_view(group) || group_world(group) != World::Flat {
+        HEAVY_LOAD
+    } else {
+        1
+    }
 }
 
 fn panic_text(panic: &(dyn Any + Send)) -> String {
-    panic.downcast_ref::<String>().cloned().or_else(|| panic.downcast_ref::<&str>().map(|text| (*text).to_owned())).unwrap_or_else(|| "a panic without a message".to_owned())
+    panic
+        .downcast_ref::<String>()
+        .cloned()
+        .or_else(|| panic.downcast_ref::<&str>().map(|text| (*text).to_owned()))
+        .unwrap_or_else(|| "a panic without a message".to_owned())
 }
 
 fn count(variable: &str, default: usize) -> usize {
-    env::var(variable).map_or(default, |jobs| jobs.parse().unwrap_or_else(|_| panic!("{variable} is a number, not {jobs:?}")))
+    env::var(variable).map_or(default, |jobs| {
+        jobs.parse()
+            .unwrap_or_else(|_| panic!("{variable} is a number, not {jobs:?}"))
+    })
 }
 
 fn cores() -> usize {
@@ -122,7 +165,8 @@ fn host_permit(held: usize) -> File {
     loop {
         if held == 0 || !others_waiting(&dir) {
             for index in 0..host_pairs() {
-                let file = File::create(dir.join(format!("{index}.lock"))).expect("a host lock file can be opened");
+                let file = File::create(dir.join(format!("{index}.lock")))
+                    .expect("a host lock file can be opened");
                 if file.try_lock().is_ok() {
                     let _ = fs::remove_file(&marker);
                     return file;
@@ -138,23 +182,33 @@ fn host_permit(held: usize) -> File {
 
 fn others_waiting(dir: &Path) -> bool {
     let own = std::process::id().to_string();
-    fs::read_dir(dir).into_iter().flatten().flatten().any(|entry| {
-        let name = entry.file_name();
-        let Some(pid) = name.to_str().and_then(|name| name.strip_prefix(WAITING_PREFIX)) else {
-            return false;
-        };
-        let alive = Path::new("/proc").join(pid).exists();
-        if !alive {
-            let _ = fs::remove_file(entry.path());
-        }
-        alive && pid != own
-    })
+    fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .any(|entry| {
+            let name = entry.file_name();
+            let Some(pid) = name
+                .to_str()
+                .and_then(|name| name.strip_prefix(WAITING_PREFIX))
+            else {
+                return false;
+            };
+            let alive = Path::new("/proc").join(pid).exists();
+            if !alive {
+                let _ = fs::remove_file(entry.path());
+            }
+            alive && pid != own
+        })
 }
 
 fn vanilla_pairs() -> usize {
     let available = memory_kib(AVAILABLE_MEMORY);
     let by_memory = available.map_or(1, |kib| (kib / PAIR_MEMORY_KIB) as usize);
-    count(PAIRS_VARIABLE, by_memory.min(cores() / CORES_PER_PAIR).max(1))
+    count(
+        PAIRS_VARIABLE,
+        by_memory.min(cores() / CORES_PER_PAIR).max(1),
+    )
 }
 
 pub fn report_time(group: &str, started: Instant) {
@@ -176,8 +230,16 @@ fn whitelisted(group: &Group) -> Vec<&'static str> {
 fn run_once(group: &Group, inputs: &Inputs, reference: Reference) -> Outcome {
     let whitelisted = whitelisted(group);
     let world = group_world(group.name).generated();
-    let named = if group.mode != Mode::Online { tape_key::saved_players(group.name) } else { Vec::new() };
-    let saved_players: Vec<&returning::SavedPlayer> = inputs.saved_players.iter().filter(|player| named.contains(&player.name)).collect();
+    let named = if group.mode != Mode::Online {
+        tape_key::saved_players(group.name)
+    } else {
+        Vec::new()
+    };
+    let saved_players: Vec<&returning::SavedPlayer> = inputs
+        .saved_players
+        .iter()
+        .filter(|player| named.contains(&player.name))
+        .collect();
     let setup = Setup {
         mode: group.mode,
         world: &world,
@@ -185,13 +247,21 @@ fn run_once(group: &Group, inputs: &Inputs, reference: Reference) -> Outcome {
         whitelisted: &whitelisted,
         key: inputs.key,
     };
-    let live = reference == Reference::Live || !Tape::ready(group.name) || reference == Reference::Retaped;
+    let live =
+        reference == Reference::Live || !Tape::ready(group.name) || reference == Reference::Retaped;
     let _permit = live.then(|| inputs.vanilla_pairs.take());
     let started = Instant::now();
     let mut pair = Pair::start(group.name, &setup, reference);
     let replayed = pair.replaying();
-    let kind = if replayed && reference == Reference::TapedSlowly { Kind::Slowed } else { Kind::of(replayed) };
-    let limit = inputs.remembered.limit(group.name, kind).or_else(|| inputs.remembered.limit(group.name, Kind::of(replayed)));
+    let kind = if replayed && reference == Reference::TapedSlowly {
+        Kind::Slowed
+    } else {
+        Kind::of(replayed)
+    };
+    let limit = inputs
+        .remembered
+        .limit(group.name, kind)
+        .or_else(|| inputs.remembered.limit(group.name, Kind::of(replayed)));
     inputs.overruns.watch(group.name, started, limit, &pair);
     report_time(&format!("{} startup", group.name), started);
     let compared = panic::catch_unwind(AssertUnwindSafe(|| {
@@ -211,27 +281,47 @@ fn run_once(group: &Group, inputs: &Inputs, reference: Reference) -> Outcome {
             failures.insert(0, overran.clone());
             failures
         }
-        (Err(panic), Some(overran)) => vec![overran.clone(), format!("panicked after that: {}", panic_text(panic.as_ref()))],
+        (Err(panic), Some(overran)) => vec![
+            overran.clone(),
+            format!("panicked after that: {}", panic_text(panic.as_ref())),
+        ],
         (Err(panic), None) => panic::resume_unwind(panic),
     };
     let dirs = [pair.vanilla.dir.clone(), pair.ours.dir.clone()];
     drop(pair);
     if failures.is_empty() {
         for dir in dirs {
-            fs::remove_dir_all(&dir).unwrap_or_else(|error| panic!("cannot remove {}: {error}", dir.display()));
+            fs::remove_dir_all(&dir)
+                .unwrap_or_else(|error| panic!("cannot remove {}: {error}", dir.display()));
         }
     }
     report_time(group.name, started);
-    inputs.timed.lock().expect("no group panicked while timing").push(Timed { group: group.name, kind, duration, passed: failures.is_empty() });
+    inputs
+        .timed
+        .lock()
+        .expect("no group panicked while timing")
+        .push(Timed {
+            group: group.name,
+            kind,
+            duration,
+            passed: failures.is_empty(),
+        });
     Outcome {
-        failures: failures.into_iter().map(|failure| format!("{}: {failure}", group.name)).collect(),
+        failures: failures
+            .into_iter()
+            .map(|failure| format!("{}: {failure}", group.name))
+            .collect(),
         replayed,
         overran: overran.is_some(),
     }
 }
 
 fn run_group(group: &Group, inputs: &Inputs) -> Vec<String> {
-    let reference = if Tape::wanted() { Reference::Taped } else { Reference::Live };
+    let reference = if Tape::wanted() {
+        Reference::Taped
+    } else {
+        Reference::Live
+    };
     let outcome = run_once(group, inputs, reference);
     if outcome.failures.is_empty() || !outcome.replayed || outcome.overran {
         return outcome.failures;
@@ -239,13 +329,23 @@ fn run_group(group: &Group, inputs: &Inputs) -> Vec<String> {
     let speed = clock::replay_speed();
     let mut failures = outcome.failures;
     if speed > 1 {
-        eprintln!("{} failed against its tape at clock speed {speed}, so it replays once at speed 1:
-{}", group.name, failures.join("
-"));
+        eprintln!(
+            "{} failed against its tape at clock speed {speed}, so it replays once at speed 1:
+{}",
+            group.name,
+            failures.join(
+                "
+"
+            )
+        );
         let slowed = run_once(group, inputs, Reference::TapedSlowly);
         if slowed.failures.is_empty() {
             eprintln!("{} passed against its tape at clock speed 1", group.name);
-            inputs.clock_sensitive.lock().expect("no group panicked while reporting").push(group.name);
+            inputs
+                .clock_sensitive
+                .lock()
+                .expect("no group panicked while reporting")
+                .push(group.name);
             return slowed.failures;
         }
         if !slowed.replayed || slowed.overran {
@@ -253,9 +353,15 @@ fn run_group(group: &Group, inputs: &Inputs) -> Vec<String> {
         }
         failures = slowed.failures;
     }
-    eprintln!("{} failed against its tape, so it runs against vanilla again:
-{}", group.name, failures.join("
-"));
+    eprintln!(
+        "{} failed against its tape, so it runs against vanilla again:
+{}",
+        group.name,
+        failures.join(
+            "
+"
+        )
+    );
     run_once(group, inputs, Reference::Retaped).failures
 }
 
@@ -272,7 +378,10 @@ struct Floor<'a> {
 
 impl Floor<'_> {
     fn pick(&self, vanilla_pairs: &Permits) -> Option<Option<(usize, usize)>> {
-        let mut queues = self.queues.lock().expect("no worker panicked while picking");
+        let mut queues = self
+            .queues
+            .lock()
+            .expect("no worker panicked while picking");
         if !queues.live.is_empty() && vanilla_pairs.any_free() {
             return Some(queues.live.pop_front().map(|index| (index, 0)));
         }
@@ -280,7 +389,11 @@ impl Floor<'_> {
             return Some(queues.live.pop_front().map(|index| (index, 0)));
         };
         let load = load(self.groups[index].name);
-        if self.headroom.as_ref().is_some_and(|headroom| !headroom.admit(load)) {
+        if self
+            .headroom
+            .as_ref()
+            .is_some_and(|headroom| !headroom.admit(load))
+        {
             return None;
         }
         queues.taped.pop_front();
@@ -315,7 +428,12 @@ impl Drop for Finished<'_> {
     }
 }
 
-pub fn run_all(groups: &[&Group], known: &[&str], saved_players: &[returning::SavedPlayer], key: &MojangKey) -> Vec<String> {
+pub fn run_all(
+    groups: &[&Group],
+    known: &[&str],
+    saved_players: &[returning::SavedPlayer],
+    key: &MojangKey,
+) -> Vec<String> {
     let started = Instant::now();
     let vanilla_pairs = Permits {
         free: Mutex::new(vanilla_pairs()),
@@ -326,15 +444,40 @@ pub fn run_all(groups: &[&Group], known: &[&str], saved_players: &[returning::Sa
     let overruns = Overruns::default();
     let timed = Mutex::new(Vec::new());
     let clock_sensitive = Mutex::new(Vec::new());
-    let inputs = Inputs { saved_players, key, vanilla_pairs: &vanilla_pairs, remembered: &remembered, overruns: &overruns, timed: &timed, clock_sensitive: &clock_sensitive };
+    let inputs = Inputs {
+        saved_players,
+        key,
+        vanilla_pairs: &vanilla_pairs,
+        remembered: &remembered,
+        overruns: &overruns,
+        timed: &timed,
+        clock_sensitive: &clock_sensitive,
+    };
     let fixed = cores() * GROUPS_PER_CORE;
-    let headroom = if env::var_os(JOBS_VARIABLE).is_some() { None } else { Headroom::measured(fixed) };
-    let most = if headroom.is_some() { MOST_LOAD } else { count(JOBS_VARIABLE, fixed) };
+    let headroom = if env::var_os(JOBS_VARIABLE).is_some() {
+        None
+    } else {
+        Headroom::measured(fixed)
+    };
+    let most = if headroom.is_some() {
+        MOST_LOAD
+    } else {
+        count(JOBS_VARIABLE, fixed)
+    };
     let jobs = most.min(groups.len()).max(1);
-    let kinds: Vec<(&str, Kind)> = groups.iter().map(|group| (group.name, Kind::of(Tape::ready(group.name)))).collect();
-    let (taped, live): (VecDeque<usize>, VecDeque<usize>) =
-        remembered.longest_first(&kinds).into_iter().partition(|&index| kinds[index].1 == Kind::Replayed);
-    let floor = Floor { groups, queues: Mutex::new(Queues { taped, live }), headroom };
+    let kinds: Vec<(&str, Kind)> = groups
+        .iter()
+        .map(|group| (group.name, Kind::of(Tape::ready(group.name))))
+        .collect();
+    let (taped, live): (VecDeque<usize>, VecDeque<usize>) = remembered
+        .longest_first(&kinds)
+        .into_iter()
+        .partition(|&index| kinds[index].1 == Kind::Replayed);
+    let floor = Floor {
+        groups,
+        queues: Mutex::new(Queues { taped, live }),
+        headroom,
+    };
     let results: Mutex<Vec<Option<Vec<String>>>> = Mutex::new(vec![None; groups.len()]);
     let finished = AtomicBool::new(false);
     thread::scope(|scope| {
@@ -360,10 +503,16 @@ pub fn run_all(groups: &[&Group], known: &[&str], saved_players: &[returning::Sa
     if let Some(headroom) = &floor.headroom {
         eprintln!("most replayed load at once: {}", headroom.most());
     }
-    let mut clock_sensitive = clock_sensitive.into_inner().expect("no group panicked while reporting");
+    let mut clock_sensitive = clock_sensitive
+        .into_inner()
+        .expect("no group panicked while reporting");
     clock_sensitive.sort_unstable();
     if !clock_sensitive.is_empty() {
-        eprintln!("clock-sensitive groups (failed at clock speed {}, passed at 1): {}", clock::replay_speed(), clock_sensitive.join(", "));
+        eprintln!(
+            "clock-sensitive groups (failed at clock speed {}, passed at 1): {}",
+            clock::replay_speed(),
+            clock_sensitive.join(", ")
+        );
     }
     report_time("all", started);
     results

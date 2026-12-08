@@ -1,6 +1,8 @@
 use std::net::SocketAddr;
 
-use super::combat::{HURT_COOLDOWN_TICKS, OPERATOR_STOPS, VICTIM, WATCHER_STOPS, command, creep, sprint};
+use super::combat::{
+    HURT_COOLDOWN_TICKS, OPERATOR_STOPS, VICTIM, WATCHER_STOPS, command, creep, sprint,
+};
 use super::party::{Party, compare_parties};
 use super::players::OPERATOR;
 use super::sight::short_view;
@@ -60,7 +62,12 @@ const LAST_STAND: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_parties((vanilla, None), (ours, None), "armor-wear", wear_and_survive)
+    compare_parties(
+        (vanilla, None),
+        (ours, None),
+        "armor-wear",
+        wear_and_survive,
+    )
 }
 
 fn hurt(party: &mut Party<'_>, lines: &[&str]) {
@@ -73,7 +80,11 @@ fn hurt(party: &mut Party<'_>, lines: &[&str]) {
 fn wear_and_survive(party: &mut Party<'_>) {
     party.join(OPERATOR);
     party.step(OPERATOR, "shortens view", &[short_view()]);
-    command(party, OPERATOR, &["gamerule natural_health_regeneration false"]);
+    command(
+        party,
+        OPERATOR,
+        &["gamerule natural_health_regeneration false"],
+    );
     creep(party, OPERATOR, &OPERATOR_STOPS);
     party.join(VICTIM);
     party.step(VICTIM, "shortens view", &[short_view()]);

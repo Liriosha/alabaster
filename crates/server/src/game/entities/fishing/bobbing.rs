@@ -4,16 +4,16 @@ use calcite_physics::{HitResult, state_collision_shape};
 use calcite_random::RandomSource;
 
 use super::{Phase, set_hooked, state_mut};
-use crate::game::entities::{projectile_land, shot};
 use crate::game::entities::Entities;
 use crate::game::entities::entity::Entity;
 use crate::game::entities::flying::{PlayerMark, alive, hook_airspace};
 use crate::game::entities::members::Member;
 use crate::game::entities::projectile::{self, Candidate, Hit, Party};
 use crate::game::entities::tick::Effect;
+use crate::game::entities::{projectile_land, shot};
 use crate::game::play::body::Footstep;
-use crate::game::sounds::sound_id;
 use crate::game::play::body::Place;
+use crate::game::sounds::sound_id;
 use crate::world::World;
 
 const MAX_LIFE: i32 = 1200;
@@ -43,7 +43,9 @@ enum OpenWater {
 }
 
 fn item_id(name: &str) -> u32 {
-    calcite_data::registry("minecraft:item").and_then(|items| items.id_of(name)).expect("vanilla has the item") as u32
+    calcite_data::registry("minecraft:item")
+        .and_then(|items| items.id_of(name))
+        .expect("vanilla has the item") as u32
 }
 
 fn hooked_position(member: Member, store: &Entities, marks: &[PlayerMark]) -> Option<[f64; 3]> {
@@ -51,7 +53,13 @@ fn hooked_position(member: Member, store: &Entities, marks: &[PlayerMark]) -> Op
         Member::Player(connection) => marks
             .iter()
             .find(|mark| mark.connection == connection && mark.alive && !mark.spectator)
-            .map(|mark| [mark.position[0], mark.area.min[1] + (mark.area.max[1] - mark.area.min[1]) * HOOKED_HEIGHT, mark.position[2]]),
+            .map(|mark| {
+                [
+                    mark.position[0],
+                    mark.area.min[1] + (mark.area.max[1] - mark.area.min[1]) * HOOKED_HEIGHT,
+                    mark.position[2],
+                ]
+            }),
         Member::Entity(id) => store.get(id).filter(|entity| alive(entity)).map(|entity| {
             let [x, y, z] = entity.body.position;
             [x, y + f64::from(entity.size().height) * HOOKED_HEIGHT, z]
@@ -71,23 +79,33 @@ fn stops_fishing(entity: &Entity, owner: Option<&PlayerMark>) -> bool {
     !holds || distance > MAX_OWNER_DISTANCE_SQR
 }
 
-pub fn tick(entity: &mut Entity, store: &Entities, (world, level): (&World, usize), marks: &[PlayerMark]) -> Vec<Effect> {
+pub fn tick(
+    entity: &mut Entity,
+    store: &Entities,
+    (world, level): (&World, usize),
+    marks: &[PlayerMark],
+) -> Vec<Effect> {
     let mut effects = Vec::new();
     let old_position = entity.body.position;
     let game_time = world.levels[level].game_time();
     let seed = (entity.uuid as u64 as i64) ^ game_time;
-    let owner = marks.iter().find(|mark| mark.entity_id == state_mut(entity).owner_id);
+    let owner = marks
+        .iter()
+        .find(|mark| mark.entity_id == state_mut(entity).owner_id);
     state_mut(entity).synchronized.set_seed(seed);
     if !state_mut(entity).has_been_shot {
         let owner = state_mut(entity).owner;
         effects.push(shot(entity, Some(owner)));
     }
     state_mut(entity).has_been_shot = true;
-    let party = owner.map(|mark| hook_airspace(&world.levels[level], store, marks).party_of(Member::Player(mark.connection)));
+    let party = owner.map(|mark| {
+        hook_airspace(&world.levels[level], store, marks).party_of(Member::Player(mark.connection))
+    });
     let hook = state_mut(entity);
     if !hook.left_owner {
         let area = entity.body.area(entity.size());
-        state_mut(entity).left_owner = projectile::left_party(party.as_ref(), &area, entity.body.delta);
+        state_mut(entity).left_owner =
+            projectile::left_party(party.as_ref(), &area, entity.body.delta);
     }
     entity.base_tick(&world.levels[level], &mut effects);
     if owner.is_none() || stops_fishing(entity, owner) {
@@ -109,7 +127,11 @@ pub fn tick(entity: &mut Entity, store: &Entities, (world, level): (&World, usiz
     let fluid = place_level.fluid(block);
     let liquid_height = if fluid.kind().is_water() {
         let above = place_level.fluid([block[0], block[1] + 1, block[2]]);
-        if above.kind().is_water() { 1.0 } else { fluid.own_height() }
+        if above.kind().is_water() {
+            1.0
+        } else {
+            fluid.own_height()
+        }
     } else {
         0.0
     };
@@ -122,11 +144,18 @@ pub fn tick(entity: &mut Entity, store: &Entities, (world, level): (&World, usiz
                 return effects;
             }
             if in_water {
-                entity.body.delta = [0, 1, 2].map(|axis| entity.body.delta[axis] * LANDING_DRAG[axis]);
+                entity.body.delta =
+                    [0, 1, 2].map(|axis| entity.body.delta[axis] * LANDING_DRAG[axis]);
                 state_mut(entity).phase = Phase::Bobbing;
                 return effects;
             }
-            effects.extend(check_collision(entity, store, place_level, marks, party.as_ref()));
+            effects.extend(check_collision(
+                entity,
+                store,
+                place_level,
+                marks,
+                party.as_ref(),
+            ));
         }
         Phase::HookedInEntity => {
             if let Some(member) = state_mut(entity).hooked {
@@ -140,7 +169,14 @@ pub fn tick(entity: &mut Entity, store: &Entities, (world, level): (&World, usiz
             }
             return effects;
         }
-        Phase::Bobbing => bob(entity, place_level, block, liquid_height, in_water, &mut effects),
+        Phase::Bobbing => bob(
+            entity,
+            place_level,
+            block,
+            liquid_height,
+            in_water,
+            &mut effects,
+        ),
     }
     if !fluid.kind().is_water() && !entity.body.on_ground && state_mut(entity).hooked.is_none() {
         entity.apply_gravity(entity.gravity(GRAVITY));
@@ -153,41 +189,84 @@ pub fn tick(entity: &mut Entity, store: &Entities, (world, level): (&World, usiz
     crate::game::entities::landing::land_inert(entity, world, level, &mut effects);
     entity.apply_block_effects(world, level, old_position, &mut effects);
     entity.body.rotation = projectile::turned(entity.body.rotation, entity.body.delta);
-    if state_mut(entity).phase == Phase::Flying && (entity.body.on_ground || entity.body.collisions()[1]) {
+    if state_mut(entity).phase == Phase::Flying
+        && (entity.body.on_ground || entity.body.collisions()[1])
+    {
         entity.body.delta = [0.0; 3];
     }
     entity.body.delta = entity.body.delta.map(|axis| axis * INERTIA);
     effects
 }
 
-fn check_collision(entity: &mut Entity, store: &Entities, level: &crate::world::Level, marks: &[PlayerMark], party: Option<&Party<Member>>) -> Vec<Effect> {
+fn check_collision(
+    entity: &mut Entity,
+    store: &Entities,
+    level: &crate::world::Level,
+    marks: &[PlayerMark],
+    party: Option<&Party<Member>>,
+) -> Vec<Effect> {
     let airspace = hook_airspace(level, store, marks);
     let left_owner = state_mut(entity).left_owner;
     let owner_root = party.map(|party| party.root);
-    let can_hit = |candidate: &Candidate<Member>| left_owner || owner_root.is_none_or(|root| root != candidate.root);
+    let can_hit = |candidate: &Candidate<Member>| {
+        left_owner || owner_root.is_none_or(|root| root != candidate.root)
+    };
     let area = entity.body.area(entity.size());
     let context = projectile::collision_context(entity);
-    let hit: Hit<Member> =
-        projectile::hit_on_move(&airspace, (entity.body.position, entity.body.delta), &area, projectile::margin(entity.tick_count), &context, can_hit);
+    let hit: Hit<Member> = projectile::hit_on_move(
+        &airspace,
+        (entity.body.position, entity.body.delta),
+        &area,
+        projectile::margin(entity.tick_count),
+        &context,
+        can_hit,
+    );
     match &hit {
         HitResult::Entity(struck) => {
             if let Some(deflection) = projectile::deflected(entity, &struck.entity) {
                 return deflection;
             }
             let id = match struck.entity.target {
-                Member::Player(connection) => marks.iter().find(|mark| mark.connection == connection).map_or(0, |mark| mark.entity_id),
+                Member::Player(connection) => marks
+                    .iter()
+                    .find(|mark| mark.connection == connection)
+                    .map_or(0, |mark| mark.entity_id),
                 Member::Entity(id) => id,
             };
-            let redirect = projectile::redirected_entity(&hit).map(|target| Effect::Redirect(target, Some(state_mut(entity).owner)));
+            let redirect = projectile::redirected_entity(&hit)
+                .map(|target| Effect::Redirect(target, Some(state_mut(entity).owner)));
             set_hooked(entity, Some((struck.entity.target, id)));
-            redirect.into_iter().chain(projectile_land(entity, &hit, level)).collect()
+            redirect
+                .into_iter()
+                .chain(projectile_land(entity, &hit, level))
+                .collect()
         }
         HitResult::Block(block) if !block.world_border && !level.block(block.pos).is_air() => {
-            let length = entity.body.delta.iter().map(|axis| axis * axis).sum::<f64>().sqrt();
-            let distance = block.location.iter().zip(entity.body.position).map(|(to, from)| (to - from) * (to - from)).sum::<f64>().sqrt();
+            let length = entity
+                .body
+                .delta
+                .iter()
+                .map(|axis| axis * axis)
+                .sum::<f64>()
+                .sqrt();
+            let distance = block
+                .location
+                .iter()
+                .zip(entity.body.position)
+                .map(|(to, from)| (to - from) * (to - from))
+                .sum::<f64>()
+                .sqrt();
             let impact = projectile::block_impact(entity, block);
-            entity.body.delta = entity.body.delta.map(|axis| if length < f64::from(1.0e-5f32) { 0.0 } else { axis / length * distance });
-            std::iter::once(impact).chain(projectile_land(entity, &hit, level)).collect()
+            entity.body.delta = entity.body.delta.map(|axis| {
+                if length < f64::from(1.0e-5f32) {
+                    0.0
+                } else {
+                    axis / length * distance
+                }
+            });
+            std::iter::once(impact)
+                .chain(projectile_land(entity, &hit, level))
+                .collect()
         }
         HitResult::Block(block) if block.world_border => {
             projectile::deflect_back(entity, [BORDER_BOUNCE; 3]);
@@ -197,7 +276,14 @@ fn check_collision(entity: &mut Entity, store: &Entities, level: &crate::world::
     }
 }
 
-fn bob(entity: &mut Entity, level: &crate::world::Level, block: [i32; 3], liquid_height: f32, in_water: bool, effects: &mut Vec<Effect>) {
+fn bob(
+    entity: &mut Entity,
+    level: &crate::world::Level,
+    block: [i32; 3],
+    liquid_height: f32,
+    in_water: bool,
+    effects: &mut Vec<Effect>,
+) {
     let [mx, my, mz] = entity.body.delta;
     let mut force = entity.body.position[1] + my - f64::from(block[1]) - f64::from(liquid_height);
     if force.abs() < MIN_FORCE {
@@ -209,13 +295,16 @@ fn bob(entity: &mut Entity, level: &crate::world::Level, block: [i32; 3], liquid
     if hook.nibble <= 0 && hook.time_until_hooked <= 0 {
         hook.open_water = true;
     } else {
-        hook.open_water = hook.open_water && hook.out_of_water_time < MAX_OUT_OF_WATER && open_water(level, block);
+        hook.open_water = hook.open_water
+            && hook.out_of_water_time < MAX_OUT_OF_WATER
+            && open_water(level, block);
     }
     if in_water {
         let hook = state_mut(entity);
         hook.out_of_water_time = (hook.out_of_water_time - 1).max(0);
         if hook.biting {
-            let pull = f64::from(hook.synchronized.next_float()) * f64::from(hook.synchronized.next_float());
+            let pull = f64::from(hook.synchronized.next_float())
+                * f64::from(hook.synchronized.next_float());
             entity.body.delta[1] += BITE_PULL * pull;
         }
         super::reeling::catching_fish(entity, level, block, effects);
@@ -230,7 +319,11 @@ fn open_water_of(state: BlockState) -> OpenWater {
         return OpenWater::Above;
     }
     let fluid = state.fluid_state();
-    if fluid.kind().is_water() && fluid.is_source() && state_collision_shape(state).is_empty() { OpenWater::Inside } else { OpenWater::Invalid }
+    if fluid.kind().is_water() && fluid.is_source() && state_collision_shape(state).is_empty() {
+        OpenWater::Inside
+    } else {
+        OpenWater::Invalid
+    }
 }
 
 fn open_water(level: &crate::world::Level, [x, y, z]: [i32; 3]) -> bool {
@@ -266,9 +359,16 @@ pub(super) fn is_water(state: BlockState) -> bool {
     state.block().name() == WATER
 }
 
-
 pub(super) fn sound(name: &str, position: [f64; 3], volume: f32, pitch: f32) -> Effect {
-    Effect::Sound(Footstep { sound: sound_id(name), volume, pitch, position }, NEUTRAL)
+    Effect::Sound(
+        Footstep {
+            sound: sound_id(name),
+            volume,
+            pitch,
+            position,
+        },
+        NEUTRAL,
+    )
 }
 
 pub fn physique(entity: &Entity) -> crate::game::play::body::Physique {

@@ -3,8 +3,8 @@ use calcite_items::ItemStack;
 use super::super::conversion::{Shearing, Shorn};
 use super::super::interact::{Held, Interacted, Interactor, Swing, held_is, sheared_by};
 use super::super::voice::sound_id;
-use super::Hostile;
 use super::super::{MobKind, state};
+use super::Hostile;
 use super::skeleton::{Breed, set_sheared, sheared};
 use crate::game::entities::entity::Entity;
 use crate::game::entities::tick::{Effect, Heard};
@@ -27,15 +27,32 @@ pub fn shear_with(entity: &Entity, player: &Interactor) -> Option<Interacted> {
     Some(Interacted {
         swing: Some(Swing::Predicted),
         held: Held::Worn,
-        effects: shear_effects(entity, PLAYERS, player.held).into_iter().chain([sheared_by(entity, player)]).collect(),
+        effects: shear_effects(entity, PLAYERS, player.held)
+            .into_iter()
+            .chain([sheared_by(entity, player)])
+            .collect(),
     })
 }
 
 pub fn shear_effects(entity: &Entity, source: i32, tool: &ItemStack) -> Vec<Effect> {
-    let sound = Footstep { sound: sound_id(SHEAR_SOUND), volume: 1.0, pitch: 1.0, position: entity.body.position };
-    let heard = Heard { sound, source, entity: true, except: None };
+    let sound = Footstep {
+        sound: sound_id(SHEAR_SOUND),
+        volume: 1.0,
+        pitch: 1.0,
+        position: entity.body.position,
+    };
+    let heard = Heard {
+        sound,
+        source,
+        entity: true,
+        except: None,
+    };
     let height = f64::from(entity.size().height);
-    let shearing = Shearing { table: SHEARING_TABLE, tool: tool.clone(), shorn: Shorn::Dropped(height) };
+    let shearing = Shearing {
+        table: SHEARING_TABLE,
+        tool: tool.clone(),
+        shorn: Shorn::Dropped(height),
+    };
     vec![Effect::Heard(heard), Effect::Shear(Box::new(shearing))]
 }
 

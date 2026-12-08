@@ -1,27 +1,45 @@
 use calcite_nbt::{Compound, Tag};
 
 use crate::fix::{Cx, FixFn, has_id};
-use crate::fixes::shared::{namespaced_renamer, rename_advancements, rename_blocks, rename_entity, rename_items};
+use crate::fixes::shared::{
+    namespaced_renamer, rename_advancements, rename_blocks, rename_entity, rename_items,
+};
 use crate::gson::stable_string;
 use crate::id::namespaced;
 use crate::layout::Ty;
 use crate::read::reread;
 use crate::tables::{CHUNK_STATUS_RENAMES, DYE_RENAMES};
-use crate::tag::{compound, get, get_mut, ints, list_of, number_int, remove, set, stream, string, text, update};
+use crate::tag::{
+    compound, get, get_mut, ints, list_of, number_int, remove, set, stream, string, text, update,
+};
 
 const ILLAGER_BANNER: &str = "\"translate\":\"block.minecraft.illager_banner\"";
 const OMINOUS_BANNER: &str = "\"translate\":\"block.minecraft.ominous_banner\"";
 const LEVEL_XP_THRESHOLDS: [i32; 5] = [0, 10, 50, 100, 150];
 
 pub fn register(out: &mut Vec<(u32, FixFn)>) {
-    out.push((18000, |cx| rename_items(cx, namespaced_renamer(DYE_RENAMES))));
+    out.push((18000, |cx| {
+        rename_items(cx, namespaced_renamer(DYE_RENAMES))
+    }));
     out.push((18020, |cx| {
         rename_blocks(
             cx,
-            namespaced_renamer(&[("minecraft:stone_slab", "minecraft:smooth_stone_slab"), ("minecraft:sign", "minecraft:oak_sign"), ("minecraft:wall_sign", "minecraft:oak_wall_sign")]),
+            namespaced_renamer(&[
+                ("minecraft:stone_slab", "minecraft:smooth_stone_slab"),
+                ("minecraft:sign", "minecraft:oak_sign"),
+                ("minecraft:wall_sign", "minecraft:oak_wall_sign"),
+            ]),
         );
     }));
-    out.push((18020, |cx| rename_items(cx, namespaced_renamer(&[("minecraft:stone_slab", "minecraft:smooth_stone_slab"), ("minecraft:sign", "minecraft:oak_sign")]))));
+    out.push((18020, |cx| {
+        rename_items(
+            cx,
+            namespaced_renamer(&[
+                ("minecraft:stone_slab", "minecraft:smooth_stone_slab"),
+                ("minecraft:sign", "minecraft:oak_sign"),
+            ]),
+        )
+    }));
     out.push((18030, |cx| cx.each(Ty::ItemStack, item_lore)));
     out.push((19040, |cx| cx.each(Ty::Entity, cat_split)));
     out.push((19050, |cx| {
@@ -34,7 +52,10 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     out.push((19110, |cx| {
         chunk_level(cx, |level| {
             let status = text(get(level, "Status")).unwrap_or("empty").to_owned();
-            let renamed = CHUNK_STATUS_RENAMES.iter().find(|(old, _)| *old == status).map_or("empty", |(_, new)| *new);
+            let renamed = CHUNK_STATUS_RENAMES
+                .iter()
+                .find(|(old, _)| *old == status)
+                .map_or("empty", |(_, new)| *new);
             if status != renamed {
                 set(level, "Status", string(renamed));
             }
@@ -43,7 +64,11 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     out.push((19140, |cx| {
         cx.block_entity("minecraft:chest", |chest| {
             if text(get(chest, "LootTable")) == Some("minecraft:chests/village_blacksmith") {
-                set(chest, "LootTable", string("minecraft:chests/village/village_weaponsmith"));
+                set(
+                    chest,
+                    "LootTable",
+                    string("minecraft:chests/village/village_weaponsmith"),
+                );
             }
         });
     }));
@@ -55,11 +80,19 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
         });
     }));
     out.push((19180, |cx| cx.entity("minecraft:villager", villager_data)));
-    out.push((19180, |cx| cx.entity("minecraft:zombie_villager", villager_data)));
+    out.push((19180, |cx| {
+        cx.entity("minecraft:zombie_villager", villager_data)
+    }));
     out.push((19200, |cx| chunk_level(cx, new_village_starts)));
     out.push((19200, |cx| {
         cx.each(Ty::StructureFeature, |feature| {
-            update(feature, "id", |id| if namespaced(text(Some(&id)).unwrap_or("")) == "minecraft:new_village" { string("minecraft:village") } else { id });
+            update(feature, "id", |id| {
+                if namespaced(text(Some(&id)).unwrap_or("")) == "minecraft:new_village" {
+                    string("minecraft:village")
+                } else {
+                    id
+                }
+            });
         });
     }));
     out.push((19250, |cx| {
@@ -68,8 +101,18 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             *index = compound([("data", data)]);
         });
     }));
-    out.push((19280, |cx| rename_entity(cx, "minecraft:illager_beast", "minecraft:ravager")));
-    out.push((19280, |cx| rename_items(cx, namespaced_renamer(&[("minecraft:illager_beast_spawn_egg", "minecraft:ravager_spawn_egg")]))));
+    out.push((19280, |cx| {
+        rename_entity(cx, "minecraft:illager_beast", "minecraft:ravager")
+    }));
+    out.push((19280, |cx| {
+        rename_items(
+            cx,
+            namespaced_renamer(&[(
+                "minecraft:illager_beast_spawn_egg",
+                "minecraft:ravager_spawn_egg",
+            )]),
+        )
+    }));
     out.push((19460, |cx| cx.each(Ty::PoiChunk, reorganize_poi)));
     out.push((19480, |cx| {
         let output = cx.output();
@@ -91,11 +134,14 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             }
         });
     }));
-    out.push((19550, |cx| cx.entity("minecraft:villager", rebuild_villager_level_and_xp)));
+    out.push((19550, |cx| {
+        cx.entity("minecraft:villager", rebuild_villager_level_and_xp)
+    }));
     out.push((19550, |cx| {
         cx.entity("minecraft:zombie_villager", |zombie| {
             if !get(zombie, "Xp").is_some_and(crate::tag::is_number) {
-                let level = get(zombie, "VillagerData").map_or(1, |data| number_int(get(data, "level"), 1));
+                let level =
+                    get(zombie, "VillagerData").map_or(1, |data| number_int(get(data, "level"), 1));
                 set(zombie, "Xp", Tag::Int(min_xp_for_level(level)));
             }
         });
@@ -107,15 +153,34 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     }));
     out.push((19630, |cx| {
         cx.entity("minecraft:villager", |villager| {
-            update(villager, "Gossips", |gossips| Tag::List(list_of(Some(&gossips)).into_iter().filter(|gossip| text(get(gossip, "Type")) != Some("golem")).collect()));
+            update(villager, "Gossips", |gossips| {
+                Tag::List(
+                    list_of(Some(&gossips))
+                        .into_iter()
+                        .filter(|gossip| text(get(gossip, "Type")) != Some("golem"))
+                        .collect(),
+                )
+            });
         });
     }));
-    out.push((21000, |cx| cx.rename(Ty::Recipe, |id| (namespaced(id) == "minecraft:sugar").then_some("minecraft:sugar_from_sugar_cane"))));
     out.push((21000, |cx| {
-        rename_advancements(cx, |id| (namespaced(id) == "minecraft:recipes/misc/sugar").then(|| "minecraft:recipes/misc/sugar_from_sugar_cane".to_owned()));
+        cx.rename(Ty::Recipe, |id| {
+            (namespaced(id) == "minecraft:sugar").then_some("minecraft:sugar_from_sugar_cane")
+        })
+    }));
+    out.push((21000, |cx| {
+        rename_advancements(cx, |id| {
+            (namespaced(id) == "minecraft:recipes/misc/sugar")
+                .then(|| "minecraft:recipes/misc/sugar_from_sugar_cane".to_owned())
+        });
     }));
     out.push((22020, |cx| chunk_level(cx, quarter_biomes)));
-    out.push((22090, |cx| rename_items(cx, namespaced_renamer(&[("minecraft:bee_hive", "minecraft:beehive")]))));
+    out.push((22090, |cx| {
+        rename_items(
+            cx,
+            namespaced_renamer(&[("minecraft:bee_hive", "minecraft:beehive")]),
+        )
+    }));
     out.push((22090, |cx| {
         cx.each(Ty::PoiChunk, |poi| {
             poi_records(poi, |record| {
@@ -127,7 +192,12 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             });
         });
     }));
-    out.push((22090, |cx| rename_blocks(cx, namespaced_renamer(&[("minecraft:bee_hive", "minecraft:beehive")]))));
+    out.push((22090, |cx| {
+        rename_blocks(
+            cx,
+            namespaced_renamer(&[("minecraft:bee_hive", "minecraft:beehive")]),
+        )
+    }));
     out.push((22110, |cx| {
         cx.each(Ty::StructureFeature, |feature| {
             update(feature, "references", |references| {
@@ -155,7 +225,9 @@ fn text_component_json(text: &str) -> String {
 }
 
 fn item_lore(stack: &mut Tag) {
-    let lore = get_mut(stack, "tag").and_then(|tag| get_mut(tag, "display")).and_then(|display| get_mut(display, "Lore"));
+    let lore = get_mut(stack, "tag")
+        .and_then(|tag| get_mut(tag, "display"))
+        .and_then(|display| get_mut(display, "Lore"));
     if let Some(Tag::List(lines)) = lore
         && lines.iter().all(|line| matches!(line, Tag::String(_)))
     {
@@ -195,7 +267,11 @@ fn villager_data(villager: &mut Tag) {
     for key in ["Profession", "Career", "CareerLevel"] {
         remove(villager, key);
     }
-    let data = compound([("type", string("minecraft:plains")), ("profession", string(profession_id(profession, career))), ("level", level)]);
+    let data = compound([
+        ("type", string("minecraft:plains")),
+        ("profession", string(profession_id(profession, career))),
+        ("level", level),
+    ]);
     set(villager, "VillagerData", data);
 }
 
@@ -219,10 +295,25 @@ fn profession_id(profession: i32, career: i32) -> &'static str {
 }
 
 fn new_village_starts(level: &mut Tag) {
-    let Some(structures) = get_mut(level, "Structures") else { return };
+    let Some(structures) = get_mut(level, "Structures") else {
+        return;
+    };
     if let Some(Tag::Compound(starts)) = get_mut(structures, "Starts") {
         let old = std::mem::take(starts);
-        *starts = old.into_iter().filter(|(name, _)| name != "Village").map(|(name, start)| (if name == "New_Village" { "Village".to_owned() } else { name }, start)).collect();
+        *starts = old
+            .into_iter()
+            .filter(|(name, _)| name != "Village")
+            .map(|(name, start)| {
+                (
+                    if name == "New_Village" {
+                        "Village".to_owned()
+                    } else {
+                        name
+                    },
+                    start,
+                )
+            })
+            .collect();
     }
     if let Some(references) = get_mut(structures, "References") {
         remove(references, "New_Village");
@@ -242,7 +333,9 @@ fn reorganize_poi(poi: &mut Tag) {
 }
 
 fn poi_records(poi: &mut Tag, mut f: impl FnMut(&mut Tag)) {
-    let Some(Tag::Compound(sections)) = get_mut(poi, "Sections") else { return };
+    let Some(Tag::Compound(sections)) = get_mut(poi, "Sections") else {
+        return;
+    };
     for section in sections.values_mut() {
         update(section, "Records", |records| match stream(&records) {
             Some(mut items) => {
@@ -259,9 +352,13 @@ fn min_xp_for_level(level: i32) -> i32 {
 }
 
 fn rebuild_villager_level_and_xp(villager: &mut Tag) {
-    let mut level = get(villager, "VillagerData").map_or(0, |data| number_int(get(data, "level"), 0));
+    let mut level =
+        get(villager, "VillagerData").map_or(0, |data| number_int(get(data, "level"), 0));
     if level == 0 || level == 1 {
-        let offers = get(villager, "Offers").and_then(|offers| get(offers, "Recipes")).and_then(stream).map_or(0, |recipes| recipes.len() as i32);
+        let offers = get(villager, "Offers")
+            .and_then(|offers| get(offers, "Recipes"))
+            .and_then(stream)
+            .map_or(0, |recipes| recipes.len() as i32);
         level = (offers / 2).clamp(1, 5);
         if level > 1
             && let Some(data) = get_mut(villager, "VillagerData")
@@ -275,7 +372,9 @@ fn rebuild_villager_level_and_xp(villager: &mut Tag) {
 }
 
 fn quarter_biomes(level: &mut Tag) {
-    let Some(biomes) = get(level, "Biomes") else { return };
+    let Some(biomes) = get(level, "Biomes") else {
+        return;
+    };
     let old = ints(Some(biomes));
     if old.len() != 256 {
         return;

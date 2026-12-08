@@ -34,7 +34,12 @@ const TICKS_PER_SECOND: i32 = 20;
 const WITHER_AMPLIFIER: i32 = 1;
 
 impl Game {
-    pub(in crate::game) fn spawn_lasting_at_location(&mut self, level: usize, stack: ItemStack, position: [f64; 3]) {
+    pub(in crate::game) fn spawn_lasting_at_location(
+        &mut self,
+        level: usize,
+        stack: ItemStack,
+        position: [f64; 3],
+    ) {
         if stack.is_empty() {
             return;
         }
@@ -51,13 +56,17 @@ impl Game {
             return;
         };
         let scoreboard = &self.scoreboard;
-        if let Some(packet) = mob::refresh_boss_name(entity, |uuid| scoreboard.team_of(&uuid_to_string(uuid))) {
+        if let Some(packet) =
+            mob::refresh_boss_name(entity, |uuid| scoreboard.team_of(&uuid_to_string(uuid)))
+        {
             self.send_to_entity_trackers(level, id, &packet);
         }
     }
 
     pub(in crate::game) fn resolve_boss_name(&self, entity: &mut super::Entity) {
-        mob::refresh_boss_name(entity, |uuid| self.scoreboard.team_of(&uuid_to_string(uuid)));
+        mob::refresh_boss_name(entity, |uuid| {
+            self.scoreboard.team_of(&uuid_to_string(uuid))
+        });
     }
 
     pub(in crate::game) fn wither_blast(&mut self, level: usize, id: i32, center: [f64; 3]) {
@@ -92,11 +101,18 @@ impl Game {
         }
         let entity = self.entities[level].get(target)?;
         let [x, y, z] = entity.body.position;
-        Some([x, y + f64::from(entity.size().eye_height) * TARGET_EYE_SHARE, z])
+        Some([
+            x,
+            y + f64::from(entity.size().eye_height) * TARGET_EYE_SHARE,
+            z,
+        ])
     }
 
     pub(in crate::game) fn shoot_wither_skull(&mut self, level: usize, id: i32, shot: &SkullShot) {
-        let (Some(target), Some(kind)) = (self.aimed_at(level, &shot.aim), entity_type_id(WITHER_SKULL_ENTITY)) else {
+        let (Some(target), Some(kind)) = (
+            self.aimed_at(level, &shot.aim),
+            entity_type_id(WITHER_SKULL_ENTITY),
+        ) else {
             return;
         };
         let raw: [f64; 3] = std::array::from_fn(|axis| target[axis] - shot.position[axis]);
@@ -111,7 +127,12 @@ impl Game {
         self.mob_fireball(level, id, &fireball);
     }
 
-    pub(in crate::game) fn wither_break_blocks(&mut self, level: usize, id: i32, area: &WitherBreak) {
+    pub(in crate::game) fn wither_break_blocks(
+        &mut self,
+        level: usize,
+        id: i32,
+        area: &WitherBreak,
+    ) {
         let Some(source) = self.entities[level].get(id).map(super::vibration_source) else {
             return;
         };
@@ -120,10 +141,14 @@ impl Game {
     }
 
     pub(in crate::game) fn create_wither_rose(&mut self, level: usize, position: [f64; 3]) {
-        let rose = Block::from_name(WITHER_ROSE).expect("vanilla has wither roses").default_state();
+        let rose = Block::from_name(WITHER_ROSE)
+            .expect("vanilla has wither roses")
+            .default_state();
         let pos = position.map(|axis| axis.floor() as i32);
         let world = &mut self.shared.world.levels[level];
-        let planted = self.shared.world.rules.boolean(MOB_GRIEFING) && world.block(pos).is_air() && can_survive(world, rose, pos).unwrap_or(false);
+        let planted = self.shared.world.rules.boolean(MOB_GRIEFING)
+            && world.block(pos).is_air()
+            && can_survive(world, rose, pos).unwrap_or(false);
         if planted {
             world.set_block(pos, rose, UPDATE_ALL);
             self.send_level_events(level);
@@ -136,7 +161,9 @@ impl Game {
 
     fn member_alive(&self, level: usize, member: Member) -> bool {
         match member {
-            Member::Player(connection) => self.player(connection).is_some_and(|player| player.alive()),
+            Member::Player(connection) => {
+                self.player(connection).is_some_and(|player| player.alive())
+            }
             Member::Entity(id) => self.entities[level].get(id).is_some_and(alive),
         }
     }
@@ -144,7 +171,10 @@ impl Game {
     fn living_member_id(&self, level: usize, member: Member) -> Option<i32> {
         match member {
             Member::Player(connection) => self.player(connection).map(|player| player.entity_id()),
-            Member::Entity(id) => self.entities[level].get(id).filter(|entity| mob::state(entity).is_some()).map(|entity| entity.id),
+            Member::Entity(id) => self.entities[level]
+                .get(id)
+                .filter(|entity| mob::state(entity).is_some())
+                .map(|entity| entity.id),
         }
     }
 
@@ -161,11 +191,19 @@ impl Game {
         }
     }
 
-    pub(in crate::game) fn wither_skull_bite(&mut self, level: usize, skull: i32, bite: &SkullBite) {
+    pub(in crate::game) fn wither_skull_bite(
+        &mut self,
+        level: usize,
+        skull: i32,
+        bite: &SkullBite,
+    ) {
         let Some(direct) = self.entities[level].get(skull).map(Source::of) else {
             return;
         };
-        let owner = bite.owner.and_then(|owner| self.culprit_of(level, owner)).filter(|owner| owner.living());
+        let owner = bite
+            .owner
+            .and_then(|owner| self.culprit_of(level, owner))
+            .filter(|owner| owner.living());
         let (source, amount) = match &owner {
             Some(owner) => {
                 let mut source = DamageSource::of(WITHER_SKULL.get());
@@ -192,10 +230,24 @@ impl Game {
             HARD => HARD_WITHER_SECONDS,
             _ => 0,
         };
-        let Some(target) = self.living_member_id(level, bite.target).filter(|_| seconds > 0) else {
+        let Some(target) = self
+            .living_member_id(level, bite.target)
+            .filter(|_| seconds > 0)
+        else {
             return;
         };
         let effect_source = owner.map_or(skull, |owner| owner.entity_id);
-        self.afflict(level, effect_source, target, EffectInstance::new(WITHER, TICKS_PER_SECOND * seconds, WITHER_AMPLIFIER, false, true));
+        self.afflict(
+            level,
+            effect_source,
+            target,
+            EffectInstance::new(
+                WITHER,
+                TICKS_PER_SECOND * seconds,
+                WITHER_AMPLIFIER,
+                false,
+                true,
+            ),
+        );
     }
 }

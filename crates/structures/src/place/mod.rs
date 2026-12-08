@@ -2,13 +2,13 @@ pub mod builder;
 mod buried_treasure;
 mod desert_pyramid;
 mod end_city;
-mod mansion;
 mod fortress;
 mod fortress_castle;
 pub mod frame;
 mod igloo;
 mod jigsaw;
 mod jungle_temple;
+mod mansion;
 mod mineshaft;
 mod mobs;
 mod monument;
@@ -23,9 +23,9 @@ mod swamp_hut;
 mod template_piece;
 pub mod tuning;
 
+pub use calcite_worldgen::template::{Conditions, Finalize, FinalizeEntity, Site, SpawnedEntity};
 pub use jigsaw::post_process as jigsaw_post_process;
 pub use mobs::draw_finalize;
-pub use calcite_worldgen::template::{Conditions, Finalize, FinalizeEntity, Site, SpawnedEntity};
 
 use std::sync::OnceLock;
 
@@ -48,7 +48,12 @@ use tuning::step_index;
 const REGION_RANDOM: &str = "minecraft:worldgen_region_random";
 
 pub trait StartStore {
-    fn with_start(&mut self, structure: usize, chunk: [i32; 2], place: &mut dyn FnMut(&mut StructureStart));
+    fn with_start(
+        &mut self,
+        structure: usize,
+        chunk: [i32; 2],
+        place: &mut dyn FnMut(&mut StructureStart),
+    );
 }
 
 pub struct Placing<'w, L: TemplateLevel> {
@@ -64,13 +69,30 @@ pub struct Placing<'w, L: TemplateLevel> {
 
 impl<L: TemplateLevel> Placing<'_, L> {
     pub fn target(&mut self) -> Target<'_, L> {
-        let spawning = Spawning { entities: &mut *self.entities, finalize: self.finalize };
-        Target { level: &mut *self.level, random: &mut *self.random, settings_random: SettingsRandom::Positional, spawning: Some(spawning) }
+        let spawning = Spawning {
+            entities: &mut *self.entities,
+            finalize: self.finalize,
+        };
+        Target {
+            level: &mut *self.level,
+            random: &mut *self.random,
+            settings_random: SettingsRandom::Positional,
+            spawning: Some(spawning),
+        }
     }
 
     pub fn spawn_mob(&mut self, kind: &'static str, pos: [i32; 3], persistent: bool) {
-        let mut spawning = Spawning { entities: &mut *self.entities, finalize: self.finalize };
-        mobs::spawn_mob((&mut *self.level, &mut *self.random), &mut spawning, kind, pos, persistent);
+        let mut spawning = Spawning {
+            entities: &mut *self.entities,
+            finalize: self.finalize,
+        };
+        mobs::spawn_mob(
+            (&mut *self.level, &mut *self.random),
+            &mut spawning,
+            kind,
+            pos,
+            persistent,
+        );
     }
 
     pub fn builder(&mut self, frame: Frame) -> Builder<'_, L> {
@@ -90,7 +112,14 @@ impl<L: TemplateLevel> Placing<'_, L> {
     }
 
     pub fn chest_at(&mut self, pos: [i32; 3], loot_table: &'static str, state: BlockState) -> bool {
-        builder::create_chest(self.level, self.random, self.chunk_bb, pos, loot_table, Some(state))
+        builder::create_chest(
+            self.level,
+            self.random,
+            self.chunk_bb,
+            pos,
+            loot_table,
+            Some(state),
+        )
     }
 }
 
@@ -125,7 +154,9 @@ pub fn is_ported(structure: usize) -> bool {
 }
 
 pub fn ported_structures() -> impl Iterator<Item = &'static str> {
-    (0..structures().len()).filter(|&structure| is_ported(structure)).map(|structure| structures()[structure].name)
+    (0..structures().len())
+        .filter(|&structure| is_ported(structure))
+        .map(|structure| structures()[structure].name)
 }
 
 fn structures_by_step() -> &'static [Vec<usize>] {
@@ -140,18 +171,32 @@ fn structures_by_step() -> &'static [Vec<usize>] {
 }
 
 pub fn region_random(seed: i64, legacy_random: bool, [chunk_x, chunk_z]: [i32; 2]) -> AnyRandom {
-    Seeding::new(seed, legacy_random).random_factory(REGION_RANDOM).at(chunk_x << 4, 0, chunk_z << 4)
+    Seeding::new(seed, legacy_random)
+        .random_factory(REGION_RANDOM)
+        .at(chunk_x << 4, 0, chunk_z << 4)
 }
 
 pub fn writable_area(region: &Region) -> BoundingBox {
     let [chunk_x, chunk_z] = region.center();
     let [x, z] = [chunk_x << 4, chunk_z << 4];
     let center = &region.chunks()[4];
-    BoundingBox::new(x, center.generation_min_y() + 1, z, x + 15, center.generation_max_y(), z + 15)
+    BoundingBox::new(
+        x,
+        center.generation_min_y() + 1,
+        z,
+        x + 15,
+        center.generation_max_y(),
+        z + 15,
+    )
 }
 
 impl<'s> ChunkPlacer<'s> {
-    pub fn new(seed: i64, references: References, starts: &'s mut dyn StartStore, finalize: Finalize) -> ChunkPlacer<'s> {
+    pub fn new(
+        seed: i64,
+        references: References,
+        starts: &'s mut dyn StartStore,
+        finalize: Finalize,
+    ) -> ChunkPlacer<'s> {
         ChunkPlacer {
             references,
             starts,
@@ -161,7 +206,13 @@ impl<'s> ChunkPlacer<'s> {
         }
     }
 
-    pub fn place_step(&mut self, step: usize, region: &mut Region, random: &mut WorldgenRandom, decoration_seed: i64) {
+    pub fn place_step(
+        &mut self,
+        step: usize,
+        region: &mut Region,
+        random: &mut WorldgenRandom,
+        decoration_seed: i64,
+    ) {
         let Some(structures) = structures_by_step().get(step) else {
             return;
         };
@@ -170,7 +221,13 @@ impl<'s> ChunkPlacer<'s> {
             if !is_ported(structure) {
                 continue;
             }
-            let ChunkPlacer { references, starts, seed, entities, finalize } = self;
+            let ChunkPlacer {
+                references,
+                starts,
+                seed,
+                entities,
+                finalize,
+            } = self;
             for source in references.for_structure(structure) {
                 starts.with_start(structure, source, &mut |start| {
                     let chunk_bb = writable_area(region);
@@ -261,7 +318,10 @@ fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L>) {
         | PieceKind::NetherFortressRoomCrossing
         | PieceKind::NetherFortressStairsRoom
         | PieceKind::NetherFortressStart => fortress::post_process(piece, placing),
-        PieceKind::MineShaftCorridor | PieceKind::MineShaftCrossing | PieceKind::MineShaftRoom | PieceKind::MineShaftStairs => {
+        PieceKind::MineShaftCorridor
+        | PieceKind::MineShaftCrossing
+        | PieceKind::MineShaftRoom
+        | PieceKind::MineShaftStairs => {
             mineshaft::post_process(piece, placing);
         }
         _ => {}

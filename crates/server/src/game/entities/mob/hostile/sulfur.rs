@@ -1,5 +1,7 @@
 use calcite_data::entity_data_ids::{SULFUR_CUBE_FROM_BUCKET, SULFUR_CUBE_MAX_FUSE};
-use calcite_data::{ArchetypeExplosion, ArchetypeSounds, ContactDamage, SulfurCubeArchetype, sulfur_cube_archetypes};
+use calcite_data::{
+    ArchetypeExplosion, ArchetypeSounds, ContactDamage, SulfurCubeArchetype, sulfur_cube_archetypes,
+};
 use calcite_items::ItemStack;
 use calcite_nbt::{Compound, Tag};
 use calcite_protocol::play::EntityValue;
@@ -78,12 +80,22 @@ pub fn set_from_bucket(data: &mut SynchedData) {
 }
 
 pub fn experience(baby: bool, random: &mut impl RandomSource) -> i32 {
-    if baby { 0 } else { 1 + random.next_int_bounded(EXPERIENCE_SPREAD) }
+    if baby {
+        0
+    } else {
+        1 + random.next_int_bounded(EXPERIENCE_SPREAD)
+    }
 }
 
-pub fn matching_archetypes(stack: Option<&ItemStack>) -> impl Iterator<Item = &'static SulfurCubeArchetype> {
-    let item = stack.filter(|stack| !stack.is_empty()).map(|stack| stack.item);
-    sulfur_cube_archetypes().iter().filter(move |archetype| item.is_some_and(|item| archetype.items.contains(ITEMS, item)))
+pub fn matching_archetypes(
+    stack: Option<&ItemStack>,
+) -> impl Iterator<Item = &'static SulfurCubeArchetype> {
+    let item = stack
+        .filter(|stack| !stack.is_empty())
+        .map(|stack| stack.item);
+    sulfur_cube_archetypes()
+        .iter()
+        .filter(move |archetype| item.is_some_and(|item| archetype.items.contains(ITEMS, item)))
 }
 
 impl Sulfur {
@@ -109,7 +121,12 @@ impl Sulfur {
         }
     }
 
-    pub fn change_body(&mut self, previous: Option<&ItemStack>, current: Option<&ItemStack>, attributes: &mut Attributes) {
+    pub fn change_body(
+        &mut self,
+        previous: Option<&ItemStack>,
+        current: Option<&ItemStack>,
+        attributes: &mut Attributes,
+    ) {
         for archetype in matching_archetypes(previous) {
             for modifier in archetype.modifiers {
                 attributes.remove_modifier(modifier.attribute, modifier.id);
@@ -129,20 +146,31 @@ impl Sulfur {
             self.knockback = archetype.knockback;
             self.sounds = archetype.sounds;
             for modifier in archetype.modifiers {
-                attributes.add_or_update_transient_modifier(modifier.attribute, modifier.id, modifier.amount, modifier.operation);
+                attributes.add_or_update_transient_modifier(
+                    modifier.attribute,
+                    modifier.id,
+                    modifier.amount,
+                    modifier.operation,
+                );
             }
         }
     }
 
     pub fn save(&self, data: &SynchedData, put: &mut impl FnMut(&str, Tag)) {
         put(PICKUP_TIMER_KEY, Tag::Int(self.pickup_timer));
-        put(FROM_BUCKET_KEY, Tag::Byte(i8::from(data.boolean(FROM_BUCKET))));
+        put(
+            FROM_BUCKET_KEY,
+            Tag::Byte(i8::from(data.boolean(FROM_BUCKET))),
+        );
         put(FUSE_KEY, Tag::Int(self.fuse));
     }
 
     pub fn load(&mut self, tag: &Compound, data: &mut SynchedData) {
         self.pickup_timer = tag.int(PICKUP_TIMER_KEY).unwrap_or(0);
-        data.set(FROM_BUCKET, EntityValue::Bool(tag.boolean(FROM_BUCKET_KEY).unwrap_or(false)));
+        data.set(
+            FROM_BUCKET,
+            EntityValue::Bool(tag.boolean(FROM_BUCKET_KEY).unwrap_or(false)),
+        );
         let fuse = tag.int(FUSE_KEY).unwrap_or(NOT_PRIMED);
         self.set_fuse(data, fuse);
     }

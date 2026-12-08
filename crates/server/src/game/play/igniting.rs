@@ -4,7 +4,6 @@ use calcite_items::{EquipmentSlot, ItemStack};
 use calcite_protocol::play::BlockHit;
 use calcite_random::RandomSource;
 
-
 use super::PlayListener;
 use super::block_item::Used;
 use super::scores::Scores;
@@ -58,14 +57,30 @@ impl PlayListener {
                 if lit.is_air() {
                     self.placed_block(pos, stack, commands, shared, scores.board);
                 }
-                self.hurt_and_break(stack, 1, slot, &mut Wear { shared, commands, scores });
+                self.hurt_and_break(
+                    stack,
+                    1,
+                    slot,
+                    &mut Wear {
+                        shared,
+                        commands,
+                        scores,
+                    },
+                );
             }
             Igniter::FireCharge => stack.count -= 1,
         }
         Used::Success { to_self: false }
     }
 
-    fn ignite_at(&mut self, igniter: Igniter, (pos, clicked): (Pos, Pos), lit: BlockState, commands: &Outbox, shared: &mut Shared) {
+    fn ignite_at(
+        &mut self,
+        igniter: Igniter,
+        (pos, clicked): (Pos, Pos),
+        lit: BlockState,
+        commands: &Outbox,
+        shared: &mut Shared,
+    ) {
         let source = self.vibration_source();
         let level = &mut shared.world.levels[self.level];
         let mut effects = Vec::new();
@@ -75,12 +90,22 @@ impl PlayListener {
                 effects.push(level.sound_effect(sound_id(FLINT_SOUND), pos, 1.0, pitch));
             }
             Igniter::FireCharge => {
-                let pitch = (level.random.next_float() - level.random.next_float()) * CHARGE_PITCH_SPREAD + 1.0;
+                let pitch = (level.random.next_float() - level.random.next_float())
+                    * CHARGE_PITCH_SPREAD
+                    + 1.0;
                 level.play_sound(sound_id(CHARGE_SOUND), pos, 1.0, pitch);
             }
         }
-        let placed = if lit.is_air() { level.fire_state(pos) } else { lit };
-        let flags = if igniter == Igniter::FlintAndSteel { UPDATE_ALL_IMMEDIATE } else { UPDATE_ALL };
+        let placed = if lit.is_air() {
+            level.fire_state(pos)
+        } else {
+            lit
+        };
+        let flags = if igniter == Igniter::FlintAndSteel {
+            UPDATE_ALL_IMMEDIATE
+        } else {
+            UPDATE_ALL
+        };
         level.set_block(pos, placed, flags);
         let (event, at) = match (lit.is_air(), igniter) {
             (false, _) => (BLOCK_CHANGE, pos),

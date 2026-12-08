@@ -29,22 +29,31 @@ impl EquipmentTable {
         let mut errors = Vec::new();
         let table = match tag.get(LOOT_TABLE) {
             None => Err(format!("No key {LOOT_TABLE} in MapLike[{tag}]")),
-            Some(Tag::String(text)) => identifier::read(text).map_err(|message| format!("Not a valid resource location: {text} {message}")),
+            Some(Tag::String(text)) => identifier::read(text)
+                .map_err(|message| format!("Not a valid resource location: {text} {message}")),
             Some(_) => Err(NOT_A_STRING.to_owned()),
         };
         let table = table.map_err(|message| errors.push(message)).ok();
         let drop_chances = match tag.get(SLOT_DROP_CHANCES) {
             Some(Tag::Compound(chances)) => slot_chances(chances, &mut errors),
-            Some(chance) => match chance.float_value() {
-                Some(chance) => EquipmentSlot::VALUES.map(|slot| (slot, chance)).to_vec(),
-                None => {
-                    errors.push(format!("Failed to parse either. First: {NOT_A_NUMBER}; Second: Not a map: {chance}"));
-                    Vec::new()
+            Some(chance) => {
+                match chance.float_value() {
+                    Some(chance) => EquipmentSlot::VALUES.map(|slot| (slot, chance)).to_vec(),
+                    None => {
+                        errors.push(format!("Failed to parse either. First: {NOT_A_NUMBER}; Second: Not a map: {chance}"));
+                        Vec::new()
+                    }
                 }
-            },
+            }
             None => Vec::new(),
         };
-        (table.map(|table| EquipmentTable { table, drop_chances }), errors)
+        (
+            table.map(|table| EquipmentTable {
+                table,
+                drop_chances,
+            }),
+            errors,
+        )
     }
 
     pub fn write(&self) -> Compound {
@@ -52,14 +61,21 @@ impl EquipmentTable {
         tag.insert(LOOT_TABLE.to_owned(), Tag::String(self.table.clone()));
         let first = self.drop_chances.first().map(|(_, chance)| *chance);
         let uniform = first.filter(|first| {
-            self.drop_chances.iter().all(|(_, chance)| chance == first) && EquipmentSlot::VALUES.iter().all(|slot| self.drop_chance(*slot).is_some())
+            self.drop_chances.iter().all(|(_, chance)| chance == first)
+                && EquipmentSlot::VALUES
+                    .iter()
+                    .all(|slot| self.drop_chance(*slot).is_some())
         });
         match uniform {
             Some(chance) => {
                 tag.insert(SLOT_DROP_CHANCES.to_owned(), Tag::Float(chance));
             }
             None if !self.drop_chances.is_empty() => {
-                let chances = self.drop_chances.iter().map(|(slot, chance)| (slot.name().to_owned(), Tag::Float(*chance))).collect();
+                let chances = self
+                    .drop_chances
+                    .iter()
+                    .map(|(slot, chance)| (slot.name().to_owned(), Tag::Float(*chance)))
+                    .collect();
                 tag.insert(SLOT_DROP_CHANCES.to_owned(), Tag::Compound(chances));
             }
             None => {}
@@ -68,7 +84,10 @@ impl EquipmentTable {
     }
 
     pub fn drop_chance(&self, slot: EquipmentSlot) -> Option<f32> {
-        self.drop_chances.iter().find(|(chanced, _)| *chanced == slot).map(|(_, chance)| *chance)
+        self.drop_chances
+            .iter()
+            .find(|(chanced, _)| *chanced == slot)
+            .map(|(_, chance)| *chance)
     }
 }
 
@@ -77,7 +96,9 @@ fn slot_chances(chances: &Compound, errors: &mut Vec<String>) -> Vec<(EquipmentS
     let mut problems = Vec::new();
     let mut missed = Compound::new();
     for (name, chance) in chances.iter_java_order() {
-        let slot = EquipmentSlot::VALUES.into_iter().find(|slot| slot.name() == name);
+        let slot = EquipmentSlot::VALUES
+            .into_iter()
+            .find(|slot| slot.name() == name);
         if slot.is_none() {
             problems.push(format!("Unknown element name:{name}"));
         }

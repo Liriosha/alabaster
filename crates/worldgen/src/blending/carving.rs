@@ -48,7 +48,11 @@ impl CarvingFilter {
         let mut closest = f64::INFINITY;
         for cube in &self.cubes {
             let distance = distance_to_cube(
-                [x - OLD_CHUNK_XZ_RADIUS - cube.offset[0], y - cube.center_y, z - OLD_CHUNK_XZ_RADIUS - cube.offset[1]],
+                [
+                    x - OLD_CHUNK_XZ_RADIUS - cube.offset[0],
+                    y - cube.center_y,
+                    z - OLD_CHUNK_XZ_RADIUS - cube.offset[1],
+                ],
                 [OLD_CHUNK_XZ_RADIUS, cube.radius_y, OLD_CHUNK_XZ_RADIUS],
             );
             if distance < closest {
@@ -60,6 +64,7 @@ impl CarvingFilter {
 }
 
 fn distance_to_cube(point: [f64; 3], radius: [f64; 3]) -> f64 {
-    let [x, y, z] = [0, 1, 2].map(|axis| calcite_math::max_f64(0.0, point[axis].abs() - radius[axis]));
+    let [x, y, z] =
+        [0, 1, 2].map(|axis| calcite_math::max_f64(0.0, point[axis].abs() - radius[axis]));
     (x * x + y * y + z * z).sqrt()
 }

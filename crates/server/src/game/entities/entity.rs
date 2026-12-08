@@ -10,14 +10,14 @@ use super::item::ItemState;
 use super::mob::MobState;
 use super::orb::OrbState;
 use super::projectile::ProjectileState;
-use super::tnt::TntState;
-use super::tick::Effect;
-use super::wetness::Wetness;
 use super::sections::section_key;
+use super::tick::Effect;
+use super::tnt::TntState;
+use super::wetness::Wetness;
 use crate::game::component::Component;
+use crate::game::play::body::{Body, Physique};
 use crate::game::play::{DamageSource, Live};
 use crate::game::portal_process::PortalProcess;
-use crate::game::play::body::{Body, Physique};
 use crate::physics::{Aabb, Dimensions};
 use crate::world::Level;
 
@@ -116,12 +116,27 @@ impl Entity {
     }
 
     pub fn ignores_block_triggers(&self) -> bool {
-        matches!(self.behavior, Behavior::Interaction(_) | Behavior::Display(_) | Behavior::Marker | Behavior::ItemSpawner(_)) || super::mob::armor_stand(self).is_some_and(|stand| stand.marker()) || super::mob::is_bat(self)
+        matches!(
+            self.behavior,
+            Behavior::Interaction(_)
+                | Behavior::Display(_)
+                | Behavior::Marker
+                | Behavior::ItemSpawner(_)
+        ) || super::mob::armor_stand(self).is_some_and(|stand| stand.marker())
+            || super::mob::is_bat(self)
     }
 
     pub fn blocks_building(&self) -> bool {
         !self.removed
-            && matches!(self.behavior, Behavior::Mob(_) | Behavior::Tnt(_) | Behavior::Falling(_) | Behavior::Crystal | Behavior::Minecart(_) | Behavior::Boat(_))
+            && matches!(
+                self.behavior,
+                Behavior::Mob(_)
+                    | Behavior::Tnt(_)
+                    | Behavior::Falling(_)
+                    | Behavior::Crystal
+                    | Behavior::Minecart(_)
+                    | Behavior::Boat(_)
+            )
             && !super::mob::armor_stand(self).is_some_and(|stand| stand.marker())
     }
 
@@ -173,7 +188,11 @@ impl Entity {
     }
 
     pub fn uuid_key(&self) -> UuidKey {
-        if self.uuid_key.uuid() == self.uuid { self.uuid_key } else { UuidKey::of(self.uuid) }
+        if self.uuid_key.uuid() == self.uuid {
+            self.uuid_key
+        } else {
+            UuidKey::of(self.uuid)
+        }
     }
 
     pub fn uuid_name(&self) -> Option<(&str, i32)> {
@@ -231,7 +250,11 @@ impl Entity {
     }
 
     pub fn aim(&self) -> crate::game::play::Aim {
-        crate::game::play::Aim::of(self.body.position, f64::from(self.size().eye_height), self.body.rotation)
+        crate::game::play::Aim::of(
+            self.body.position,
+            f64::from(self.size().eye_height),
+            self.body.rotation,
+        )
     }
 
     pub fn bounding_box(&self) -> Aabb {
@@ -240,16 +263,24 @@ impl Entity {
 
     pub fn bounding_box_sized(&self, size: Dimensions) -> Aabb {
         match &self.behavior {
-            Behavior::Projectile(projectile) => projectile.throwable.bounding_box(self.body.position, size),
+            Behavior::Projectile(projectile) => {
+                projectile.throwable.bounding_box(self.body.position, size)
+            }
             Behavior::Frame(frame) => super::hanging::frame::bounding_box(frame),
             Behavior::Painting(painting) => super::hanging::painting::bounding_box(painting),
-            Behavior::Mob(_) => super::mob::shulker_box(self).unwrap_or_else(|| self.body.area(size)),
+            Behavior::Mob(_) => {
+                super::mob::shulker_box(self).unwrap_or_else(|| self.body.area(size))
+            }
             _ => self.body.area(size),
         }
     }
 
     fn y_head_rot(&self) -> f32 {
-        if matches!(self.behavior, Behavior::Mob(_)) { self.body.head } else { 0.0 }
+        if matches!(self.behavior, Behavior::Mob(_)) {
+            self.body.head
+        } else {
+            0.0
+        }
     }
 
     pub fn live(&self) -> Live {
@@ -266,14 +297,20 @@ impl Entity {
             spectator: false,
             spectating: false,
             power: match &self.behavior {
-                Behavior::Projectile(projectile) if projectile.throwable.accelerates() => Some(projectile.acceleration),
+                Behavior::Projectile(projectile) if projectile.throwable.accelerates() => {
+                    Some(projectile.acceleration)
+                }
                 _ => None,
             },
         }
     }
 
     pub fn delta(&self) -> [f64; 3] {
-        if super::mob::is_shulker(self) { [0.0; 3] } else { self.body.delta }
+        if super::mob::is_shulker(self) {
+            [0.0; 3]
+        } else {
+            self.body.delta
+        }
     }
 
     pub fn interpolates_in_steps(&self) -> bool {
@@ -296,7 +333,12 @@ impl Entity {
     }
 
     pub fn physique(&self, default_gravity: f64, movement_offset: f32) -> Physique {
-        Physique::inert(self.gravity(default_gravity), self.no_physics, movement_offset).colliding(self.collider())
+        Physique::inert(
+            self.gravity(default_gravity),
+            self.no_physics,
+            movement_offset,
+        )
+        .colliding(self.collider())
     }
 
     pub fn snap_to(&mut self, position: [f64; 3]) {
@@ -318,7 +360,11 @@ impl Entity {
     pub fn base_tick(&mut self, place: &Level, effects: &mut Vec<Effect>) {
         let departed = self.removed;
         let burning = self.start_burning(place, effects);
-        if burning == Some(true) && self.hurt_object_noting(&DamageSource::of(ON_FIRE.get()), BURN_DAMAGE, effects) && self.removed && !departed {
+        if burning == Some(true)
+            && self.hurt_object_noting(&DamageSource::of(ON_FIRE.get()), BURN_DAMAGE, effects)
+            && self.removed
+            && !departed
+        {
             effects.push(Effect::Discard);
         }
         self.end_base_tick(place, burning);
@@ -346,7 +392,12 @@ impl Entity {
         self.end_base_tick_with(place, burning, |entity| entity.removed = true);
     }
 
-    pub fn end_base_tick_with(&mut self, place: &Level, burning: Option<bool>, below_world: impl FnOnce(&mut Entity)) {
+    pub fn end_base_tick_with(
+        &mut self,
+        place: &Level,
+        burning: Option<bool>,
+        below_world: impl FnOnce(&mut Entity),
+    ) {
         if burning.is_some() {
             self.fire_ticks -= 1;
         }

@@ -118,7 +118,11 @@ fn display(name: &str) -> i32 {
 
 fn place(session: &mut Session, label: &str, recipe: &str, all: bool) {
     let container = session.transcript.container;
-    session.step(label, &[play::place_recipe(container, display(recipe), all)], STEP);
+    session.step(
+        label,
+        &[play::place_recipe(container, display(recipe), all)],
+        STEP,
+    );
 }
 
 fn table(session: &mut Session) {
@@ -133,26 +137,63 @@ fn table(session: &mut Session) {
     container_clicks(session, MAP_AND_LOGS);
     run(session, SHERDS);
     container_clicks(session, SHERD_POT);
-    run(session, &["recipe give @s *", "item replace entity @s inventory.8 with oak_planks 20"]);
-    place(session, "places a crafting table", "minecraft:crafting_table", false);
+    run(
+        session,
+        &[
+            "recipe give @s *",
+            "item replace entity @s inventory.8 with oak_planks 20",
+        ],
+    );
+    place(
+        session,
+        "places a crafting table",
+        "minecraft:crafting_table",
+        false,
+    );
     place(session, "places a chest", "minecraft:chest", false);
     place(session, "places all chests", "minecraft:chest", true);
     let container = session.transcript.container;
-    session.step("closes with a full grid", &[play::container_close(container)], STEP);
+    session.step(
+        "closes with a full grid",
+        &[play::container_close(container)],
+        STEP,
+    );
     session.step("opens the table again", &[open(&hand)], STEP);
-    place(session, "places tipped arrows", "minecraft:tipped_arrow", false);
+    place(
+        session,
+        "places tipped arrows",
+        "minecraft:tipped_arrow",
+        false,
+    );
     place(session, "places charcoal", "minecraft:charcoal", false);
-    place(session, "places a netherite sword", "minecraft:netherite_sword_smithing", false);
-    run(session, &["setblock 2 -60 0 air", "setblock 2 -60 0 crafting_table"]);
+    place(
+        session,
+        "places a netherite sword",
+        "minecraft:netherite_sword_smithing",
+        false,
+    );
+    run(
+        session,
+        &["setblock 2 -60 0 air", "setblock 2 -60 0 crafting_table"],
+    );
     session.step("opens the new table", &[open(&hand)], STEP);
     run(session, &["tp @s 12.5 -60 0.5"]);
     run(session, &["tp @s 0.5 -60 0.5", "gamemode spectator"]);
     session.step("opens it as a spectator", &[open(&hand)], STEP);
     let container = session.transcript.container;
-    session.step("closes as a spectator", &[play::container_close(container)], STEP);
+    session.step(
+        "closes as a spectator",
+        &[play::container_close(container)],
+        STEP,
+    );
     run(session, &["gamemode survival"]);
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "crafting table", &[(OPERATOR, table)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "crafting table",
+        &[(OPERATOR, table)],
+    )
 }

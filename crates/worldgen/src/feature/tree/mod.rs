@@ -23,7 +23,9 @@ use decorators::Context;
 pub use fallen::place as place_fallen;
 
 pub fn named(name: &str) -> Option<&'static TreeDef> {
-    let index = feature_names().iter().position(|feature| *feature == name)?;
+    let index = feature_names()
+        .iter()
+        .position(|feature| *feature == name)?;
     match features()[index] {
         FeatureDef::Tree(def) => Some(def),
         _ => None,
@@ -47,15 +49,42 @@ struct Grower<'g, L: FeatureLevel> {
     sets: Sets,
 }
 
-pub fn place<L: FeatureLevel>(def: &'static TreeDef, level: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
-    let mut tree = Grower { level, random, def, sets: Sets::default() };
+pub fn place<L: FeatureLevel>(
+    def: &'static TreeDef,
+    level: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
+    let mut tree = Grower {
+        level,
+        random,
+        def,
+        sets: Sets::default(),
+    };
     if !tree.grow(origin) || tree.sets.trunks.is_empty() && tree.sets.foliage.is_empty() {
         return false;
     }
-    let Grower { level, random, sets, .. } = tree;
-    let Sets { roots, trunks, foliage, mut decorations } = sets;
+    let Grower {
+        level,
+        random,
+        sets,
+        ..
+    } = tree;
+    let Sets {
+        roots,
+        trunks,
+        foliage,
+        mut decorations,
+    } = sets;
     if !def.decorators.is_empty() {
-        let mut context = Context::new(level, random, &trunks, &foliage, &roots, Some(&mut decorations));
+        let mut context = Context::new(
+            level,
+            random,
+            &trunks,
+            &foliage,
+            &roots,
+            Some(&mut decorations),
+        );
         for decorator in def.decorators {
             context.decorate(decorator);
         }
@@ -87,9 +116,15 @@ impl<L: FeatureLevel> Grower<'_, L> {
         let def = self.def;
         let tree_height = def.trunk.tree_height(self.random);
         let foliage_height = def.foliage.height(self.random, tree_height);
-        let leaf_radius = def.foliage.radius_for(self.random, tree_height - foliage_height);
+        let leaf_radius = def
+            .foliage
+            .radius_for(self.random, tree_height - foliage_height);
         let trunk_origin = match &def.roots {
-            Some(roots) => [origin[0], origin[1] + roots.trunk_offset_y.sample(self.random), origin[2]],
+            Some(roots) => [
+                origin[0],
+                origin[1] + roots.trunk_offset_y.sample(self.random),
+                origin[2],
+            ],
             None => origin,
         };
         let min_y = origin[1].min(trunk_origin[1]);
@@ -118,7 +153,9 @@ impl<L: FeatureLevel> Grower<'_, L> {
             for dx in -radius..=radius {
                 for dz in -radius..=radius {
                     let state = self.level.block([x + dx, y + dy, z + dz]);
-                    if !self.def.trunk.is_free(state) || !self.def.ignore_vines && state.block() == known().vine {
+                    if !self.def.trunk.is_free(state)
+                        || !self.def.ignore_vines && state.block() == known().vine
+                    {
                         return dy - 2;
                     }
                 }
@@ -129,17 +166,20 @@ impl<L: FeatureLevel> Grower<'_, L> {
 
     fn set_root(&mut self, position: [i32; 3], state: BlockState) {
         self.sets.roots.insert(position);
-        self.level.set_block(self.random, position, state, KNOWN_SHAPE);
+        self.level
+            .set_block(self.random, position, state, KNOWN_SHAPE);
     }
 
     fn set_trunk(&mut self, position: [i32; 3], state: BlockState) {
         self.sets.trunks.insert(position);
-        self.level.set_block(self.random, position, state, KNOWN_SHAPE);
+        self.level
+            .set_block(self.random, position, state, KNOWN_SHAPE);
     }
 
     fn set_foliage(&mut self, position: [i32; 3], state: BlockState) {
         self.sets.foliage.insert(position);
-        self.level.set_block(self.random, position, state, KNOWN_SHAPE);
+        self.level
+            .set_block(self.random, position, state, KNOWN_SHAPE);
     }
 
     fn try_place_leaf(&mut self, position: [i32; 3]) -> bool {
@@ -147,9 +187,15 @@ impl<L: FeatureLevel> Grower<'_, L> {
         if flag(here, "persistent") || !valid_tree_pos(here) {
             return false;
         }
-        let state = self.def.foliage_provider.state(&*self.level, self.random, position);
+        let state = self
+            .def
+            .foliage_provider
+            .state(&*self.level, self.random, position);
         let source = self.level.fluid(position).kind == FluidKind::Water;
-        self.set_foliage(position, try_with(state, "waterlogged", if source { "true" } else { "false" }));
+        self.set_foliage(
+            position,
+            try_with(state, "waterlogged", if source { "true" } else { "false" }),
+        );
         true
     }
 }

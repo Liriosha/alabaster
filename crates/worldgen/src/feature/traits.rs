@@ -3,7 +3,6 @@ use calcite_data::{Block, BlockState, Direction};
 use crate::feature::shape::ShapeClass;
 use crate::feature::survive::SurviveClass;
 
-
 const SOLID: u32 = 1;
 const REPLACEABLE: u32 = 2;
 const FALLING: u32 = 4;

@@ -16,20 +16,39 @@ pub struct Carvers<'r> {
 impl<'r> Carvers<'r> {
     pub fn new(registry: &'r LoadedRegistry) -> Carvers<'r> {
         Carvers {
-            ids: registry.entries.iter().enumerate().map(|(index, entry)| (entry.id.as_str(), index as u16)).collect(),
-            defs: registry.entries.iter().map(|entry| carver(&entry.value)).collect(),
+            ids: registry
+                .entries
+                .iter()
+                .enumerate()
+                .map(|(index, entry)| (entry.id.as_str(), index as u16))
+                .collect(),
+            defs: registry
+                .entries
+                .iter()
+                .map(|entry| carver(&entry.value))
+                .collect(),
         }
     }
 
     pub fn biomes(&mut self, registry: &LoadedRegistry) -> Vec<BiomeDef> {
-        registry.entries.iter().map(|entry| self.biome(&entry.id, &entry.value)).collect()
+        registry
+            .entries
+            .iter()
+            .map(|entry| self.biome(&entry.id, &entry.value))
+            .collect()
     }
 
     fn biome(&mut self, name: &str, value: &Value) -> BiomeDef {
         let climate = value.at(0);
         let carvers = match value.at(3).at(0) {
             Value::TagSet(tag) => BiomeCarvers::Tagged(leak::text(tag)),
-            listed => BiomeCarvers::Listed(leak::slice(listed.items().iter().map(|carver| self.carver(carver)).collect())),
+            listed => BiomeCarvers::Listed(leak::slice(
+                listed
+                    .items()
+                    .iter()
+                    .map(|carver| self.carver(carver))
+                    .collect(),
+            )),
         };
         BiomeDef {
             name: leak::text(name),
@@ -41,7 +60,10 @@ impl<'r> Carvers<'r> {
 
     fn carver(&mut self, value: &Value) -> u16 {
         match value {
-            Value::Reference(id) => *self.ids.get(id.as_str()).unwrap_or_else(|| panic!("the carver {id} is bound")),
+            Value::Reference(id) => *self
+                .ids
+                .get(id.as_str())
+                .unwrap_or_else(|| panic!("the carver {id} is bound")),
             Value::Inline(direct) => {
                 self.defs.push(carver(direct));
                 (self.defs.len() - 1) as u16

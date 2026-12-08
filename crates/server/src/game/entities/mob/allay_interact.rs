@@ -31,22 +31,48 @@ const DROP_HAND: f32 = 0.3;
 const DROP_PICKUP_DELAY: i32 = 10;
 
 fn heard(entity: &Entity, sound: &str, player: &Interactor) -> Effect {
-    let sound = Footstep { sound: sound_id(sound), volume: INTERACTION_VOLUME, pitch: 1.0, position: entity.body.position };
-    Effect::Heard(Heard { sound, source: NEUTRAL, entity: true, except: Some(player.uuid) })
+    let sound = Footstep {
+        sound: sound_id(sound),
+        volume: INTERACTION_VOLUME,
+        pitch: 1.0,
+        position: entity.body.position,
+    };
+    Effect::Heard(Heard {
+        sound,
+        source: NEUTRAL,
+        entity: true,
+        except: Some(player.uuid),
+    })
 }
 
 fn success(held: Held, effects: Vec<Effect>) -> Option<Interacted> {
-    Some(Interacted { swing: Some(Swing::Predicted), held, effects })
+    Some(Interacted {
+        swing: Some(Swing::Predicted),
+        held,
+        effects,
+    })
 }
 
 pub fn interact(entity: &mut Entity, player: &Interactor) -> Option<Interacted> {
-    let holding = super::state(entity)?.equipment.get(EquipmentSlot::MainHand).cloned();
-    if dancing(entity) && !player.held.is_empty() && in_item_tag(player.held.item, DUPLICATES_ALLAYS) && can_duplicate(&entity.data) {
+    let holding = super::state(entity)?
+        .equipment
+        .get(EquipmentSlot::MainHand)
+        .cloned();
+    if dancing(entity)
+        && !player.held.is_empty()
+        && in_item_tag(player.held.item, DUPLICATES_ALLAYS)
+        && can_duplicate(&entity.data)
+    {
         return duplicate(entity, player);
     }
     if holding.is_none() && !player.held.is_empty() {
         let mut effects = Vec::new();
-        set_item_slot(entity, EquipmentSlot::MainHand, Some(player.held.copy_with_count(1)), &mut effects);
+        set_item_slot(
+            entity,
+            EquipmentSlot::MainHand,
+            Some(player.held.copy_with_count(1)),
+            &mut effects,
+        );
         effects.push(heard(entity, ITEM_GIVEN, player));
         if let Some(thinker) = mob_mut(&mut entity.behavior).thinker.as_deref_mut() {
             thinker.mind.memories.set(LIKED_PLAYER, player.uuid);
@@ -68,7 +94,12 @@ pub fn interact(entity: &mut Entity, player: &Interactor) -> Option<Interacted> 
 fn swing(entity: &mut Entity, taken: &calcite_items::ItemStack) -> Option<Effect> {
     let animation = animation_of(taken, INTERACT_ANIMATION);
     let id = entity.id;
-    super::hostility::swing(&mut mob_mut(&mut entity.behavior).living, id, MAIN_HAND, animation)
+    super::hostility::swing(
+        &mut mob_mut(&mut entity.behavior).living,
+        id,
+        MAIN_HAND,
+        animation,
+    )
 }
 
 fn drop_inventory(entity: &mut Entity) -> Option<Effect> {
@@ -82,7 +113,13 @@ fn drop_inventory(entity: &mut Entity) -> Option<Effect> {
     let direction = normalize(subtract(position, position));
     let delta = direction.map(|axis| axis * DROP_VELOCITY);
     let at = [position[0], eye_y - f64::from(DROP_HAND), position[2]];
-    Some(Effect::Throw(Box::new(Thrown { stack, position: at, delta, pickup_delay: DROP_PICKUP_DELAY, thrower: uuid })))
+    Some(Effect::Throw(Box::new(Thrown {
+        stack,
+        position: at,
+        delta,
+        pickup_delay: DROP_PICKUP_DELAY,
+        thrower: uuid,
+    })))
 }
 
 fn duplicate(entity: &mut Entity, player: &Interactor) -> Option<Interacted> {

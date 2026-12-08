@@ -1,22 +1,35 @@
 use std::sync::LazyLock;
 
 use calcite_ai::brain::behaviors::{
-    Gated, GoToWantedItem, InteractWithDoor, LookAtTargetSink, MoveToTargetSink, SetEntityLookTarget, SetWalkTargetFromLookTarget, Swim, UpdateActivityFromSchedule,
+    Gated, GoToWantedItem, InteractWithDoor, LookAtTargetSink, MoveToTargetSink,
+    SetEntityLookTarget, SetWalkTargetFromLookTarget, Swim, UpdateActivityFromSchedule,
 };
-use calcite_ai::brain::keys::{BREED_TARGET, HOME, HURT_BY_ENTITY, INTERACTION_TARGET, JOB_SITE, MEETING_POINT, NEAREST_HOSTILE, POTENTIAL_JOB_SITE, SECONDARY_JOB_SITE};
+use calcite_ai::brain::keys::{
+    BREED_TARGET, HOME, HURT_BY_ENTITY, INTERACTION_TARGET, JOB_SITE, MEETING_POINT,
+    NEAREST_HOSTILE, POTENTIAL_JOB_SITE, SECONDARY_JOB_SITE,
+};
 use calcite_ai::brain::mobs::villager::{
-    AcquirePoi, AssignProfessionFromJobSite, CelebrateVillagersSurvivedRaid, GiveGiftToHero, GoToClosestVillage, GoToPotentialJobSite, HarvestFarmland, InsideBrownianWalk, InteractWith,
-    JumpOnBed, LocateHidingPlace, LookAndFollowTradingPlayerSink, MoveToSkySeeingSpot, PoiCheck, PoiCompetitorScan, PoiKinds, PlayTagWithOtherKids, ReactToBell,
-    ResetProfession, ResetRaidStatus, RingBell, SetRaidStatus,
-    SetClosestHomeAsWalkTarget, SetHiddenState, SetLookAndInteract, SetWalkTargetAwayFrom, SetWalkTargetFromBlockMemory, ShowTradesToPlayer, SleepInBed,
-    SocialKinds, SocializeAtBell, StrollAroundPoi, StrollToPoi, StrollToPoiList, TradeWithVillager, UseBonemeal, ValidateNearbyPoi, VillageBoundRandomStroll,
-    VillagerCalmDown, VillagerMakeLove, VillagerPanicTrigger, WakeUp, WorkAtPoi, YieldJobSite, LookChoices, can_breed, full_look_choices, minimal_look_choices,
+    AcquirePoi, AssignProfessionFromJobSite, CelebrateVillagersSurvivedRaid, GiveGiftToHero,
+    GoToClosestVillage, GoToPotentialJobSite, HarvestFarmland, InsideBrownianWalk, InteractWith,
+    JumpOnBed, LocateHidingPlace, LookAndFollowTradingPlayerSink, LookChoices, MoveToSkySeeingSpot,
+    PlayTagWithOtherKids, PoiCheck, PoiCompetitorScan, PoiKinds, ReactToBell, ResetProfession,
+    ResetRaidStatus, RingBell, SetClosestHomeAsWalkTarget, SetHiddenState, SetLookAndInteract,
+    SetRaidStatus, SetWalkTargetAwayFrom, SetWalkTargetFromBlockMemory, ShowTradesToPlayer,
+    SleepInBed, SocialKinds, SocializeAtBell, StrollAroundPoi, StrollToPoi, StrollToPoiList,
+    TradeWithVillager, UseBonemeal, ValidateNearbyPoi, VillageBoundRandomStroll, VillagerCalmDown,
+    VillagerMakeLove, VillagerPanicTrigger, WakeUp, WorkAtPoi, YieldJobSite, can_breed,
+    full_look_choices, minimal_look_choices,
 };
 use calcite_ai::brain::poi_sensors::{NearestBedSensor, SecondaryPoiSensor};
-use calcite_ai::brain::sensors::{HurtBySensor, NearestItemSensor, NearestLivingEntitySensor, PlayerSensor};
-use calcite_ai::brain::village_sensors::{GolemSensor, VillagerBabiesSensor, VillagerHostilesSensor};
+use calcite_ai::brain::sensors::{
+    HurtBySensor, NearestItemSensor, NearestLivingEntitySensor, PlayerSensor,
+};
+use calcite_ai::brain::village_sensors::{
+    GolemSensor, VillagerBabiesSensor, VillagerHostilesSensor,
+};
 use calcite_ai::brain::{
-    Activity, ActivityData, Brain, DoNothing, Fixed, GateBehavior, MemoryKind, MemoryStatus, OneShot, OrderPolicy, PackedMemory, RunningPolicy, Timed, Trigger, TriggerGate,
+    Activity, ActivityData, Brain, DoNothing, Fixed, GateBehavior, MemoryKind, MemoryStatus,
+    OneShot, OrderPolicy, PackedMemory, RunningPolicy, Timed, Trigger, TriggerGate,
 };
 use calcite_data::{poi_types, professions};
 use calcite_items::ItemStack;
@@ -69,20 +82,30 @@ const REMEMBERED: [MemoryKind; 8] = [
     MemoryKind::LastWoken,
     MemoryKind::ItemPickupCooldownTicks,
 ];
-const HAS_JOB_SITE: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::JobSite, MemoryStatus::ValuePresent)];
-const HAS_MEETING_POINT: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::MeetingPoint, MemoryStatus::ValuePresent)];
+const HAS_JOB_SITE: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::JobSite, MemoryStatus::ValuePresent)];
+const HAS_MEETING_POINT: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::MeetingPoint, MemoryStatus::ValuePresent)];
 const NO_HOME: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::Home, MemoryStatus::ValueAbsent)];
-const NO_BABIES: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::VisibleVillagerBabies, MemoryStatus::ValueAbsent)];
+const NO_BABIES: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::VisibleVillagerBabies, MemoryStatus::ValueAbsent)];
 
 fn poi_named(name: &str) -> u16 {
-    poi_types().iter().position(|kind| kind.name == name).expect("vanilla has the poi type") as u16
+    poi_types()
+        .iter()
+        .position(|kind| kind.name == name)
+        .expect("vanilla has the poi type") as u16
 }
 
 static HOME_POI: LazyLock<u16> = LazyLock::new(|| poi_named("minecraft:home"));
 static MEETING_POI: LazyLock<u16> = LazyLock::new(|| poi_named("minecraft:meeting"));
 
 fn kinds() -> SocialKinds {
-    SocialKinds { villager: type_id(super::villager::VILLAGER), player: type_id("minecraft:player"), cat: type_id("minecraft:cat") }
+    SocialKinds {
+        villager: type_id(super::villager::VILLAGER),
+        player: type_id("minecraft:player"),
+        cat: type_id("minecraft:cat"),
+    }
 }
 
 fn one_shot<T: for<'a> Trigger<MobCtx<'a>> + 'static>(trigger: T) -> Box<MobBehavior> {
@@ -113,19 +136,44 @@ fn meeting() -> PoiKinds {
     PoiKinds(vec![*MEETING_POI])
 }
 
-fn trade_with(&memory: &calcite_ai::brain::Memory<calcite_ai::brain::EntityRef>) -> Box<MobBehavior> {
-    let gate = GateBehavior::new(&[], &[memory.kind], OrderPolicy::Ordered, RunningPolicy::RunOne, vec![(Box::new(Timed::new(TradeWithVillager::default())) as Box<MobBehavior>, 1)]);
+fn trade_with(
+    &memory: &calcite_ai::brain::Memory<calcite_ai::brain::EntityRef>,
+) -> Box<MobBehavior> {
+    let gate = GateBehavior::new(
+        &[],
+        &[memory.kind],
+        OrderPolicy::Ordered,
+        RunningPolicy::RunOne,
+        vec![(
+            Box::new(Timed::new(TradeWithVillager::default())) as Box<MobBehavior>,
+            1,
+        )],
+    );
     Box::new(gate)
 }
 
 fn love() -> Box<MobBehavior> {
     let making = timed(VillagerMakeLove::new(*HOME_POI), LOVE_DURATION);
-    Box::new(GateBehavior::new(&[], &[MemoryKind::BreedTarget], OrderPolicy::Ordered, RunningPolicy::RunOne, vec![(making, 1)]))
+    Box::new(GateBehavior::new(
+        &[],
+        &[MemoryKind::BreedTarget],
+        OrderPolicy::Ordered,
+        RunningPolicy::RunOne,
+        vec![(making, 1)],
+    ))
 }
 
 fn looks(choices: LookChoices) -> Box<MobBehavior> {
-    let mut gated: Vec<(Box<MobBehavior>, i32)> =
-        choices.targets.into_iter().map(|(lookable, weight)| (one_shot(SetEntityLookTarget::new(lookable, choices.distance)), weight)).collect();
+    let mut gated: Vec<(Box<MobBehavior>, i32)> = choices
+        .targets
+        .into_iter()
+        .map(|(lookable, weight)| {
+            (
+                one_shot(SetEntityLookTarget::new(lookable, choices.distance)),
+                weight,
+            )
+        })
+        .collect();
     gated.push((Box::new(DoNothing::new(30, 60)), choices.idle));
     Box::new(GateBehavior::run_one(&[], gated))
 }
@@ -139,7 +187,10 @@ fn minimal() -> Box<MobBehavior> {
 }
 
 fn show_trades() -> Box<MobBehavior> {
-    timed(ShowTradesToPlayer::<ItemStack>::default(), SHOW_TRADES_DURATION)
+    timed(
+        ShowTradesToPlayer::<ItemStack>::default(),
+        SHOW_TRADES_DURATION,
+    )
 }
 
 fn gift() -> Box<MobBehavior> {
@@ -160,16 +211,62 @@ fn core(profession: u32) -> ActivityData<MobBehavior> {
         (0, one_shot(ReactToBell)),
         (0, one_shot(SetRaidStatus)),
         (0, one_shot(ValidateNearbyPoi::new(held, JOB_SITE))),
-        (0, one_shot(ValidateNearbyPoi::new(acquirable.clone(), POTENTIAL_JOB_SITE))),
+        (
+            0,
+            one_shot(ValidateNearbyPoi::new(
+                acquirable.clone(),
+                POTENTIAL_JOB_SITE,
+            )),
+        ),
         (1, timed(MoveToTargetSink::default(), WALK_DURATION)),
         (2, one_shot(PoiCompetitorScan)),
-        (3, timed(LookAndFollowTradingPlayerSink::new(SPEED), FOLLOW_TRADER_DURATION)),
-        (5, one_shot(GoToWantedItem::new(Fixed(true), SPEED, false, 4))),
-        (6, one_shot(AcquirePoi::validating(acquirable, JOB_SITE, POTENTIAL_JOB_SITE, true, None, PoiCheck::Any))),
-        (7, timed(GoToPotentialJobSite::new(SPEED), JOB_SITE_WALK_DURATION)),
+        (
+            3,
+            timed(
+                LookAndFollowTradingPlayerSink::new(SPEED),
+                FOLLOW_TRADER_DURATION,
+            ),
+        ),
+        (
+            5,
+            one_shot(GoToWantedItem::new(Fixed(true), SPEED, false, 4)),
+        ),
+        (
+            6,
+            one_shot(AcquirePoi::validating(
+                acquirable,
+                JOB_SITE,
+                POTENTIAL_JOB_SITE,
+                true,
+                None,
+                PoiCheck::Any,
+            )),
+        ),
+        (
+            7,
+            timed(GoToPotentialJobSite::new(SPEED), JOB_SITE_WALK_DURATION),
+        ),
         (8, one_shot(YieldJobSite::new(SPEED))),
-        (10, one_shot(AcquirePoi::new(home(), HOME, false, Some(POI_EVENT), PoiCheck::FreeBed))),
-        (10, one_shot(AcquirePoi::new(meeting(), MEETING_POINT, true, Some(POI_EVENT), PoiCheck::Any))),
+        (
+            10,
+            one_shot(AcquirePoi::new(
+                home(),
+                HOME,
+                false,
+                Some(POI_EVENT),
+                PoiCheck::FreeBed,
+            )),
+        ),
+        (
+            10,
+            one_shot(AcquirePoi::new(
+                meeting(),
+                MEETING_POINT,
+                true,
+                Some(POI_EVENT),
+                PoiCheck::Any,
+            )),
+        ),
         (10, one_shot(AssignProfessionFromJobSite)),
         (10, one_shot(ResetProfession)),
     ];
@@ -178,21 +275,45 @@ fn core(profession: u32) -> ActivityData<MobBehavior> {
 
 fn work(profession: u32) -> ActivityData<MobBehavior> {
     let farmer = professions()[profession as usize].name == "minecraft:farmer";
-    let working = if farmer { WorkAtPoi::at_composter() } else { WorkAtPoi::new() };
+    let working = if farmer {
+        WorkAtPoi::at_composter()
+    } else {
+        WorkAtPoi::new()
+    };
     let tasks: Vec<(Box<MobBehavior>, i32)> = vec![
         (Box::new(Timed::new(working)), 7),
         (one_shot(StrollAroundPoi::new(JOB_SITE, STROLL_SPEED, 4)), 2),
         (one_shot(StrollToPoi::new(JOB_SITE, STROLL_SPEED, 1, 10)), 5),
-        (one_shot(StrollToPoiList::new(SECONDARY_JOB_SITE, SPEED, 1, 6, JOB_SITE)), 5),
-        (Box::new(Timed::new(HarvestFarmland::default())), if farmer { 2 } else { 5 }),
-        (Box::new(Timed::new(UseBonemeal::default())), if farmer { 4 } else { 7 }),
+        (
+            one_shot(StrollToPoiList::new(
+                SECONDARY_JOB_SITE,
+                SPEED,
+                1,
+                6,
+                JOB_SITE,
+            )),
+            5,
+        ),
+        (
+            Box::new(Timed::new(HarvestFarmland::default())),
+            if farmer { 2 } else { 5 },
+        ),
+        (
+            Box::new(Timed::new(UseBonemeal::default())),
+            if farmer { 4 } else { 7 },
+        ),
     ];
     let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![
         (5, minimal()),
         (5, Box::new(GateBehavior::run_one(&[], tasks))),
         (10, show_trades()),
         (10, one_shot(SetLookAndInteract::new(kinds().player, 4))),
-        (2, one_shot(SetWalkTargetFromBlockMemory::new(JOB_SITE, SPEED, 9, 100, 1200))),
+        (
+            2,
+            one_shot(SetWalkTargetFromBlockMemory::new(
+                JOB_SITE, SPEED, 9, 100, 1200,
+            )),
+        ),
         (3, gift()),
         (99, one_shot(UpdateActivityFromSchedule)),
     ];
@@ -202,10 +323,33 @@ fn work(profession: u32) -> ActivityData<MobBehavior> {
 fn play() -> ActivityData<MobBehavior> {
     let villager = kinds().villager;
     let choices: Vec<(Box<MobBehavior>, i32)> = vec![
-        (one_shot(InteractWith::new(villager, 8, Fixed(true), INTERACTION_TARGET, SPEED, 2)), 2),
-        (one_shot(InteractWith::new(kinds().cat, 8, Fixed(true), INTERACTION_TARGET, SPEED, 2)), 1),
+        (
+            one_shot(InteractWith::new(
+                villager,
+                8,
+                Fixed(true),
+                INTERACTION_TARGET,
+                SPEED,
+                2,
+            )),
+            2,
+        ),
+        (
+            one_shot(InteractWith::new(
+                kinds().cat,
+                8,
+                Fixed(true),
+                INTERACTION_TARGET,
+                SPEED,
+                2,
+            )),
+            1,
+        ),
         (one_shot(VillageBoundRandomStroll::new(SPEED)), 1),
-        (one_shot(SetWalkTargetFromLookTarget::new(Fixed(SPEED), 2)), 1),
+        (
+            one_shot(SetWalkTargetFromLookTarget::new(Fixed(SPEED), 2)),
+            1,
+        ),
         (Box::new(Timed::new(JumpOnBed::new(SPEED))), 2),
         (Box::new(DoNothing::new(20, 40)), 2),
     ];
@@ -227,7 +371,10 @@ fn rest() -> ActivityData<MobBehavior> {
         (Box::new(DoNothing::new(20, 40)), 2),
     ];
     let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![
-        (2, one_shot(SetWalkTargetFromBlockMemory::new(HOME, SPEED, 1, 150, 1200))),
+        (
+            2,
+            one_shot(SetWalkTargetFromBlockMemory::new(HOME, SPEED, 1, 150, 1200)),
+        ),
         (3, one_shot(ValidateNearbyPoi::new(home(), HOME))),
         (3, Box::new(Timed::new(SleepInBed::default()))),
         (5, Box::new(GateBehavior::run_one(&NO_HOME, choices))),
@@ -239,16 +386,31 @@ fn rest() -> ActivityData<MobBehavior> {
 
 fn meet() -> ActivityData<MobBehavior> {
     let strolls: Vec<(Box<MobTrigger>, i32)> = vec![
-        (trigger(StrollAroundPoi::new(MEETING_POINT, STROLL_SPEED, 40)), 2),
+        (
+            trigger(StrollAroundPoi::new(MEETING_POINT, STROLL_SPEED, 40)),
+            2,
+        ),
         (trigger(SocializeAtBell::new(kinds().villager)), 2),
     ];
     let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![
         (2, one_shot(TriggerGate::one_shuffled(strolls))),
         (10, show_trades()),
         (10, one_shot(SetLookAndInteract::new(kinds().player, 4))),
-        (2, one_shot(SetWalkTargetFromBlockMemory::new(MEETING_POINT, SPEED, 6, 100, 200))),
+        (
+            2,
+            one_shot(SetWalkTargetFromBlockMemory::new(
+                MEETING_POINT,
+                SPEED,
+                6,
+                100,
+                200,
+            )),
+        ),
         (3, gift()),
-        (3, one_shot(ValidateNearbyPoi::new(meeting(), MEETING_POINT))),
+        (
+            3,
+            one_shot(ValidateNearbyPoi::new(meeting(), MEETING_POINT)),
+        ),
         (3, trade_with(&INTERACTION_TARGET)),
         (5, full()),
         (99, one_shot(UpdateActivityFromSchedule)),
@@ -259,11 +421,44 @@ fn meet() -> ActivityData<MobBehavior> {
 fn idle() -> ActivityData<MobBehavior> {
     let villager = kinds().villager;
     let choices: Vec<(Box<MobBehavior>, i32)> = vec![
-        (one_shot(InteractWith::new(villager, 8, Fixed(true), INTERACTION_TARGET, SPEED, 2)), 2),
-        (one_shot(InteractWith::new(villager, 8, breedable, BREED_TARGET, SPEED, 2)), 1),
-        (one_shot(InteractWith::new(kinds().cat, 8, Fixed(true), INTERACTION_TARGET, SPEED, 2)), 1),
+        (
+            one_shot(InteractWith::new(
+                villager,
+                8,
+                Fixed(true),
+                INTERACTION_TARGET,
+                SPEED,
+                2,
+            )),
+            2,
+        ),
+        (
+            one_shot(InteractWith::new(
+                villager,
+                8,
+                breedable,
+                BREED_TARGET,
+                SPEED,
+                2,
+            )),
+            1,
+        ),
+        (
+            one_shot(InteractWith::new(
+                kinds().cat,
+                8,
+                Fixed(true),
+                INTERACTION_TARGET,
+                SPEED,
+                2,
+            )),
+            1,
+        ),
         (one_shot(VillageBoundRandomStroll::new(SPEED)), 1),
-        (one_shot(SetWalkTargetFromLookTarget::new(Fixed(SPEED), 2)), 1),
+        (
+            one_shot(SetWalkTargetFromLookTarget::new(Fixed(SPEED), 2)),
+            1,
+        ),
         (Box::new(Timed::new(JumpOnBed::new(SPEED))), 1),
         (Box::new(DoNothing::new(30, 60)), 1),
     ];
@@ -283,9 +478,28 @@ fn idle() -> ActivityData<MobBehavior> {
 fn panic() -> ActivityData<MobBehavior> {
     let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![
         (0, one_shot(VillagerCalmDown)),
-        (1, one_shot(SetWalkTargetAwayFrom::entity(NEAREST_HOSTILE, PANIC_SPEED, 6, false))),
-        (1, one_shot(SetWalkTargetAwayFrom::entity(HURT_BY_ENTITY, PANIC_SPEED, 6, false))),
-        (3, one_shot(VillageBoundRandomStroll::within(PANIC_SPEED, 2, 2))),
+        (
+            1,
+            one_shot(SetWalkTargetAwayFrom::entity(
+                NEAREST_HOSTILE,
+                PANIC_SPEED,
+                6,
+                false,
+            )),
+        ),
+        (
+            1,
+            one_shot(SetWalkTargetAwayFrom::entity(
+                HURT_BY_ENTITY,
+                PANIC_SPEED,
+                6,
+                false,
+            )),
+        ),
+        (
+            3,
+            one_shot(VillageBoundRandomStroll::within(PANIC_SPEED, 2, 2)),
+        ),
         (5, minimal()),
     ];
     ActivityData::prioritized(Activity::Panic, behaviors)
@@ -293,7 +507,16 @@ fn panic() -> ActivityData<MobBehavior> {
 
 fn pre_raid() -> ActivityData<MobBehavior> {
     let gathers: Vec<(Box<MobTrigger>, i32)> = vec![
-        (trigger(SetWalkTargetFromBlockMemory::new(MEETING_POINT, PRE_RAID_SPEED, 2, 150, 200)), 6),
+        (
+            trigger(SetWalkTargetFromBlockMemory::new(
+                MEETING_POINT,
+                PRE_RAID_SPEED,
+                2,
+                150,
+                200,
+            )),
+            6,
+        ),
         (trigger(VillageBoundRandomStroll::new(PRE_RAID_SPEED)), 2),
     ];
     let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![
@@ -311,9 +534,27 @@ fn raid() -> ActivityData<MobBehavior> {
         (trigger(VillageBoundRandomStroll::new(RAID_STROLL_SPEED)), 2),
     ];
     let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![
-        (0, one_shot(Gated::new(raid_victory, TriggerGate::one_shuffled(outdoors)))),
-        (0, timed(CelebrateVillagersSurvivedRaid::default(), CELEBRATE_DURATION)),
-        (2, one_shot(Gated::new(raid_running, LocateHidingPlace::new(24, RAID_HIDE_SPEED, 1)))),
+        (
+            0,
+            one_shot(Gated::new(
+                raid_victory,
+                TriggerGate::one_shuffled(outdoors),
+            )),
+        ),
+        (
+            0,
+            timed(
+                CelebrateVillagersSurvivedRaid::default(),
+                CELEBRATE_DURATION,
+            ),
+        ),
+        (
+            2,
+            one_shot(Gated::new(
+                raid_running,
+                LocateHidingPlace::new(24, RAID_HIDE_SPEED, 1),
+            )),
+        ),
         (5, minimal()),
         (99, one_shot(ResetRaidStatus)),
     ];
@@ -329,8 +570,16 @@ fn hide() -> ActivityData<MobBehavior> {
     ActivityData::prioritized(Activity::Hide, behaviors)
 }
 
-pub fn make_brain(packed: Vec<PackedMemory>, random: &mut LegacyRandom, profession: u32, baby: bool) -> Thinker {
-    let hostiles = HOSTILE_DISTANCES.iter().map(|(name, distance)| (type_id(name), *distance)).collect();
+pub fn make_brain(
+    packed: Vec<PackedMemory>,
+    random: &mut LegacyRandom,
+    profession: u32,
+    baby: bool,
+) -> Thinker {
+    let hostiles = HOSTILE_DISTANCES
+        .iter()
+        .map(|(name, distance)| (type_id(name), *distance))
+        .collect();
     let sensors: Vec<Box<BoxedSensor>> = vec![
         Box::new(NearestLivingEntitySensor),
         Box::new(PlayerSensor),
@@ -343,8 +592,18 @@ pub fn make_brain(packed: Vec<PackedMemory>, random: &mut LegacyRandom, professi
         Box::new(GolemSensor::new(type_id("minecraft:iron_golem"))),
     ];
     let mut activities = vec![if baby { play() } else { work(profession) }];
-    activities.extend([core(profession), meet(), rest(), idle(), panic(), pre_raid(), raid(), hide()]);
-    let (brain, mind) = Brain::build_remembering::<MobCtx<'_>>(&REMEMBERED, sensors, activities, packed, random);
+    activities.extend([
+        core(profession),
+        meet(),
+        rest(),
+        idle(),
+        panic(),
+        pre_raid(),
+        raid(),
+        hide(),
+    ]);
+    let (brain, mind) =
+        Brain::build_remembering::<MobCtx<'_>>(&REMEMBERED, sensors, activities, packed, random);
     Thinker { mind, brain }
 }
 
@@ -370,7 +629,11 @@ pub fn rebuild(ctx: &mut MobCtx<'_>) {
 }
 
 pub fn stop_retired_brain(ctx: &mut MobCtx<'_>) {
-    let Some(mut old) = ctx.villager.as_deref_mut().and_then(|villager| villager.retired_brain.take()) else {
+    let Some(mut old) = ctx
+        .villager
+        .as_deref_mut()
+        .and_then(|villager| villager.retired_brain.take())
+    else {
         return;
     };
     old.stop_all(ctx);
@@ -379,7 +642,11 @@ pub fn stop_retired_brain(ctx: &mut MobCtx<'_>) {
 
 pub fn register_goals(ctx: &mut MobCtx<'_>) {
     use calcite_ai::brain::{BrainView, Schedule};
-    let schedule = if ctx.baby { Schedule::BabyVillager } else { Schedule::Villager };
+    let schedule = if ctx.baby {
+        Schedule::BabyVillager
+    } else {
+        Schedule::Villager
+    };
     let game_time = ctx.game_time();
     let activity = ctx.scheduled_activity(schedule);
     let Some(mind) = ctx.mind.as_deref_mut() else {

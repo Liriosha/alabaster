@@ -18,11 +18,19 @@ impl Game {
     }
 
     pub(super) fn push_from_cart(&mut self, level: usize, id: i32, players: &[Pushee]) {
-        let Some((rideable, delta, area)) = self.entities[level].get(id).filter(|entity| !entity.removed).and_then(|entity| {
-            let cart = minecart::state(entity)?;
-            let grown = f64::from(SEARCH_GROWTH);
-            Some((cart.rideable(), entity.body.delta, entity.bounding_box().inflate([grown, 0.0, grown])))
-        }) else {
+        let Some((rideable, delta, area)) = self.entities[level]
+            .get(id)
+            .filter(|entity| !entity.removed)
+            .and_then(|entity| {
+                let cart = minecart::state(entity)?;
+                let grown = f64::from(SEARCH_GROWTH);
+                Some((
+                    cart.rideable(),
+                    entity.body.delta,
+                    entity.bounding_box().inflate([grown, 0.0, grown]),
+                ))
+            })
+        else {
             return;
         };
         if rideable && delta[0] * delta[0] + delta[2] * delta[2] >= PICKUP_SPEED {
@@ -34,8 +42,17 @@ impl Game {
             store
                 .search(&area)
                 .into_iter()
-                .filter(|other| *other != id && !store.get(id).is_some_and(|cart| cart.passengers.contains(other)))
-                .filter(|other| store.get(*other).is_some_and(|entity| minecart::state(entity).is_some() && entity.bounding_box().intersects(&area)))
+                .filter(|other| {
+                    *other != id
+                        && !store
+                            .get(id)
+                            .is_some_and(|cart| cart.passengers.contains(other))
+                })
+                .filter(|other| {
+                    store.get(*other).is_some_and(|entity| {
+                        minecart::state(entity).is_some() && entity.bounding_box().intersects(&area)
+                    })
+                })
                 .collect()
         };
         for other in carts {
@@ -43,7 +60,13 @@ impl Game {
         }
     }
 
-    fn collect_around_cart(&mut self, level: usize, id: i32, area: &crate::physics::Aabb, players: &[Pushee]) {
+    fn collect_around_cart(
+        &mut self,
+        level: usize,
+        id: i32,
+        area: &crate::physics::Aabb,
+        players: &[Pushee],
+    ) {
         let found = {
             let crowd = self.crowd(level, players);
             let Some(cart) = crowd.store.get(id) else {
@@ -52,7 +75,9 @@ impl Game {
             crowd.pushable_by(&crowd.pusher(cart), area)
         };
         for other in found {
-            let carried = self.entities[level].get(id).is_some_and(|cart| !cart.passengers.is_empty());
+            let carried = self.entities[level]
+                .get(id)
+                .is_some_and(|cart| !cart.passengers.is_empty());
             if !carried && !other.passenger && picks_up(&other) {
                 self.board_cart(level, id, other.id);
             } else {
@@ -100,7 +125,9 @@ impl Game {
             return;
         }
         let (by_cart, pushed_cart) = (cart_of(by), cart_of(pushed));
-        let Some([on_target, on_pusher]) = cart_shove(&pushed_cart, by.body.position, Some(&by_cart)) else {
+        let Some([on_target, on_pusher]) =
+            cart_shove(&pushed_cart, by.body.position, Some(&by_cart))
+        else {
             return;
         };
         self.change_delta(level, target, on_target);
@@ -137,7 +164,12 @@ impl Game {
 }
 
 fn cart_of(entity: &Entity) -> Cart {
-    Cart { position: entity.body.position, delta: entity.body.delta, y_rot: entity.body.rotation[0], furnace: minecart::state(entity).is_some_and(|cart| cart.furnace()) }
+    Cart {
+        position: entity.body.position,
+        delta: entity.body.delta,
+        y_rot: entity.body.rotation[0],
+        furnace: minecart::state(entity).is_some_and(|cart| cart.furnace()),
+    }
 }
 
 fn picks_up(other: &Pushee) -> bool {

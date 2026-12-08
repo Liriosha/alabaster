@@ -15,7 +15,12 @@ pub struct Tracer {
 
 impl Tracer {
     pub fn new(path: PathBuf) -> Tracer {
-        Tracer { path, out: String::new(), last_indent: 0, waiting_for_result: false }
+        Tracer {
+            path,
+            out: String::new(),
+            last_indent: 0,
+            waiting_for_result: false,
+        }
     }
 
     fn indent_and_save(&mut self, depth: u32) {

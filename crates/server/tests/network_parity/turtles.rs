@@ -20,10 +20,9 @@ const BEACH: &[&str] = &[
     "fill 18 -61 -6 22 -61 6 minecraft:sand",
 ];
 const ADULT: &str = "summon turtle 23.5 -60 -3.5 {Silent:1b,Rotation:[-90f,0f],UUID:[I;1,2,3,6]}";
-const BABY: &str = "summon turtle 23.5 -60 4.5 {Silent:1b,Age:-24000,Rotation:[-90f,0f],UUID:[I;1,2,3,7]}";
-const BAIT: &[&str] = &[
-    "item replace entity @s weapon.mainhand with minecraft:seagrass 8",
-];
+const BABY: &str =
+    "summon turtle 23.5 -60 4.5 {Silent:1b,Age:-24000,Rotation:[-90f,0f],UUID:[I;1,2,3,7]}";
+const BAIT: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:seagrass 8"];
 const STILL: &str = "data merge entity @e[type=turtle,limit=2,sort=nearest] {NoAI:1b}";
 const NURSERY: &[&str] = &[
     "summon turtle 30.5 -60 3.5 {NoAI:1b,Silent:1b,Age:-3,UUID:[I;1,2,3,8]}",
@@ -47,16 +46,32 @@ const TEMPTED_TICKS: u64 = 60;
 const GROW_TICKS: u64 = 40;
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "turtles", &[(OPERATOR, tempt)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "turtles",
+        &[(OPERATOR, tempt)],
+    )
 }
 
 fn turtles(session: &Session) -> Vec<i32> {
     let kind = type_id(TURTLE);
-    session.transcript.spawned.iter().filter(|(_, spawned)| *spawned == kind).map(|(id, _)| *id).collect()
+    session
+        .transcript
+        .spawned
+        .iter()
+        .filter(|(_, spawned)| *spawned == kind)
+        .map(|(id, _)| *id)
+        .collect()
 }
 
 fn feed(target: i32) -> Vec<u8> {
-    play::interact(&play::InteractRequest { entity: target, hand: 0, location: [0.0, 0.2, 0.0], secondary: false })
+    play::interact(&play::InteractRequest {
+        entity: target,
+        hand: 0,
+        location: [0.0, 0.2, 0.0],
+        secondary: false,
+    })
 }
 
 fn tempt(session: &mut Session) {

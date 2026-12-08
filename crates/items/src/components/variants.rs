@@ -29,60 +29,84 @@ pub static BREWING_FUEL: Schema = Schema::Record(&[
 ]);
 
 pub static MOB_VISIBILITY: Schema = Schema::Record(&[
-    required("targeting_entity_types", &holder_set("minecraft:entity_type")),
+    required(
+        "targeting_entity_types",
+        &holder_set("minecraft:entity_type"),
+    ),
     required("visibility", &float_range(0.0, 10.0)),
 ]);
 
 pub static FOX: Schema = Schema::Enum(&[("red", 0), ("snow", 1)], EnumWire::Zero);
-pub static SALMON: Schema = Schema::Enum(&[("small", 0), ("medium", 1), ("large", 2)], EnumWire::Clamp);
-pub static PARROT: Schema = Schema::Enum(&[
-    ("red_blue", 0),
-    ("blue", 1),
-    ("green", 2),
-    ("yellow_blue", 3),
-    ("gray", 4),
-], EnumWire::Clamp);
-pub static TROPICAL_FISH_PATTERN: Schema = Schema::Enum(&[
-    ("kob", 0),
-    ("sunstreak", 256),
-    ("snooper", 512),
-    ("dasher", 768),
-    ("brinely", 1024),
-    ("spotty", 1280),
-    ("flopper", 1),
-    ("stripey", 257),
-    ("glitter", 513),
-    ("blockfish", 769),
-    ("betty", 1025),
-    ("clayfish", 1281),
-], EnumWire::Zero);
+pub static SALMON: Schema = Schema::Enum(
+    &[("small", 0), ("medium", 1), ("large", 2)],
+    EnumWire::Clamp,
+);
+pub static PARROT: Schema = Schema::Enum(
+    &[
+        ("red_blue", 0),
+        ("blue", 1),
+        ("green", 2),
+        ("yellow_blue", 3),
+        ("gray", 4),
+    ],
+    EnumWire::Clamp,
+);
+pub static TROPICAL_FISH_PATTERN: Schema = Schema::Enum(
+    &[
+        ("kob", 0),
+        ("sunstreak", 256),
+        ("snooper", 512),
+        ("dasher", 768),
+        ("brinely", 1024),
+        ("spotty", 1280),
+        ("flopper", 1),
+        ("stripey", 257),
+        ("glitter", 513),
+        ("blockfish", 769),
+        ("betty", 1025),
+        ("clayfish", 1281),
+    ],
+    EnumWire::Zero,
+);
 pub static MOOSHROOM: Schema = Schema::Enum(&[("red", 0), ("brown", 1)], EnumWire::Clamp);
-pub static RABBIT: Schema = Schema::Enum(&[
-    ("brown", 0),
-    ("white", 1),
-    ("black", 2),
-    ("white_splotched", 3),
-    ("gold", 4),
-    ("salt", 5),
-    ("evil", 99),
-], EnumWire::Zero);
-pub static HORSE: Schema = Schema::Enum(&[
-    ("white", 0),
-    ("creamy", 1),
-    ("chestnut", 2),
-    ("brown", 3),
-    ("black", 4),
-    ("gray", 5),
-    ("dark_brown", 6),
-], EnumWire::Wrap);
-pub static LLAMA: Schema = Schema::Enum(&[("creamy", 0), ("white", 1), ("brown", 2), ("gray", 3)], EnumWire::Clamp);
-pub static AXOLOTL: Schema = Schema::Enum(&[
-    ("lucy", 0),
-    ("wild", 1),
-    ("gold", 2),
-    ("cyan", 3),
-    ("blue", 4),
-], EnumWire::Zero);
+pub static RABBIT: Schema = Schema::Enum(
+    &[
+        ("brown", 0),
+        ("white", 1),
+        ("black", 2),
+        ("white_splotched", 3),
+        ("gold", 4),
+        ("salt", 5),
+        ("evil", 99),
+    ],
+    EnumWire::Zero,
+);
+pub static HORSE: Schema = Schema::Enum(
+    &[
+        ("white", 0),
+        ("creamy", 1),
+        ("chestnut", 2),
+        ("brown", 3),
+        ("black", 4),
+        ("gray", 5),
+        ("dark_brown", 6),
+    ],
+    EnumWire::Wrap,
+);
+pub static LLAMA: Schema = Schema::Enum(
+    &[("creamy", 0), ("white", 1), ("brown", 2), ("gray", 3)],
+    EnumWire::Clamp,
+);
+pub static AXOLOTL: Schema = Schema::Enum(
+    &[
+        ("lucy", 0),
+        ("wild", 1),
+        ("gold", 2),
+        ("cyan", 3),
+        ("blue", 4),
+    ],
+    EnumWire::Zero,
+);
 
 pub static PAINTING: Schema = Schema::Reference {
     registry: "minecraft:painting_variant",

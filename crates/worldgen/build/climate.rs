@@ -55,7 +55,10 @@ pub fn generate(dir: &Path, out: &mut String) {
                 let index = biomes
                     .binary_search_by(|known| known.as_str().cmp(biome(entry, name)))
                     .expect("every biome is collected");
-                format!("ClimateEntry {{ space: [{}], biome: {index} }},", space.join(","))
+                format!(
+                    "ClimateEntry {{ space: [{}], biome: {index} }},",
+                    space.join(",")
+                )
             })
             .collect();
         sources.push(format!(

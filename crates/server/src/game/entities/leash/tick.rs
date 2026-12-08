@@ -5,9 +5,9 @@ use calcite_ai::PlayerGlimpse;
 
 use super::super::Entities;
 use super::{Holder, alive, elastic_distance, known_movement, snap_distance, supports_quad};
-use crate::world::World;
 use crate::game::play::body::{Footstep, Place};
 use crate::game::sounds::{NEUTRAL, sound_id};
+use crate::world::World;
 
 const BREAK_SOUND: &str = "minecraft:item.lead.break";
 const AFFECTING_OFFSET: f32 = 0.500_001;
@@ -43,23 +43,41 @@ pub struct Leashed {
     pub notified: Option<i32>,
 }
 
-pub fn tick_leash(entity: &mut Entity, leashed: &Leashed, holder: Option<Holder>, place: &Place, effects: &mut Vec<Effect>) -> Option<(Reach, Holder)> {
+pub fn tick_leash(
+    entity: &mut Entity,
+    leashed: &Leashed,
+    holder: Option<Holder>,
+    place: &Place,
+    effects: &mut Vec<Effect>,
+) -> Option<(Reach, Holder)> {
     let leash = entity.leash?;
     leash.holder()?;
     let Some(holder) = holder.filter(|holder| leashed.present && holder.present) else {
-        effects.extend(super::drop_leash(entity, true, leashed.entity_drops).map(Effect::Unleashed));
+        effects
+            .extend(super::drop_leash(entity, true, leashed.entity_drops).map(Effect::Unleashed));
         return Some((Reach::Dropped, leashed.me));
     };
     effects.extend(leashed.notified.map(Effect::NotifyLeashHolder));
     let distance = distance(leashed.me.center(), holder.center());
     let mut momentum = leash.angular_momentum;
     let reach = if distance > leashed.snap {
-        let sound = Footstep { sound: sound_id(BREAK_SOUND), volume: 1.0, pitch: 1.0, position: holder.position };
+        let sound = Footstep {
+            sound: sound_id(BREAK_SOUND),
+            volume: 1.0,
+            pitch: 1.0,
+            position: holder.position,
+        };
         effects.push(Effect::Sound(sound, NEUTRAL));
         effects.extend(super::drop_leash(entity, true, true).map(Effect::Unleashed));
         Reach::TooFar
-    } else if distance > leashed.elastic - f64::from(holder.size.width) - f64::from(leashed.me.size.width)
-        && let Some(pull) = elastic_pull(&leashed.me, leashed.known, &holder, (leashed.elastic, leashed.quad && holder.quad))
+    } else if distance
+        > leashed.elastic - f64::from(holder.size.width) - f64::from(leashed.me.size.width)
+        && let Some(pull) = elastic_pull(
+            &leashed.me,
+            leashed.known,
+            &holder,
+            (leashed.elastic, leashed.quad && holder.quad),
+        )
     {
         momentum += pull.spin;
         entity.body.delta = [0, 1, 2].map(|axis| entity.body.delta[axis] + pull.impulse[axis]);
@@ -102,10 +120,15 @@ pub struct Around<'a> {
     pub entity_drops: bool,
 }
 
-pub fn tick_held(entity: &mut Entity, around: &Around, effects: &mut Vec<Effect>) -> Option<(Reach, Holder)> {
+pub fn tick_held(
+    entity: &mut Entity,
+    around: &Around,
+    effects: &mut Vec<Effect>,
+) -> Option<(Reach, Holder)> {
     let leash = entity.leash?;
     let known = known_movement(entity, around.players);
-    let still = super::super::mob::state(entity).is_some() && super::super::mob::no_ai(&entity.data);
+    let still =
+        super::super::mob::state(entity).is_some() && super::super::mob::no_ai(&entity.data);
     let me = Holder {
         position: entity.body.position,
         size: entity.size(),
@@ -114,9 +137,16 @@ pub fn tick_held(entity: &mut Entity, around: &Around, effects: &mut Vec<Effect>
         present: alive(entity),
         quad: false,
     };
-    let holder = leash.holder().and_then(|id| Holder::find(id, around.store, around.players));
+    let holder = leash
+        .holder()
+        .and_then(|id| Holder::find(id, around.store, around.players));
     let quad = supports_quad(entity);
-    let notified = leash.holder().filter(|id| quad && around.store.get(*id).is_some_and(super::super::mob::is_happy_ghast));
+    let notified = leash.holder().filter(|id| {
+        quad && around
+            .store
+            .get(*id)
+            .is_some_and(super::super::mob::is_happy_ghast)
+    });
     let leashed = Leashed {
         me,
         known,
@@ -127,6 +157,10 @@ pub fn tick_held(entity: &mut Entity, around: &Around, effects: &mut Vec<Effect>
         quad,
         notified,
     };
-    let place = Place { world: around.world, level: around.level, size: me.size };
+    let place = Place {
+        world: around.world,
+        level: around.level,
+        size: me.size,
+    };
     tick_leash(entity, &leashed, holder, &place, effects)
 }

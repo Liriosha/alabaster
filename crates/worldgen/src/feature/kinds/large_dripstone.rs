@@ -1,11 +1,13 @@
 use calcite_java::mth::{cos, floor, sin};
 use calcite_random::RandomSource;
 
-use crate::feature::level::FeatureLevel;
 use crate::chunk::HeightmapKind;
 use crate::feature::blocks::{block, tag};
 use crate::feature::defs::LargeDripstoneDef;
-use crate::feature::kinds::speleothem::{column, is_base, is_empty_or_water, is_empty_or_water_or_lava};
+use crate::feature::kinds::speleothem::{
+    column, is_base, is_empty_or_water, is_empty_or_water_or_lava,
+};
+use crate::feature::level::FeatureLevel;
 
 const UPDATE_CLIENTS: u32 = 2;
 const CUTOFF: f64 = 0.384;
@@ -38,7 +40,11 @@ struct Dripstone {
 }
 
 pub fn speleothem_height(distance: f64, radius: f64, scale: f64, bluntness: f64) -> f64 {
-    let distance = if distance < bluntness { bluntness } else { distance };
+    let distance = if distance < bluntness {
+        bluntness
+    } else {
+        distance
+    };
     let r = distance / radius * CUTOFF;
     let first = 0.75 * calcite_math::pow(r, 1.333_333_333_333_333_3);
     let second = calcite_math::pow(r, 0.666_666_666_666_666_6);
@@ -66,7 +72,12 @@ fn mostly_in_stone<L: FeatureLevel>(region: &L, center: [i32; 3], radius: i32) -
 
 impl Dripstone {
     fn height_at(&self, radius: f32) -> i32 {
-        speleothem_height(f64::from(radius), f64::from(self.radius), self.scale, self.bluntness) as i32
+        speleothem_height(
+            f64::from(radius),
+            f64::from(self.radius),
+            self.scale,
+            self.bluntness,
+        ) as i32
     }
 
     fn settle<L: FeatureLevel>(&mut self, region: &L, wind: &Wind) -> bool {
@@ -129,14 +140,22 @@ impl Dripstone {
     }
 }
 
-pub fn place<L: FeatureLevel>(def: &LargeDripstoneDef, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn place<L: FeatureLevel>(
+    def: &LargeDripstoneDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     if !is_empty_or_water(region.block(origin)) {
         return false;
     }
     let base = block("minecraft:dripstone_block");
     let lava = block("minecraft:lava");
-    let edge = |state| is_base(state, base, &def.replaceable) || calcite_data::BlockState::block(state) == lava;
-    let Some([Some(floor_y), Some(ceiling_y)]) = column(region, origin, def.search_range, edge) else {
+    let edge = |state| {
+        is_base(state, base, &def.replaceable) || calcite_data::BlockState::block(state) == lava
+    };
+    let Some([Some(floor_y), Some(ceiling_y)]) = column(region, origin, def.search_range, edge)
+    else {
         return false;
     };
     let height = ceiling_y - floor_y - 1;
@@ -144,7 +163,10 @@ pub fn place<L: FeatureLevel>(def: &LargeDripstoneDef, region: &mut L, random: &
         return false;
     }
     let by_height = (height as f32 * def.radius_ratio) as i32;
-    let (min, max) = (def.column_radius.min_inclusive(), def.column_radius.max_inclusive());
+    let (min, max) = (
+        def.column_radius.min_inclusive(),
+        def.column_radius.max_inclusive(),
+    );
     let max_radius = by_height.max(min).min(max);
     let radius = random.next_int_bounded(max_radius - min + 1) + min;
     let at = |y: i32| [origin[0], y, origin[2]];
@@ -162,17 +184,26 @@ pub fn place<L: FeatureLevel>(def: &LargeDripstoneDef, region: &mut L, random: &
         bluntness: f64::from(def.stalagmite_bluntness.sample(random)),
         scale: f64::from(def.height_scale.sample(random)),
     };
-    let windy = |drip: &Dripstone| drip.radius >= def.wind_radius && drip.bluntness >= f64::from(def.wind_bluntness);
+    let windy = |drip: &Dripstone| {
+        drip.radius >= def.wind_radius && drip.bluntness >= f64::from(def.wind_bluntness)
+    };
     let wind = if windy(&stalactite) && windy(&stalagmite) {
         let speed = def.wind_speed.sample(random);
         let direction = random.next_float() * std::f32::consts::PI;
         Wind {
             origin_y: origin[1],
-            speed: Some([f64::from(cos(f64::from(direction)) * speed), f64::from(sin(f64::from(direction)) * speed)]),
+            speed: Some([
+                f64::from(cos(f64::from(direction)) * speed),
+                f64::from(sin(f64::from(direction)) * speed),
+            ]),
             max_offset: 16 - radius,
         }
     } else {
-        Wind { origin_y: 0, speed: None, max_offset: 0 }
+        Wind {
+            origin_y: 0,
+            speed: None,
+            max_offset: 0,
+        }
     };
     let stalactite_embedded = stalactite.settle(region, &wind);
     let stalagmite_embedded = stalagmite.settle(region, &wind);

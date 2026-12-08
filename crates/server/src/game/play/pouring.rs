@@ -3,7 +3,6 @@ use calcite_data::entry_id;
 use calcite_items::{ItemStack, Patch};
 use calcite_protocol::play::BlockHit;
 
-
 use super::PlayListener;
 use super::block_item::Used;
 use super::buckets::Filled;
@@ -29,8 +28,14 @@ impl PlayListener {
         let mut effects = Vec::new();
         level.drain_events(&mut effects);
         self.apply_effects(commands, effects);
-        let bottle = ItemStack::new(entry_id(ITEMS, GLASS_BOTTLE).expect("vanilla has glass bottles"), 1, Patch::default());
-        if let Filled::Kept(held) | Filled::Transformed(held) = self.filled_result(stack.clone(), bottle, commands, followups) {
+        let bottle = ItemStack::new(
+            entry_id(ITEMS, GLASS_BOTTLE).expect("vanilla has glass bottles"),
+            1,
+            Patch::default(),
+        );
+        if let Filled::Kept(held) | Filled::Transformed(held) =
+            self.filled_result(stack.clone(), bottle, commands, followups)
+        {
             *stack = held;
         }
         Used::Success { to_self: false }

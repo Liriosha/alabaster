@@ -1,7 +1,7 @@
 use calcite_items::{EquipmentSlot, ItemStack};
 
-use super::entity::{Behavior, Entity};
 use super::effect::Effect;
+use super::entity::{Behavior, Entity};
 use super::slot_items::{EQUIPMENT, INVENTORY_START};
 use super::{hanging, mob, vehicle};
 use crate::game::Game;
@@ -21,7 +21,9 @@ pub fn set_entity_slot(entity: &mut Entity, slot: i32, stack: ItemStack) -> Slot
             item.set_stack(&mut entity.data, stack);
             SlotWritten::Written(Vec::new())
         }
-        Behavior::Frame(_) if slot == CONTENTS => SlotWritten::Written(hanging::frame::set_item(entity, stack, true)),
+        Behavior::Frame(_) if slot == CONTENTS => {
+            SlotWritten::Written(hanging::frame::set_item(entity, stack, true))
+        }
         Behavior::Display(super::display::DisplayState::Item(_)) if slot == CONTENTS => {
             super::display::set_item(entity, stack, true);
             SlotWritten::Written(Vec::new())
@@ -40,7 +42,10 @@ pub fn set_entity_slot(entity: &mut Entity, slot: i32, stack: ItemStack) -> Slot
 
 fn set_mob_slot(entity: &mut Entity, slot: i32, mut stack: ItemStack) -> SlotWritten {
     let inventory = mob::mob_mut(&mut entity.behavior).kind.slot_inventory_mut();
-    if let Some((inventory, index)) = inventory.zip(usize::try_from(slot - INVENTORY_START).ok()).filter(|(inventory, index)| *index < inventory.size()) {
+    if let Some((inventory, index)) = inventory
+        .zip(usize::try_from(slot - INVENTORY_START).ok())
+        .filter(|(inventory, index)| *index < inventory.size())
+    {
         limit_size(&mut stack);
         inventory.set(index, Some(stack));
         return SlotWritten::Written(Vec::new());
@@ -53,17 +58,29 @@ fn set_mob_slot(entity: &mut Entity, slot: i32, mut stack: ItemStack) -> SlotWri
     let Some(&(_, equipment)) = EQUIPMENT.iter().find(|(index, _)| *index == slot) else {
         return SlotWritten::Refused;
     };
-    let free = matches!(equipment, EquipmentSlot::Head | EquipmentSlot::MainHand | EquipmentSlot::OffHand);
+    let free = matches!(
+        equipment,
+        EquipmentSlot::Head | EquipmentSlot::MainHand | EquipmentSlot::OffHand
+    );
     if !free && !stack.is_empty() && mob::slot_for_item(entity, &stack) != equipment {
         return SlotWritten::Refused;
     }
     let mut effects = Vec::new();
-    mob::set_item_slot(entity, equipment, (!stack.is_empty()).then_some(stack), &mut effects);
+    mob::set_item_slot(
+        entity,
+        equipment,
+        (!stack.is_empty()).then_some(stack),
+        &mut effects,
+    );
     SlotWritten::Written(effects)
 }
 
 fn set_cargo(entity: &mut Entity, slot: i32, mut stack: ItemStack) -> SlotWritten {
-    let Some(item) = vehicle::cargo_mut(entity).and_then(|cargo| usize::try_from(slot).ok().and_then(|slot| cargo.items.get_mut(slot))) else {
+    let Some(item) = vehicle::cargo_mut(entity).and_then(|cargo| {
+        usize::try_from(slot)
+            .ok()
+            .and_then(|slot| cargo.items.get_mut(slot))
+    }) else {
         return SlotWritten::Refused;
     };
     limit_size(&mut stack);
@@ -79,10 +96,22 @@ fn limit_size(stack: &mut ItemStack) {
 }
 
 impl Game {
-    pub(in crate::game) fn set_entity_slot(&mut self, level: usize, id: i32, slot: i32, stack: ItemStack) -> SlotWritten {
+    pub(in crate::game) fn set_entity_slot(
+        &mut self,
+        level: usize,
+        id: i32,
+        slot: i32,
+        stack: ItemStack,
+    ) -> SlotWritten {
         self.unpack_chest_vehicle(level, id);
-        if let Some(chest) = self.shared.world.levels[level].entity_chest_mut(id).filter(|chest| chest.mount.is_none()) {
-            let Some(item) = usize::try_from(slot).ok().and_then(|slot| chest.items.get_mut(slot)) else {
+        if let Some(chest) = self.shared.world.levels[level]
+            .entity_chest_mut(id)
+            .filter(|chest| chest.mount.is_none())
+        {
+            let Some(item) = usize::try_from(slot)
+                .ok()
+                .and_then(|slot| chest.items.get_mut(slot))
+            else {
                 return SlotWritten::Refused;
             };
             let mut stack = stack;

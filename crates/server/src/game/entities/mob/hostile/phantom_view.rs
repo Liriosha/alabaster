@@ -2,10 +2,10 @@ use calcite_ai::{PhantomPhase, PhantomView};
 use calcite_data::entity_is;
 use calcite_world::HeightmapKind;
 
-use super::Hostile;
-use super::phantom::Phantom;
 use super::super::view::MobCtx;
 use super::super::voice::sound_id;
+use super::Hostile;
+use super::phantom::Phantom;
 use crate::game::entities::data::SILENT;
 use crate::game::entities::flying::alive;
 use crate::game::entities::tick::Effect;
@@ -36,7 +36,8 @@ impl MobCtx<'_> {
 
 impl PhantomView for MobCtx<'_> {
     fn phase(&self) -> PhantomPhase {
-        self.phantom().map_or(PhantomPhase::Circle, |phantom| phantom.phase)
+        self.phantom()
+            .map_or(PhantomPhase::Circle, |phantom| phantom.phase)
     }
 
     fn set_phase(&mut self, phase: PhantomPhase) {
@@ -56,7 +57,8 @@ impl PhantomView for MobCtx<'_> {
     }
 
     fn move_target(&self) -> [f64; 3] {
-        self.phantom().map_or([0.0; 3], |phantom| phantom.move_target)
+        self.phantom()
+            .map_or([0.0; 3], |phantom| phantom.move_target)
     }
 
     fn set_move_target(&mut self, target: [f64; 3]) {
@@ -79,14 +81,23 @@ impl PhantomView for MobCtx<'_> {
 
     fn play_swoop_sound(&mut self, pitch: f32) {
         if !self.data.boolean(SILENT) {
-            let step = Footstep { sound: sound_id(SWOOP_SOUND), volume: SWOOP_VOLUME, pitch, position: self.me.body.position };
+            let step = Footstep {
+                sound: sound_id(SWOOP_SOUND),
+                volume: SWOOP_VOLUME,
+                pitch,
+                position: self.me.body.position,
+            };
             self.effects.push(Effect::Sound(step, HOSTILE));
         }
     }
 
     fn bite_event(&mut self) {
         if !self.data.boolean(SILENT) {
-            self.effects.push(Effect::LevelEvent(BITE_EVENT, self.me.body.block_position(), 0));
+            self.effects.push(Effect::LevelEvent(
+                BITE_EVENT,
+                self.me.body.block_position(),
+                0,
+            ));
         }
     }
 
@@ -104,9 +115,14 @@ impl PhantomView for MobCtx<'_> {
             .store
             .search(&area)
             .into_iter()
-            .filter(|&id| self.store.get(id).is_some_and(|entity| entity_is(entity.kind, CAT_CLASS) && alive(entity)))
+            .filter(|&id| {
+                self.store
+                    .get(id)
+                    .is_some_and(|entity| entity_is(entity.kind, CAT_CLASS) && alive(entity))
+            })
             .collect();
-        self.effects.extend(cats.iter().map(|&cat| Effect::Hiss(cat)));
+        self.effects
+            .extend(cats.iter().map(|&cat| Effect::Hiss(cat)));
         !cats.is_empty()
     }
 

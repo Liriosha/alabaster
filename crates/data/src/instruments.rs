@@ -22,5 +22,8 @@ pub fn install_instruments(instruments: Vec<ItemInstrument>) {
 }
 
 pub fn item_instrument(id: u32) -> Option<&'static ItemInstrument> {
-    ITEM_INSTRUMENTS.get().expect("the world registries are loaded before instruments are read").get(id as usize)
+    ITEM_INSTRUMENTS
+        .get()
+        .expect("the world registries are loaded before instruments are read")
+        .get(id as usize)
 }

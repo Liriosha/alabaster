@@ -23,7 +23,10 @@ pub struct KnotState {
 
 impl KnotState {
     pub fn new() -> KnotState {
-        KnotState { pos: [0; 3], ticks_since_check: 0 }
+        KnotState {
+            pos: [0; 3],
+            ticks_since_check: 0,
+        }
     }
 }
 
@@ -33,7 +36,11 @@ pub fn knot_kind() -> usize {
 
 pub fn size() -> Dimensions {
     let definition = &entity_types()[knot_kind()];
-    Dimensions { width: definition.width, height: definition.height, eye_height: definition.eye_height }
+    Dimensions {
+        width: definition.width,
+        height: definition.height,
+        eye_height: definition.eye_height,
+    }
 }
 
 pub fn position(pos: [i32; 3]) -> [f64; 3] {
@@ -100,6 +107,11 @@ fn sound(entity: &Entity, name: &str) -> Option<Effect> {
     if entity.silent() {
         return None;
     }
-    let step = Footstep { sound: sound_id(name), volume: 1.0, pitch: 1.0, position: entity.body.position };
+    let step = Footstep {
+        sound: sound_id(name),
+        volume: 1.0,
+        pitch: 1.0,
+        position: entity.body.position,
+    };
     Some(Effect::Sound(step, NEUTRAL))
 }

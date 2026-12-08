@@ -54,9 +54,19 @@ pub fn generate(
     }
     writeln!(out, "];").unwrap();
     let mut tagged = entries_by_registry.clone();
-    for name in config.get("unsynced-world-registries").and_then(toml::Value::as_array).into_iter().flatten() {
-        let name = name.as_str().unwrap_or_else(|| panic!("registry names in {} are text", config_path.display()));
-        tagged.insert(name.to_owned(), datapack_entries(&data.join(registry_path(name)), name));
+    for name in config
+        .get("unsynced-world-registries")
+        .and_then(toml::Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let name = name
+            .as_str()
+            .unwrap_or_else(|| panic!("registry names in {} are text", config_path.display()));
+        tagged.insert(
+            name.to_owned(),
+            datapack_entries(&data.join(registry_path(name)), name),
+        );
     }
     generate_tags(&data.join("tags"), registries, &tagged, out);
     Network {

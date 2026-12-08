@@ -126,7 +126,11 @@ impl Controls {
         if !self.held {
             match self.movement.style {
                 _ if self.move_paused => {}
-                MoveStyle::Guardian { phase } => self.moving = self.movement.tick_guardian(mob, &mut self.look, (phase, navigating)),
+                MoveStyle::Guardian { phase } => {
+                    self.moving =
+                        self.movement
+                            .tick_guardian(mob, &mut self.look, (phase, navigating))
+                }
                 _ => self.movement.tick(mob, &mut self.jump, navigating),
             }
             if !self.look_paused {

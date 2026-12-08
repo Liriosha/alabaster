@@ -7,8 +7,8 @@ mod running;
 use calcite_brigadier::Suggestions;
 
 use super::super::Game;
-use super::super::gametest::test_instances;
 use super::super::gametest::RetryOptions;
+use super::super::gametest::test_instances;
 use super::arguments::{boolean, identifier, integer, resources, string};
 use super::message::{CommandError, Message};
 use super::suggestions::{Builder, Suggester, filter_resources};
@@ -26,40 +26,97 @@ const TESTS_PER_ROW: &str = "testsPerRow";
 const ONLY_REQUIRED: &str = "onlyRequiredTests";
 
 pub const EXECUTORS: &[(&str, Executor)] = &[
-    ("test runthese", |game, context| run_found(game, context, Finder::Nearby)),
-    ("test runthese numberOfTimes", |game, context| run_found(game, context, Finder::Nearby)),
-    ("test runthese numberOfTimes untilFailed", |game, context| run_found(game, context, Finder::Nearby)),
-    ("test runclosest", |game, context| run_found(game, context, Finder::Nearest)),
-    ("test runclosest numberOfTimes", |game, context| run_found(game, context, Finder::Nearest)),
-    ("test runclosest numberOfTimes untilFailed", |game, context| run_found(game, context, Finder::Nearest)),
-    ("test runthat", |game, context| run_found(game, context, Finder::LookedAt)),
-    ("test runthat numberOfTimes", |game, context| run_found(game, context, Finder::LookedAt)),
-    ("test runthat numberOfTimes untilFailed", |game, context| run_found(game, context, Finder::LookedAt)),
+    ("test runthese", |game, context| {
+        run_found(game, context, Finder::Nearby)
+    }),
+    ("test runthese numberOfTimes", |game, context| {
+        run_found(game, context, Finder::Nearby)
+    }),
+    (
+        "test runthese numberOfTimes untilFailed",
+        |game, context| run_found(game, context, Finder::Nearby),
+    ),
+    ("test runclosest", |game, context| {
+        run_found(game, context, Finder::Nearest)
+    }),
+    ("test runclosest numberOfTimes", |game, context| {
+        run_found(game, context, Finder::Nearest)
+    }),
+    (
+        "test runclosest numberOfTimes untilFailed",
+        |game, context| run_found(game, context, Finder::Nearest),
+    ),
+    ("test runthat", |game, context| {
+        run_found(game, context, Finder::LookedAt)
+    }),
+    ("test runthat numberOfTimes", |game, context| {
+        run_found(game, context, Finder::LookedAt)
+    }),
+    ("test runthat numberOfTimes untilFailed", |game, context| {
+        run_found(game, context, Finder::LookedAt)
+    }),
     ("test runfailed", run_failed),
     ("test runfailed onlyRequiredTests", run_failed),
     ("test runfailed numberOfTimes", run_failed),
     ("test runfailed onlyRequiredTests numberOfTimes", run_failed),
     ("test runfailed numberOfTimes untilFailed", run_failed),
-    ("test runfailed onlyRequiredTests numberOfTimes untilFailed", run_failed),
-    ("test runfailed numberOfTimes untilFailed rotationSteps", run_failed),
-    ("test runfailed onlyRequiredTests numberOfTimes untilFailed rotationSteps", run_failed),
-    ("test runfailed numberOfTimes untilFailed rotationSteps testsPerRow", run_failed),
-    ("test runfailed onlyRequiredTests numberOfTimes untilFailed rotationSteps testsPerRow", run_failed),
+    (
+        "test runfailed onlyRequiredTests numberOfTimes untilFailed",
+        run_failed,
+    ),
+    (
+        "test runfailed numberOfTimes untilFailed rotationSteps",
+        run_failed,
+    ),
+    (
+        "test runfailed onlyRequiredTests numberOfTimes untilFailed rotationSteps",
+        run_failed,
+    ),
+    (
+        "test runfailed numberOfTimes untilFailed rotationSteps testsPerRow",
+        run_failed,
+    ),
+    (
+        "test runfailed onlyRequiredTests numberOfTimes untilFailed rotationSteps testsPerRow",
+        run_failed,
+    ),
     ("test run tests", run_selected),
     ("test run tests numberOfTimes", run_selected),
     ("test run tests numberOfTimes untilFailed", run_selected),
-    ("test run tests numberOfTimes untilFailed rotationSteps", run_selected),
-    ("test run tests numberOfTimes untilFailed rotationSteps testsPerRow", run_selected),
+    (
+        "test run tests numberOfTimes untilFailed rotationSteps",
+        run_selected,
+    ),
+    (
+        "test run tests numberOfTimes untilFailed rotationSteps testsPerRow",
+        run_selected,
+    ),
     ("test runmultiple tests", run_multiple),
     ("test runmultiple tests amount", run_multiple),
-    ("test verify tests", |game, context| running::verify(game, &context.source, &selected(context))),
-    ("test locate tests", |game, context| locating::locate(game, &context.source, resources(context, "tests"))),
-    ("test resetclosest", |game, context| running::reset(game, &context.source, &Finder::Nearest)),
-    ("test resetthese", |game, context| running::reset(game, &context.source, &Finder::Nearby)),
-    ("test resetthat", |game, context| running::reset(game, &context.source, &Finder::LookedAt)),
-    ("test clearthat", |game, context| clearing::clear(game, &context.source, &Finder::LookedAt)),
-    ("test clearthese", |game, context| clearing::clear(game, &context.source, &Finder::Nearby)),
-    ("test clearall", |game, context| clearing::clear(game, &context.source, &Finder::Radius(finding::FULL_RADIUS))),
+    ("test verify tests", |game, context| {
+        running::verify(game, &context.source, &selected(context))
+    }),
+    ("test locate tests", |game, context| {
+        locating::locate(game, &context.source, resources(context, "tests"))
+    }),
+    ("test resetclosest", |game, context| {
+        running::reset(game, &context.source, &Finder::Nearest)
+    }),
+    ("test resetthese", |game, context| {
+        running::reset(game, &context.source, &Finder::Nearby)
+    }),
+    ("test resetthat", |game, context| {
+        running::reset(game, &context.source, &Finder::LookedAt)
+    }),
+    ("test clearthat", |game, context| {
+        clearing::clear(game, &context.source, &Finder::LookedAt)
+    }),
+    ("test clearthese", |game, context| {
+        clearing::clear(game, &context.source, &Finder::Nearby)
+    }),
+    ("test clearall", |game, context| {
+        clearing::clear(game, &context.source, &Finder::Radius(finding::FULL_RADIUS))
+    }),
     ("test clearall radius", |game, context| {
         let radius = integer(context, "radius").clamp(0, MAX_CLEAR_RADIUS);
         clearing::clear(game, &context.source, &Finder::Radius(radius))
@@ -68,12 +125,28 @@ pub const EXECUTORS: &[(&str, Executor)] = &[
         game.clear_game_tests();
         Ok(1)
     }),
-    ("test pos", |game, context| locating::show_pos(game, &context.source, "pos")),
-    ("test pos var", |game, context| locating::show_pos(game, &context.source, string(context, "var"))),
-    ("test create id", |game, context| create(game, context, [DEFAULT_SIZE; 3])),
-    ("test create id width", |game, context| create(game, context, [integer(context, "width"); 3])),
+    ("test pos", |game, context| {
+        locating::show_pos(game, &context.source, "pos")
+    }),
+    ("test pos var", |game, context| {
+        locating::show_pos(game, &context.source, string(context, "var"))
+    }),
+    ("test create id", |game, context| {
+        create(game, context, [DEFAULT_SIZE; 3])
+    }),
+    ("test create id width", |game, context| {
+        create(game, context, [integer(context, "width"); 3])
+    }),
     ("test create id width height depth", |game, context| {
-        create(game, context, [integer(context, "width"), integer(context, "height"), integer(context, "depth")])
+        create(
+            game,
+            context,
+            [
+                integer(context, "width"),
+                integer(context, "height"),
+                integer(context, "depth"),
+            ],
+        )
     }),
 ];
 
@@ -94,7 +167,8 @@ fn retry_options(context: &Ctx) -> RetryOptions {
         None => RetryOptions::NO_RETRIES,
         Some(_) => RetryOptions {
             tries: integer(context, NUMBER_OF_TIMES),
-            halt_on_failure: context.argument(UNTIL_FAILED).is_some() && boolean(context, UNTIL_FAILED),
+            halt_on_failure: context.argument(UNTIL_FAILED).is_some()
+                && boolean(context, UNTIL_FAILED),
         },
     }
 }
@@ -119,12 +193,23 @@ fn run_found(game: &mut Game, context: &Ctx, finder: Finder) -> Result<i32, Comm
 }
 
 fn run_failed(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
-    let only_required = context.argument(ONLY_REQUIRED).is_some() && boolean(context, ONLY_REQUIRED);
-    running::run(game, &context.source, &Finder::Failed(only_required), &run_options(context))
+    let only_required =
+        context.argument(ONLY_REQUIRED).is_some() && boolean(context, ONLY_REQUIRED);
+    running::run(
+        game,
+        &context.source,
+        &Finder::Failed(only_required),
+        &run_options(context),
+    )
 }
 
 fn run_selected(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
-    running::run(game, &context.source, &selected(context), &run_options(context))
+    running::run(
+        game,
+        &context.source,
+        &selected(context),
+        &run_options(context),
+    )
 }
 
 fn run_multiple(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -139,6 +224,10 @@ fn suggest_test_ids(_: &Game, _: &Ctx, mut builder: Builder) -> Suggestions<Mess
     let tests = test_instances();
     let contents = builder.remaining_lower().to_owned();
     let mut accept = |id: &str| builder.suggest(id.strip_prefix(MINECRAFT).unwrap_or(id));
-    filter_resources(tests.iter().map(|test| test.id.as_str()), &contents, &mut accept);
+    filter_resources(
+        tests.iter().map(|test| test.id.as_str()),
+        &contents,
+        &mut accept,
+    );
     builder.build()
 }

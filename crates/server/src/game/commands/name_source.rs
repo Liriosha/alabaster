@@ -12,7 +12,10 @@ impl CommandSource {
             origin: Origin::Null,
             entity: None,
             eye_height: 0.0,
-            names: Names::fixed(LECTERN_NAME.to_owned(), Tag::String(LECTERN_NAME.to_owned())),
+            names: Names::fixed(
+                LECTERN_NAME.to_owned(),
+                Tag::String(LECTERN_NAME.to_owned()),
+            ),
             permission: SELECTOR_LEVEL,
             silent: false,
             position,

@@ -1,7 +1,10 @@
 use calcite_data::Direction;
 use calcite_registries::value::Value;
 
-use crate::feature::defs::{DecoratorDef, FallenTreeDef, FoliageDef, FoliageKind, RootsDef, SizeDef, TreeDef, TrunkDef, TrunkKind};
+use crate::feature::defs::{
+    DecoratorDef, FallenTreeDef, FoliageDef, FoliageKind, RootsDef, SizeDef, TreeDef, TrunkDef,
+    TrunkKind,
+};
 use crate::tables::features::Features;
 use crate::tables::features::blocks::{block_set, direction};
 use crate::tables::leak;
@@ -39,7 +42,9 @@ impl Features<'_, '_> {
         RootsDef {
             trunk_offset_y: int_def(body.at(0)),
             provider: self.providers.provider(body.at(1)),
-            above: body.field(2).map(|above| (self.providers.provider(above.at(0)), above.at(1).float())),
+            above: body
+                .field(2)
+                .map(|above| (self.providers.provider(above.at(0)), above.at(1).float())),
             can_grow_through: block_set(placement.at(0)),
             muddy_roots_in: block_set(placement.at(1)),
             muddy_provider: self.providers.provider(placement.at(2)),
@@ -50,7 +55,13 @@ impl Features<'_, '_> {
     }
 
     fn decorators(&mut self, value: &Value) -> &'static [DecoratorDef] {
-        leak::slice(value.items().iter().map(|decorator| self.decorator(decorator)).collect())
+        leak::slice(
+            value
+                .items()
+                .iter()
+                .map(|decorator| self.decorator(decorator))
+                .collect(),
+        )
     }
 
     fn decorator(&mut self, value: &Value) -> DecoratorDef {
@@ -59,7 +70,12 @@ impl Features<'_, '_> {
         match kind {
             0 => DecoratorDef::TrunkVine,
             1 => DecoratorDef::LeaveVine(chance()),
-            2 => DecoratorDef::PaleMoss { leaves: body.at(0).float(), trunk: body.at(1).float(), ground: body.at(2).float(), patch: self.named_feature(PALE_MOSS_PATCH) },
+            2 => DecoratorDef::PaleMoss {
+                leaves: body.at(0).float(),
+                trunk: body.at(1).float(),
+                ground: body.at(2).float(),
+                patch: self.named_feature(PALE_MOSS_PATCH),
+            },
             3 => DecoratorDef::CreakingHeart(chance()),
             4 => DecoratorDef::Cocoa(chance()),
             5 => DecoratorDef::ShelfMushroom(chance()),
@@ -73,8 +89,17 @@ impl Features<'_, '_> {
                 required_empty: body.at(4).int(),
                 directions: directions(body.at(5)),
             },
-            9 => DecoratorDef::PlaceOnGround { tries: body.at(0).int(), radius: body.at(1).int(), height: body.at(2).int(), provider: self.providers.provider(body.at(3)) },
-            _ => DecoratorDef::AttachedToLogs { chance: chance(), provider: self.providers.provider(body.at(1)), directions: directions(body.at(2)) },
+            9 => DecoratorDef::PlaceOnGround {
+                tries: body.at(0).int(),
+                radius: body.at(1).int(),
+                height: body.at(2).int(),
+                provider: self.providers.provider(body.at(3)),
+            },
+            _ => DecoratorDef::AttachedToLogs {
+                chance: chance(),
+                provider: self.providers.provider(body.at(1)),
+                directions: directions(body.at(2)),
+            },
         }
     }
 }
@@ -92,7 +117,10 @@ fn trunk(value: &Value) -> TrunkDef {
         3 => TrunkKind::MegaJungle,
         4 => TrunkKind::DarkOak,
         5 => TrunkKind::Fancy,
-        6 => TrunkKind::Bending { min_height_for_leaves: body.at(3).int(), bend_length: int_def(body.at(4)) },
+        6 => TrunkKind::Bending {
+            min_height_for_leaves: body.at(3).int(),
+            bend_length: int_def(body.at(4)),
+        },
         7 => TrunkKind::UpwardsBranching {
             extra_branch_steps: int_def(body.at(3)),
             branch_chance: body.at(4).float(),
@@ -108,9 +136,17 @@ fn trunk(value: &Value) -> TrunkDef {
                 end_offset: int_def(body.at(6)),
             }
         }
-        _ => TrunkKind::Poplar { above_branches: int_def(body.at(3)), branch_amount: int_def(body.at(4)) },
+        _ => TrunkKind::Poplar {
+            above_branches: int_def(body.at(3)),
+            branch_amount: int_def(body.at(4)),
+        },
     };
-    TrunkDef { base_height: body.at(0).int(), rand_a: body.at(1).int(), rand_b: body.at(2).int(), kind }
+    TrunkDef {
+        base_height: body.at(0).int(),
+        rand_a: body.at(1).int(),
+        rand_b: body.at(2).int(),
+        kind,
+    }
 }
 
 fn foliage(value: &Value) -> FoliageDef {
@@ -127,18 +163,41 @@ fn foliage(value: &Value) -> FoliageDef {
         6 => FoliageKind::Jungle(int(2)),
         7 => FoliageKind::MegaPine(int_def(body.at(2))),
         8 => FoliageKind::DarkOak,
-        9 => FoliageKind::RandomSpread { height: int_def(body.at(2)), attempts: int(3) },
-        10 => FoliageKind::Cherry { height: int_def(body.at(2)), wide_bottom_hole: float(3), corner_hole: float(4), hanging: float(5), hanging_extension: float(6) },
-        _ => FoliageKind::Poplar { height: int_def(body.at(2)), side_hole: float(3) },
+        9 => FoliageKind::RandomSpread {
+            height: int_def(body.at(2)),
+            attempts: int(3),
+        },
+        10 => FoliageKind::Cherry {
+            height: int_def(body.at(2)),
+            wide_bottom_hole: float(3),
+            corner_hole: float(4),
+            hanging: float(5),
+            hanging_extension: float(6),
+        },
+        _ => FoliageKind::Poplar {
+            height: int_def(body.at(2)),
+            side_hole: float(3),
+        },
     };
-    FoliageDef { radius: int_def(body.at(0)), offset: int_def(body.at(1)), kind }
+    FoliageDef {
+        radius: int_def(body.at(0)),
+        offset: int_def(body.at(1)),
+        kind,
+    }
 }
 
 fn size(value: &Value) -> SizeDef {
     let (kind, body) = value.case();
     let int = |index: usize| body.at(index).int();
     match kind {
-        0 => SizeDef { min_clipped_height: body.field(3).map(Value::int), limit: int(0), upper_limit: None, lower: int(1), middle: 1, upper: int(2) },
+        0 => SizeDef {
+            min_clipped_height: body.field(3).map(Value::int),
+            limit: int(0),
+            upper_limit: None,
+            lower: int(1),
+            middle: 1,
+            upper: int(2),
+        },
         _ => SizeDef {
             min_clipped_height: body.field(5).map(Value::int),
             limit: int(0),

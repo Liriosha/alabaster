@@ -1,10 +1,14 @@
 use calcite_ai::{
-    BegGoal, BreedGoal, FloatGoal, FollowOwnerGoal, HurtByTargetGoal, LeapAtTargetGoal, LookAtPlayerGoal, MeleeAttackGoal, NearestAttackableTargetGoal,
-    NonTameRandomTargetGoal, OwnerTargetGoal, Prey, RandomLookAroundGoal, RandomStrollGoal, ResetUniversalAngerTargetGoal, SitWhenOrderedToGoal,
-    TamablePanicGoal, WolfAvoidEntityGoal,
+    BegGoal, BreedGoal, FloatGoal, FollowOwnerGoal, HurtByTargetGoal, LeapAtTargetGoal,
+    LookAtPlayerGoal, MeleeAttackGoal, NearestAttackableTargetGoal, NonTameRandomTargetGoal,
+    OwnerTargetGoal, Prey, RandomLookAroundGoal, RandomStrollGoal, ResetUniversalAngerTargetGoal,
+    SitWhenOrderedToGoal, TamablePanicGoal, WolfAvoidEntityGoal,
 };
 use calcite_data::attribute_ids::{FOLLOW_RANGE, MAX_HEALTH};
-use calcite_data::entity_data_ids::{WOLF_DATA_ANGER_END_TIME, WOLF_DATA_COLLAR_COLOR, WOLF_DATA_INTERESTED_ID, WOLF_DATA_SOUND_VARIANT_ID, WOLF_DATA_VARIANT_ID};
+use calcite_data::entity_data_ids::{
+    WOLF_DATA_ANGER_END_TIME, WOLF_DATA_COLLAR_COLOR, WOLF_DATA_INTERESTED_ID,
+    WOLF_DATA_SOUND_VARIANT_ID, WOLF_DATA_VARIANT_ID,
+};
 use calcite_data::registry;
 use calcite_nbt::{Compound, Tag};
 use calcite_pathfinding::PathType;
@@ -65,7 +69,13 @@ const LOOK_DISTANCE: f32 = 8.0;
 const ANGER_INTERVAL: i32 = 10;
 const PREY: &[&str] = &["minecraft:sheep", "minecraft:rabbit", "minecraft:fox"];
 const TURTLES: &[&str] = &["minecraft:turtle"];
-const SKELETONS: &[&str] = &["minecraft:skeleton", "minecraft:stray", "minecraft:wither_skeleton", "minecraft:bogged", "minecraft:parched"];
+const SKELETONS: &[&str] = &[
+    "minecraft:skeleton",
+    "minecraft:stray",
+    "minecraft:wither_skeleton",
+    "minecraft:bogged",
+    "minecraft:parched",
+];
 
 #[derive(Default)]
 pub struct Wolf {
@@ -100,10 +110,24 @@ pub fn register_goals(mob: &mut MobState) {
     mob.navigation.path.set_can_float(true);
     goals.add_goal(1, Box::new(TamablePanicGoal::new(PANIC_SPEED)));
     goals.add_goal(2, Box::new(SitWhenOrderedToGoal));
-    goals.add_goal(3, Box::new(WolfAvoidEntityGoal::new(AVOID_DISTANCE, AVOID_SPEED, AVOID_SPEED)));
+    goals.add_goal(
+        3,
+        Box::new(WolfAvoidEntityGoal::new(
+            AVOID_DISTANCE,
+            AVOID_SPEED,
+            AVOID_SPEED,
+        )),
+    );
     goals.add_goal(4, Box::new(LeapAtTargetGoal::new(LEAP_HEIGHT)));
     goals.add_goal(5, Box::new(MeleeAttackGoal::new(ATTACK_SPEED, true)));
-    goals.add_goal(6, Box::new(FollowOwnerGoal::new(FOLLOW_SPEED, FOLLOW_START, FOLLOW_STOP)));
+    goals.add_goal(
+        6,
+        Box::new(FollowOwnerGoal::new(
+            FOLLOW_SPEED,
+            FOLLOW_START,
+            FOLLOW_STOP,
+        )),
+    );
     goals.add_goal(7, Box::new(BreedGoal::new(BREED_SPEED)));
     goals.add_goal(8, Box::new(RandomStrollGoal::water_avoiding(STROLL_SPEED)));
     goals.add_goal(9, Box::new(BegGoal::new(BEG_DISTANCE)));
@@ -113,16 +137,49 @@ pub fn register_goals(mob: &mut MobState) {
     targets.add_goal(1, Box::new(OwnerTargetGoal::hurt_by()));
     targets.add_goal(2, Box::new(OwnerTargetGoal::hurt()));
     targets.add_goal(3, Box::new(HurtByTargetGoal::alerting_others(&[])));
-    targets.add_goal(4, Box::new(NearestAttackableTargetGoal::angry(Prey::Players, ANGER_INTERVAL, true)));
-    targets.add_goal(5, Box::new(NonTameRandomTargetGoal::new(Prey::Kinds(PREY), false, None, follow_range)));
-    targets.add_goal(6, Box::new(NonTameRandomTargetGoal::new(Prey::Kinds(TURTLES), false, Some(baby_on_land), follow_range)));
-    targets.add_goal(7, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(SKELETONS), false)));
+    targets.add_goal(
+        4,
+        Box::new(NearestAttackableTargetGoal::angry(
+            Prey::Players,
+            ANGER_INTERVAL,
+            true,
+        )),
+    );
+    targets.add_goal(
+        5,
+        Box::new(NonTameRandomTargetGoal::new(
+            Prey::Kinds(PREY),
+            false,
+            None,
+            follow_range,
+        )),
+    );
+    targets.add_goal(
+        6,
+        Box::new(NonTameRandomTargetGoal::new(
+            Prey::Kinds(TURTLES),
+            false,
+            Some(baby_on_land),
+            follow_range,
+        )),
+    );
+    targets.add_goal(
+        7,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(SKELETONS),
+            false,
+        )),
+    );
     targets.add_goal(8, Box::new(ResetUniversalAngerTargetGoal::new(true)));
 }
 
 pub fn collar_color(data: &SynchedData) -> i32 {
     let color = data.int(WOLF_DATA_COLLAR_COLOR);
-    if (0..DYE_COLORS).contains(&color) { color } else { 0 }
+    if (0..DYE_COLORS).contains(&color) {
+        color
+    } else {
+        0
+    }
 }
 
 pub fn set_collar_color(data: &mut SynchedData, color: i32) {
@@ -135,7 +192,9 @@ pub fn interested_value(interested: bool) -> (u8, EntityValue) {
 
 pub fn apply_taming_side_effects(data: &mut SynchedData, living: &mut Living) {
     if is_tame(data) {
-        living.attributes.set_base(MAX_HEALTH, f64::from(TAME_HEALTH));
+        living
+            .attributes
+            .set_base(MAX_HEALTH, f64::from(TAME_HEALTH));
         set_health(data, living, TAME_HEALTH);
     } else {
         living.attributes.set_base(MAX_HEALTH, START_HEALTH);
@@ -151,11 +210,20 @@ pub fn angry(data: &SynchedData, game_time: i64) -> bool {
     is_angry(end_time(data, ANGER_SLOT), game_time)
 }
 
-pub fn ambient_voice(data: &SynchedData, random: &mut impl RandomSource, baby: bool, game_time: i64) -> Option<u32> {
+pub fn ambient_voice(
+    data: &SynchedData,
+    random: &mut impl RandomSource,
+    baby: bool,
+    game_time: i64,
+) -> Option<u32> {
     let key = if angry(data, game_time) {
         "growl_sound"
     } else if random.next_int_bounded(PANT_ODDS) == 0 {
-        if is_tame(data) && health(data) < WHINE_HEALTH { "whine_sound" } else { "pant_sound" }
+        if is_tame(data) && health(data) < WHINE_HEALTH {
+            "whine_sound"
+        } else {
+            "pant_sound"
+        }
     } else {
         Voice::Ambient.key()
     };
@@ -186,7 +254,14 @@ impl Wolf {
             apply_taming_side_effects(data, living);
         }
         let collar = tag.byte(COLLAR_COLOR).map_or(DEFAULT_COLLAR, i32::from);
-        set_collar_color(data, if (0..DYE_COLORS).contains(&collar) { collar } else { 0 });
+        set_collar_color(
+            data,
+            if (0..DYE_COLORS).contains(&collar) {
+                collar
+            } else {
+                0
+            },
+        );
         self.anger.load(tag, data, ANGER_SLOT);
     }
 }

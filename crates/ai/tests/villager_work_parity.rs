@@ -2,9 +2,13 @@ use crate::town;
 
 use std::collections::HashMap;
 
-use calcite_ai::brain::keys::{JOB_SITE, LAST_WORKED_AT_POI, LOOK_TARGET, SECONDARY_JOB_SITE, WALK_TARGET};
+use calcite_ai::brain::keys::{
+    JOB_SITE, LAST_WORKED_AT_POI, LOOK_TARGET, SECONDARY_JOB_SITE, WALK_TARGET,
+};
 use calcite_ai::brain::mobs::villager::{HarvestFarmland, UseBonemeal, WorkAtPoi};
-use calcite_ai::brain::{Behavior, GlobalPos, MemoryKind, PositionTracker, Positions, Status, Timed};
+use calcite_ai::brain::{
+    Behavior, GlobalPos, MemoryKind, PositionTracker, Positions, Status, Timed,
+};
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
 use town::farm::{AIR, Block, Farm, ITEM_NAMES, SLOTS};
@@ -14,7 +18,13 @@ const SEEDS: [i64; 6] = [12, 99, -321, 2048, 55, 6006];
 const TICKS: i32 = 1500;
 const SPAN: i32 = 3;
 const STOCK: [u32; 5] = [0, 1, 2, 3, 4];
-const MEMORIES: [MemoryKind; 5] = [MemoryKind::JobSite, MemoryKind::LookTarget, MemoryKind::WalkTarget, MemoryKind::SecondaryJobSite, MemoryKind::LastWorkedAtPoi];
+const MEMORIES: [MemoryKind; 5] = [
+    MemoryKind::JobSite,
+    MemoryKind::LookTarget,
+    MemoryKind::WalkTarget,
+    MemoryKind::SecondaryJobSite,
+    MemoryKind::LastWorkedAtPoi,
+];
 
 fn random_block(script: &mut LegacyRandom) -> Block {
     match script.next_int_bounded(5) {
@@ -59,25 +69,55 @@ fn change(script: &mut LegacyRandom, town: &mut Town) {
         5 => {
             let slot = script.next_int_bounded(SLOTS as i32) as usize;
             let item = STOCK[script.next_int_bounded(STOCK.len() as i32) as usize];
-            town.farm.inventory[slot] = if item == AIR { (AIR, 0) } else { (item, 1 + script.next_int_bounded(3)) };
+            town.farm.inventory[slot] = if item == AIR {
+                (AIR, 0)
+            } else {
+                (item, 1 + script.next_int_bounded(3))
+            };
         }
         6 => {
             let [x, _, z] = town.body.block();
             let dx = around(script, 1);
             let dz = around(script, 1);
-            let dimension = if script.next_int_bounded(8) == 0 { NETHER } else { OVERWORLD };
-            town.body.mind.memories.set(JOB_SITE, GlobalPos { dimension: dimension.to_owned(), pos: [x + dx, 0, z + dz] });
+            let dimension = if script.next_int_bounded(8) == 0 {
+                NETHER
+            } else {
+                OVERWORLD
+            };
+            town.body.mind.memories.set(
+                JOB_SITE,
+                GlobalPos {
+                    dimension: dimension.to_owned(),
+                    pos: [x + dx, 0, z + dz],
+                },
+            );
         }
         7 => {
-            let kind = if script.next_boolean() { MemoryKind::LookTarget } else { MemoryKind::WalkTarget };
+            let kind = if script.next_boolean() {
+                MemoryKind::LookTarget
+            } else {
+                MemoryKind::WalkTarget
+            };
             town.body.mind.memories.erase(kind);
         }
         8 => {
-            let site = GlobalPos { dimension: OVERWORLD.to_owned(), pos: town.body.block() };
-            town.body.mind.memories.set(SECONDARY_JOB_SITE, Positions(vec![site]));
+            let site = GlobalPos {
+                dimension: OVERWORLD.to_owned(),
+                pos: town.body.block(),
+            };
+            town.body
+                .mind
+                .memories
+                .set(SECONDARY_JOB_SITE, Positions(vec![site]));
         }
         9 => town.body.mind.memories.erase(MemoryKind::SecondaryJobSite),
-        10 => town.body.profession = if script.next_int_bounded(4) == 0 { NONE } else { FARMER },
+        10 => {
+            town.body.profession = if script.next_int_bounded(4) == 0 {
+                NONE
+            } else {
+                FARMER
+            }
+        }
         11 => town.farm.griefing = script.next_int_bounded(5) != 0,
         12 => town.farm.restocks = script.next_boolean(),
         _ => {}
@@ -94,7 +134,13 @@ fn block_of(tracker: PositionTracker) -> String {
 fn inventory(farm: &Farm) -> String {
     farm.inventory
         .iter()
-        .map(|&(item, count)| if item == AIR || count <= 0 { "-,".to_owned() } else { format!("{}x{count},", ITEM_NAMES[item as usize]) })
+        .map(|&(item, count)| {
+            if item == AIR || count <= 0 {
+                "-,".to_owned()
+            } else {
+                format!("{}x{count},", ITEM_NAMES[item as usize])
+            }
+        })
         .collect()
 }
 
@@ -154,13 +200,31 @@ fn ours(seed: i64) -> Vec<String> {
             if behavior.status() == Status::Running {
                 behavior.tick_or_stop(&mut town, time);
             }
-            running.push(if behavior.status() == Status::Running { 'R' } else { '.' });
+            running.push(if behavior.status() == Status::Running {
+                'R'
+            } else {
+                '.'
+            });
         }
         let memories = &town.body.mind.memories;
-        let walk = memories.get(WALK_TARGET).map_or("-".to_owned(), |walk| format!("{}@{}/{}", block_of(walk.target), walk.speed.to_bits() as i32, walk.close_enough));
-        let look = memories.get_copy(LOOK_TARGET).map_or("-".to_owned(), block_of);
+        let walk = memories.get(WALK_TARGET).map_or("-".to_owned(), |walk| {
+            format!(
+                "{}@{}/{}",
+                block_of(walk.target),
+                walk.speed.to_bits() as i32,
+                walk.close_enough
+            )
+        });
+        let look = memories
+            .get_copy(LOOK_TARGET)
+            .map_or("-".to_owned(), block_of);
         let worked = memories.get_copy(LAST_WORKED_AT_POI).unwrap_or(-1);
-        lines.push(format!("{seed} {tick} {running} {walk} {look} {worked} {} {} | {}", inventory(&town.farm), crops(&town.farm), town.body.log.join(";")));
+        lines.push(format!(
+            "{seed} {tick} {running} {walk} {look} {worked} {} {} | {}",
+            inventory(&town.farm),
+            crops(&town.farm),
+            town.body.log.join(";")
+        ));
         town.body.log.clear();
     }
     lines
@@ -171,10 +235,26 @@ fn villager_work_matches_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/VillagerWorkParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/VillagerWorkParity.java",
+        &args,
+        &[],
+    );
     let lines: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
-    for marker in ["work sound", "workstation", "restock", "destroyBlock", "setBlock", "levelEvent 1505", "hold mainhand bone_meal"] {
-        assert!(lines.iter().any(|line| line.contains(marker)), "the scene never produced {marker}");
+    for marker in [
+        "work sound",
+        "workstation",
+        "restock",
+        "destroyBlock",
+        "setBlock",
+        "levelEvent 1505",
+        "hold mainhand bone_meal",
+    ] {
+        assert!(
+            lines.iter().any(|line| line.contains(marker)),
+            "the scene never produced {marker}"
+        );
     }
     compare_lines(&vanilla, &lines);
 }

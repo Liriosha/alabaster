@@ -1,5 +1,5 @@
-use std::fmt::Write;
 use crate::network::Network;
+use std::fmt::Write;
 
 const REGISTRY: &str = "minecraft:damage_type";
 pub const TAGS: [&str; 32] = [
@@ -41,14 +41,29 @@ pub fn generate(network: &Network, out: &mut String) {
     let entries = &network.entries[REGISTRY];
     let mut constants = String::new();
     for (bit, tag) in TAGS.iter().enumerate() {
-        write!(constants, "pub const {}: u32 = 1 << {bit};", tag.to_uppercase()).unwrap();
+        write!(
+            constants,
+            "pub const {}: u32 = 1 << {bit};",
+            tag.to_uppercase()
+        )
+        .unwrap();
     }
     writeln!(out, "pub mod damage_tags {{ {constants} }}").unwrap();
-    writeln!(out, "pub static DAMAGE_TAG_NAMES: [&str; {}] = {TAGS:?};", TAGS.len()).unwrap();
+    writeln!(
+        out,
+        "pub static DAMAGE_TAG_NAMES: [&str; {}] = {TAGS:?};",
+        TAGS.len()
+    )
+    .unwrap();
     let mut ids = String::new();
     for name in entries {
         let file = name.trim_start_matches("minecraft:");
-        write!(ids, "pub static {}: super::RuntimeId = super::RuntimeId::new({REGISTRY:?}, {name:?});", file.to_uppercase()).unwrap();
+        write!(
+            ids,
+            "pub static {}: super::RuntimeId = super::RuntimeId::new({REGISTRY:?}, {name:?});",
+            file.to_uppercase()
+        )
+        .unwrap();
     }
     writeln!(out, "pub mod damage_type_ids {{ {ids} }}").unwrap();
 }

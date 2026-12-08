@@ -196,11 +196,21 @@ const OWNED_RIDE: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "entity-commands", &[(OPERATOR, command)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "entity-commands",
+        &[(OPERATOR, command)],
+    )
 }
 
 pub fn compare_living(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "entity-living", &[(OPERATOR, living)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "entity-living",
+        &[(OPERATOR, living)],
+    )
 }
 
 fn command(session: &mut Session) {

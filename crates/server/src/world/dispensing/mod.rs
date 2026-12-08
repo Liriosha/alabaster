@@ -86,7 +86,11 @@ impl Level {
             return;
         };
         let source = Source { pos, facing, slot };
-        let remaining = if dropper { self.drop_into(source, stack) } else { self.dispense_item(source, stack) };
+        let remaining = if dropper {
+            self.drop_into(source, stack)
+        } else {
+            self.dispense_item(source, stack)
+        };
         if let Dispensed::Kept(remaining) = remaining {
             self.store_dispensed(source, remaining);
         }
@@ -123,7 +127,15 @@ impl Level {
             return Dispensed::Kept(self.dispense_default(source, stack));
         };
         let mut kept = stack.clone();
-        if self.add_item(own, &mut into, stack.copy_with_count(1), Some(source.facing.opposite())).is_none() {
+        if self
+            .add_item(
+                own,
+                &mut into,
+                stack.copy_with_count(1),
+                Some(source.facing.opposite()),
+            )
+            .is_none()
+        {
             kept.count -= 1;
         }
         Dispensed::Kept(kept)
@@ -137,13 +149,24 @@ impl Level {
 
     pub(in crate::world) fn spawn_item(&mut self, pos: Pos, facing: Direction, stack: ItemStack) {
         let step = facing.offset().map(f64::from);
-        let position = std::array::from_fn(|axis| f64::from(pos[axis]) + CENTER + REACH * step[axis]);
+        let position =
+            std::array::from_fn(|axis| f64::from(pos[axis]) + CENTER + REACH * step[axis]);
         self.spawn_item_from(position, facing, ACCURACY, stack);
     }
 
-    pub(in crate::world) fn spawn_item_from(&mut self, mut position: [f64; 3], facing: Direction, accuracy: f64, stack: ItemStack) {
+    pub(in crate::world) fn spawn_item_from(
+        &mut self,
+        mut position: [f64; 3],
+        facing: Direction,
+        accuracy: f64,
+        stack: ItemStack,
+    ) {
         let step = facing.offset().map(f64::from);
-        position[1] -= if facing.is_horizontal() { HORIZONTAL_DROP } else { VERTICAL_DROP };
+        position[1] -= if facing.is_horizontal() {
+            HORIZONTAL_DROP
+        } else {
+            VERTICAL_DROP
+        };
         let speed = self.random.next_double() * SPEED_SPREAD + SPEED_BASE;
         let spread = DEVIATION * accuracy;
         let delta = [

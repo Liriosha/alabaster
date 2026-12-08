@@ -27,10 +27,15 @@ const SCENE: &[&str] = &[
     "setblock 0 -60 0 water",
     r#"item replace entity @s weapon.mainhand with trident[enchantments={"minecraft:riptide":1}]"#,
 ];
-const BURST: &str = "summon wind_charge 0.5625 -57 1.5625 {Motion:[0.0d,-0.5d,0.0d],acceleration_power:0.0d}";
+const BURST: &str =
+    "summon wind_charge 0.5625 -57 1.5625 {Motion:[0.0d,-0.5d,0.0d],acceleration_power:0.0d}";
 const IMPULSE: &[&str] = &["data get entity @s current_explosion_impact_pos"];
 const CLEARED: &[&str] = &["fill -1 -60 -1 1 -60 1 air", "clear"];
-const GATEWAY_FALL: &[&str] = &["gamemode survival", "setblock 8 -50 0 end_gateway", "tp @s 8.5 -40 0.5"];
+const GATEWAY_FALL: &[&str] = &[
+    "gamemode survival",
+    "setblock 8 -50 0 end_gateway",
+    "tp @s 8.5 -40 0.5",
+];
 const GATEWAY_GONE: &[&str] = &["setblock 8 -50 0 air", "gamemode creative"];
 const FALL_TOP: f64 = -40.0;
 const FALL_STEP: f64 = 2.0;
@@ -41,12 +46,21 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn moving(position: [f64; 3], on_ground: bool) -> [Vec<u8>; 2] {
-    let movement = MovePlayer { position: Some(position), rotation: None, on_ground, horizontal_collision: false };
+    let movement = MovePlayer {
+        position: Some(position),
+        rotation: None,
+        on_ground,
+        horizontal_collision: false,
+    };
     [play::move_player(&movement), play::client_tick_end()]
 }
 
 fn burst(session: &mut Session) {
-    session.step("a wind charge bursts beside the operator", &[play::chat_command(BURST)], SETTLE);
+    session.step(
+        "a wind charge bursts beside the operator",
+        &[play::chat_command(BURST)],
+        SETTLE,
+    );
     commands::run(session, IMPULSE);
 }
 
@@ -56,14 +70,29 @@ fn resets(session: &mut Session) {
     session.step("stands still in the water", &moving(STAND, true), SETTLE);
     burst(session);
     let hand = Sequence::default();
-    session.step("raises the riptide trident", &[hand.use_item(MAIN_HAND, UP)], SETTLE);
+    session.step(
+        "raises the riptide trident",
+        &[hand.use_item(MAIN_HAND, UP)],
+        SETTLE,
+    );
     let [rise, tick_end] = moving(RISEN, false);
-    session.step("lets go and rises spinning", &[single(ItemAction::ReleaseUseItem), rise, tick_end], SETTLE);
+    session.step(
+        "lets go and rises spinning",
+        &[single(ItemAction::ReleaseUseItem), rise, tick_end],
+        SETTLE,
+    );
     commands::run(session, IMPULSE);
     session.step("hangs in the air", &[], HANG);
     burst(session);
-    let pearl = format!("summon ender_pearl 4.5 -58 0.5 {{Owner:{},Motion:[0.0d,-1.0d,0.0d]}}", uuid_array(OPERATOR));
-    session.step("a pearl of the operator lands", &[play::chat_command(&pearl)], FLIGHT);
+    let pearl = format!(
+        "summon ender_pearl 4.5 -58 0.5 {{Owner:{},Motion:[0.0d,-1.0d,0.0d]}}",
+        uuid_array(OPERATOR)
+    );
+    session.step(
+        "a pearl of the operator lands",
+        &[play::chat_command(&pearl)],
+        FLIGHT,
+    );
     session.step("drops to the ground", &moving(LANDED, true), SETTLE);
     commands::run(session, IMPULSE);
     commands::run(session, CLEARED);
@@ -76,9 +105,16 @@ fn gateway_fall(session: &mut Session) {
     let mut fall = Vec::new();
     for step in 1..=FALL_STEPS {
         let landed = step == FALL_STEPS;
-        fall.extend(moving([8.5, FALL_TOP - f64::from(step) * FALL_STEP, 0.5], landed));
+        fall.extend(moving(
+            [8.5, FALL_TOP - f64::from(step) * FALL_STEP, 0.5],
+            landed,
+        ));
     }
-    session.step("falls through a gateway without an exit and lands", &fall, SETTLE);
+    session.step(
+        "falls through a gateway without an exit and lands",
+        &fall,
+        SETTLE,
+    );
     commands::run(session, GATEWAY_GONE);
     session.step("lands under the gateway", &moving(UNDER, true), SETTLE);
     commands::resave_chunks(session, &["8 -50 0"]);

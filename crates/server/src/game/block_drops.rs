@@ -11,7 +11,9 @@ use super::play::{BlockDrop, InteractDrop};
 use super::{Game, Shared};
 use crate::world::Level;
 use crate::world::blocks::Pos;
-use crate::world::drops::{ItemDrop, LootBreaker, Motion, center, sample_experience, spawner_experience};
+use crate::world::drops::{
+    ItemDrop, LootBreaker, Motion, center, sample_experience, spawner_experience,
+};
 
 const ITEM_ENTITY: &str = "minecraft:item";
 const SILVERFISH: &str = "minecraft:silverfish";
@@ -23,11 +25,23 @@ const LIFT: f64 = 0.2;
 pub(in crate::game) const PICKUP_DELAY: i32 = 10;
 
 fn block_experience(place: &Level, tool: &ItemStack, amount: i32) -> i32 {
-    weapon_value(tool, BLOCK_EXPERIENCE, &item_scene(tool.item), &mut tool_checks(place, tool), amount as f32) as i32
+    weapon_value(
+        tool,
+        BLOCK_EXPERIENCE,
+        &item_scene(tool.item),
+        &mut tool_checks(place, tool),
+        amount as f32,
+    ) as i32
 }
 
 pub fn interact_loot(shared: &mut Shared, level: usize, drop: &InteractDrop) -> Vec<ItemStack> {
-    crate::uncaught::uncaught(shared.world.levels[level].roll_loot(&drop.table, (drop.state, drop.pos), &drop.tool, LootBreaker::Known(&drop.user), None))
+    crate::uncaught::uncaught(shared.world.levels[level].roll_loot(
+        &drop.table,
+        (drop.state, drop.pos),
+        &drop.tool,
+        LootBreaker::Known(&drop.user),
+        None,
+    ))
 }
 
 pub fn interact_drops(shared: &mut Shared, level: usize, drop: &InteractDrop) -> Vec<Entity> {
@@ -50,7 +64,13 @@ pub fn interact_drops(shared: &mut Shared, level: usize, drop: &InteractDrop) ->
     entities
 }
 
-pub fn item_entity(shared: &Shared, position: [f64; 3], delta: Option<[f64; 3]>, stack: ItemStack, pickup_delay: i32) -> Option<Entity> {
+pub fn item_entity(
+    shared: &Shared,
+    position: [f64; 3],
+    delta: Option<[f64; 3]>,
+    stack: ItemStack,
+    pickup_delay: i32,
+) -> Option<Entity> {
     let kind = entity_type_id(ITEM_ENTITY).expect("vanilla has item entities");
     let mut entity = create_entity(kind, shared.next_entity_id())?;
     entity.body.position = position;
@@ -73,15 +93,31 @@ pub fn item_entity(shared: &Shared, position: [f64; 3], delta: Option<[f64; 3]>,
 
 impl Game {
     pub(super) fn drop_resources(&mut self, level: usize, drop: BlockDrop) {
-        let BlockDrop { state, pos, tool, block_entity, mut breaker } = drop;
+        let BlockDrop {
+            state,
+            pos,
+            tool,
+            block_entity,
+            mut breaker,
+        } = drop;
         self.resolve_loot_texts(&mut breaker);
         let tool = tool.unwrap_or_else(|| ItemStack::new(0, 0, Patch::default()));
-        self.shared.world.levels[level].drop_block_loot(state, pos, &tool, LootBreaker::Known(&breaker), block_entity.as_ref());
+        self.shared.world.levels[level].drop_block_loot(
+            state,
+            pos,
+            &tool,
+            LootBreaker::Known(&breaker),
+            block_entity.as_ref(),
+        );
         self.spawn_block_drops(level);
         match state.block().after_break_rule() {
             AfterBreakRule::Experience(range) => self.drop_experience(level, pos, &tool, range),
             AfterBreakRule::Spawner => self.drop_spawner_experience(level, pos),
-            AfterBreakRule::Infestation if !has_enchantment_tagged(&tool, PREVENTS_INFESTED_SPAWNS) => self.spawn_infestation(level, pos),
+            AfterBreakRule::Infestation
+                if !has_enchantment_tagged(&tool, PREVENTS_INFESTED_SPAWNS) =>
+            {
+                self.spawn_infestation(level, pos)
+            }
             AfterBreakRule::Infestation | AfterBreakRule::Nothing => {}
         }
     }
@@ -90,7 +126,9 @@ impl Game {
         if !self.shared.world.rules.boolean(BLOCK_DROPS) {
             return;
         }
-        let Some(mut silverfish) = entity_type_id(SILVERFISH).and_then(|kind| create_entity(kind, self.shared.next_entity_id())) else {
+        let Some(mut silverfish) = entity_type_id(SILVERFISH)
+            .and_then(|kind| create_entity(kind, self.shared.next_entity_id()))
+        else {
             return;
         };
         let [x, y, z] = pos.map(f64::from);
@@ -98,7 +136,11 @@ impl Game {
         silverfish.body.rotation = [0.0, 0.0];
         let id = silverfish.id;
         self.spawn_entity(level, silverfish);
-        self.send_to_entity_trackers(level, id, &calcite_protocol::play::entity_event(id, SPAWN_ANIM_EVENT));
+        self.send_to_entity_trackers(
+            level,
+            id,
+            &calcite_protocol::play::entity_event(id, SPAWN_ANIM_EVENT),
+        );
     }
 
     pub(in crate::game) fn spawn_block_drops(&mut self, level: usize) {
@@ -110,7 +152,15 @@ impl Game {
         }
     }
 
-    pub(super) fn spawn_block_drop(&mut self, level: usize, ItemDrop { position, stack, motion }: ItemDrop) {
+    pub(super) fn spawn_block_drop(
+        &mut self,
+        level: usize,
+        ItemDrop {
+            position,
+            stack,
+            motion,
+        }: ItemDrop,
+    ) {
         let (delta, pickup_delay) = match motion {
             Motion::Thrown(delta) => (Some(delta), 0),
             Motion::Popped if !self.shared.world.rules.boolean(BLOCK_DROPS) => return,
@@ -129,7 +179,13 @@ impl Game {
         self.pop_block_experience(level, pos, experience);
     }
 
-    fn drop_experience(&mut self, level: usize, pos: Pos, tool: &ItemStack, range: ExperienceRange) {
+    fn drop_experience(
+        &mut self,
+        level: usize,
+        pos: Pos,
+        tool: &ItemStack,
+        range: ExperienceRange,
+    ) {
         let sampled = sample_experience(range, &mut self.shared.world.levels[level].random);
         let experience = block_experience(&self.shared.world.levels[level], tool, sampled);
         if experience > 0 {
@@ -143,10 +199,21 @@ impl Game {
         }
     }
 
-    pub(in crate::game) fn award_experience(&mut self, level: usize, at: ([f64; 3], [f64; 3]), amount: i32) {
-        let Game { entities, shared, .. } = self;
+    pub(in crate::game) fn award_experience(
+        &mut self,
+        level: usize,
+        at: ([f64; 3], [f64; 3]),
+        amount: i32,
+    ) {
+        let Game {
+            entities, shared, ..
+        } = self;
         let (world, ids) = shared.world_and_ids();
-        let mut awards = OrbAwards { store: &mut entities[level], ids, spawned: Vec::new() };
+        let mut awards = OrbAwards {
+            store: &mut entities[level],
+            ids,
+            spawned: Vec::new(),
+        };
         awards.award_toward(world, level, at, amount);
         let spawned = awards.spawned;
         self.track_spawned(level, &spawned);

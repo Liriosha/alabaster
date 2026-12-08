@@ -12,13 +12,18 @@ mod slot_source;
 mod worldgen_keys;
 pub(in crate::game) use item_stack::CommandItems;
 
-use calcite_brigadier::arguments::{StringKind, parse_double, parse_float, parse_integer, parse_long, parse_string};
+use calcite_brigadier::arguments::{
+    StringKind, parse_double, parse_float, parse_integer, parse_long, parse_string,
+};
 use calcite_brigadier::{BuiltIn, StringReader, SyntaxError};
 use calcite_data::{CommandNodeData, identifier, recipes};
 use calcite_java::round_float;
 use calcite_nbt::{Compound, Tag};
 use calcite_world::HeightmapKind;
 
+use super::super::component::{Component, Decoding, Style, decode};
+use super::super::functions::FunctionCache;
+use super::super::scoreboard::{Criteria, HashedName};
 use super::Ctx;
 use super::blocks::{BlockInput, BlockPredicate, parse_block_input, parse_block_predicate};
 use super::bounds::{self, Bounds};
@@ -28,22 +33,27 @@ use super::message_text::MessageText;
 use super::nbt_path::NbtPath;
 use super::selector::{EntitySelector, SelectorParser};
 use super::source::{Anchor, SELECTOR_LEVEL, Source};
-use super::super::component::{Component, Decoding, Style, decode};
-use super::super::functions::FunctionCache;
-use super::super::scoreboard::{Criteria, HashedName};
 use crate::world::registry_entries;
 pub use getters::*;
 pub use item_predicate::suggest_item_predicate;
 pub use item_stack::{ItemInput, create_stack, suggest_item};
+pub use keywords::{
+    ANCHORS, SWING_ANIMATIONS, TEMPLATE_MIRRORS, TEMPLATE_ROTATIONS, heightmap_name,
+};
+use keywords::{parse_anchor, parse_heightmap, parse_named, parse_swing_animation, parse_swizzle};
 pub use loot_argument::LootArgument;
-pub use keywords::{ANCHORS, SWING_ANIMATIONS, TEMPLATE_MIRRORS, TEMPLATE_ROTATIONS, heightmap_name};
 pub use particle::{PARTICLE_TYPES, ParticleInput};
 pub use resource_or_tag::{ResourceOrTag, suggest_resource_or_tag};
-pub use worldgen_keys::suggest_worldgen_keys;
+pub use scores::{
+    OPERATIONS, Operation, ScoreHolders, criteria, display_slot, operation, score_holders, style,
+    team_color,
+};
+use scores::{
+    parse_criteria, parse_hex_color, parse_operation, parse_score_holder, parse_slot, parse_style,
+    parse_team_color,
+};
 pub use slot_source::{SlotArgument, suggest_item_slot, suggest_slot_source};
-pub use scores::{OPERATIONS, Operation, ScoreHolders, criteria, display_slot, operation, score_holders, style, team_color};
-use scores::{parse_criteria, parse_operation, parse_score_holder, parse_slot, parse_style, parse_team_color, parse_hex_color};
-use keywords::{parse_anchor, parse_heightmap, parse_named, parse_swing_animation, parse_swizzle};
+pub use worldgen_keys::suggest_worldgen_keys;
 
 const RECIPES: &str = "minecraft:recipe";
 const ADVANCEMENTS: &str = "minecraft:advancement";
@@ -55,16 +65,33 @@ pub const TIME_UNITS: [(&str, i32); 4] = [("d", 24000), ("s", 20), ("t", 1), (""
 #[derive(Debug, Clone, PartialEq)]
 pub enum Parser {
     Bool,
-    Integer { min: i32, max: i32 },
-    Long { min: i64, max: i64 },
-    Float { min: f32, max: f32 },
-    Double { min: f64, max: f64 },
+    Integer {
+        min: i32,
+        max: i32,
+    },
+    Long {
+        min: i64,
+        max: i64,
+    },
+    Float {
+        min: f32,
+        max: f32,
+    },
+    Double {
+        min: f64,
+        max: f64,
+    },
     String(StringKind),
-    Entity { single: bool, players_only: bool },
+    Entity {
+        single: bool,
+        players_only: bool,
+    },
     GameProfile,
     Message,
     GameMode,
-    Time { min: i32 },
+    Time {
+        min: i32,
+    },
     IntRange,
     FloatRange,
     Identifier,
@@ -74,12 +101,27 @@ pub enum Parser {
     Heightmap,
     RecipeKey,
     AdvancementKey,
-    Resource { registry: &'static str, entries: &'static [&'static str] },
-    ResourceOrTag { registry: &'static str, entries: &'static [&'static str] },
-    ResourceOrTagKey { registry: &'static str },
-    WorldgenKey { registry: &'static str },
-    ResourceSelector { registry: &'static str },
-    ResourceOrId { registry: &'static str, entries: &'static [&'static str] },
+    Resource {
+        registry: &'static str,
+        entries: &'static [&'static str],
+    },
+    ResourceOrTag {
+        registry: &'static str,
+        entries: &'static [&'static str],
+    },
+    ResourceOrTagKey {
+        registry: &'static str,
+    },
+    WorldgenKey {
+        registry: &'static str,
+    },
+    ResourceSelector {
+        registry: &'static str,
+    },
+    ResourceOrId {
+        registry: &'static str,
+        entries: &'static [&'static str],
+    },
     Feature,
     LootTable,
     LootPredicate,
@@ -93,7 +135,9 @@ pub enum Parser {
     Component,
     Objective,
     Criteria,
-    ScoreHolder { multiple: bool },
+    ScoreHolder {
+        multiple: bool,
+    },
     ScoreboardSlot,
     Operation,
     Style,
@@ -157,7 +201,11 @@ pub enum Value {
     SlotSource(SlotArgument),
     Particle(Box<ParticleInput>),
     ResourceOrTag(ResourceOrTag),
-    Function { tag: bool, id: String, cache: FunctionCache },
+    Function {
+        tag: bool,
+        id: String,
+        cache: FunctionCache,
+    },
     Resources(Vec<String>),
     Uuid(u128),
     Loot(LootArgument),
@@ -195,18 +243,33 @@ impl Parser {
                 Some("word") => StringKind::Word,
                 Some("phrase") => StringKind::Phrase,
                 Some("greedy") => StringKind::Greedy,
-                other => return Err(format!("{} has an unknown string type {other:?}", node.name)),
+                other => {
+                    return Err(format!(
+                        "{} has an unknown string type {other:?}",
+                        node.name
+                    ));
+                }
             }),
             "minecraft:entity" => Parser::Entity {
                 single: match node.property("amount") {
                     Some("single") => true,
                     Some("multiple") => false,
-                    other => return Err(format!("{} has an unknown entity amount {other:?}", node.name)),
+                    other => {
+                        return Err(format!(
+                            "{} has an unknown entity amount {other:?}",
+                            node.name
+                        ));
+                    }
                 },
                 players_only: match node.property("type") {
                     Some("players") => true,
                     Some("entities") => false,
-                    other => return Err(format!("{} has an unknown entity type {other:?}", node.name)),
+                    other => {
+                        return Err(format!(
+                            "{} has an unknown entity type {other:?}",
+                            node.name
+                        ));
+                    }
                 },
             },
             "minecraft:game_profile" => Parser::GameProfile,
@@ -241,20 +304,28 @@ impl Parser {
                 }
             }
             "minecraft:resource_selector" => match node.property("registry") {
-                Some(registry) if registry == resource_selector::TEST_INSTANCES => Parser::ResourceSelector { registry },
+                Some(registry) if registry == resource_selector::TEST_INSTANCES => {
+                    Parser::ResourceSelector { registry }
+                }
                 other => return Err(unknown_registry(node, other.unwrap_or_default())),
             },
             "minecraft:resource_or_tag_key" => match node.property("registry") {
-                Some(registry) if worldgen_keys::known(registry) => Parser::ResourceOrTagKey { registry },
+                Some(registry) if worldgen_keys::known(registry) => {
+                    Parser::ResourceOrTagKey { registry }
+                }
                 other => return Err(unknown_registry(node, other.unwrap_or_default())),
             },
             "minecraft:resource_key" => match node.property("registry") {
                 Some(RECIPES) => Parser::RecipeKey,
                 Some(ADVANCEMENTS) => Parser::AdvancementKey,
-                Some(registry) if worldgen_keys::known_key(registry) => Parser::WorldgenKey { registry },
+                Some(registry) if worldgen_keys::known_key(registry) => {
+                    Parser::WorldgenKey { registry }
+                }
                 other => return Err(unknown_registry(node, other.unwrap_or_default())),
             },
-            "minecraft:vec3" if node.property("center") == Some("false") => Parser::Coordinates(CoordinateType::Offset),
+            "minecraft:vec3" if node.property("center") == Some("false") => {
+                Parser::Coordinates(CoordinateType::Offset)
+            }
             "minecraft:vec3" => Parser::Coordinates(CoordinateType::Vec3),
             "minecraft:block_pos" => Parser::Coordinates(CoordinateType::BlockPos),
             "minecraft:column_pos" => Parser::Coordinates(CoordinateType::ColumnPos),
@@ -270,7 +341,12 @@ impl Parser {
                 multiple: match node.property("amount") {
                     Some("multiple") => true,
                     Some("single") => false,
-                    other => return Err(format!("{} has an unknown score holder amount {other:?}", node.name)),
+                    other => {
+                        return Err(format!(
+                            "{} has an unknown score holder amount {other:?}",
+                            node.name
+                        ));
+                    }
                 },
             },
             "minecraft:scoreboard_slot" => Parser::ScoreboardSlot,
@@ -291,7 +367,10 @@ impl Parser {
             "minecraft:item_slot" => Parser::ItemSlot,
             "minecraft:particle" => Parser::Particle,
             "minecraft:dialog" => match resource_entries(DIALOGS) {
-                Some(entries) => Parser::ResourceOrId { registry: DIALOGS, entries },
+                Some(entries) => Parser::ResourceOrId {
+                    registry: DIALOGS,
+                    entries,
+                },
                 None => return Err(unknown_registry(node, DIALOGS)),
             },
             "minecraft:feature" => Parser::Feature,
@@ -314,54 +393,80 @@ impl Parser {
             Parser::Float { min, max } => Value::Float(parse_float(reader, *min, *max)?),
             Parser::Double { min, max } => Value::Double(parse_double(reader, *min, *max)?),
             Parser::String(kind) => Value::String(parse_string(reader, *kind)?),
-            Parser::Entity { single, players_only } => {
-                Value::Entity(Box::new(parse_entity(reader, allow_selectors, *single, *players_only)?))
-            }
+            Parser::Entity {
+                single,
+                players_only,
+            } => Value::Entity(Box::new(parse_entity(
+                reader,
+                allow_selectors,
+                *single,
+                *players_only,
+            )?)),
             Parser::GameProfile => Value::Profiles(parse_profiles(reader, allow_selectors)?),
             Parser::Message => Value::Message(MessageText::parse(reader, allow_selectors)?),
             Parser::GameMode => {
                 let name = reader.read_unquoted_string();
                 match GAME_MODES.iter().position(|mode| *mode == name) {
                     Some(mode) => Value::GameMode(mode as u8),
-                    None => return Err(failure_at("argument.gamemode.invalid", vec![string_tag(name)], reader)),
+                    None => {
+                        return Err(failure_at(
+                            "argument.gamemode.invalid",
+                            vec![string_tag(name)],
+                            reader,
+                        ));
+                    }
                 }
             }
             Parser::Time { min } => Value::Integer(parse_time(reader, *min)?),
             Parser::IntRange => Value::IntRange(bounds::ints(reader)?),
             Parser::FloatRange => Value::FloatRange(bounds::doubles(reader)?),
-            Parser::Identifier | Parser::Dimension | Parser::RecipeKey | Parser::AdvancementKey | Parser::WorldgenKey { .. } => {
-                Value::Identifier(read_identifier(reader)?)
-            }
+            Parser::Identifier
+            | Parser::Dimension
+            | Parser::RecipeKey
+            | Parser::AdvancementKey
+            | Parser::WorldgenKey { .. } => Value::Identifier(read_identifier(reader)?),
             Parser::Anchor => Value::Anchor(parse_anchor(reader)?),
             Parser::Swizzle => Value::Axes(parse_swizzle(reader)?),
             Parser::Heightmap => Value::Heightmap(parse_heightmap(reader)?),
-            Parser::Resource { registry, entries } => Value::Identifier(parse_resource(reader, registry, entries)?),
+            Parser::Resource { registry, entries } => {
+                Value::Identifier(parse_resource(reader, registry, entries)?)
+            }
             Parser::ResourceOrId { registry, entries } => {
-                match resource_or_id::parse_resource_or_id(reader, registry, |id| entries.contains(&id))? {
+                match resource_or_id::parse_resource_or_id(reader, registry, |id| {
+                    entries.contains(&id)
+                })? {
                     resource_or_id::ResourceOrId::Id(id, ()) => Value::Identifier(id),
                     resource_or_id::ResourceOrId::Inline(tag) => Value::Nbt(tag),
                 }
             }
             Parser::Feature => match resource_or_id::parse_feature(reader)? {
                 resource_or_id::ResourceOrId::Id(id, ()) => Value::Identifier(id),
-                resource_or_id::ResourceOrId::Inline(feature) => Value::Feature(std::sync::Arc::new(feature)),
+                resource_or_id::ResourceOrId::Inline(feature) => {
+                    Value::Feature(std::sync::Arc::new(feature))
+                }
             },
             Parser::LootTable => Value::Loot(loot_argument::parse_table(reader)?),
             Parser::LootPredicate => Value::Loot(loot_argument::parse_predicate(reader)?),
             Parser::LootModifier => Value::Loot(loot_argument::parse_modifier(reader)?),
             Parser::IntProvider => Value::Loot(loot_argument::parse_int_provider(reader)?),
             Parser::FloatProvider => Value::Loot(loot_argument::parse_float_provider(reader)?),
-            Parser::ResourceOrTag { registry, entries } => {
-                Value::ResourceOrTag(resource_or_tag::parse_resource_or_tag(reader, registry, entries)?)
+            Parser::ResourceOrTag { registry, entries } => Value::ResourceOrTag(
+                resource_or_tag::parse_resource_or_tag(reader, registry, entries)?,
+            ),
+            Parser::ResourceSelector { registry } => Value::Resources(
+                resource_selector::parse_resource_selector(reader, registry)?,
+            ),
+            Parser::ResourceOrTagKey { .. } => {
+                Value::ResourceOrTag(resource_or_tag::parse_resource_or_tag_key(reader)?)
             }
-            Parser::ResourceSelector { registry } => Value::Resources(resource_selector::parse_resource_selector(reader, registry)?),
-            Parser::ResourceOrTagKey { .. } => Value::ResourceOrTag(resource_or_tag::parse_resource_or_tag_key(reader)?),
             Parser::Coordinates(kind) => Value::Coordinates(coordinates::parse(reader, *kind)?),
             Parser::NbtCompound => Value::Nbt(Tag::Compound(parse_compound(reader)?)),
             Parser::NbtTag => Value::Nbt(calcite_snbt::parse(reader)?),
             Parser::NbtPath => Value::NbtPath(Box::new(NbtPath::parse(reader)?)),
             Parser::Component => Value::Component(Box::new(parse_component(reader)?)),
-            Parser::Objective => Value::Objective(HashedName::new(reader.read_unquoted_string().to_owned())),
+            Parser::Objective => {
+                Value::Objective(HashedName::new(reader.read_unquoted_string().to_owned()))
+            }
             Parser::Team => Value::String(reader.read_unquoted_string().to_owned()),
             Parser::TeamColor => Value::TeamColor(parse_team_color(reader)?),
             Parser::HexColor => Value::Integer(parse_hex_color(reader)?),
@@ -369,14 +474,20 @@ impl Parser {
             Parser::SwingAnimation => Value::SwingAnimation(parse_swing_animation(reader)?),
             Parser::Named(names) => Value::Named(parse_named(reader, names)?),
             Parser::Criteria => Value::Criteria(parse_criteria(reader)?),
-            Parser::ScoreHolder { multiple } => Value::ScoreHolders(parse_score_holder(reader, allow_selectors, *multiple)?),
+            Parser::ScoreHolder { multiple } => {
+                Value::ScoreHolders(parse_score_holder(reader, allow_selectors, *multiple)?)
+            }
             Parser::ScoreboardSlot => Value::Slot(parse_slot(reader)?),
             Parser::Operation => Value::Operation(parse_operation(reader)?),
             Parser::Style => Value::Style(Box::new(parse_style(reader)?)),
             Parser::BlockState => Value::BlockInput(Box::new(parse_block_input(reader)?)),
-            Parser::BlockPredicate => Value::BlockPredicate(Box::new(parse_block_predicate(reader)?)),
+            Parser::BlockPredicate => {
+                Value::BlockPredicate(Box::new(parse_block_predicate(reader)?))
+            }
             Parser::ItemStack => Value::Item(Box::new(item_stack::parse_item(reader)?)),
-            Parser::ItemPredicate => Value::ItemPredicate(Box::new(item_predicate::parse_item_predicate(reader)?)),
+            Parser::ItemPredicate => {
+                Value::ItemPredicate(Box::new(item_predicate::parse_item_predicate(reader)?))
+            }
             Parser::SlotSource => Value::SlotSource(slot_source::parse_slot_source(reader)?),
             Parser::ItemSlot => Value::Integer(slot_source::parse_item_slot(reader)?),
             Parser::Particle => Value::Particle(Box::new(particle::parse_particle(reader)?)),
@@ -398,7 +509,11 @@ impl Parser {
 pub fn parse_compound(reader: &mut StringReader) -> Result<Compound, CommandError> {
     match calcite_snbt::parse(reader)? {
         Tag::Compound(compound) => Ok(compound),
-        _ => Err(failure_at("argument.nbt.expected.compound", Vec::new(), reader)),
+        _ => Err(failure_at(
+            "argument.nbt.expected.compound",
+            Vec::new(),
+            reader,
+        )),
     }
 }
 
@@ -408,7 +523,10 @@ fn parse_component(reader: &mut StringReader) -> Result<Component, CommandError>
     let decoding = Decoding::new();
     let decoded = decode(&decoding, &tag).into_result();
     if let Some(message) = decoding.thrown() {
-        return Err(SyntaxError::at(Message::from(BuiltIn::ParseException { message }), reader));
+        return Err(SyntaxError::at(
+            Message::from(BuiltIn::ParseException { message }),
+            reader,
+        ));
     }
     decoded.map_err(|message| {
         reader.set_cursor(start);
@@ -421,7 +539,8 @@ fn unknown_registry(node: &CommandNodeData, registry: &str) -> String {
 }
 
 pub fn resource_entries(registry: &str) -> Option<&'static [&'static str]> {
-    registry_entries(registry).or_else(|| calcite_data::registry(registry).map(|found| found.entries))
+    registry_entries(registry)
+        .or_else(|| calcite_data::registry(registry).map(|found| found.entries))
 }
 
 fn parse_time(reader: &mut StringReader, min: i32) -> Result<i32, CommandError> {
@@ -433,12 +552,20 @@ fn parse_time(reader: &mut StringReader, min: i32) -> Result<i32, CommandError> 
     let ticks = round_float(value * factor as f32);
     if ticks < min {
         let arguments = vec![Tag::Int(min), Tag::Int(ticks)];
-        return Err(failure_at("argument.time.tick_count_too_low", arguments, reader));
+        return Err(failure_at(
+            "argument.time.tick_count_too_low",
+            arguments,
+            reader,
+        ));
     }
     Ok(ticks)
 }
 
-fn parse_resource(reader: &mut StringReader, registry: &str, entries: &[&str]) -> Result<String, CommandError> {
+fn parse_resource(
+    reader: &mut StringReader,
+    registry: &str,
+    entries: &[&str],
+) -> Result<String, CommandError> {
     let id = read_identifier(reader)?;
     if !entries.contains(&id.as_str()) {
         let arguments = vec![string_tag(&id), string_tag(registry)];
@@ -456,7 +583,11 @@ fn parse_entity(
     let selector = SelectorParser::new(reader, allow_selectors).parse()?;
     if selector.max_results > 1 && single {
         reader.set_cursor(0);
-        let key = if players_only { "argument.player.toomany" } else { "argument.entity.toomany" };
+        let key = if players_only {
+            "argument.player.toomany"
+        } else {
+            "argument.entity.toomany"
+        };
         return Err(failure_at(key, Vec::new(), reader));
     }
     if selector.includes_entities && players_only && !selector.current_entity {
@@ -466,7 +597,10 @@ fn parse_entity(
     Ok(selector)
 }
 
-fn parse_profiles(reader: &mut StringReader, allow_selectors: bool) -> Result<Profiles, CommandError> {
+fn parse_profiles(
+    reader: &mut StringReader,
+    allow_selectors: bool,
+) -> Result<Profiles, CommandError> {
     if reader.peek() == Some('@') {
         let selector = SelectorParser::new(reader, allow_selectors).parse()?;
         if selector.includes_entities {
@@ -478,7 +612,9 @@ fn parse_profiles(reader: &mut StringReader, allow_selectors: bool) -> Result<Pr
     while reader.peek().is_some_and(|c| c != ' ') {
         reader.skip();
     }
-    Ok(Profiles::Name(reader.string()[start..reader.cursor()].to_owned()))
+    Ok(Profiles::Name(
+        reader.string()[start..reader.cursor()].to_owned(),
+    ))
 }
 
 pub fn read_identifier(reader: &mut StringReader) -> Result<String, CommandError> {
@@ -513,7 +649,10 @@ pub fn learnable_recipe(context: &Ctx, name: &str) -> Result<u16, CommandError> 
 
 fn parse_uuid_argument(reader: &mut StringReader) -> Result<u128, CommandError> {
     let remaining = reader.remaining();
-    let length = remaining.bytes().take_while(|byte| byte.is_ascii_hexdigit() || *byte == b'-').count();
+    let length = remaining
+        .bytes()
+        .take_while(|byte| byte.is_ascii_hexdigit() || *byte == b'-')
+        .count();
     if length > 0
         && let Ok(uuid) = calcite_java::uuid::parse_uuid(&remaining[..length])
     {

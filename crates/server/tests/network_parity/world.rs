@@ -1,18 +1,18 @@
 use std::fs;
-use std::ops::RangeInclusive;
 use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
+use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 use std::process::{self, Stdio};
 use std::sync::{Mutex, mpsc};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use flate2::Compression;
-use flate2::read::GzDecoder;
-use flate2::write::GzEncoder;
 use calcite_nbt::{Accounter, Tag, read_named, write_named};
 use calcite_parity::vanilla_server;
 use calcite_world::{ChunkStorage, LevelData};
+use flate2::Compression;
+use flate2::read::GzDecoder;
+use flate2::write::GzEncoder;
 
 use super::MANIFEST_DIR;
 use super::pair::free_port;
@@ -65,8 +65,19 @@ const LOCK_WAIT: Duration = Duration::from_millis(500);
 const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0100_0000_01b3;
 const DRAGON_FIGHT: &str = "dimensions/minecraft/the_end/data/minecraft/ender_dragon_fight.dat";
-const DRAGON_KILLED: [(&str, i8); 3] = [("needs_state_scanning", 0), ("dragon_killed", 1), ("previously_killed", 1)];
-const FLAT: Recipe = Recipe { name: "world", kind: FLAT_TYPE, forced: FLAT_FORCED, full: Full::Square(FULL_CHUNKS), time: GENERATION_TIME, settle: |_| {} };
+const DRAGON_KILLED: [(&str, i8); 3] = [
+    ("needs_state_scanning", 0),
+    ("dragon_killed", 1),
+    ("previously_killed", 1),
+];
+const FLAT: Recipe = Recipe {
+    name: "world",
+    kind: FLAT_TYPE,
+    forced: FLAT_FORCED,
+    full: Full::Square(FULL_CHUNKS),
+    time: GENERATION_TIME,
+    settle: |_| {},
+};
 const NOISE: Recipe = Recipe {
     name: "structured-noise-world",
     kind: NOISE_TYPE,
@@ -75,7 +86,14 @@ const NOISE: Recipe = Recipe {
     time: NOISE_GENERATION_TIME,
     settle: |_| {},
 };
-const PORTAL: Recipe = Recipe { name: "portal-world", kind: FLAT_TYPE, forced: PORTAL_FORCED, full: Full::Square(FULL_CHUNKS), time: PORTAL_GENERATION_TIME, settle: settle_portal };
+const PORTAL: Recipe = Recipe {
+    name: "portal-world",
+    kind: FLAT_TYPE,
+    forced: PORTAL_FORCED,
+    full: Full::Square(FULL_CHUNKS),
+    time: PORTAL_GENERATION_TIME,
+    settle: settle_portal,
+};
 static GENERATING: Mutex<()> = Mutex::new(());
 
 struct Recipe {
@@ -132,7 +150,10 @@ fn release(path: &Path) {
     if let Err(error) = fs::remove_file(path)
         && error.kind() != ErrorKind::NotFound
     {
-        eprintln!("the cache lock {} can't be removed: {error}", path.display());
+        eprintln!(
+            "the cache lock {} can't be removed: {error}",
+            path.display()
+        );
     }
 }
 
@@ -150,7 +171,8 @@ impl World {
     }
 
     pub fn generation(self) -> Vec<u8> {
-        fs::read(cached(self.recipe()).join(COMPLETE_MARKER)).expect("a generated world has its marker")
+        fs::read(cached(self.recipe()).join(COMPLETE_MARKER))
+            .expect("a generated world has its marker")
     }
 }
 
@@ -163,7 +185,9 @@ fn settle_dragon_fight(world: &Path) {
     let path = world.join(DRAGON_FIGHT);
     let compressed = fs::read(&path).expect("vanilla saved the dragon fight");
     let mut raw = Vec::new();
-    GzDecoder::new(compressed.as_slice()).read_to_end(&mut raw).expect("the dragon fight is gzip");
+    GzDecoder::new(compressed.as_slice())
+        .read_to_end(&mut raw)
+        .expect("the dragon fight is gzip");
     let mut root = read_named(&raw, &mut Accounter::unlimited()).expect("the dragon fight is NBT");
     let Some(Tag::Compound(data)) = root.get_mut("data") else {
         panic!("the dragon fight has no data");
@@ -175,7 +199,8 @@ fn settle_dragon_fight(world: &Path) {
     write_named(&root, &mut written);
     let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
     encoder.write_all(&written).expect("gzip writes to memory");
-    fs::write(&path, encoder.finish().expect("gzip finishes")).expect("the dragon fight is writable");
+    fs::write(&path, encoder.finish().expect("gzip finishes"))
+        .expect("the dragon fight is writable");
 }
 
 #[derive(Debug)]
@@ -185,19 +210,30 @@ enum Full {
 }
 
 fn generation_id() -> String {
-    SystemTime::now().duration_since(UNIX_EPOCH).expect("the clock is past 1970").as_nanos().to_string()
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("the clock is past 1970")
+        .as_nanos()
+        .to_string()
 }
 
 fn cache_dir(recipe: &Recipe) -> PathBuf {
     let text = format!("{}{}{:?}", recipe.kind, recipe.forced, recipe.full);
-    let key = text.bytes().fold(FNV_OFFSET, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(FNV_PRIME));
-    shelf().join(WORLDS).join(format!("{}-{key:016x}", recipe.name))
+    let key = text.bytes().fold(FNV_OFFSET, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(FNV_PRIME)
+    });
+    shelf()
+        .join(WORLDS)
+        .join(format!("{}-{key:016x}", recipe.name))
 }
 
 fn cached(recipe: &Recipe) -> PathBuf {
-    let _generating = GENERATING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let _generating = GENERATING
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let dir = cache_dir(recipe);
-    fs::create_dir_all(dir.parent().expect("a cache sits in the worlds folder")).expect("the worlds folder can be created");
+    fs::create_dir_all(dir.parent().expect("a cache sits in the worlds folder"))
+        .expect("the worlds folder can be created");
     let _locked = CacheLock::take(&dir);
     if !dir.join(COMPLETE_MARKER).is_file() {
         generate(recipe, &dir);
@@ -206,7 +242,14 @@ fn cached(recipe: &Recipe) -> PathBuf {
 }
 
 fn generate(recipe: &Recipe, dir: &Path) {
-    let Recipe { kind, forced, full, time, settle, .. } = recipe;
+    let Recipe {
+        kind,
+        forced,
+        full,
+        time,
+        settle,
+        ..
+    } = recipe;
     let world = dir.join("world");
     if dir.exists() {
         fs::remove_dir_all(dir).expect("old world cache can be removed");
@@ -262,7 +305,9 @@ fn check_full(world: &Path, full: &Full) {
         Full::Square(range) => (range.clone(), range.clone()),
         Full::AroundSpawn(radius) => {
             let radius = *radius;
-            let spawn = LevelData::load(world).expect("vanilla wrote level.dat").spawn;
+            let spawn = LevelData::load(world)
+                .expect("vanilla wrote level.dat")
+                .spawn;
             let (x, z) = (spawn.x >> 4, spawn.z >> 4);
             (x - radius..=x + radius, z - radius..=z + radius)
         }

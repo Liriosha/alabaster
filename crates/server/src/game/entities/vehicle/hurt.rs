@@ -19,11 +19,20 @@ pub struct VehicleHurt {
 
 impl VehicleHurt {
     pub fn of(rules: &calcite_world::GameRules) -> VehicleHurt {
-        VehicleHurt { entity_drops: rules.boolean(ENTITY_DROPS), tnt_explodes: rules.boolean(TNT_EXPLODES) }
+        VehicleHurt {
+            entity_drops: rules.boolean(ENTITY_DROPS),
+            tnt_explodes: rules.boolean(TNT_EXPLODES),
+        }
     }
 }
 
-pub fn hurt(entity: &mut Entity, source: &DamageSource, amount: f32, rules: &VehicleHurt, effects: &mut Vec<Effect>) -> bool {
+pub fn hurt(
+    entity: &mut Entity,
+    source: &DamageSource,
+    amount: f32,
+    rules: &VehicleHurt,
+    effects: &mut Vec<Effect>,
+) -> bool {
     minecart::ignite_by_arrow(entity, source, rules, effects);
     if entity.removed {
         return true;
@@ -49,7 +58,12 @@ pub fn hurt(entity: &mut Entity, source: &DamageSource, amount: f32, rules: &Veh
     true
 }
 
-fn destroy_by(entity: &mut Entity, source: &DamageSource, rules: &VehicleHurt, effects: &mut Vec<Effect>) {
+fn destroy_by(
+    entity: &mut Entity,
+    source: &DamageSource,
+    rules: &VehicleHurt,
+    effects: &mut Vec<Effect>,
+) {
     if !matches!(entity.behavior, Behavior::Minecart(_)) {
         let item = entity.definition().name;
         destroy(entity, item, rules, effects);
@@ -72,4 +86,3 @@ pub fn destroy(entity: &mut Entity, item: &str, rules: &VehicleHurt, effects: &m
         effects.push(Effect::Drop(entity.named_item(item)));
     }
 }
-

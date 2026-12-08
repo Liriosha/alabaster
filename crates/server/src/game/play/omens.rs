@@ -1,8 +1,8 @@
 use calcite_data::effect_ids::RAID_OMEN;
 
-use super::{PlayListener, Signal};
 use super::combat::Arena;
 use super::effects::EffectInstance;
+use super::{PlayListener, Signal};
 use crate::game::spawning::is_village;
 use crate::world::raids::MAX_OMEN_LEVEL;
 
@@ -19,10 +19,18 @@ impl PlayListener {
         if !is_village(level, block) {
             return false;
         }
-        if level.raids.raid_at(block).and_then(|raid| level.raids.get(raid)).is_some_and(|raid| raid.omen_level >= MAX_OMEN_LEVEL) {
+        if level
+            .raids
+            .raid_at(block)
+            .and_then(|raid| level.raids.get(raid))
+            .is_some_and(|raid| raid.omen_level >= MAX_OMEN_LEVEL)
+        {
             return false;
         }
-        self.add_effect(EffectInstance::new(RAID_OMEN, RAID_OMEN_DURATION, amplifier, false, true), arena);
+        self.add_effect(
+            EffectInstance::new(RAID_OMEN, RAID_OMEN_DURATION, amplifier, false, true),
+            arena,
+        );
         self.carried.set_raid_omen_position(block);
         true
     }

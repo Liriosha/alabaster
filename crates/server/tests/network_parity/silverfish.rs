@@ -50,7 +50,11 @@ const UNDROPPED: &[&str] = &[
     "gamerule block_drops true",
 ];
 const UNFREEZE: &str = "tick unfreeze";
-const THAW: &[&str] = &["gamerule mob_drops false", "kill @e[type=silverfish]", "gamerule mob_drops true"];
+const THAW: &[&str] = &[
+    "gamerule mob_drops false",
+    "kill @e[type=silverfish]",
+    "gamerule mob_drops true",
+];
 const SAVED: &[&str] = &[
     "summon silverfish ~3 ~ ~3 {NoAI:1b,Silent:1b,Rotation:[30f,0f]}",
     "kill @e[type=silverfish]",
@@ -61,8 +65,18 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn stand(party: &mut Party<'_>) {
-    let grounded = MovePlayer { position: None, rotation: None, on_ground: true, horizontal_collision: false };
-    party.step_for(OPERATOR, "stands on the ground", &[play::move_player(&grounded)], SETTLE);
+    let grounded = MovePlayer {
+        position: None,
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    };
+    party.step_for(
+        OPERATOR,
+        "stands on the ground",
+        &[play::move_player(&grounded)],
+        SETTLE,
+    );
 }
 
 fn infest(party: &mut Party<'_>) {
@@ -72,11 +86,31 @@ fn infest(party: &mut Party<'_>) {
     stand(party);
     commands(party, FREEZE, SETTLE);
     let miner = Sequence::default();
-    party.step_for(OPERATOR, "takes the fast pickaxe", &[select(FAST_PICKAXE)], SETTLE);
-    synced_step(party.session(OPERATOR), "mines infested stone", &[miner.start(STONE)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "takes the fast pickaxe",
+        &[select(FAST_PICKAXE)],
+        SETTLE,
+    );
+    synced_step(
+        party.session(OPERATOR),
+        "mines infested stone",
+        &[miner.start(STONE)],
+        SETTLE,
+    );
     commands(party, MINED, SETTLE);
-    party.step_for(OPERATOR, "takes the silk touch pickaxe", &[select(SILK_PICKAXE)], SETTLE);
-    synced_step(party.session(OPERATOR), "mines infested cobblestone with silk touch", &[miner.start(COBBLESTONE)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "takes the silk touch pickaxe",
+        &[select(SILK_PICKAXE)],
+        SETTLE,
+    );
+    synced_step(
+        party.session(OPERATOR),
+        "mines infested cobblestone with silk touch",
+        &[miner.start(COBBLESTONE)],
+        SETTLE,
+    );
     commands(party, DEEPSLATE, SETTLE);
     synced_command(party.session(OPERATOR), DESTROY, SETTLE);
     commands(party, DESTROYED, SETTLE);

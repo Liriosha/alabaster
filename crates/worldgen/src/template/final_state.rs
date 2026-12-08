@@ -46,7 +46,12 @@ impl Reader<'_> {
                 }
                 None
             }
-            _ => Some(self.take_while(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.' | b'+')).to_owned()),
+            _ => Some(
+                self.take_while(|byte| {
+                    byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.' | b'+')
+                })
+                .to_owned(),
+            ),
         }
     }
 }
@@ -83,8 +88,15 @@ fn properties(reader: &mut Reader, mut state: BlockState) -> Option<BlockState> 
 }
 
 pub fn parse_for_block(text: &str) -> Option<BlockState> {
-    let mut reader = Reader { text: text.as_bytes(), at: 0 };
-    let raw = reader.take_while(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || matches!(byte, b'_' | b'-' | b'.' | b':' | b'/'));
+    let mut reader = Reader {
+        text: text.as_bytes(),
+        at: 0,
+    };
+    let raw = reader.take_while(|byte| {
+        byte.is_ascii_lowercase()
+            || byte.is_ascii_digit()
+            || matches!(byte, b'_' | b'-' | b'.' | b':' | b'/')
+    });
     let id = identifier::read(raw).ok()?;
     let mut state = Block::from_name(&id)?.default_state();
     if reader.peek() == Some(b'[') {
@@ -100,5 +112,8 @@ pub fn parse_for_block(text: &str) -> Option<BlockState> {
 fn is_compound(text: &str, at: usize) -> bool {
     let mut reader = StringReader::new(text);
     reader.set_cursor(at);
-    matches!(calcite_snbt::parse::<Problem>(&mut reader), Ok(Tag::Compound(_)))
+    matches!(
+        calcite_snbt::parse::<Problem>(&mut reader),
+        Ok(Tag::Compound(_))
+    )
 }

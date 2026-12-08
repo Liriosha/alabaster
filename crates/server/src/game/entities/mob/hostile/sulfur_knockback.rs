@@ -24,7 +24,11 @@ fn sub(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
 
 pub(super) fn normalize([x, y, z]: [f64; 3]) -> [f64; 3] {
     let length = (x * x + y * y + z * z).sqrt();
-    if length < NORMALIZE_EPSILON { [0.0; 3] } else { [x / length, y / length, z / length] }
+    if length < NORMALIZE_EPSILON {
+        [0.0; 3]
+    } else {
+        [x / length, y / length, z / length]
+    }
 }
 
 fn rotate([x, y]: [f32; 2], radians: f64) -> [f32; 2] {
@@ -44,13 +48,27 @@ fn clamped_map(value: f64, from_min: f64, from_max: f64, to_min: f64, to_max: f6
     }
 }
 
-fn horizontal_hit_angle(angle: [f32; 2], eye: [f64; 3], look: [f64; 3], center: [f64; 3]) -> [f32; 2] {
+fn horizontal_hit_angle(
+    angle: [f32; 2],
+    eye: [f64; 3],
+    look: [f64; 3],
+    center: [f64; 3],
+) -> [f32; 2] {
     let to_target = normalize(sub(center, eye));
-    let difference = calcite_math::atan2(look[0] * to_target[2] - look[2] * to_target[0], look[0] * to_target[0] + look[2] * to_target[2]) as f32;
+    let difference = calcite_math::atan2(
+        look[0] * to_target[2] - look[2] * to_target[0],
+        look[0] * to_target[0] + look[2] * to_target[2],
+    ) as f32;
     rotate(angle, f64::from(difference * HORIZONTAL_HIT_ANGLE_SCALE))
 }
 
-fn vertical_hit_power([horizontal, vertical]: [f32; 2], eye: [f64; 3], look: [f64; 3], center: [f64; 3], height: f32) -> [f32; 2] {
+fn vertical_hit_power(
+    [horizontal, vertical]: [f32; 2],
+    eye: [f64; 3],
+    look: [f64; 3],
+    center: [f64; 3],
+    height: f32,
+) -> [f32; 2] {
     let half = f64::from(HALF * height);
     let to_top = normalize(sub([center[0], center[1] + half, center[2]], eye));
     let to_bottom = normalize(sub([center[0], center[1] - half, center[2]], eye));
@@ -62,29 +80,62 @@ fn vertical_hit_power([horizontal, vertical]: [f32; 2], eye: [f64; 3], look: [f6
     [horizontal * (1.0 - ratio), vertical * (1.0 + ratio)]
 }
 
-fn vertical_position_power(power: [f32; 2], original: [f32; 2], attacker: [f64; 3], target: [f64; 3]) -> [f32; 2] {
+fn vertical_position_power(
+    power: [f32; 2],
+    original: [f32; 2],
+    attacker: [f64; 3],
+    target: [f64; 3],
+) -> [f32; 2] {
     let [x, y, z] = sub(target, attacker);
     let angle = calcite_math::atan2(-y, (x * x + z * z).sqrt()) as f32;
     let rotated = rotate(power, f64::from(-angle * VERTICAL_POSITION_ANGLE_SCALE));
-    let ratio = |rotated: f32, original: f32| if original > 0.0 { rotated.abs() / original } else { 0.0 };
+    let ratio = |rotated: f32, original: f32| {
+        if original > 0.0 {
+            rotated.abs() / original
+        } else {
+            0.0
+        }
+    };
     let largest = ratio(rotated[0], original[0]).max(ratio(rotated[1], original[1]));
-    if largest > 1.0 { rotated.map(|power| power * (1.0 / largest)) } else { rotated }
+    if largest > 1.0 {
+        rotated.map(|power| power * (1.0 / largest))
+    } else {
+        rotated
+    }
 }
 
-pub fn knock_back(entity: &mut Entity, source: &DamageSource, (power, xd, zd): (f64, f64, f64), damage: f32, from_effect: bool) -> Option<Option<Effect>> {
+pub fn knock_back(
+    entity: &mut Entity,
+    source: &DamageSource,
+    (power, xd, zd): (f64, f64, f64),
+    damage: f32,
+    from_effect: bool,
+) -> Option<Option<Effect>> {
     let culprit = source.causing.as_ref()?;
     let aim = culprit.aim?;
     if !swallowed(entity) {
         return None;
     }
-    let (original, hit_sound) = sulfur(entity).map(|sulfur| (sulfur.knockback, sulfur.sounds.hit))?;
+    let (original, hit_sound) =
+        sulfur(entity).map(|sulfur| (sulfur.knockback, sulfur.sounds.hit))?;
     let look = normalize(aim.look);
     let area = entity.bounding_box();
-    let center = std::array::from_fn(|axis| area.min[axis] + 0.5 * (area.max[axis] - area.min[axis]));
+    let center =
+        std::array::from_fn(|axis| area.min[axis] + 0.5 * (area.max[axis] - area.min[axis]));
     let angle = horizontal_hit_angle([xd as f32, zd as f32], aim.eye, look, center);
     let transferred = vertical_hit_power(original, aim.eye, look, center, entity.size().height);
-    let [mut horizontal, mut vertical] = vertical_position_power(transferred, original, culprit.position, entity.body.position);
-    let multiplier = damage.sqrt() * if from_effect { power as f32 * EFFECT_POWER_SCALE } else { 1.0 };
+    let [mut horizontal, mut vertical] = vertical_position_power(
+        transferred,
+        original,
+        culprit.position,
+        entity.body.position,
+    );
+    let multiplier = damage.sqrt()
+        * if from_effect {
+            power as f32 * EFFECT_POWER_SCALE
+        } else {
+            1.0
+        };
     horizontal *= multiplier;
     vertical *= multiplier;
     let resistance = state(entity)?.living.attributes.value(KNOCKBACK_RESISTANCE);
@@ -93,7 +144,8 @@ pub fn knock_back(entity: &mut Entity, source: &DamageSource, (power, xd, zd): (
     horizontal *= HORIZONTAL_SCALE;
     horizontal = horizontal.clamp(-POWER_LIMIT, POWER_LIMIT);
     vertical = vertical.clamp(-POWER_LIMIT, POWER_LIMIT);
-    let [x, _, z] = normalize([f64::from(angle[0]), 0.0, f64::from(angle[1])]).map(|axis| axis * f64::from(horizontal));
+    let [x, _, z] = normalize([f64::from(angle[0]), 0.0, f64::from(angle[1])])
+        .map(|axis| axis * f64::from(horizontal));
     let [dx, dy, dz] = entity.body.delta;
     entity.body.delta = [dx - x, dy + f64::from(vertical) * VERTICAL_LIFT, dz - z];
     Some(hit_sound.and_then(|sound| plain_sound(entity, sound)))

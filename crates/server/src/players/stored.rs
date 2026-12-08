@@ -2,10 +2,10 @@ use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
-use serde_json::{Map, Number, Value};
-use calcite_java::gson::{self, Json, Style};
 use calcite_java::JavaHashMap;
+use calcite_java::gson::{self, Json, Style};
 use calcite_java::json::{JsonElement, parse_lenient};
+use serde_json::{Map, Number, Value};
 
 use crate::log;
 
@@ -54,11 +54,19 @@ impl<T> StoredList<T> {
     }
 
     pub fn entries(&self) -> Vec<(&str, &T)> {
-        self.map.iter().map(|(key, value)| (key.as_str(), value)).collect()
+        self.map
+            .iter()
+            .map(|(key, value)| (key.as_str(), value))
+            .collect()
     }
 
     pub fn remove_expired(&mut self, expired: impl Fn(&T) -> bool) {
-        let keys: Vec<String> = self.map.iter().filter(|(_, value)| expired(value)).map(|(key, _)| key.clone()).collect();
+        let keys: Vec<String> = self
+            .map
+            .iter()
+            .filter(|(_, value)| expired(value))
+            .map(|(key, _)| key.clone())
+            .collect();
         for key in keys {
             self.map.remove(&key);
         }
@@ -95,8 +103,10 @@ impl<T: Entry> StoredList<T> {
 
     fn save_after(&self, change: &str) {
         if let Err(error) = self.save() {
-            log::warn(&format!("Could not save the list after {change} a user.
-{error}"));
+            log::warn(&format!(
+                "Could not save the list after {change} a user.
+{error}"
+            ));
         }
     }
 }
@@ -115,7 +125,11 @@ pub fn read_array(path: &Path) -> Result<Option<Vec<Value>>, LoadError> {
             "com.google.gson.JsonSyntaxException: Expected a com.google.gson.JsonArray but was {}; at path $",
             gson_class(&to_value(other))
         ))),
-        Err(error) => Err(LoadError::Invalid(format!("{}\nCaused by: {}", error.syntax_exception(), error.cause()))),
+        Err(error) => Err(LoadError::Invalid(format!(
+            "{}\nCaused by: {}",
+            error.syntax_exception(),
+            error.cause()
+        ))),
     }
 }
 
@@ -126,7 +140,12 @@ fn to_value(element: JsonElement) -> Value {
         JsonElement::Number(literal) => number(&literal).unwrap_or(Value::String(literal)),
         JsonElement::String(text) => Value::String(text),
         JsonElement::Array(elements) => Value::Array(elements.into_iter().map(to_value).collect()),
-        JsonElement::Object(members) => Value::Object(members.into_iter().map(|(name, value)| (name, to_value(value))).collect()),
+        JsonElement::Object(members) => Value::Object(
+            members
+                .into_iter()
+                .map(|(name, value)| (name, to_value(value)))
+                .collect(),
+        ),
     }
 }
 
@@ -134,7 +153,10 @@ fn number(literal: &str) -> Option<Value> {
     if let Ok(whole) = literal.parse::<i64>() {
         return Some(Value::Number(Number::from(whole)));
     }
-    let real = literal.parse::<f64>().ok().filter(|real| real.is_finite())?;
+    let real = literal
+        .parse::<f64>()
+        .ok()
+        .filter(|real| real.is_finite())?;
     Number::from_f64(real).map(Value::Number)
 }
 

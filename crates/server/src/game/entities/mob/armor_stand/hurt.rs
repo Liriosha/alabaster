@@ -1,8 +1,9 @@
+use calcite_data::Block;
 use calcite_data::damage_tags::{
-    ALWAYS_KILLS_ARMOR_STANDS, BURNS_ARMOR_STANDS, BYPASSES_INVULNERABILITY, CAN_BREAK_ARMOR_STAND, IGNITES_ARMOR_STANDS, IS_EXPLOSION,
+    ALWAYS_KILLS_ARMOR_STANDS, BURNS_ARMOR_STANDS, BYPASSES_INVULNERABILITY, CAN_BREAK_ARMOR_STAND,
+    IGNITES_ARMOR_STANDS, IS_EXPLOSION,
 };
 use calcite_data::game_rule_ids::{MOB_DROPS, MOB_GRIEFING};
-use calcite_data::Block;
 use calcite_items::EquipmentSlot;
 use calcite_protocol::play::{self, BlockParticles};
 
@@ -32,7 +33,10 @@ const NEUTRAL: i32 = 6;
 const PREVENT_EQUIPMENT_DROP: &str = "minecraft:prevent_equipment_drop";
 
 fn stand(entity: &Entity) -> &ArmorStand {
-    match &super::super::state(entity).expect("only mobs are armor stands").kind {
+    match &super::super::state(entity)
+        .expect("only mobs are armor stands")
+        .kind
+    {
         MobKind::ArmorStand(stand) => stand,
         _ => unreachable!("only armor stands are hurt as armor stands"),
     }
@@ -45,7 +49,12 @@ fn stand_mut(entity: &mut Entity) -> &mut ArmorStand {
     }
 }
 
-pub fn hurt(entity: &mut Entity, source: &DamageSource, place: &Place, effects: &mut Vec<Effect>) -> bool {
+pub fn hurt(
+    entity: &mut Entity,
+    source: &DamageSource,
+    place: &Place,
+    effects: &mut Vec<Effect>,
+) -> bool {
     if entity.removed {
         return false;
     }
@@ -57,7 +66,8 @@ pub fn hurt(entity: &mut Entity, source: &DamageSource, place: &Place, effects: 
         kill(entity, source, place, effects);
         return false;
     }
-    if invulnerable_to(entity, source, place) || stand(entity).invisible() || stand(entity).marker() {
+    if invulnerable_to(entity, source, place) || stand(entity).invisible() || stand(entity).marker()
+    {
         return false;
     }
     if source.is(IS_EXPLOSION) {
@@ -80,12 +90,21 @@ pub fn hurt(entity: &mut Entity, source: &DamageSource, place: &Place, effects: 
     break_apart(entity, source, place, effects)
 }
 
-fn break_apart(entity: &mut Entity, source: &DamageSource, place: &Place, effects: &mut Vec<Effect>) -> bool {
+fn break_apart(
+    entity: &mut Entity,
+    source: &DamageSource,
+    place: &Place,
+    effects: &mut Vec<Effect>,
+) -> bool {
     let always_kills = source.is(ALWAYS_KILLS_ARMOR_STANDS);
     if !source.is(CAN_BREAK_ARMOR_STAND) && !always_kills {
         return false;
     }
-    if source.causing.as_ref().is_some_and(|causing| causing.player && !causing.may_build) {
+    if source
+        .causing
+        .as_ref()
+        .is_some_and(|causing| causing.player && !causing.may_build)
+    {
         return false;
     }
     if source.is_creative_player() {
@@ -100,7 +119,10 @@ fn break_apart(entity: &mut Entity, source: &DamageSource, place: &Place, effect
         effects.push(attributed_event(entity, ENTITY_DAMAGE, source));
         stand_mut(entity).last_hit = time;
     } else {
-        effects.push(Effect::Pop(entity.body.block_position(), entity.named_item(ARMOR_STAND)));
+        effects.push(Effect::Pop(
+            entity.body.block_position(),
+            entity.named_item(ARMOR_STAND),
+        ));
         broken_by_anything(entity, place, source, effects);
         effects.push(breaking_particles(entity));
         kill(entity, source, place, effects);
@@ -108,7 +130,13 @@ fn break_apart(entity: &mut Entity, source: &DamageSource, place: &Place, effect
     true
 }
 
-fn cause_damage(entity: &mut Entity, source: &DamageSource, damage: f32, place: &Place, effects: &mut Vec<Effect>) {
+fn cause_damage(
+    entity: &mut Entity,
+    source: &DamageSource,
+    damage: f32,
+    place: &Place,
+    effects: &mut Vec<Effect>,
+) {
     let left = health(&entity.data) - damage;
     if left <= BROKEN_HEALTH {
         broken_by_anything(entity, place, source, effects);
@@ -119,7 +147,6 @@ fn cause_damage(entity: &mut Entity, source: &DamageSource, damage: f32, place: 
     set_health(data, &mob_mut(behavior).living, left);
     effects.push(attributed_event(entity, ENTITY_DAMAGE, source));
 }
-
 
 pub fn kill(entity: &mut Entity, source: &DamageSource, place: &Place, effects: &mut Vec<Effect>) {
     entity.removed = true;
@@ -132,7 +159,15 @@ pub fn kill(entity: &mut Entity, source: &DamageSource, place: &Place, effects: 
 
 fn broken_sound(entity: &Entity) -> Effect {
     let sound = super::super::voice::sound_id(BREAK_SOUND);
-    Effect::Sound(Footstep { sound, volume: 1.0, pitch: 1.0, position: entity.body.position }, NEUTRAL)
+    Effect::Sound(
+        Footstep {
+            sound,
+            volume: 1.0,
+            pitch: 1.0,
+            position: entity.body.position,
+        },
+        NEUTRAL,
+    )
 }
 
 fn breaking_particles(entity: &Entity) -> Effect {
@@ -140,7 +175,9 @@ fn breaking_particles(entity: &Entity) -> Effect {
     let [x, y, z] = entity.body.position;
     let position = [x, y + f64::from(size.height) * PARTICLE_HEIGHT, z];
     let particle = calcite_data::particle_id(BLOCK_PARTICLE);
-    let state = Block::from_name(PARTICLE_BLOCK).expect("vanilla has oak planks").default_state();
+    let state = Block::from_name(PARTICLE_BLOCK)
+        .expect("vanilla has oak planks")
+        .default_state();
     let packet = play::block_particles(&BlockParticles {
         particle,
         state: i32::from(state.id()),
@@ -152,10 +189,19 @@ fn breaking_particles(entity: &Entity) -> Effect {
     Effect::Nearby(packet, position)
 }
 
-fn broken_by_anything(entity: &mut Entity, place: &Place, source: &DamageSource, effects: &mut Vec<Effect>) {
+fn broken_by_anything(
+    entity: &mut Entity,
+    place: &Place,
+    source: &DamageSource,
+    effects: &mut Vec<Effect>,
+) {
     effects.push(broken_sound(entity));
     if place.world.rules.boolean(MOB_DROPS) && !stand(entity).small() {
-        effects.push(Effect::Loot(Box::new(death_loot(entity, source, &place.world.levels[place.level]))));
+        effects.push(Effect::Loot(Box::new(death_loot(
+            entity,
+            source,
+            &place.world.levels[place.level],
+        ))));
     }
     let [x, y, z] = entity.body.block_position();
     let above = [x, y + 1, z];
@@ -172,7 +218,11 @@ fn broken_by_anything(entity: &mut Entity, place: &Place, source: &DamageSource,
 
 fn death_loot(entity: &Entity, source: &DamageSource, level: &crate::world::Level) -> DeathLoot {
     DeathLoot {
-        table: entity.definition().loot_table.expect("armor stands have a loot table").to_owned(),
+        table: entity
+            .definition()
+            .loot_table
+            .expect("armor stands have a loot table")
+            .to_owned(),
         seed: 0,
         position: entity.body.position,
         this: loot_facts(entity, level),

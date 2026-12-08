@@ -66,9 +66,21 @@ pub enum FoliageKind {
     Spruce(IntDef),
     Pine(IntDef),
     MegaPine(IntDef),
-    RandomSpread { height: IntDef, attempts: i32 },
-    Cherry { height: IntDef, wide_bottom_hole: f32, corner_hole: f32, hanging: f32, hanging_extension: f32 },
-    Poplar { height: IntDef, side_hole: f32 },
+    RandomSpread {
+        height: IntDef,
+        attempts: i32,
+    },
+    Cherry {
+        height: IntDef,
+        wide_bottom_hole: f32,
+        corner_hole: f32,
+        hanging: f32,
+        hanging_extension: f32,
+    },
+    Poplar {
+        height: IntDef,
+        side_hole: f32,
+    },
 }
 
 pub struct RootsDef {

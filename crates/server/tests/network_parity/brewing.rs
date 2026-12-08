@@ -54,9 +54,23 @@ const REMOVING: &[&str] = &[
 
 const LOADING: &[Click] = &[
     click("shifts nether wart in", 8, 0, QuickMove, &[], ""),
-    click("shifts blaze powder into the fuel slot", 9, 0, QuickMove, &[], ""),
+    click(
+        "shifts blaze powder into the fuel slot",
+        9,
+        0,
+        QuickMove,
+        &[],
+        "",
+    ),
     click("shifts sticks to the hotbar", 12, 0, QuickMove, &[], ""),
-    click("shifts a glass bottle into the last bottle slot", 11, 0, QuickMove, &[], ""),
+    click(
+        "shifts a glass bottle into the last bottle slot",
+        11,
+        0,
+        QuickMove,
+        &[],
+        "",
+    ),
 ];
 
 const TAKING: &[Click] = &[
@@ -76,7 +90,11 @@ const EMPTYING: &[Click] = &[
 ];
 
 pub fn open(session: &mut Session, hand: &Sequence, label: &str, pos: [i32; 3]) {
-    session.step(label, &[hand.click(MAIN_HAND, pos, Direction::West, SIDE)], STEP);
+    session.step(
+        label,
+        &[hand.click(MAIN_HAND, pos, Direction::West, SIDE)],
+        STEP,
+    );
 }
 
 pub fn close(session: &mut Session, label: &str) {
@@ -90,12 +108,26 @@ fn hoppers(session: &mut Session) {
     run(session, HOPPER_CHECKS);
     step_ticks(session, 20);
     run(session, HOPPER_CHECKS);
-    run(session, &["data merge block 6 -60 0 {BrewTime:1}", "tick step 1"]);
-    run(session, &["setblock 6 -61 0 hopper[facing=down]", "tick step 1"]);
+    run(
+        session,
+        &["data merge block 6 -60 0 {BrewTime:1}", "tick step 1"],
+    );
+    run(
+        session,
+        &["setblock 6 -61 0 hopper[facing=down]", "tick step 1"],
+    );
     run(session, HOPPER_CHECKS);
     step_ticks(session, 10);
     run(session, HOPPER_CHECKS);
-    run(session, &[REMAINDER, "tick step 1", "data merge block 6 -60 3 {BrewTime:1}", "tick step 1"]);
+    run(
+        session,
+        &[
+            REMAINDER,
+            "tick step 1",
+            "data merge block 6 -60 3 {BrewTime:1}",
+            "tick step 1",
+        ],
+    );
     run(session, &["data get block 6 -60 3"]);
 }
 
@@ -107,10 +139,16 @@ fn brewery(session: &mut Session) {
     open(session, &hand, "opens the brewing stand", STAND);
     container_clicks(session, LOADING);
     run(session, &["tick step 1"]);
-    run(session, &["data merge block 2 -60 0 {BrewTime:1}", "tick step 1"]);
+    run(
+        session,
+        &["data merge block 2 -60 0 {BrewTime:1}", "tick step 1"],
+    );
     container_clicks(session, TAKING);
     run(session, &["tick step 1"]);
-    container_clicks(session, &[click("takes the gunpowder out", 3, 0, QuickMove, &[], "")]);
+    container_clicks(
+        session,
+        &[click("takes the gunpowder out", 3, 0, QuickMove, &[], "")],
+    );
     run(session, &["tick step 1"]);
     container_clicks(session, EMPTYING);
     close(session, "closes the brewing stand");
@@ -123,5 +161,10 @@ fn brewery(session: &mut Session) {
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "brewing", &[(OPERATOR, brewery)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "brewing",
+        &[(OPERATOR, brewery)],
+    )
 }

@@ -37,8 +37,14 @@ const PENNED: &[&str] = &[
     r#"summon piglin 3.5 -60 -3.5 {UUID:[I;7,7,9,13],NoAI:1b,Silent:1b,PersistenceRequired:1b,Tags:["numb"]}"#,
 ];
 const WARM_UP: u64 = 41;
-const OPENED: &[&str] = &["data get entity @e[tag=watcher,limit=1] Brain", "data get entity @e[tag=blind,limit=1] Brain"];
-const BROKEN: &[&str] = &["data get entity @e[tag=watcher,limit=1] Brain", "data get entity @e[tag=blind,limit=1] Brain"];
+const OPENED: &[&str] = &[
+    "data get entity @e[tag=watcher,limit=1] Brain",
+    "data get entity @e[tag=blind,limit=1] Brain",
+];
+const BROKEN: &[&str] = &[
+    "data get entity @e[tag=watcher,limit=1] Brain",
+    "data get entity @e[tag=blind,limit=1] Brain",
+];
 const STRUCK: &[&str] = &["data get entity @e[tag=numb,limit=1] Brain"];
 const GONE: &[&str] = &[
     "gamemode creative",
@@ -61,13 +67,25 @@ pub fn guards(session: &mut Session) {
     commands::run(session, PENNED);
     let numb = last_spawned(session, PIGLIN);
     step_ticks_in_phase(session, summoned, WARM_UP);
-    session.step("opens the guarded chest", &[hand.click(MAIN_HAND, CHEST, Direction::Up, TOP)], SETTLE);
+    session.step(
+        "opens the guarded chest",
+        &[hand.click(MAIN_HAND, CHEST, Direction::Up, TOP)],
+        SETTLE,
+    );
     commands::run(session, OPENED);
     let container = session.transcript.container;
-    session.step("closes the chest", &[play::container_close(container)], SETTLE);
+    session.step(
+        "closes the chest",
+        &[play::container_close(container)],
+        SETTLE,
+    );
     session.step("breaks the guarded gold block", &[hand.start(GOLD)], SETTLE);
     commands::run(session, BROKEN);
-    session.step("strikes the piglin without a mind", &[play::attack(numb), punch()], SETTLE);
+    session.step(
+        "strikes the piglin without a mind",
+        &[play::attack(numb), punch()],
+        SETTLE,
+    );
     commands::run(session, STRUCK);
     session.transcript.hide_system_chat = true;
     commands::run(session, GONE);

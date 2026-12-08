@@ -17,13 +17,21 @@ impl PosSet {
             }
             let left_side = self.left_of(xp) == x;
             let sibling_of = |set: &PosSet, parent: u32| {
-                if left_side { set.right_of(parent) } else { set.left_of(parent) }
+                if left_side {
+                    set.right_of(parent)
+                } else {
+                    set.left_of(parent)
+                }
             };
             let mut sibling = sibling_of(self, xp);
             if self.is_red(sibling) {
                 self.paint(sibling, false);
                 self.paint(xp, true);
-                root = if left_side { self.rotate_left(root, xp) } else { self.rotate_right(root, xp) };
+                root = if left_side {
+                    self.rotate_left(root, xp)
+                } else {
+                    self.rotate_right(root, xp)
+                };
                 xp = self.parent_of(x);
                 sibling = sibling_of(self, xp);
             }
@@ -44,19 +52,31 @@ impl PosSet {
             if !self.is_red(far) {
                 self.paint(near, false);
                 self.paint(sibling, true);
-                root = if left_side { self.rotate_right(root, sibling) } else { self.rotate_left(root, sibling) };
+                root = if left_side {
+                    self.rotate_right(root, sibling)
+                } else {
+                    self.rotate_left(root, sibling)
+                };
                 xp = self.parent_of(x);
                 sibling = sibling_of(self, xp);
             }
             if sibling != NIL {
                 let red = xp != NIL && self.is_red(xp);
                 self.paint(sibling, red);
-                let far = if left_side { self.right_of(sibling) } else { self.left_of(sibling) };
+                let far = if left_side {
+                    self.right_of(sibling)
+                } else {
+                    self.left_of(sibling)
+                };
                 self.paint(far, false);
             }
             if xp != NIL {
                 self.paint(xp, false);
-                root = if left_side { self.rotate_left(root, xp) } else { self.rotate_right(root, xp) };
+                root = if left_side {
+                    self.rotate_left(root, xp)
+                } else {
+                    self.rotate_right(root, xp)
+                };
             }
             x = root;
         }
@@ -65,7 +85,10 @@ impl PosSet {
     pub(super) fn remove_tree_node(&mut self, bucket: usize, node: u32) {
         let mut first = self.table[bucket];
         let mut root = first;
-        let (succ, pred) = (self.nodes[node as usize].next, self.nodes[node as usize].prev);
+        let (succ, pred) = (
+            self.nodes[node as usize].next,
+            self.nodes[node as usize].prev,
+        );
         if pred == NIL {
             first = succ;
             self.table[bucket] = succ;
@@ -81,7 +104,10 @@ impl PosSet {
         if self.nodes[root as usize].parent != NIL {
             root = self.root(root);
         }
-        let (left, right) = (self.nodes[node as usize].left, self.nodes[node as usize].right);
+        let (left, right) = (
+            self.nodes[node as usize].left,
+            self.nodes[node as usize].right,
+        );
         let replacement = if left != NIL && right != NIL {
             let mut successor = right;
             while self.nodes[successor as usize].left != NIL {
@@ -123,7 +149,11 @@ impl PosSet {
             } else {
                 self.nodes[parent as usize].right = successor;
             }
-            if successor_right != NIL { successor_right } else { node }
+            if successor_right != NIL {
+                successor_right
+            } else {
+                node
+            }
         } else if left != NIL {
             left
         } else if right != NIL {

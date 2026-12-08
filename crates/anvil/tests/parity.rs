@@ -110,7 +110,12 @@ fn forget_write_times(region: &Path) {
 }
 
 const WRITE_TIMES: std::ops::Range<usize> = 4096..8192;
-const COMPRESSIONS: [Compression; 4] = [Compression::Deflate, Compression::Gzip, Compression::None, Compression::Lz4];
+const COMPRESSIONS: [Compression; 4] = [
+    Compression::Deflate,
+    Compression::Gzip,
+    Compression::None,
+    Compression::Lz4,
+];
 
 #[test]
 fn vanilla_reads_our_regions() {

@@ -1,7 +1,8 @@
 use calcite_registries::value::Value;
 
 use crate::feature::defs::{
-    BlockId, ClusterDef, FeatureDef, GeodeDef, LargeDripstoneDef, PatchDef, RootSystemDef, SpeleothemDef,
+    BlockId, ClusterDef, FeatureDef, GeodeDef, LargeDripstoneDef, PatchDef, RootSystemDef,
+    SpeleothemDef,
 };
 use crate::tables::features::Features;
 use crate::tables::features::blocks::{block_set, predicate, state_id, states};
@@ -37,19 +38,21 @@ impl Features<'_, '_> {
                 wind_radius: body.at(8).int(),
                 wind_bluntness: body.at(9).float(),
             })),
-            "vegetation_patch" | "waterlogged_vegetation_patch" => FeatureDef::VegetationPatch(leak::value(PatchDef {
-                waterlogged: kind == "waterlogged_vegetation_patch",
-                replaceable: block_set(body.at(0)),
-                ground: self.providers.provider(body.at(1)),
-                vegetation: self.placed(body.at(2)),
-                ceiling: body.at(3).text() == "ceiling",
-                depth: int_def(body.at(4)),
-                extra_bottom: body.at(5).float(),
-                vertical_range: body.at(6).int(),
-                vegetation_chance: body.at(7).float(),
-                xz_radius: int_def(body.at(8)),
-                extra_edge: body.at(9).float(),
-            })),
+            "vegetation_patch" | "waterlogged_vegetation_patch" => {
+                FeatureDef::VegetationPatch(leak::value(PatchDef {
+                    waterlogged: kind == "waterlogged_vegetation_patch",
+                    replaceable: block_set(body.at(0)),
+                    ground: self.providers.provider(body.at(1)),
+                    vegetation: self.placed(body.at(2)),
+                    ceiling: body.at(3).text() == "ceiling",
+                    depth: int_def(body.at(4)),
+                    extra_bottom: body.at(5).float(),
+                    vertical_range: body.at(6).int(),
+                    vegetation_chance: body.at(7).float(),
+                    xz_radius: int_def(body.at(8)),
+                    extra_edge: body.at(9).float(),
+                }))
+            }
             "root_system" => FeatureDef::RootSystem(leak::value(self.root_system(body))),
             _ => return None,
         })

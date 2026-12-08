@@ -11,11 +11,13 @@ use super::space::SpawnView;
 use super::spawner_carts::SpawnerOwner;
 use super::state::SpawnPlayer;
 use crate::game::entities::load_codecs::entity_kind;
+use crate::game::entities::mob::{self, SpawnReason, walk_target};
+use crate::game::entities::{
+    Behavior, Entities, Entity, StoreHost, load_tree_reporting, report_problems, vibration_source,
+};
+use crate::game::shared::Shared;
 use crate::game::value_input::Input;
 use crate::game::{Game, Problems};
-use crate::game::entities::mob::{self, SpawnReason, walk_target};
-use crate::game::entities::{Behavior, Entities, Entity, StoreHost, load_tree_reporting, report_problems, vibration_source};
-use crate::game::shared::Shared;
 use crate::physics::{Aabb, no_collision_in_for};
 use crate::world::block_entities::LightLimits;
 use crate::world::game_events::Context;
@@ -61,7 +63,12 @@ impl Obstacles for LiveObstacles<'_> {
     }
 
     fn can_stand_on(&self, entity: &Entity, block: [i32; 3]) -> bool {
-        calcite_physics::entity_can_stand_on(self.level.block(block), self.level, block, &entity.collision_context())
+        calcite_physics::entity_can_stand_on(
+            self.level.block(block),
+            self.level,
+            block,
+            &entity.collision_context(),
+        )
     }
 }
 
@@ -71,10 +78,18 @@ fn within([min, max]: [i32; 2], value: i32) -> bool {
 
 pub(super) fn lit_within(limits: &LightLimits, level: &Level, pos: Pos) -> bool {
     let sky = (SpawnView::brightness(level, LightLayer::Sky, pos) - level.sky_darkening()).max(0);
-    within(limits.block, SpawnView::brightness(level, LightLayer::Block, pos)) && within(limits.sky, sky)
+    within(
+        limits.block,
+        SpawnView::brightness(level, LightLayer::Block, pos),
+    ) && within(limits.sky, sky)
 }
 
-pub(super) fn spawn_spot(entity: &Compound, pos: Pos, range: i32, random: &mut impl RandomSource) -> [f64; 3] {
+pub(super) fn spawn_spot(
+    entity: &Compound,
+    pos: Pos,
+    range: i32,
+    random: &mut impl RandomSource,
+) -> [f64; 3] {
     if let Some(Tag::List(values)) = entity.get(POS)
         && let [x, y, z] = values.as_slice()
         && let (Some(x), Some(y), Some(z)) = (x.double_value(), y.double_value(), z.double_value())
@@ -83,24 +98,34 @@ pub(super) fn spawn_spot(entity: &Compound, pos: Pos, range: i32, random: &mut i
     }
     let range = f64::from(range);
     let [x, y, z] = pos;
-    let spot_x = f64::from(x) + (random.next_double() - random.next_double()) * range + BLOCK_CENTER;
+    let spot_x =
+        f64::from(x) + (random.next_double() - random.next_double()) * range + BLOCK_CENTER;
     let spot_y = f64::from(y + random.next_int_bounded(HEIGHT_SPREAD) - 1);
-    let spot_z = f64::from(z) + (random.next_double() - random.next_double()) * range + BLOCK_CENTER;
+    let spot_z =
+        f64::from(z) + (random.next_double() - random.next_double()) * range + BLOCK_CENTER;
     [spot_x, spot_y, spot_z]
 }
 
 fn friendly(kind: usize) -> bool {
-    mob_category(entity_types()[kind].category).is_some_and(|category| mob_categories()[category].friendly)
+    mob_category(entity_types()[kind].category)
+        .is_some_and(|category| mob_categories()[category].friendly)
 }
 
 fn same_class_near(entities: &Entities, kind: usize, pos: Pos, range: i32) -> usize {
     let area = Aabb::of_block(pos).inflate([f64::from(range); 3]);
     let class = entity_class(kind);
-    entities.search(&area).into_iter().filter_map(|id| entities.get(id)).filter(|other| entity_class(other.kind) == class).count()
+    entities
+        .search(&area)
+        .into_iter()
+        .filter_map(|id| entities.get(id))
+        .filter(|other| entity_class(other.kind) == class)
+        .count()
 }
 
 fn spawner_name(class: &str, [x, y, z]: Pos) -> String {
-    let hash = [y, z].into_iter().fold(x as u32, |hash, axis| hash.wrapping_mul(HASH_STEP).wrapping_add(axis as u32));
+    let hash = [y, z].into_iter().fold(x as u32, |hash, axis| {
+        hash.wrapping_mul(HASH_STEP).wrapping_add(axis as u32)
+    });
     format!("{class}@{hash:x}")
 }
 
@@ -128,11 +153,16 @@ impl Game {
         let Some(data) = spawner.next_spawn_data.clone() else {
             return false;
         };
-        let (count, range, max_nearby) = (spawner.spawn_count, spawner.spawn_range, spawner.max_nearby_entities);
+        let (count, range, max_nearby) = (
+            spawner.spawn_count,
+            spawner.spawn_range,
+            spawner.max_nearby_entities,
+        );
         let players = self.spawn_players(level);
         let mut spawned = false;
         for _ in 0..count {
-            match self.try_spawner_spawn(level, (owner, pos), &data, (range, max_nearby), &players) {
+            match self.try_spawner_spawn(level, (owner, pos), &data, (range, max_nearby), &players)
+            {
                 SpawnerTry::Skipped => {}
                 SpawnerTry::Spawned => spawned = true,
                 SpawnerTry::Stop => return true,
@@ -141,9 +171,17 @@ impl Game {
         spawned
     }
 
-    fn try_spawner_spawn(&mut self, level: usize, (owner, pos): (SpawnerOwner, Pos), data: &Compound, limits: (i32, i32), players: &[SpawnPlayer]) -> SpawnerTry {
+    fn try_spawner_spawn(
+        &mut self,
+        level: usize,
+        (owner, pos): (SpawnerOwner, Pos),
+        data: &Compound,
+        limits: (i32, i32),
+        players: &[SpawnPlayer],
+    ) -> SpawnerTry {
         let mut problems = Problems::new(&spawner_name(owner.class_name(), pos));
-        let outcome = self.try_spawner_spawn_reporting(level, pos, data, limits, (players, &mut problems));
+        let outcome =
+            self.try_spawner_spawn_reporting(level, pos, data, limits, (players, &mut problems));
         report_problems(LOGGER, &problems);
         outcome
     }
@@ -170,17 +208,26 @@ impl Game {
         let block = at.map(|axis| axis.floor() as i32);
         let limits = data.compound(CUSTOM_SPAWN_RULES).map(LightLimits::read);
         match &limits {
-            Some(limits) if (!friendly(kind) && peaceful) || !lit_within(limits, here, block) => return SpawnerTry::Skipped,
+            Some(limits) if (!friendly(kind) && peaceful) || !lit_within(limits, here, block) => {
+                return SpawnerTry::Skipped;
+            }
             Some(_) => {}
             None => {
-                let mut context = RuleContext { level: here, players, peaceful, reason: SpawnReason::Spawner };
+                let mut context = RuleContext {
+                    level: here,
+                    players,
+                    peaceful,
+                    reason: SpawnReason::Spawner,
+                };
                 if check_spawn_rules(&mut context, kind, block) != Some(true) {
                     return SpawnerTry::Skipped;
                 }
             }
         }
         let shared = &mut self.shared;
-        let Some(mut tree) = load_tree_reporting(kind, entity_tag, (Some(at), &mut *shared), problems) else {
+        let Some(mut tree) =
+            load_tree_reporting(kind, entity_tag, (Some(at), &mut *shared), problems)
+        else {
             return SpawnerTry::Stop;
         };
         if same_class_near(&self.entities[level], tree[0].kind, pos, range) >= max_nearby as usize {
@@ -200,7 +247,10 @@ impl Game {
                 self.equip_from_table(level, &mut tree[0], equipment);
             }
         }
-        if tree.iter().any(|entity| self.entities[level].has_uuid(entity.uuid)) {
+        if tree
+            .iter()
+            .any(|entity| self.entities[level].has_uuid(entity.uuid))
+        {
             return SpawnerTry::Stop;
         }
         let (root, source) = (tree[0].id, vibration_source(&tree[0]));
@@ -209,25 +259,51 @@ impl Game {
         }
         self.shared.world.levels[level].level_event(SPAWNER_PARTICLES, pos, 0);
         self.send_level_events(level);
-        self.shared.world.levels[level].game_event(GameEvent::named(ENTITY_PLACE), block_center(block), Context::of(Some(source), None));
+        self.shared.world.levels[level].game_event(
+            GameEvent::named(ENTITY_PLACE),
+            block_center(block),
+            Context::of(Some(source), None),
+        );
         if is_mob {
             self.send_to_entity_trackers(level, root, &play::entity_event(root, SPAWN_ANIM_EVENT));
         }
         SpawnerTry::Spawned
     }
 
-    pub(super) fn fits_spawner_spot(&self, level: usize, entity: &Entity, rules: bool, players: &[SpawnPlayer]) -> bool {
+    pub(super) fn fits_spawner_spot(
+        &self,
+        level: usize,
+        entity: &Entity,
+        rules: bool,
+        players: &[SpawnPlayer],
+    ) -> bool {
         let Behavior::Mob(mob) = &entity.behavior else {
             return false;
         };
-        let room = LiveObstacles { level: &self.shared.world.levels[level], entities: &self.entities[level], players };
+        let room = LiveObstacles {
+            level: &self.shared.world.levels[level],
+            entities: &self.entities[level],
+            players,
+        };
         let block = entity.body.position.map(|axis| axis.floor() as i32);
-        (!rules || walk_target(&mob.kind)(room.level, block) >= 0.0) && check_spawn_obstruction(entity, &room)
+        (!rules || walk_target(&mob.kind)(room.level, block) >= 0.0)
+            && check_spawn_obstruction(entity, &room)
     }
 
-    pub(super) fn finalize_from_spawner(&mut self, level: usize, tree: &mut Vec<Entity>, reason: SpawnReason) {
-        let Shared { world, entity_ids, .. } = &mut self.shared;
-        let mut host = StoreHost { store: &self.entities[level], ids: entity_ids, jockey: None };
+    pub(super) fn finalize_from_spawner(
+        &mut self,
+        level: usize,
+        tree: &mut Vec<Entity>,
+        reason: SpawnReason,
+    ) {
+        let Shared {
+            world, entity_ids, ..
+        } = &mut self.shared;
+        let mut host = StoreHost {
+            store: &self.entities[level],
+            ids: entity_ids,
+            jockey: None,
+        };
         mob::finalize_spawn(&mut tree[0], world, level, reason, &mut host);
         let jockey = host.jockey;
         self.play_copper_spawn_sound(level, &tree[0]);

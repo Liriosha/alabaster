@@ -20,31 +20,51 @@ pub fn unary_node(unary: Unary, input: NodeId) -> Node {
 }
 
 impl Compiler<'_> {
-    pub(super) fn lower_round(&mut self, rounding: Rounding, input: IrId, multiple: IrId) -> NodeId {
+    pub(super) fn lower_round(
+        &mut self,
+        rounding: Rounding,
+        input: IrId,
+        multiple: IrId,
+    ) -> NodeId {
         let input_node = self.lower(input);
         if self.constant(multiple) == Some(1.0) {
-            return self.program.push(Node::Map(input_node, MapOp::Round(rounding)));
+            return self
+                .program
+                .push(Node::Map(input_node, MapOp::Round(rounding)));
         }
         let multiple = self.lower(multiple);
-        self.program.push(Node::Zip(input_node, multiple, ZipOp::Round(rounding)))
+        self.program
+            .push(Node::Zip(input_node, multiple, ZipOp::Round(rounding)))
     }
 
     pub(super) fn lower_pow(&mut self, base: IrId, exponent: IrId) -> NodeId {
         let base_node = self.lower(base);
         let exponent_node = self.lower(exponent);
         if let Some(value) = self.constant(base) {
-            return self.program.push(Node::Map(exponent_node, MapOp::PowBase(f64::from(value))));
+            return self
+                .program
+                .push(Node::Map(exponent_node, MapOp::PowBase(f64::from(value))));
         }
         let Some(value) = self.constant(exponent) else {
-            return self.program.push(Node::Zip(base_node, exponent_node, ZipOp::Pow));
+            return self
+                .program
+                .push(Node::Zip(base_node, exponent_node, ZipOp::Pow));
         };
         let special = match value.abs() {
             0.5 => self.program.push(Node::Map(base_node, MapOp::Sqrt)),
             1.0 => base_node,
             2.0 => self.program.push(Node::Square(base_node)),
             3.0 => self.program.push(Node::Cube(base_node)),
-            _ => return self.program.push(Node::Map(base_node, MapOp::PowExponent(f64::from(value)))),
+            _ => {
+                return self
+                    .program
+                    .push(Node::Map(base_node, MapOp::PowExponent(f64::from(value))));
+            }
         };
-        if value >= 0.0 { special } else { self.program.push(Node::Map(special, MapOp::Reciprocal)) }
+        if value >= 0.0 {
+            special
+        } else {
+            self.program.push(Node::Map(special, MapOp::Reciprocal))
+        }
     }
 }

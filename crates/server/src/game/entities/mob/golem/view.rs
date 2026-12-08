@@ -12,8 +12,10 @@ use super::super::interact::stack_of;
 use super::super::view::MobCtx;
 use super::super::voice::sound_id;
 use super::super::{MobKind, state};
+use super::iron::{
+    ATTACK_ANIMATION_TICKS, ATTACK_EVENT, GolemTicks, OFFER_EVENT, OFFER_TICKS, WITHDRAW_EVENT,
+};
 use super::shulker_view::ShulkerCtx;
-use super::iron::{ATTACK_ANIMATION_TICKS, ATTACK_EVENT, GolemTicks, OFFER_EVENT, OFFER_TICKS, WITHDRAW_EVENT};
 use crate::game::entities::data::SILENT;
 use crate::game::entities::entity::Entity;
 use crate::game::entities::projectile::throw_of;
@@ -59,7 +61,9 @@ pub fn wants_golem(entity: &Entity, game_time: i64) -> bool {
         return false;
     };
     let memories = &thinker.mind.memories;
-    let slept = memories.get(LAST_SLEPT).is_some_and(|slept| game_time - slept < SLEPT_RECENTLY);
+    let slept = memories
+        .get(LAST_SLEPT)
+        .is_some_and(|slept| game_time - slept < SLEPT_RECENTLY);
     slept && memories.get(GOLEM_DETECTED_RECENTLY).is_none()
 }
 
@@ -106,17 +110,26 @@ impl MobCtx<'_> {
         if target.player {
             return super::iron::player_created(self.data);
         }
-        self.store.get(target.glimpse.id).is_some_and(|entity| entity.definition().name == CREEPER)
+        self.store
+            .get(target.glimpse.id)
+            .is_some_and(|entity| entity.definition().name == CREEPER)
     }
 
     pub fn golem_hurt_target(&mut self, target: i32) {
         if let Some(ticks) = self.iron_ticks() {
             ticks.attack_animation = ATTACK_ANIMATION_TICKS;
         }
-        self.effects.push(Effect::ToTrackers(play::entity_event(self.id, ATTACK_EVENT)));
+        self.effects.push(Effect::ToTrackers(play::entity_event(
+            self.id,
+            ATTACK_EVENT,
+        )));
         let attack_damage = self.me.living.attributes.value(ATTACK_DAMAGE) as f32;
         let whole = attack_damage as i32;
-        let damage = if whole > 0 { attack_damage / 2.0 + self.random.next_int_bounded(whole) as f32 } else { attack_damage };
+        let damage = if whole > 0 {
+            attack_damage / 2.0 + self.random.next_int_bounded(whole) as f32
+        } else {
+            attack_damage
+        };
         let mut attack = self.melee_attack(target);
         attack.damage = damage;
         attack.lift = true;
@@ -129,7 +142,12 @@ impl MobCtx<'_> {
         if self.data.boolean(SILENT) {
             return;
         }
-        let step = Footstep { sound: sound_id(sound), volume: 1.0, pitch, position: self.me.body.position };
+        let step = Footstep {
+            sound: sound_id(sound),
+            volume: 1.0,
+            pitch,
+            position: self.me.body.position,
+        };
         self.effects.push(Effect::Sound(step, NEUTRAL));
     }
 }
@@ -149,7 +167,14 @@ pub fn perform_ranged_attack(ctx: &mut MobCtx<'_>, target: i32) {
     let entity = throw_of(stack.item).expect("snowballs are thrown").entity;
     let position = [x, ctx.me.eye_y() - f64::from(THROW_DROP), z];
     let direction = [xd, yd + yo - position[1], zd];
-    ctx.effects.push(Effect::Lob(Box::new(Lob { entity, stack: Some(stack), position, direction, power: SNOWBALL_POWER, uncertainty: SNOWBALL_UNCERTAINTY })));
+    ctx.effects.push(Effect::Lob(Box::new(Lob {
+        entity,
+        stack: Some(stack),
+        position,
+        direction,
+        power: SNOWBALL_POWER,
+        uncertainty: SNOWBALL_UNCERTAINTY,
+    })));
     let pitch = SHOOT_PITCH / (ctx.random.next_float() * SHOOT_PITCH_SPREAD + SHOOT_PITCH_BASE);
     ctx.mob_sound(SHOOT_SOUND, pitch);
 }
@@ -166,16 +191,24 @@ impl GolemView for MobCtx<'_> {
     }
 
     fn offer_flower(&mut self, offer: bool) {
-        let (ticks, event) = if offer { (OFFER_TICKS, OFFER_EVENT) } else { (0, WITHDRAW_EVENT) };
+        let (ticks, event) = if offer {
+            (OFFER_TICKS, OFFER_EVENT)
+        } else {
+            (0, WITHDRAW_EVENT)
+        };
         if let Some(golem) = self.iron_ticks() {
             golem.offer_flower = ticks;
         }
-        self.effects.push(Effect::ToTrackers(play::entity_event(self.id, event)));
+        self.effects
+            .push(Effect::ToTrackers(play::entity_event(self.id, event)));
     }
 
     fn accepts_gift(&self, id: i32) -> bool {
         self.store.get(id).is_some_and(|entity| {
-            in_entity_tag(entity.kind, GIFT_TAKERS) && state(entity).is_some_and(|mob| mob.kind.is_mob() && mob.equipment.get(EquipmentSlot::Saddle).is_none())
+            in_entity_tag(entity.kind, GIFT_TAKERS)
+                && state(entity).is_some_and(|mob| {
+                    mob.kind.is_mob() && mob.equipment.get(EquipmentSlot::Saddle).is_none()
+                })
         })
     }
 
@@ -184,14 +217,29 @@ impl GolemView for MobCtx<'_> {
     }
 
     fn villagers_in(&self, area: [[f64; 3]; 2]) -> Vec<Combatant> {
-        self.entities_in(area, |entity| matches!(state(entity).map(|mob| &mob.kind), Some(MobKind::Villager(_))))
+        self.entities_in(area, |entity| {
+            matches!(
+                state(entity).map(|mob| &mob.kind),
+                Some(MobKind::Villager(_))
+            )
+        })
     }
 
     fn reputation(&self, villager: i32, player: i32) -> i32 {
-        let Some(uuid) = self.players.iter().find(|seen| seen.glimpse.id == player).map(|seen| seen.uuid) else {
+        let Some(uuid) = self
+            .players
+            .iter()
+            .find(|seen| seen.glimpse.id == player)
+            .map(|seen| seen.uuid)
+        else {
             return 0;
         };
-        match self.store.get(villager).and_then(state).map(|mob| &mob.kind) {
+        match self
+            .store
+            .get(villager)
+            .and_then(state)
+            .map(|mob| &mob.kind)
+        {
             Some(MobKind::Villager(villager)) => villager.gossips.reputation(uuid, |_| true),
             _ => 0,
         }

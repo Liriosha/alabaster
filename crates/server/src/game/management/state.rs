@@ -16,16 +16,27 @@ const NAMESPACE: &str = "minecraft:";
 
 fn message_tag(message: &Message) -> Option<Tag> {
     if let Some(key) = &message.translatable {
-        let args = message.params.iter().flatten().map(|param| Tag::String(param.clone())).collect();
+        let args = message
+            .params
+            .iter()
+            .flatten()
+            .map(|param| Tag::String(param.clone()))
+            .collect();
         return Some(Text::translatable(key, args).into_tag());
     }
-    message.literal.as_ref().map(|literal| Text::literal(literal).into_tag())
+    message
+        .literal
+        .as_ref()
+        .map(|literal| Text::literal(literal).into_tag())
 }
 
 fn player_ref_json(player: &PlayerRef) -> JsonElement {
     let mut members = Vec::new();
     if let Some(id) = player.id {
-        members.push(("id".to_owned(), JsonElement::String(calcite_java::uuid::uuid_to_string(id))));
+        members.push((
+            "id".to_owned(),
+            JsonElement::String(calcite_java::uuid::uuid_to_string(id)),
+        ));
     }
     if let Some(name) = &player.name {
         members.push(("name".to_owned(), JsonElement::String(name.clone())));
@@ -42,7 +53,10 @@ impl Game {
         Some(match method {
             "server/status" => {
                 let online = self.online_players();
-                let list: Vec<(u128, &str)> = online.iter().map(|(id, name)| (*id, name.as_str())).collect();
+                let list: Vec<(u128, &str)> = online
+                    .iter()
+                    .map(|(id, name)| (*id, name.as_str()))
+                    .collect();
                 Ok(dto::server_state(self.shared.ready, &list))
             }
             "server/save" => self.rpc_save(call),
@@ -55,7 +69,10 @@ impl Game {
             "players" => Ok(self.players_json()),
             "players/kick" => self.rpc_kick(call),
             "gamerules" => {
-                let rules = game_rules().iter().enumerate().filter_map(|(id, _)| Some(rule_json(id, self.shared.world.rules.get(id)?)));
+                let rules = game_rules()
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(id, _)| Some(rule_json(id, self.shared.world.rules.get(id)?)));
                 Ok(JsonElement::Array(rules.collect()))
             }
             "gamerules/update" => self.rpc_rule_update(call),
@@ -65,8 +82,17 @@ impl Game {
 
     fn rpc_save(&mut self, call: &Call) -> Answer {
         let flush = call.param(calcite_codec::json::boolean)?;
-        call.log(&format!("Save everything. SuppressLogs: true, flush: {flush}, force: true"));
-        self.save_everything(if flush { ChunkSave::Flush } else { ChunkSave::Autosave }, true);
+        call.log(&format!(
+            "Save everything. SuppressLogs: true, flush: {flush}, force: true"
+        ));
+        self.save_everything(
+            if flush {
+                ChunkSave::Flush
+            } else {
+                ChunkSave::Autosave
+            },
+            true,
+        );
         boolean(true)
     }
 
@@ -86,7 +112,11 @@ impl Game {
                 }
             }
             None => {
-                call.log(&format!("Broadcast system message (overlay: {}): '{}'", request.overlay, plain_text(&message)));
+                call.log(&format!(
+                    "Broadcast system message (overlay: {}): '{}'",
+                    request.overlay,
+                    plain_text(&message)
+                ));
                 let targets: Vec<_> = self.in_game().map(|(id, _)| id).collect();
                 for id in targets {
                     self.send_system_chat(id, &chat);
@@ -108,9 +138,16 @@ impl Game {
             let Some(target) = target else {
                 continue;
             };
-            let name = self.player(target).map(|player| player.profile.name.clone()).unwrap_or_default();
+            let name = self
+                .player(target)
+                .map(|player| player.profile.name.clone())
+                .unwrap_or_default();
             call.log(&format!("Remove player '{name}'"));
-            let reason = request.message.as_ref().and_then(message_tag).unwrap_or_else(|| Text::translatable(DEFAULT_KICK, Vec::new()).into_tag());
+            let reason = request
+                .message
+                .as_ref()
+                .and_then(message_tag)
+                .unwrap_or_else(|| Text::translatable(DEFAULT_KICK, Vec::new()).into_tag());
             self.remove_and_disconnect(target, Component::Tag(reason));
             self.finish_closing(target);
             kicked.push(player_ref_json(&request.player));
@@ -122,11 +159,20 @@ impl Game {
         let (id, value) = call.param(decode::rule_update)?;
         let rule = &game_rules()[id];
         let Some(old) = self.shared.world.rules.get(id).filter(|_| rule.enabled) else {
-            crate::log::warn(&format!("Tried to set invalid game rule '{NAMESPACE}{}' to value '{}'", rule.name, value.serialize()));
+            crate::log::warn(&format!(
+                "Tried to set invalid game rule '{NAMESPACE}{}' to value '{}'",
+                rule.name,
+                value.serialize()
+            ));
             return Err(Failure::Internal(None));
         };
         self.set_game_rule(id, value);
-        call.log(&format!("Game rule '{}' updated from '{}' to '{}'", rule.name, old.serialize(), value.serialize()));
+        call.log(&format!(
+            "Game rule '{}' updated from '{}' to '{}'",
+            rule.name,
+            old.serialize(),
+            value.serialize()
+        ));
         Ok(rule_json(id, value))
     }
 }

@@ -15,7 +15,10 @@ pub fn load(files: &Files) -> Result<(), String> {
     let bytes = match calcite_gamefiles::cached(&jar) {
         Some(bytes) => bytes,
         None => {
-            log::info_from(MAIN_THREAD, &files.game_download.replace("{version}", VERSION));
+            log::info_from(
+                MAIN_THREAD,
+                &files.game_download.replace("{version}", VERSION),
+            );
             calcite_gamefiles::download(&http::agent(CONNECT_TIMEOUT, DOWNLOAD_TIMEOUT), &jar)?
         }
     };

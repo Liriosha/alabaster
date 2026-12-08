@@ -5,12 +5,30 @@ use calcite_data::{Block, BlockState};
 use calcite_parity::{compare_lines, run_java};
 use calcite_physics::BlockGetter;
 use calcite_worldgen::biome::{biome, biome_name};
-use calcite_worldgen::blending::{BlendingData, Blender, CarvingFilter, DIRECTION8, HEIGHT_RANGE_CHUNKS, OldArea, OldChunk, Packed, Sides};
+use calcite_worldgen::blending::{
+    Blender, BlendingData, CarvingFilter, DIRECTION8, HEIGHT_RANGE_CHUNKS, OldArea, OldChunk,
+    Packed, Sides,
+};
 use calcite_worldgen::definition::settings;
-use calcite_worldgen::{Biome, BiomeRegion, BiomeSource, CarverBiomes, HeightmapKind, LastResult, NoiseGenerator, ParameterList, ProtoChunk, RandomState};
+use calcite_worldgen::{
+    Biome, BiomeRegion, BiomeSource, CarverBiomes, HeightmapKind, LastResult, NoiseGenerator,
+    ParameterList, ProtoChunk, RandomState,
+};
 
 const SEEDS: [i64; 2] = [0, 20_261_106];
-const TARGETS: [[i32; 2]; 11] = [[0, 0], [0, 1], [1, 2], [3, 4], [4, 4], [6, 6], [1, -3], [0, -4], [-1, -7], [7, 0], [2, 9]];
+const TARGETS: [[i32; 2]; 11] = [
+    [0, 0],
+    [0, 1],
+    [1, 2],
+    [3, 4],
+    [4, 4],
+    [6, 6],
+    [1, -3],
+    [0, -4],
+    [-1, -7],
+    [7, 0],
+    [2, 9],
+];
 const COLUMNS: [[i32; 2]; 4] = [[0, 0], [7, 9], [15, 15], [3, 12]];
 const MIN_Y: i32 = -64;
 const HEIGHT: i32 = 384;
@@ -52,7 +70,9 @@ fn is_old([x, z]: [i32; 2]) -> bool {
 }
 
 fn state(name: &str) -> BlockState {
-    Block::from_name(&format!("minecraft:{name}")).expect("the block exists").default_state()
+    Block::from_name(&format!("minecraft:{name}"))
+        .expect("the block exists")
+        .default_state()
 }
 
 fn old_block(x: i32, y: i32, z: i32, empty: bool) -> &'static str {
@@ -75,7 +95,11 @@ fn old_block(x: i32, y: i32, z: i32, empty: bool) -> &'static str {
         return if andesite { "andesite" } else { "stone" };
     }
     if y < h {
-        return if andesite || kind == 10 { "andesite" } else { "dirt" };
+        return if andesite || kind == 10 {
+            "andesite"
+        } else {
+            "dirt"
+        };
     }
     if y == h {
         return if andesite { "andesite" } else { SURFACES[kind] };
@@ -100,15 +124,30 @@ fn old_biome([x, y, z]: [i32; 3]) -> Biome {
     if !(0..64).contains(&y) {
         return biome("minecraft:plains");
     }
-    biome(&format!("minecraft:{}", OLD_BIOMES[(x * 3 + z * 5 + y).rem_euclid(OLD_BIOMES.len() as i32) as usize]))
+    biome(&format!(
+        "minecraft:{}",
+        OLD_BIOMES[(x * 3 + z * 5 + y).rem_euclid(OLD_BIOMES.len() as i32) as usize]
+    ))
 }
 
 fn saved_heights([x, z]: [i32; 2]) -> Option<[f32; 16]> {
-    ([x, z] == [-1, 2]).then(|| std::array::from_fn(|i| if i % 3 == 0 { f32::MAX } else { 60.0 + i as f32 * 1.5 }))
+    ([x, z] == [-1, 2]).then(|| {
+        std::array::from_fn(|i| {
+            if i % 3 == 0 {
+                f32::MAX
+            } else {
+                60.0 + i as f32 * 1.5
+            }
+        })
+    })
 }
 
 fn saved(pos: [i32; 2]) -> Packed {
-    Packed { min_section: 0, max_section: 16, heights: saved_heights(pos) }
+    Packed {
+        min_section: 0,
+        max_section: 16,
+        heights: saved_heights(pos),
+    }
 }
 
 struct Old {
@@ -124,7 +163,10 @@ impl BlockGetter for Old {
 
 impl OldChunk for Old {
     fn primed_world_surface_wg(&self, x: i32, z: i32) -> Option<i32> {
-        self.primed.then(|| self.chunk.height_at(HeightmapKind::WorldSurfaceWg, x & 15, z & 15))
+        self.primed.then(|| {
+            self.chunk
+                .height_at(HeightmapKind::WorldSurfaceWg, x & 15, z & 15)
+        })
     }
 
     fn noise_biome(&self, quart: [i32; 3]) -> Biome {
@@ -183,7 +225,8 @@ impl World {
 
     fn blender(&mut self, [x, z]: [i32; 2]) -> Option<Blender> {
         let range = HEIGHT_RANGE_CHUNKS;
-        let around = (x - range..=x + range).any(|other_x| (z - range..=z + range).any(|other_z| is_old([other_x, other_z])));
+        let around = (x - range..=x + range)
+            .any(|other_x| (z - range..=z + range).any(|other_z| is_old([other_x, other_z])));
         if !around {
             return None;
         }
@@ -210,8 +253,12 @@ impl World {
                 if !is_old([x, z]) {
                     continue;
                 }
-                let packed = self.data.get(&[x, z]).map_or_else(|| BlendingData::unpack(&saved([x, z])).pack(), |data| data.pack());
-                let mut line = format!("old {x},{z} {}..{}", packed.min_section, packed.max_section);
+                let packed = self.data.get(&[x, z]).map_or_else(
+                    || BlendingData::unpack(&saved([x, z])).pack(),
+                    |data| data.pack(),
+                );
+                let mut line =
+                    format!("old {x},{z} {}..{}", packed.min_section, packed.max_section);
                 for height in packed.heights.iter().flatten() {
                     line.push_str(&format!(" {}", height.to_bits() as i32));
                 }
@@ -221,7 +268,12 @@ impl World {
     }
 }
 
-fn print_blender(out: &mut Vec<String>, prefix: &str, blender: Option<&Blender>, [chunk_x, chunk_z]: [i32; 2]) {
+fn print_blender(
+    out: &mut Vec<String>,
+    prefix: &str,
+    blender: Option<&Blender>,
+    [chunk_x, chunk_z]: [i32; 2],
+) {
     let [min_x, min_z] = [chunk_x * 16, chunk_z * 16];
     let mut line = format!("{prefix} offsets");
     for cell_z in 0..5 {
@@ -233,7 +285,11 @@ fn print_blender(out: &mut Vec<String>, prefix: &str, blender: Option<&Blender>,
                 }
                 None => [1.0, 0.0],
             };
-            line.push_str(&format!(" {}/{}", alpha.to_bits() as i32, offset.to_bits() as i32));
+            line.push_str(&format!(
+                " {}/{}",
+                alpha.to_bits() as i32,
+                offset.to_bits() as i32
+            ));
         }
     }
     out.push(line);
@@ -242,7 +298,9 @@ fn print_blender(out: &mut Vec<String>, prefix: &str, blender: Option<&Blender>,
         for z in 0..16 {
             for x in 0..16 {
                 let noise = ((x * 7 + y + z * 3).rem_euclid(11) - 5) as f32 * 0.1;
-                let value = blender.map_or(noise, |blender| blender.density(min_x + x, y, min_z + z, noise));
+                let value = blender.map_or(noise, |blender| {
+                    blender.density(min_x + x, y, min_z + z, noise)
+                });
                 hash = fnv(hash, i64::from(value.to_bits()));
             }
         }
@@ -253,7 +311,9 @@ fn print_blender(out: &mut Vec<String>, prefix: &str, blender: Option<&Blender>,
             .flat_map(|z| (0..4).map(move |x| [x, z]))
             .map(|[x, z]| {
                 blender
-                    .and_then(|blender| blender.biome([(chunk_x << 2) + x, quart_y, (chunk_z << 2) + z]))
+                    .and_then(|blender| {
+                        blender.biome([(chunk_x << 2) + x, quart_y, (chunk_z << 2) + z])
+                    })
                     .map_or("-", biome_name)
             })
             .collect();
@@ -291,13 +351,34 @@ fn print(out: &mut Vec<String>, prefix: &str, chunk: &mut ProtoChunk) {
             .map(|[x, y, z]| biome_name(section.biome(x, y, z)))
             .collect();
         let marks = chunk.post_processing(index);
-        let post = marks.iter().fold(FNV_OFFSET, |hash, &mark| fnv(hash, i64::from(mark)));
-        out.push(format!("{prefix} section {section_y} blocks={} post={}:{}", hash as i64, marks.len(), post as i64));
-        out.push(format!("{prefix} section {section_y} biomes={}", names.join(" ")));
+        let post = marks
+            .iter()
+            .fold(FNV_OFFSET, |hash, &mark| fnv(hash, i64::from(mark)));
+        out.push(format!(
+            "{prefix} section {section_y} blocks={} post={}:{}",
+            hash as i64,
+            marks.len(),
+            post as i64
+        ));
+        out.push(format!(
+            "{prefix} section {section_y} biomes={}",
+            names.join(" ")
+        ));
     }
     chunk.prime_heightmaps(&HeightmapKind::FINAL);
-    let keys = ["WORLD_SURFACE_WG", "OCEAN_FLOOR_WG", "WORLD_SURFACE", "OCEAN_FLOOR", "MOTION_BLOCKING", "MOTION_BLOCKING_NO_LEAVES"];
-    for (kind, key) in HeightmapKind::WORLDGEN.into_iter().chain(HeightmapKind::FINAL).zip(keys) {
+    let keys = [
+        "WORLD_SURFACE_WG",
+        "OCEAN_FLOOR_WG",
+        "WORLD_SURFACE",
+        "OCEAN_FLOOR",
+        "MOTION_BLOCKING",
+        "MOTION_BLOCKING_NO_LEAVES",
+    ];
+    for (kind, key) in HeightmapKind::WORLDGEN
+        .into_iter()
+        .chain(HeightmapKind::FINAL)
+        .zip(keys)
+    {
         let heights: Vec<String> = (0..16)
             .flat_map(|z| (0..16).map(move |x| [x, z]))
             .map(|[x, z]| chunk.first_available(kind, x, z).to_string())
@@ -305,7 +386,9 @@ fn print(out: &mut Vec<String>, prefix: &str, chunk: &mut ProtoChunk) {
         out.push(format!("{prefix} heightmap {key}={}", heights.join(",")));
     }
     for [x, z] in COLUMNS {
-        let ids: Vec<String> = (MIN_Y..MIN_Y + HEIGHT).map(|y| chunk.block_state(x, y, z).id().to_string()).collect();
+        let ids: Vec<String> = (MIN_Y..MIN_Y + HEIGHT)
+            .map(|y| chunk.block_state(x, y, z).id().to_string())
+            .collect();
         out.push(format!("{prefix} column {x},{z}={}", ids.join(",")));
     }
 }
@@ -332,7 +415,12 @@ impl Generation<'_> {
             }
             let mut chunk = ProtoChunk::new(pos[0], pos[1], MIN_Y, HEIGHT);
             let blender = world.blender(pos);
-            self.source.create_blended_biomes(&self.state, blender.as_ref(), &mut chunk, &mut self.last);
+            self.source.create_blended_biomes(
+                &self.state,
+                blender.as_ref(),
+                &mut chunk,
+                &mut self.last,
+            );
             chunks.push(chunk);
             if index == 4 {
                 center = blender;
@@ -373,8 +461,17 @@ fn blending_matches_vanilla() {
         }
     }
     world.print_old(&mut out);
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/BlendParity.java", &[], &[]);
-    let differing: Vec<_> = vanilla.iter().zip(&out).filter(|(expected, actual)| expected != actual).collect();
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/BlendParity.java",
+        &[],
+        &[],
+    );
+    let differing: Vec<_> = vanilla
+        .iter()
+        .zip(&out)
+        .filter(|(expected, actual)| expected != actual)
+        .collect();
     for (expected, actual) in differing.iter().take(20) {
         println!("vanilla: {expected}\nours:    {actual}");
     }

@@ -121,7 +121,11 @@ impl Program {
         let count_y = max_cell[1] - min_cell[1] + 1;
         let count_z = max_cell[2] - min_cell[2] + 1;
         let extend = |max: i32, size: i32, count: i32| {
-            if max.rem_euclid(size) == 0 { count } else { count + 1 }
+            if max.rem_euclid(size) == 0 {
+                count
+            } else {
+                count + 1
+            }
         };
         let cell_volume = Volume {
             size_x: extend(volume.max_x(), cells.xz, count_x),

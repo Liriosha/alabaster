@@ -1,6 +1,5 @@
 mod shared;
 mod v100_165;
-mod v501_1125;
 mod v1126_1799;
 mod v1800_2218;
 mod v2501_2514;
@@ -20,6 +19,7 @@ mod v4290_4292;
 mod v4293_4314;
 mod v4420_4771;
 mod v4881_5016;
+mod v501_1125;
 
 use crate::fix::FixFn;
 

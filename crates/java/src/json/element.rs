@@ -114,5 +114,9 @@ fn abbreviate_middle(text: &str) -> String {
     let kept = ABBREVIATED - 3;
     let start = kept / 2 + kept % 2;
     let end = units.len() - kept / 2;
-    format!("{}...{}", String::from_utf16_lossy(&units[..start]), String::from_utf16_lossy(&units[end..]))
+    format!(
+        "{}...{}",
+        String::from_utf16_lossy(&units[..start]),
+        String::from_utf16_lossy(&units[end..])
+    )
 }

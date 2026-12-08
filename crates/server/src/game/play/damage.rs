@@ -1,5 +1,5 @@
-use calcite_data::attribute_ids::{ARMOR, ARMOR_TOUGHNESS, KNOCKBACK_RESISTANCE, MAX_HEALTH};
 use crate::game::entities::ENTITY_DAMAGE;
+use calcite_data::attribute_ids::{ARMOR, ARMOR_TOUGHNESS, KNOCKBACK_RESISTANCE, MAX_HEALTH};
 use calcite_data::damage_tags::{
     BYPASSES_ARMOR, BYPASSES_COOLDOWN, BYPASSES_EFFECTS, BYPASSES_INVULNERABILITY,
     BYPASSES_RESISTANCE, DAMAGES_HELMET, IS_DROWNING, IS_FALL, IS_FIRE, IS_FREEZING, NO_IMPACT,
@@ -13,19 +13,19 @@ use calcite_java::mth::{atan2, rad_to_deg};
 use calcite_protocol::play::{self, DamageEvent};
 use calcite_random::RandomSource;
 
+use super::PlayListener;
 use super::advancements::Broadcast;
 use super::combat::{Arena, Culprit, DamageSource};
 use super::combat_tracker::{CombatChange, Fall, FallLocation, Victim};
 use super::sight::Signal;
 use super::stats::Custom;
-use super::PlayListener;
-use crate::game::entities::mob::infested_launches;
+use crate::game::Shared;
 use crate::game::combat_rules::{ARMOR_EFFECTIVENESS, damage_after_armor, knockback};
 use crate::game::effect_rules::damage_after_resistance;
-use crate::game::Shared;
-use crate::world::game_events::Blow;
+use crate::game::entities::mob::infested_launches;
 use crate::game::sounds::{PLAYERS, PlacedSound, SoundEvent, sound_packet};
 use crate::outbox::Outbox;
+use crate::world::game_events::Blow;
 
 const EASY: u8 = 1;
 const HARD: u8 = 3;
@@ -61,18 +61,35 @@ const LAST_BLOW_TICKS: i64 = 40;
 pub fn catalyst_blow(last: Option<(Blow, i64)>, game_time: i64, killer: Option<u128>) -> Blow {
     match last {
         Some((blow, stamp)) if game_time - stamp <= LAST_BLOW_TICKS => blow,
-        _ => Blow { kind: PLAYER_ATTACK.get() as u32, causing: killer, direct: killer },
+        _ => Blow {
+            kind: PLAYER_ATTACK.get() as u32,
+            causing: killer,
+            direct: killer,
+        },
     }
 }
 
 pub fn living_killer(source: &DamageSource) -> Option<&[(u32, i32)]> {
-    source.causing.as_ref().filter(|killer| killer.living()).map(|killer| &killer.worn_enchantments[..])
+    source
+        .causing
+        .as_ref()
+        .filter(|killer| killer.living())
+        .map(|killer| &killer.worn_enchantments[..])
 }
 
-pub fn catalyst_killer<'a>((last, remembered): (Option<(Blow, i64)>, Option<&'a [(u32, i32)]>), game_time: i64, lethal: Option<&'a DamageSource>) -> Option<&'a [(u32, i32)]> {
+pub fn catalyst_killer<'a>(
+    (last, remembered): (Option<(Blow, i64)>, Option<&'a [(u32, i32)]>),
+    game_time: i64,
+    lethal: Option<&'a DamageSource>,
+) -> Option<&'a [(u32, i32)]> {
     let (blow, _) = last.filter(|&(_, stamp)| game_time - stamp <= LAST_BLOW_TICKS)?;
     let causing = blow.causing?;
-    match lethal.filter(|source| source.causing.as_ref().is_some_and(|killer| killer.uuid == causing)) {
+    match lethal.filter(|source| {
+        source
+            .causing
+            .as_ref()
+            .is_some_and(|killer| killer.uuid == causing)
+    }) {
         Some(source) => living_killer(source),
         None => remembered,
     }
@@ -93,14 +110,22 @@ impl PlayListener {
             name: self.display_name(board),
             position: self.movement.body.position,
             creative: self.abilities.instabuild(),
-            team: board.team_of(&self.profile.name).map(|team| team.name.clone()),
+            team: board
+                .team_of(&self.profile.name)
+                .map(|team| team.name.clone()),
             held_name: Culprit::held_name(self.inventory.item_by_slot(EquipmentSlot::MainHand)),
             mob: false,
             living: true,
             player: true,
             may_build: self.abilities.may_build(),
-            weapon: self.inventory.item_by_slot(EquipmentSlot::MainHand).filter(|stack| !stack.is_empty()).cloned(),
-            worn_enchantments: crate::game::enchanted::worn_value_enchantments(|slot| self.inventory.item_by_slot(slot)),
+            weapon: self
+                .inventory
+                .item_by_slot(EquipmentSlot::MainHand)
+                .filter(|stack| !stack.is_empty())
+                .cloned(),
+            worn_enchantments: crate::game::enchanted::worn_value_enchantments(|slot| {
+                self.inventory.item_by_slot(slot)
+            }),
             loot_facts: None,
             drop_random: None,
             pierces: false,
@@ -125,7 +150,9 @@ impl PlayListener {
 
     pub(super) fn invulnerable_to(&self, source: &DamageSource, arena: &Arena) -> bool {
         self.combat.removed
-            || self.is_invulnerable() && !source.is(BYPASSES_INVULNERABILITY) && !source.is_creative_player()
+            || self.is_invulnerable()
+                && !source.is(BYPASSES_INVULNERABILITY)
+                && !source.is_creative_player()
             || self.immune_by_enchantment(source, arena)
             || self.movement.changing_dimension && source.kind != ENDER_PEARL.get()
             || rules_protect(source, arena)
@@ -133,7 +160,11 @@ impl PlayListener {
     }
 
     fn may_be_harmed_by(&self, attacker: &Culprit, arena: &Arena) -> bool {
-        !attacker.player || arena.shared.world.player_can_harm_player(self.profile.id, attacker.uuid)
+        !attacker.player
+            || arena
+                .shared
+                .world
+                .player_can_harm_player(self.profile.id, attacker.uuid)
     }
 
     pub fn pulse(&self) -> u32 {
@@ -150,7 +181,9 @@ impl PlayListener {
         {
             return false;
         }
-        if self.abilities.invulnerable() && !source.is(BYPASSES_INVULNERABILITY) || self.dead_or_dying() {
+        if self.abilities.invulnerable() && !source.is(BYPASSES_INVULNERABILITY)
+            || self.dead_or_dying()
+        {
             return false;
         }
         self.remove_entities_on_shoulder(arena.shared);
@@ -168,7 +201,10 @@ impl PlayListener {
         }
         if self.is_sleeping() {
             self.rise_before_harm(arena.shared);
-            self.signal(Signal::WakeUp { forceful: true, risen: true });
+            self.signal(Signal::WakeUp {
+                forceful: true,
+                risen: true,
+            });
             self.defer_own_packets();
         }
         damage = damage.max(0.0);
@@ -177,14 +213,20 @@ impl PlayListener {
         let blocked_amount = blocked.as_ref().map_or(0.0, |blocked| blocked.amount);
         damage -= blocked_amount;
         let blocking = blocked_amount > 0.0;
-        if source.is(DAMAGES_HELMET) && self.inventory.item_by_slot(EquipmentSlot::Head).is_some_and(|stack| !stack.is_empty()) {
+        if source.is(DAMAGES_HELMET)
+            && self
+                .inventory
+                .item_by_slot(EquipmentSlot::Head)
+                .is_some_and(|stack| !stack.is_empty())
+        {
             self.hurt_helmet(source, damage, arena);
             damage *= HELMET_FACTOR;
         }
         if !damage.is_finite() {
             damage = f32::MAX;
         }
-        let full = !(self.combat.damage_cooldown > COOLDOWN_THRESHOLD && !source.is(BYPASSES_COOLDOWN));
+        let full =
+            !(self.combat.damage_cooldown > COOLDOWN_THRESHOLD && !source.is(BYPASSES_COOLDOWN));
         if full {
             self.combat.last_hurt = damage;
             self.combat.damage_cooldown = COOLDOWN_TICKS;
@@ -200,7 +242,8 @@ impl PlayListener {
         if let Some(attacker) = &source.causing {
             let age = self.timers.age;
             let kind = calcite_data::entity_type_id(PLAYER_TYPE).expect("vanilla has players");
-            self.combat.remember(attacker, age, PLAYER_MEMORY_TICKS, source.angers(kind));
+            self.combat
+                .remember(attacker, age, PLAYER_MEMORY_TICKS, source.angers(kind));
         }
         if full {
             match blocked.filter(|blocked| blocking && !blocked.broke) {
@@ -268,8 +311,21 @@ impl PlayListener {
             self.hurt_armor(source, damage, arena);
             let armor = self.attributes.value(ARMOR).floor() as f32;
             let toughness = self.attributes.value(ARMOR_TOUGHNESS) as f32;
-            let weapon = source.direct.as_ref().and_then(|direct| direct.weapon.as_ref());
-            damage = damage_after_armor(damage, (armor, toughness), (weapon, |enchantments: &[(u32, i32)], fraction| self.struck_value((source, &*arena), (enchantments, ARMOR_EFFECTIVENESS), fraction)));
+            let weapon = source
+                .direct
+                .as_ref()
+                .and_then(|direct| direct.weapon.as_ref());
+            damage = damage_after_armor(
+                damage,
+                (armor, toughness),
+                (weapon, |enchantments: &[(u32, i32)], fraction| {
+                    self.struck_value(
+                        (source, &*arena),
+                        (enchantments, ARMOR_EFFECTIVENESS),
+                        fraction,
+                    )
+                }),
+            );
         }
         damage = self.after_magic_absorb(source, damage, arena);
         let original = damage;
@@ -277,7 +333,12 @@ impl PlayListener {
         damage = (damage - absorption).max(0.0);
         self.set_absorption(absorption - (original - damage));
         if let Some(absorbed) = stat_amount(original - damage) {
-            self.award_stat(Custom::DamageAbsorbed, absorbed, arena.commands, arena.scores);
+            self.award_stat(
+                Custom::DamageAbsorbed,
+                absorbed,
+                arena.commands,
+                arena.scores,
+            );
         }
         if damage != 0.0 {
             self.food
@@ -303,7 +364,12 @@ impl PlayListener {
             let before = damage;
             damage = damage_after_resistance(damage, amplifier);
             if let Some(resisted) = stat_amount(before - damage) {
-                self.award_stat(Custom::DamageResisted, resisted, arena.commands, arena.scores);
+                self.award_stat(
+                    Custom::DamageResisted,
+                    resisted,
+                    arena.commands,
+                    arena.scores,
+                );
             }
         }
         self.after_protection(source, arena, damage)
@@ -318,9 +384,17 @@ impl PlayListener {
             kill_credit: None,
         };
         let body = &self.movement.body;
-        let climbed = body.last_climbable().map(|pos| arena.shared.world.block_state(self.level, pos));
-        let fall = Fall { distance: body.fall_distance as f32, location: FallLocation::current(climbed, self.in_water()) };
-        let changes = self.combat.tracker.record_damage(source, damage, fall, &victim);
+        let climbed = body
+            .last_climbable()
+            .map(|pos| arena.shared.world.block_state(self.level, pos));
+        let fall = Fall {
+            distance: body.fall_distance as f32,
+            location: FallLocation::current(climbed, self.in_water()),
+        };
+        let changes = self
+            .combat
+            .tracker
+            .record_damage(source, damage, fall, &victim);
         self.apply_combat_changes(changes, arena);
     }
 
@@ -352,12 +426,16 @@ impl PlayListener {
     }
 
     pub(in crate::game) fn send_touched_health(&mut self, arena: &Arena) {
-        self.vitals.send_health(arena.commands, &self.entity_data, &self.food);
+        self.vitals
+            .send_health(arena.commands, &self.entity_data, &self.food);
     }
 
     pub(super) fn set_absorption(&mut self, absorption: f32) {
-        let max = self.attributes.value(calcite_data::attribute_ids::MAX_ABSORPTION) as f32;
-        self.entity_data.set_absorption(absorption.max(0.0).min(max));
+        let max = self
+            .attributes
+            .value(calcite_data::attribute_ids::MAX_ABSORPTION) as f32;
+        self.entity_data
+            .set_absorption(absorption.max(0.0).min(max));
     }
 
     fn broadcast_damage_event(&mut self, source: &DamageSource, arena: &Arena) {
@@ -375,23 +453,45 @@ impl PlayListener {
     fn deal_default_knockback(&mut self, source: &DamageSource, arena: &Arena, blocking: bool) {
         let (xd, zd) = source.knockback_direction(self.movement.body.position);
         let resistance = self.attributes.value(KNOCKBACK_RESISTANCE);
-        knockback(&mut self.movement.body, &mut self.random, resistance, f64::from(KNOCKBACK_POWER), xd, zd);
+        knockback(
+            &mut self.movement.body,
+            &mut self.random,
+            resistance,
+            f64::from(KNOCKBACK_POWER),
+            xd,
+            zd,
+        );
         if blocking {
             return;
         }
         let yaw = self.movement.body.rotation[0];
         self.combat.hurt_dir = (rad_to_deg(atan2(zd, xd)) - f64::from(yaw)) as f32;
-        self.send_in_order(arena.commands, play::hurt_animation(self.entity_id, self.combat.hurt_dir));
+        self.send_in_order(
+            arena.commands,
+            play::hurt_animation(self.entity_id, self.combat.hurt_dir),
+        );
     }
 
     pub(super) fn play_voice(&mut self, sound: &'static str, arena: &Arena) {
         self.play_sound_to_others(sound, 1.0, 1.0, arena.shared);
     }
 
-    pub(super) fn play_sound_to_others(&mut self, sound: &'static str, volume: f32, pitch: f32, shared: &Shared) {
-        let event = SoundEvent { name: sound, source: PLAYERS };
+    pub(super) fn play_sound_to_others(
+        &mut self,
+        sound: &'static str,
+        volume: f32,
+        pitch: f32,
+        shared: &Shared,
+    ) {
+        let event = SoundEvent {
+            name: sound,
+            source: PLAYERS,
+        };
         let position = self.movement.body.position;
-        let seed = shared.world.levels[self.level].sound_seeds.borrow_mut().next_long();
+        let seed = shared.world.levels[self.level]
+            .sound_seeds
+            .borrow_mut()
+            .next_long();
         let packet = sound_packet(&event, position, volume, pitch, seed);
         self.signal(Signal::Announce(Broadcast::Sound(PlacedSound {
             range: None,
@@ -409,10 +509,23 @@ impl PlayListener {
         self.play_sound_to_all(THORNS_SOUND, 1.0, 1.0, arena.commands, arena.shared);
     }
 
-    pub(super) fn play_sound_to_all(&mut self, sound: &'static str, volume: f32, pitch: f32, commands: &Outbox, shared: &Shared) {
-        let event = SoundEvent { name: sound, source: PLAYERS };
+    pub(super) fn play_sound_to_all(
+        &mut self,
+        sound: &'static str,
+        volume: f32,
+        pitch: f32,
+        commands: &Outbox,
+        shared: &Shared,
+    ) {
+        let event = SoundEvent {
+            name: sound,
+            source: PLAYERS,
+        };
         let position = self.movement.body.position;
-        let seed = shared.world.levels[self.level].sound_seeds.borrow_mut().next_long();
+        let seed = shared.world.levels[self.level]
+            .sound_seeds
+            .borrow_mut()
+            .next_long();
         let packet = sound_packet(&event, position, volume, pitch, seed);
         self.send_in_order(commands, packet.clone());
         self.signal(Signal::Announce(Broadcast::Sound(PlacedSound {

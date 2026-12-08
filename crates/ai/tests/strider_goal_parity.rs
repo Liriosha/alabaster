@@ -3,8 +3,9 @@ use crate::support;
 use std::collections::{HashMap, HashSet};
 
 use calcite_ai::{
-    BodyRotationControl, BreedGoal, Controlled, Controls, FollowParentGoal, Goal, Home, Hops, LookAtKinGoal, LookAtPlayerGoal,
-    PanicGoal, RandomLookAroundGoal, RandomStrollGoal, Selectors, Sensing, StriderGoToLavaGoal, TemptGoal, server_ai_step,
+    BodyRotationControl, BreedGoal, Controlled, Controls, FollowParentGoal, Goal, Home, Hops,
+    LookAtKinGoal, LookAtPlayerGoal, PanicGoal, RandomLookAroundGoal, RandomStrollGoal, Selectors,
+    Sensing, StriderGoToLavaGoal, TemptGoal, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -13,7 +14,17 @@ use support::{TestMob, bits};
 
 const SEEDS: [i64; 4] = [5, 64, 1999, -321];
 const TICKS: i32 = 2500;
-const LABELS: [&str; 9] = ["panic", "breed", "tempt", "goToLava", "followParent", "stroll", "lookAtPlayer", "lookAround", "lookAtStrider"];
+const LABELS: [&str; 9] = [
+    "panic",
+    "breed",
+    "tempt",
+    "goToLava",
+    "followParent",
+    "stroll",
+    "lookAtPlayer",
+    "lookAround",
+    "lookAtStrider",
+];
 const STICK: u32 = 1;
 const WARPED_FUNGUS: u32 = 2;
 const WARPED_FUNGUS_ON_A_STICK: u32 = 3;
@@ -71,7 +82,10 @@ fn change(world: &mut World) {
         }
         8 => {
             let player = &mut world.players[script.next_int_bounded(2) as usize];
-            player.hands = [item(script.next_int_bounded(4)), item(script.next_int_bounded(4))];
+            player.hands = [
+                item(script.next_int_bounded(4)),
+                item(script.next_int_bounded(4)),
+            ];
         }
         9 => {
             let player = &mut world.players[script.next_int_bounded(2) as usize];
@@ -81,7 +95,13 @@ fn change(world: &mut World) {
             let player = &mut world.players[script.next_int_bounded(2) as usize];
             player.visibility = if script.next_boolean() { 1.0 } else { 0.3 };
         }
-        11 => world.age = if script.next_int_bounded(3) == 0 { BABY_AGE } else { 0 },
+        11 => {
+            world.age = if script.next_int_bounded(3) == 0 {
+                BABY_AGE
+            } else {
+                0
+            }
+        }
         12 => {
             let pig = &mut world.pigs[script.next_int_bounded(3) as usize];
             let x = pig.position[0] + offset(script, 3.0);
@@ -103,7 +123,11 @@ fn setup(seed: i64) -> World {
     body.set_y_rot(angle(&mut script));
     body.y_head_rot = angle(&mut script);
     body.y_body_rot = angle(&mut script);
-    let age = if script.next_int_bounded(3) == 0 { BABY_AGE } else { 0 };
+    let age = if script.next_int_bounded(3) == 0 {
+        BABY_AGE
+    } else {
+        0
+    };
     let home = (script.next_int_bounded(4) == 0).then(|| {
         let x = script.next_int_bounded(5) - 2;
         let z = script.next_int_bounded(5) - 2;
@@ -189,7 +213,10 @@ fn selectors() -> Goals {
     goals.add_goal(3, Box::new(TemptGoal::new(1.4, Box::new(tempting), false)));
     goals.add_goal(4, Box::new(StriderGoToLavaGoal::new(1.0)));
     goals.add_goal(5, Box::new(FollowParentGoal::new(1.0)));
-    goals.add_goal(7, Box::new(RandomStrollGoal::with(1.0, STROLL_INTERVAL, true)));
+    goals.add_goal(
+        7,
+        Box::new(RandomStrollGoal::with(1.0, STROLL_INTERVAL, true)),
+    );
     goals.add_goal(8, Box::new(LookAtPlayerGoal::new(8.0)));
     let look_around: Box<dyn Goal<World>> = Box::new(RandomLookAroundGoal::default());
     goals.add_goal(8, look_around);
@@ -243,7 +270,12 @@ fn strider_goals_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/StriderGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/StriderGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

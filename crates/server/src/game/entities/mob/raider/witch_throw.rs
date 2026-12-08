@@ -1,8 +1,8 @@
 use calcite_random::RandomSource;
 
 use super::super::golem::Lob;
-use super::super::voice::sound_id;
 use super::super::mob_mut;
+use super::super::voice::sound_id;
 use super::witch::{drinking, potion_stack};
 use crate::game::entities::data::SILENT;
 use crate::game::entities::entity::Entity;
@@ -38,9 +38,17 @@ pub struct PotionThrow {
     pub weakened: bool,
 }
 
-fn chosen_potion(target: &PotionThrow, distance: f64, random: &mut impl RandomSource) -> &'static str {
+fn chosen_potion(
+    target: &PotionThrow,
+    distance: f64,
+    random: &mut impl RandomSource,
+) -> &'static str {
     if target.raider {
-        return if target.health <= RAIDER_LOW_HEALTH { "minecraft:healing" } else { "minecraft:regeneration" };
+        return if target.health <= RAIDER_LOW_HEALTH {
+            "minecraft:healing"
+        } else {
+            "minecraft:regeneration"
+        };
     }
     if distance >= SLOWNESS_DISTANCE && !target.slowed {
         return "minecraft:slowness";
@@ -54,7 +62,11 @@ fn chosen_potion(target: &PotionThrow, distance: f64, random: &mut impl RandomSo
     "minecraft:harming"
 }
 
-pub fn throw_potion(entity: &mut Entity, target: &PotionThrow, effects: &mut Vec<Effect>) -> Option<Lob> {
+pub fn throw_potion(
+    entity: &mut Entity,
+    target: &PotionThrow,
+    effects: &mut Vec<Effect>,
+) -> Option<Lob> {
     if drinking(&entity.data) {
         return None;
     }
@@ -68,14 +80,39 @@ pub fn throw_potion(entity: &mut Entity, target: &PotionThrow, effects: &mut Vec
         mob_mut(&mut entity.behavior).target = None;
     }
     let stack = potion_stack(SPLASH_POTION, potion);
-    let kind = throw_of(stack.item).expect("splash potions are thrown").entity;
-    let position = [x, y + f64::from(entity.size().eye_height) - f64::from(THROW_DROP), z];
-    let power = if distance <= NEAR_DISTANCE { NEAR_POWER } else { FAR_POWER };
-    let lob = Lob { entity: kind, stack: Some(stack), position, direction: [xd, yd + distance * LIFT_PER_DISTANCE, zd], power, uncertainty: UNCERTAINTY };
+    let kind = throw_of(stack.item)
+        .expect("splash potions are thrown")
+        .entity;
+    let position = [
+        x,
+        y + f64::from(entity.size().eye_height) - f64::from(THROW_DROP),
+        z,
+    ];
+    let power = if distance <= NEAR_DISTANCE {
+        NEAR_POWER
+    } else {
+        FAR_POWER
+    };
+    let lob = Lob {
+        entity: kind,
+        stack: Some(stack),
+        position,
+        direction: [xd, yd + distance * LIFT_PER_DISTANCE, zd],
+        power,
+        uncertainty: UNCERTAINTY,
+    };
     if !entity.data.boolean(SILENT) {
         let pitch = PITCH_BASE + entity.random.next_float() * PITCH_SPREAD;
-        let step = Footstep { sound: sound_id(THROW_SOUND), volume: 1.0, pitch, position: entity.body.position };
-        effects.push(Effect::Sound(step, mob_mut(&mut entity.behavior).sound_source()));
+        let step = Footstep {
+            sound: sound_id(THROW_SOUND),
+            volume: 1.0,
+            pitch,
+            position: entity.body.position,
+        };
+        effects.push(Effect::Sound(
+            step,
+            mob_mut(&mut entity.behavior).sound_source(),
+        ));
     }
     Some(lob)
 }

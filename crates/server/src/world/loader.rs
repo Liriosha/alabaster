@@ -47,9 +47,15 @@ pub struct Finished {
 
 pub fn finish(read: Read, source: &Source, seed: i64) -> Finished {
     let Request { level, x, z } = read.request;
-    let nbt = read.nbt.map(|nbt| nbt.map(|nbt| calcite_datafix::upgrade_chunk(nbt, &source.dimension, Some(&source.generator))));
+    let nbt = read.nbt.map(|nbt| {
+        nbt.map(|nbt| {
+            calcite_datafix::upgrade_chunk(nbt, &source.dimension, Some(&source.generator))
+        })
+    });
     let structures = match &nbt {
-        Ok(Some(nbt)) => nbt.compound("structures").map(|saved| read_structures(saved, [x, z], seed)),
+        Ok(Some(nbt)) => nbt
+            .compound("structures")
+            .map(|saved| read_structures(saved, [x, z], seed)),
         _ => None,
     };
     let outcome = load(nbt, source, x, z);
@@ -62,7 +68,11 @@ pub fn finish(read: Read, source: &Source, seed: i64) -> Finished {
     }
 }
 
-pub fn read_structures(saved: &Compound, chunk: [i32; 2], seed: i64) -> (Vec<StructureStart>, References) {
+pub fn read_structures(
+    saved: &Compound,
+    chunk: [i32; 2],
+    seed: i64,
+) -> (Vec<StructureStart>, References) {
     let mut problems = Vec::new();
     let structures = load_structures(saved, chunk, seed, &mut problems);
     for problem in problems {
@@ -84,12 +94,16 @@ fn load(nbt: Result<Option<Compound>, String>, source: &Source, x: i32, z: i32) 
         Ok(Some(nbt)) => nbt,
         Ok(None) => return Outcome::Absent,
         Err(error) => {
-            source.reporter.load_failed(SERVER_THREAD, Storage::Chunk, (x, z), &error);
+            source
+                .reporter
+                .load_failed(SERVER_THREAD, Storage::Chunk, (x, z), &error);
             return Outcome::Absent;
         }
     };
     let Some(status) = nbt.string("Status").filter(|status| !status.is_empty()) else {
-        log::error(&format!("Chunk file at [{x}, {z}] is missing level data, skipping"));
+        log::error(&format!(
+            "Chunk file at [{x}, {z}] is missing level data, skipping"
+        ));
         return Outcome::Absent;
     };
     let status = match status.contains(':') {
@@ -99,8 +113,13 @@ fn load(nbt: Result<Option<Compound>, String>, source: &Source, x: i32, z: i32) 
     let status = status.unwrap_or(ChunkStatus::Empty);
     let stored = (nbt.int("xPos").unwrap_or(0), nbt.int("zPos").unwrap_or(0));
     if stored != (x, z) {
-        log::error(&format!("Chunk file at [{x}, {z}] is in the wrong location; relocating. (Expected [{x}, {z}], got [{}, {}])", stored.0, stored.1));
-        source.reporter.misplaced(SERVER_THREAD, Storage::Chunk, (x, z), stored);
+        log::error(&format!(
+            "Chunk file at [{x}, {z}] is in the wrong location; relocating. (Expected [{x}, {z}], got [{}, {}])",
+            stored.0, stored.1
+        ));
+        source
+            .reporter
+            .misplaced(SERVER_THREAD, Storage::Chunk, (x, z), stored);
     }
     let mut recoverable = Recoverable::default();
     let loaded = match status {
@@ -113,17 +132,20 @@ fn load(nbt: Result<Option<Compound>, String>, source: &Source, x: i32, z: i32) 
             Loaded::NotFull => Err("the chunk is not full".to_owned()),
             Loaded::Failed(error) => Err(error),
         },
-        _ => Proto::read(&nbt, (x, z), status, dimension_type, &mut recoverable)
-            .map(|mut proto| {
+        _ => {
+            Proto::read(&nbt, (x, z), status, dimension_type, &mut recoverable).map(|mut proto| {
                 resave_blending(&mut proto.chunk);
                 Outcome::Partial(Box::new(proto))
-            }),
+            })
+        }
     };
     for message in recoverable.0 {
         log::error(&message);
     }
     loaded.unwrap_or_else(|error| {
-        source.reporter.load_failed(SERVER_THREAD, Storage::Chunk, (x, z), &error);
+        source
+            .reporter
+            .load_failed(SERVER_THREAD, Storage::Chunk, (x, z), &error);
         Outcome::Absent
     })
 }
@@ -141,7 +163,12 @@ fn prime_missing_heightmaps(chunk: &mut Chunk, nbt: &Compound) {
     }
 }
 
-pub(super) fn load_entities(nbt: Result<Option<Compound>, String>, x: i32, z: i32, reporter: &ChunkReporter) -> Option<Vec<Compound>> {
+pub(super) fn load_entities(
+    nbt: Result<Option<Compound>, String>,
+    x: i32,
+    z: i32,
+    reporter: &ChunkReporter,
+) -> Option<Vec<Compound>> {
     let nbt = match nbt {
         Ok(nbt) => {
             let nbt = nbt?;
@@ -149,7 +176,10 @@ pub(super) fn load_entities(nbt: Result<Option<Compound>, String>, x: i32, z: i3
             calcite_datafix::upgrade_entity_chunk(nbt)
         }
         Err(error) => {
-            log::error_from(IO_THREAD, &format!("Failed to load entity chunk [{x}, {z}]\n{error}"));
+            log::error_from(
+                IO_THREAD,
+                &format!("Failed to load entity chunk [{x}, {z}]\n{error}"),
+            );
             reporter.load_failed(IO_THREAD, Storage::Entities, (x, z), &error);
             return None;
         }
@@ -170,13 +200,22 @@ pub(super) fn load_entities(nbt: Result<Option<Compound>, String>, x: i32, z: i3
 fn check_entity_position(nbt: &Compound, (x, z): (i32, i32), reporter: &ChunkReporter) {
     match nbt.int_array("Position") {
         Some(&[stored_x, stored_z]) if (stored_x, stored_z) != (x, z) => {
-            log::error(&format!("Chunk file at [{x}, {z}] is in the wrong location. (Expected [{x}, {z}], got [{stored_x}, {stored_z}])"));
-            reporter.misplaced(SERVER_THREAD, Storage::Entities, (x, z), (stored_x, stored_z));
+            log::error(&format!(
+                "Chunk file at [{x}, {z}] is in the wrong location. (Expected [{x}, {z}], got [{stored_x}, {stored_z}])"
+            ));
+            reporter.misplaced(
+                SERVER_THREAD,
+                Storage::Entities,
+                (x, z),
+                (stored_x, stored_z),
+            );
         }
         Some(&[_, _]) => {}
         _ => {
             let exception = format!("{MISSING_VALUE}: No value present");
-            log::warn(&format!("Failed to parse chunk [{x}, {z}] position info\n{exception}"));
+            log::warn(&format!(
+                "Failed to parse chunk [{x}, {z}] position info\n{exception}"
+            ));
             reporter.load_failed(SERVER_THREAD, Storage::Entities, (x, z), &exception);
         }
     }

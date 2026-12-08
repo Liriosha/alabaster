@@ -1,12 +1,12 @@
 use calcite_items::{EquipmentSlot, ItemStack};
 
+use super::super::ageable::baby_start_age;
 use super::super::{MobKind, MobState};
 use super::Hostile;
 use super::sulfur::{FROM_BUCKET, Sulfur};
 use super::sulfur_goals::follow_swallowing;
 use crate::game::entities::entity::{Behavior, Entity};
 use crate::game::entities::tick::Effect;
-use super::super::ageable::baby_start_age;
 
 const ADULT_SIZE: i32 = 2;
 const FLOAT_VIBE: f32 = 0.2;
@@ -40,7 +40,9 @@ pub fn is_sulfur_cube(entity: &Entity) -> bool {
 }
 
 pub fn swallowed(entity: &Entity) -> bool {
-    super::super::state(entity).is_some_and(|mob| sulfur_of(mob).is_some() && mob.equipment.get(EquipmentSlot::Body).is_some())
+    super::super::state(entity).is_some_and(|mob| {
+        sulfur_of(mob).is_some() && mob.equipment.get(EquipmentSlot::Body).is_some()
+    })
 }
 
 pub fn persists(entity: &Entity) -> bool {
@@ -51,7 +53,8 @@ pub fn float_in_fluid(entity: &mut Entity) {
     if !swallowed(entity) || !sulfur(entity).is_some_and(|sulfur| sulfur.floats_in_liquids) {
         return;
     }
-    let vibe = FLOAT_VIBE * calcite_java::mth::sin(f64::from(entity.tick_count as f32 * FLOAT_VIBE_SPEED));
+    let vibe =
+        FLOAT_VIBE * calcite_java::mth::sin(f64::from(entity.tick_count as f32 * FLOAT_VIBE_SPEED));
     let height = entity.fluid_height(entity.in_water());
     let immersion = height - entity.fluid_jump_threshold() + f64::from(vibe);
     if immersion > 0.0 {
@@ -60,7 +63,12 @@ pub fn float_in_fluid(entity: &mut Entity) {
 }
 
 pub fn make_baby(entity: &mut Entity) {
-    let Entity { data, behavior, kind, .. } = entity;
+    let Entity {
+        data,
+        behavior,
+        kind,
+        ..
+    } = entity;
     let Behavior::Mob(mob) = behavior else {
         return;
     };
@@ -70,14 +78,18 @@ pub fn make_baby(entity: &mut Entity) {
 }
 
 pub fn follow_age(entity: &mut Entity, was_baby: bool, effects: &mut Vec<Effect>) {
-    let grown = was_baby && super::super::state(entity).is_some_and(|mob| sulfur_of(mob).is_some() && !mob.baby());
+    let grown = was_baby
+        && super::super::state(entity).is_some_and(|mob| sulfur_of(mob).is_some() && !mob.baby());
     if grown {
         super::cube_life::set_size(entity, ADULT_SIZE, true, effects);
     }
 }
 
 pub fn follow_body(entity: &mut Entity, changed: &[(EquipmentSlot, Option<ItemStack>)]) {
-    let Some((_, previous)) = changed.iter().find(|(slot, _)| *slot == EquipmentSlot::Body) else {
+    let Some((_, previous)) = changed
+        .iter()
+        .find(|(slot, _)| *slot == EquipmentSlot::Body)
+    else {
         return;
     };
     let Behavior::Mob(mob) = &mut entity.behavior else {
@@ -90,7 +102,11 @@ pub fn follow_body(entity: &mut Entity, changed: &[(EquipmentSlot, Option<ItemSt
     apply_body_change(mob, previous.as_ref(), current.as_ref());
 }
 
-pub fn apply_body_change(mob: &mut MobState, previous: Option<&ItemStack>, current: Option<&ItemStack>) {
+pub fn apply_body_change(
+    mob: &mut MobState,
+    previous: Option<&ItemStack>,
+    current: Option<&ItemStack>,
+) {
     follow_swallowing(mob, current.is_some());
     let MobState { kind, living, .. } = mob;
     if let MobKind::Hostile(Hostile::Cube(cube)) = kind

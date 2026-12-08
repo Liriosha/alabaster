@@ -69,7 +69,18 @@ const TAGGED: &str = "loot give @s loot custom:tagged";
 const INLINE_TAGGED: &str = "loot give @s loot {random_sequence:\"custom:inline\",pools:[{rolls:{type:\"minecraft:add\",inputs:\"#custom:counts\"},entries:[{type:\"minecraft:item\",name:\"minecraft:flint\"}]}]}";
 const NESTED: &str = "loot give @s loot custom:nested";
 const NUMBERS: &str = "loot give @s loot custom:numbers";
-const START_GIVES: &[&str] = &["loot give @s mine 5 -62 5", PICKED, "loot give @s mine 5 -62 5 stone_pickaxe", "loot give @s mine 6 -62 6", GIFT, INNER, NUMBERS, TAGGED, INLINE_TAGGED, NESTED];
+const START_GIVES: &[&str] = &[
+    "loot give @s mine 5 -62 5",
+    PICKED,
+    "loot give @s mine 5 -62 5 stone_pickaxe",
+    "loot give @s mine 6 -62 6",
+    GIFT,
+    INNER,
+    NUMBERS,
+    TAGGED,
+    INLINE_TAGGED,
+    NESTED,
+];
 
 const START_SUGGESTIONS: &[&str] = &["/loot give @s loot custom:"];
 
@@ -89,15 +100,35 @@ pub fn compare(pair: &mut Pair) -> Vec<String> {
     let (vanilla, ours) = pair.addresses();
     let dirs = [pair.vanilla.dir.clone(), pair.ours.dir.clone()];
     let servers: [&Path; 2] = [dirs[0].as_path(), dirs[1].as_path()];
-    let mut failures = compare_scenarios((vanilla, None), (ours, None), "custom loot", &[(OPERATOR, started)]);
+    let mut failures = compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "custom loot",
+        &[(OPERATOR, started)],
+    );
     add_later(GROUP, BROKEN, servers);
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "broken loot", &[(OPERATOR, broken)]));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "broken loot",
+        &[(OPERATOR, broken)],
+    ));
     for file in BROKEN_FILES {
         remove_file(servers, file);
     }
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "fixed loot", &[(OPERATOR, fixed)]));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "fixed loot",
+        &[(OPERATOR, fixed)],
+    ));
     add_later(GROUP, LOOPED, servers);
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "looped loot", &[(OPERATOR, looped)]));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "looped loot",
+        &[(OPERATOR, looped)],
+    ));
     failures
 }
 

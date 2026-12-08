@@ -45,7 +45,12 @@ fn parts(tag: &Tag) -> DataResult<'_, Transformation> {
         let scale = fields.take(codec::field(map, "scale", floats::<3>));
         let right_rotation = fields.take(codec::field(map, "right_rotation", quaternion));
         fields.finish(|| {
-            Some(Transformation { translation: translation?, left_rotation: left_rotation?, scale: scale?, right_rotation: right_rotation? })
+            Some(Transformation {
+                translation: translation?,
+                left_rotation: left_rotation?,
+                scale: scale?,
+                right_rotation: right_rotation?,
+            })
         })
     })
 }
@@ -53,7 +58,12 @@ fn parts(tag: &Tag) -> DataResult<'_, Transformation> {
 fn matrix(tag: &Tag) -> DataResult<'_, Transformation> {
     floats::<16>(tag).map(|rows| {
         let found = decompose(&rows);
-        Transformation { translation: found.translation, left_rotation: found.left_rotation, scale: found.scale, right_rotation: found.right_rotation }
+        Transformation {
+            translation: found.translation,
+            left_rotation: found.left_rotation,
+            scale: found.scale,
+            right_rotation: found.right_rotation,
+        }
     })
 }
 
@@ -77,9 +87,18 @@ fn float_list(values: &[f32]) -> Tag {
 
 pub fn encode(transformation: &Transformation) -> Tag {
     let mut tag = Compound::new();
-    tag.insert("translation".to_owned(), float_list(&transformation.translation));
-    tag.insert("left_rotation".to_owned(), float_list(&transformation.left_rotation));
+    tag.insert(
+        "translation".to_owned(),
+        float_list(&transformation.translation),
+    );
+    tag.insert(
+        "left_rotation".to_owned(),
+        float_list(&transformation.left_rotation),
+    );
     tag.insert("scale".to_owned(), float_list(&transformation.scale));
-    tag.insert("right_rotation".to_owned(), float_list(&transformation.right_rotation));
+    tag.insert(
+        "right_rotation".to_owned(),
+        float_list(&transformation.right_rotation),
+    );
     Tag::Compound(tag)
 }

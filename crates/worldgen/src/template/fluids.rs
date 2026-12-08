@@ -6,7 +6,13 @@ use crate::feature::traits::{Fluid, fluid};
 use crate::template::classes::{LiquidContainer, liquid_container};
 use crate::template::level::TemplateLevel;
 
-const FILL_DIRECTIONS: [Direction; 5] = [Direction::Up, Direction::North, Direction::East, Direction::South, Direction::West];
+const FILL_DIRECTIONS: [Direction; 5] = [
+    Direction::Up,
+    Direction::North,
+    Direction::East,
+    Direction::South,
+    Direction::West,
+];
 
 pub struct Fluids {
     apply: bool,
@@ -16,14 +22,25 @@ pub struct Fluids {
 
 impl Fluids {
     pub fn new(apply: bool) -> Fluids {
-        Fluids { apply, to_fill: Vec::new(), locked: HashSet::new() }
+        Fluids {
+            apply,
+            to_fill: Vec::new(),
+            locked: HashSet::new(),
+        }
     }
 
     pub fn before<L: TemplateLevel>(&self, level: &L, pos: [i32; 3]) -> Option<Fluid> {
         self.apply.then(|| level.fluid(pos))
     }
 
-    pub fn after<L: TemplateLevel>(&mut self, level: &mut L, random: &mut L::Random, pos: [i32; 3], state: BlockState, previous: Option<Fluid>) {
+    pub fn after<L: TemplateLevel>(
+        &mut self,
+        level: &mut L,
+        random: &mut L::Random,
+        pos: [i32; 3],
+        state: BlockState,
+        previous: Option<Fluid>,
+    ) {
         let Some(previous) = previous else {
             return;
         };

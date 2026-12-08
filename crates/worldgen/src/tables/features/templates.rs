@@ -17,11 +17,20 @@ fn rotation(value: &Value) -> Rotation {
 }
 
 fn templates(value: &Value) -> &'static [TemplateId] {
-    leak::slice(value.items().iter().map(|name| template_id(name.text())).collect())
+    leak::slice(
+        value
+            .items()
+            .iter()
+            .map(|name| template_id(name.text()))
+            .collect(),
+    )
 }
 
 fn entry(value: &Value) -> TemplateEntryDef {
-    TemplateEntryDef { template: template_id(value.at(0).text()), rotations: leak::slice(value.at(1).items().iter().map(rotation).collect()) }
+    TemplateEntryDef {
+        template: template_id(value.at(0).text()),
+        rotations: leak::slice(value.at(1).items().iter().map(rotation).collect()),
+    }
 }
 
 impl Features<'_, '_> {

@@ -3,9 +3,8 @@ use calcite_data::effect_ids::{CONDUIT_POWER, HASTE, MINING_FATIGUE};
 use calcite_items::{EquipmentSlot, ItemStack, Value};
 use calcite_protocol::play;
 
-
-use super::{Effects, PlayListener};
 use super::sight::Signal;
+use super::{Effects, PlayListener};
 use crate::game::send;
 
 pub const MAIN_HAND: i32 = 0;
@@ -19,7 +18,10 @@ pub struct SwingAnimation {
 }
 
 impl SwingAnimation {
-    pub const DEFAULT: SwingAnimation = SwingAnimation { kind: 1, duration: 6 };
+    pub const DEFAULT: SwingAnimation = SwingAnimation {
+        kind: 1,
+        duration: 6,
+    };
 }
 
 #[derive(Default)]
@@ -58,7 +60,11 @@ impl Swinging {
 }
 
 fn modified_duration(effects: &Effects, animation: SwingAnimation) -> i32 {
-    let haste = effects.amplifier(HASTE).into_iter().chain(effects.amplifier(CONDUIT_POWER)).max();
+    let haste = effects
+        .amplifier(HASTE)
+        .into_iter()
+        .chain(effects.amplifier(CONDUIT_POWER))
+        .max();
     match (haste, effects.amplifier(MINING_FATIGUE)) {
         (Some(amplifier), _) => animation.duration - (1 + amplifier),
         (None, Some(amplifier)) => animation.duration + (1 + amplifier) * 2,
@@ -71,7 +77,13 @@ impl PlayListener {
         self.swing_to(commands, hand, animation, true);
     }
 
-    pub(in crate::game) fn swing_to(&mut self, commands: &Outbox, hand: i32, animation: SwingAnimation, to_self: bool) {
+    pub(in crate::game) fn swing_to(
+        &mut self,
+        commands: &Outbox,
+        hand: i32,
+        animation: SwingAnimation,
+        to_self: bool,
+    ) {
         if let Some(packet) = self.start_swing(hand, animation)
             && !self.combat.removed
         {
@@ -87,13 +99,21 @@ impl PlayListener {
         let animation = self
             .inventory
             .item_by_slot(EquipmentSlot::MainHand)
-            .map_or(SwingAnimation::DEFAULT, |stack| animation_of(stack, ATTACK_ANIMATION));
+            .map_or(SwingAnimation::DEFAULT, |stack| {
+                animation_of(stack, ATTACK_ANIMATION)
+            });
         if let Some(packet) = self.start_swing(MAIN_HAND, animation) {
             self.signal(Signal::ToTrackers(packet));
         }
     }
 
-    pub(super) fn swing_with(&mut self, commands: &Outbox, hand: i32, animation: SwingAnimation, to_self: bool) {
+    pub(super) fn swing_with(
+        &mut self,
+        commands: &Outbox,
+        hand: i32,
+        animation: SwingAnimation,
+        to_self: bool,
+    ) {
         if let Some(packet) = self.start_swing(hand, animation) {
             self.signal(Signal::ToTrackers(packet.clone()));
             if to_self {
@@ -104,9 +124,16 @@ impl PlayListener {
     }
 
     fn start_swing(&mut self, hand: i32, animation: SwingAnimation) -> Option<Vec<u8>> {
-        self.swinging.start_if_able(&self.effects, animation).then(|| {
-            play::swing_animation(self.entity_id, hand, animation.kind as i32, animation.duration)
-        })
+        self.swinging
+            .start_if_able(&self.effects, animation)
+            .then(|| {
+                play::swing_animation(
+                    self.entity_id,
+                    hand,
+                    animation.kind as i32,
+                    animation.duration,
+                )
+            })
     }
 }
 

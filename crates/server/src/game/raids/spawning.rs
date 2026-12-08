@@ -32,7 +32,12 @@ const HORN_PITCH: f32 = 1.0;
 const BLOCK_CENTER: f64 = 0.5;
 
 impl Game {
-    pub(super) fn find_raid_spawn(&mut self, level: usize, id: i32, tries: i32) -> Option<[i32; 3]> {
+    pub(super) fn find_raid_spawn(
+        &mut self,
+        level: usize,
+        id: i32,
+        tries: i32,
+    ) -> Option<[i32; 3]> {
         let (center, cooldown) = {
             let raid = self.raid_state(level, id);
             (raid.center, raid.cooldown_ticks)
@@ -40,7 +45,9 @@ impl Game {
         let seconds = cooldown / TICKS_PER_SECOND;
         let how_far = DISTANCE_PER_SECOND * seconds as f32 - DISTANCE_OFFSET;
         let ravager = entity_type_id(RAVAGER).expect("vanilla has ravagers");
-        let start = self.with_raid(level, id, |raid, _| raid.random.next_float() * std::f32::consts::TAU);
+        let start = self.with_raid(level, id, |raid, _| {
+            raid.random.next_float() * std::f32::consts::TAU
+        });
         for i in 0..tries {
             let angle = start + std::f32::consts::PI * i as f32 / ANGLE_STEPS;
             let step = mth::floor(f64::from(how_far));
@@ -48,8 +55,12 @@ impl Game {
                 let x = raid.random.next_int_bounded(JITTER);
                 (x, raid.random.next_int_bounded(JITTER))
             });
-            let x = center[0] + mth::floor(f64::from(mth::cos(f64::from(angle)) * RING * how_far)) + jitter_x * step;
-            let z = center[2] + mth::floor(f64::from(mth::sin(f64::from(angle)) * RING * how_far)) + jitter_z * step;
+            let x = center[0]
+                + mth::floor(f64::from(mth::cos(f64::from(angle)) * RING * how_far))
+                + jitter_x * step;
+            let z = center[2]
+                + mth::floor(f64::from(mth::sin(f64::from(angle)) * RING * how_far))
+                + jitter_z * step;
             let at = &self.shared.world.levels[level];
             let y = at.height(HeightmapKind::WorldSurface, x, z);
             if (y - center[1]).abs() > MAX_HEIGHT_GAP {
@@ -59,9 +70,15 @@ impl Game {
             if is_village(at, pos) && seconds > VILLAGE_ALLOWED_SECONDS {
                 continue;
             }
-            let loaded = at.has_columns_at([x - LOADED_MARGIN, z - LOADED_MARGIN], [x + LOADED_MARGIN, z + LOADED_MARGIN]);
+            let loaded = at.has_columns_at(
+                [x - LOADED_MARGIN, z - LOADED_MARGIN],
+                [x + LOADED_MARGIN, z + LOADED_MARGIN],
+            );
             let snowy = at.block([x, y - 1, z]).block().name() == SNOW && at.block(pos).is_air();
-            if loaded && at.chunk_map.can_position_tick((x >> 4, z >> 4)) && (is_spawn_position_ok(at, ravager, pos) || snowy) {
+            if loaded
+                && at.chunk_map.can_position_tick((x >> 4, z >> 4))
+                && (is_spawn_position_ok(at, ravager, pos) || snowy)
+            {
                 return Some(pos);
             }
         }
@@ -76,7 +93,10 @@ impl Game {
             (raid.groups_spawned + 1, raid.should_spawn_bonus_group())
         });
         for kind in RaiderType::VALUES {
-            let count = self.with_raid(level, id, |raid, _| raid.default_spawns(kind, group, bonus) + bonus_spawns(kind, &mut raid.random, group, difficulty, bonus));
+            let count = self.with_raid(level, id, |raid, _| {
+                raid.default_spawns(kind, group, bonus)
+                    + bonus_spawns(kind, &mut raid.random, group, difficulty, bonus)
+            });
             let mut ravagers = 0;
             for _ in 0..count {
                 let Some(raider) = self.create_raider(kind.entity()) else {
@@ -126,8 +146,19 @@ impl Game {
         create_entity(kind, self.shared.next_entity_id())
     }
 
-    fn spawn_raider(&mut self, level: usize, id: i32, group: i32, mut raider: crate::game::entities::Entity, pos: [i32; 3]) {
-        let member = Member { id: raider.id, uuid: raider.uuid, health: mob::health(&raider.data) };
+    fn spawn_raider(
+        &mut self,
+        level: usize,
+        id: i32,
+        group: i32,
+        mut raider: crate::game::entities::Entity,
+        pos: [i32; 3],
+    ) {
+        let member = Member {
+            id: raider.id,
+            uuid: raider.uuid,
+            health: mob::health(&raider.data),
+        };
         self.refresh_raid_health(level, id);
         self.with_raid(level, id, |raid, out| {
             raid.add_member(group, member, true);
@@ -136,11 +167,27 @@ impl Game {
         self.shared.world.levels[level].raids.set_dirty();
         mob::join_raid(&mut raider, id, group);
         let [x, y, z] = pos.map(f64::from);
-        raider.body.set_position([x + BLOCK_CENTER, y + 1.0, z + BLOCK_CENTER]);
-        mob::finalize_spawn(&mut raider, &mut self.shared.world, level, mob::SpawnReason::Event, &mut mob::NoHost);
+        raider
+            .body
+            .set_position([x + BLOCK_CENTER, y + 1.0, z + BLOCK_CENTER]);
+        mob::finalize_spawn(
+            &mut raider,
+            &mut self.shared.world,
+            level,
+            mob::SpawnReason::Event,
+            &mut mob::NoHost,
+        );
         let raid = self.raid_state(level, id);
-        let special = calcite_world::special_multiplier(self.shared.world.effective_difficulty(level, raider.body.block_position()));
-        let buffs = mob::RaidBuffs { wave: group, enchant_odds: raid.enchant_odds(), special };
+        let special = calcite_world::special_multiplier(
+            self.shared
+                .world
+                .effective_difficulty(level, raider.body.block_position()),
+        );
+        let buffs = mob::RaidBuffs {
+            wave: group,
+            enchant_odds: raid.enchant_odds(),
+            special,
+        };
         mob::apply_raid_buffs(&mut raider, &buffs);
         raider.body.on_ground = true;
         self.spawn_entity(level, raider);
@@ -148,17 +195,32 @@ impl Game {
 
     pub(super) fn play_raid_horn(&mut self, level: usize, id: i32, origin: [i32; 3]) {
         let seed = self.with_raid(level, id, |raid, _| raid.random.next_long());
-        let viewers: Vec<_> = self.raid_state(level, id).bar.viewers().iter().map(|viewer| viewer.connection).collect();
+        let viewers: Vec<_> = self
+            .raid_state(level, id)
+            .bar
+            .viewers()
+            .iter()
+            .map(|viewer| viewer.connection)
+            .collect();
         let [ox, _, oz] = origin.map(|axis| f64::from(axis) + BLOCK_CENTER);
         let event = mob::sound_id(HORN) as i32;
         let mut sent = Vec::new();
-        for (connection, player) in self.in_game().filter(|(_, player)| player.level_index() == level) {
+        for (connection, player) in self
+            .in_game()
+            .filter(|(_, player)| player.level_index() == level)
+        {
             let [px, py, pz] = player.position();
             let distance = ((ox - px) * (ox - px) + (oz - pz) * (oz - pz)).sqrt();
             let x = px + HORN_DISTANCE / distance * (ox - px);
             let z = pz + HORN_DISTANCE / distance * (oz - pz);
             if distance <= HORN_RANGE || viewers.contains(&connection) {
-                let sound = Sound { source: NEUTRAL, position: [x, py, z], volume: HORN_VOLUME, pitch: HORN_PITCH, seed };
+                let sound = Sound {
+                    source: NEUTRAL,
+                    position: [x, py, z],
+                    volume: HORN_VOLUME,
+                    pitch: HORN_PITCH,
+                    seed,
+                };
                 sent.push((connection, play::sound(event, &sound)));
             }
         }

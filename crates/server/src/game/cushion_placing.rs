@@ -22,7 +22,12 @@ const RAY_EPSILON: f64 = 0.001;
 const QUARTER_TURN: f32 = 90.0;
 
 impl Game {
-    pub(super) fn plan_cushion(&self, level: usize, origin: ConnectionId, request: &UseItemOnRequest) -> EntityPlan {
+    pub(super) fn plan_cushion(
+        &self,
+        level: usize,
+        origin: ConnectionId,
+        request: &UseItemOnRequest,
+    ) -> EntityPlan {
         let Some(player) = self.player(origin) else {
             return EntityPlan::default();
         };
@@ -35,7 +40,13 @@ impl Game {
         if hit.direction != Direction::Up {
             return EntityPlan::default();
         }
-        let Ok(context) = PlaceContext::new(world_level, hit, &held, player.looking(), player.shift_key_down()) else {
+        let Ok(context) = PlaceContext::new(
+            world_level,
+            hit,
+            &held,
+            player.looking(),
+            player.shift_key_down(),
+        ) else {
             return EntityPlan::default();
         };
         let pos = context.pos();
@@ -46,7 +57,9 @@ impl Game {
         };
         let definition = &calcite_data::entity_types()[kind];
         let area = Aabb::of_body(center, definition.width, definition.height);
-        if !cushion::placeable_at(&self.shared.world, level, &area) || self.cushion_within(level, &area) {
+        if !cushion::placeable_at(&self.shared.world, level, &area)
+            || self.cushion_within(level, &area)
+        {
             return EntityPlan::default();
         }
         let Some(mut entity) = create_entity(kind, 0) else {
@@ -56,7 +69,12 @@ impl Game {
         entity.body.position = center;
         entity.body.rotation = [facing_yaw(player.rotation()[0]), 0.0];
         cushion::snap(&mut entity);
-        EntityPlan { on_walls_only: false, candidate: Some(entity), placed: None, hatched_at: None }
+        EntityPlan {
+            on_walls_only: false,
+            candidate: Some(entity),
+            placed: None,
+            hatched_at: None,
+        }
     }
 
     fn collision_hit(&self, level: usize, eye: [f64; 3], hit: BlockHit) -> BlockHit {
@@ -69,32 +87,72 @@ impl Game {
         let ray = [0, 1, 2].map(|axis| click[axis] - eye[axis]);
         let direction = normalize(ray);
         let to = [0, 1, 2].map(|axis| click[axis] + direction[axis] * RAY_EPSILON);
-        let shape = calcite_physics::collision_shape(state, world_level, hit.pos, &calcite_physics::CollisionContext::empty());
+        let shape = calcite_physics::collision_shape(
+            state,
+            world_level,
+            hit.pos,
+            &calcite_physics::CollisionContext::empty(),
+        );
         let Some(clipped) = shape.clip(eye, to, hit.pos) else {
             return hit;
         };
-        let cursor = [0, 1, 2].map(|axis| (clipped.location[axis] - f64::from(clipped.pos[axis])) as f32);
-        BlockHit { pos: clipped.pos, direction: clipped.direction, cursor, inside: clipped.inside, world_border: false }
+        let cursor =
+            [0, 1, 2].map(|axis| (clipped.location[axis] - f64::from(clipped.pos[axis])) as f32);
+        BlockHit {
+            pos: clipped.pos,
+            direction: clipped.direction,
+            cursor,
+            inside: clipped.inside,
+            world_border: false,
+        }
     }
 
     fn cushion_within(&self, level: usize, area: &Aabb) -> bool {
         let store = &self.entities[level];
-        store.search(area).into_iter().any(|id| store.get(id).is_some_and(|entity| cushion::is_cushion(entity) && entity.bounding_box().intersects(area)))
+        store.search(area).into_iter().any(|id| {
+            store.get(id).is_some_and(|entity| {
+                cushion::is_cushion(entity) && entity.bounding_box().intersects(area)
+            })
+        })
     }
 
     pub(super) fn place_cushion(&mut self, level: usize, placer: ConnectionId, entity: Entity) {
         self.shared.world.levels[level].random.next_float();
         let (id, position) = (entity.id, entity.body.position);
         self.spawn_entity(level, entity);
-        let entity_drops = self.shared.world.rules.boolean(calcite_data::game_rule_ids::ENTITY_DROPS);
-        let burnt = self.entities[level].get_mut(id).filter(|entity| cushion::in_fire(entity, &self.shared.world, level));
+        let entity_drops = self
+            .shared
+            .world
+            .rules
+            .boolean(calcite_data::game_rule_ids::ENTITY_DROPS);
+        let burnt = self.entities[level]
+            .get_mut(id)
+            .filter(|entity| cushion::in_fire(entity, &self.shared.world, level));
         if let Some(entity) = burnt {
-            let effects: Vec<Effect> = cushion::hurt(entity, &crate::game::play::DamageSource::of(calcite_data::damage_type_ids::IN_FIRE.get()), (entity_drops, true)).unwrap_or_default();
+            let effects: Vec<Effect> = cushion::hurt(
+                entity,
+                &crate::game::play::DamageSource::of(calcite_data::damage_type_ids::IN_FIRE.get()),
+                (entity_drops, true),
+            )
+            .unwrap_or_default();
             self.apply_entity_effects(level, id, position, effects);
         }
-        self.play_sound(level, &SoundEvent { name: PLACE_SOUND, source: SOUND_SOURCE_BLOCKS }, position, PLACE_VOLUME, PLACE_PITCH);
+        self.play_sound(
+            level,
+            &SoundEvent {
+                name: PLACE_SOUND,
+                source: SOUND_SOURCE_BLOCKS,
+            },
+            position,
+            PLACE_VOLUME,
+            PLACE_PITCH,
+        );
         let source = self.player(placer).map(|player| player.vibration_source());
-        self.shared.world.levels[level].game_event(GameEvent::named(ENTITY_PLACE), position, Context::of(source, None));
+        self.shared.world.levels[level].game_event(
+            GameEvent::named(ENTITY_PLACE),
+            position,
+            Context::of(source, None),
+        );
     }
 }
 

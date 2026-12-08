@@ -4,8 +4,8 @@ use calcite_brigadier::{BuiltIn, StringReader, Suggestions, SyntaxError};
 use calcite_codec::DataResult;
 use calcite_data::registry;
 use calcite_items::{
-    ItemTest, component_id, decode_component, decode_count, decode_predicate, is_persistent, item_tag,
-    persistent_components,
+    ItemTest, component_id, decode_component, decode_count, decode_predicate, is_persistent,
+    item_tag, persistent_components,
 };
 use calcite_nbt::Tag;
 
@@ -50,7 +50,10 @@ impl Errors {
 
     fn store(&mut self, cursor: usize, hint: Hint, error: impl FnOnce() -> CommandError) {
         if self.reach(cursor) {
-            self.entries.push(Entry { hint, error: error() });
+            self.entries.push(Entry {
+                hint,
+                error: error(),
+            });
         }
     }
 }
@@ -115,10 +118,14 @@ impl<'r, 's> Parser<'r, 's> {
     ) -> Option<T> {
         self.reader.skip_whitespace();
         let mark = self.reader.cursor();
-        let id = read_identifier(self.reader).ok().filter(|_| self.reader.cursor() > mark);
+        let id = read_identifier(self.reader)
+            .ok()
+            .filter(|_| self.reader.cursor() > mark);
         let Some(id) = id else {
             let at = self.at(mark);
-            self.errors.store(mark, hint, || failure_at("argument.id.invalid", Vec::new(), &at));
+            self.errors.store(mark, hint, || {
+                failure_at("argument.id.invalid", Vec::new(), &at)
+            });
             return None;
         };
         match validate(&id, self.reader) {
@@ -153,7 +160,9 @@ impl<'r, 's> Parser<'r, 's> {
         }
         self.reader.set_cursor(start);
         if self.character('#') {
-            return self.lookup(Hint::Tags, tagged_items).map(|items| Some(ItemTest::Tag(items)));
+            return self
+                .lookup(Hint::Tags, tagged_items)
+                .map(|items| Some(ItemTest::Tag(items)));
         }
         self.reader.set_cursor(start);
         self.character('*').then_some(None)
@@ -163,7 +172,11 @@ impl<'r, 's> Parser<'r, 's> {
         let mut conditions = vec![any_of(self.alternatives()?)];
         loop {
             let mark = self.reader.cursor();
-            let next = if self.character(',') { self.alternatives() } else { None };
+            let next = if self.character(',') {
+                self.alternatives()
+            } else {
+                None
+            };
             match next {
                 Some(alternatives) => conditions.push(any_of(alternatives)),
                 None => {
@@ -178,7 +191,11 @@ impl<'r, 's> Parser<'r, 's> {
         let mut alternatives = vec![self.term()?];
         loop {
             let mark = self.reader.cursor();
-            let next = if self.character('|') { self.term() } else { None };
+            let next = if self.character('|') {
+                self.term()
+            } else {
+                None
+            };
             match next {
                 Some(term) => alternatives.push(term),
                 None => {
@@ -257,16 +274,28 @@ impl<'r, 's> Parser<'r, 's> {
     fn predicate_test(&mut self, kind: Predicate, value: &Tag) -> Option<ItemTest> {
         let (name, decoded) = match kind {
             Predicate::Count => (COUNT, decode_count(&self.items, value).detach()),
-            Predicate::Typed(name) => (name, decode_predicate(&self.items, name, value).expect("every component predicate type has a codec").detach()),
+            Predicate::Typed(name) => (
+                name,
+                decode_predicate(&self.items, name, value)
+                    .expect("every component predicate type has a codec")
+                    .detach(),
+            ),
             Predicate::Exists(id) => (
                 calcite_items::component_name(id),
-                calcite_codec::map(value).map(|_| ItemTest::Has(id)).detach(),
+                calcite_codec::map(value)
+                    .map(|_| ItemTest::Has(id))
+                    .detach(),
             ),
         };
         self.checked("arguments.item.predicate.malformed", name, decoded)
     }
 
-    fn checked(&mut self, key: &str, name: &str, decoded: DataResult<'static, ItemTest>) -> Option<ItemTest> {
+    fn checked(
+        &mut self,
+        key: &str,
+        name: &str,
+        decoded: DataResult<'static, ItemTest>,
+    ) -> Option<ItemTest> {
         if let Some(error) = self.items.interrupted(self.reader) {
             self.aborted = Some(error);
             return None;
@@ -275,7 +304,11 @@ impl<'r, 's> Parser<'r, 's> {
             DataResult::Success(test) => Some(test),
             DataResult::Error(message, _) => {
                 let cursor = self.reader.cursor();
-                let error = failure_at(key, vec![string_tag(name), string_tag(&message.render())], self.reader);
+                let error = failure_at(
+                    key,
+                    vec![string_tag(name), string_tag(&message.render())],
+                    self.reader,
+                );
                 self.errors.store(cursor, Hint::Nothing, || error);
                 None
             }
@@ -291,7 +324,8 @@ fn element_id(id: &str, reader: &StringReader) -> Result<u32, CommandError> {
 }
 
 fn tagged_items(id: &str, reader: &StringReader) -> Result<Vec<u32>, CommandError> {
-    item_tag(id).ok_or_else(|| failure_at("arguments.item.tag.unknown", vec![string_tag(id)], reader))
+    item_tag(id)
+        .ok_or_else(|| failure_at("arguments.item.tag.unknown", vec![string_tag(id)], reader))
 }
 
 fn component_kind(id: &str, reader: &StringReader) -> Result<Component, CommandError> {
@@ -301,7 +335,13 @@ fn component_kind(id: &str, reader: &StringReader) -> Result<Component, CommandE
     component_id(id)
         .filter(|component| is_persistent(*component))
         .map(Component::Typed)
-        .ok_or_else(|| failure_at("arguments.item.component.unknown", vec![string_tag(id)], reader))
+        .ok_or_else(|| {
+            failure_at(
+                "arguments.item.component.unknown",
+                vec![string_tag(id)],
+                reader,
+            )
+        })
 }
 
 fn predicate_kind(id: &str, reader: &StringReader) -> Result<Predicate, CommandError> {
@@ -312,9 +352,13 @@ fn predicate_kind(id: &str, reader: &StringReader) -> Result<Predicate, CommandE
     if let Some(index) = predicates.id_of(id) {
         return Ok(Predicate::Typed(predicates.entries[index]));
     }
-    component_id(id)
-        .map(Predicate::Exists)
-        .ok_or_else(|| failure_at("arguments.item.predicate.unknown", vec![string_tag(id)], reader))
+    component_id(id).map(Predicate::Exists).ok_or_else(|| {
+        failure_at(
+            "arguments.item.predicate.unknown",
+            vec![string_tag(id)],
+            reader,
+        )
+    })
 }
 
 fn any_of(mut alternatives: Vec<ItemTest>) -> ItemTest {
@@ -332,7 +376,13 @@ pub fn parse_item_predicate(reader: &mut StringReader) -> Result<ItemTest, Comma
     }
     match parsed {
         Some(tests) => Ok(ItemTest::AllOf(tests)),
-        None => Err(parser.errors.entries.into_iter().next().expect("a failed parse stores its error").error),
+        None => Err(parser
+            .errors
+            .entries
+            .into_iter()
+            .next()
+            .expect("a failed parse stores its error")
+            .error),
     }
 }
 
@@ -358,10 +408,17 @@ pub fn suggest_item_predicate(builder: Builder) -> Suggestions<Message> {
                 suggest_resources(items.iter().copied(), &mut builder, "");
             }
             Hint::Tags => suggest_resources(calcite_data::tags().names(ITEMS), &mut builder, ""),
-            Hint::Components => suggest_resources(once(COUNT).chain(persistent_components()), &mut builder, ""),
+            Hint::Components => {
+                suggest_resources(once(COUNT).chain(persistent_components()), &mut builder, "")
+            }
             Hint::Predicates => {
-                let predicates = registry(PREDICATE_TYPES).map_or(&[][..], |predicates| predicates.entries);
-                suggest_resources(once(COUNT).chain(predicates.iter().copied()), &mut builder, "");
+                let predicates =
+                    registry(PREDICATE_TYPES).map_or(&[][..], |predicates| predicates.entries);
+                suggest_resources(
+                    once(COUNT).chain(predicates.iter().copied()),
+                    &mut builder,
+                    "",
+                );
             }
         }
     }

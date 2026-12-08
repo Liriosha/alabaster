@@ -1,6 +1,6 @@
-use super::super::{Game, Listener};
 use super::super::play::Relatives;
 use super::super::text::Text;
+use super::super::{Game, Listener};
 use super::arguments::{anchor, entity, position};
 use super::message::CommandError;
 use super::source::Anchor;
@@ -17,7 +17,10 @@ pub const EXECUTORS: &[(&str, Executor)] = &[
     ("rotate target rotation", rotate),
     ("rotate target facing facingLocation", facing_location),
     ("rotate target facing entity facingEntity", facing_entity),
-    ("rotate target facing entity facingEntity facingAnchor", facing_entity),
+    (
+        "rotate target facing entity facingEntity facingAnchor",
+        facing_entity,
+    ),
 ];
 
 fn rotate(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -28,8 +31,16 @@ fn rotate(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let Some([current_y_rot, current_x_rot]) = game.view(target).map(View::rotation) else {
         return Ok(success(game, context, target));
     };
-    let y_rot = if y_relative { y_rot - current_y_rot } else { y_rot };
-    let x_rot = if x_relative { x_rot - current_x_rot } else { x_rot };
+    let y_rot = if y_relative {
+        y_rot - current_y_rot
+    } else {
+        y_rot
+    };
+    let x_rot = if x_relative {
+        x_rot - current_x_rot
+    } else {
+        x_rot
+    };
     let relatives = Relatives::rotation(y_relative, x_relative);
     match target {
         Target::Player(id) => {
@@ -58,13 +69,24 @@ fn facing_location(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> 
 fn facing_entity(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let target = game.get_entity(entity(context, TARGET), &context.source)?;
     let facing = game.get_entity(entity(context, FACING_ENTITY), &context.source)?;
-    let to = context.argument(FACING_ANCHOR).map_or(Anchor::Feet, |_| anchor(context, FACING_ANCHOR));
-    look_at(game, target, context.source.anchor == Anchor::Eyes, &Look::Entity(facing, to));
+    let to = context
+        .argument(FACING_ANCHOR)
+        .map_or(Anchor::Feet, |_| anchor(context, FACING_ANCHOR));
+    look_at(
+        game,
+        target,
+        context.source.anchor == Anchor::Eyes,
+        &Look::Entity(facing, to),
+    );
     Ok(success(game, context, target))
 }
 
 fn success(game: &Game, context: &Ctx, target: Target) -> i32 {
     let name = game.display_name_of(target);
-    game.send_success(&context.source, || Text::translatable("commands.rotate.success", vec![name]).into_tag(), true);
+    game.send_success(
+        &context.source,
+        || Text::translatable("commands.rotate.success", vec![name]).into_tag(),
+        true,
+    );
     1
 }

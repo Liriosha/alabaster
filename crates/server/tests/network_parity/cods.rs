@@ -26,7 +26,10 @@ const TETHERED: &[&str] = &[
     "item replace entity @s weapon.mainhand with minecraft:water_bucket",
     r#"summon cod 22.5 -61 1.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[0f,0f],Tags:["tethered"],leash:{UUID:[I;-982590778,288635462,-1486187044,-1744291595]}}"#,
 ];
-const DROPPED_LEAD: &[&str] = &["data get entity @e[type=item,limit=1] Item.id", "kill @e[type=item]"];
+const DROPPED_LEAD: &[&str] = &[
+    "data get entity @e[type=item,limit=1] Item.id",
+    "kill @e[type=item]",
+];
 const STRANDED: &str = "summon cod 27.5 -60 4.5 {NoAI:1b,Air:5s,Rotation:[0f,0f]}";
 const BUCKETED: &str = "summon cod 23.5 -61 -1.5 {NoAI:1b,FromBucket:1b,Rotation:[0f,0f]}";
 const DROWN_TICKS: u64 = 100;
@@ -43,22 +46,39 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 
 fn cods(session: &Session) -> Vec<i32> {
     let kind = type_id(COD);
-    session.transcript.spawned.iter().filter(|(_, spawned)| *spawned == kind).map(|(id, _)| *id).collect()
+    session
+        .transcript
+        .spawned
+        .iter()
+        .filter(|(_, spawned)| *spawned == kind)
+        .map(|(id, _)| *id)
+        .collect()
 }
 
 fn scoop(target: i32) -> Vec<u8> {
-    play::interact(&play::InteractRequest { entity: target, hand: 0, location: [0.0, 0.1, 0.0], secondary: false })
+    play::interact(&play::InteractRequest {
+        entity: target,
+        hand: 0,
+        location: [0.0, 0.1, 0.0],
+        secondary: false,
+    })
 }
 
 fn catch(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     commands::run(session, POND);
-    let named = cods(session).first().copied().expect("the named cod was summoned");
+    let named = cods(session)
+        .first()
+        .copied()
+        .expect("the named cod was summoned");
     session.step("scoops the named cod", &[scoop(named)], SETTLE);
     commands::run(session, &[BUCKET_CHECK]);
     session.transcript.scattered_drops = true;
     commands::run(session, TETHERED);
-    let tethered = cods(session).last().copied().expect("the tethered cod was summoned");
+    let tethered = cods(session)
+        .last()
+        .copied()
+        .expect("the tethered cod was summoned");
     session.step("scoops the tethered cod", &[scoop(tethered)], SETTLE);
     commands::run(session, DROPPED_LEAD);
     let summoned = synced_command(session, STRANDED, SETTLE);

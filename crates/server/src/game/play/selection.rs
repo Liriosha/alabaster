@@ -1,8 +1,8 @@
 use calcite_items::EquipmentSlot;
 
 use super::PlayListener;
-use super::combat::Attackers;
 use super::attributes::Attributes;
+use super::combat::Attackers;
 use crate::game::Shared;
 use crate::physics::{Aabb, Dimensions};
 
@@ -98,8 +98,12 @@ impl PlayListener {
     }
 
     pub fn hand_items(&self) -> [u32; 2] {
-        [EquipmentSlot::MainHand, EquipmentSlot::OffHand]
-            .map(|slot| self.inventory.item_by_slot(slot).filter(|stack| stack.count > 0).map_or(0, |stack| stack.item))
+        [EquipmentSlot::MainHand, EquipmentSlot::OffHand].map(|slot| {
+            self.inventory
+                .item_by_slot(slot)
+                .filter(|stack| stack.count > 0)
+                .map_or(0, |stack| stack.item)
+        })
     }
 
     pub fn selected_hotbar_slot(&self) -> u8 {
@@ -107,7 +111,10 @@ impl PlayListener {
     }
 
     pub fn head_item(&self) -> u32 {
-        self.inventory.item_by_slot(EquipmentSlot::Head).filter(|stack| stack.count > 0).map_or(0, |stack| stack.item)
+        self.inventory
+            .item_by_slot(EquipmentSlot::Head)
+            .filter(|stack| stack.count > 0)
+            .map_or(0, |stack| stack.item)
     }
 
     pub fn shift_key_down(&self) -> bool {
@@ -115,24 +122,51 @@ impl PlayListener {
     }
 
     pub fn veil(&self) -> Option<crate::game::entities::mob::Veil> {
-        let worn: Vec<(EquipmentSlot, calcite_items::ItemStack)> =
-            EquipmentSlot::VALUES.iter().filter_map(|&slot| self.inventory.item_by_slot(slot).filter(|stack| !stack.is_empty()).map(|stack| (slot, stack.clone()))).collect();
+        let worn: Vec<(EquipmentSlot, calcite_items::ItemStack)> = EquipmentSlot::VALUES
+            .iter()
+            .filter_map(|&slot| {
+                self.inventory
+                    .item_by_slot(slot)
+                    .filter(|stack| !stack.is_empty())
+                    .map(|stack| (slot, stack.clone()))
+            })
+            .collect();
         if !worn.iter().any(|(_, stack)| stack.has_mob_visibility()) {
             return None;
         }
         let flags = (self.shift_key_down(), self.entity_data.invisible());
-        Some(crate::game::entities::mob::Veil { id: self.entity_id(), flags, worn })
+        Some(crate::game::entities::mob::Veil {
+            id: self.entity_id(),
+            flags,
+            worn,
+        })
     }
 
     pub fn target_visibility(&self) -> f64 {
         let flags = (self.shift_key_down(), self.entity_data.invisible());
-        crate::game::entities::mob::visibility(flags, |slot| self.inventory.item_by_slot(slot), None)
+        crate::game::entities::mob::visibility(
+            flags,
+            |slot| self.inventory.item_by_slot(slot),
+            None,
+        )
     }
 
     pub fn move_intent(&self) -> [f64; 3] {
         let pressed = |bit: u8| self.last_input & bit != 0;
-        let axis = |positive: u8, negative: u8| if pressed(positive) == pressed(negative) { 0.0 } else if pressed(positive) { 1.0 } else { -1.0 };
-        let input = [axis(INPUT_LEFT, INPUT_RIGHT), 0.0, axis(INPUT_FORWARD, INPUT_BACKWARD)];
+        let axis = |positive: u8, negative: u8| {
+            if pressed(positive) == pressed(negative) {
+                0.0
+            } else if pressed(positive) {
+                1.0
+            } else {
+                -1.0
+            }
+        };
+        let input = [
+            axis(INPUT_LEFT, INPUT_RIGHT),
+            0.0,
+            axis(INPUT_FORWARD, INPUT_BACKWARD),
+        ];
         super::body::input_vector(input, 1.0, self.rotation()[0])
     }
 

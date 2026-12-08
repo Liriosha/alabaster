@@ -10,7 +10,8 @@ use calcite_random::PositionalRandomFactory;
 
 use crate::compile::{Compiler, Function};
 use crate::definition::{
-    ConditionDef, ConditionId, material_conditions, material_rules, ore_veins, RuleDef, RuleId, SettingsDef, noise_index,
+    ConditionDef, ConditionId, RuleDef, RuleId, SettingsDef, material_conditions, material_rules,
+    noise_index, ore_veins,
 };
 use crate::noise::NoiseStack;
 use crate::seeding::{Positional, Seeding};
@@ -143,7 +144,8 @@ impl MaterialSystem {
                 }
             }
             ConditionDef::VerticalGradient { random, .. } => {
-                self.gradient_randoms[usize::from(condition)] = Some(seeding.random_factory(random));
+                self.gradient_randoms[usize::from(condition)] =
+                    Some(seeding.random_factory(random));
             }
             ConditionDef::Not(inner) => self.prepare_condition(seeding, *inner),
             _ => {}

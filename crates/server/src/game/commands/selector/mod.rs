@@ -6,8 +6,8 @@ mod suggestions;
 
 use calcite_nbt::Compound;
 
-use crate::physics::Aabb;
 use crate::game::scoreboard::HashedName;
+use crate::physics::Aabb;
 
 use super::bounds::Bounds;
 pub use parser::SelectorParser;

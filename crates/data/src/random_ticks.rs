@@ -158,7 +158,10 @@ impl Block {
     }
 
     pub fn plant_parts(self) -> (Block, Block) {
-        (self.numbered_block(0).unwrap_or(self), self.numbered_block(1).unwrap_or(self))
+        (
+            self.numbered_block(0).unwrap_or(self),
+            self.numbered_block(1).unwrap_or(self),
+        )
     }
 
     pub fn grows_into_water(self) -> bool {
@@ -187,7 +190,9 @@ impl Block {
 
     pub fn weathering_age(self) -> Option<usize> {
         let ticks = self.random_ticks();
-        (ticks.name == WEATHERING).then(|| ticks.numbers.first().map(|&age| age as usize)).flatten()
+        (ticks.name == WEATHERING)
+            .then(|| ticks.numbers.first().map(|&age| age as usize))
+            .flatten()
     }
 
     pub fn weathers_into(self) -> Option<Block> {

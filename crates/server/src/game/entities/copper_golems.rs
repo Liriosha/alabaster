@@ -6,9 +6,9 @@ use super::mob::{self, CopperAct};
 use super::tick::Effect;
 use super::vibrations::vibration_source;
 use crate::game::Game;
-use crate::world::blocks::{Pos, UPDATE_ALL};
 use crate::world::block_entities::components::set_in;
 use crate::world::block_entities::name_value;
+use crate::world::blocks::{Pos, UPDATE_ALL};
 
 const CONTAINER_RANGE: f64 = 3.0;
 const CUSTOM_NAME: &str = "minecraft:custom_name";
@@ -18,12 +18,18 @@ impl Game {
         match act {
             CopperAct::Open(positions) => self.copper_open(level, id, &positions),
             CopperAct::Close(pos) => self.copper_close(level, id, pos),
-            CopperAct::Transfer { writes, changed } => self.copper_transfer(level, writes, &changed),
+            CopperAct::Transfer { writes, changed } => {
+                self.copper_transfer(level, writes, &changed)
+            }
             CopperAct::Weather => self.copper_weather(level, id),
         }
     }
 
-    pub(in crate::game) fn play_copper_spawn_sound(&self, level: usize, entity: &super::entity::Entity) {
+    pub(in crate::game) fn play_copper_spawn_sound(
+        &self,
+        level: usize,
+        entity: &super::entity::Entity,
+    ) {
         if let Some(Effect::Sound(step, source)) = mob::copper_spawn_sound(entity) {
             self.play_footstep(level, &step, source, None);
         }
@@ -45,7 +51,12 @@ impl Game {
         self.shared.world.levels[level].stop_open(pos, source);
     }
 
-    fn copper_transfer(&mut self, level: usize, writes: Vec<(Pos, usize, Option<calcite_items::ItemStack>)>, changed: &[Pos]) {
+    fn copper_transfer(
+        &mut self,
+        level: usize,
+        writes: Vec<(Pos, usize, Option<calcite_items::ItemStack>)>,
+        changed: &[Pos],
+    ) {
         let world = &mut self.shared.world.levels[level];
         world.settle_unpacks();
         for (pos, slot, stack) in writes {
@@ -61,8 +72,16 @@ impl Game {
             return;
         };
         let game_time = self.shared.world.levels[level].game_time();
-        let mut random = std::mem::replace(&mut *self.shared.world.levels[level].random, LegacyRandom::new(0));
-        let turns = mob::update_weathering(&mut entity, &self.shared.world.levels[level], game_time, &mut random);
+        let mut random = std::mem::replace(
+            &mut *self.shared.world.levels[level].random,
+            LegacyRandom::new(0),
+        );
+        let turns = mob::update_weathering(
+            &mut entity,
+            &self.shared.world.levels[level],
+            game_time,
+            &mut random,
+        );
         *self.shared.world.levels[level].random = random;
         if !turns {
             self.entities[level].restore(entity);
@@ -76,7 +95,11 @@ impl Game {
         let Some(block_entity) = world.block_entity_mut(statue.pos) else {
             return;
         };
-        set_in(&mut block_entity.components, CUSTOM_NAME, name.as_ref().map(name_value));
+        set_in(
+            &mut block_entity.components,
+            CUSTOM_NAME,
+            name.as_ref().map(name_value),
+        );
         world.block_entity_changed(statue.pos);
         self.become_statue(level, id);
     }

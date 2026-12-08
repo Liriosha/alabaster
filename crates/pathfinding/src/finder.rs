@@ -95,11 +95,25 @@ impl PathFinder {
                 best_node: NO_NODE,
             })
             .collect();
-        let budget = Budget { max_visited_nodes: self.max_visited_nodes, xz_distance: self.xz_distance };
+        let budget = Budget {
+            max_visited_nodes: self.max_visited_nodes,
+            xz_distance: self.xz_distance,
+        };
         let mut closed = world.capture_path_debug().then(Vec::new);
-        let path = Self::run(&mut self.open_set, &mut self.neighbors, budget, &mut search, from, &mut goals, limits, closed.as_mut());
+        let path = Self::run(
+            &mut self.open_set,
+            &mut self.neighbors,
+            budget,
+            &mut search,
+            from,
+            &mut goals,
+            limits,
+            closed.as_mut(),
+        );
         let path = match closed {
-            Some(closed) => path.map(|path| path.with_debug(debug_data(&self.open_set, search.nodes(), &closed, &goals))),
+            Some(closed) => path.map(|path| {
+                path.with_debug(debug_data(&self.open_set, search.nodes(), &closed, &goals))
+            }),
             None => path,
         };
         self.evaluator.done(mob);
@@ -116,7 +130,10 @@ impl PathFinder {
         limits: &SearchLimits,
         mut closed: Option<&mut Vec<u32>>,
     ) -> Option<Path> {
-        let order = hash_map_order_in(&target_hashes(goals, 0..goals.len()), grown_capacity(DEFAULT_CAPACITY, goals.len()));
+        let order = hash_map_order_in(
+            &target_hashes(goals, 0..goals.len()),
+            grown_capacity(DEFAULT_CAPACITY, goals.len()),
+        );
         let weight = tuning().finder.heuristic_weight;
         let from_pos = search.nodes()[from].position();
         let h = best_h(search.nodes(), from, goals, &order);
@@ -128,7 +145,8 @@ impl PathFinder {
         open_set.insert(search.nodes(), from);
         let mut count = 0;
         let mut reached = Vec::new();
-        let adjusted = (budget.max_visited_nodes as f32 * limits.max_visited_nodes_multiplier) as i32;
+        let adjusted =
+            (budget.max_visited_nodes as f32 * limits.max_visited_nodes_multiplier) as i32;
         while !open_set.is_empty() {
             count += 1;
             if count >= adjusted {
@@ -138,7 +156,8 @@ impl PathFinder {
             search.nodes()[current].closed = true;
             let current_node = search.nodes()[current];
             for &target in &order {
-                if current_node.distance_manhattan(goals[target].node) <= limits.reach_range as f32 {
+                if current_node.distance_manhattan(goals[target].node) <= limits.reach_range as f32
+                {
                     reached.push(target);
                 }
             }
@@ -165,7 +184,9 @@ impl PathFinder {
                 nodes[neighbor].walked_distance = current_node.walked_distance + distance;
                 let tentative = current_node.g + distance + nodes[neighbor].cost_malus;
                 let in_open_set = nodes[neighbor].in_open_set();
-                if nodes[neighbor].walked_distance < limits.max_path_length && (!in_open_set || tentative < nodes[neighbor].g) {
+                if nodes[neighbor].walked_distance < limits.max_path_length
+                    && (!in_open_set || tentative < nodes[neighbor].g)
+                {
                     nodes[neighbor].came_from = current;
                     nodes[neighbor].g = tentative;
                     let h = best_h(nodes, neighbor, goals, &order) * weight;
@@ -195,7 +216,10 @@ impl PathFinder {
             best.map(|(target, _, _)| reconstruct(nodes, &goals[target], false))
         } else {
             let capacity = reached_capacity(goals.len());
-            let reached_order = hash_map_order_in(&target_hashes(goals, reached.iter().copied()), grown_capacity(capacity, reached.len()));
+            let reached_order = hash_map_order_in(
+                &target_hashes(goals, reached.iter().copied()),
+                grown_capacity(capacity, reached.len()),
+            );
             let mut best: Option<(usize, usize)> = None;
             for index in reached_order {
                 let target = reached[index];
@@ -210,17 +234,32 @@ impl PathFinder {
 }
 
 fn debug_data(open_set: &BinaryHeap, nodes: &Nodes, closed: &[u32], goals: &[Target]) -> PathDebug {
-    let closed_hashes: Vec<i32> = closed.iter().map(|&id| node_hash(nodes[id].x, nodes[id].y, nodes[id].z)).collect();
-    let closed_order = hash_map_order_in(&closed_hashes, grown_capacity(DEFAULT_CAPACITY, closed.len()));
-    let target_order = hash_map_order_in(&target_hashes(goals, 0..goals.len()), grown_capacity(DEFAULT_CAPACITY, goals.len()));
+    let closed_hashes: Vec<i32> = closed
+        .iter()
+        .map(|&id| node_hash(nodes[id].x, nodes[id].y, nodes[id].z))
+        .collect();
+    let closed_order = hash_map_order_in(
+        &closed_hashes,
+        grown_capacity(DEFAULT_CAPACITY, closed.len()),
+    );
+    let target_order = hash_map_order_in(
+        &target_hashes(goals, 0..goals.len()),
+        grown_capacity(DEFAULT_CAPACITY, goals.len()),
+    );
     PathDebug {
         serial: 0,
         open_set: open_set.heap().iter().map(|&id| nodes[id]).collect(),
-        closed_set: closed_order.into_iter().map(|index| nodes[closed[index]]).collect(),
-        targets: target_order.into_iter().map(|index| {
-            let [x, y, z] = goals[index].node;
-            Node::new(x, y, z)
-        }).collect(),
+        closed_set: closed_order
+            .into_iter()
+            .map(|index| nodes[closed[index]])
+            .collect(),
+        targets: target_order
+            .into_iter()
+            .map(|index| {
+                let [x, y, z] = goals[index].node;
+                Node::new(x, y, z)
+            })
+            .collect(),
     }
 }
 
@@ -234,7 +273,11 @@ fn target_hashes(goals: &[Target], indices: impl Iterator<Item = usize>) -> Vec<
 }
 
 fn reached_capacity(expected: usize) -> usize {
-    let capacity = if expected < 3 { expected + 1 } else { (expected as f64 / 0.75).ceil() as usize };
+    let capacity = if expected < 3 {
+        expected + 1
+    } else {
+        (expected as f64 / 0.75).ceil() as usize
+    };
     capacity.next_power_of_two()
 }
 

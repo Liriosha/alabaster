@@ -27,13 +27,29 @@ pub struct Section {
 
 impl Section {
     fn new(blocks: Container, biomes: Container) -> Section {
-        let mut section = Section { blocks: Container::single(0), biomes, non_air: 0, fluids: 0, ticking_blocks: 0, ticking_fluids: 0, odd_shapes: 0, inside_effects: 0 };
+        let mut section = Section {
+            blocks: Container::single(0),
+            biomes,
+            non_air: 0,
+            fluids: 0,
+            ticking_blocks: 0,
+            ticking_fluids: 0,
+            odd_shapes: 0,
+            inside_effects: 0,
+        };
         section.replace_blocks(blocks);
         section
     }
 
     pub fn replace_blocks(&mut self, blocks: Container) {
-        [self.non_air, self.fluids, self.ticking_blocks, self.ticking_fluids, self.odd_shapes, self.inside_effects] = blocks.counts(|id| weights(state(id)));
+        [
+            self.non_air,
+            self.fluids,
+            self.ticking_blocks,
+            self.ticking_fluids,
+            self.odd_shapes,
+            self.inside_effects,
+        ] = blocks.counts(|id| weights(state(id)));
         self.blocks = blocks;
     }
 
@@ -328,7 +344,9 @@ fn parse_full(
         block_ticks: nbt.get("block_ticks").cloned(),
         fluid_ticks: nbt.get("fluid_ticks").cloned(),
         post_processing: nbt.get("PostProcessing").cloned(),
-        upgrade_data: nbt.compound("UpgradeData").map(|tag| UpgradeData::read(tag, dimension.section_count())),
+        upgrade_data: nbt
+            .compound("UpgradeData")
+            .map(|tag| UpgradeData::read(tag, dimension.section_count())),
         worldgen_heightmaps: WORLDGEN_HEIGHTMAP_KEYS.map(|key| {
             stored_heightmaps
                 .filter(|_| nbt.string("Status").map(qualified).as_deref() == Some(FULL))
@@ -354,7 +372,9 @@ fn light_layer(section: &Compound, key: &str) -> Result<Option<Arc<[u8; LIGHT_BY
     match section.byte_array(key) {
         None => Ok(None),
         Some(bytes) if bytes.len() == LIGHT_BYTES => {
-            Ok(Some(Arc::new(std::array::from_fn(|index| bytes[index] as u8))))
+            Ok(Some(Arc::new(std::array::from_fn(|index| {
+                bytes[index] as u8
+            }))))
         }
         Some(bytes) => Err(format!(
             "DataLayer should be 2048 bytes not: {}",

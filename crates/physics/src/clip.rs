@@ -3,7 +3,8 @@ use std::sync::Arc;
 use calcite_data::{BlockState, TagSet};
 
 use crate::blocks::{
-    collision_always_empty, collision_shape, interaction_shape, outline_always_empty, outline_shape, visual_always_empty, visual_shape,
+    collision_always_empty, collision_shape, interaction_shape, outline_always_empty,
+    outline_shape, visual_always_empty, visual_shape,
 };
 use crate::context::CollisionContext;
 use crate::fluid::{FluidState, fluid_shape};
@@ -63,12 +64,20 @@ impl ClipContext<'_> {
         }
     }
 
-    fn block_shape(&self, state: BlockState, getter: &impl BlockGetter, pos: [i32; 3], tags: &mut Option<Arc<TagSet>>) -> VoxelShape {
+    fn block_shape(
+        &self,
+        state: BlockState,
+        getter: &impl BlockGetter,
+        pos: [i32; 3],
+        tags: &mut Option<Arc<TagSet>>,
+    ) -> VoxelShape {
         match self.block {
             ClipBlock::Collider => collision_shape(state, getter, pos, self.collision),
             ClipBlock::Outline => outline_shape(state, getter, pos, self.collision),
             ClipBlock::Visual => visual_shape(state, getter, pos, self.collision),
-            ClipBlock::FallDamageResetting => self.fall_damage_resetting(state, tags.get_or_insert_with(calcite_data::tags)),
+            ClipBlock::FallDamageResetting => {
+                self.fall_damage_resetting(state, tags.get_or_insert_with(calcite_data::tags))
+            }
         }
     }
 
@@ -79,8 +88,13 @@ impl ClipContext<'_> {
             .get(BLOCK_REGISTRY, &tuning.fall_damage_resetting)
             .is_some_and(|blocks| blocks.contains(&u32::from(block.id())));
         let player = self.collision.entity().is_some_and(|entity| entity.player);
-        let portal = tuning.end_portals.contains(&block) || self.instant_nether_portals && block == tuning.nether_portal;
-        if tagged || player && portal { VoxelShape::block() } else { VoxelShape::empty() }
+        let portal = tuning.end_portals.contains(&block)
+            || self.instant_nether_portals && block == tuning.nether_portal;
+        if tagged || player && portal {
+            VoxelShape::block()
+        } else {
+            VoxelShape::empty()
+        }
     }
 }
 
@@ -95,12 +109,22 @@ pub fn clip(getter: &impl BlockGetter, context: &ClipContext) -> BlockHitResult 
             let block_shape = context.block_shape(state, getter, pos, &mut tags);
             clip_with_interaction_override(context.from, context.to, pos, &block_shape, state)
         };
-        let fluid_hit = if context.fluid.can_pick(fluid) { fluid_shape(fluid, getter, pos).clip(context.from, context.to, pos) } else { None };
+        let fluid_hit = if context.fluid.can_pick(fluid) {
+            fluid_shape(fluid, getter, pos).clip(context.from, context.to, pos)
+        } else {
+            None
+        };
         if block_hit.is_none() && fluid_hit.is_none() {
             return None;
         }
-        let distance = |hit: &Option<BlockHitResult>| hit.map_or(f64::MAX, |hit| distance_squared(context.from, hit.location));
-        if distance(&block_hit) <= distance(&fluid_hit) { block_hit } else { fluid_hit }
+        let distance = |hit: &Option<BlockHitResult>| {
+            hit.map_or(f64::MAX, |hit| distance_squared(context.from, hit.location))
+        };
+        if distance(&block_hit) <= distance(&fluid_hit) {
+            block_hit
+        } else {
+            fluid_hit
+        }
     })
     .unwrap_or_else(|| miss(context.from, context.to))
 }
@@ -118,14 +142,21 @@ pub fn clip_with_interaction_override(
 ) -> Option<BlockHitResult> {
     let hit = shape.clip(from, to, pos)?;
     match interaction_shape(state).clip(from, to, pos) {
-        Some(over) if length_squared(subtract(over.location, from)) < length_squared(subtract(hit.location, from)) => {
+        Some(over)
+            if length_squared(subtract(over.location, from))
+                < length_squared(subtract(hit.location, from)) =>
+        {
             Some(hit.with_direction(over.direction))
         }
         _ => Some(hit),
     }
 }
 
-pub fn traverse_blocks<T>(from: [f64; 3], to: [f64; 3], mut visit: impl FnMut([i32; 3]) -> Option<T>) -> Option<T> {
+pub fn traverse_blocks<T>(
+    from: [f64; 3],
+    to: [f64; 3],
+    mut visit: impl FnMut([i32; 3]) -> Option<T>,
+) -> Option<T> {
     if same_point(from, to) {
         return None;
     }
@@ -137,9 +168,21 @@ pub fn traverse_blocks<T>(from: [f64; 3], to: [f64; 3], mut visit: impl FnMut([i
     }
     let delta = subtract(end, start);
     let signs = delta.map(sign);
-    let steps = [0, 1, 2].map(|axis| if signs[axis] == 0 { f64::MAX } else { f64::from(signs[axis]) / delta[axis] });
-    let mut reach =
-        [0, 1, 2].map(|axis| steps[axis] * if signs[axis] > 0 { 1.0 - frac(start[axis]) } else { frac(start[axis]) });
+    let steps = [0, 1, 2].map(|axis| {
+        if signs[axis] == 0 {
+            f64::MAX
+        } else {
+            f64::from(signs[axis]) / delta[axis]
+        }
+    });
+    let mut reach = [0, 1, 2].map(|axis| {
+        steps[axis]
+            * if signs[axis] > 0 {
+                1.0 - frac(start[axis])
+            } else {
+                frac(start[axis])
+            }
+    });
     while reach[0] <= 1.0 || reach[1] <= 1.0 || reach[2] <= 1.0 {
         let axis = if reach[0] < reach[1] {
             if reach[0] < reach[2] { 0 } else { 2 }
@@ -158,5 +201,8 @@ pub fn traverse_blocks<T>(from: [f64; 3], to: [f64; 3], mut visit: impl FnMut([i
 }
 
 fn same_point(first: [f64; 3], second: [f64; 3]) -> bool {
-    (0..3).all(|axis| first[axis].is_nan() && second[axis].is_nan() || first[axis].to_bits() == second[axis].to_bits())
+    (0..3).all(|axis| {
+        first[axis].is_nan() && second[axis].is_nan()
+            || first[axis].to_bits() == second[axis].to_bits()
+    })
 }

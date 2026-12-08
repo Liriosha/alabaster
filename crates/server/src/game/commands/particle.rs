@@ -2,8 +2,8 @@ use calcite_data::registry;
 use calcite_items::write_particle;
 use calcite_protocol::play::{self, Particles};
 
-use super::super::text::Text;
 use super::super::play::FORCED_PARTICLE_RANGE;
+use super::super::text::Text;
 use super::super::{Game, send};
 use super::arguments::{PARTICLE_TYPES, entity, float, integer, particle, position};
 use super::message::{CommandError, failure, string};
@@ -20,23 +20,31 @@ const RANGE: f64 = 32.0;
 const CENTER: f64 = 0.5;
 
 pub const EXECUTORS: &[(&str, Executor)] = &[
-    ("particle name", |game, context| send_particles(game, context, Mode::Normal, Viewers::Everyone)),
-    ("particle name pos", |game, context| send_particles(game, context, Mode::Normal, Viewers::Everyone)),
+    ("particle name", |game, context| {
+        send_particles(game, context, Mode::Normal, Viewers::Everyone)
+    }),
+    ("particle name pos", |game, context| {
+        send_particles(game, context, Mode::Normal, Viewers::Everyone)
+    }),
     ("particle name pos delta speed count", |game, context| {
         send_particles(game, context, Mode::Normal, Viewers::Everyone)
     }),
-    ("particle name pos delta speed count force", |game, context| {
-        send_particles(game, context, Mode::Force, Viewers::Everyone)
-    }),
-    ("particle name pos delta speed count force viewers", |game, context| {
-        send_particles(game, context, Mode::Force, Viewers::Selected)
-    }),
-    ("particle name pos delta speed count normal", |game, context| {
-        send_particles(game, context, Mode::Normal, Viewers::Everyone)
-    }),
-    ("particle name pos delta speed count normal viewers", |game, context| {
-        send_particles(game, context, Mode::Normal, Viewers::Selected)
-    }),
+    (
+        "particle name pos delta speed count force",
+        |game, context| send_particles(game, context, Mode::Force, Viewers::Everyone),
+    ),
+    (
+        "particle name pos delta speed count force viewers",
+        |game, context| send_particles(game, context, Mode::Force, Viewers::Selected),
+    ),
+    (
+        "particle name pos delta speed count normal",
+        |game, context| send_particles(game, context, Mode::Normal, Viewers::Everyone),
+    ),
+    (
+        "particle name pos delta speed count normal viewers",
+        |game, context| send_particles(game, context, Mode::Normal, Viewers::Selected),
+    ),
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -51,13 +59,26 @@ enum Viewers {
     Selected,
 }
 
-fn send_particles(game: &mut Game, context: &Ctx, mode: Mode, viewers: Viewers) -> Result<i32, CommandError> {
+fn send_particles(
+    game: &mut Game,
+    context: &Ctx,
+    mode: Mode,
+    viewers: Viewers,
+) -> Result<i32, CommandError> {
     let input = particle(context, NAME);
     let source = &context.source;
-    let at = context.argument(POS).map_or(source.position, |_| position(context, POS).position(source));
-    let spread = context.argument(DELTA).map_or([0.0; 3], |_| position(context, DELTA).position(source));
-    let speed = context.argument(SPEED).map_or(0.0, |_| float(context, SPEED));
-    let count = context.argument(COUNT).map_or(0, |_| integer(context, COUNT));
+    let at = context
+        .argument(POS)
+        .map_or(source.position, |_| position(context, POS).position(source));
+    let spread = context
+        .argument(DELTA)
+        .map_or([0.0; 3], |_| position(context, DELTA).position(source));
+    let speed = context
+        .argument(SPEED)
+        .map_or(0.0, |_| float(context, SPEED));
+    let count = context
+        .argument(COUNT)
+        .map_or(0, |_| integer(context, COUNT));
     let players: Vec<ConnectionId> = match viewers {
         Viewers::Everyone => game.in_game().map(|(id, _)| id).collect(),
         Viewers::Selected => game.get_players(entity(context, VIEWERS), source)?,
@@ -73,7 +94,11 @@ fn send_particles(game: &mut Game, context: &Ctx, mode: Mode, viewers: Viewers) 
         count,
         always_show: false,
     });
-    let range = if mode == Mode::Force { FORCED_PARTICLE_RANGE } else { RANGE };
+    let range = if mode == Mode::Force {
+        FORCED_PARTICLE_RANGE
+    } else {
+        RANGE
+    };
     let mut reached = 0;
     for id in players {
         let Some(player) = game.player(id) else {
@@ -93,7 +118,11 @@ fn send_particles(game: &mut Game, context: &Ctx, mode: Mode, viewers: Viewers) 
     let name = registry(PARTICLE_TYPES)
         .and_then(|types| types.name_of(input.kind as usize))
         .unwrap_or_default();
-    game.send_success(source, || Text::translatable("commands.particle.success", vec![string(name)]).into_tag(), true);
+    game.send_success(
+        source,
+        || Text::translatable("commands.particle.success", vec![string(name)]).into_tag(),
+        true,
+    );
     Ok(reached)
 }
 

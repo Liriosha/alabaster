@@ -7,10 +7,11 @@ use crate::components::shared::{ARGB, DOUBLE, FLOAT, INT, POSITIVE_INT, RGB, TEM
 use crate::decode::{Context, decode, identifier, lookup_built_in};
 use crate::registries;
 use crate::schema::{
-    Bounds, Case, Check, Custom, DispatchKey, IntWire, ListShape, Preset, Schema, always, defaulted, float_range, required,
+    Bounds, Case, Check, Custom, DispatchKey, IntWire, ListShape, Preset, Schema, always,
+    defaulted, float_range, required,
 };
-use crate::value::Value;
 use crate::to_nbt::to_nbt;
+use crate::value::Value;
 use crate::write::write;
 
 const PARTICLE_TYPES: &str = "minecraft:particle_type";
@@ -61,7 +62,10 @@ static TRAIL: Schema = Schema::Record(&[
     required("color", &RGB),
     required("duration", &POSITIVE_INT),
 ]);
-static BLOCK_POS: Schema = Schema::Ints { len: 3, packed: true };
+static BLOCK_POS: Schema = Schema::Ints {
+    len: 3,
+    packed: true,
+};
 static POSITION_SOURCE: Schema = Schema::Dispatch {
     key: "type",
     by: DispatchKey::Registry("minecraft:position_source_type"),
@@ -74,7 +78,10 @@ static POSITION_SOURCE: Schema = Schema::Dispatch {
         Case {
             name: "minecraft:entity",
             wire: 1,
-            body: &Schema::Record(&[required("source_entity", &UUID), defaulted("y_offset", &FLOAT, Preset::Float(0.0))]),
+            body: &Schema::Record(&[
+                required("source_entity", &UUID),
+                defaulted("y_offset", &FLOAT, Preset::Float(0.0)),
+            ]),
         },
     ],
 };
@@ -121,19 +128,33 @@ fn options(particle: u32) -> &'static Schema {
         .map_or(&SIMPLE, |(_, schema)| schema)
 }
 
-pub fn decode_particle<'a>(context: &dyn Context, particle: u32, tag: &'a Tag) -> DataResult<'a, Value> {
+pub fn decode_particle<'a>(
+    context: &dyn Context,
+    particle: u32,
+    tag: &'a Tag,
+) -> DataResult<'a, Value> {
     decode(context, options(particle), tag)
 }
 
-pub fn decode_typed_particle<'a>(context: &dyn Context, tag: &'a Tag) -> DataResult<'a, (u32, Value)> {
+pub fn decode_typed_particle<'a>(
+    context: &dyn Context,
+    tag: &'a Tag,
+) -> DataResult<'a, (u32, Value)> {
     codec::map(tag)
-        .flat_map(|map| codec::field(map, TYPE, |name| identifier(name).flat_map(|name| lookup_built_in(PARTICLE_TYPES, name))))
+        .flat_map(|map| {
+            codec::field(map, TYPE, |name| {
+                identifier(name).flat_map(|name| lookup_built_in(PARTICLE_TYPES, name))
+            })
+        })
         .flat_map(|particle| decode(context, options(particle), tag).map(|value| (particle, value)))
 }
 
 pub fn encode_typed_particle(particle: u32, value: &Value) -> Tag {
     let mut tag = Compound::new();
-    tag.insert(TYPE.to_owned(), Tag::String(registries::name_of(PARTICLE_TYPES, particle).to_owned()));
+    tag.insert(
+        TYPE.to_owned(),
+        Tag::String(registries::name_of(PARTICLE_TYPES, particle).to_owned()),
+    );
     if let Tag::Compound(options) = to_nbt(options(particle), value) {
         tag.merge(&options);
     }
@@ -146,7 +167,10 @@ pub fn write_particle(particle: u32, value: &Value, out: &mut Vec<u8>) {
 }
 
 pub fn check() -> Result<(), String> {
-    match OPTIONS.iter().find(|(name, _)| registries::id_of(PARTICLE_TYPES, name).is_none()) {
+    match OPTIONS
+        .iter()
+        .find(|(name, _)| registries::id_of(PARTICLE_TYPES, name).is_none())
+    {
         Some((name, _)) => Err(format!("{name} is not a particle type")),
         None => Ok(()),
     }
@@ -164,7 +188,10 @@ struct ParticleState;
 impl Custom for ParticleState {
     fn decode<'a>(&self, _: &dyn Context, tag: &'a Tag) -> DataResult<'a, Value> {
         let constant = || block_by_name(tag).map(Block::default_state);
-        let primary = either(block_by_name(tag).map(Block::default_state), || full_state(tag)).map(Either::unwrap);
+        let primary = either(block_by_name(tag).map(Block::default_state), || {
+            full_state(tag)
+        })
+        .map(Either::unwrap);
         either(primary, constant).map(|state| Value::Int(i32::from(Either::unwrap(state).id())))
     }
 
@@ -181,7 +208,10 @@ impl Custom for ParticleState {
         let mut properties = Compound::new();
         for property in block.properties() {
             if let Some(index) = state.value(property) {
-                properties.insert(property.name().to_owned(), Tag::String(property.values()[index].to_owned()));
+                properties.insert(
+                    property.name().to_owned(),
+                    Tag::String(property.values()[index].to_owned()),
+                );
             }
         }
         let mut tag = Compound::new();
@@ -221,8 +251,12 @@ fn full_state(tag: &Tag) -> DataResult<'_, BlockState> {
                     _ => None,
                 };
                 chosen.unwrap_or_else(|| {
-                    let value = default.value(property).expect("the default state has every property");
-                    state.with(property, value).expect("a property value fits its block")
+                    let value = default
+                        .value(property)
+                        .expect("the default state has every property");
+                    state
+                        .with(property, value)
+                        .expect("a property value fits its block")
                 })
             })
         })

@@ -6,16 +6,19 @@ use calcite_nbt::Tag;
 use calcite_protocol::play::EntityValue;
 use calcite_random::RandomSource;
 
-use super::{Cause, Hanging, attached_hurt, cause_of, coexists, collides, drop_position, from_3d, horizontal_index, of_size, set_direction_data, sound, turn_to, wall_center};
+use super::{
+    Cause, Hanging, attached_hurt, cause_of, coexists, collides, drop_position, from_3d,
+    horizontal_index, of_size, set_direction_data, sound, turn_to, wall_center,
+};
 use crate::game::entities::Entities;
 use crate::game::entities::data::INVISIBLE_FLAG;
 use crate::game::entities::entity::{Behavior, Entity};
 use crate::game::entities::item::encoded;
 use crate::game::entities::load_codecs::legacy_byte;
-use crate::game::value_input::Input;
 use crate::game::entities::mob::{Held, Interacted, Swing};
 use crate::game::entities::tick::Effect;
 use crate::game::play::DamageSource;
+use crate::game::value_input::Input;
 use crate::physics::Aabb;
 use crate::world::World;
 use crate::world::frames::FrameSignal;
@@ -77,7 +80,14 @@ pub struct FramedMap<'a> {
 
 impl FrameState {
     pub fn new(glow: bool) -> FrameState {
-        FrameState { hanging: Hanging::new(), stack: empty(), fixed: false, drop_chance: 1.0, glow, load_sound: None }
+        FrameState {
+            hanging: Hanging::new(),
+            stack: empty(),
+            fixed: false,
+            drop_chance: 1.0,
+            glow,
+            load_sound: None,
+        }
     }
 
     fn sounds(&self) -> &'static Sounds {
@@ -110,7 +120,16 @@ fn frame_mut(entity: &mut Entity) -> &mut FrameState {
 fn create_box(pos: [i32; 3], direction: Direction, has_map: bool) -> Aabb {
     let center = wall_center(pos, direction, WALL_SHIFT);
     let side = if has_map { MAP_WIDTH } else { WIDTH };
-    of_size(center, [0, 1, 2].map(|axis| if direction.axis() == axis { DEPTH } else { side }))
+    of_size(
+        center,
+        [0, 1, 2].map(|axis| {
+            if direction.axis() == axis {
+                DEPTH
+            } else {
+                side
+            }
+        }),
+    )
 }
 
 pub fn bounding_box(frame: &FrameState) -> Aabb {
@@ -153,7 +172,8 @@ pub fn survives(entity: &Entity, world: &World, level: usize, store: &Entities) 
     }
     let direction = frame.hanging.direction;
     let state = world.block_state(level, direction.opposite().relative(frame.hanging.pos));
-    let supported = state.is_solid() || direction.is_horizontal() && is_diode(state.block().redstone_rule());
+    let supported =
+        state.is_solid() || direction.is_horizontal() && is_diode(state.block().redstone_rule());
     supported && coexists(store, entity.id, &pop, (None, direction))
 }
 
@@ -165,8 +185,15 @@ pub fn placement_sound(entity: &Entity) -> Option<Effect> {
     sound(entity, frame(entity).sounds().place)
 }
 
-pub fn drop_item(entity: &mut Entity, cause: Cause, entity_drops: bool, causer: Option<u128>) -> Vec<Effect> {
-    let mut effects: Vec<Effect> = sound(entity, frame(entity).sounds().broken).into_iter().collect();
+pub fn drop_item(
+    entity: &mut Entity,
+    cause: Cause,
+    entity_drops: bool,
+    causer: Option<u128>,
+) -> Vec<Effect> {
+    let mut effects: Vec<Effect> = sound(entity, frame(entity).sounds().broken)
+        .into_iter()
+        .collect();
     effects.extend(drop_contents(entity, cause, true, entity_drops));
     effects.push(changed(entity, causer));
     effects
@@ -176,14 +203,23 @@ fn changed(entity: &Entity, causer: Option<u128>) -> Effect {
     Effect::OwnerGameEvent(GameEvent::named(BLOCK_CHANGE), entity.body.position, causer)
 }
 
-fn drop_contents(entity: &mut Entity, cause: Cause, with_frame: bool, entity_drops: bool) -> Vec<Effect> {
+fn drop_contents(
+    entity: &mut Entity,
+    cause: Cause,
+    with_frame: bool,
+    entity_drops: bool,
+) -> Vec<Effect> {
     if frame(entity).fixed {
         return Vec::new();
     }
     let stack = frame(entity).stack.clone();
     let mut effects = set_item(entity, empty(), true);
     if !entity_drops {
-        effects.extend(matches!(cause, Cause::Nothing).then(|| remove_framed_map(entity, &stack)).flatten());
+        effects.extend(
+            matches!(cause, Cause::Nothing)
+                .then(|| remove_framed_map(entity, &stack))
+                .flatten(),
+        );
         return effects;
     }
     if matches!(cause, Cause::Player { infinite: true }) {
@@ -205,18 +241,32 @@ fn drop_contents(entity: &mut Entity, cause: Cause, with_frame: bool, entity_dro
 
 pub fn pick_result(entity: &Entity) -> ItemStack {
     let stack = &frame(entity).stack;
-    if stack.is_empty() { frame_item(entity) } else { stack.clone() }
+    if stack.is_empty() {
+        frame_item(entity)
+    } else {
+        stack.clone()
+    }
 }
 
 fn frame_item(entity: &Entity) -> ItemStack {
     entity.named_item(frame(entity).sounds().item)
 }
 
-pub(in crate::game) fn set_item(entity: &mut Entity, stack: ItemStack, update_neighbours: bool) -> Vec<Effect> {
-    let stack = if stack.is_empty() { stack } else { stack.copy_with_count(1) };
+pub(in crate::game) fn set_item(
+    entity: &mut Entity,
+    stack: ItemStack,
+    update_neighbours: bool,
+) -> Vec<Effect> {
+    let stack = if stack.is_empty() {
+        stack
+    } else {
+        stack.copy_with_count(1)
+    };
     let present = !stack.is_empty();
     if present || !frame(entity).stack.is_empty() {
-        entity.data.set(ITEM_FRAME_DATA_ITEM, EntityValue::Item(encoded(&stack)));
+        entity
+            .data
+            .set(ITEM_FRAME_DATA_ITEM, EntityValue::Item(encoded(&stack)));
     }
     frame_mut(entity).stack = stack;
     recalculate(entity);
@@ -235,8 +285,15 @@ fn rotation(entity: &Entity) -> i32 {
 }
 
 fn set_rotation(entity: &mut Entity, rotation: i32, update_neighbours: bool) -> Vec<Effect> {
-    entity.data.set(ITEM_FRAME_DATA_ROTATION, EntityValue::Int(rotation % ROTATIONS));
-    if update_neighbours { vec![Effect::FrameChanged(frame(entity).hanging.pos)] } else { Vec::new() }
+    entity.data.set(
+        ITEM_FRAME_DATA_ROTATION,
+        EntityValue::Int(rotation % ROTATIONS),
+    );
+    if update_neighbours {
+        vec![Effect::FrameChanged(frame(entity).hanging.pos)]
+    } else {
+        Vec::new()
+    }
 }
 
 pub fn interact(entity: &mut Entity, held: Option<&ItemStack>, player: u128) -> Interacted {
@@ -250,19 +307,35 @@ pub fn interact(entity: &mut Entity, held: Option<&ItemStack>, player: u128) -> 
         };
         let mut effects = set_item(entity, held.clone(), true);
         effects.push(changed(entity, Some(player)));
-        return Interacted { swing: Some(Swing::Predicted), held: Held::Consumed, effects };
+        return Interacted {
+            swing: Some(Swing::Predicted),
+            held: Held::Consumed,
+            effects,
+        };
     }
     let mut effects: Vec<Effect> = sound(entity, state.sounds().rotate).into_iter().collect();
     effects.extend(set_rotation(entity, rotation(entity) + 1, true));
     effects.push(changed(entity, Some(player)));
-    Interacted { swing: Some(Swing::Predicted), held: Held::Kept, effects }
+    Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Kept,
+        effects,
+    }
 }
 
-pub fn hurt(entity: &mut Entity, source: &DamageSource, (entity_drops, mob_griefing): (bool, bool)) -> Option<Vec<Effect>> {
+pub fn hurt(
+    entity: &mut Entity,
+    source: &DamageSource,
+    (entity_drops, mob_griefing): (bool, bool),
+) -> Option<Vec<Effect>> {
     let invulnerable = entity.invulnerable_to_base(source);
     if frame(entity).fixed {
         let breaks = source.is(BYPASSES_INVULNERABILITY) || source.is_creative_player();
-        return if breaks { attached_hurt(entity, source, invulnerable, (entity_drops, mob_griefing)) } else { None };
+        return if breaks {
+            attached_hurt(entity, source, invulnerable, (entity_drops, mob_griefing))
+        } else {
+            None
+        };
     }
     if invulnerable {
         return None;
@@ -271,13 +344,20 @@ pub fn hurt(entity: &mut Entity, source: &DamageSource, (entity_drops, mob_grief
         return attached_hurt(entity, source, invulnerable, (entity_drops, mob_griefing));
     }
     let mut effects = drop_contents(entity, cause_of(source), false, entity_drops);
-    effects.push(changed(entity, source.causing.as_ref().map(|causing| causing.uuid)));
+    effects.push(changed(
+        entity,
+        source.causing.as_ref().map(|causing| causing.uuid),
+    ));
     effects.extend(sound(entity, frame(entity).sounds().remove));
     Some(effects)
 }
 
 pub fn analog_output(entity: &Entity) -> i32 {
-    if frame(entity).stack.is_empty() { 0 } else { rotation(entity) % ROTATIONS + 1 }
+    if frame(entity).stack.is_empty() {
+        0
+    } else {
+        rotation(entity) % ROTATIONS + 1
+    }
 }
 
 pub fn signal(entity: &Entity) -> Option<([i32; 3], FrameSignal)> {
@@ -287,7 +367,11 @@ pub fn signal(entity: &Entity) -> Option<([i32; 3], FrameSignal)> {
     if entity.removed {
         return None;
     }
-    let signal = FrameSignal { id: entity.id, direction: frame.hanging.direction, output: analog_output(entity) };
+    let signal = FrameSignal {
+        id: entity.id,
+        direction: frame.hanging.direction,
+        output: analog_output(entity),
+    };
     Some((frame.hanging.pos, signal))
 }
 
@@ -297,7 +381,15 @@ pub fn framed_map(entity: &Entity) -> Option<FramedMap<'_>> {
     };
     let map_id = map_id(&frame.stack)?;
     let rotation = horizontal_index(frame.hanging.direction) * QUARTER_TURN;
-    Some(FramedMap { map_id, frame: MapFrame { pos: frame.hanging.pos, rotation, entity_id: entity.id }, stack: &frame.stack })
+    Some(FramedMap {
+        map_id,
+        frame: MapFrame {
+            pos: frame.hanging.pos,
+            rotation,
+            entity_id: entity.id,
+        },
+        stack: &frame.stack,
+    })
 }
 
 fn remove_framed_map(entity: &Entity, stack: &ItemStack) -> Option<Effect> {
@@ -316,7 +408,9 @@ pub fn framed_stack(entity: &Entity) -> Option<ItemStack> {
 }
 
 pub fn on_killed(entity: &Entity) -> Vec<Effect> {
-    remove_framed_map(entity, &frame(entity).stack).into_iter().collect()
+    remove_framed_map(entity, &frame(entity).stack)
+        .into_iter()
+        .collect()
 }
 
 pub fn reloaded(entity: &Entity, previous: &ItemStack) -> Option<Effect> {
@@ -332,7 +426,9 @@ pub fn load(entity: &mut Entity, input: &mut Input) {
     frame_mut(entity).hanging.pos = block;
     recalculate(entity);
     super::load_block_pos(entity, input);
-    let stack = input.read("Item", ItemStack::decode_reported).unwrap_or_else(empty);
+    let stack = input
+        .read("Item", ItemStack::decode_reported)
+        .unwrap_or_else(empty);
     if !stack.is_empty() && !entity.silent() {
         frame_mut(entity).load_sound = Some(bounding_box_with(entity, &stack).center());
     }
@@ -348,7 +444,11 @@ pub fn load(entity: &mut Entity, input: &mut Input) {
 
 fn bounding_box_with(entity: &Entity, stack: &ItemStack) -> Aabb {
     let frame = frame(entity);
-    create_box(frame.hanging.pos, frame.hanging.direction, stack.component(MAP_ID).is_some())
+    create_box(
+        frame.hanging.pos,
+        frame.hanging.direction,
+        stack.component(MAP_ID).is_some(),
+    )
 }
 
 pub fn save(entity: &Entity, put: &mut dyn FnMut(&str, Tag)) {
@@ -360,7 +460,10 @@ pub fn save(entity: &Entity, put: &mut dyn FnMut(&str, Tag)) {
     put("ItemRotation", Tag::Byte(rotation(entity) as i8));
     put("ItemDropChance", Tag::Float(frame.drop_chance));
     put("Facing", Tag::Byte(frame.hanging.direction as i8));
-    put("Invisible", Tag::Byte(i8::from(entity.data.flag(INVISIBLE_FLAG))));
+    put(
+        "Invisible",
+        Tag::Byte(i8::from(entity.data.flag(INVISIBLE_FLAG))),
+    );
     put("Fixed", Tag::Byte(i8::from(frame.fixed)));
 }
 

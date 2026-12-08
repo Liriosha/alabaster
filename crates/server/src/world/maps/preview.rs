@@ -15,7 +15,9 @@ pub fn preview_samples(map: &MapData) -> impl Iterator<Item = [i32; 2]> {
     let scale = 1 << map.scale;
     let start_x = map.center_x / scale - SIZE / 2;
     let start_z = map.center_z / scale - SIZE / 2;
-    (0..SIZE).flat_map(move |row| (0..SIZE).map(move |column| [(start_x + column) * scale, (start_z + row) * scale]))
+    (0..SIZE).flat_map(move |row| {
+        (0..SIZE).map(move |column| [(start_x + column) * scale, (start_z + row) * scale])
+    })
 }
 
 pub fn render_biome_preview(map: &mut MapData, watery: &[bool]) {

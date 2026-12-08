@@ -28,17 +28,41 @@ pub const EXECUTORS: &[(&str, Executor)] = &[
     ("attribute target attribute base get", get_base),
     ("attribute target attribute base get scale", get_base),
     ("attribute target attribute base reset", reset_base),
-    ("attribute target attribute modifier add id value add_value", add_value),
-    ("attribute target attribute modifier add id value add_multiplied_base", add_multiplied_base),
-    ("attribute target attribute modifier add id value add_multiplied_total", add_multiplied_total),
-    ("attribute target attribute modifier remove id", remove_modifier),
-    ("attribute target attribute modifier value get id", get_modifier),
-    ("attribute target attribute modifier value get id scale", get_modifier),
+    (
+        "attribute target attribute modifier add id value add_value",
+        add_value,
+    ),
+    (
+        "attribute target attribute modifier add id value add_multiplied_base",
+        add_multiplied_base,
+    ),
+    (
+        "attribute target attribute modifier add id value add_multiplied_total",
+        add_multiplied_total,
+    ),
+    (
+        "attribute target attribute modifier remove id",
+        remove_modifier,
+    ),
+    (
+        "attribute target attribute modifier value get id",
+        get_modifier,
+    ),
+    (
+        "attribute target attribute modifier value get id scale",
+        get_modifier,
+    ),
 ];
 
 pub const SUGGESTERS: &[(&str, Suggester)] = &[
-    ("attribute target attribute modifier remove id", suggest_modifiers),
-    ("attribute target attribute modifier value get id", suggest_modifiers),
+    (
+        "attribute target attribute modifier remove id",
+        suggest_modifiers,
+    ),
+    (
+        "attribute target attribute modifier value get id",
+        suggest_modifiers,
+    ),
 ];
 
 struct Target {
@@ -60,7 +84,8 @@ fn target(game: &Game, context: &Ctx) -> Result<Target, CommandError> {
         .iter()
         .position(|definition| definition.name == key)
         .unwrap_or_else(|| panic!("{key} is a vanilla attribute"));
-    let description = Text::translatable(&format!("{DESCRIPTION_PREFIX}{path}"), Vec::new()).into_tag();
+    let description =
+        Text::translatable(&format!("{DESCRIPTION_PREFIX}{path}"), Vec::new()).into_tag();
     Ok(Target {
         selected,
         name,
@@ -77,7 +102,9 @@ fn no_attribute(target: &Target) -> CommandError {
 }
 
 fn scale(context: &Ctx) -> f64 {
-    context.argument(SCALE).map_or(DEFAULT_SCALE, |_| double(context, SCALE))
+    context
+        .argument(SCALE)
+        .map_or(DEFAULT_SCALE, |_| double(context, SCALE))
 }
 
 fn attributes_of<'a>(game: &'a Game, target: &Target) -> Option<&'a Attributes> {
@@ -104,13 +131,23 @@ fn attributes_mut<'a>(game: &'a mut Game, target: &Target) -> Option<&'a mut Att
 }
 
 fn with_attribute(game: &Game, target: &Target) -> Result<(), CommandError> {
-    let has = attributes_of(game, target).is_some_and(|attributes| attributes.has_attribute(target.attribute));
-    if has { Ok(()) } else { Err(no_attribute(target)) }
+    let has = attributes_of(game, target)
+        .is_some_and(|attributes| attributes.has_attribute(target.attribute));
+    if has {
+        Ok(())
+    } else {
+        Err(no_attribute(target))
+    }
 }
 
 fn instance(game: &mut Game, target: &Target) -> Result<(), CommandError> {
-    let created = attributes_mut(game, target).is_some_and(|attributes| attributes.ensure(target.attribute));
-    if created { Ok(()) } else { Err(no_attribute(target)) }
+    let created =
+        attributes_mut(game, target).is_some_and(|attributes| attributes.ensure(target.attribute));
+    if created {
+        Ok(())
+    } else {
+        Err(no_attribute(target))
+    }
 }
 
 fn change<T>(game: &mut Game, target: &Target, apply: impl FnOnce(&mut Attributes) -> T) -> T {
@@ -120,16 +157,28 @@ fn change<T>(game: &mut Game, target: &Target, apply: impl FnOnce(&mut Attribute
 fn get_value(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let target = target(game, context)?;
     with_attribute(game, &target)?;
-    let value = attributes_of(game, &target).map_or(0.0, |attributes| attributes.value(target.attribute));
-    report(game, context, "commands.attribute.value.get.success", vec![target.description, target.name, Tag::Double(value)]);
+    let value =
+        attributes_of(game, &target).map_or(0.0, |attributes| attributes.value(target.attribute));
+    report(
+        game,
+        context,
+        "commands.attribute.value.get.success",
+        vec![target.description, target.name, Tag::Double(value)],
+    );
     Ok((value * scale(context)) as i32)
 }
 
 fn get_base(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let target = target(game, context)?;
     with_attribute(game, &target)?;
-    let value = attributes_of(game, &target).map_or(0.0, |attributes| attributes.base(target.attribute));
-    report(game, context, "commands.attribute.base_value.get.success", vec![target.description, target.name, Tag::Double(value)]);
+    let value =
+        attributes_of(game, &target).map_or(0.0, |attributes| attributes.base(target.attribute));
+    report(
+        game,
+        context,
+        "commands.attribute.base_value.get.success",
+        vec![target.description, target.name, Tag::Double(value)],
+    );
     Ok((value * scale(context)) as i32)
 }
 
@@ -137,19 +186,34 @@ fn set_base(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let target = target(game, context)?;
     instance(game, &target)?;
     let value = double(context, VALUE);
-    change(game, &target, |attributes| attributes.set_base(target.attribute, value));
-    report(game, context, "commands.attribute.base_value.set.success", vec![target.description, target.name, Tag::Double(value)]);
+    change(game, &target, |attributes| {
+        attributes.set_base(target.attribute, value)
+    });
+    report(
+        game,
+        context,
+        "commands.attribute.base_value.set.success",
+        vec![target.description, target.name, Tag::Double(value)],
+    );
     Ok(1)
 }
 
 fn reset_base(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let target = target(game, context)?;
-    let reset = change(game, &target, |attributes| attributes.reset_base(target.attribute));
+    let reset = change(game, &target, |attributes| {
+        attributes.reset_base(target.attribute)
+    });
     if !reset {
         return Err(no_attribute(&target));
     }
-    let value = attributes_of(game, &target).map_or(0.0, |attributes| attributes.base(target.attribute));
-    report(game, context, "commands.attribute.base_value.reset.success", vec![target.description, target.name, Tag::Double(value)]);
+    let value =
+        attributes_of(game, &target).map_or(0.0, |attributes| attributes.base(target.attribute));
+    report(
+        game,
+        context,
+        "commands.attribute.base_value.reset.success",
+        vec![target.description, target.name, Tag::Double(value)],
+    );
     Ok(1)
 }
 
@@ -169,7 +233,8 @@ fn add_modifier(game: &mut Game, context: &Ctx, operation: u8) -> Result<i32, Co
     let target = target(game, context)?;
     instance(game, &target)?;
     let id = identifier(context, ID);
-    let present = attributes_of(game, &target).is_some_and(|attributes| attributes.modifier(target.attribute, id).is_some());
+    let present = attributes_of(game, &target)
+        .is_some_and(|attributes| attributes.modifier(target.attribute, id).is_some());
     if present {
         return Err(failure(
             "commands.attribute.failed.modifier_already_present",
@@ -180,7 +245,12 @@ fn add_modifier(game: &mut Game, context: &Ctx, operation: u8) -> Result<i32, Co
     change(game, &target, |attributes| {
         attributes.add_permanent_modifier(target.attribute, id, amount, operation);
     });
-    report(game, context, "commands.attribute.modifier.add.success", vec![literal(id), target.description, target.name]);
+    report(
+        game,
+        context,
+        "commands.attribute.modifier.add.success",
+        vec![literal(id), target.description, target.name],
+    );
     Ok(1)
 }
 
@@ -188,10 +258,17 @@ fn remove_modifier(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> 
     let target = target(game, context)?;
     instance(game, &target)?;
     let id = identifier(context, ID);
-    if !change(game, &target, |attributes| attributes.remove_modifier(target.attribute, id)) {
+    if !change(game, &target, |attributes| {
+        attributes.remove_modifier(target.attribute, id)
+    }) {
         return Err(no_modifier(&target, id));
     }
-    report(game, context, "commands.attribute.modifier.remove.success", vec![literal(id), target.description, target.name]);
+    report(
+        game,
+        context,
+        "commands.attribute.modifier.remove.success",
+        vec![literal(id), target.description, target.name],
+    );
     Ok(1)
 }
 
@@ -199,7 +276,8 @@ fn get_modifier(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let target = target(game, context)?;
     with_attribute(game, &target)?;
     let id = identifier(context, ID);
-    let Some(value) = attributes_of(game, &target).and_then(|attributes| attributes.modifier(target.attribute, id))
+    let Some(value) = attributes_of(game, &target)
+        .and_then(|attributes| attributes.modifier(target.attribute, id))
     else {
         return Err(no_modifier(&target, id));
     };
@@ -207,7 +285,12 @@ fn get_modifier(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         game,
         context,
         "commands.attribute.modifier.value.get.success",
-        vec![literal(id), target.description, target.name, Tag::Double(value)],
+        vec![
+            literal(id),
+            target.description,
+            target.name,
+            Tag::Double(value),
+        ],
     );
     Ok((value * scale(context)) as i32)
 }
@@ -220,7 +303,11 @@ fn no_modifier(target: &Target, id: &str) -> CommandError {
 }
 
 fn report(game: &Game, context: &Ctx, key: &str, arguments: Vec<Tag>) {
-    game.send_success(&context.source, || Text::translatable(key, arguments).into_tag(), false);
+    game.send_success(
+        &context.source,
+        || Text::translatable(key, arguments).into_tag(),
+        false,
+    );
 }
 
 fn literal(id: &str) -> Tag {

@@ -36,16 +36,28 @@ pub struct TestInstance {
 
 impl Default for TestInstance {
     fn default() -> TestInstance {
-        let data = TestData { test: None, size: [0; 3], rotation: ROTATIONS[0], ignore_entities: false, status: STATUSES[0], error_message: None };
-        TestInstance { data, errors: Vec::new() }
+        let data = TestData {
+            test: None,
+            size: [0; 3],
+            rotation: ROTATIONS[0],
+            ignore_entities: false,
+            status: STATUSES[0],
+            error_message: None,
+        };
+        TestInstance {
+            data,
+            errors: Vec::new(),
+        }
     }
 }
 
 fn named<'a>(tag: &'a Tag, names: &[&'static str]) -> DataResult<'a, &'static str> {
-    codec::string(tag).flat_map(|name| match names.iter().copied().find(|known| *known == name) {
-        Some(known) => DataResult::Success(known),
-        None => DataResult::error(move || format!("Unknown element name:{name}")),
-    })
+    codec::string(tag).flat_map(
+        |name| match names.iter().copied().find(|known| *known == name) {
+            Some(known) => DataResult::Success(known),
+            None => DataResult::error(move || format!("Unknown element name:{name}")),
+        },
+    )
 }
 
 fn test_key(tag: &Tag) -> DataResult<'_, String> {
@@ -64,9 +76,13 @@ fn test_data(tag: &Tag) -> DataResult<'_, TestData> {
         let mut fields = Fields::new();
         let test = fields.take(codec::optional_field(data, TEST, test_key));
         let size = fields.take(codec::field(data, SIZE, block_pos));
-        let rotation = fields.take(codec::field(data, ROTATION, |rotation| named(rotation, &ROTATIONS)));
+        let rotation = fields.take(codec::field(data, ROTATION, |rotation| {
+            named(rotation, &ROTATIONS)
+        }));
         let ignore_entities = fields.take(codec::field(data, IGNORE_ENTITIES, codec::boolean));
-        let status = fields.take(codec::field(data, STATUS, |status| named(status, &STATUSES)));
+        let status = fields.take(codec::field(data, STATUS, |status| {
+            named(status, &STATUSES)
+        }));
         let error_message = fields.take(codec::optional_field(data, ERROR_MESSAGE, text));
         fields.finish(|| {
             Some(TestData {
@@ -97,10 +113,16 @@ fn error_marker(tag: &Tag) -> DataResult<'_, Tag> {
 
 impl TestInstance {
     pub fn load(&mut self, tag: &Compound) {
-        if let Some(data) = tag.get(DATA).and_then(|data| test_data(data).result_or_partial()) {
+        if let Some(data) = tag
+            .get(DATA)
+            .and_then(|data| test_data(data).result_or_partial())
+        {
             self.data = data;
         }
-        self.errors = tag.get(ERRORS).and_then(|errors| codec::list(errors, error_marker).result_or_partial()).unwrap_or_default();
+        self.errors = tag
+            .get(ERRORS)
+            .and_then(|errors| codec::list(errors, error_marker).result_or_partial())
+            .unwrap_or_default();
     }
 
     pub fn save(&self, tag: &mut Compound) {
@@ -111,7 +133,10 @@ impl TestInstance {
         }
         saved.insert(SIZE.to_owned(), Tag::IntArray(data.size.to_vec()));
         saved.insert(ROTATION.to_owned(), Tag::String(data.rotation.to_owned()));
-        saved.insert(IGNORE_ENTITIES.to_owned(), Tag::Byte(i8::from(data.ignore_entities)));
+        saved.insert(
+            IGNORE_ENTITIES.to_owned(),
+            Tag::Byte(i8::from(data.ignore_entities)),
+        );
         saved.insert(STATUS.to_owned(), Tag::String(data.status.to_owned()));
         if let Some(message) = &data.error_message {
             saved.insert(ERROR_MESSAGE.to_owned(), message.clone());

@@ -25,20 +25,32 @@ pub fn has_chest(data: &SynchedData) -> bool {
 }
 
 pub fn takes_dispensed_chest(entity: &Entity) -> bool {
-    equine(entity).is_some_and(|equine| equine.breed.carries_chests()) && entity.is_alive() && !has_chest(&entity.data) && super::tamed(&entity.data)
+    equine(entity).is_some_and(|equine| equine.breed.carries_chests())
+        && entity.is_alive()
+        && !has_chest(&entity.data)
+        && super::tamed(&entity.data)
 }
 
 pub fn set_chest(data: &mut SynchedData, chest: bool) {
-    data.set(ABSTRACT_CHESTED_HORSE_DATA_ID_CHEST, EntityValue::Bool(chest));
+    data.set(
+        ABSTRACT_CHESTED_HORSE_DATA_ID_CHEST,
+        EntityValue::Bool(chest),
+    );
 }
 
 fn strength(entity: &Entity) -> i32 {
-    if breed_of(entity).llama() { super::llama::strength(&entity.data) } else { 0 }
+    if breed_of(entity).llama() {
+        super::llama::strength(&entity.data)
+    } else {
+        0
+    }
 }
 
 pub fn columns(entity: &Entity) -> usize {
     match equine(entity) {
-        Some(equine) if equine.breed.carries_chests() && has_chest(&entity.data) => equine.breed.chest_columns(strength(entity)),
+        Some(equine) if equine.breed.carries_chests() && has_chest(&entity.data) => {
+            equine.breed.chest_columns(strength(entity))
+        }
         _ => 0,
     }
 }
@@ -76,10 +88,19 @@ pub fn load(steed: &mut Steed, tag: &Compound, data: &mut SynchedData, columns: 
 pub fn equip_chest(entity: &mut Entity, effects: &mut Vec<Effect>) {
     set_chest(&mut entity.data, true);
     let breed = breed_of(entity);
-    let pitch = (entity.random.next_float() - entity.random.next_float()) * CHEST_PITCH_SPREAD + 1.0;
+    let pitch =
+        (entity.random.next_float() - entity.random.next_float()) * CHEST_PITCH_SPREAD + 1.0;
     if let Some(sound) = breed.chest_sound().filter(|_| !entity.data.boolean(SILENT)) {
         let source = mob_mut(&mut entity.behavior).sound_source();
-        effects.push(Effect::Sound(Footstep { sound, volume: CHEST_VOLUME, pitch, position: entity.body.position }, source));
+        effects.push(Effect::Sound(
+            Footstep {
+                sound,
+                volume: CHEST_VOLUME,
+                pitch,
+                position: entity.body.position,
+            },
+            source,
+        ));
     }
     let columns = breed.chest_columns(strength(entity));
     create_inventory(steed_mut(entity), columns);
@@ -90,7 +111,14 @@ pub fn drop_inventory(entity: &mut Entity, effects: &mut Vec<Effect>) {
         return;
     };
     let chested = equine.breed.carries_chests() && has_chest(&entity.data);
-    let items: Vec<ItemStack> = equine.steed.items.iter().flatten().filter(|stack| !stack.is_empty() && !stack.has_enchantment_effect(PREVENT_EQUIPMENT_DROP)).cloned().collect();
+    let items: Vec<ItemStack> = equine
+        .steed
+        .items
+        .iter()
+        .flatten()
+        .filter(|stack| !stack.is_empty() && !stack.has_enchantment_effect(PREVENT_EQUIPMENT_DROP))
+        .cloned()
+        .collect();
     effects.extend(items.into_iter().map(Effect::Drop));
     if chested {
         effects.push(Effect::Drop(chest_item()));
@@ -101,7 +129,9 @@ pub fn drop_inventory(entity: &mut Entity, effects: &mut Vec<Effect>) {
 const CHEST_ITEM: &str = "minecraft:chest";
 
 fn chest_item() -> ItemStack {
-    let chest = calcite_data::registry("minecraft:item").and_then(|items| items.id_of(CHEST_ITEM)).expect("vanilla has chests");
+    let chest = calcite_data::registry("minecraft:item")
+        .and_then(|items| items.id_of(CHEST_ITEM))
+        .expect("vanilla has chests");
     ItemStack::new(chest as u32, 1, calcite_items::Patch::default())
 }
 
@@ -115,10 +145,20 @@ pub fn slot_items(entity: &Entity) -> Vec<(i32, ItemStack)> {
     };
     let mut slots = Vec::new();
     if equine.breed.carries_chests() {
-        slots.push((CHEST_SLOT, if has_chest(&entity.data) { chest_item() } else { calcite_loot::empty_slot() }));
+        slots.push((
+            CHEST_SLOT,
+            if has_chest(&entity.data) {
+                chest_item()
+            } else {
+                calcite_loot::empty_slot()
+            },
+        ));
     }
     for (index, item) in equine.steed.items.iter().enumerate() {
-        slots.push((INVENTORY_SLOT + index as i32, item.clone().unwrap_or_else(calcite_loot::empty_slot)));
+        slots.push((
+            INVENTORY_SLOT + index as i32,
+            item.clone().unwrap_or_else(calcite_loot::empty_slot),
+        ));
     }
     slots
 }
@@ -130,7 +170,9 @@ pub fn set_slot(entity: &mut Entity, slot: i32, mut stack: ItemStack) -> Option<
     }
     let index = usize::try_from(slot - INVENTORY_SLOT).ok()?;
     let target = steed_mut(entity).items.get_mut(index)?;
-    stack.count = stack.count.min(CONTAINER_STACK_LIMIT.min(stack.max_stack_size()));
+    stack.count = stack
+        .count
+        .min(CONTAINER_STACK_LIMIT.min(stack.max_stack_size()));
     *target = (!stack.is_empty()).then_some(stack);
     Some(true)
 }

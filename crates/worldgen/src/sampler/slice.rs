@@ -4,7 +4,14 @@ use crate::sampler::{NodeId, Program};
 use crate::volume::Volume;
 
 impl Program {
-    pub(crate) fn slice_x(&self, ctx: &mut SamplerContext, input: NodeId, slice: i32, out: &mut [f32], volume: &Volume) {
+    pub(crate) fn slice_x(
+        &self,
+        ctx: &mut SamplerContext,
+        input: NodeId,
+        slice: i32,
+        out: &mut [f32],
+        volume: &Volume,
+    ) {
         if volume.size_x == 1 && volume.min_x == slice {
             return self.sample_volume(ctx, input, out, volume);
         }
@@ -27,7 +34,14 @@ impl Program {
         ctx.give(values);
     }
 
-    pub(crate) fn slice_y(&self, ctx: &mut SamplerContext, input: NodeId, slice: i32, out: &mut [f32], volume: &Volume) {
+    pub(crate) fn slice_y(
+        &self,
+        ctx: &mut SamplerContext,
+        input: NodeId,
+        slice: i32,
+        out: &mut [f32],
+        volume: &Volume,
+    ) {
         if volume.size_y == 1 && volume.min_y == slice {
             return self.sample_volume(ctx, input, out, volume);
         }
@@ -46,7 +60,14 @@ impl Program {
         ctx.give(values);
     }
 
-    pub(crate) fn slice_z(&self, ctx: &mut SamplerContext, input: NodeId, slice: i32, out: &mut [f32], volume: &Volume) {
+    pub(crate) fn slice_z(
+        &self,
+        ctx: &mut SamplerContext,
+        input: NodeId,
+        slice: i32,
+        out: &mut [f32],
+        volume: &Volume,
+    ) {
         if volume.size_z == 1 && volume.min_z == slice {
             return self.sample_volume(ctx, input, out, volume);
         }
@@ -77,7 +98,11 @@ impl Program {
         out: &mut [f32],
         volume: &Volume,
     ) {
-        if volume.size_x == 1 && volume.size_z == 1 && volume.min_x == slice_x && volume.min_z == slice_z {
+        if volume.size_x == 1
+            && volume.size_z == 1
+            && volume.min_x == slice_x
+            && volume.min_z == slice_z
+        {
             return self.sample_volume(ctx, input, out, volume);
         }
         let sliced = Volume {

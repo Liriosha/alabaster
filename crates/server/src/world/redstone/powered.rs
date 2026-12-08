@@ -20,8 +20,10 @@ const OPEN_VOLUME: f32 = 1.0;
 const PITCH_SPREAD: f32 = 0.1;
 const PITCH_BASE: f32 = 0.9;
 
-static BULB_ON: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.copper_bulb.turn_on"));
-static BULB_OFF: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.copper_bulb.turn_off"));
+static BULB_ON: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.copper_bulb.turn_on"));
+static BULB_OFF: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.copper_bulb.turn_off"));
 
 impl Level {
     pub(super) fn copper_bulb_check(&mut self, state: BlockState, pos: Pos) {
@@ -32,7 +34,16 @@ impl Level {
         let mut changed = state;
         if !is_true(state, POWERED) {
             changed = with_bool(state, LIT, !is_true(state, LIT));
-            self.play_sound(if is_true(changed, LIT) { *BULB_ON } else { *BULB_OFF }, pos, 1.0, 1.0);
+            self.play_sound(
+                if is_true(changed, LIT) {
+                    *BULB_ON
+                } else {
+                    *BULB_OFF
+                },
+                pos,
+                1.0,
+                1.0,
+            );
         }
         self.set_block(pos, with_powered(changed, signal), UPDATE_ALL);
     }
@@ -63,7 +74,11 @@ impl Level {
     }
 
     pub(super) fn door_neighbor_changed(&mut self, state: BlockState, pos: Pos, source: Block) {
-        let other = if value(state, HALF) == Some(LOWER) { Direction::Up } else { Direction::Down };
+        let other = if value(state, HALF) == Some(LOWER) {
+            Direction::Up
+        } else {
+            Direction::Down
+        };
         let signal = self.has_neighbor_signal(pos) || self.has_neighbor_signal(other.relative(pos));
         if source == state.block() || signal == is_true(state, POWERED) {
             return;
@@ -71,7 +86,11 @@ impl Level {
         if signal != is_true(state, OPEN) {
             self.open_sound(state.block(), pos, signal);
         }
-        self.set_block(pos, with_bool(with_powered(state, signal), OPEN, signal), UPDATE_CLIENTS);
+        self.set_block(
+            pos,
+            with_bool(with_powered(state, signal), OPEN, signal),
+            UPDATE_CLIENTS,
+        );
     }
 
     pub(super) fn trapdoor_neighbor_changed(&mut self, state: BlockState, pos: Pos) {
@@ -94,7 +113,11 @@ impl Level {
         if signal == is_true(state, POWERED) {
             return;
         }
-        self.set_block(pos, with_bool(with_powered(state, signal), OPEN, signal), UPDATE_CLIENTS);
+        self.set_block(
+            pos,
+            with_bool(with_powered(state, signal), OPEN, signal),
+            UPDATE_CLIENTS,
+        );
         if is_true(state, OPEN) != signal {
             self.open_sound(state.block(), pos, signal);
         }
@@ -110,7 +133,8 @@ impl Level {
     }
 
     pub(super) fn dispenser_neighbor_changed(&mut self, state: BlockState, pos: Pos) {
-        let should_trigger = self.has_neighbor_signal(pos) || self.has_neighbor_signal(Direction::Up.relative(pos));
+        let should_trigger =
+            self.has_neighbor_signal(pos) || self.has_neighbor_signal(Direction::Up.relative(pos));
         let triggered = is_true(state, TRIGGERED);
         if should_trigger && !triggered {
             self.schedule_tick(pos, state.block(), DISPENSE_DELAY);
@@ -119,5 +143,4 @@ impl Level {
             self.set_block(pos, with_bool(state, TRIGGERED, false), UPDATE_CLIENTS);
         }
     }
-
 }

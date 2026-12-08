@@ -23,7 +23,11 @@ const EAT_PITCH: f32 = 1.0;
 const TRUST_PARTICLES: usize = 7;
 
 fn success(held: Held, effects: Vec<Effect>) -> Interacted {
-    Interacted { swing: Some(Swing::Predicted), held, effects }
+    Interacted {
+        swing: Some(Swing::Predicted),
+        held,
+        effects,
+    }
 }
 
 fn require_persistence(entity: &mut Entity) {
@@ -36,7 +40,15 @@ fn eating_sound(entity: &Entity) -> Option<Effect> {
     }
     let baby = state(entity).is_some_and(|mob| mob.baby());
     let sound = cat::eat_sound(&entity.data, baby)?;
-    Some(Effect::Sound(Footstep { sound, volume: EAT_VOLUME, pitch: EAT_PITCH, position: entity.body.position }, NEUTRAL))
+    Some(Effect::Sound(
+        Footstep {
+            sound,
+            volume: EAT_VOLUME,
+            pitch: EAT_PITCH,
+            position: entity.body.position,
+        },
+        NEUTRAL,
+    ))
 }
 
 fn with_eating_sound(entity: &Entity, mut interacted: Interacted) -> Interacted {
@@ -69,12 +81,16 @@ pub fn cat_interact(entity: &mut Entity, player: &Interactor) -> Interacted {
 fn owner_interact(entity: &mut Entity, player: &Interactor) -> Interacted {
     let held = player.held;
     if !held.is_empty() && in_item_tag(held.item, COLLAR_DYES) {
-        if let Some(color) = dye_of(held).filter(|&color| color != cat::collar_color(&entity.data)) {
+        if let Some(color) = dye_of(held).filter(|&color| color != cat::collar_color(&entity.data))
+        {
             cat::set_collar_color(&mut entity.data, color);
             require_persistence(entity);
             return success(Held::Consumed, Vec::new());
         }
-    } else if !held.is_empty() && cat::is_food(held.item) && health(&entity.data) < state(entity).map_or(0.0, |mob| mob.living.max_health()) {
+    } else if !held.is_empty()
+        && cat::is_food(held.item)
+        && health(&entity.data) < state(entity).map_or(0.0, |mob| mob.living.max_health())
+    {
         feed(entity, held, HEALING_FACTOR, DEFAULT_HEAL);
         return success(Held::Used, eating_sound(entity).into_iter().collect());
     }
@@ -86,7 +102,11 @@ fn owner_interact(entity: &mut Entity, player: &Interactor) -> Interacted {
     if let MobKind::Fauna(Fauna::Cat(cat)) = &mut mob_mut(&mut entity.behavior).kind {
         cat.pet.ordered_to_sit = !cat.pet.ordered_to_sit;
     }
-    Interacted { swing: Some(Swing::Predicted), held: Held::Free, effects: parent.effects }
+    Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Free,
+        effects: parent.effects,
+    }
 }
 
 fn try_to_tame(entity: &mut Entity, player: &Interactor) -> Vec<Effect> {
@@ -100,7 +120,10 @@ fn try_to_tame(entity: &mut Entity, player: &Interactor) -> Vec<Effect> {
             cat.pet.ordered_to_sit = true;
         }
     }
-    effects.push(Effect::ToTrackers(play::entity_event(entity.id, pet::taming_event(tamed))));
+    effects.push(Effect::ToTrackers(play::entity_event(
+        entity.id,
+        pet::taming_event(tamed),
+    )));
     effects
 }
 
@@ -109,13 +132,18 @@ fn tempting(entity: &Entity) -> bool {
 }
 
 fn within_feeding_reach(entity: &Entity, player: &Interactor) -> bool {
-    let [dx, dy, dz] = std::array::from_fn(|axis| player.position[axis] - entity.body.position[axis]);
+    let [dx, dy, dz] =
+        std::array::from_fn(|axis| player.position[axis] - entity.body.position[axis]);
     dx * dx + dy * dy + dz * dz < ocelot::FEED_RANGE_SQR
 }
 
 pub fn ocelot_interact(entity: &mut Entity, player: &Interactor) -> Interacted {
     let held = player.held;
-    let wins_trust = tempting(entity) && !ocelot::trusting(&entity.data) && !held.is_empty() && ocelot::is_food(held.item) && within_feeding_reach(entity, player);
+    let wins_trust = tempting(entity)
+        && !ocelot::trusting(&entity.data)
+        && !held.is_empty()
+        && ocelot::is_food(held.item)
+        && within_feeding_reach(entity, player);
     if !wins_trust {
         return animal_interact(entity, player);
     }
@@ -131,6 +159,13 @@ pub fn ocelot_interact(entity: &mut Entity, player: &Interactor) -> Interacted {
             entity.random.next_double();
         }
     }
-    let event = if trusts { ocelot::TRUST_EVENT } else { ocelot::DISTRUST_EVENT };
-    success(Held::Used, vec![Effect::ToTrackers(play::entity_event(entity.id, event))])
+    let event = if trusts {
+        ocelot::TRUST_EVENT
+    } else {
+        ocelot::DISTRUST_EVENT
+    };
+    success(
+        Held::Used,
+        vec![Effect::ToTrackers(play::entity_event(entity.id, event))],
+    )
 }

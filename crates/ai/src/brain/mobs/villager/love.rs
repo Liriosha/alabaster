@@ -1,7 +1,10 @@
 use calcite_random::RandomSource;
 
 use crate::brain::behavior::{Conditions, Task};
-use crate::brain::behaviors::{entity_tracker, lock_gaze_and_walk_to_each_other, look_at_entity, set_walk_and_look_target_memories};
+use crate::brain::behaviors::{
+    entity_tracker, lock_gaze_and_walk_to_each_other, look_at_entity,
+    set_walk_and_look_target_memories,
+};
 use crate::brain::keys::{BREED_TARGET, INTERACTION_TARGET, NEAREST_VISIBLE_PLAYER};
 use crate::brain::kinds::MemoryKind;
 use crate::brain::memory::{EntityRef, GlobalPos, MemoryStatus};
@@ -27,13 +30,29 @@ const HEAD_TURN_TICKS: i64 = 20;
 const GIFT_SPEED: f32 = 0.5;
 const GIFT_CLOSE_ENOUGH: i32 = 5;
 const GIFT_TABLES: &str = "minecraft:gameplay/hero_of_the_village/";
-const GIFTED_PROFESSIONS: [&str; 13] =
-    ["armorer", "butcher", "cartographer", "cleric", "farmer", "fisherman", "fletcher", "leatherworker", "librarian", "mason", "shepherd", "toolsmith", "weaponsmith"];
+const GIFTED_PROFESSIONS: [&str; 13] = [
+    "armorer",
+    "butcher",
+    "cartographer",
+    "cleric",
+    "farmer",
+    "fisherman",
+    "fletcher",
+    "leatherworker",
+    "librarian",
+    "mason",
+    "shepherd",
+    "toolsmith",
+    "weaponsmith",
+];
 
 pub const VILLAGER_LOVE_TIME: (i32, i32) = (LOVE_TIME, LOVE_TIME);
 pub const GIFT_TIMEOUT: (i32, i32) = (100, 100);
 
-const LOVE: [(MemoryKind, MemoryStatus); 2] = [(MemoryKind::BreedTarget, MemoryStatus::ValuePresent), (MemoryKind::VisibleMobs, MemoryStatus::ValuePresent)];
+const LOVE: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::BreedTarget, MemoryStatus::ValuePresent),
+    (MemoryKind::VisibleMobs, MemoryStatus::ValuePresent),
+];
 
 pub struct VillagerMakeLove {
     home: PoiKinds,
@@ -42,15 +61,23 @@ pub struct VillagerMakeLove {
 
 impl VillagerMakeLove {
     pub fn new(home: u16) -> VillagerMakeLove {
-        VillagerMakeLove { home: PoiKinds(vec![home]), birth: 0 }
+        VillagerMakeLove {
+            home: PoiKinds(vec![home]),
+            birth: 0,
+        }
     }
 
     fn breeding_possible<C: SocialView>(mob: &mut C) -> bool {
         let villager = mob.social_kinds().villager;
-        let Some(partner) = remembered(mob, BREED_TARGET).filter(|&partner| mob.living(partner).is_some_and(|living| living.kind == villager)) else {
+        let Some(partner) = remembered(mob, BREED_TARGET).filter(|&partner| {
+            mob.living(partner)
+                .is_some_and(|living| living.kind == villager)
+        }) else {
             return false;
         };
-        target_is_valid(mob, BREED_TARGET, villager) && can_breed(mob, mob.me()) && can_breed(mob, partner)
+        target_is_valid(mob, BREED_TARGET, villager)
+            && can_breed(mob, mob.me())
+            && can_breed(mob, partner)
     }
 
     fn take_vacant_bed<C: SocialView>(&self, mob: &mut C) -> Option<[i32; 3]> {
@@ -72,7 +99,10 @@ impl VillagerMakeLove {
             return;
         };
         if !mob.breed(partner, bed) {
-            let at = GlobalPos { dimension: mob.dimension(), pos: bed };
+            let at = GlobalPos {
+                dimension: mob.dimension(),
+                pos: bed,
+            };
             mob.release_poi(&at);
             mob.note_poi_update(bed);
         }
@@ -93,7 +123,8 @@ impl<C: SocialView> Task<C> for VillagerMakeLove {
     }
 
     fn start(&mut self, mob: &mut C, time: i64) {
-        let partner = remembered(mob, BREED_TARGET).expect("the entry condition holds a breed target");
+        let partner =
+            remembered(mob, BREED_TARGET).expect("the entry condition holds a breed target");
         lock_gaze_and_walk_to_each_other(mob, partner, LOVE_SPEED, LOVE_CLOSE_ENOUGH);
         let me = mob.me();
         mob.entity_event(partner, LOVE_EVENT);
@@ -106,7 +137,9 @@ impl<C: SocialView> Task<C> for VillagerMakeLove {
         let Some(partner) = remembered(mob, BREED_TARGET) else {
             return;
         };
-        let close = mob.living(partner).is_some_and(|living| living.glimpse.distance_to_sqr(mob.position()) <= LOVE_DISTANCE_SQR);
+        let close = mob.living(partner).is_some_and(|living| {
+            living.glimpse.distance_to_sqr(mob.position()) <= LOVE_DISTANCE_SQR
+        });
         if !close {
             return;
         }
@@ -142,12 +175,19 @@ pub struct GiveGiftToHero {
 
 impl Default for GiveGiftToHero {
     fn default() -> GiveGiftToHero {
-        GiveGiftToHero { time_until_next_gift: FIRST_GIFT_DELAY, gift_given: false, started: 0 }
+        GiveGiftToHero {
+            time_until_next_gift: FIRST_GIFT_DELAY,
+            gift_given: false,
+            started: 0,
+        }
     }
 }
 
 fn nearest_hero<C: SocialView>(mob: &C) -> Option<i32> {
-    mob.memories().get(NEAREST_VISIBLE_PLAYER).map(|player| player.0).filter(|&player| mob.hero(player))
+    mob.memories()
+        .get(NEAREST_VISIBLE_PLAYER)
+        .map(|player| player.0)
+        .filter(|&player| mob.hero(player))
 }
 
 fn gift_table<C: SocialView>(mob: &C) -> String {
@@ -155,7 +195,10 @@ fn gift_table<C: SocialView>(mob: &C) -> String {
         return format!("{GIFT_TABLES}baby_gift");
     }
     let key = mob.profession_key(mob.facts().profession);
-    let gifted = key.as_deref().and_then(|key| key.strip_prefix("minecraft:")).filter(|name| GIFTED_PROFESSIONS.contains(name));
+    let gifted = key
+        .as_deref()
+        .and_then(|key| key.strip_prefix("minecraft:"))
+        .filter(|name| GIFTED_PROFESSIONS.contains(name));
     match gifted {
         Some(name) => format!("{GIFT_TABLES}{name}_gift"),
         None => format!("{GIFT_TABLES}unemployed_gift"),
@@ -163,11 +206,16 @@ fn gift_table<C: SocialView>(mob: &C) -> String {
 }
 
 fn within_throwing_distance<C: SocialView>(mob: &C, player: i32) -> bool {
-    let Some(at) = mob.living(player).map(|living| living.glimpse.position.map(|axis| axis.floor() as i32)) else {
+    let Some(at) = mob
+        .living(player)
+        .map(|living| living.glimpse.position.map(|axis| axis.floor() as i32))
+    else {
         return false;
     };
     let me = mob.block_position();
-    let distance: f64 = (0..3).map(|axis| f64::from(me[axis] - at[axis]).powi(2)).sum();
+    let distance: f64 = (0..3)
+        .map(|axis| f64::from(me[axis] - at[axis]).powi(2))
+        .sum();
     distance < GIFT_DISTANCE * GIFT_DISTANCE
 }
 
@@ -191,7 +239,8 @@ impl<C: SocialView> Task<C> for GiveGiftToHero {
         self.gift_given = false;
         self.started = time;
         let player = nearest_hero(mob).expect("a hero was visible on start");
-        mob.memories_mut().set(INTERACTION_TARGET, EntityRef(player));
+        mob.memories_mut()
+            .set(INTERACTION_TARGET, EntityRef(player));
         let me = mob.me();
         look_at_entity(mob, me, player);
     }
@@ -207,7 +256,13 @@ impl<C: SocialView> Task<C> for GiveGiftToHero {
         let me = mob.me();
         look_at_entity(mob, me, player);
         if !within_throwing_distance(mob, player) {
-            set_walk_and_look_target_memories(mob, me, entity_tracker(player, true), GIFT_SPEED, GIFT_CLOSE_ENOUGH);
+            set_walk_and_look_target_memories(
+                mob,
+                me,
+                entity_tracker(player, true),
+                GIFT_SPEED,
+                GIFT_CLOSE_ENOUGH,
+            );
             return;
         }
         if time - self.started > HEAD_TURN_TICKS {
@@ -220,7 +275,8 @@ impl<C: SocialView> Task<C> for GiveGiftToHero {
     }
 
     fn stop(&mut self, mob: &mut C, _time: i64) {
-        self.time_until_next_gift = FIRST_GIFT_DELAY + mob.level_random().next_int_bounded(GIFT_DELAY_SPREAD);
+        self.time_until_next_gift =
+            FIRST_GIFT_DELAY + mob.level_random().next_int_bounded(GIFT_DELAY_SPREAD);
         mob.memories_mut().erase(MemoryKind::InteractionTarget);
         mob.memories_mut().erase(MemoryKind::WalkTarget);
         mob.memories_mut().erase(MemoryKind::LookTarget);

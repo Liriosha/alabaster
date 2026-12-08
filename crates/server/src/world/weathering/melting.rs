@@ -21,7 +21,9 @@ impl Level {
     }
 
     pub(in crate::world) fn ice_random_tick(&mut self, state: BlockState, pos: Pos) {
-        if self.brightness(LightLayer::Block, pos) > ICE_MELT_LIGHT - i32::from(state.light().dampening()) {
+        if self.brightness(LightLayer::Block, pos)
+            > ICE_MELT_LIGHT - i32::from(state.light().dampening())
+        {
             self.melt_ice(state, pos);
         }
     }
@@ -46,7 +48,9 @@ impl Level {
         }
         let below = self.block(Direction::Down.relative(pos));
         if below.is_in_tag(MELTS_WHEN_DESTROYED_ABOVE) || below.is_liquid_block() {
-            let water = calcite_data::Block::from_name(WATER).expect("vanilla has water").default_state();
+            let water = calcite_data::Block::from_name(WATER)
+                .expect("vanilla has water")
+                .default_state();
             self.set_block(pos, water, UPDATE_ALL);
         }
     }

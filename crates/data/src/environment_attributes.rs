@@ -17,5 +17,7 @@ pub fn environment_attributes() -> &'static [EnvironmentAttributeData] {
 }
 
 pub fn environment_attribute(name: &str) -> Option<&'static EnvironmentAttributeData> {
-    ENVIRONMENT_ATTRIBUTES.iter().find(|attribute| attribute.name == name)
+    ENVIRONMENT_ATTRIBUTES
+        .iter()
+        .find(|attribute| attribute.name == name)
 }

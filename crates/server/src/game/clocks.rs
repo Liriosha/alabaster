@@ -44,7 +44,12 @@ impl TimeMarker {
             return i64::from(self.ticks);
         };
         let duration = i64::from(self.ticks) - total_ticks % period;
-        total_ticks + if duration > 0 { duration } else { period + duration }
+        total_ticks
+            + if duration > 0 {
+                duration
+            } else {
+                period + duration
+            }
     }
 }
 
@@ -55,7 +60,9 @@ pub enum MoveResult {
 }
 
 pub fn clock_timelines(clock_name: &str) -> impl Iterator<Item = &'static TimelineData> + '_ {
-    timelines().iter().filter(move |timeline| timeline.clock == clock_name)
+    timelines()
+        .iter()
+        .filter(move |timeline| timeline.clock == clock_name)
 }
 
 fn time_marker(clock_name: &str, id: &str) -> Option<TimeMarker> {
@@ -74,7 +81,8 @@ fn time_marker(clock_name: &str, id: &str) -> Option<TimeMarker> {
 }
 
 pub(in crate::game) fn is_at_time_marker(clocks: &Clocks, clock: usize, marker_name: &str) -> bool {
-    time_marker(clocks.name(clock), marker_name).is_some_and(|marker| marker.occurs_at(clocks.state(clock).total_ticks))
+    time_marker(clocks.name(clock), marker_name)
+        .is_some_and(|marker| marker.occurs_at(clocks.state(clock).total_ticks))
 }
 
 impl Game {

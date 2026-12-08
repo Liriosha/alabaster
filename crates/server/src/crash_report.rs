@@ -3,16 +3,17 @@ use std::fs;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use calcite_java::ReportedException;
 use jiff::fmt::strtime;
 use serde::Deserialize;
-use calcite_java::ReportedException;
 
 use crate::file_util::filename_date_time;
-use crate::usage_stats::{self, CrashFacts};
 use crate::system_report::SystemReport;
+use crate::usage_stats::{self, CrashFacts};
 use crate::{crash_details, log};
 
-const WALKTHROUGH: &str = "A detailed walkthrough of the error, its code path and all known details is as follows:";
+const WALKTHROUGH: &str =
+    "A detailed walkthrough of the error, its code path and all known details is as follows:";
 const RULE_LENGTH: usize = 87;
 const NO_COMMENT: &str = "Witty comment unavailable :(";
 const TICK_LOOP_CRASH: &str = "Exception in server tick loop";
@@ -36,7 +37,9 @@ pub fn panic_message(panic: &(dyn Any + Send)) -> String {
 }
 
 pub fn witty_comment(comments: &[String]) -> &str {
-    let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_nanos());
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |since| since.as_nanos());
     let count = comments.len() as u128;
     if count == 0 {
         return NO_COMMENT;
@@ -52,8 +55,14 @@ pub struct Crash {
 impl Crash {
     pub fn of(panic: &(dyn Any + Send)) -> Crash {
         match ReportedException::of(panic) {
-            Some(reported) => Crash { title: Some(reported.title), exception: reported.exception.clone() },
-            None => Crash { title: None, exception: format!("{RUNTIME_EXCEPTION}: {}", panic_message(panic)) },
+            Some(reported) => Crash {
+                title: Some(reported.title),
+                exception: reported.exception.clone(),
+            },
+            None => Crash {
+                title: None,
+                exception: format!("{RUNTIME_EXCEPTION}: {}", panic_message(panic)),
+            },
         }
     }
 
@@ -78,19 +87,46 @@ pub struct CrashReports {
 }
 
 impl CrashReports {
-    pub fn report(&self, title: &str, exception: &str, panic: Option<&str>, system: &SystemReport) -> String {
-        friendly_report(&self.header, witty_comment(&self.comments), title, exception, panic.unwrap_or_default(), system)
+    pub fn report(
+        &self,
+        title: &str,
+        exception: &str,
+        panic: Option<&str>,
+        system: &SystemReport,
+    ) -> String {
+        friendly_report(
+            &self.header,
+            witty_comment(&self.comments),
+            title,
+            exception,
+            panic.unwrap_or_default(),
+            system,
+        )
     }
 
     pub fn server_crash(&self, exception: &str) {
-        log::error_from(SERVER_THREAD, &format!("Encountered an unexpected exception\n{exception}"));
-        self.save(&self.report(TICK_LOOP_CRASH, exception, None, &SystemReport::new()), SERVER_THREAD);
+        log::error_from(
+            SERVER_THREAD,
+            &format!("Encountered an unexpected exception\n{exception}"),
+        );
+        self.save(
+            &self.report(TICK_LOOP_CRASH, exception, None, &SystemReport::new()),
+            SERVER_THREAD,
+        );
     }
 
     pub fn server_panic(&self, crash: &Crash, system: &SystemReport) -> String {
         let panic = crash_details::take_panic();
-        log::error_from(SERVER_THREAD, &format!("Encountered an unexpected exception\n{}", crash.trace()));
-        let report = self.report(crash.title.unwrap_or(TICK_LOOP_CRASH), &crash.exception, panic.as_deref(), system);
+        log::error_from(
+            SERVER_THREAD,
+            &format!("Encountered an unexpected exception\n{}", crash.trace()),
+        );
+        let report = self.report(
+            crash.title.unwrap_or(TICK_LOOP_CRASH),
+            &crash.exception,
+            panic.as_deref(),
+            system,
+        );
         self.save(&report, SERVER_THREAD);
         report
     }
@@ -99,7 +135,13 @@ impl CrashReports {
         let name = format!("crash-{}-server.txt", filename_date_time());
         let path = Path::new(&self.folder).join(&name);
         match fs::create_dir_all(&self.folder).and_then(|()| fs::write(&path, report)) {
-            Ok(()) => log::error_from(thread, &format!("This crash report has been saved to: {}", std::path::absolute(&path).unwrap_or(path).display())),
+            Ok(()) => log::error_from(
+                thread,
+                &format!(
+                    "This crash report has been saved to: {}",
+                    std::path::absolute(&path).unwrap_or(path).display()
+                ),
+            ),
             Err(_) => log::error_from(thread, "We were unable to save this crash report to disk."),
         }
         if usage_stats::crash_wanted() {
@@ -115,8 +157,16 @@ impl CrashReports {
     }
 }
 
-pub fn friendly_report(header: &str, comment: &str, title: &str, exception: &str, details: &str, system: &SystemReport) -> String {
-    let time = strtime::format("%Y-%m-%d %H:%M:%S", &calcite_java::time_zone::now()).unwrap_or_default();
+pub fn friendly_report(
+    header: &str,
+    comment: &str,
+    title: &str,
+    exception: &str,
+    details: &str,
+    system: &SystemReport,
+) -> String {
+    let time =
+        strtime::format("%Y-%m-%d %H:%M:%S", &calcite_java::time_zone::now()).unwrap_or_default();
     format!(
         "---- {header} ----\n// {comment}\n\nTime: {time}\nDescription: {title}\n\n{exception}\n\n\n{WALKTHROUGH}\n{}\n\n{details}\n{}",
         "-".repeat(RULE_LENGTH),
@@ -125,5 +175,8 @@ pub fn friendly_report(header: &str, comment: &str, title: &str, exception: &str
 }
 
 fn detail<'a>(report: &'a str, key: &str) -> Option<&'a str> {
-    report.lines().find_map(|line| line.trim().strip_prefix(key)).map(str::trim)
+    report
+        .lines()
+        .find_map(|line| line.trim().strip_prefix(key))
+        .map(str::trim)
 }

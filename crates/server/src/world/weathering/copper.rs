@@ -28,7 +28,9 @@ impl Level {
     }
 
     pub(in crate::world) fn weathering_chest_random_tick(&mut self, state: BlockState, pos: Pos) {
-        let is_chest = self.block_entity(pos).is_some_and(|entity| matches!(entity.data, Data::Container(_)));
+        let is_chest = self
+            .block_entity(pos)
+            .is_some_and(|entity| matches!(entity.data, Data::Container(_)));
         if value(state, CHEST_TYPE) != Some(RIGHT) && is_chest && !self.has_container_users(pos) {
             self.weathering_random_tick(state, pos);
         }
@@ -45,7 +47,11 @@ impl Level {
                     if dx == 0 && dy == 0 && dz == 0 {
                         continue;
                     }
-                    let Some(found) = self.block([x + dx, y + dy, z + dz]).block().weathering_age() else {
+                    let Some(found) = self
+                        .block([x + dx, y + dy, z + dz])
+                        .block()
+                        .weathering_age()
+                    else {
                         continue;
                     };
                     if found < age {
@@ -63,7 +69,10 @@ impl Level {
         let modifier = if age == 0 { UNAFFECTED_MODIFIER } else { 1.0 };
         let actual = chance * chance * modifier;
         if self.random.next_float() < actual {
-            state.block().weathers_into().map(|next| next.default_state().with_properties_of(state))
+            state
+                .block()
+                .weathers_into()
+                .map(|next| next.default_state().with_properties_of(state))
         } else {
             None
         }

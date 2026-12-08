@@ -56,7 +56,10 @@ const STARER_LOOKS: &[&str] = &[
 ];
 const FACE: &[&str] = &["tp @s 44.5 -60 0.5 -90 0"];
 const TURN: &[&str] = &["tp @s 44.5 -60 0.5 90 0"];
-const DISGUISE: &[&str] = &["item replace entity @s armor.head with minecraft:carved_pumpkin", "tp @s 44.5 -60 0.5 -90 0"];
+const DISGUISE: &[&str] = &[
+    "item replace entity @s armor.head with minecraft:carved_pumpkin",
+    "tp @s 44.5 -60 0.5 -90 0",
+];
 const UNMASK: &[&str] = &["item replace entity @s armor.head with minecraft:air"];
 const CREATIVE: &[&str] = &["gamemode creative @s"];
 const STARER_HURT: &[&str] = &[
@@ -130,24 +133,44 @@ const PILLAR: &[&str] = &[
     "setblock 60 -58 20 minecraft:pale_oak_log[axis=y]",
 ];
 const BOUND: &str = "summon creaking 64.5 -60 20.5 {NoAI:1b,PersistenceRequired:1b,UUID:[I;7,40,2,1],Rotation:[90f,0f],home_pos:[I;60,-59,20]}";
-const BOUND_HEART: &[&str] = &["setblock 60 -59 20 minecraft:creaking_heart[axis=y,creaking_heart_state=dormant,natural=true]{creaking:[I;7,40,2,1]}"];
+const BOUND_HEART: &[&str] = &[
+    "setblock 60 -59 20 minecraft:creaking_heart[axis=y,creaking_heart_state=dormant,natural=true]{creaking:[I;7,40,2,1]}",
+];
 const BOUND_LOOKS: &[&str] = &[
     "data get block 60 -59 20 creaking",
     "damage 00000007-0000-0028-0000-000200000001 1 minecraft:generic",
     "damage 00000007-0000-0028-0000-000200000001 1 minecraft:player_attack by @s",
     "data get entity 00000007-0000-0028-0000-000200000001 Health",
 ];
-const TEARING: &[&str] = &["data get entity 00000007-0000-0028-0000-000200000001 Health", "execute if block 60 -59 20 minecraft:air"];
+const TEARING: &[&str] = &[
+    "data get entity 00000007-0000-0028-0000-000200000001 Health",
+    "execute if block 60 -59 20 minecraft:air",
+];
 const TORN: &[&str] = &["execute if entity 00000007-0000-0028-0000-000200000001"];
 const PILLAR_CLEAR: &[&str] = &["fill 60 -60 20 60 -58 20 minecraft:air", "tick unfreeze"];
 
 const DISTANT: &str = "summon creaking 60.5 -60 60.5 {NoAI:1b,PersistenceRequired:1b,UUID:[I;7,40,3,1],Rotation:[0f,0f],home_pos:[I;60,-59,20]}";
-const DISTANT_HEART: &[&str] = &["setblock 60 -59 20 minecraft:creaking_heart[axis=y,creaking_heart_state=dormant,natural=true]{creaking:[I;7,40,3,1]}"];
+const DISTANT_HEART: &[&str] = &[
+    "setblock 60 -59 20 minecraft:creaking_heart[axis=y,creaking_heart_state=dormant,natural=true]{creaking:[I;7,40,3,1]}",
+];
 const STRAY_WATCH: &[&str] = &["tp @s 60.5 -60 40.5 180 0"];
-const STRAYED: &[&str] = &["execute if entity 00000007-0000-0028-0000-000300000001", "data get block 60 -59 20"];
+const STRAYED: &[&str] = &[
+    "execute if entity 00000007-0000-0028-0000-000300000001",
+    "data get block 60 -59 20",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, stares), (OPERATOR, protects), (OPERATOR, broken), (OPERATOR, strays)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[
+            (OPERATOR, stares),
+            (OPERATOR, protects),
+            (OPERATOR, broken),
+            (OPERATOR, strays),
+        ],
+    )
 }
 
 pub fn masked_trail(packet: &[u8]) -> Option<String> {
@@ -162,7 +185,10 @@ pub fn masked_trail(packet: &[u8]) -> Option<String> {
     reader.varint().ok()?;
     let flags = hex(reader.bytes(FLAG_BYTES).ok()?);
     reader.bytes(POSITION_BYTES).ok()?;
-    Some(format!("level_particles trail color {color:x} flags {flags} then {}, target duration position masked", hex(reader.rest())))
+    Some(format!(
+        "level_particles trail color {color:x} flags {flags} then {}, target duration position masked",
+        hex(reader.rest())
+    ))
 }
 
 fn glance(session: &mut Session, summoned: u64, commands: &[&str]) {

@@ -57,7 +57,10 @@ impl Oversized {
     }
 
     pub fn exception(&self) -> String {
-        format!("java.io.UTFDataFormatException: encoded string ({}...{}) too long: {} bytes", self.head, self.tail, self.bytes)
+        format!(
+            "java.io.UTFDataFormatException: encoded string ({}...{}) too long: {} bytes",
+            self.head, self.tail, self.bytes
+        )
     }
 }
 

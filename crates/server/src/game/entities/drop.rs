@@ -5,10 +5,10 @@ use calcite_random::RandomSource;
 
 use super::item::{LIFETIME, NEVER_PICK_UP};
 use super::{Behavior, Entity, ITEM_ENTITY, create_entity};
+use crate::game::block_drops::{PICKUP_DELAY, item_entity};
 use crate::game::play::PlayListener;
 use crate::game::{Game, Listener, Shared};
 use crate::messages::ConnectionId;
-use crate::game::block_drops::{PICKUP_DELAY, item_entity};
 
 const LIGHTNING_DROP_INVULNERABLE_TICKS: i32 = 20;
 const HAND_OFFSET: f32 = 0.3;
@@ -33,14 +33,21 @@ pub fn throw_movement(player: &mut PlayListener) -> [f64; 3] {
     let spread = SPREAD * random.next_float();
     let lift = (random.next_float() - random.next_float()) * UPWARD;
     [
-        f64::from(-sin_y * cos_x * THROW_POWER) + calcite_math::cos(f64::from(direction)) * f64::from(spread),
+        f64::from(-sin_y * cos_x * THROW_POWER)
+            + calcite_math::cos(f64::from(direction)) * f64::from(spread),
         f64::from(-sin_x * THROW_POWER + UPWARD + lift),
-        f64::from(cos_y * cos_x * THROW_POWER) + calcite_math::sin(f64::from(direction)) * f64::from(spread),
+        f64::from(cos_y * cos_x * THROW_POWER)
+            + calcite_math::sin(f64::from(direction)) * f64::from(spread),
     ]
 }
 
 impl Game {
-    pub(in crate::game) fn spawn_at_location(&mut self, level: usize, stack: ItemStack, position: [f64; 3]) {
+    pub(in crate::game) fn spawn_at_location(
+        &mut self,
+        level: usize,
+        stack: ItemStack,
+        position: [f64; 3],
+    ) {
         if stack.is_empty() {
             return;
         }
@@ -49,7 +56,12 @@ impl Game {
         }
     }
 
-    pub(in crate::game) fn spawn_struck_drop(&mut self, level: usize, stack: ItemStack, position: [f64; 3]) {
+    pub(in crate::game) fn spawn_struck_drop(
+        &mut self,
+        level: usize,
+        stack: ItemStack,
+        position: [f64; 3],
+    ) {
         if stack.is_empty() {
             return;
         }
@@ -60,7 +72,13 @@ impl Game {
     }
 
     pub(in crate::game) fn throw_item(&mut self, level: usize, thrown: super::mob::Thrown) {
-        if let Some(mut entity) = item_entity(&self.shared, thrown.position, Some(thrown.delta), thrown.stack, thrown.pickup_delay) {
+        if let Some(mut entity) = item_entity(
+            &self.shared,
+            thrown.position,
+            Some(thrown.delta),
+            thrown.stack,
+            thrown.pickup_delay,
+        ) {
             if let Behavior::Item(item) = &mut entity.behavior {
                 item.thrower = Some(thrown.thrower);
             }
@@ -68,14 +86,26 @@ impl Game {
         }
     }
 
-    pub(in crate::game) fn spawn_loose(&mut self, level: usize, stack: ItemStack, position: [f64; 3]) {
+    pub(in crate::game) fn spawn_loose(
+        &mut self,
+        level: usize,
+        stack: ItemStack,
+        position: [f64; 3],
+    ) {
         if let Some(entity) = item_entity(&self.shared, position, None, stack, 0) {
             self.spawn_entity(level, entity);
         }
     }
 
-    pub(in crate::game) fn drop_from_player(&mut self, giver: ConnectionId, stack: ItemStack, dropped: Dropped) {
-        let Some(Listener::Play(player)) = self.peers.get_mut(&giver).map(|peer| &mut peer.listener) else {
+    pub(in crate::game) fn drop_from_player(
+        &mut self,
+        giver: ConnectionId,
+        stack: ItemStack,
+        dropped: Dropped,
+    ) {
+        let Some(Listener::Play(player)) =
+            self.peers.get_mut(&giver).map(|peer| &mut peer.listener)
+        else {
             return;
         };
         let level = player.level_index();
@@ -84,16 +114,28 @@ impl Game {
         }
     }
 
-    pub(in crate::game) fn drop_from_leaver(&mut self, leaver: &mut PlayListener, stack: ItemStack) {
+    pub(in crate::game) fn drop_from_leaver(
+        &mut self,
+        leaver: &mut PlayListener,
+        stack: ItemStack,
+    ) {
         let delta = throw_movement(leaver);
-        let dropped = Dropped::Thrown { delta, from_hand: false };
+        let dropped = Dropped::Thrown {
+            delta,
+            from_hand: false,
+        };
         if let Some(entity) = dropped_item(leaver, &self.shared, stack, dropped) {
             self.spawn_entity(leaver.level_index(), entity);
         }
     }
 }
 
-fn dropped_item(player: &mut PlayListener, shared: &Shared, stack: ItemStack, dropped: Dropped) -> Option<Entity> {
+fn dropped_item(
+    player: &mut PlayListener,
+    shared: &Shared,
+    stack: ItemStack,
+    dropped: Dropped,
+) -> Option<Entity> {
     if stack.is_empty() {
         return None;
     }

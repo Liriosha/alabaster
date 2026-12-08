@@ -54,7 +54,9 @@ pub fn set_entity_values(entity_id: i32, values: &[(u8, &EntityValue)]) -> Vec<u
             EntityValue::BlockState(value) => packet.varint(BLOCK_STATE_SERIALIZER).varint(*value),
             EntityValue::Pose(value) => packet.varint(POSE_SERIALIZER).varint(*value),
             EntityValue::Name(name) => {
-                packet.varint(OPTIONAL_COMPONENT_SERIALIZER).bool(name.is_some());
+                packet
+                    .varint(OPTIONAL_COMPONENT_SERIALIZER)
+                    .bool(name.is_some());
                 if let Some(name) = name {
                     packet.nbt(name);
                 }
@@ -65,15 +67,29 @@ pub fn set_entity_values(entity_id: i32, values: &[(u8, &EntityValue)]) -> Vec<u
             EntityValue::Id(serializer, id) => packet.varint(*serializer).varint(*id),
             EntityValue::Particle(particle) => write_particle(&mut packet, particle),
             EntityValue::Particles(particles) => write_particles(&mut packet, particles),
-            EntityValue::Villager(serializer, [kind, profession, level]) => packet.varint(*serializer).varint(*kind).varint(*profession).varint(*level),
-            EntityValue::PresentBlockPos(serializer, pos) => packet.varint(*serializer).bool(true).i64(*pos),
-            EntityValue::Floats3(serializer, [x, y, z]) => packet.varint(*serializer).f32(*x).f32(*y).f32(*z),
-            EntityValue::Floats4(serializer, [x, y, z, w]) => packet.varint(*serializer).f32(*x).f32(*y).f32(*z).f32(*w),
+            EntityValue::Villager(serializer, [kind, profession, level]) => packet
+                .varint(*serializer)
+                .varint(*kind)
+                .varint(*profession)
+                .varint(*level),
+            EntityValue::PresentBlockPos(serializer, pos) => {
+                packet.varint(*serializer).bool(true).i64(*pos)
+            }
+            EntityValue::Floats3(serializer, [x, y, z]) => {
+                packet.varint(*serializer).f32(*x).f32(*y).f32(*z)
+            }
+            EntityValue::Floats4(serializer, [x, y, z, w]) => {
+                packet.varint(*serializer).f32(*x).f32(*y).f32(*z).f32(*w)
+            }
             EntityValue::Text(serializer, text) => {
                 packet.varint(*serializer);
-                packet.utf(text, MAX_STRING_CHARS).expect("entity data strings stay within the protocol limit")
+                packet
+                    .utf(text, MAX_STRING_CHARS)
+                    .expect("entity data strings stay within the protocol limit")
             }
-            EntityValue::Component(serializer, component) => packet.varint(*serializer).nbt(component),
+            EntityValue::Component(serializer, component) => {
+                packet.varint(*serializer).nbt(component)
+            }
             EntityValue::Raw(serializer, bytes) => packet.varint(*serializer).bytes(bytes),
         };
     }

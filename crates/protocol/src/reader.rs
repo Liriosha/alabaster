@@ -141,7 +141,9 @@ impl<'a> Reader<'a> {
 
     pub fn utf(&mut self, max_chars: usize) -> Result<String, DecodeError> {
         let length = self.varint()?;
-        let max_bytes = i64::try_from(max_chars).unwrap_or(i64::MAX).saturating_mul(3);
+        let max_bytes = i64::try_from(max_chars)
+            .unwrap_or(i64::MAX)
+            .saturating_mul(3);
         if i64::from(length) > max_bytes {
             return Err(DecodeError::StringTooLong);
         }

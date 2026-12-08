@@ -47,7 +47,10 @@ const AWAY: &[&str] = &[
     "execute in minecraft:the_nether run tp @s 12.5 34 4.5",
     "execute in minecraft:overworld if loaded 96 -60 96",
 ];
-const BACK: &[&str] = &["execute in minecraft:overworld run tp @s 96.5 -60 93.5 0 30", "gamemode survival"];
+const BACK: &[&str] = &[
+    "execute in minecraft:overworld run tp @s 96.5 -60 93.5 0 30",
+    "gamemode survival",
+];
 const BREAK: &[&str] = &[
     "clone 92 -60 96 100 -60 96 92 -60 98",
     "data get block 95 -60 98",
@@ -68,13 +71,29 @@ fn reload(session: &mut Session) {
     session.step("shortens view", &[short_view()], STEP);
     run(session, SETUP);
     let operator = Sequence::default();
-    session.step("places the locked shulker box", &[operator.place_on_top([95, -61, 96])], STEP);
+    session.step(
+        "places the locked shulker box",
+        &[operator.place_on_top([95, -61, 96])],
+        STEP,
+    );
     session.step("takes the sign", &[select(1)], STEP);
-    session.step("places the named sign", &[operator.place_on_top([94, -61, 96])], STEP);
+    session.step(
+        "places the named sign",
+        &[operator.place_on_top([94, -61, 96])],
+        STEP,
+    );
     session.step("takes the table", &[select(3)], STEP);
-    session.step("places the table with block entity data", &[operator.place_on_top([93, -61, 96])], STEP);
+    session.step(
+        "places the table with block entity data",
+        &[operator.place_on_top([93, -61, 96])],
+        STEP,
+    );
     session.step("takes the waxed sign", &[select(4)], STEP);
-    session.step("places the sign whose data needs an operator", &[operator.place_on_top([92, -61, 96])], STEP);
+    session.step(
+        "places the sign whose data needs an operator",
+        &[operator.place_on_top([92, -61, 96])],
+        STEP,
+    );
     run(session, INSPECT);
     run(session, BREAK);
     run(session, AWAY);
@@ -82,10 +101,30 @@ fn reload(session: &mut Session) {
     run(session, INSPECT);
     let open = |operator: &Sequence, pos| operator.click(MAIN_HAND, pos, Direction::North, MIDDLE);
     session.step("empties the hand", &[select(8)], STEP);
-    session.step("finds the shulker box locked", &[open(&operator, SHULKER_BOX)], STEP);
-    session.step("finds the furnace locked", &[open(&operator, [99, -60, 96])], STEP);
-    session.step("opens the barrel with an empty lock", &[open(&operator, [100, -60, 96])], STEP);
+    session.step(
+        "finds the shulker box locked",
+        &[open(&operator, SHULKER_BOX)],
+        STEP,
+    );
+    session.step(
+        "finds the furnace locked",
+        &[open(&operator, [99, -60, 96])],
+        STEP,
+    );
+    session.step(
+        "opens the barrel with an empty lock",
+        &[open(&operator, [100, -60, 96])],
+        STEP,
+    );
     session.step("takes the stick", &[select(2)], STEP);
-    session.step("unlocks the shulker box", &[open(&operator, SHULKER_BOX)], STEP);
-    session.step("unlocks the furnace", &[open(&operator, [99, -60, 96])], STEP);
+    session.step(
+        "unlocks the shulker box",
+        &[open(&operator, SHULKER_BOX)],
+        STEP,
+    );
+    session.step(
+        "unlocks the furnace",
+        &[open(&operator, [99, -60, 96])],
+        STEP,
+    );
 }

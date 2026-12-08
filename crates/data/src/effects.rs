@@ -53,7 +53,10 @@ pub struct SuspiciousEffect {
 }
 
 pub fn suspicious_effects(item: u32) -> Option<&'static [SuspiciousEffect]> {
-    SUSPICIOUS_EFFECTS.binary_search_by_key(&item, |(holder, _)| *holder).ok().map(|index| SUSPICIOUS_EFFECTS[index].1)
+    SUSPICIOUS_EFFECTS
+        .binary_search_by_key(&item, |(holder, _)| *holder)
+        .ok()
+        .map(|index| SUSPICIOUS_EFFECTS[index].1)
 }
 
 pub fn potion_effects(potion: u32) -> &'static [PotionEffect] {
@@ -69,5 +72,14 @@ pub fn mob_effects() -> &'static [MobEffectDefinition] {
 }
 
 pub fn mob_effect_id(name: &str) -> Option<usize> {
-    crate::memo::remembered(crate::memo::MOB_EFFECT_NAMES, name, |guess| MOB_EFFECTS.get(guess).is_some_and(|effect| effect.name == name), || MOB_EFFECTS.iter().position(|effect| effect.name == name))
+    crate::memo::remembered(
+        crate::memo::MOB_EFFECT_NAMES,
+        name,
+        |guess| {
+            MOB_EFFECTS
+                .get(guess)
+                .is_some_and(|effect| effect.name == name)
+        },
+        || MOB_EFFECTS.iter().position(|effect| effect.name == name),
+    )
 }

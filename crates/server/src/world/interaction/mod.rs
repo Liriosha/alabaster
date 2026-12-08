@@ -1,17 +1,3 @@
-mod composter;
-mod context;
-mod decorated_pot;
-mod openable;
-mod placed_by;
-mod placement;
-mod records;
-mod pots;
-mod redstone_use;
-mod rules;
-mod scaffolding;
-mod shulker_box;
-mod slots;
-mod sign_placement;
 mod anchor;
 mod beehive;
 mod berries;
@@ -19,7 +5,21 @@ mod bookshelf;
 mod cake;
 mod campfire;
 mod cauldron;
+mod composter;
+mod context;
+mod decorated_pot;
 mod mud;
+mod openable;
+mod placed_by;
+mod placement;
+mod pots;
+mod records;
+mod redstone_use;
+mod rules;
+mod scaffolding;
+mod shulker_box;
+mod sign_placement;
+mod slots;
 mod technical_use;
 mod two_part;
 mod using;
@@ -31,28 +31,31 @@ use calcite_world::WorldBorder;
 
 use super::Level;
 use super::beacon::BeaconEvent;
+use super::blocks::Pos;
 use super::crafter::Crafted;
+use super::dispensing::EntityDispense;
 use super::drops::ItemDrop;
 use super::falling::Fall;
-use super::blocks::Pos;
 use super::tnt::Primed;
-use super::dispensing::EntityDispense;
 
 const BORDER_MARGIN: f32 = 1.0e-5;
 
-pub(in crate::world) use composter::{BONE_MEAL, COMPOSTABLE, FULL, READY, fill_level};
 pub use berries::use_cave_vines;
 pub use campfire::is_lit_campfire;
 pub use cauldron::{is_water_potion, water_bottle};
+pub(in crate::world) use composter::{BONE_MEAL, COMPOSTABLE, FULL, READY, fill_level};
 pub use context::{Looking, PlaceContext};
 pub use openable::{open_event, toggle};
-pub use placement::{chest_from_copper_block, copper_weather_state, roll_for_placement, solidified_powder, state_for_placement, unobstructed, update_block_state_from_item};
+pub use placed_by::{Placer, set_placed_by};
+pub use placement::{
+    chest_from_copper_block, copper_weather_state, roll_for_placement, solidified_powder,
+    state_for_placement, unobstructed, update_block_state_from_item,
+};
+pub use redstone_use::light_ore;
 pub use rules::{can_be_replaced, can_light, can_survive};
-pub use slots::selectable_slot;
 pub use scaffolding::{Extended, extend_scaffolding};
 pub use sign_placement::{can_hang, data_2d, degrees_of_segment, segment_of_direction};
-pub use placed_by::{Placer, set_placed_by};
-pub use redstone_use::light_ore;
+pub use slots::selectable_slot;
 pub use two_part::{Breaker, will_destroy};
 pub use using::{BlockUse, FillRule, Hand, Outcome, attack, use_item_on, use_without_item};
 
@@ -62,8 +65,20 @@ pub const SOUND_SOURCE_BLOCKS: i32 = 4;
 pub struct NotPorted;
 
 pub enum Effect {
-    Event { kind: i32, pos: Pos, data: i32, from_actor: bool },
-    Sound { event: u32, position: [f64; 3], volume: f32, pitch: f32, seed: i64, from_actor: bool },
+    Event {
+        kind: i32,
+        pos: Pos,
+        data: i32,
+        from_actor: bool,
+    },
+    Sound {
+        event: u32,
+        position: [f64; 3],
+        volume: f32,
+        pitch: f32,
+        seed: i64,
+        from_actor: bool,
+    },
     Beacon(BeaconEvent),
     Crafted(Crafted),
     Fall(Fall),
@@ -71,7 +86,11 @@ pub enum Effect {
     AlternativeParticle(ParticleEffect),
     Vibration(VibrationParticle),
     Trail(super::eyeblossom::TrailParticle),
-    Global { kind: i32, pos: Pos, data: i32 },
+    Global {
+        kind: i32,
+        pos: Pos,
+        data: i32,
+    },
     Experience(Experience),
     Drop(ItemDrop),
     Primed(Primed),
@@ -176,34 +195,52 @@ pub fn within_bounds(border: &WorldBorder, x: f64, z: f64) -> bool {
 
 pub fn close_to_border(border: &WorldBorder, [x, _, z]: [f64; 3], area: &Aabb) -> bool {
     let ([min_x, max_x], [min_z, max_z]) = border.edges();
-    let reach = (area.max[0] - area.min[0]).abs().max((area.max[2] - area.min[2]).abs()).max(1.0);
+    let reach = (area.max[0] - area.min[0])
+        .abs()
+        .max((area.max[2] - area.min[2]).abs())
+        .max(1.0);
     let distance = (x - min_x).min(max_x - x).min(z - min_z).min(max_z - z);
-    distance < reach * 2.0 && x >= min_x - reach && x < max_x + reach && z >= min_z - reach && z < max_z + reach
+    distance < reach * 2.0
+        && x >= min_x - reach
+        && x < max_x + reach
+        && z >= min_z - reach
+        && z < max_z + reach
 }
 
 pub fn hits_border(border: &WorldBorder, position: [f64; 3], area: &Aabb) -> bool {
     let ([min_x, max_x], [min_z, max_z]) = border.edges();
     close_to_border(border, position, area)
-        && (area.min[0] < min_x.floor() || area.max[0] > max_x.ceil() || area.min[2] < min_z.floor() || area.max[2] > max_z.ceil())
+        && (area.min[0] < min_x.floor()
+            || area.max[0] > max_x.ceil()
+            || area.min[2] < min_z.floor()
+            || area.max[2] > max_z.ceil())
 }
 
 pub fn border_shape(border: &WorldBorder) -> calcite_physics::VoxelShape {
     let ([min_x, max_x], [min_z, max_z]) = border.edges();
     let everything = calcite_physics::create([f64::NEG_INFINITY; 3], [f64::INFINITY; 3]);
-    let inside = calcite_physics::create([min_x.floor(), f64::NEG_INFINITY, min_z.floor()], [max_x.ceil(), f64::INFINITY, max_z.ceil()]);
+    let inside = calcite_physics::create(
+        [min_x.floor(), f64::NEG_INFINITY, min_z.floor()],
+        [max_x.ceil(), f64::INFINITY, max_z.ceil()],
+    );
     calcite_physics::join(&everything, &inside, calcite_physics::BooleanOp::ONLY_FIRST)
 }
 
 pub fn box_within_bounds(border: &WorldBorder, area: &crate::physics::Aabb) -> bool {
     let margin = f64::from(BORDER_MARGIN);
-    within_bounds(border, area.min[0], area.min[2]) && within_bounds(border, area.max[0] - margin, area.max[2] - margin)
+    within_bounds(border, area.min[0], area.min[2])
+        && within_bounds(border, area.max[0] - margin, area.max[2] - margin)
 }
 
 pub fn clamp_to_bounds(border: &WorldBorder, [x, y, z]: [f64; 3]) -> [f64; 3] {
     let ([min_x, max_x], [min_z, max_z]) = border.edges();
     let margin = f64::from(BORDER_MARGIN);
     let clamp = |value: f64, low: f64, high: f64| if value < low { low } else { value.min(high) };
-    [clamp(x, min_x, max_x - margin), y, clamp(z, min_z, max_z - margin)]
+    [
+        clamp(x, min_x, max_x - margin),
+        y,
+        clamp(z, min_z, max_z - margin),
+    ]
 }
 
 pub fn has_tag(state: BlockState, tag: &str) -> bool {
@@ -211,7 +248,9 @@ pub fn has_tag(state: BlockState, tag: &str) -> bool {
 }
 
 pub(crate) fn orientation_front(state: BlockState) -> Option<Direction> {
-    value(state, "orientation").and_then(|orientation| orientation.split('_').next()).and_then(Direction::from_name)
+    value(state, "orientation")
+        .and_then(|orientation| orientation.split('_').next())
+        .and_then(Direction::from_name)
 }
 
 pub(crate) fn value(state: BlockState, name: &str) -> Option<&'static str> {
@@ -232,7 +271,9 @@ pub(crate) fn cycle(state: BlockState, name: &str) -> BlockState {
         return state;
     };
     let values = property.values();
-    let next = state.value(property).map_or(0, |index| (index + 1) % values.len());
+    let next = state
+        .value(property)
+        .map_or(0, |index| (index + 1) % values.len());
     with(state, name, values[next])
 }
 
@@ -246,7 +287,11 @@ pub(crate) fn facing(state: BlockState) -> Option<Direction> {
 
 pub(crate) fn chest_connected_direction(state: BlockState) -> Option<Direction> {
     let facing = facing(state)?;
-    Some(if value(state, "type") == Some("left") { facing.clockwise() } else { facing.counter_clockwise() })
+    Some(if value(state, "type") == Some("left") {
+        facing.clockwise()
+    } else {
+        facing.counter_clockwise()
+    })
 }
 
 pub(crate) fn has_neighbor_signal(level: &Level, pos: Pos) -> bool {

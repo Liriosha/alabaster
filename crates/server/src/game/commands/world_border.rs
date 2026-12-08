@@ -45,33 +45,57 @@ fn add(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
 }
 
 fn set(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
-    let ticks = context.argument(TIME).map_or(0, |_| i64::from(integer(context, TIME)));
+    let ticks = context
+        .argument(TIME)
+        .map_or(0, |_| i64::from(integer(context, TIME)));
     set_size(game, context, double(context, DISTANCE), ticks)
 }
 
-fn set_size(game: &mut Game, context: &Ctx, distance: f64, ticks: i64) -> Result<i32, CommandError> {
+fn set_size(
+    game: &mut Game,
+    context: &Ctx,
+    distance: f64,
+    ticks: i64,
+) -> Result<i32, CommandError> {
     let level = context.source.level;
     let border = border(game, context);
     let current = border.size();
     if current == distance {
-        return Err(failure("commands.worldborder.set.failed.nochange", Vec::new()));
+        return Err(failure(
+            "commands.worldborder.set.failed.nochange",
+            Vec::new(),
+        ));
     }
     if distance < MIN_SIZE {
         return Err(failure("commands.worldborder.set.failed.small", Vec::new()));
     }
     if distance > f64::from(MAX_SIZE) {
-        return Err(failure("commands.worldborder.set.failed.big", vec![Tag::Double(f64::from(MAX_SIZE))]));
+        return Err(failure(
+            "commands.worldborder.set.failed.big",
+            vec![Tag::Double(f64::from(MAX_SIZE))],
+        ));
     }
     let formatted = Tag::String(format_fixed(distance, 1));
     let (packet, message) = if ticks > 0 {
         border.lerp_size_between(current, distance, ticks);
-        let key = if distance > current { "commands.worldborder.set.grow" } else { "commands.worldborder.set.shrink" };
-        let packet = play::set_border_lerp_size(border.size(), border.lerp_target(), border.lerp_time());
-        (packet, Text::translatable(key, vec![formatted, seconds(ticks)]))
+        let key = if distance > current {
+            "commands.worldborder.set.grow"
+        } else {
+            "commands.worldborder.set.shrink"
+        };
+        let packet =
+            play::set_border_lerp_size(border.size(), border.lerp_target(), border.lerp_time());
+        (
+            packet,
+            Text::translatable(key, vec![formatted, seconds(ticks)]),
+        )
     } else {
         border.set_size(distance);
         let packet = play::set_border_size(border.lerp_target());
-        (packet, Text::translatable("commands.worldborder.set.immediate", vec![formatted]))
+        (
+            packet,
+            Text::translatable("commands.worldborder.set.immediate", vec![formatted]),
+        )
     };
     game.broadcast_in_level(level, &packet);
     game.send_success(&context.source, || message.into_tag(), true);
@@ -87,11 +111,17 @@ fn center(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         return Err(failure("commands.worldborder.center.failed", Vec::new()));
     }
     if x.abs() > ABSOLUTE_MAX_SIZE || z.abs() > ABSOLUTE_MAX_SIZE {
-        return Err(failure("commands.worldborder.set.failed.far", vec![Tag::Double(ABSOLUTE_MAX_SIZE)]));
+        return Err(failure(
+            "commands.worldborder.set.failed.far",
+            vec![Tag::Double(ABSOLUTE_MAX_SIZE)],
+        ));
     }
     border.set_center(x, z);
     game.broadcast_in_level(level, &play::set_border_center(x, z));
-    let arguments = vec![Tag::String(format_fixed(x, 2)), Tag::String(format_fixed(z, 2))];
+    let arguments = vec![
+        Tag::String(format_fixed(x, 2)),
+        Tag::String(format_fixed(z, 2)),
+    ];
     game.send_success(
         &context.source,
         || Text::translatable("commands.worldborder.center.success", arguments).into_tag(),
@@ -104,13 +134,19 @@ fn damage_amount(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let amount = float(context, DAMAGE_PER_BLOCK);
     let border = border(game, context);
     if border.damage_per_block() == f64::from(amount) {
-        return Err(failure("commands.worldborder.damage.amount.failed", Vec::new()));
+        return Err(failure(
+            "commands.worldborder.damage.amount.failed",
+            Vec::new(),
+        ));
     }
     border.set_damage_per_block(f64::from(amount));
     let argument = Tag::String(format_fixed(f64::from(amount), 2));
     game.send_success(
         &context.source,
-        || Text::translatable("commands.worldborder.damage.amount.success", vec![argument]).into_tag(),
+        || {
+            Text::translatable("commands.worldborder.damage.amount.success", vec![argument])
+                .into_tag()
+        },
         true,
     );
     Ok(amount as i32)
@@ -120,13 +156,19 @@ fn damage_buffer(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let distance = float(context, DISTANCE);
     let border = border(game, context);
     if border.safe_zone() == f64::from(distance) {
-        return Err(failure("commands.worldborder.damage.buffer.failed", Vec::new()));
+        return Err(failure(
+            "commands.worldborder.damage.buffer.failed",
+            Vec::new(),
+        ));
     }
     border.set_safe_zone(f64::from(distance));
     let argument = Tag::String(format_fixed(f64::from(distance), 2));
     game.send_success(
         &context.source,
-        || Text::translatable("commands.worldborder.damage.buffer.success", vec![argument]).into_tag(),
+        || {
+            Text::translatable("commands.worldborder.damage.buffer.success", vec![argument])
+                .into_tag()
+        },
         true,
     );
     Ok(distance as i32)
@@ -136,7 +178,13 @@ fn get(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let size = border(game, context).size();
     game.send_success(
         &context.source,
-        || Text::translatable("commands.worldborder.get", vec![Tag::String(format_fixed(size, 0))]).into_tag(),
+        || {
+            Text::translatable(
+                "commands.worldborder.get",
+                vec![Tag::String(format_fixed(size, 0))],
+            )
+            .into_tag()
+        },
         false,
     );
     Ok((size + 0.5).floor() as i32)
@@ -147,13 +195,22 @@ fn warning_distance(game: &mut Game, context: &Ctx) -> Result<i32, CommandError>
     let level = context.source.level;
     let border = border(game, context);
     if border.warning_blocks() == distance {
-        return Err(failure("commands.worldborder.warning.distance.failed", Vec::new()));
+        return Err(failure(
+            "commands.worldborder.warning.distance.failed",
+            Vec::new(),
+        ));
     }
     border.set_warning_blocks(distance);
     game.broadcast_in_level(level, &play::set_border_warning_distance(distance));
     game.send_success(
         &context.source,
-        || Text::translatable("commands.worldborder.warning.distance.success", vec![Tag::Int(distance)]).into_tag(),
+        || {
+            Text::translatable(
+                "commands.worldborder.warning.distance.success",
+                vec![Tag::Int(distance)],
+            )
+            .into_tag()
+        },
         true,
     );
     Ok(distance)
@@ -164,13 +221,22 @@ fn warning_time(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let level = context.source.level;
     let border = border(game, context);
     if border.warning_time() == ticks {
-        return Err(failure("commands.worldborder.warning.time.failed", Vec::new()));
+        return Err(failure(
+            "commands.worldborder.warning.time.failed",
+            Vec::new(),
+        ));
     }
     border.set_warning_time(ticks);
     game.broadcast_in_level(level, &play::set_border_warning_delay(ticks));
     game.send_success(
         &context.source,
-        || Text::translatable("commands.worldborder.warning.time.success", vec![seconds(i64::from(ticks))]).into_tag(),
+        || {
+            Text::translatable(
+                "commands.worldborder.warning.time.success",
+                vec![seconds(i64::from(ticks))],
+            )
+            .into_tag()
+        },
         true,
     );
     Ok(ticks)

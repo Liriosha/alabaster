@@ -1,10 +1,16 @@
 use calcite_ai::{PatrollerView, RaiderView, WitchView};
 use calcite_world::HeightmapKind;
 
-use super::super::view::MobCtx;
-use super::Raider;
 use super::super::MobKind;
+use super::super::monster;
+use super::super::poi_seer::HOME_POI;
+use super::super::view::MobCtx;
+use super::super::voice::{Voicing, sound_effect};
+use super::Raider;
+use super::gear::is_ominous_banner;
 use super::raid::raider_of;
+use crate::game::entities::data::SILENT;
+use crate::game::entities::entity::Behavior;
 use crate::game::entities::entity::Entity;
 use crate::game::entities::tick::Effect;
 use crate::game::raids::RaidEvent;
@@ -15,12 +21,6 @@ use calcite_ai::{CombatView, MobView};
 use calcite_data::entity_data_ids::RAIDER_IS_CELEBRATING;
 use calcite_protocol::play::EntityValue;
 use calcite_world::Occupancy;
-use super::super::poi_seer::HOME_POI;
-use super::super::voice::{Voicing, sound_effect};
-use super::super::monster;
-use super::gear::is_ominous_banner;
-use crate::game::entities::data::SILENT;
-use crate::game::entities::entity::Behavior;
 
 const COMPANION_RANGE: f64 = 16.0;
 const BANNER_HEIGHT: f64 = 8.0;
@@ -43,7 +43,8 @@ pub fn has_active_raid(raider: &Raider, level: &Level) -> bool {
 fn can_join_raid(entity: &Entity) -> bool {
     super::super::tick::alive(entity)
         && raider_of(entity).is_some_and(|raider| raider.can_join_raid)
-        && super::super::state(entity).is_some_and(|mob| mob.living.no_action_time <= MAX_NO_ACTION_TIME)
+        && super::super::state(entity)
+            .is_some_and(|mob| mob.living.no_action_time <= MAX_NO_ACTION_TIME)
 }
 
 impl MobCtx<'_> {
@@ -52,7 +53,9 @@ impl MobCtx<'_> {
     }
 
     fn raider_mut(&mut self) -> &mut Raider {
-        self.raider.as_deref_mut().expect("only raiders ask as raiders")
+        self.raider
+            .as_deref_mut()
+            .expect("only raiders ask as raiders")
     }
 }
 
@@ -87,7 +90,11 @@ impl RaiderView for MobCtx<'_> {
         let Some(raid) = self.raider().raid else {
             return;
         };
-        let Some(wave) = self.current_raid().filter(|found| found.active).map(|found| found.groups_spawned) else {
+        let Some(wave) = self
+            .current_raid()
+            .filter(|found| found.active)
+            .map(|found| found.groups_spawned)
+        else {
             return;
         };
         let area = self.nearby_box([RECRUIT_RANGE; 3]);
@@ -98,13 +105,18 @@ impl RaiderView for MobCtx<'_> {
             .into_iter()
             .filter(|&id| id != self.id)
             .filter(|&id| {
-                self.store
-                    .get(id)
-                    .is_some_and(|entity| raider_of(entity).is_some_and(|raider| !has_active_raid(raider, level)) && can_join_raid(entity))
+                self.store.get(id).is_some_and(|entity| {
+                    raider_of(entity).is_some_and(|raider| !has_active_raid(raider, level))
+                        && can_join_raid(entity)
+                })
             })
             .collect();
         if !raiders.is_empty() {
-            self.effects.push(Effect::RaidEvent(RaidEvent::Recruit { raid, wave, raiders }));
+            self.effects.push(Effect::RaidEvent(RaidEvent::Recruit {
+                raid,
+                wave,
+                raiders,
+            }));
         }
     }
 
@@ -113,10 +125,17 @@ impl RaiderView for MobCtx<'_> {
         let Some(raid) = self.current_raid().filter(|raid| raid.active) else {
             return true;
         };
-        if raid.is_over() || !raider.can_be_leader() || is_ominous_banner(self.equipment.get(calcite_items::EquipmentSlot::Head)) {
+        if raid.is_over()
+            || !raider.can_be_leader()
+            || is_ominous_banner(self.equipment.get(calcite_items::EquipmentSlot::Head))
+        {
             return true;
         }
-        raid.leader(raider.wave).is_some_and(|leader| self.store.get(leader).is_some_and(super::super::tick::alive))
+        raid.leader(raider.wave).is_some_and(|leader| {
+            self.store
+                .get(leader)
+                .is_some_and(super::super::tick::alive)
+        })
     }
 
     fn raid_banners(&self) -> Vec<i32> {
@@ -126,19 +145,32 @@ impl RaiderView for MobCtx<'_> {
             .search(&area)
             .into_iter()
             .filter(|&id| {
-                self.store.get(id).is_some_and(|entity| match &entity.behavior {
-                    Behavior::Item(item) => !entity.removed && item.pickup_delay == 0 && is_ominous_banner(Some(&item.stack)) && entity.bounding_box().intersects(&area),
-                    _ => false,
-                })
+                self.store
+                    .get(id)
+                    .is_some_and(|entity| match &entity.behavior {
+                        Behavior::Item(item) => {
+                            !entity.removed
+                                && item.pickup_delay == 0
+                                && is_ominous_banner(Some(&item.stack))
+                                && entity.bounding_box().intersects(&area)
+                        }
+                        _ => false,
+                    })
             })
             .collect()
     }
 
     fn create_path_to_item(&mut self, item: i32) -> bool {
-        let Some(block) = self.store.get(item).map(|entity| entity.body.block_position()) else {
+        let Some(block) = self
+            .store
+            .get(item)
+            .map(|entity| entity.body.block_position())
+        else {
             return false;
         };
-        let created = self.navigate(|path, view, cache, walker| path.create_path_to_entity(view, Some(cache), walker, block, 1));
+        let created = self.navigate(|path, view, cache, walker| {
+            path.create_path_to_entity(view, Some(cache), walker, block, 1)
+        });
         let reaches = created.as_ref().is_some_and(|path| path.can_reach());
         self.navigation.created = created.filter(|_| reaches);
         reaches
@@ -161,7 +193,9 @@ impl RaiderView for MobCtx<'_> {
     }
 
     fn item_within(&self, item: i32, distance: f64) -> bool {
-        self.store.get(item).is_some_and(|entity| self.distance_to_sqr(entity.body.position) < distance * distance)
+        self.store
+            .get(item)
+            .is_some_and(|entity| self.distance_to_sqr(entity.body.position) < distance * distance)
     }
 
     fn pick_up_banner(&mut self, item: i32) {
@@ -169,7 +203,10 @@ impl RaiderView for MobCtx<'_> {
     }
 
     fn raid_lost(&self) -> bool {
-        self.raider().raid.and_then(|raid| self.level().raids.get(raid)).is_some_and(Raid::is_loss)
+        self.raider()
+            .raid
+            .and_then(|raid| self.level().raids.get(raid))
+            .is_some_and(Raid::is_loss)
     }
 
     fn raider_alive(&self) -> bool {
@@ -177,7 +214,8 @@ impl RaiderView for MobCtx<'_> {
     }
 
     fn set_celebrating(&mut self, celebrating: bool) {
-        self.synched.push((RAIDER_IS_CELEBRATING, EntityValue::Bool(celebrating)));
+        self.synched
+            .push((RAIDER_IS_CELEBRATING, EntityValue::Bool(celebrating)));
     }
 
     fn muted(&self) -> bool {
@@ -190,15 +228,34 @@ impl RaiderView for MobCtx<'_> {
 
     fn play_celebrate_sound(&mut self) {
         let sound = self.raider().celebrate_sound();
-        let voicing = Voicing { volume: VOLUME, baby: false, pitch: ADULT_PITCH, source: monster::HOSTILE, pitch_scale: 1.0 };
+        let voicing = Voicing {
+            volume: VOLUME,
+            baby: false,
+            pitch: ADULT_PITCH,
+            source: monster::HOSTILE,
+            pitch_scale: 1.0,
+        };
         let position = self.me.body.position;
-        self.effects.extend(sound_effect(self.data, self.random, position, sound, &voicing));
+        self.effects.extend(sound_effect(
+            self.data,
+            self.random,
+            position,
+            sound,
+            &voicing,
+        ));
     }
 
     fn random_home(&mut self, radius: i32, visited: &[[i32; 3]]) -> Option<[i32; 3]> {
         let center = self.me.body.block_position();
         let level = &self.me.world.levels[self.me.level];
-        level.poi.borrow_mut().random(&|kind| kind == *HOME_POI, |pos| !visited.contains(&pos), Occupancy::Any, center, radius, self.random)
+        level.poi.borrow_mut().random(
+            &|kind| kind == *HOME_POI,
+            |pos| !visited.contains(&pos),
+            Occupancy::Any,
+            center,
+            radius,
+            self.random,
+        )
     }
 
     fn bb_width(&self) -> f32 {
@@ -218,7 +275,9 @@ impl WitchView for MobCtx<'_> {
     }
 
     fn may_attack_players(&self) -> bool {
-        self.raider().witch().is_some_and(|witch| witch.may_attack_players)
+        self.raider()
+            .witch()
+            .is_some_and(|witch| witch.may_attack_players)
     }
 }
 
@@ -248,7 +307,12 @@ impl PatrollerView for MobCtx<'_> {
         self.store
             .search(&area)
             .into_iter()
-            .filter(|&id| self.store.get(id).and_then(raider_of).is_some_and(|raider| !has_active_raid(raider, self.level())))
+            .filter(|&id| {
+                self.store
+                    .get(id)
+                    .and_then(raider_of)
+                    .is_some_and(|raider| !has_active_raid(raider, self.level()))
+            })
             .collect()
     }
 
@@ -257,7 +321,11 @@ impl PatrollerView for MobCtx<'_> {
     }
 
     fn motion_blocking_top(&self, [x, _, z]: [i32; 3]) -> [i32; 3] {
-        [x, self.me.world.levels[self.me.level].height(HeightmapKind::MotionBlockingNoLeaves, x, z), z]
+        [
+            x,
+            self.me.world.levels[self.me.level].height(HeightmapKind::MotionBlockingNoLeaves, x, z),
+            z,
+        ]
     }
 }
 

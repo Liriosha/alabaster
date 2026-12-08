@@ -1,18 +1,18 @@
 use crate::outbox::Outbox;
 use calcite_data::game_rule_ids::{KEEP_INVENTORY, MOB_DROPS};
 use calcite_data::{Checks, GameEvent, draw_from, entity_type_id};
-use calcite_loot::loot_table;
 use calcite_items::ItemStack;
 use calcite_java::mth;
+use calcite_loot::loot_table;
 use calcite_random::RandomSource;
 
 use tokio::sync::oneshot;
 
-use super::{PlayListener, SPECTATOR};
 use super::combat::{Arena, DamageSource};
 use super::damage::{catalyst_blow, catalyst_killer, living_killer};
 use super::join::chunk_of;
 use super::sight::Signal;
+use super::{PlayListener, SPECTATOR};
 use crate::game::enchanted::{MOB_EXPERIENCE, mob_experience};
 use crate::game::enchanted_conditions::entity_holds;
 use crate::game::entities::{Behavior, ENTITY_DIE, Entity, create_entity, shot_owner_id};
@@ -43,12 +43,23 @@ impl PlayListener {
         let position = self.position();
         if self.combat.experience_consumed {
             let context = Context::of(Some(self.vibration_source()), None);
-            self.signal_between_moves(Signal::GameEvent(GameEvent::named(ENTITY_DIE), position, context));
+            self.signal_between_moves(Signal::GameEvent(
+                GameEvent::named(ENTITY_DIE),
+                position,
+                context,
+            ));
             return true;
         }
         let consumed = arena.shared.world.levels[self.level].catalyst_hears_death(position);
-        let context = Context::dying(self.vibration_source(), self.catalyst_dying(Some(source), consumed, arena));
-        self.signal_between_moves(Signal::GameEvent(GameEvent::named(ENTITY_DIE), position, context));
+        let context = Context::dying(
+            self.vibration_source(),
+            self.catalyst_dying(Some(source), consumed, arena),
+        );
+        self.signal_between_moves(Signal::GameEvent(
+            GameEvent::named(ENTITY_DIE),
+            position,
+            context,
+        ));
         consumed
     }
 
@@ -56,42 +67,80 @@ impl PlayListener {
         (!self.combat.experience_consumed).then(|| self.catalyst_dying(None, true, arena))
     }
 
-    fn catalyst_dying(&mut self, lethal: Option<&DamageSource>, heard: bool, arena: &Arena) -> Dying {
+    fn catalyst_dying(
+        &mut self,
+        lethal: Option<&DamageSource>,
+        heard: bool,
+        arena: &Arena,
+    ) -> Dying {
         let killer = self.combat.last_hurt_by_mob.map(|(uuid, _)| uuid);
         let game_time = arena.shared.world.levels[self.level].game_time();
         let blow = catalyst_blow(self.combat.last_blow, game_time, killer);
         if !heard {
-            return Dying { experience: 0, killer, blow };
+            return Dying {
+                experience: 0,
+                killer,
+                blow,
+            };
         }
-        let worn = catalyst_killer((self.combat.last_blow, self.combat.last_blow_worn.as_deref()), game_time, lethal).map(<[_]>::to_vec);
+        let worn = catalyst_killer(
+            (self.combat.last_blow, self.combat.last_blow_worn.as_deref()),
+            game_time,
+            lethal,
+        )
+        .map(<[_]>::to_vec);
         self.combat.experience_consumed = true;
-        Dying { experience: self.experience_reward(worn.as_deref(), arena), killer, blow }
+        Dying {
+            experience: self.experience_reward(worn.as_deref(), arena),
+            killer,
+            blow,
+        }
     }
 
     fn experience_reward(&mut self, killer: Option<&[(u32, i32)]>, arena: &Arena) -> i32 {
-        let base = if arena.shared.world.rules.boolean(KEEP_INVENTORY) || self.game_mode == SPECTATOR {
-            0
-        } else {
-            self.vitals.experience_level().wrapping_mul(EXPERIENCE_PER_LEVEL).min(MAX_EXPERIENCE_DROP)
-        };
+        let base =
+            if arena.shared.world.rules.boolean(KEEP_INVENTORY) || self.game_mode == SPECTATOR {
+                0
+            } else {
+                self.vitals
+                    .experience_level()
+                    .wrapping_mul(EXPERIENCE_PER_LEVEL)
+                    .min(MAX_EXPERIENCE_DROP)
+            };
         let Some(killer) = killer else {
             return base;
         };
-        let facts = calcite_data::reads_loot(killer, MOB_EXPERIENCE).then(|| self.loot_facts(arena.shared));
+        let facts =
+            calcite_data::reads_loot(killer, MOB_EXPERIENCE).then(|| self.loot_facts(arena.shared));
         let position = self.position();
         let level = &arena.shared.world.levels[self.level];
         let random = &mut self.random;
         let mut filter = Checks {
-            loot: |json: &'static str, enchantment_level: i32| facts.as_ref().is_some_and(|facts| entity_holds(level, json, (facts, position), enchantment_level)),
+            loot: |json: &'static str, enchantment_level: i32| {
+                facts.as_ref().is_some_and(|facts| {
+                    entity_holds(level, json, (facts, position), enchantment_level)
+                })
+            },
             draw: |draw| draw_from(random, draw),
         };
-        mob_experience(killer, entity_type_id(PLAYER).expect("vanilla has players"), &mut filter, base)
+        mob_experience(
+            killer,
+            entity_type_id(PLAYER).expect("vanilla has players"),
+            &mut filter,
+            base,
+        )
     }
 
-    pub(super) fn drop_all_death_loot(&mut self, consumed: bool, source: &DamageSource, arena: &mut Arena) {
+    pub(super) fn drop_all_death_loot(
+        &mut self,
+        consumed: bool,
+        source: &DamageSource,
+        arena: &mut Arena,
+    ) {
         let world = &arena.shared.world;
         if world.rules.boolean(MOB_DROPS)
-            && let Some(sequence) = loot_table(PLAYER_LOOT).and_then(|table| table.random_sequence.clone())
+            && let Some(sequence) =
+                loot_table(PLAYER_LOOT).and_then(|table| table.random_sequence.clone())
         {
             world.random_sequences.lock().get(&sequence, world.seed);
         }
@@ -103,18 +152,27 @@ impl PlayListener {
                 self.spawn_dropped(drop, arena.commands);
             }
         }
-        let amount = if consumed { 0 } else { self.experience_reward(living_killer(source), arena) };
+        let amount = if consumed {
+            0
+        } else {
+            self.experience_reward(living_killer(source), arena)
+        };
         if amount > 0 {
             let (packets, reserved) = oneshot::channel();
             let _ = arena.commands.send(Command::Reserved(reserved));
             let position = self.movement.body.position;
-            self.signal(Signal::DeathOrbs(Box::new(DeathOrbs { position, amount, packets })));
+            self.signal(Signal::DeathOrbs(Box::new(DeathOrbs {
+                position,
+                amount,
+                packets,
+            })));
         }
     }
 
     fn scattered_drop(&mut self, stack: ItemStack, arena: &Arena) -> Entity {
         let kind = entity_type_id(ITEM_ENTITY).expect("vanilla has item entities");
-        let mut entity = create_entity(kind, arena.shared.next_entity_id()).expect("items can be created");
+        let mut entity =
+            create_entity(kind, arena.shared.next_entity_id()).expect("items can be created");
         let [x, y, z] = self.movement.body.position;
         let eye = y + self.eye_height(arena.shared);
         entity.body.position = [x, eye - f64::from(HAND_DROP), z];
@@ -139,7 +197,11 @@ impl PlayListener {
 
     pub(super) fn spawn_launched(&mut self, entity: Entity, item: &ItemStack, commands: &Outbox) {
         let sees = self.pair_own_spawn(&entity, commands);
-        self.signal(Signal::Launched(Box::new(entity), sees, Box::new(item.clone())));
+        self.signal(Signal::Launched(
+            Box::new(entity),
+            sees,
+            Box::new(item.clone()),
+        ));
     }
 
     fn pair_own_spawn(&self, entity: &Entity, commands: &Outbox) -> bool {

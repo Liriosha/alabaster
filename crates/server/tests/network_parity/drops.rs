@@ -7,8 +7,8 @@ use calcite_protocol::Reader;
 use super::consuming::random_volume;
 use super::interaction::random_pitch;
 use super::mobs::mob_voice;
-use super::shriekers::random_position;
 use super::normalize::hex;
+use super::shriekers::random_position;
 
 const SOUND_EVENTS: &str = "minecraft:sound_event";
 const ENTITY_TYPES: &str = "minecraft:entity_type";
@@ -60,7 +60,12 @@ pub enum Drops {
     Scattered,
 }
 
-pub fn masked_add_entity(packet: &[u8], mut reader: Reader, (items, fresh_heads): (&mut HashSet<i32>, &mut HashSet<i32>), drops: Drops) -> String {
+pub fn masked_add_entity(
+    packet: &[u8],
+    mut reader: Reader,
+    (items, fresh_heads): (&mut HashSet<i32>, &mut HashSet<i32>),
+    drops: Drops,
+) -> String {
     let entity = reader.varint().expect("entity id");
     reader.bytes(UUID_BYTES).expect("entity uuid");
     let kind = reader.varint().expect("entity type");
@@ -83,7 +88,11 @@ pub fn masked_add_entity(packet: &[u8], mut reader: Reader, (items, fresh_heads)
     let position: Vec<String> = (0..3)
         .map(|_| {
             let axis = reader.f64().expect("position");
-            if scattered && item { format!("block {}", axis.floor()) } else { format!("{:016x}", axis.to_bits()) }
+            if scattered && item {
+                format!("block {}", axis.floor())
+            } else {
+                format!("{:016x}", axis.to_bits())
+            }
         })
         .collect();
     skip_movement(&mut reader);
@@ -111,10 +120,15 @@ pub fn masked_drift(packet: &[u8]) -> String {
     let entity = reader.varint().expect("entity id");
     reader.bytes(UUID_BYTES).expect("entity uuid");
     let kind = reader.varint().expect("entity type");
-    let position: Vec<String> = (0..3).map(|_| format!("{:016x}", reader.f64().expect("position").to_bits())).collect();
+    let position: Vec<String> = (0..3)
+        .map(|_| format!("{:016x}", reader.f64().expect("position").to_bits()))
+        .collect();
     skip_movement(&mut reader);
     let rest = hex(reader.rest());
-    format!("add_entity {entity} type {kind} at {} then {rest}, uuid and movement masked", position.join(","))
+    format!(
+        "add_entity {entity} type {kind} at {} then {rest}, uuid and movement masked",
+        position.join(",")
+    )
 }
 
 pub fn masked_scatter(packet: &[u8]) -> String {
@@ -128,13 +142,17 @@ pub fn masked_scatter(packet: &[u8]) -> String {
     reader.bytes(2).expect("rotation");
     reader.u8().expect("head rotation");
     let data = reader.varint().expect("spawn data");
-    format!("add_entity {entity} type {kind} data {data}, uuid position movement rotation head masked")
+    format!(
+        "add_entity {entity} type {kind} data {data}, uuid position movement rotation head masked"
+    )
 }
 
 fn skip_movement(reader: &mut Reader) {
     let first = reader.u8().expect("movement");
     if first != 0 {
-        reader.bytes(PACKED_MOVEMENT_BYTES).expect("packed movement");
+        reader
+            .bytes(PACKED_MOVEMENT_BYTES)
+            .expect("packed movement");
         if first & PARTIAL_SCALE != 0 {
             reader.varint().expect("movement scale");
         }
@@ -142,19 +160,27 @@ fn skip_movement(reader: &mut Reader) {
 }
 
 fn masked_throw(kind: i32, mut reader: Reader) -> String {
-    let position: Vec<String> = (0..3).map(|_| format!("{:016x}", reader.f64().expect("position").to_bits())).collect();
+    let position: Vec<String> = (0..3)
+        .map(|_| format!("{:016x}", reader.f64().expect("position").to_bits()))
+        .collect();
     skip_movement(&mut reader);
     reader.bytes(2).expect("rotation");
     let head = reader.u8().expect("head rotation");
     let data = reader.varint().expect("spawn data");
-    format!("add_entity thrown type {kind} at {} head {head} data {data}, id uuid movement rotation masked", position.join(","))
+    format!(
+        "add_entity thrown type {kind} at {} head {head} data {data}, id uuid movement rotation masked",
+        position.join(",")
+    )
 }
 
 fn masked_bolt(packet: &[u8]) -> String {
     let tail = packet.len() - BOLT_TAIL_BYTES;
     let mut masked = packet[..tail].to_vec();
     masked.extend_from_slice(&packet[tail + 1..]);
-    format!("{} y_rot masked", masked_uuid(&masked, entity_type(LIGHTNING_BOLT) as i32, None))
+    format!(
+        "{} y_rot masked",
+        masked_uuid(&masked, entity_type(LIGHTNING_BOLT) as i32, None)
+    )
 }
 
 pub fn is_item(kind: i32) -> bool {
@@ -215,21 +241,34 @@ pub fn removes_only_lightning(packet: &[u8], spawned: &[(i32, i32)]) -> bool {
     let mut reader = Reader::new(packet);
     reader.varint().expect("packet id");
     let count = reader.varint().expect("entity count");
-    count > 0 && (0..count).all(|_| {
-        let id = reader.varint().expect("entity id");
-        spawned.iter().rev().find(|(entity, _)| *entity == id).is_some_and(|(_, kind)| *kind == bolt)
-    })
+    count > 0
+        && (0..count).all(|_| {
+            let id = reader.varint().expect("entity id");
+            spawned
+                .iter()
+                .rev()
+                .find(|(entity, _)| *entity == id)
+                .is_some_and(|(_, kind)| *kind == bolt)
+        })
 }
 
 pub fn masked_remove_entities(packet: &[u8], mut reader: Reader, items: &HashSet<i32>) -> String {
     let count = reader.varint().expect("entity count");
-    let ids: Vec<i32> = (0..count).map(|_| reader.varint().expect("entity id")).collect();
+    let ids: Vec<i32> = (0..count)
+        .map(|_| reader.varint().expect("entity id"))
+        .collect();
     if !ids.iter().any(|id| items.contains(id)) {
         return hex(packet);
     }
     let shown: Vec<String> = ids
         .iter()
-        .map(|id| if items.contains(id) { "item".to_owned() } else { id.to_string() })
+        .map(|id| {
+            if items.contains(id) {
+                "item".to_owned()
+            } else {
+                id.to_string()
+            }
+        })
         .collect();
     format!("remove_entities {}", shown.join(","))
 }
@@ -240,9 +279,15 @@ pub fn masked_entity_sound(packet: &[u8], mut reader: Reader, exact: bool) -> St
         .ok()
         .and_then(|id| registry(SOUND_EVENTS).and_then(|events| events.name_of(id)));
     if event.is_some_and(|event| random_pitch(event) || !exact && mob_voice(event)) {
-        return format!("sound_entity {} pitch and seed masked", hex(&packet[..packet.len() - RANDOM_SOUND_BYTES]));
+        return format!(
+            "sound_entity {} pitch and seed masked",
+            hex(&packet[..packet.len() - RANDOM_SOUND_BYTES])
+        );
     }
-    format!("sound_entity {} seed masked", hex(&packet[..packet.len() - SEED_BYTES]))
+    format!(
+        "sound_entity {} seed masked",
+        hex(&packet[..packet.len() - SEED_BYTES])
+    )
 }
 
 pub fn masked_sound(packet: &[u8], mut reader: Reader, exact: bool) -> String {
@@ -258,14 +303,24 @@ pub fn masked_sound(packet: &[u8], mut reader: Reader, exact: bool) -> String {
         reader.varint().expect("sound source");
         let position = packet.len() - reader.rest().len();
         let after = &packet[position + SOUND_POSITION_BYTES..packet.len() - SEED_BYTES];
-        return format!("sound {} position {} seed masked", hex(&packet[..position]), hex(after));
+        return format!(
+            "sound {} position {} seed masked",
+            hex(&packet[..position]),
+            hex(after)
+        );
     }
     if event.is_some_and(random_position) {
         let tail = packet.len() - AFTER_POSITION_BYTES;
-        return format!("sound {} position masked {}", hex(&packet[..packet.len() - POSITION_TAIL_BYTES]), hex(&packet[tail..tail + 4]));
+        return format!(
+            "sound {} position masked {}",
+            hex(&packet[..packet.len() - POSITION_TAIL_BYTES]),
+            hex(&packet[tail..tail + 4])
+        );
     }
     let direct = (holder == 0).then(|| reader.identifier().expect("sound id"));
-    let random = !exact && (holder == pickup || event.is_some_and(mob_voice)) || event.is_some_and(random_pitch) || direct.as_deref().is_some_and(random_pitch);
+    let random = !exact && (holder == pickup || event.is_some_and(mob_voice))
+        || event.is_some_and(random_pitch)
+        || direct.as_deref().is_some_and(random_pitch);
     let masked = if !exact && event.is_some_and(random_volume) {
         RANDOM_VOLUME_BYTES
     } else if random {
@@ -273,5 +328,8 @@ pub fn masked_sound(packet: &[u8], mut reader: Reader, exact: bool) -> String {
     } else {
         SEED_BYTES
     };
-    format!("sound {} masked {masked} bytes", hex(&packet[..packet.len() - masked]))
+    format!(
+        "sound {} masked {masked} bytes",
+        hex(&packet[..packet.len() - masked])
+    )
 }

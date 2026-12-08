@@ -31,10 +31,9 @@ impl Synced for bool {
 impl Synced for Vec<Particle> {
     fn same(&self, other: &Vec<Particle>) -> bool {
         self.len() == other.len()
-            && self
-                .iter()
-                .zip(other)
-                .all(|(mine, theirs)| mine.color.is_none() && theirs.color.is_none() && mine.kind == theirs.kind)
+            && self.iter().zip(other).all(|(mine, theirs)| {
+                mine.color.is_none() && theirs.color.is_none() && mine.kind == theirs.kind
+            })
     }
 
     fn packed(&self) -> DataValue {

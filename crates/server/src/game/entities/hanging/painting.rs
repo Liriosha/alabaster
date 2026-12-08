@@ -8,7 +8,10 @@ use calcite_nbt::Tag;
 use calcite_protocol::play::EntityValue;
 use calcite_random::RandomSource;
 
-use super::{Hanging, coexists, collides, drop_position, horizontal_index, is_supporting, of_size, set_direction_data, sound, face_sideways, wall_center};
+use super::{
+    Hanging, coexists, collides, drop_position, face_sideways, horizontal_index, is_supporting,
+    of_size, set_direction_data, sound, wall_center,
+};
 use crate::game::entities::Entities;
 use crate::game::entities::data::{SynchedData, holder_wire};
 use crate::game::entities::entity::{Behavior, Entity};
@@ -26,7 +29,12 @@ const WALL_SHIFT: f64 = 0.46875;
 const DEPTH: f64 = 0.0625;
 const SUPPORT_SHIFT: f64 = -0.5;
 const SUPPORT_MARGIN: f64 = 1.0e-7;
-const HORIZONTAL: [Direction; 4] = [Direction::South, Direction::West, Direction::North, Direction::East];
+const HORIZONTAL: [Direction; 4] = [
+    Direction::South,
+    Direction::West,
+    Direction::North,
+    Direction::East,
+];
 
 pub struct PaintingState {
     pub hanging: Hanging,
@@ -39,7 +47,10 @@ impl PaintingState {
             EntityValue::Id(_, id) => (*id - 1).max(0) as usize,
             _ => 0,
         };
-        PaintingState { hanging: Hanging::new(), variant }
+        PaintingState {
+            hanging: Hanging::new(),
+            variant,
+        }
     }
 }
 
@@ -59,15 +70,23 @@ fn painting_mut(entity: &mut Entity) -> &mut PaintingState {
 
 pub fn implicit_components(entity: &Entity) -> Vec<(u16, Value)> {
     let variant = Tag::String(variant_key(painting(entity).variant).to_owned());
-    crate::game::entities::loot_facts::component_value(VARIANT_COMPONENT, &variant).into_iter().collect()
+    crate::game::entities::loot_facts::component_value(VARIANT_COMPONENT, &variant)
+        .into_iter()
+        .collect()
 }
 
 fn variant_key(variant: usize) -> &'static str {
-    registry_entries(VARIANTS).and_then(|variants| variants.get(variant).copied()).unwrap_or_default()
+    registry_entries(VARIANTS)
+        .and_then(|variants| variants.get(variant).copied())
+        .unwrap_or_default()
 }
 
 fn variant_id(name: &str) -> Option<usize> {
-    let name = if name.contains(':') { name.to_owned() } else { format!("minecraft:{name}") };
+    let name = if name.contains(':') {
+        name.to_owned()
+    } else {
+        format!("minecraft:{name}")
+    };
     registry_id(VARIANTS, &name).map(|id| id as usize)
 }
 
@@ -85,8 +104,18 @@ pub fn bounding_box(painting: &PaintingState) -> Aabb {
     let wall = wall_center(pos, direction, WALL_SHIFT);
     let left = direction.counter_clockwise().offset();
     let horizontal = offset(width);
-    let center = [0, 1, 2].map(|axis| wall[axis] + f64::from(left[axis]) * horizontal + if axis == 1 { offset(height) } else { 0.0 });
-    let side = |axis: usize| if direction.axis() == axis { DEPTH } else { f64::from(width) };
+    let center = [0, 1, 2].map(|axis| {
+        wall[axis]
+            + f64::from(left[axis]) * horizontal
+            + if axis == 1 { offset(height) } else { 0.0 }
+    });
+    let side = |axis: usize| {
+        if direction.axis() == axis {
+            DEPTH
+        } else {
+            f64::from(width)
+        }
+    };
     of_size(center, [side(0), f64::from(height), side(2)])
 }
 
@@ -96,7 +125,13 @@ fn recalculate(entity: &mut Entity) {
 
 fn set_variant(entity: &mut Entity, variant: usize) {
     painting_mut(entity).variant = variant;
-    entity.data.set(PAINTING_DATA_PAINTING_VARIANT_ID, EntityValue::Id(variant_wire(entity), holder_wire(data_serializers::PAINTING_VARIANT, variant as i32)));
+    entity.data.set(
+        PAINTING_DATA_PAINTING_VARIANT_ID,
+        EntityValue::Id(
+            variant_wire(entity),
+            holder_wire(data_serializers::PAINTING_VARIANT, variant as i32),
+        ),
+    );
     recalculate(entity);
 }
 
@@ -119,10 +154,21 @@ pub fn snap(entity: &mut Entity) {
     recalculate(entity);
 }
 
-pub fn create(entity: &mut Entity, pos: [i32; 3], direction: Direction, (world, level): (&World, usize), store: &Entities) -> bool {
+pub fn create(
+    entity: &mut Entity,
+    pos: [i32; 3],
+    direction: Direction,
+    (world, level): (&World, usize),
+    store: &Entities,
+) -> bool {
     painting_mut(entity).hanging.pos = pos;
     recalculate(entity);
-    let placeable: Vec<usize> = tags().get(VARIANTS, PLACEABLE).unwrap_or_default().iter().map(|&id| id as usize).collect();
+    let placeable: Vec<usize> = tags()
+        .get(VARIANTS, PLACEABLE)
+        .unwrap_or_default()
+        .iter()
+        .map(|&id| id as usize)
+        .collect();
     if placeable.is_empty() {
         return false;
     }
@@ -138,8 +184,15 @@ pub fn create(entity: &mut Entity, pos: [i32; 3], direction: Direction, (world, 
         let (width, height) = size(variant);
         width * height
     };
-    let largest = fitting.iter().map(|&variant| area(variant)).max().unwrap_or(0);
-    let largest: Vec<usize> = fitting.into_iter().filter(|&variant| area(variant) >= largest).collect();
+    let largest = fitting
+        .iter()
+        .map(|&variant| area(variant))
+        .max()
+        .unwrap_or(0);
+    let largest: Vec<usize> = fitting
+        .into_iter()
+        .filter(|&variant| area(variant) >= largest)
+        .collect();
     if largest.is_empty() {
         return false;
     }
@@ -166,7 +219,9 @@ pub fn survives(entity: &Entity, world: &World, level: usize, store: &Entities) 
         return false;
     }
     let direction = painting(entity).hanging.direction;
-    let step = direction.offset().map(|axis| f64::from(axis) * SUPPORT_SHIFT);
+    let step = direction
+        .offset()
+        .map(|axis| f64::from(axis) * SUPPORT_SHIFT);
     let support = area.moved(step).deflate(SUPPORT_MARGIN);
     let from = support.min.map(|value| value.floor() as i32);
     let to = support.max.map(|value| value.floor() as i32);
@@ -188,7 +243,10 @@ pub fn drop_item(entity: &Entity, infinite: bool, entity_drops: bool) -> Vec<Eff
     }
     let mut effects: Vec<Effect> = sound(entity, BREAK_SOUND).into_iter().collect();
     if !infinite {
-        effects.push(Effect::DropAt(entity.named_item(PAINTING), drop_position(entity, painting(entity).hanging.direction)));
+        effects.push(Effect::DropAt(
+            entity.named_item(PAINTING),
+            drop_position(entity, painting(entity).hanging.direction),
+        ));
     }
     effects
 }
@@ -198,12 +256,18 @@ pub fn placement_sound(entity: &Entity) -> Option<Effect> {
 }
 
 pub fn load(entity: &mut Entity, input: &mut Input) {
-    let facing = input.read("facing", legacy_byte).map_or(Direction::South, |value| HORIZONTAL[(i32::from(value) % 4).unsigned_abs() as usize]);
+    let facing = input
+        .read("facing", legacy_byte)
+        .map_or(Direction::South, |value| {
+            HORIZONTAL[(i32::from(value) % 4).unsigned_abs() as usize]
+        });
     painting_mut(entity).hanging.pos = entity.body.position.map(|value| value.floor() as i32);
     recalculate(entity);
     super::load_block_pos(entity, input);
     set_direction(entity, facing);
-    let variant = input.read("variant", identifier_of).and_then(|name| variant_id(&name));
+    let variant = input
+        .read("variant", identifier_of)
+        .and_then(|name| variant_id(&name));
     if let Some(variant) = variant {
         set_variant(entity, variant);
     }
@@ -211,7 +275,13 @@ pub fn load(entity: &mut Entity, input: &mut Input) {
 
 pub fn save(entity: &Entity, put: &mut dyn FnMut(&str, Tag)) {
     let painting = painting(entity);
-    put("facing", Tag::Byte(horizontal_index(painting.hanging.direction) as i8));
+    put(
+        "facing",
+        Tag::Byte(horizontal_index(painting.hanging.direction) as i8),
+    );
     put("block_pos", Tag::IntArray(painting.hanging.pos.to_vec()));
-    put("variant", Tag::String(variant_key(painting.variant).to_owned()));
+    put(
+        "variant",
+        Tag::String(variant_key(painting.variant).to_owned()),
+    );
 }

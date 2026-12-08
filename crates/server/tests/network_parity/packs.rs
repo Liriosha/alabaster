@@ -12,7 +12,10 @@ use super::scenario::compare_scenarios;
 
 const GROUP: &str = "datapacks";
 const LATER_PACKS: [&str; 4] = ["late", "broken_meta", "mismatched", "bad_overlay"];
-const CREATED: [&str; 2] = ["world/datapacks/newpack/pack.mcmeta", "world/datapacks/styled/pack.mcmeta"];
+const CREATED: [&str; 2] = [
+    "world/datapacks/newpack/pack.mcmeta",
+    "world/datapacks/styled/pack.mcmeta",
+];
 const CREATE_LIMIT: Duration = Duration::from_secs(20);
 const POLL: Duration = Duration::from_millis(100);
 const SETTLE: Duration = Duration::from_millis(500);
@@ -80,7 +83,12 @@ const LATE_COMMANDS: &[&str] = &[
     "function over:which",
 ];
 
-const UPPER_COMMANDS: &[&str] = &["reload", "function late:fine", "datapack disable \"file/late\"", "function late:fine"];
+const UPPER_COMMANDS: &[&str] = &[
+    "reload",
+    "function late:fine",
+    "datapack disable \"file/late\"",
+    "function late:fine",
+];
 
 pub const CONSOLE: &[&str] = &[
     "datapack create newpack \"A new pack\"",
@@ -101,14 +109,33 @@ pub fn compare(pair: &mut Pair) -> Vec<String> {
     let (vanilla, ours) = pair.addresses();
     let dirs = [pair.vanilla.dir.clone(), pair.ours.dir.clone()];
     let servers = [dirs[0].as_path(), dirs[1].as_path()];
-    let mut failures = compare_scenarios((vanilla, None), (ours, None), "datapacks", &[(OPERATOR, listing)]);
+    let mut failures = compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "datapacks",
+        &[(OPERATOR, listing)],
+    );
     for pack in LATER_PACKS {
         add_later(GROUP, pack, servers);
     }
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "late packs", &[(OPERATOR, late)]));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "late packs",
+        &[(OPERATOR, late)],
+    ));
     remove_file(servers, "late/data/late/tags/function/no_values.json");
-    write_file(servers, "late/data/late/function/Upper.mcfunction", "say upper\n");
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "invalid paths", &[(OPERATOR, upper)]));
+    write_file(
+        servers,
+        "late/data/late/function/Upper.mcfunction",
+        "say upper\n",
+    );
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "invalid paths",
+        &[(OPERATOR, upper)],
+    ));
     pair.run_console(CONSOLE);
     failures.extend(compare_created(servers));
     failures
@@ -142,8 +169,10 @@ fn compare_created(servers: [&Path; 2]) -> Vec<String> {
     CREATED
         .iter()
         .filter_map(|file| {
-            let [vanilla, ours] = servers.map(|server| fs::read_to_string(server.join(file)).unwrap_or_default());
-            (vanilla != ours).then(|| format!("{file} differs\n  vanilla:\n{vanilla}\n  ours:\n{ours}"))
+            let [vanilla, ours] =
+                servers.map(|server| fs::read_to_string(server.join(file)).unwrap_or_default());
+            (vanilla != ours)
+                .then(|| format!("{file} differs\n  vanilla:\n{vanilla}\n  ours:\n{ours}"))
         })
         .collect()
 }

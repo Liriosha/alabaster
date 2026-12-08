@@ -19,7 +19,12 @@ struct Layout<'a> {
     has_display: &'a [bool],
 }
 
-pub fn run(root: usize, children: &[Vec<usize>], has_display: &[bool], locations: &mut [(f32, f32)]) {
+pub fn run(
+    root: usize,
+    children: &[Vec<usize>],
+    has_display: &[bool],
+    locations: &mut [(f32, f32)],
+) {
     let mut layout = Layout {
         positions: Vec::new(),
         children,

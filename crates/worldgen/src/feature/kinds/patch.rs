@@ -6,16 +6,32 @@ use crate::chunk::HeightmapKind;
 use crate::feature::blocks::{block, flag, offset, with_flag};
 use crate::feature::defs::{PatchDef, RootSystemDef};
 use crate::feature::java_set::PosSet;
-use crate::feature::placement::place as place_placed;
 use crate::feature::level::{FeatureLevel, LevelReader};
+use crate::feature::placement::place as place_placed;
 use crate::feature::survive::can_survive;
 use crate::feature::traits::is_solid;
 
 const UPDATE_CLIENTS: u32 = 2;
-const EXPOSED: [Direction; 5] = [Direction::North, Direction::East, Direction::South, Direction::West, Direction::Down];
-const CORNERS: [Direction; 4] = [Direction::South, Direction::West, Direction::North, Direction::East];
+const EXPOSED: [Direction; 5] = [
+    Direction::North,
+    Direction::East,
+    Direction::South,
+    Direction::West,
+    Direction::Down,
+];
+const CORNERS: [Direction; 4] = [
+    Direction::South,
+    Direction::West,
+    Direction::North,
+    Direction::East,
+];
 
-pub fn place_patch<L: FeatureLevel>(def: &PatchDef, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn place_patch<L: FeatureLevel>(
+    def: &PatchDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     let x_radius = def.xz_radius.sample(random) + 1;
     let z_radius = def.xz_radius.sample(random) + 1;
     let mut surface = ground_patch(def, region, random, origin, x_radius, z_radius);
@@ -24,14 +40,24 @@ pub fn place_patch<L: FeatureLevel>(def: &PatchDef, region: &mut L, random: &mut
         for position in surface.iter() {
             let exposed = EXPOSED.iter().any(|direction| {
                 let neighbor = direction.relative(position);
-                !region.face_sturdy(region.block(neighbor), neighbor, direction.opposite(), SupportType::Full)
+                !region.face_sturdy(
+                    region.block(neighbor),
+                    neighbor,
+                    direction.opposite(),
+                    SupportType::Full,
+                )
             });
             if !exposed {
                 water.insert(position);
             }
         }
         for position in water.iter() {
-            region.set_block(random, position, block("minecraft:water").default_state(), UPDATE_CLIENTS);
+            region.set_block(
+                random,
+                position,
+                block("minecraft:water").default_state(),
+                UPDATE_CLIENTS,
+            );
         }
         surface = water;
     }
@@ -43,22 +69,59 @@ pub fn place_patch<L: FeatureLevel>(def: &PatchDef, region: &mut L, random: &mut
     !surface.is_empty()
 }
 
-fn vegetation<L: FeatureLevel>(def: &PatchDef, region: &mut L, random: &mut L::Random, position: [i32; 3]) {
-    let outwards = if def.ceiling { Direction::Down } else { Direction::Up };
+fn vegetation<L: FeatureLevel>(
+    def: &PatchDef,
+    region: &mut L,
+    random: &mut L::Random,
+    position: [i32; 3],
+) {
+    let outwards = if def.ceiling {
+        Direction::Down
+    } else {
+        Direction::Up
+    };
     if !def.waterlogged {
-        place_placed(region, random, def.vegetation, outwards.relative(position), None);
+        place_placed(
+            region,
+            random,
+            def.vegetation,
+            outwards.relative(position),
+            None,
+        );
         return;
     }
-    if place_placed(region, random, def.vegetation, outwards.relative(offset(position, 0, -1, 0)), None) {
+    if place_placed(
+        region,
+        random,
+        def.vegetation,
+        outwards.relative(offset(position, 0, -1, 0)),
+        None,
+    ) {
         let placed = region.block(position);
         if placed.block().property("waterlogged").is_some() && !flag(placed, "waterlogged") {
-            region.set_block(random, position, with_flag(placed, "waterlogged", true), UPDATE_CLIENTS);
+            region.set_block(
+                random,
+                position,
+                with_flag(placed, "waterlogged", true),
+                UPDATE_CLIENTS,
+            );
         }
     }
 }
 
-fn ground_patch<L: FeatureLevel>(def: &PatchDef, region: &mut L, random: &mut L::Random, origin: [i32; 3], x_radius: i32, z_radius: i32) -> PosSet {
-    let inwards = if def.ceiling { Direction::Up } else { Direction::Down };
+fn ground_patch<L: FeatureLevel>(
+    def: &PatchDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+    x_radius: i32,
+    z_radius: i32,
+) -> PosSet {
+    let inwards = if def.ceiling {
+        Direction::Up
+    } else {
+        Direction::Down
+    };
     let outwards = inwards.opposite();
     let mut surface = PosSet::default();
     for dx in -x_radius..=x_radius {
@@ -67,7 +130,9 @@ fn ground_patch<L: FeatureLevel>(def: &PatchDef, region: &mut L, random: &mut L:
             let z_edge = dz == -z_radius || dz == z_radius;
             let corner = x_edge && z_edge;
             let edge_only = (x_edge || z_edge) && !corner;
-            if corner || edge_only && (def.extra_edge == 0.0 || random.next_float() > def.extra_edge) {
+            if corner
+                || edge_only && (def.extra_edge == 0.0 || random.next_float() > def.extra_edge)
+            {
                 continue;
             }
             let mut position = offset(origin, dx, 0, dz);
@@ -82,7 +147,9 @@ fn ground_patch<L: FeatureLevel>(def: &PatchDef, region: &mut L, random: &mut L:
                 steps += 1;
             }
             let below = inwards.relative(position);
-            if region.is_empty_block(position) && region.face_sturdy(region.block(below), below, outwards, SupportType::Full) {
+            if region.is_empty_block(position)
+                && region.face_sturdy(region.block(below), below, outwards, SupportType::Full)
+            {
                 let sampled = def.depth.sample(random);
                 let extra = def.extra_bottom > 0.0 && random.next_float() < def.extra_bottom;
                 let depth = sampled + i32::from(extra);
@@ -95,7 +162,14 @@ fn ground_patch<L: FeatureLevel>(def: &PatchDef, region: &mut L, random: &mut L:
     surface
 }
 
-fn place_ground<L: FeatureLevel>(def: &PatchDef, region: &mut L, random: &mut L::Random, start: [i32; 3], depth: i32, inwards: Direction) -> bool {
+fn place_ground<L: FeatureLevel>(
+    def: &PatchDef,
+    region: &mut L,
+    random: &mut L::Random,
+    start: [i32; 3],
+    depth: i32,
+    inwards: Direction,
+) -> bool {
     let mut position = start;
     for index in 0..depth {
         let state = def.ground.state(region, random, position);
@@ -111,21 +185,36 @@ fn place_ground<L: FeatureLevel>(def: &PatchDef, region: &mut L, random: &mut L:
     true
 }
 
-fn allowed_space(state: BlockState, region_fluid_water: bool, above_origin: i32, allowed_water: i32) -> bool {
+fn allowed_space(
+    state: BlockState,
+    region_fluid_water: bool,
+    above_origin: i32,
+    allowed_water: i32,
+) -> bool {
     state.is_air() || above_origin < allowed_water && region_fluid_water
 }
 
 fn space_for_tree<L: LevelReader>(def: &RootSystemDef, region: &L, position: [i32; 3]) -> bool {
     for index in 1..=def.tree_space {
         let at = offset(position, 0, index, 0);
-        if !allowed_space(region.block(at), region.fluid(at).is_water(), index, def.water_allowed) {
+        if !allowed_space(
+            region.block(at),
+            region.fluid(at).is_water(),
+            index,
+            def.water_allowed,
+        ) {
             return false;
         }
     }
     if def.level_distance > 0 {
         for direction in CORNERS {
             let [dx, _, dz] = direction.offset();
-            let corner = offset(position, dx * def.level_distance, 0, dz * def.level_distance);
+            let corner = offset(
+                position,
+                dx * def.level_distance,
+                0,
+                dz * def.level_distance,
+            );
             let below = region.block(offset(corner, 0, -def.level_deviation, 0));
             let above = region.block(offset(corner, 0, def.level_deviation, 0));
             if below.is_air() || !above.is_air() {
@@ -136,7 +225,12 @@ fn space_for_tree<L: LevelReader>(def: &RootSystemDef, region: &L, position: [i3
     true
 }
 
-pub fn place_root_system<L: FeatureLevel>(def: &RootSystemDef, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn place_root_system<L: FeatureLevel>(
+    def: &RootSystemDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     if !region.block(origin).is_air() {
         return false;
     }
@@ -147,7 +241,13 @@ pub fn place_root_system<L: FeatureLevel>(def: &RootSystemDef, region: &mut L, r
     true
 }
 
-fn dirt_and_tree<L: FeatureLevel>(def: &RootSystemDef, region: &mut L, random: &mut L::Random, working: &mut [i32; 3], origin: [i32; 3]) -> bool {
+fn dirt_and_tree<L: FeatureLevel>(
+    def: &RootSystemDef,
+    region: &mut L,
+    random: &mut L::Random,
+    working: &mut [i32; 3],
+    origin: [i32; 3],
+) -> bool {
     for y in 0..def.column_max {
         working[1] += 1;
         if region.height(HeightmapKind::WorldSurface, working[0], working[2]) < working[1] {
@@ -173,7 +273,12 @@ fn spread(random: &mut impl RandomSource, radius: i32) -> i32 {
     random.next_int_bounded(radius) - random.next_int_bounded(radius)
 }
 
-fn rooted_dirt<L: FeatureLevel>(def: &RootSystemDef, region: &mut L, random: &mut L::Random, center: [i32; 3]) {
+fn rooted_dirt<L: FeatureLevel>(
+    def: &RootSystemDef,
+    region: &mut L,
+    random: &mut L::Random,
+    center: [i32; 3],
+) {
     for _ in 0..def.root_attempts {
         let dx = spread(random, def.root_radius);
         let dz = spread(random, def.root_radius);
@@ -185,7 +290,12 @@ fn rooted_dirt<L: FeatureLevel>(def: &RootSystemDef, region: &mut L, random: &mu
     }
 }
 
-fn hanging_roots<L: FeatureLevel>(def: &RootSystemDef, region: &mut L, random: &mut L::Random, origin: [i32; 3]) {
+fn hanging_roots<L: FeatureLevel>(
+    def: &RootSystemDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) {
     for _ in 0..def.hanging_attempts {
         let dx = spread(random, def.hanging_radius);
         let dy = spread(random, def.hanging_span);
@@ -195,7 +305,14 @@ fn hanging_roots<L: FeatureLevel>(def: &RootSystemDef, region: &mut L, random: &
             continue;
         }
         let state = def.hanging.state(region, random, position);
-        if can_survive(state, region, position) && region.face_sturdy(region.block(offset(position, 0, 1, 0)), position, Direction::Down, SupportType::Full) {
+        if can_survive(state, region, position)
+            && region.face_sturdy(
+                region.block(offset(position, 0, 1, 0)),
+                position,
+                Direction::Down,
+                SupportType::Full,
+            )
+        {
             region.set_block(random, position, state, UPDATE_CLIENTS);
         }
     }

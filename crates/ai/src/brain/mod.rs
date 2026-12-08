@@ -1,39 +1,45 @@
 mod activity;
 mod behavior;
+pub mod behaviors;
 mod block_scan;
 mod by_mob;
-pub mod behaviors;
 mod gate;
 pub mod keys;
-pub mod mobs;
 mod kinds;
 mod memory;
 mod mind;
+pub mod mobs;
+pub mod poi_sensors;
 mod schedule;
 mod sensor;
 pub mod sensors;
 pub mod vec;
 mod view;
 pub mod village_sensors;
-pub mod poi_sensors;
 
 use calcite_random::LegacyRandom;
 
 pub use activity::Activity;
-pub use by_mob::{ByMob, ByMobMut, ByTarget, ByTargetMut, Fixed, Ignore, OnTarget};
+pub use behavior::{
+    Behavior, BrainView, Conditions, DoNothing, OneShot, Status, Task, Timed, Trigger,
+    draw_duration, meets,
+};
 pub use block_scan::ManhattanBox;
-pub use behavior::{Behavior, BrainView, Conditions, DoNothing, OneShot, Status, Task, Timed, Trigger, draw_duration, meets};
+pub use by_mob::{ByMob, ByMobMut, ByTarget, ByTargetMut, Fixed, Ignore, OnTarget};
 pub use gate::{GateBehavior, OrderPolicy, RunningPolicy, ShufflingList, TriggerGate};
 pub use kinds::{MemoryCodec, MemoryKind};
 pub use memory::{
-    Entities, EntityRef, GlobalPos, Hurt, Memories, Memory, MemoryStatus, MemoryType, MemoryValue, PackedMemory, PositionTracker, Positions,
-    SpearStatus, Uuids, VisibleEntities, WalkTarget,
+    Entities, EntityRef, GlobalPos, Hurt, Memories, Memory, MemoryStatus, MemoryType, MemoryValue,
+    PackedMemory, PositionTracker, Positions, SpearStatus, Uuids, VisibleEntities, WalkTarget,
 };
-pub use sensors::MobSensor;
-pub use view::{BrainBody, BrainMob, Category, Seer, DamageTag, Living, is_visible, targetable, tracker_block, tracker_position, tracker_visible, visible_all, visible_closest};
 pub use mind::Mind;
 pub use schedule::Schedule;
 pub use sensor::{DEFAULT_SCAN_RATE, Sensor, SensorSlot};
+pub use sensors::MobSensor;
+pub use view::{
+    BrainBody, BrainMob, Category, DamageTag, Living, Seer, is_visible, targetable, tracker_block,
+    tracker_position, tracker_visible, visible_all, visible_closest,
+};
 
 use mind::activity_bucket;
 
@@ -45,7 +51,11 @@ pub struct ActivityData<B: ?Sized> {
 }
 
 impl<B: ?Sized> ActivityData<B> {
-    pub fn ranked(activity: Activity, first_priority: i32, behaviors: Vec<Box<B>>) -> ActivityData<B> {
+    pub fn ranked(
+        activity: Activity,
+        first_priority: i32,
+        behaviors: Vec<Box<B>>,
+    ) -> ActivityData<B> {
         ActivityData::prioritized(activity, (first_priority..).zip(behaviors).collect())
     }
 
@@ -76,8 +86,15 @@ struct Group<B: ?Sized> {
 }
 
 enum Cursor {
-    Starting { group: usize, index: usize, retired: Option<Vec<Activity>> },
-    Running { pending: Vec<(usize, usize)>, next: usize },
+    Starting {
+        group: usize,
+        index: usize,
+        retired: Option<Vec<Activity>>,
+    },
+    Running {
+        pending: Vec<(usize, usize)>,
+        next: usize,
+    },
 }
 
 pub struct Brain<B: ?Sized, S: ?Sized> {
@@ -157,11 +174,22 @@ impl<B: ?Sized, S: ?Sized> Brain<B, S> {
     }
 
     fn group_index(&mut self, priority: i32, activity: Activity) -> usize {
-        if let Some(index) = self.groups.iter().position(|group| group.priority == priority && group.activity == activity) {
+        if let Some(index) = self
+            .groups
+            .iter()
+            .position(|group| group.priority == priority && group.activity == activity)
+        {
             return index;
         }
-        let start = self.groups.iter().position(|group| group.priority >= priority).unwrap_or(self.groups.len());
-        let end = self.groups[start..].iter().position(|group| group.priority != priority).map_or(self.groups.len(), |offset| start + offset);
+        let start = self
+            .groups
+            .iter()
+            .position(|group| group.priority >= priority)
+            .unwrap_or(self.groups.len());
+        let end = self.groups[start..]
+            .iter()
+            .position(|group| group.priority != priority)
+            .map_or(self.groups.len(), |offset| start + offset);
         self.groups.insert(
             start,
             Group {
@@ -171,7 +199,9 @@ impl<B: ?Sized, S: ?Sized> Brain<B, S> {
             },
         );
         self.groups[start..=end].sort_by_key(|group| activity_bucket(group.activity));
-        let offset = self.groups[start..=end].iter().position(|group| group.activity == activity);
+        let offset = self.groups[start..=end]
+            .iter()
+            .position(|group| group.activity == activity);
         start + offset.expect("the group just inserted")
     }
 
@@ -190,7 +220,11 @@ impl<B: ?Sized, S: ?Sized> Brain<B, S> {
                         slot.sensor.sense(mob);
                     }
                 }
-                Cursor::Starting { group: 0, index: 0, retired: None }
+                Cursor::Starting {
+                    group: 0,
+                    index: 0,
+                    retired: None,
+                }
             }
         };
         self.halted = self.run(mob, cursor);
@@ -206,7 +240,11 @@ impl<B: ?Sized, S: ?Sized> Brain<B, S> {
     {
         let time = mob.game_time();
         let (pending, next) = match cursor {
-            Cursor::Starting { group, index, retired } => {
+            Cursor::Starting {
+                group,
+                index,
+                retired,
+            } => {
                 if let Some(halted) = self.start_from(mob, time, (group, index), retired) {
                     return Some(halted);
                 }
@@ -218,22 +256,38 @@ impl<B: ?Sized, S: ?Sized> Brain<B, S> {
             let (group, index) = pending[position];
             self.groups[group].behaviors[index].tick_or_stop(mob, time);
             if mob.take_brain_halt() {
-                return Some(Cursor::Running { pending, next: position + 1 });
+                return Some(Cursor::Running {
+                    pending,
+                    next: position + 1,
+                });
             }
         }
         None
     }
 
-    fn start_from<C: BrainView + ?Sized>(&mut self, mob: &mut C, time: i64, (first_group, first_index): (usize, usize), mut retired: Option<Vec<Activity>>) -> Option<Cursor>
+    fn start_from<C: BrainView + ?Sized>(
+        &mut self,
+        mob: &mut C,
+        time: i64,
+        (first_group, first_index): (usize, usize),
+        mut retired: Option<Vec<Activity>>,
+    ) -> Option<Cursor>
     where
         B: Behavior<C>,
     {
         for group_index in first_group..self.groups.len() {
             let activity = self.groups[group_index].activity;
-            if !retired.as_ref().map_or_else(|| mob.mind().is_active(activity), |active| active.contains(&activity)) {
+            if !retired.as_ref().map_or_else(
+                || mob.mind().is_active(activity),
+                |active| active.contains(&activity),
+            ) {
                 continue;
             }
-            let first = if group_index == first_group { first_index } else { 0 };
+            let first = if group_index == first_group {
+                first_index
+            } else {
+                0
+            };
             for index in first..self.groups[group_index].behaviors.len() {
                 if self.groups[group_index].behaviors[index].status() != Status::Stopped {
                     continue;
@@ -245,7 +299,11 @@ impl<B: ?Sized, S: ?Sized> Brain<B, S> {
                     mob.rebuild_brain();
                 }
                 if mob.take_brain_halt() {
-                    return Some(Cursor::Starting { group: group_index, index: index + 1, retired });
+                    return Some(Cursor::Starting {
+                        group: group_index,
+                        index: index + 1,
+                        retired,
+                    });
                 }
             }
         }
@@ -289,7 +347,10 @@ impl<B: ?Sized, S: ?Sized> Brain<B, S> {
     }
 
     pub fn behaviors_mut(&mut self) -> impl Iterator<Item = &mut B> {
-        self.groups.iter_mut().flat_map(|group| group.behaviors.iter_mut()).map(|behavior| &mut **behavior)
+        self.groups
+            .iter_mut()
+            .flat_map(|group| group.behaviors.iter_mut())
+            .map(|behavior| &mut **behavior)
     }
 
     pub fn is_brain_dead(&self, mind: &Mind) -> bool {

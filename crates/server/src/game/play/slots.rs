@@ -1,11 +1,9 @@
 use crate::outbox::Outbox;
 use calcite_data::entity_type_id;
-use calcite_items::{EquipSound, Equippable, EquipmentSlot, ItemStack};
+use calcite_items::{EquipSound, EquipmentSlot, Equippable, ItemStack};
 use calcite_loot::{SlotItems, empty_slot};
 use calcite_protocol::play::{self, Sound};
 use calcite_random::RandomSource;
-
-
 
 use super::{PlayListener, SPECTATOR};
 use crate::game::Shared;
@@ -51,13 +49,17 @@ fn player_slot(slot: i32) -> Option<PlayerSlot> {
         CURSOR => PlayerSlot::Cursor,
         FIRST_CRAFTING..=LAST_CRAFTING => PlayerSlot::Crafting((slot - FIRST_CRAFTING) as usize),
         0..=LAST_MAIN => PlayerSlot::Main(slot as usize),
-        FIRST_ENDER_CHEST..=LAST_ENDER_CHEST => PlayerSlot::EnderChest((slot - FIRST_ENDER_CHEST) as usize),
+        FIRST_ENDER_CHEST..=LAST_ENDER_CHEST => {
+            PlayerSlot::EnderChest((slot - FIRST_ENDER_CHEST) as usize)
+        }
         _ => PlayerSlot::Equipment(EQUIPMENT.iter().find(|(id, _)| *id == slot)?.1),
     })
 }
 
 pub(super) fn equipment_slot_for(stack: &ItemStack) -> EquipmentSlot {
-    stack.equippable().map_or(EquipmentSlot::MainHand, |equippable| equippable.slot)
+    stack
+        .equippable()
+        .map_or(EquipmentSlot::MainHand, |equippable| equippable.slot)
 }
 
 impl PlayListener {
@@ -76,8 +78,21 @@ impl PlayListener {
         let ender = FIRST_ENDER_CHEST..=LAST_ENDER_CHEST;
         let crafting = FIRST_CRAFTING..=LAST_CRAFTING;
         let equipment = EQUIPMENT.iter().map(|(slot, _)| *slot);
-        let slots = main.chain(equipment).chain(ender).chain([CURSOR]).chain(crafting);
-        SlotItems::new(slots.filter_map(|slot| Some((slot, self.slot_item(slot)?.cloned().unwrap_or_else(empty_slot)))).collect())
+        let slots = main
+            .chain(equipment)
+            .chain(ender)
+            .chain([CURSOR])
+            .chain(crafting);
+        SlotItems::new(
+            slots
+                .filter_map(|slot| {
+                    Some((
+                        slot,
+                        self.slot_item(slot)?.cloned().unwrap_or_else(empty_slot),
+                    ))
+                })
+                .collect(),
+        )
     }
 
     pub fn set_slot_item(
@@ -120,8 +135,15 @@ impl PlayListener {
     }
 
     fn equip(&mut self, slot: EquipmentSlot, stack: Option<ItemStack>) -> SlotWrite {
-        let validated = !matches!(slot, EquipmentSlot::Head | EquipmentSlot::MainHand | EquipmentSlot::OffHand);
-        if validated && stack.as_ref().is_some_and(|stack| equipment_slot_for(stack) != slot) {
+        let validated = !matches!(
+            slot,
+            EquipmentSlot::Head | EquipmentSlot::MainHand | EquipmentSlot::OffHand
+        );
+        if validated
+            && stack
+                .as_ref()
+                .is_some_and(|stack| equipment_slot_for(stack) != slot)
+        {
             return SlotWrite::Rejected;
         }
         let old = self.inventory.item_by_slot(slot).cloned();
@@ -131,20 +153,35 @@ impl PlayListener {
     }
 
     pub fn can_equip_with_dispenser(&self, stack: &ItemStack) -> bool {
-        stack.equippable().filter(|equippable| equippable.dispensable).is_some_and(|equippable| !self.is_spectator() && self.takes_into_empty_slot(&equippable))
+        stack
+            .equippable()
+            .filter(|equippable| equippable.dispensable)
+            .is_some_and(|equippable| {
+                !self.is_spectator() && self.takes_into_empty_slot(&equippable)
+            })
     }
 
     pub fn can_equip_on_interact(&self, stack: &ItemStack) -> bool {
-        stack.equippable().filter(|equippable| equippable.equip_on_interact).is_some_and(|equippable| self.takes_into_empty_slot(&equippable))
+        stack
+            .equippable()
+            .filter(|equippable| equippable.equip_on_interact)
+            .is_some_and(|equippable| self.takes_into_empty_slot(&equippable))
     }
 
     fn takes_into_empty_slot(&self, equippable: &Equippable) -> bool {
         let player = entity_type_id(PLAYER).expect("vanilla has players") as u32;
-        self.is_alive() && equippable.can_be_equipped_by(player) && self.inventory.item_by_slot(equippable.slot).is_none_or(ItemStack::is_empty)
+        self.is_alive()
+            && equippable.can_be_equipped_by(player)
+            && self
+                .inventory
+                .item_by_slot(equippable.slot)
+                .is_none_or(ItemStack::is_empty)
     }
 
     pub fn equip_with_dispenser(&mut self, stack: ItemStack) -> Option<PlacedSound> {
-        let slot = stack.equippable().map_or(EquipmentSlot::MainHand, |equippable| equippable.slot);
+        let slot = stack
+            .equippable()
+            .map_or(EquipmentSlot::MainHand, |equippable| equippable.slot);
         let old = self.inventory.set_item_by_slot(slot, Some(stack.clone()));
         self.equip_changed_sound(slot, old.as_ref(), Some(&stack))
     }
@@ -163,7 +200,10 @@ impl PlayListener {
             return None;
         }
         let sound = new.and_then(|new| self.equip_sound(slot, new));
-        if matches!(slot, EquipmentSlot::Head | EquipmentSlot::Chest | EquipmentSlot::Legs | EquipmentSlot::Feet) {
+        if matches!(
+            slot,
+            EquipmentSlot::Head | EquipmentSlot::Chest | EquipmentSlot::Legs | EquipmentSlot::Feet
+        ) {
             let equipped = new.is_some_and(|new| new.equippable().is_some());
             self.vibrate(if equipped { EQUIP } else { UNEQUIP });
         }
@@ -171,7 +211,9 @@ impl PlayListener {
     }
 
     fn equip_sound(&mut self, slot: EquipmentSlot, stack: &ItemStack) -> Option<PlacedSound> {
-        let equippable = stack.equippable().filter(|equippable| equippable.slot == slot && !self.entity_data.silent())?;
+        let equippable = stack
+            .equippable()
+            .filter(|equippable| equippable.slot == slot && !self.entity_data.silent())?;
         let sound = Sound {
             source: PLAYERS,
             position: self.position(),
@@ -181,7 +223,10 @@ impl PlayListener {
         };
         let (packet, range) = match equippable.sound {
             EquipSound::Registered(id) => (play::sound(id as i32, &sound), None),
-            EquipSound::Direct(name, range) => (play::direct_sound(name, range, &sound).expect("an identifier fits a sound packet"), range),
+            EquipSound::Direct(name, range) => (
+                play::direct_sound(name, range, &sound).expect("an identifier fits a sound packet"),
+                range,
+            ),
         };
         Some(PlacedSound {
             range,

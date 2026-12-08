@@ -9,7 +9,13 @@ use crate::sampler::{Node, NodeId, Program};
 use crate::volume::Volume;
 
 impl Program {
-    pub fn sample_volume(&self, ctx: &mut SamplerContext, id: NodeId, out: &mut [f32], volume: &Volume) {
+    pub fn sample_volume(
+        &self,
+        ctx: &mut SamplerContext,
+        id: NodeId,
+        out: &mut [f32],
+        volume: &Volume,
+    ) {
         self.sample_wanted(ctx, id, out, volume, None);
     }
 
@@ -36,7 +42,13 @@ impl Program {
             } => {
                 out.fill(0.0);
                 let points = VolumePoints { volume, mask };
-                self.noises[*noise as usize].add_to_volume(out, &points, [*xz_scale, *y_scale], 1.0, &mut ctx.noise_scratch);
+                self.noises[*noise as usize].add_to_volume(
+                    out,
+                    &points,
+                    [*xz_scale, *y_scale],
+                    1.0,
+                    &mut ctx.noise_scratch,
+                );
             }
             Node::ShiftedXz {
                 shift_x,
@@ -113,7 +125,13 @@ impl Program {
                     volume: &transposed,
                     mask: None,
                 };
-                self.noises[*noise as usize].add_to_volume(&mut values, &points, [0.25, 0.25], 4.0, &mut ctx.noise_scratch);
+                self.noises[*noise as usize].add_to_volume(
+                    &mut values,
+                    &points,
+                    [0.25, 0.25],
+                    4.0,
+                    &mut ctx.noise_scratch,
+                );
                 for z in 0..volume.size_z {
                     for x in 0..volume.size_x {
                         let value = values[transposed.index(z, x, 0)];
@@ -132,19 +150,31 @@ impl Program {
                 }
             }
             Node::Distance(..) => self.naive_volume(ctx, id, out, volume),
-            Node::Gradient(gradient) => gradient_volume(out, volume, gradient.axis, |coordinate| gradient.compute(coordinate)),
-            Node::Map(input, op) => self.map_volume(ctx, *input, out, (volume, mask), |value| op.apply(value)),
+            Node::Gradient(gradient) => gradient_volume(out, volume, gradient.axis, |coordinate| {
+                gradient.compute(coordinate)
+            }),
+            Node::Map(input, op) => {
+                self.map_volume(ctx, *input, out, (volume, mask), |value| op.apply(value))
+            }
             Node::External(field, fallback) => match ctx.field(*field) {
                 Some(sampler) => sampler.sample_volume(out, volume),
                 None => out.fill(*fallback),
             },
             Node::Abs(input) => self.map_volume(ctx, *input, out, (volume, mask), f32::abs),
-            Node::Square(input) => self.map_volume(ctx, *input, out, (volume, mask), |value| value * value),
-            Node::Cube(input) => self.map_volume(ctx, *input, out, (volume, mask), |value| value * value * value),
-            Node::LeakyRelu(input, factor) => {
-                self.map_volume(ctx, *input, out, (volume, mask), |value| leaky_relu(value, *factor))
+            Node::Square(input) => {
+                self.map_volume(ctx, *input, out, (volume, mask), |value| value * value)
             }
-            Node::Negate(input) => self.map_volume(ctx, *input, out, (volume, mask), |value| -value),
+            Node::Cube(input) => self.map_volume(ctx, *input, out, (volume, mask), |value| {
+                value * value * value
+            }),
+            Node::LeakyRelu(input, factor) => {
+                self.map_volume(ctx, *input, out, (volume, mask), |value| {
+                    leaky_relu(value, *factor)
+                })
+            }
+            Node::Negate(input) => {
+                self.map_volume(ctx, *input, out, (volume, mask), |value| -value)
+            }
             Node::Squeeze(input) => self.map_volume(ctx, *input, out, (volume, mask), squeeze),
             Node::ConstAdd(input, constant) => {
                 self.map_volume(ctx, *input, out, (volume, mask), |value| value + constant)
@@ -158,14 +188,20 @@ impl Program {
             Node::ConstDiv(constant, input) => {
                 self.map_volume(ctx, *input, out, (volume, mask), |value| constant / value)
             }
-            Node::ConstMin(input, constant) => self.map_volume(ctx, *input, out, (volume, mask), |value| {
-                if *constant < value { *constant } else { value }
-            }),
-            Node::ConstMax(input, constant) => self.map_volume(ctx, *input, out, (volume, mask), |value| {
-                if *constant > value { *constant } else { value }
-            }),
+            Node::ConstMin(input, constant) => {
+                self.map_volume(ctx, *input, out, (volume, mask), |value| {
+                    if *constant < value { *constant } else { value }
+                })
+            }
+            Node::ConstMax(input, constant) => {
+                self.map_volume(ctx, *input, out, (volume, mask), |value| {
+                    if *constant > value { *constant } else { value }
+                })
+            }
             Node::Clamp(input, low, high) => {
-                self.map_volume(ctx, *input, out, (volume, mask), |value| clamp(value, *low, *high))
+                self.map_volume(ctx, *input, out, (volume, mask), |value| {
+                    clamp(value, *low, *high)
+                })
             }
             Node::RangeChoiceConst {
                 input,
@@ -200,8 +236,12 @@ impl Program {
                         for x in 0..volume.size_x {
                             let block_x = volume.block_x(x);
                             for y in 0..volume.size_y {
-                                out[index] =
-                                    blender.blend_density(block_x, volume.block_y(y), block_z, out[index]);
+                                out[index] = blender.blend_density(
+                                    block_x,
+                                    volume.block_y(y),
+                                    block_z,
+                                    out[index],
+                                );
                                 index += 1;
                             }
                         }
@@ -235,7 +275,11 @@ impl Program {
                 lower_bound,
                 cell_height,
             } => {
-                assert!(volume.size_y == 1, "Cannot sample with sizeY={}", volume.size_y);
+                assert!(
+                    volume.size_y == 1,
+                    "Cannot sample with sizeY={}",
+                    volume.size_y
+                );
                 self.sample_volume(ctx, *upper_bound, out, volume);
                 let mut index = 0;
                 for z in 0..volume.size_z {

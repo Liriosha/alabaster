@@ -9,7 +9,17 @@ use super::players::OPERATOR;
 use super::scenario::compare_scenarios;
 
 const SETTLE: Duration = Duration::from_millis(1500);
-const RESAVED: &[&str] = &["~-2 ~10 ~2", "~2 ~10 ~", "~2 ~10 ~2", "~ ~10 ~", "~-3 ~10 ~-3", "~3 ~10 ~-3", "~7 ~10 ~", "~7 ~10 ~2", "~7 ~10 ~-2"];
+const RESAVED: &[&str] = &[
+    "~-2 ~10 ~2",
+    "~2 ~10 ~",
+    "~2 ~10 ~2",
+    "~ ~10 ~",
+    "~-3 ~10 ~-3",
+    "~3 ~10 ~-3",
+    "~7 ~10 ~",
+    "~7 ~10 ~2",
+    "~7 ~10 ~-2",
+];
 
 const FALLS: &[&str] = &[
     "gamerule random_tick_speed 0",
@@ -40,13 +50,22 @@ const FALLS: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "falling", &[(OPERATOR, fall)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "falling",
+        &[(OPERATOR, fall)],
+    )
 }
 
 fn fall(session: &mut Session) {
     wait_out_chunk_saves(session);
     for command in FALLS {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
     resave_chunks(session, RESAVED);
 }

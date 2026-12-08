@@ -55,23 +55,60 @@ struct Lancer {
 const ZOMBIE: Lancer = Lancer {
     kind: "minecraft:zombie",
     summon: r#"summon zombie 3.5 -60 0.5 {UUID:[I;7,7,20,1],NoAI:1b,OnGround:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Tags:["lancer"],attributes:[{id:"minecraft:movement_speed",base:0.0d},{id:"minecraft:knockback_resistance",base:1.0d}],equipment:{mainhand:{id:"minecraft:golden_spear",count:1}}}"#,
-    engage: &["tp @s 0.5 -60 0.5 -90 0", "gamemode survival", "data merge entity @e[tag=lancer,limit=1] {NoAI:0b}", "damage @e[tag=lancer,limit=1] 1 minecraft:player_attack by @s"],
-    lanced: &["data get entity @s Health", "data get entity @e[tag=lancer,limit=1] equipment"],
-    gone: &["gamemode creative", "effect give @s minecraft:instant_health 1 5 true", "kill @e[tag=lancer]"],
+    engage: &[
+        "tp @s 0.5 -60 0.5 -90 0",
+        "gamemode survival",
+        "data merge entity @e[tag=lancer,limit=1] {NoAI:0b}",
+        "damage @e[tag=lancer,limit=1] 1 minecraft:player_attack by @s",
+    ],
+    lanced: &[
+        "data get entity @s Health",
+        "data get entity @e[tag=lancer,limit=1] equipment",
+    ],
+    gone: &[
+        "gamemode creative",
+        "effect give @s minecraft:instant_health 1 5 true",
+        "kill @e[tag=lancer]",
+    ],
 };
 const ZOMBIFIED_PIGLIN: Lancer = Lancer {
     kind: "minecraft:zombified_piglin",
     summon: r#"summon zombified_piglin 3.5 -60 0.5 {UUID:[I;7,7,20,3],NoAI:1b,OnGround:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Tags:["zombified_lancer"],attributes:[{id:"minecraft:movement_speed",base:0.0d,modifiers:[{id:"minecraft:pinned",amount:-1.0d,operation:"add_multiplied_total"}]},{id:"minecraft:knockback_resistance",base:1.0d}],equipment:{mainhand:{id:"minecraft:golden_spear",count:1}}}"#,
-    engage: &["tp @s 0.5 -60 0.5 -90 0", "gamemode survival", "data merge entity @e[tag=zombified_lancer,limit=1] {NoAI:0b}", "damage @e[tag=zombified_lancer,limit=1] 1 minecraft:player_attack by @s"],
-    lanced: &["data get entity @s Health", "data get entity @e[tag=zombified_lancer,limit=1] equipment"],
-    gone: &["gamemode creative", "effect give @s minecraft:instant_health 1 5 true", "kill @e[tag=zombified_lancer]"],
+    engage: &[
+        "tp @s 0.5 -60 0.5 -90 0",
+        "gamemode survival",
+        "data merge entity @e[tag=zombified_lancer,limit=1] {NoAI:0b}",
+        "damage @e[tag=zombified_lancer,limit=1] 1 minecraft:player_attack by @s",
+    ],
+    lanced: &[
+        "data get entity @s Health",
+        "data get entity @e[tag=zombified_lancer,limit=1] equipment",
+    ],
+    gone: &[
+        "gamemode creative",
+        "effect give @s minecraft:instant_health 1 5 true",
+        "kill @e[tag=zombified_lancer]",
+    ],
 };
 const PIGLIN: Lancer = Lancer {
     kind: "minecraft:piglin",
     summon: r#"summon piglin 3.5 -60 0.5 {UUID:[I;7,7,20,2],NoAI:1b,Silent:1b,PersistenceRequired:1b,IsImmuneToZombification:1b,Rotation:[90f,0f],Tags:["piglin_lancer"],attributes:[{id:"minecraft:movement_speed",base:0.0d},{id:"minecraft:knockback_resistance",base:1.0d}],equipment:{mainhand:{id:"minecraft:golden_spear",count:1}}}"#,
-    engage: &["tp @s 0.5 -60 0.5 -90 0", "gamemode survival", "data merge entity @e[tag=piglin_lancer,limit=1] {NoAI:0b}", "damage @e[tag=piglin_lancer,limit=1] 1 minecraft:player_attack by @s"],
-    lanced: &["data get entity @s Health", "data get entity @e[tag=piglin_lancer,limit=1] equipment", "data get entity @e[tag=piglin_lancer,limit=1] Brain"],
-    gone: &["gamemode creative", "effect give @s minecraft:instant_health 1 5 true", "kill @e[tag=piglin_lancer]"],
+    engage: &[
+        "tp @s 0.5 -60 0.5 -90 0",
+        "gamemode survival",
+        "data merge entity @e[tag=piglin_lancer,limit=1] {NoAI:0b}",
+        "damage @e[tag=piglin_lancer,limit=1] 1 minecraft:player_attack by @s",
+    ],
+    lanced: &[
+        "data get entity @s Health",
+        "data get entity @e[tag=piglin_lancer,limit=1] equipment",
+        "data get entity @e[tag=piglin_lancer,limit=1] Brain",
+    ],
+    gone: &[
+        "gamemode creative",
+        "effect give @s minecraft:instant_health 1 5 true",
+        "kill @e[tag=piglin_lancer]",
+    ],
 };
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
@@ -79,12 +116,22 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
         (vanilla, None),
         (ours, None),
         "spears",
-        &[(OPERATOR, stab), (OPERATOR, zombie_lancer), (OPERATOR, zombified_lancer), (OPERATOR, piglin_lancer)],
+        &[
+            (OPERATOR, stab),
+            (OPERATOR, zombie_lancer),
+            (OPERATOR, zombified_lancer),
+            (OPERATOR, piglin_lancer),
+        ],
     )
 }
 
 fn lunge_to(x: f64) -> Vec<u8> {
-    play::move_player(&MovePlayer { position: Some([x, GROUND, 0.5]), rotation: None, on_ground: true, horizontal_collision: false })
+    play::move_player(&MovePlayer {
+        position: Some([x, GROUND, 0.5]),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    })
 }
 
 fn zombie_lancer(session: &mut Session) {
@@ -102,7 +149,10 @@ fn piglin_lancer(session: &mut Session) {
 fn lance(session: &mut Session, lancer: &Lancer) {
     session.transcript.confirm_teleports = true;
     session.transcript.mask_mob_heads = true;
-    session.transcript.hidden_mover_kinds.push(type_id(lancer.kind));
+    session
+        .transcript
+        .hidden_mover_kinds
+        .push(type_id(lancer.kind));
     commands::run(session, LIST);
     let summoned = synced_command(session, lancer.summon, SETTLE);
     step_ticks_in_phase(session, summoned, WARM_UP_TICKS);
@@ -121,7 +171,11 @@ fn lance(session: &mut Session, lancer: &Lancer) {
 }
 
 fn run(session: &mut Session, command: &str) {
-    session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+    session.step(
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+        SETTLE,
+    );
 }
 
 fn stab(session: &mut Session) {
@@ -130,20 +184,55 @@ fn stab(session: &mut Session) {
     }
     run(session, &format!("summon pig 3.5 -60 0.5 {PIG}"));
     run(session, &format!("summon pig 4.5 -60 0.5 {PIG}"));
-    session.step("stabs through both pigs", &[single(ItemAction::Stab)], SETTLE);
-    session.step("stabs twice at once, the second time before the spear recharges", &[single(ItemAction::Stab), single(ItemAction::Stab)], SETTLE);
-    session.step("starts sprinting", &[play::player_command(ANY_ENTITY, PlayerAction::StartSprinting)], SETTLE);
-    session.step("stabs both pigs while sprinting", &[single(ItemAction::Stab)], SETTLE);
-    session.step("waits until the pigs forget who hit them", &[play::client_tick_end()], FORGET);
+    session.step(
+        "stabs through both pigs",
+        &[single(ItemAction::Stab)],
+        SETTLE,
+    );
+    session.step(
+        "stabs twice at once, the second time before the spear recharges",
+        &[single(ItemAction::Stab), single(ItemAction::Stab)],
+        SETTLE,
+    );
+    session.step(
+        "starts sprinting",
+        &[play::player_command(
+            ANY_ENTITY,
+            PlayerAction::StartSprinting,
+        )],
+        SETTLE,
+    );
+    session.step(
+        "stabs both pigs while sprinting",
+        &[single(ItemAction::Stab)],
+        SETTLE,
+    );
+    session.step(
+        "waits until the pigs forget who hit them",
+        &[play::client_tick_end()],
+        FORGET,
+    );
     run(session, "kill @e[type=pig]");
-    run(session, "summon wind_charge 3.0 -59.5 0.5 {Motion:[0.0d,0.0d,0.0d],acceleration_power:0.0d}");
-    session.step("stabs the wind charge back", &[single(ItemAction::Stab)], SETTLE);
+    run(
+        session,
+        "summon wind_charge 3.0 -59.5 0.5 {Motion:[0.0d,0.0d,0.0d],acceleration_power:0.0d}",
+    );
+    session.step(
+        "stabs the wind charge back",
+        &[single(ItemAction::Stab)],
+        SETTLE,
+    );
     run(session, "kill @e[type=wind_charge]");
     charge(session);
 }
 
 fn step_to(x: f64) -> [Vec<u8>; 2] {
-    let movement = MovePlayer { position: Some([x, GROUND, 0.5]), rotation: None, on_ground: true, horizontal_collision: false };
+    let movement = MovePlayer {
+        position: Some([x, GROUND, 0.5]),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    };
     [play::move_player(&movement), play::client_tick_end()]
 }
 
@@ -154,20 +243,40 @@ fn charge(session: &mut Session) {
     run(session, CHARGER);
     run(session, &format!("summon pig 5.5 -60 0.5 {PIG}"));
     run(session, &format!("summon pig 6.5 -60 0.5 {RIDDEN_PIG}"));
-    session.step("raises the spear", &[hand.use_item(MAIN_HAND, LOOK)], SETTLE);
+    session.step(
+        "raises the spear",
+        &[hand.use_item(MAIN_HAND, LOOK)],
+        SETTLE,
+    );
     session.step("stands still with it", &[play::client_tick_end()], SETTLE);
     session.step("charges into the pigs", &step_to(0.5), SETTLE);
     session.step("stops", &[play::client_tick_end()], SETTLE);
-    session.step("lowers the spear", &[single(ItemAction::ReleaseUseItem)], SETTLE);
-    session.step("waits until the pig forgets the charge", &[play::client_tick_end()], FORGET);
+    session.step(
+        "lowers the spear",
+        &[single(ItemAction::ReleaseUseItem)],
+        SETTLE,
+    );
+    session.step(
+        "waits until the pig forgets the charge",
+        &[play::client_tick_end()],
+        FORGET,
+    );
     run(session, "kill @e[type=!player]");
     run(session, "tp @s 0.0 -60 0.5 -90 10");
     session.step("raises it again", &[hand.use_item(MAIN_HAND, LOOK)], SETTLE);
     run(session, &format!("summon pig 5.5 -60 0.5 {RIDDEN_PIG}"));
     session.step("rushes the ridden pig", &step_to(0.6), SETTLE);
     session.step("stops again", &[play::client_tick_end()], SETTLE);
-    session.step("lowers the spear again", &[single(ItemAction::ReleaseUseItem)], SETTLE);
+    session.step(
+        "lowers the spear again",
+        &[single(ItemAction::ReleaseUseItem)],
+        SETTLE,
+    );
     run(session, "data get entity @s SelectedItem");
-    session.step("waits until the ridden pig forgets the rush", &[play::client_tick_end()], FORGET);
+    session.step(
+        "waits until the ridden pig forgets the rush",
+        &[play::client_tick_end()],
+        FORGET,
+    );
     run(session, "kill @e[type=!player]");
 }

@@ -12,7 +12,10 @@ const CELL: &[&str] = &[
     "execute align xyz run fill ~10 ~-1 ~-1 ~12 ~1 ~1 minecraft:stone hollow",
     r#"execute align xyz positioned ~11.5 ~ ~0.5 run summon axolotl ~ ~ ~ {Tags:["dry"],Silent:1b,Air:-17s}"#,
 ];
-const STEP: &[&str] = &["tick step 10", "execute if entity @e[tag=dry,nbt={Health:12.0f}]"];
+const STEP: &[&str] = &[
+    "tick step 10",
+    "execute if entity @e[tag=dry,nbt={Health:12.0f}]",
+];
 const TANK: &[&str] = &[
     r#"summon axolotl ~3 ~ ~ {NoAI:1b,Tags:["lucy"]}"#,
     r#"summon axolotl ~3 ~ ~3 {NoAI:1b,Tags:["cyan"],Variant:3}"#,
@@ -20,8 +23,12 @@ const TANK: &[&str] = &[
     r#"summon axolotl ~-3 ~ ~-3 {NoAI:1b,Tags:["bucketed"],Variant:2,Age:-100,Brain:{memories:{"minecraft:has_hunting_cooldown":{value:1b,ttl:900L}}}}"#,
     r#"summon axolotl ~ ~ ~-3 {NoAI:1b,Tags:["baby"],Variant:1,Age:-24000,FromBucket:1b}"#,
 ];
-const HURTS: &[&str] = &["damage @e[tag=lucy,limit=1] 2 minecraft:magic", "damage @e[tag=cyan,limit=1] 2 minecraft:magic"];
-const FISH: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:tropical_fish_bucket"];
+const HURTS: &[&str] = &[
+    "damage @e[tag=lucy,limit=1] 2 minecraft:magic",
+    "damage @e[tag=cyan,limit=1] 2 minecraft:magic",
+];
+const FISH: &[&str] =
+    &["item replace entity @s weapon.mainhand with minecraft:tropical_fish_bucket"];
 const RECORDS: &[&str] = &[
     "execute if entity @e[tag=cyan,nbt={Variant:3}]",
     "execute if entity @e[tag=odd,nbt={Variant:0}]",
@@ -46,7 +53,12 @@ fn tank(party: &mut Party<'_>) {
     commands(party, HURTS, SETTLE);
     commands(party, FISH, SETTLE);
     party.step_for(OPERATOR, "feeds the lucy axolotl", &[use_on(lucy)], SETTLE);
-    party.step_for(OPERATOR, "buckets the young axolotl", &[use_on(bucketed)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "buckets the young axolotl",
+        &[use_on(bucketed)],
+        SETTLE,
+    );
     commands(party, FISH, SETTLE);
     party.step_for(OPERATOR, "feeds the baby axolotl", &[use_on(baby)], SETTLE);
     commands(party, RECORDS, SETTLE);

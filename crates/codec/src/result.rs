@@ -70,7 +70,9 @@ impl<'a, T> DataResult<'a, T> {
             DataResult::Error(message, None) => DataResult::Error(message, None),
             DataResult::Error(message, Some(partial)) => match next(partial) {
                 DataResult::Success(value) => DataResult::Error(message, Some(value)),
-                DataResult::Error(second, partial) => DataResult::Error(message.append(second), partial),
+                DataResult::Error(second, partial) => {
+                    DataResult::Error(message.append(second), partial)
+                }
             },
         }
     }
@@ -131,13 +133,15 @@ pub fn either<'a, A, B>(
         return second;
     }
     match (first, second) {
-        (DataResult::Error(first, _), DataResult::Error(second, _)) => DataResult::error(move || {
-            format!(
-                "Failed to parse either. First: {}; Second: {}",
-                first.render(),
-                second.render()
-            )
-        }),
+        (DataResult::Error(first, _), DataResult::Error(second, _)) => {
+            DataResult::error(move || {
+                format!(
+                    "Failed to parse either. First: {}; Second: {}",
+                    first.render(),
+                    second.render()
+                )
+            })
+        }
         (_, second) => second,
     }
 }

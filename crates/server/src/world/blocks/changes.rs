@@ -48,5 +48,9 @@ fn section_relative([x, y, z]: Pos) -> i16 {
 
 pub fn section_block([x, y, z]: Pos, packed: i16) -> Pos {
     let packed = i32::from(packed);
-    [x << 4 | (packed >> 8 & 15), y << 4 | (packed & 15), z << 4 | (packed >> 4 & 15)]
+    [
+        x << 4 | (packed >> 8 & 15),
+        y << 4 | (packed & 15),
+        z << 4 | (packed >> 4 & 15),
+    ]
 }

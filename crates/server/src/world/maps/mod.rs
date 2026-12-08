@@ -11,10 +11,10 @@ mod scan;
 mod store;
 
 pub use banners::banner_at;
+pub use data::MapData;
 pub use frames::MapFrame;
 pub use holders::{CarriedBy, Carrier, CarrierKey, StaticDecoration};
-pub use data::MapData;
-pub use preview::{preview_samples, render_biome_preview};
 pub use item::{NewMap, create_map, filled_map_item, map_id, post_process, same_map};
+pub use preview::{preview_samples, render_biome_preview};
 pub use scan::{ScanCursor, Scanner};
 pub use store::{MapStore, SharedMaps};

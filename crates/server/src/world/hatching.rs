@@ -40,11 +40,15 @@ const SAND_EGG_DATA: i32 = 15;
 const TURTLE_OFFSET: f64 = 0.3;
 const TURTLE_SPACING: f64 = 0.2;
 static TURTLE_EGG: LazyLock<Block> = LazyLock::new(|| named("minecraft:turtle_egg"));
-static EGG_CRACK: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:entity.turtle.egg_crack"));
-static EGG_HATCH: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:entity.turtle.egg_hatch"));
+static EGG_CRACK: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:entity.turtle.egg_crack"));
+static EGG_HATCH: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:entity.turtle.egg_hatch"));
 static SNIFFER_EGG: LazyLock<Block> = LazyLock::new(|| named("minecraft:sniffer_egg"));
-static SNIFFER_EGG_CRACK: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.sniffer_egg.crack"));
-static SNIFFER_EGG_HATCH: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.sniffer_egg.hatch"));
+static SNIFFER_EGG_CRACK: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.sniffer_egg.crack"));
+static SNIFFER_EGG_HATCH: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.sniffer_egg.hatch"));
 
 pub struct Hatchling {
     pub kind: &'static str,
@@ -58,7 +62,9 @@ pub struct Hatchling {
 }
 
 fn number(state: BlockState, property: &str) -> i32 {
-    value(state, property).and_then(|text| text.parse().ok()).unwrap_or(0)
+    value(state, property)
+        .and_then(|text| text.parse().ok())
+        .unwrap_or(0)
 }
 
 pub(in crate::world) fn is_turtle_egg(block: Block) -> bool {
@@ -75,7 +81,11 @@ impl Level {
         if boosted {
             self.level_event(BOOSTED_EVENT, [x, y, z], 0);
         }
-        let hatch_ticks = if boosted { BOOSTED_HATCH_TICKS } else { REGULAR_HATCH_TICKS };
+        let hatch_ticks = if boosted {
+            BOOSTED_HATCH_TICKS
+        } else {
+            REGULAR_HATCH_TICKS
+        };
         self.block_game_event(BLOCK_PLACE, [x, y, z], Context::of(None, Some(state)));
         let delay = hatch_ticks / HATCH_STAGES + self.random.next_int_bounded(HATCH_OFFSET_TICKS);
         self.schedule_tick([x, y, z], state.block(), delay);
@@ -85,14 +95,27 @@ impl Level {
         let hatch = number(state, HATCH);
         if hatch < MAX_HATCH_LEVEL {
             self.egg_sound(*SNIFFER_EGG_CRACK, pos);
-            self.set_block(pos, with(state, HATCH, &(hatch + 1).to_string()), UPDATE_CLIENTS);
+            self.set_block(
+                pos,
+                with(state, HATCH, &(hatch + 1).to_string()),
+                UPDATE_CLIENTS,
+            );
             return;
         }
         self.egg_sound(*SNIFFER_EGG_HATCH, pos);
         self.destroy_block(pos, false, UPDATE_LIMIT);
         let position = pos.map(|axis| f64::from(axis) + BLOCK_CENTER);
         let y_rot = wrap_degrees(self.random.next_float() * FULL_TURN);
-        self.hatch(Hatchling { kind: SNIFFER, position, y_rot, baby: true, home: None, persistent: false, turns_head: false, sound: None });
+        self.hatch(Hatchling {
+            kind: SNIFFER,
+            position,
+            y_rot,
+            baby: true,
+            home: None,
+            persistent: false,
+            turns_head: false,
+            sound: None,
+        });
     }
 
     pub(in crate::world) fn turtle_egg_placed(&mut self, [x, y, z]: Pos) {
@@ -106,7 +129,9 @@ impl Level {
     }
 
     fn tadpole_offset(&mut self) -> f64 {
-        self.random.next_double().clamp(TADPOLE_OFFSET_MIN, TADPOLE_OFFSET_MAX)
+        self.random
+            .next_double()
+            .clamp(TADPOLE_OFFSET_MIN, TADPOLE_OFFSET_MAX)
     }
 
     pub(in crate::world) fn spawn_tadpoles(&mut self, [x, y, z]: Pos) {
@@ -114,14 +139,31 @@ impl Level {
         for _ in 0..count {
             let dx = self.tadpole_offset();
             let dz = self.tadpole_offset();
-            let y_rot = self.random.next_int_in_range(MIN_TADPOLE_TURN, MAX_TADPOLE_TURN);
-            let position = [f64::from(x) + dx, f64::from(y) - TADPOLE_DROP, f64::from(z) + dz];
-            self.hatch(Hatchling { kind: TADPOLE, position, y_rot: y_rot as f32, baby: false, home: None, persistent: true, turns_head: false, sound: None });
+            let y_rot = self
+                .random
+                .next_int_in_range(MIN_TADPOLE_TURN, MAX_TADPOLE_TURN);
+            let position = [
+                f64::from(x) + dx,
+                f64::from(y) - TADPOLE_DROP,
+                f64::from(z) + dz,
+            ];
+            self.hatch(Hatchling {
+                kind: TADPOLE,
+                position,
+                y_rot: y_rot as f32,
+                baby: false,
+                home: None,
+                persistent: true,
+                turns_head: false,
+                sound: None,
+            });
         }
     }
 
     fn should_update_hatch_level(&mut self, pos: Pos) -> bool {
-        let chance = self.block_attribute(env_ids::TURTLE_EGG_HATCH_CHANCE, pos).float();
+        let chance = self
+            .block_attribute(env_ids::TURTLE_EGG_HATCH_CHANCE, pos)
+            .float();
         chance > 0.0 && self.random.next_float() < chance
     }
 
@@ -138,7 +180,11 @@ impl Level {
         let hatch = number(state, HATCH);
         if hatch < MAX_HATCH_LEVEL {
             self.egg_sound(*EGG_CRACK, pos);
-            self.set_block(pos, with(state, HATCH, &(hatch + 1).to_string()), UPDATE_CLIENTS);
+            self.set_block(
+                pos,
+                with(state, HATCH, &(hatch + 1).to_string()),
+                UPDATE_CLIENTS,
+            );
             self.block_game_event(BLOCK_CHANGE, pos, Context::of(None, Some(state)));
             return;
         }
@@ -147,8 +193,21 @@ impl Level {
         self.block_game_event(BLOCK_DESTROY, pos, Context::of(None, Some(state)));
         for egg in 0..number(state, EGGS) {
             self.level_event(DESTROY_EVENT, pos, i32::from(state.id()));
-            let position = [f64::from(x) + TURTLE_OFFSET + f64::from(egg) * TURTLE_SPACING, f64::from(y), f64::from(z) + TURTLE_OFFSET];
-            self.hatch(Hatchling { kind: TURTLE, position, y_rot: 0.0, baby: true, home: Some(pos), persistent: false, turns_head: false, sound: None });
+            let position = [
+                f64::from(x) + TURTLE_OFFSET + f64::from(egg) * TURTLE_SPACING,
+                f64::from(y),
+                f64::from(z) + TURTLE_OFFSET,
+            ];
+            self.hatch(Hatchling {
+                kind: TURTLE,
+                position,
+                y_rot: 0.0,
+                baby: true,
+                home: Some(pos),
+                persistent: false,
+                turns_head: false,
+                sound: None,
+            });
         }
     }
 }

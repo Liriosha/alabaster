@@ -73,10 +73,17 @@ fn query(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         } else {
             "running"
         };
-        lines.push(message(&format!("commands.tick.status.{status}"), Vec::new()));
+        lines.push(message(
+            &format!("commands.tick.status.{status}"),
+            Vec::new(),
+        ));
         lines.push(message(
             "commands.tick.query.rate.running",
-            vec![one_decimal(tick_rate.rate()), millis(average), millis(tick_rate.nanos_per_tick())],
+            vec![
+                one_decimal(tick_rate.rate()),
+                millis(average),
+                millis(tick_rate.nanos_per_tick()),
+            ],
         ));
     }
     let samples = game.tick_times.sorted();
@@ -95,7 +102,11 @@ fn query(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
 fn rate(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let rate = float(context, RATE);
     game.set_tick_rate(rate);
-    game.send_success(&context.source, || message("commands.tick.rate.success", vec![one_decimal(rate)]), true);
+    game.send_success(
+        &context.source,
+        || message("commands.tick.rate.success", vec![one_decimal(rate)]),
+        true,
+    );
     Ok(rate as i32)
 }
 
@@ -111,7 +122,11 @@ fn advance(game: &mut Game, context: &Ctx, ticks: i32) -> Result<i32, CommandErr
     if !game.step_if_paused(ticks) {
         return Err(failure("commands.tick.step.fail", Vec::new()));
     }
-    game.send_success(&context.source, || message("commands.tick.step.success", vec![Tag::Int(ticks)]), true);
+    game.send_success(
+        &context.source,
+        || message("commands.tick.step.success", vec![Tag::Int(ticks)]),
+        true,
+    );
     Ok(1)
 }
 
@@ -119,15 +134,27 @@ fn stop_stepping(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     if !game.stop_stepping() {
         return Err(failure("commands.tick.step.stop.fail", Vec::new()));
     }
-    game.send_success(&context.source, || message("commands.tick.step.stop.success", Vec::new()), true);
+    game.send_success(
+        &context.source,
+        || message("commands.tick.step.stop.success", Vec::new()),
+        true,
+    );
     Ok(1)
 }
 
 fn sprint(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     if game.request_sprint(integer(context, TIME)) {
-        game.send_success(&context.source, || message("commands.tick.sprint.stop.success", Vec::new()), true);
+        game.send_success(
+            &context.source,
+            || message("commands.tick.sprint.stop.success", Vec::new()),
+            true,
+        );
     }
-    game.send_success(&context.source, || message("commands.tick.status.sprinting", Vec::new()), true);
+    game.send_success(
+        &context.source,
+        || message("commands.tick.status.sprinting", Vec::new()),
+        true,
+    );
     Ok(1)
 }
 
@@ -135,7 +162,11 @@ fn stop_sprinting(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     if !game.stop_sprinting() {
         return Err(failure("commands.tick.sprint.stop.fail", Vec::new()));
     }
-    game.send_success(&context.source, || message("commands.tick.sprint.stop.success", Vec::new()), true);
+    game.send_success(
+        &context.source,
+        || message("commands.tick.sprint.stop.success", Vec::new()),
+        true,
+    );
     Ok(1)
 }
 
@@ -150,6 +181,10 @@ fn freeze<const FROZEN: bool>(game: &mut Game, context: &Ctx) -> Result<i32, Com
     }
     game.set_frozen(FROZEN);
     let status = if FROZEN { "frozen" } else { "running" };
-    game.send_success(&context.source, || message(&format!("commands.tick.status.{status}"), Vec::new()), true);
+    game.send_success(
+        &context.source,
+        || message(&format!("commands.tick.status.{status}"), Vec::new()),
+        true,
+    );
     Ok(i32::from(FROZEN))
 }

@@ -1,4 +1,6 @@
-use calcite_ai::brain::mobs::sniffer::{DIGGING, FEELING_HAPPY, RISING, SCENTING, SNIFFING, SnifferView, head_block_of, update_activity};
+use calcite_ai::brain::mobs::sniffer::{
+    DIGGING, FEELING_HAPPY, RISING, SCENTING, SNIFFING, SnifferView, head_block_of, update_activity,
+};
 use calcite_data::GameEvent;
 use calcite_data::entity_data_ids::{SNIFFER_DATA_DROP_SEED_AT_TICK, SNIFFER_DATA_STATE};
 use calcite_loot::{EntityParams, loot_table};
@@ -30,7 +32,11 @@ const BABY_SCENTING_PITCH: f32 = 1.3;
 
 impl MobCtx<'_> {
     fn current_sniffer_state(&self) -> i32 {
-        let synched = self.synched.iter().rev().find(|(slot, _)| *slot == SNIFFER_DATA_STATE);
+        let synched = self
+            .synched
+            .iter()
+            .rev()
+            .find(|(slot, _)| *slot == SNIFFER_DATA_STATE);
         match synched {
             Some((_, EntityValue::Id(_, state))) => *state,
             _ => sniffer::state(self.data),
@@ -41,17 +47,24 @@ impl MobCtx<'_> {
         if self.data.boolean(SILENT) {
             return;
         }
-        let step = Footstep { sound: sound_id(sound), volume: VOLUME, pitch, position: self.me.body.position };
+        let step = Footstep {
+            sound: sound_id(sound),
+            volume: VOLUME,
+            pitch,
+            position: self.me.body.position,
+        };
         self.effects.push(Effect::Sound(step, NEUTRAL));
     }
 
     fn set_sniffer_state(&mut self, state: i32) {
-        self.synched.push((SNIFFER_DATA_STATE, sniffer::state_value(state)));
+        self.synched
+            .push((SNIFFER_DATA_STATE, sniffer::state_value(state)));
         self.refit_to(sniffer::dimensions_in(self.adult_size(), self.baby, state));
     }
 
     pub(super) fn sniffer_egg(&mut self) -> Brood {
-        let pitch = (self.random.next_float() - self.random.next_float()) * EGG_PLOP_SPREAD + EGG_PLOP_PITCH;
+        let pitch = (self.random.next_float() - self.random.next_float()) * EGG_PLOP_SPREAD
+            + EGG_PLOP_PITCH;
         let at = self.me.body.position;
         let plop = (!self.data.boolean(SILENT)).then(|| sniffer::plop(at, pitch));
         Brood::SnifferEgg { at, plop }
@@ -73,12 +86,22 @@ impl SnifferView for MobCtx<'_> {
         self.set_sniffer_state(state);
         match state {
             SCENTING => {
-                let pitch = if self.baby { BABY_SCENTING_PITCH } else { PITCH };
+                let pitch = if self.baby {
+                    BABY_SCENTING_PITCH
+                } else {
+                    PITCH
+                };
                 self.sniffer_sound("minecraft:entity.sniffer.scenting", pitch);
             }
             DIGGING => {
-                self.synched.push((SNIFFER_DATA_DROP_SEED_AT_TICK, EntityValue::Int(self.tick_count + DROP_SEED_OFFSET)));
-                self.effects.push(Effect::ToTrackers(play::entity_event(self.id, DIGGING_EVENT)));
+                self.synched.push((
+                    SNIFFER_DATA_DROP_SEED_AT_TICK,
+                    EntityValue::Int(self.tick_count + DROP_SEED_OFFSET),
+                ));
+                self.effects.push(Effect::ToTrackers(play::entity_event(
+                    self.id,
+                    DIGGING_EVENT,
+                )));
             }
             _ => {}
         }
@@ -89,7 +112,10 @@ impl SnifferView for MobCtx<'_> {
     }
 
     fn diggable(&self, block: [i32; 3]) -> bool {
-        self.me.world.block_state(self.me.level, block).is_in_tag(DIGGABLE)
+        self.me
+            .world
+            .block_state(self.me.level, block)
+            .is_in_tag(DIGGABLE)
     }
 
     fn within_border(&self, block: [i32; 3]) -> bool {
@@ -105,8 +131,13 @@ pub fn may_mate(mob: &MobCtx, partner: i32) -> bool {
     if calcite_data::entity_types()[mob.kind].name != sniffer::SNIFFER {
         return true;
     }
-    let partner_state = mob.store.get(partner).filter(|entity| is_sniffer(entity)).map(|entity| sniffer::state(&entity.data));
-    sniffer::can_mate_in(mob.current_sniffer_state()) && partner_state.is_some_and(sniffer::can_mate_in)
+    let partner_state = mob
+        .store
+        .get(partner)
+        .filter(|entity| is_sniffer(entity))
+        .map(|entity| sniffer::state(&entity.data));
+    sniffer::can_mate_in(mob.current_sniffer_state())
+        && partner_state.is_some_and(sniffer::can_mate_in)
 }
 
 pub fn after_brain(ctx: &mut MobCtx<'_>) {
@@ -118,28 +149,59 @@ fn head_block(entity: &Entity) -> [i32; 3] {
     head_block_of(entity.body.position, x_rot, y_rot)
 }
 
-pub fn tick_start(entity: &Entity, (world, level): (&World, usize), level_random: &mut LegacyRandom, effects: &mut Vec<Effect>) {
+pub fn tick_start(
+    entity: &Entity,
+    (world, level): (&World, usize),
+    level_random: &mut LegacyRandom,
+    effects: &mut Vec<Effect>,
+) {
     if !is_sniffer(entity) || sniffer::state(&entity.data) != DIGGING {
         return;
     }
     let head = head_block(entity);
     if entity.tick_count % DIGGING_EVENT_PERIOD == 0 {
-        effects.push(game_event_on(entity, GameEvent::named(ENTITY_ACTION), block_center(head), None));
+        effects.push(game_event_on(
+            entity,
+            GameEvent::named(ENTITY_ACTION),
+            block_center(head),
+            None,
+        ));
     }
     if entity.data.int(SNIFFER_DATA_DROP_SEED_AT_TICK) == entity.tick_count {
         drop_seed(entity, head, (world, level), level_random, effects);
     }
 }
 
-fn drop_seed(entity: &Entity, head: [i32; 3], (world, level): (&World, usize), level_random: &mut LegacyRandom, effects: &mut Vec<Effect>) {
+fn drop_seed(
+    entity: &Entity,
+    head: [i32; 3],
+    (world, level): (&World, usize),
+    level_random: &mut LegacyRandom,
+    effects: &mut Vec<Effect>,
+) {
     if let Some(table) = loot_table(DIGGING_TABLE) {
-        let params = EntityParams { this: super::loot_facts(entity, &world.levels[level]), texts: entity.loot_texts.clone(), ..EntityParams::default() };
+        let params = EntityParams {
+            this: super::loot_facts(entity, &world.levels[level]),
+            texts: entity.loot_texts.clone(),
+            ..EntityParams::default()
+        };
         let at = head.map(f64::from);
-        let drops = crate::uncaught::uncaught(roll_entity_loot(world, level, &table, (entity.body.position, None, &params), level_random));
+        let drops = crate::uncaught::uncaught(roll_entity_loot(
+            world,
+            level,
+            &table,
+            (entity.body.position, None, &params),
+            level_random,
+        ));
         effects.extend(drops.into_iter().map(|stack| Effect::DropAt(stack, at)));
     }
     if !entity.data.boolean(SILENT) {
-        let step = Footstep { sound: sound_id("minecraft:entity.sniffer.drop_seed"), volume: VOLUME, pitch: PITCH, position: entity.body.position };
+        let step = Footstep {
+            sound: sound_id("minecraft:entity.sniffer.drop_seed"),
+            volume: VOLUME,
+            pitch: PITCH,
+            position: entity.body.position,
+        };
         effects.push(Effect::Sound(step, NEUTRAL));
     }
 }

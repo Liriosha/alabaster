@@ -41,7 +41,11 @@ pub struct DeathHooks {
 
 impl DeathHooks {
     pub fn of(has: impl Fn(usize) -> bool) -> Option<DeathHooks> {
-        let hooks = DeathHooks { oozing: has(OOZING), wind_charged: has(WIND_CHARGED), weaving: has(WEAVING) };
+        let hooks = DeathHooks {
+            oozing: has(OOZING),
+            wind_charged: has(WIND_CHARGED),
+            weaving: has(WEAVING),
+        };
         (hooks.oozing || hooks.wind_charged || hooks.weaving).then_some(hooks)
     }
 }
@@ -61,11 +65,21 @@ impl Game {
         let Some(entity) = self.entities[level].get_mut(id) else {
             return;
         };
-        let Some(hooks) = DeathHooks::of(|effect| mob::state(entity).is_some_and(|mob| mob.living.effects.has(effect))) else {
+        let Some(hooks) = DeathHooks::of(|effect| {
+            mob::state(entity).is_some_and(|mob| mob.living.effects.has(effect))
+        }) else {
             return;
         };
         let random = std::mem::replace(&mut entity.random, LegacyRandom::new(0));
-        let mut dying = Dying { hooks, source: Source::of(entity), area: entity.bounding_box(), height: entity.size().height, silent: entity.silent(), player: false, random };
+        let mut dying = Dying {
+            hooks,
+            source: Source::of(entity),
+            area: entity.bounding_box(),
+            height: entity.size().height,
+            silent: entity.silent(),
+            player: false,
+            random,
+        };
         self.run_death_hooks(level, &mut dying);
         if let Some(entity) = self.entities[level].get_mut(id) {
             entity.random = dying.random;
@@ -99,7 +113,10 @@ impl Game {
             owner: Some(owner),
             silent: dying.silent,
             damage: None,
-            wind: Some(Wind { knockback: GUST_KNOCKBACK, sound: GUST_SOUND }),
+            wind: Some(Wind {
+                knockback: GUST_KNOCKBACK,
+                sound: GUST_SOUND,
+            }),
             shaped: None,
         };
         self.explode(level, explosion);
@@ -112,9 +129,12 @@ impl Game {
         let world = &mut self.shared.world.levels[level];
         let mut woven: Vec<[i32; 3]> = Vec::new();
         for _ in 0..COBWEB_TRIES {
-            let pos: [i32; 3] = std::array::from_fn(|axis| center[axis] - COBWEB_REACH + random.next_int_bounded(2 * COBWEB_REACH + 1));
+            let pos: [i32; 3] = std::array::from_fn(|axis| {
+                center[axis] - COBWEB_REACH + random.next_int_bounded(2 * COBWEB_REACH + 1)
+            });
             let below = [pos[0], pos[1] - 1, pos[2]];
-            if !woven.contains(&pos) && world.block(pos).block().is_replaceable()
+            if !woven.contains(&pos)
+                && world.block(pos).block().is_replaceable()
                 && world.face_sturdy(world.block(below), below, Direction::Up, SupportType::Full)
             {
                 woven.push(pos);
@@ -124,7 +144,9 @@ impl Game {
             }
         }
         woven.sort_by_key(|pos| hash_bucket(*pos));
-        let cobweb = Block::from_name(COBWEB).expect("vanilla has cobwebs").default_state();
+        let cobweb = Block::from_name(COBWEB)
+            .expect("vanilla has cobwebs")
+            .default_state();
         for pos in woven {
             world.set_block(pos, cobweb, UPDATE_ALL);
             world.level_event(WEAVE_EVENT, pos, 0);
@@ -132,8 +154,15 @@ impl Game {
         self.send_level_events(level);
     }
 
-    pub(in crate::game) fn spawn_infested_silverfish(&mut self, level: usize, center: [f64; 3], motion: [f64; 3]) {
-        let Some(mut silverfish) = entity_type_id(SILVERFISH).and_then(|kind| create_entity(kind, self.shared.next_entity_id())) else {
+    pub(in crate::game) fn spawn_infested_silverfish(
+        &mut self,
+        level: usize,
+        center: [f64; 3],
+        motion: [f64; 3],
+    ) {
+        let Some(mut silverfish) = entity_type_id(SILVERFISH)
+            .and_then(|kind| create_entity(kind, self.shared.next_entity_id()))
+        else {
             return;
         };
         let yaw = self.shared.world.levels[level].random.next_float() * FULL_TURN;
@@ -155,7 +184,13 @@ impl Game {
             OOZING_SLIMES
         } else {
             let store = &self.entities[level];
-            let nearby = store.search(&area).into_iter().filter(|other| *other != id && store.get(*other).is_some_and(|other| other.kind == slime)).count();
+            let nearby = store
+                .search(&area)
+                .into_iter()
+                .filter(|other| {
+                    *other != id && store.get(*other).is_some_and(|other| other.kind == slime)
+                })
+                .count();
             let nearby = i32::try_from(nearby).unwrap_or(i32::MAX).min(cramming);
             (cramming - nearby).max(0).min(OOZING_SLIMES)
         };
@@ -174,6 +209,8 @@ impl Game {
 }
 
 fn hash_bucket([x, y, z]: [i32; 3]) -> i32 {
-    let hash = (y.wrapping_add(z.wrapping_mul(31))).wrapping_mul(31).wrapping_add(x);
+    let hash = (y.wrapping_add(z.wrapping_mul(31)))
+        .wrapping_mul(31)
+        .wrapping_add(x);
     (hash ^ ((hash as u32) >> 16) as i32) & (HASH_BUCKETS - 1)
 }

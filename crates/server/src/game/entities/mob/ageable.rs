@@ -1,5 +1,5 @@
-use calcite_data::entity_data_ids::{AGEABLE_MOB_AGE_LOCKED, AGEABLE_MOB_DATA_BABY_ID};
 use calcite_data::BlockState;
+use calcite_data::entity_data_ids::{AGEABLE_MOB_AGE_LOCKED, AGEABLE_MOB_DATA_BABY_ID};
 use calcite_protocol::play::EntityValue;
 use calcite_random::{LegacyRandom, RandomSource};
 
@@ -47,7 +47,11 @@ pub fn feeding_seconds(ticks_until_adult: i32) -> i32 {
 }
 
 pub fn baby_start_age(kind: usize) -> i32 {
-    if calcite_data::entity_types()[kind].name == super::sniffer::SNIFFER { super::sniffer::BABY_START_AGE } else { BABY_START_AGE }
+    if calcite_data::entity_types()[kind].name == super::sniffer::SNIFFER {
+        super::sniffer::BABY_START_AGE
+    } else {
+        BABY_START_AGE
+    }
 }
 
 pub struct Spot {
@@ -61,7 +65,11 @@ impl Spot {
         (2.0 * random.next_double() - 1.0) * f64::from(self.width)
     }
 
-    fn around(&self, random: &mut LegacyRandom, y: impl FnOnce(&mut LegacyRandom) -> f64) -> [f64; 3] {
+    fn around(
+        &self,
+        random: &mut LegacyRandom,
+        y: impl FnOnce(&mut LegacyRandom) -> f64,
+    ) -> [f64; 3] {
         let [x, _, z] = self.position;
         let x = x + self.random_xz(random);
         let y = y(random);
@@ -102,7 +110,9 @@ impl Ageable {
 
     pub fn age_up(&mut self, data: &mut SynchedData, seconds: i32, forced: bool) {
         let old = self.age;
-        let age = old.wrapping_add(seconds.wrapping_mul(TICKS_PER_SECOND)).min(0);
+        let age = old
+            .wrapping_add(seconds.wrapping_mul(TICKS_PER_SECOND))
+            .min(0);
         self.set_age(data, age);
         if forced {
             self.forced_age = self.forced_age.wrapping_add(age.wrapping_sub(old));
@@ -116,12 +126,20 @@ impl Ageable {
         }
     }
 
-    pub fn ai_step(&mut self, data: &mut SynchedData, random: &mut LegacyRandom, alive: bool, spot: &Spot) -> Vec<(&'static str, [f64; 3])> {
+    pub fn ai_step(
+        &mut self,
+        data: &mut SynchedData,
+        random: &mut LegacyRandom,
+        alive: bool,
+        spot: &Spot,
+    ) -> Vec<(&'static str, [f64; 3])> {
         let mut particles = Vec::new();
         let height = f64::from(spot.height);
         if self.forced_age_timer > 0 {
             if self.forced_age_timer % FORCED_AGE_PARTICLE_PERIOD == 0 {
-                let at = spot.around(random, |random| spot.position[1] + height * random.next_double() + FORCED_AGE_PARTICLE_LIFT);
+                let at = spot.around(random, |random| {
+                    spot.position[1] + height * random.next_double() + FORCED_AGE_PARTICLE_LIFT
+                });
                 particles.push((HAPPY_VILLAGER, at));
             }
             self.forced_age_timer -= 1;
@@ -134,12 +152,22 @@ impl Ageable {
                 self.set_age(data, age - 1);
             }
         }
-        particles.extend(age_lock_particle(&mut self.age_lock_particle_timer, Ageable::age_locked(data), random, spot));
+        particles.extend(age_lock_particle(
+            &mut self.age_lock_particle_timer,
+            Ageable::age_locked(data),
+            random,
+            spot,
+        ));
         particles
     }
 }
 
-pub fn age_lock_particle(timer: &mut i32, locked: bool, random: &mut LegacyRandom, spot: &Spot) -> Option<(&'static str, [f64; 3])> {
+pub fn age_lock_particle(
+    timer: &mut i32,
+    locked: bool,
+    random: &mut LegacyRandom,
+    spot: &Spot,
+) -> Option<(&'static str, [f64; 3])> {
     if *timer <= 0 {
         return None;
     }
@@ -147,18 +175,36 @@ pub fn age_lock_particle(timer: &mut i32, locked: bool, random: &mut LegacyRando
     if *timer % AGE_LOCK_PARTICLE_PERIOD == 0 {
         let height = f64::from(spot.height);
         let lift = if locked { AGE_LOCK_LIFT } else { 0.0 };
-        let at = spot.around(random, |random| spot.position[1] + height * ((2.0 * random.next_double() - 1.0) * AGE_LOCK_SPREAD) + height + f64::from(lift));
-        particle = Some((if locked { PAUSE_MOB_GROWTH } else { RESET_MOB_GROWTH }, at));
+        let at = spot.around(random, |random| {
+            spot.position[1]
+                + height * ((2.0 * random.next_double() - 1.0) * AGE_LOCK_SPREAD)
+                + height
+                + f64::from(lift)
+        });
+        particle = Some((
+            if locked {
+                PAUSE_MOB_GROWTH
+            } else {
+                RESET_MOB_GROWTH
+            },
+            at,
+        ));
     }
     *timer -= 1;
     particle
 }
 
 pub fn can_use_golden_dandelion(stack: &ItemStack, baby: bool, cooldown: i32, kind: usize) -> bool {
-    held_is(stack, GOLDEN_DANDELION) && baby && cooldown == 0 && !in_entity_tag(kind, CANNOT_BE_AGE_LOCKED)
+    held_is(stack, GOLDEN_DANDELION)
+        && baby
+        && cooldown == 0
+        && !in_entity_tag(kind, CANNOT_BE_AGE_LOCKED)
 }
 
-pub fn lock_age_with_dandelion(entity: &mut super::super::entity::Entity, held: &ItemStack) -> Option<super::interact::Interacted> {
+pub fn lock_age_with_dandelion(
+    entity: &mut super::super::entity::Entity,
+    held: &ItemStack,
+) -> Option<super::interact::Interacted> {
     let kind = entity.kind;
     let position = entity.body.position;
     let super::super::entity::Entity { data, behavior, .. } = entity;
@@ -176,13 +222,29 @@ pub fn lock_age_with_dandelion(entity: &mut super::super::entity::Entity, held: 
         mob.persistence_required = true;
     }
     let effects = vec![age_lock_sound(locked, position)];
-    Some(super::interact::Interacted { swing: Some(super::interact::Swing::Predicted), held: super::interact::Held::Consumed, effects })
+    Some(super::interact::Interacted {
+        swing: Some(super::interact::Swing::Predicted),
+        held: super::interact::Held::Consumed,
+        effects,
+    })
 }
 
 pub fn age_lock_sound(locked: bool, [x, y, z]: [f64; 3]) -> Effect {
-    let sound = sound_id(if locked { GOLDEN_DANDELION_USE } else { GOLDEN_DANDELION_UNUSE });
+    let sound = sound_id(if locked {
+        GOLDEN_DANDELION_USE
+    } else {
+        GOLDEN_DANDELION_UNUSE
+    });
     let position = [x.floor() + 0.5, y.floor() + 0.5, z.floor() + 0.5];
-    Effect::Sound(Footstep { sound, volume: AGE_LOCK_VOLUME, pitch: AGE_LOCK_PITCH, position }, PLAYERS)
+    Effect::Sound(
+        Footstep {
+            sound,
+            volume: AGE_LOCK_VOLUME,
+            pitch: AGE_LOCK_PITCH,
+            position,
+        },
+        PLAYERS,
+    )
 }
 
 #[derive(Default)]
@@ -197,7 +259,13 @@ impl Animal {
         self.in_love > 0
     }
 
-    pub fn ai_step(&mut self, data: &mut SynchedData, random: &mut LegacyRandom, alive: bool, spot: &Spot) -> Vec<(&'static str, [f64; 3])> {
+    pub fn ai_step(
+        &mut self,
+        data: &mut SynchedData,
+        random: &mut LegacyRandom,
+        alive: bool,
+        spot: &Spot,
+    ) -> Vec<(&'static str, [f64; 3])> {
         let particles = self.ageable.ai_step(data, random, alive, spot);
         if self.ageable.age != 0 {
             self.in_love = 0;

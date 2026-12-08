@@ -45,7 +45,11 @@ impl Level {
         }
         let block = state.block();
         if age == FLOWER_AGE && can_survive(block.default_state(), self, above) {
-            let chance = if height >= MAX_HEIGHT { TALL_FLOWER_CHANCE } else { FLOWER_CHANCE };
+            let chance = if height >= MAX_HEIGHT {
+                TALL_FLOWER_CHANCE
+            } else {
+                FLOWER_CHANCE
+            };
             if self.random.next_double() <= chance {
                 self.set_block(above, known().cactus_flower, UPDATE_ALL);
             }
@@ -60,7 +64,13 @@ impl Level {
         }
     }
 
-    fn column_height(&self, state: BlockState, [x, y, z]: Pos, give_up_at: i32, give_up: bool) -> i32 {
+    fn column_height(
+        &self,
+        state: BlockState,
+        [x, y, z]: Pos,
+        give_up_at: i32,
+        give_up: bool,
+    ) -> i32 {
         let mut height = 1;
         while self.block([x, y - height, z]).block() == state.block() {
             height += 1;

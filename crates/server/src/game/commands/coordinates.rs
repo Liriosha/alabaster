@@ -46,7 +46,11 @@ const UNCHANGED: WorldCoordinate = WorldCoordinate {
 
 impl WorldCoordinate {
     fn get(self, original: f64) -> f64 {
-        if self.relative { self.value + original } else { self.value }
+        if self.relative {
+            self.value + original
+        } else {
+            self.value
+        }
     }
 }
 
@@ -65,8 +69,12 @@ enum Number {
 impl Coordinates {
     pub fn position(&self, source: &CommandSource) -> [f64; 3] {
         match self {
-            Coordinates::World(axes) => array::from_fn(|axis| axes[axis].get(source.position[axis])),
-            Coordinates::Local(offsets) => local_position(source.anchored_position(), source.rotation, *offsets),
+            Coordinates::World(axes) => {
+                array::from_fn(|axis| axes[axis].get(source.position[axis]))
+            }
+            Coordinates::Local(offsets) => {
+                local_position(source.anchored_position(), source.rotation, *offsets)
+            }
         }
     }
 
@@ -84,7 +92,10 @@ impl Coordinates {
     pub fn rotation(&self, source: &CommandSource) -> [f32; 2] {
         let [y_rot, x_rot] = source.rotation;
         match self {
-            Coordinates::World([x, y, _]) => [y.get(f64::from(y_rot)) as f32, x.get(f64::from(x_rot)) as f32],
+            Coordinates::World([x, y, _]) => [
+                y.get(f64::from(y_rot)) as f32,
+                x.get(f64::from(x_rot)) as f32,
+            ],
             Coordinates::Local(_) => [0.0, 0.0],
         }
     }
@@ -99,7 +110,11 @@ pub fn block_containing(position: [f64; 3]) -> [i32; 3] {
     position.map(|value| value.floor() as i32)
 }
 
-fn local_position(origin: [f64; 3], [y_rot, x_rot]: [f32; 2], [left, up, forwards]: [f64; 3]) -> [f64; 3] {
+fn local_position(
+    origin: [f64; 3],
+    [y_rot, x_rot]: [f32; 2],
+    [left, up, forwards]: [f64; 3],
+) -> [f64; 3] {
     let turn = |degrees: f32| f64::from(degrees * mth::DEG_TO_RAD);
     let y_cos = mth::cos(turn(y_rot + RIGHT_ANGLE));
     let y_sin = mth::sin(turn(y_rot + RIGHT_ANGLE));
@@ -110,7 +125,9 @@ fn local_position(origin: [f64; 3], [y_rot, x_rot]: [f32; 2], [left, up, forward
     let ahead = [y_cos * x_cos, x_sin, y_sin * x_cos].map(f64::from);
     let above = [y_cos * x_cos_up, x_sin_up, y_sin * x_cos_up].map(f64::from);
     let side = cross(ahead, above).map(|value| -value);
-    array::from_fn(|axis| origin[axis] + (ahead[axis] * forwards + above[axis] * up + side[axis] * left))
+    array::from_fn(|axis| {
+        origin[axis] + (ahead[axis] * forwards + above[axis] * up + side[axis] * left)
+    })
 }
 
 fn cross([ax, ay, az]: [f64; 3], [bx, by, bz]: [f64; 3]) -> [f64; 3] {
@@ -120,9 +137,19 @@ fn cross([ax, ay, az]: [f64; 3], [bx, by, bz]: [f64; 3]) -> [f64; 3] {
 pub fn parse(reader: &mut StringReader, kind: CoordinateType) -> Result<Coordinates, CommandError> {
     let local = reader.peek() == Some(LOCAL);
     match kind {
-        CoordinateType::Vec3 | CoordinateType::Offset | CoordinateType::BlockPos if local => parse_local(reader),
-        CoordinateType::Vec3 => parse_world(reader, Number::Double { center: true }, Number::Double { center: false }),
-        CoordinateType::Offset => parse_world(reader, Number::Double { center: false }, Number::Double { center: false }),
+        CoordinateType::Vec3 | CoordinateType::Offset | CoordinateType::BlockPos if local => {
+            parse_local(reader)
+        }
+        CoordinateType::Vec3 => parse_world(
+            reader,
+            Number::Double { center: true },
+            Number::Double { center: false },
+        ),
+        CoordinateType::Offset => parse_world(
+            reader,
+            Number::Double { center: false },
+            Number::Double { center: false },
+        ),
         CoordinateType::BlockPos => parse_world(reader, Number::Int, Number::Int),
         CoordinateType::ColumnPos => {
             let [x, z] = parse_pair(reader, Number::Int, POS2D_INCOMPLETE)?;
@@ -133,27 +160,45 @@ pub fn parse(reader: &mut StringReader, kind: CoordinateType) -> Result<Coordina
             Ok(Coordinates::World([x, UNCHANGED, z]))
         }
         CoordinateType::Rotation => {
-            let [y, x] = parse_pair(reader, Number::Double { center: false }, ROTATION_INCOMPLETE)?;
+            let [y, x] = parse_pair(
+                reader,
+                Number::Double { center: false },
+                ROTATION_INCOMPLETE,
+            )?;
             Ok(Coordinates::World([x, y, UNCHANGED]))
         }
     }
 }
 
-fn parse_world(reader: &mut StringReader, horizontal: Number, vertical: Number) -> Result<Coordinates, CommandError> {
+fn parse_world(
+    reader: &mut StringReader,
+    horizontal: Number,
+    vertical: Number,
+) -> Result<Coordinates, CommandError> {
     let start = reader.cursor();
     let x = parse_coordinate(reader, horizontal)?;
-    let y = then(reader, start, POS3D_INCOMPLETE, |reader| parse_coordinate(reader, vertical))?;
-    let z = then(reader, start, POS3D_INCOMPLETE, |reader| parse_coordinate(reader, horizontal))?;
+    let y = then(reader, start, POS3D_INCOMPLETE, |reader| {
+        parse_coordinate(reader, vertical)
+    })?;
+    let z = then(reader, start, POS3D_INCOMPLETE, |reader| {
+        parse_coordinate(reader, horizontal)
+    })?;
     Ok(Coordinates::World([x, y, z]))
 }
 
-fn parse_pair(reader: &mut StringReader, number: Number, incomplete: &str) -> Result<[WorldCoordinate; 2], CommandError> {
+fn parse_pair(
+    reader: &mut StringReader,
+    number: Number,
+    incomplete: &str,
+) -> Result<[WorldCoordinate; 2], CommandError> {
     if !reader.can_read() {
         return Err(failure_at(incomplete, Vec::new(), reader));
     }
     let start = reader.cursor();
     let first = parse_coordinate(reader, number)?;
-    let second = then(reader, start, incomplete, |reader| parse_coordinate(reader, number))?;
+    let second = then(reader, start, incomplete, |reader| {
+        parse_coordinate(reader, number)
+    })?;
     Ok([first, second])
 }
 
@@ -171,7 +216,10 @@ fn then<'a, T>(
     parse(reader)
 }
 
-fn parse_coordinate(reader: &mut StringReader, number: Number) -> Result<WorldCoordinate, CommandError> {
+fn parse_coordinate(
+    reader: &mut StringReader,
+    number: Number,
+) -> Result<WorldCoordinate, CommandError> {
     match reader.peek() {
         Some(LOCAL) => return Err(failure_at(MIXED, Vec::new(), reader)),
         None => {
@@ -205,8 +253,12 @@ fn parse_coordinate(reader: &mut StringReader, number: Number) -> Result<WorldCo
 fn parse_local(reader: &mut StringReader) -> Result<Coordinates, CommandError> {
     let start = reader.cursor();
     let left = read_local(reader, start)?;
-    let up = then(reader, start, POS3D_INCOMPLETE, |reader| read_local(reader, start))?;
-    let forwards = then(reader, start, POS3D_INCOMPLETE, |reader| read_local(reader, start))?;
+    let up = then(reader, start, POS3D_INCOMPLETE, |reader| {
+        read_local(reader, start)
+    })?;
+    let forwards = then(reader, start, POS3D_INCOMPLETE, |reader| {
+        read_local(reader, start)
+    })?;
     Ok(Coordinates::Local([left, up, forwards]))
 }
 
@@ -240,8 +292,17 @@ pub fn suggest(kind: CoordinateType, mut builder: Builder) -> Suggestions<Messag
 }
 
 fn candidates(remaining: &str, kind: CoordinateType, axes: usize) -> Vec<String> {
-    let default = if remaining.starts_with(LOCAL) { LOCAL } else { RELATIVE }.to_string();
-    let mut given: Vec<&str> = if remaining.is_empty() { Vec::new() } else { remaining.split(SEPARATOR).collect() };
+    let default = if remaining.starts_with(LOCAL) {
+        LOCAL
+    } else {
+        RELATIVE
+    }
+    .to_string();
+    let mut given: Vec<&str> = if remaining.is_empty() {
+        Vec::new()
+    } else {
+        remaining.split(SEPARATOR).collect()
+    };
     while given.last() == Some(&"") {
         given.pop();
     }
@@ -249,7 +310,12 @@ fn candidates(remaining: &str, kind: CoordinateType, axes: usize) -> Vec<String>
         return Vec::new();
     }
     let filled = |count: usize| -> String {
-        let fields: Vec<&str> = given.iter().copied().chain(iter::repeat(default.as_str())).take(count).collect();
+        let fields: Vec<&str> = given
+            .iter()
+            .copied()
+            .chain(iter::repeat(default.as_str()))
+            .take(count)
+            .collect();
         fields.join(" ")
     };
     if parse(&mut StringReader::new(&filled(axes)), kind).is_err() {

@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use calcite_structures::beardifier::kernel;
-use calcite_structures::definition::{structures, TerrainAdjustment};
+use calcite_structures::definition::{TerrainAdjustment, structures};
 use calcite_structures::references::summaries;
 use calcite_structures::{Beardifier, Dimension, Generator, StructureStart, create_references};
 use calcite_worldgen::{ContextSampler, HeightmapKind, ProtoChunk};
@@ -14,7 +14,9 @@ fn fnv(hash: u64, value: i64) -> u64 {
 }
 
 pub fn kernel_line() -> String {
-    let hash = kernel().iter().fold(FNV_OFFSET, |hash, value| fnv(hash, i64::from(value.to_bits() as i32)));
+    let hash = kernel().iter().fold(FNV_OFFSET, |hash, value| {
+        fnv(hash, i64::from(value.to_bits() as i32))
+    });
     format!("beard kernel {}", hash as i64)
 }
 
@@ -44,7 +46,10 @@ fn targets(starts: &[&StructureStart]) -> Vec<[i32; 2]> {
         }
         let bb = start.bounding_box();
         let [center_x, _, center_z] = bb.center();
-        for target in [[center_x >> 4, center_z >> 4], [bb.min_x >> 4, bb.min_z >> 4]] {
+        for target in [
+            [center_x >> 4, center_z >> 4],
+            [bb.min_x >> 4, bb.min_z >> 4],
+        ] {
             if !targets.contains(&target) {
                 targets.push(target);
             }
@@ -64,12 +69,20 @@ pub fn run(
     for target in targets(starts) {
         let line = format!("{prefix} beard {},{}", target[0], target[1]);
         let references = create_references(target, |source| summaries(starts_in(source)));
-        let beardifier = Beardifier::for_structures_in_chunk(target, &references, |structure, source| {
-            starts_in(source).iter().find(|start| start.structure == structure)
-        });
+        let beardifier =
+            Beardifier::for_structures_in_chunk(target, &references, |structure, source| {
+                starts_in(source)
+                    .iter()
+                    .find(|start| start.structure == structure)
+            });
         let [rigids, junctions] = beardifier.sizes();
         out.push(format!("{line} rigids={rigids} junctions={junctions}"));
-        let Generator::Noise { state, noise: generator, .. } = dimension.generator else {
+        let Generator::Noise {
+            state,
+            noise: generator,
+            ..
+        } = dimension.generator
+        else {
             continue;
         };
         let settings = generator.settings();
@@ -85,7 +98,9 @@ pub fn run(
         }
         out.push(format!("{line} density={}", hash as i64));
         let mut chunk = ProtoChunk::new(target[0], target[1], dimension.min_y, dimension.height);
-        if let Some(mut noise) = generator.noise_chunk_near_structures(state, &chunk, Some(&beardifier)) {
+        if let Some(mut noise) =
+            generator.noise_chunk_near_structures(state, &chunk, Some(&beardifier))
+        {
             generator.fill_from_noise(state, &mut noise, &mut chunk);
         }
         print(out, &line, &chunk);
@@ -103,9 +118,16 @@ fn print(out: &mut Vec<String>, prefix: &str, chunk: &ProtoChunk) {
                 }
             }
         }
-        out.push(format!("{prefix} section {} blocks={}", chunk.section_y(index), hash as i64));
+        out.push(format!(
+            "{prefix} section {} blocks={}",
+            chunk.section_y(index),
+            hash as i64
+        ));
     }
-    for (kind, key) in HeightmapKind::WORLDGEN.into_iter().zip(["WORLD_SURFACE_WG", "OCEAN_FLOOR_WG"]) {
+    for (kind, key) in HeightmapKind::WORLDGEN
+        .into_iter()
+        .zip(["WORLD_SURFACE_WG", "OCEAN_FLOOR_WG"])
+    {
         let heights: Vec<String> = (0..16)
             .flat_map(|z| (0..16).map(move |x| [x, z]))
             .map(|[x, z]| chunk.first_available(kind, x, z).to_string())

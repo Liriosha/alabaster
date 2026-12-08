@@ -28,7 +28,9 @@ impl TagSet {
         registries.retain(|registry| !registry.tags.is_empty());
         registries.sort_by_key(|registry| registry.registry);
         for registry in &mut registries {
-            registry.tags.sort_by(|left, right| left.name.cmp(&right.name));
+            registry
+                .tags
+                .sort_by(|left, right| left.name.cmp(&right.name));
         }
         TagSet { registries }
     }
@@ -56,11 +58,16 @@ impl TagSet {
     }
 
     pub fn networked(&self) -> Vec<&RegistryTagSet> {
-        self.registries.iter().filter(|registry| crate::registries::is_networked(registry.registry)).collect()
+        self.registries
+            .iter()
+            .filter(|registry| crate::registries::is_networked(registry.registry))
+            .collect()
     }
 
     pub fn registry(&self, registry: &str) -> Option<&RegistryTagSet> {
-        self.registries.iter().find(|candidate| candidate.registry == registry)
+        self.registries
+            .iter()
+            .find(|candidate| candidate.registry == registry)
     }
 
     pub fn get(&self, registry: &str, tag: &str) -> Option<&[u32]> {
@@ -93,7 +100,9 @@ impl TagSet {
     }
 
     pub fn names(&self, registry: &str) -> impl Iterator<Item = &str> {
-        self.registry(registry).into_iter().flat_map(|tags| tags.tags.iter().map(|tag| tag.name.as_str()))
+        self.registry(registry)
+            .into_iter()
+            .flat_map(|tags| tags.tags.iter().map(|tag| tag.name.as_str()))
     }
 }
 
@@ -124,7 +133,9 @@ pub fn tagged(registry: &str, tag: &str, id: u32) -> bool {
         if seen.0 != generation {
             *seen = (generation, tags());
         }
-        seen.1.get(registry, tag).is_some_and(|entries| entries.contains(&id))
+        seen.1
+            .get(registry, tag)
+            .is_some_and(|entries| entries.contains(&id))
     })
 }
 

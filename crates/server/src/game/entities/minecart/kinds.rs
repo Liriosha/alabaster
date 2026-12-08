@@ -14,8 +14,8 @@ use crate::game::entities::mob::{Held, Interacted, Interactor, Swing};
 use crate::game::entities::tick::Effect;
 use crate::game::entities::vehicle::{self, VehicleHurt};
 use crate::game::explosion::{Explosion, Interaction, Source};
-use crate::game::play::body::Footstep;
 use crate::game::play::DamageSource;
+use crate::game::play::body::Footstep;
 use crate::game::sounds::sound_id;
 use crate::world::explosion::Calculator;
 
@@ -52,7 +52,12 @@ pub struct Fuse {
 
 impl Fuse {
     pub fn new() -> Fuse {
-        Fuse { ticks: UNLIT, power: DEFAULT_POWER, speed_factor: DEFAULT_SPEED_FACTOR, ignited_by: None }
+        Fuse {
+            ticks: UNLIT,
+            power: DEFAULT_POWER,
+            speed_factor: DEFAULT_SPEED_FACTOR,
+            ignited_by: None,
+        }
     }
 
     pub fn primed(&self) -> bool {
@@ -73,11 +78,23 @@ pub fn load(cart: &mut MinecartState, input: &mut Input) {
         }
         CartKind::Tnt => {
             cart.fuse.ticks = input.int_or("fuse", UNLIT);
-            cart.fuse.power = input.float_or("explosion_power", DEFAULT_POWER).clamp(0.0, MAX_FACTOR);
-            cart.fuse.speed_factor = input.float_or("explosion_speed_factor", DEFAULT_SPEED_FACTOR).clamp(0.0, MAX_FACTOR);
+            cart.fuse.power = input
+                .float_or("explosion_power", DEFAULT_POWER)
+                .clamp(0.0, MAX_FACTOR);
+            cart.fuse.speed_factor = input
+                .float_or("explosion_speed_factor", DEFAULT_SPEED_FACTOR)
+                .clamp(0.0, MAX_FACTOR);
         }
         CartKind::Hopper => cart.enabled = input.boolean_or("Enabled", true),
-        CartKind::Spawner => cart.spawner = Some(Box::new(cart.spawner.as_deref().cloned().unwrap_or_default().load(input.tag))),
+        CartKind::Spawner => {
+            cart.spawner = Some(Box::new(
+                cart.spawner
+                    .as_deref()
+                    .cloned()
+                    .unwrap_or_default()
+                    .load(input.tag),
+            ))
+        }
         CartKind::Command => {}
         CartKind::Ride | CartKind::Chest => {}
     }
@@ -118,11 +135,21 @@ pub fn save(cart: &MinecartState, put: &mut impl FnMut(&str, Tag)) {
 
 pub fn fuel_interaction(entity: &Entity, player: &Interactor) -> Interacted {
     let fuel = state(entity).map_or(0, |cart| cart.fuel);
-    let fuels = calcite_data::tags().get(ITEM_TAGS, FUEL_TAG).is_some_and(|items| items.contains(&player.held.item));
+    let fuels = calcite_data::tags()
+        .get(ITEM_TAGS, FUEL_TAG)
+        .is_some_and(|items| items.contains(&player.held.item));
     let accepts = fuels && fuel + FUEL_PER_ITEM <= MAX_FUEL;
     let held = if accepts { Held::Consumed } else { Held::Kept };
-    let effects = if accepts { vec![Effect::Fuel(player.position)] } else { Vec::new() };
-    Interacted { swing: Some(Swing::Predicted), held, effects }
+    let effects = if accepts {
+        vec![Effect::Fuel(player.position)]
+    } else {
+        Vec::new()
+    };
+    Interacted {
+        swing: Some(Swing::Predicted),
+        held,
+        effects,
+    }
 }
 
 pub fn add_fuel(entity: &mut Entity, from: [f64; 3]) {
@@ -153,7 +180,12 @@ pub fn burn_fuel(entity: &mut Entity) {
     }
 }
 
-pub fn activate(entity: &mut Entity, powered: bool, around: &CartAround, effects: &mut Vec<Effect>) {
+pub fn activate(
+    entity: &mut Entity,
+    powered: bool,
+    around: &CartAround,
+    effects: &mut Vec<Effect>,
+) {
     let Some(kind) = state(entity).map(|cart| cart.kind) else {
         return;
     };
@@ -161,7 +193,13 @@ pub fn activate(entity: &mut Entity, powered: bool, around: &CartAround, effects
     match kind {
         CartKind::Command => {
             let game_time = around.world.data.game_time;
-            command::activate(entity, powered, game_time, around.world.rules.boolean(COMMAND_BLOCKS_WORK), effects);
+            command::activate(
+                entity,
+                powered,
+                game_time,
+                around.world.rules.boolean(COMMAND_BLOCKS_WORK),
+                effects,
+            );
         }
         CartKind::Ride if powered => {
             if !entity.passengers.is_empty() {
@@ -169,9 +207,15 @@ pub fn activate(entity: &mut Entity, powered: bool, around: &CartAround, effects
             }
             if entity.data.int(vehicle::HURT_TIME) == 0 {
                 let direction = entity.data.int(vehicle::HURT_DIR);
-                entity.data.set(vehicle::HURT_DIR, EntityValue::Int(-direction));
-                entity.data.set(vehicle::HURT_TIME, EntityValue::Int(ACTIVATED_HURT_TIME));
-                entity.data.set(vehicle::DAMAGE, EntityValue::Float(ACTIVATED_DAMAGE));
+                entity
+                    .data
+                    .set(vehicle::HURT_DIR, EntityValue::Int(-direction));
+                entity
+                    .data
+                    .set(vehicle::HURT_TIME, EntityValue::Int(ACTIVATED_HURT_TIME));
+                entity
+                    .data
+                    .set(vehicle::DAMAGE, EntityValue::Float(ACTIVATED_DAMAGE));
                 entity.sync_velocity = true;
             }
         }
@@ -180,7 +224,11 @@ pub fn activate(entity: &mut Entity, powered: bool, around: &CartAround, effects
                 cart.enabled = !powered;
             }
         }
-        CartKind::Tnt if powered && tnt_explodes && !state(entity).is_some_and(|cart| cart.fuse.primed()) => prime(entity, None, effects),
+        CartKind::Tnt
+            if powered && tnt_explodes && !state(entity).is_some_and(|cart| cart.fuse.primed()) =>
+        {
+            prime(entity, None, effects)
+        }
         _ => {}
     }
 }
@@ -195,9 +243,20 @@ pub fn prime(entity: &mut Entity, ignited_by: Option<Option<u128>>, effects: &mu
     if ignited_by.is_some() && cart.fuse.ignited_by.is_none() {
         cart.fuse.ignited_by = ignited_by;
     }
-    effects.push(Effect::ToTrackers(calcite_protocol::play::entity_event(entity.id, PRIME_EVENT)));
+    effects.push(Effect::ToTrackers(calcite_protocol::play::entity_event(
+        entity.id,
+        PRIME_EVENT,
+    )));
     if !silent {
-        effects.push(Effect::Sound(Footstep { sound: sound_id(PRIMED_SOUND), volume: 1.0, pitch: 1.0, position }, BLOCKS));
+        effects.push(Effect::Sound(
+            Footstep {
+                sound: sound_id(PRIMED_SOUND),
+                volume: 1.0,
+                pitch: 1.0,
+                position,
+            },
+            BLOCKS,
+        ));
     }
 }
 
@@ -217,14 +276,24 @@ pub fn tick_fuse(entity: &mut Entity, tnt_explodes: bool, effects: &mut Vec<Effe
     }
 }
 
-pub fn fall_blast(entity: &mut Entity, distance: f64, tnt_explodes: bool, effects: &mut Vec<Effect>) {
+pub fn fall_blast(
+    entity: &mut Entity,
+    distance: f64,
+    tnt_explodes: bool,
+    effects: &mut Vec<Effect>,
+) {
     if state(entity).is_some_and(|cart| cart.kind == CartKind::Tnt) && distance >= FALL_BLAST {
         let power = distance / FALL_SCALE;
         tnt_blast(entity, power * power, tnt_explodes, effects);
     }
 }
 
-pub fn tnt_blast(entity: &mut Entity, speed_squared: f64, tnt_explodes: bool, effects: &mut Vec<Effect>) {
+pub fn tnt_blast(
+    entity: &mut Entity,
+    speed_squared: f64,
+    tnt_explodes: bool,
+    effects: &mut Vec<Effect>,
+) {
     let Some(fuse) = state(entity).map(|cart| cart.fuse) else {
         return;
     };
@@ -236,13 +305,19 @@ pub fn tnt_blast(entity: &mut Entity, speed_squared: f64, tnt_explodes: bool, ef
         return;
     }
     let speed = speed_squared.sqrt().min(MAX_SPEED);
-    let radius = (f64::from(fuse.power) + f64::from(fuse.speed_factor) * entity.random.next_double() * SPEED_SCALE * speed) as f32;
+    let radius = (f64::from(fuse.power)
+        + f64::from(fuse.speed_factor) * entity.random.next_double() * SPEED_SCALE * speed)
+        as f32;
     effects.push(Effect::Explode(Box::new(Explosion {
         center: entity.body.position,
         radius,
         fire: false,
         interaction: Interaction::Tnt,
-        calculator: if fuse.primed() { Calculator::PrimedCart } else { Calculator::Default },
+        calculator: if fuse.primed() {
+            Calculator::PrimedCart
+        } else {
+            Calculator::Default
+        },
         source: Some(Source::of(entity)),
         owner: fuse.ignited_by.flatten(),
         damage: None,
@@ -259,13 +334,22 @@ pub fn ignites_tnt(entity: &Entity, source: &DamageSource) -> bool {
 }
 
 fn source_ignites(source: &DamageSource) -> bool {
-    match source.direct.as_ref().and_then(|direct| direct.projectile_fire) {
+    match source
+        .direct
+        .as_ref()
+        .and_then(|direct| direct.projectile_fire)
+    {
         Some(burning) => burning,
         None => source.is(IS_FIRE) || source.is(IS_EXPLOSION),
     }
 }
 
-pub fn ignite_by_arrow(entity: &mut Entity, source: &DamageSource, rules: &VehicleHurt, effects: &mut Vec<Effect>) {
+pub fn ignite_by_arrow(
+    entity: &mut Entity,
+    source: &DamageSource,
+    rules: &VehicleHurt,
+    effects: &mut Vec<Effect>,
+) {
     let Some([x, y, z]) = source.burning_arrow else {
         return;
     };
@@ -278,7 +362,12 @@ pub fn ignite_by_arrow(entity: &mut Entity, source: &DamageSource, rules: &Vehic
     tnt_blast(entity, x * x + y * y + z * z, rules.tnt_explodes, effects);
 }
 
-pub fn fuse_on_destroy(entity: &mut Entity, source: &DamageSource, rules: &VehicleHurt, effects: &mut Vec<Effect>) -> bool {
+pub fn fuse_on_destroy(
+    entity: &mut Entity,
+    source: &DamageSource,
+    rules: &VehicleHurt,
+    effects: &mut Vec<Effect>,
+) -> bool {
     let Some(cart) = state(entity).filter(|cart| cart.kind == CartKind::Tnt) else {
         return false;
     };
@@ -288,7 +377,8 @@ pub fn fuse_on_destroy(entity: &mut Entity, source: &DamageSource, rules: &Vehic
     }
     if !cart.fuse.primed() {
         prime_by(entity, source, rules, effects);
-        let ticks = entity.random.next_int_bounded(RANDOM_FUSE) + entity.random.next_int_bounded(RANDOM_FUSE);
+        let ticks = entity.random.next_int_bounded(RANDOM_FUSE)
+            + entity.random.next_int_bounded(RANDOM_FUSE);
         if let Some(cart) = state_mut(entity) {
             cart.fuse.ticks = ticks;
         }
@@ -296,9 +386,18 @@ pub fn fuse_on_destroy(entity: &mut Entity, source: &DamageSource, rules: &Vehic
     true
 }
 
-fn prime_by(entity: &mut Entity, source: &DamageSource, rules: &VehicleHurt, effects: &mut Vec<Effect>) {
+fn prime_by(
+    entity: &mut Entity,
+    source: &DamageSource,
+    rules: &VehicleHurt,
+    effects: &mut Vec<Effect>,
+) {
     if !rules.tnt_explodes {
         return;
     }
-    prime(entity, Some(source.causing.as_ref().map(|causing| causing.uuid)), effects);
+    prime(
+        entity,
+        Some(source.causing.as_ref().map(|causing| causing.uuid)),
+        effects,
+    );
 }

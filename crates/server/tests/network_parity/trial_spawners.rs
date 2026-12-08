@@ -41,11 +41,19 @@ const ITEM_SPAWNERS: &[&str] = &[
     r#"summon ominous_item_spawner 8.5 -50 10.5 {item:{id:"minecraft:dirt",count:3},spawn_item_after_ticks:41L}"#,
     "data get entity @e[type=ominous_item_spawner,limit=1,sort=nearest] item",
 ];
-const ITEMS_GONE: &[&str] = &["kill @e[type=arrow]", "kill @e[type=wind_charge]", "kill @e[type=item]"];
+const ITEMS_GONE: &[&str] = &[
+    "kill @e[type=arrow]",
+    "kill @e[type=wind_charge]",
+    "kill @e[type=item]",
+];
 const SHOOTERS: [&str; 2] = ["minecraft:arrow", "minecraft:wind_charge"];
 const OMEN_SCAN: u64 = 40;
 const SHOOTING: u64 = 40;
-const KILL: &[&str] = &["gamerule mob_drops false", "kill @e[type=pig]", "gamerule mob_drops true"];
+const KILL: &[&str] = &[
+    "gamerule mob_drops false",
+    "kill @e[type=pig]",
+    "gamerule mob_drops true",
+];
 const CLEANUP: &[&str] = &[
     "setblock 0 -60 4 air",
     "gamerule spawn_mobs false",
@@ -67,7 +75,12 @@ const COOLING: u64 = 30;
 const DYING: u64 = 21;
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, run_trial)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, run_trial)],
+    )
 }
 
 fn run_trial(session: &mut Session) {
@@ -106,8 +119,14 @@ fn turn_ominous(session: &mut Session) {
 }
 
 fn shoot_items(session: &mut Session) {
-    session.transcript.scattered_kinds.extend(SHOOTERS.map(type_id));
-    session.transcript.hidden_mover_kinds.extend(SHOOTERS.map(type_id));
+    session
+        .transcript
+        .scattered_kinds
+        .extend(SHOOTERS.map(type_id));
+    session
+        .transcript
+        .hidden_mover_kinds
+        .extend(SHOOTERS.map(type_id));
     run(session, ITEM_SPAWNERS);
     step_ticks_at_once(session, SHOOTING);
     step_ticks_at_once(session, 1);

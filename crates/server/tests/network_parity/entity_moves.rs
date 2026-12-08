@@ -39,14 +39,22 @@ impl Places {
         let position = point(&mut reader);
         let first = reader.u8().expect("movement");
         if first != 0 {
-            reader.bytes(PACKED_MOVEMENT_BYTES).expect("packed movement");
+            reader
+                .bytes(PACKED_MOVEMENT_BYTES)
+                .expect("packed movement");
             if first & PARTIAL_SCALE != 0 {
                 reader.varint().expect("movement scale");
             }
         }
         let x_rot = reader.u8().expect("x rotation");
         let y_rot = reader.u8().expect("y rotation");
-        self.known.insert(entity, Place { position, rotation: [y_rot, x_rot] });
+        self.known.insert(
+            entity,
+            Place {
+                position,
+                rotation: [y_rot, x_rot],
+            },
+        );
     }
 
     pub fn teleported(&mut self, packet: &[u8]) {
@@ -73,14 +81,31 @@ impl Places {
             (_, None) => return unplaced(id, reader),
             (play_out::MOVE_ENTITY_ROT, Some(place)) => {
                 let ground = reader.bool().expect("on ground");
-                let rotation = [reader.u8().expect("y rotation"), reader.u8().expect("x rotation")];
-                (Path { stepped: false, points: vec![place.position] }, rotation, ground)
+                let rotation = [
+                    reader.u8().expect("y rotation"),
+                    reader.u8().expect("x rotation"),
+                ];
+                (
+                    Path {
+                        stepped: false,
+                        points: vec![place.position],
+                    },
+                    rotation,
+                    ground,
+                )
             }
             (_, Some(place)) => shifted(id, &mut reader, place),
         };
         let end = *path.points.last().expect("a path ends somewhere");
-        self.known.insert(entity, Place { position: end, rotation });
-        let still = earlier.is_some_and(|earlier| path.points.iter().all(|point| *point == earlier.position));
+        self.known.insert(
+            entity,
+            Place {
+                position: end,
+                rotation,
+            },
+        );
+        let still = earlier
+            .is_some_and(|earlier| path.points.iter().all(|point| *point == earlier.position));
         if still && earlier.is_some_and(|earlier| earlier.rotation == rotation) {
             return None;
         }
@@ -89,8 +114,15 @@ impl Places {
             (false, true) => "stepped",
             (false, false) => "linear",
         };
-        let points: Vec<[f64; 3]> = path.points.iter().map(|point| point.map(|axis| axis as f64 / TRUNCATION_STEPS)).collect();
-        Some(format!("entity {entity} moves {kind} {points:?} rotation {} {} ground {ground}", rotation[0], rotation[1]))
+        let points: Vec<[f64; 3]> = path
+            .points
+            .iter()
+            .map(|point| point.map(|axis| axis as f64 / TRUNCATION_STEPS))
+            .collect();
+        Some(format!(
+            "entity {entity} moves {kind} {points:?} rotation {} {} ground {ground}",
+            rotation[0], rotation[1]
+        ))
     }
 }
 
@@ -107,11 +139,21 @@ fn shifted(id: i32, reader: &mut Reader, place: Place) -> (Path, [u8; 2], bool) 
         })
         .collect();
     let rotation = if id == play_out::MOVE_ENTITY_POS_ROT {
-        [reader.u8().expect("y rotation"), reader.u8().expect("x rotation")]
+        [
+            reader.u8().expect("y rotation"),
+            reader.u8().expect("x rotation"),
+        ]
     } else {
         place.rotation
     };
-    (Path { stepped: steps > 0, points }, rotation, ground)
+    (
+        Path {
+            stepped: steps > 0,
+            points,
+        },
+        rotation,
+        ground,
+    )
 }
 
 fn synced(reader: &mut Reader) -> (Path, [u8; 2], bool) {
@@ -124,9 +166,15 @@ fn synced(reader: &mut Reader) -> (Path, [u8; 2], bool) {
                 at
             })
             .collect();
-        Path { stepped: true, points }
+        Path {
+            stepped: true,
+            points,
+        }
     } else {
-        Path { stepped: false, points: vec![point(reader)] }
+        Path {
+            stepped: false,
+            points: vec![point(reader)],
+        }
     };
     let rotation = packed_rotation(reader);
     (path, rotation, reader.bool().expect("on ground"))
@@ -145,10 +193,14 @@ fn unplaced(id: i32, mut reader: Reader) -> Option<String> {
     match (id == play_out::MOVE_ENTITY_POS_ROT, still) {
         (false, true) => None,
         (true, true) => Some(turn(on_ground, &mut reader)),
-        (false, false) => Some(format!("unplaced entity moves ground {on_ground} steps {steps} {deltas:?}")),
+        (false, false) => Some(format!(
+            "unplaced entity moves ground {on_ground} steps {steps} {deltas:?}"
+        )),
         (true, false) => {
             let turned = turn(on_ground, &mut reader);
-            Some(format!("unplaced entity moves steps {steps} {deltas:?} and {turned}"))
+            Some(format!(
+                "unplaced entity moves steps {steps} {deltas:?} and {turned}"
+            ))
         }
     }
 }
@@ -177,6 +229,9 @@ fn point(reader: &mut Reader) -> Point {
 }
 
 fn packed_rotation(reader: &mut Reader) -> [u8; 2] {
-    let degrees = [reader.f32().expect("y rotation"), reader.f32().expect("x rotation")];
+    let degrees = [
+        reader.f32().expect("y rotation"),
+        reader.f32().expect("x rotation"),
+    ];
     degrees.map(|degrees| (degrees * 256.0 / 360.0).floor() as i32 as u8)
 }

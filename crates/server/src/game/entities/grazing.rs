@@ -1,6 +1,6 @@
 use calcite_ai::Grazed;
-use calcite_data::{Block, BlockState};
 use calcite_data::game_rule_ids::MOB_GRIEFING;
+use calcite_data::{Block, BlockState};
 
 use super::{mob, vibration_source};
 use crate::game::Game;
@@ -44,7 +44,9 @@ impl Game {
         let source = self.entities[level].get(id).map(vibration_source);
         let world = &mut self.shared.world.levels[level];
         let eaten = match carrots.block().property(AGE) {
-            Some(property) if age > 0 => carrots.with(property, (age - 1) as usize).unwrap_or(carrots),
+            Some(property) if age > 0 => carrots
+                .with(property, (age - 1) as usize)
+                .unwrap_or(carrots),
             _ => BlockState::AIR,
         };
         world.set_block(block, eaten, UPDATE_CLIENTS);

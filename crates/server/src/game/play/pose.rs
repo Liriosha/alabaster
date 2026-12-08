@@ -67,7 +67,12 @@ pub fn player_pose(surroundings: &Surroundings, stance: &Stance) -> Option<Pose>
             .dimensions(surroundings.poses, surroundings.scale)
             .area(surroundings.position)
             .deflate(FIT_MARGIN);
-        no_collision_for(surroundings.world, surroundings.level, area, surroundings.context)
+        no_collision_for(
+            surroundings.world,
+            surroundings.level,
+            area,
+            surroundings.context,
+        )
     };
     if !fits(Pose::Swimming) {
         return None;

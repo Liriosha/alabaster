@@ -1,7 +1,10 @@
 use calcite_data::{Block, BlockState, Direction};
 use calcite_java::ReportedException;
 use calcite_nbt::Tag;
-use calcite_physics::{BlockEntityShape, BlockGetter, SupportType, has_collision_face, is_collision_face_full, is_collision_shape_full_block, is_face_sturdy, is_redstone_conductor, is_suffocating};
+use calcite_physics::{
+    BlockEntityShape, BlockGetter, SupportType, has_collision_face, is_collision_face_full,
+    is_collision_shape_full_block, is_face_sturdy, is_redstone_conductor, is_suffocating,
+};
 use calcite_random::RandomSource;
 
 use crate::biome::Biome;
@@ -44,7 +47,13 @@ pub trait LevelReader {
         None
     }
 
-    fn face_sturdy(&self, state: BlockState, position: [i32; 3], direction: Direction, support: SupportType) -> bool {
+    fn face_sturdy(
+        &self,
+        state: BlockState,
+        position: [i32; 3],
+        direction: Direction,
+        support: SupportType,
+    ) -> bool {
         is_face_sturdy(state, &Blocks(self), position, direction, support)
     }
 
@@ -60,7 +69,12 @@ pub trait LevelReader {
         is_suffocating(state, &Blocks(self), position)
     }
 
-    fn collision_face_full(&self, state: BlockState, position: [i32; 3], direction: Direction) -> bool {
+    fn collision_face_full(
+        &self,
+        state: BlockState,
+        position: [i32; 3],
+        direction: Direction,
+    ) -> bool {
         if state.has_dynamic_shape() {
             is_collision_face_full(state, &Blocks(self), position, direction)
         } else {
@@ -69,7 +83,11 @@ pub trait LevelReader {
     }
 
     fn collision_top(&self, state: BlockState, position: [i32; 3]) -> bool {
-        if state.has_dynamic_shape() { has_collision_face(state, &Blocks(self), position, Direction::Up) } else { traits::has_collision_top(state) }
+        if state.has_dynamic_shape() {
+            has_collision_face(state, &Blocks(self), position, Direction::Up)
+        } else {
+            traits::has_collision_top(state)
+        }
     }
 
     fn section_block(&self, position: [i32; 3]) -> BlockState {
@@ -111,7 +129,13 @@ impl<L: LevelReader + ?Sized> BlockGetter for Blocks<'_, L> {
 pub trait FeatureLevel: LevelReader {
     type Random: RandomSource;
 
-    fn set_block(&mut self, random: &mut Self::Random, position: [i32; 3], state: BlockState, flags: u32) -> bool;
+    fn set_block(
+        &mut self,
+        random: &mut Self::Random,
+        position: [i32; 3],
+        state: BlockState,
+        flags: u32,
+    ) -> bool;
 
     fn update_shape(
         &mut self,
@@ -130,7 +154,12 @@ pub trait FeatureLevel: LevelReader {
 
     fn next_level_boolean(&mut self, random: &mut Self::Random) -> bool;
 
-    fn place_feature(&mut self, random: &mut Self::Random, feature: FeatureId, origin: [i32; 3]) -> bool;
+    fn place_feature(
+        &mut self,
+        random: &mut Self::Random,
+        feature: FeatureId,
+        origin: [i32; 3],
+    ) -> bool;
 
     fn mark_for_post_processing(&mut self, position: [i32; 3], kind: PosKind);
 
@@ -144,15 +173,31 @@ pub trait FeatureLevel: LevelReader {
 
     fn add_entity(&mut self, entity: ChunkEntity);
 
-    fn set_loot_table(&mut self, position: [i32; 3], table: &'static str, seed: &mut dyn FnMut() -> i64);
+    fn set_loot_table(
+        &mut self,
+        position: [i32; 3],
+        table: &'static str,
+        seed: &mut dyn FnMut() -> i64,
+    );
 
-    fn set_spawner_entity(&mut self, random: &mut Self::Random, position: [i32; 3], entity: fn(&mut Self::Random) -> &'static str) -> bool;
+    fn set_spawner_entity(
+        &mut self,
+        random: &mut Self::Random,
+        position: [i32; 3],
+        entity: fn(&mut Self::Random) -> &'static str,
+    ) -> bool;
 
     fn log_error(&mut self, message: String);
 
     fn set_gateway_exit(&mut self, position: [i32; 3], exit: [i32; 3], exact: bool);
 
-    fn safe_set_block(&mut self, random: &mut Self::Random, position: [i32; 3], state: BlockState, can_replace: impl Fn(BlockState) -> bool) {
+    fn safe_set_block(
+        &mut self,
+        random: &mut Self::Random,
+        position: [i32; 3],
+        state: BlockState,
+        can_replace: impl Fn(BlockState) -> bool,
+    ) {
         if can_replace(self.block(position)) {
             self.set_block(random, position, state, 2);
         }
@@ -233,18 +278,28 @@ impl ShapeLevel for Region<'_> {
         self.level_random().next_int_bounded(bound)
     }
 
-    fn control_input_signal(&self, _position: [i32; 3], _direction: Direction, _only_diodes: bool) -> i32 {
+    fn control_input_signal(
+        &self,
+        _position: [i32; 3],
+        _direction: Direction,
+        _only_diodes: bool,
+    ) -> i32 {
         panic!("world generation reads no redstone signals")
     }
 
     fn release_bees(&mut self, position: [i32; 3]) {
         let occupied = match self.block_entity(position) {
             Some(BlockEntity::Beehive { bees }) => !bees.is_empty(),
-            Some(BlockEntity::Loaded { data, .. }) => data.list("bees").is_some_and(|bees| !bees.is_empty()),
+            Some(BlockEntity::Loaded { data, .. }) => {
+                data.list("bees").is_some_and(|bees| !bees.is_empty())
+            }
             _ => false,
         };
         if occupied {
-            ReportedException::throw(FEATURE_PLACEMENT, ReportedException::null_invoke(LEVEL_ATTRIBUTES, "level"));
+            ReportedException::throw(
+                FEATURE_PLACEMENT,
+                ReportedException::null_invoke(LEVEL_ATTRIBUTES, "level"),
+            );
         }
     }
 }
@@ -252,7 +307,13 @@ impl ShapeLevel for Region<'_> {
 impl FeatureLevel for Region<'_> {
     type Random = WorldgenRandom;
 
-    fn set_block(&mut self, _random: &mut WorldgenRandom, position: [i32; 3], state: BlockState, flags: u32) -> bool {
+    fn set_block(
+        &mut self,
+        _random: &mut WorldgenRandom,
+        position: [i32; 3],
+        state: BlockState,
+        flags: u32,
+    ) -> bool {
         Region::set_block(self, position, state, flags)
     }
 
@@ -268,7 +329,10 @@ impl FeatureLevel for Region<'_> {
     }
 
     fn is_beehive(&mut self, position: [i32; 3]) -> bool {
-        matches!(self.block_entity(position), Some(BlockEntity::Beehive { .. }))
+        matches!(
+            self.block_entity(position),
+            Some(BlockEntity::Beehive { .. })
+        )
     }
 
     fn store_bee(&mut self, position: [i32; 3], ticks_in_hive: i32) {
@@ -285,7 +349,12 @@ impl FeatureLevel for Region<'_> {
         self.level_random().next_boolean()
     }
 
-    fn place_feature(&mut self, random: &mut WorldgenRandom, feature: FeatureId, origin: [i32; 3]) -> bool {
+    fn place_feature(
+        &mut self,
+        random: &mut WorldgenRandom,
+        feature: FeatureId,
+        origin: [i32; 3],
+    ) -> bool {
         kinds::place(feature, self, random, origin)
     }
 
@@ -313,7 +382,12 @@ impl FeatureLevel for Region<'_> {
         Region::add_entity(self, entity);
     }
 
-    fn set_loot_table(&mut self, position: [i32; 3], table: &'static str, seed: &mut dyn FnMut() -> i64) {
+    fn set_loot_table(
+        &mut self,
+        position: [i32; 3],
+        table: &'static str,
+        seed: &mut dyn FnMut() -> i64,
+    ) {
         let Some(kind) = self.block(position).block_entity_type() else {
             return;
         };
@@ -326,11 +400,21 @@ impl FeatureLevel for Region<'_> {
                 data.insert("LootTable".to_owned(), Tag::String(table.to_owned()));
                 data.insert("LootTableSeed".to_owned(), Tag::Long(seed));
             }
-            _ => *entity = BlockEntity::Container { kind, loot_table: Some((table, seed)) },
+            _ => {
+                *entity = BlockEntity::Container {
+                    kind,
+                    loot_table: Some((table, seed)),
+                }
+            }
         }
     }
 
-    fn set_spawner_entity(&mut self, random: &mut WorldgenRandom, position: [i32; 3], entity: fn(&mut WorldgenRandom) -> &'static str) -> bool {
+    fn set_spawner_entity(
+        &mut self,
+        random: &mut WorldgenRandom,
+        position: [i32; 3],
+        entity: fn(&mut WorldgenRandom) -> &'static str,
+    ) -> bool {
         let Some(BlockEntity::Spawner { entity: spawned }) = self.block_entity(position) else {
             return false;
         };
@@ -343,7 +427,11 @@ impl FeatureLevel for Region<'_> {
     }
 
     fn set_gateway_exit(&mut self, position: [i32; 3], target: [i32; 3], exact: bool) {
-        if let Some(BlockEntity::Gateway { exit, exact: stored }) = self.block_entity(position) {
+        if let Some(BlockEntity::Gateway {
+            exit,
+            exact: stored,
+        }) = self.block_entity(position)
+        {
             *exit = Some(target);
             *stored = exact;
         }

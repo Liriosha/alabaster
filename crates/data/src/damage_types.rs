@@ -31,8 +31,23 @@ pub struct DamageTypeData {
 }
 
 impl DamageTypeData {
-    pub fn new(name: String, message_id: String, scaling: DamageScaling, exhaustion: f32, hurt_sound: &'static str, death_message: DeathMessageType) -> DamageTypeData {
-        DamageTypeData { name: name.leak(), message_id: message_id.leak(), scaling, exhaustion, hurt_sound, death_message, tags: AtomicU32::new(0) }
+    pub fn new(
+        name: String,
+        message_id: String,
+        scaling: DamageScaling,
+        exhaustion: f32,
+        hurt_sound: &'static str,
+        death_message: DeathMessageType,
+    ) -> DamageTypeData {
+        DamageTypeData {
+            name: name.leak(),
+            message_id: message_id.leak(),
+            scaling,
+            exhaustion,
+            hurt_sound,
+            death_message,
+            tags: AtomicU32::new(0),
+        }
     }
 
     pub fn is(&self, tag: u32) -> bool {
@@ -50,16 +65,34 @@ pub fn install_damage_types(types: Vec<DamageTypeData>, tags: &TagSet) {
 }
 
 pub fn damage_types() -> &'static [DamageTypeData] {
-    DAMAGE_TYPES.get().expect("the world registries are loaded before damage types are read")
+    DAMAGE_TYPES
+        .get()
+        .expect("the world registries are loaded before damage types are read")
 }
 
 pub fn damage_tag_bit(tag: &str) -> Option<u32> {
-    DAMAGE_TAG_NAMES.iter().position(|known| *known == tag).map(|bit| 1 << bit)
+    DAMAGE_TAG_NAMES
+        .iter()
+        .position(|known| *known == tag)
+        .map(|bit| 1 << bit)
 }
 
 pub fn damage_type_id(name: &str) -> Option<usize> {
     let types = damage_types();
-    crate::memo::remembered(crate::memo::DAMAGE_TYPE_NAMES, name, |guess| types.get(guess).is_some_and(|damage_type| damage_type.name == name), || types.iter().position(|damage_type| damage_type.name == name))
+    crate::memo::remembered(
+        crate::memo::DAMAGE_TYPE_NAMES,
+        name,
+        |guess| {
+            types
+                .get(guess)
+                .is_some_and(|damage_type| damage_type.name == name)
+        },
+        || {
+            types
+                .iter()
+                .position(|damage_type| damage_type.name == name)
+        },
+    )
 }
 
 pub(crate) fn refresh_damage_tags(tags: &TagSet) {
@@ -68,7 +101,10 @@ pub(crate) fn refresh_damage_tags(tags: &TagSet) {
     };
     let mut flags = vec![0u32; types.len()];
     for (bit, tag) in DAMAGE_TAG_NAMES.iter().enumerate() {
-        for &member in tags.get(REGISTRY, &format!("minecraft:{tag}")).unwrap_or_default() {
+        for &member in tags
+            .get(REGISTRY, &format!("minecraft:{tag}"))
+            .unwrap_or_default()
+        {
             if let Some(flag) = flags.get_mut(member as usize) {
                 *flag |= 1 << bit;
             }

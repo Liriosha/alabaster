@@ -86,11 +86,16 @@ impl PoiManager {
             return;
         }
         let chunk = self.storage.read(x, z).ok().flatten();
-        let version_changed = chunk.as_ref().is_some_and(|chunk| chunk.int("DataVersion").unwrap_or(DEFAULT_DATA_VERSION) < DATA_VERSION);
+        let version_changed = chunk.as_ref().is_some_and(|chunk| {
+            chunk.int("DataVersion").unwrap_or(DEFAULT_DATA_VERSION) < DATA_VERSION
+        });
         let chunk = chunk.map(calcite_datafix::upgrade_poi_chunk);
         let sections = chunk.as_ref().and_then(|chunk| chunk.compound("Sections"));
         for y in self.min_section..=self.max_section {
-            let section = sections.and_then(|sections| sections.compound(&y.to_string())).and_then(PoiSection::unpack).map(Box::new);
+            let section = sections
+                .and_then(|sections| sections.compound(&y.to_string()))
+                .and_then(PoiSection::unpack)
+                .map(Box::new);
             let present = section.is_some();
             if present {
                 self.occupied_chunks.insert((x, z));
@@ -108,7 +113,10 @@ impl PoiManager {
             self.sections.insert(key, Some(Box::new(PoiSection::new())));
             self.occupied_chunks.insert((key.0, key.2));
         }
-        self.sections.get_mut(&key).and_then(Option::as_deref_mut).expect("the section exists")
+        self.sections
+            .get_mut(&key)
+            .and_then(Option::as_deref_mut)
+            .expect("the section exists")
     }
 
     pub fn add(&mut self, pos: [i32; 3], kind: u16) -> bool {
@@ -137,24 +145,39 @@ impl PoiManager {
     }
 
     pub fn type_at(&mut self, pos: [i32; 3]) -> Option<u16> {
-        self.load(section_of(pos)).and_then(|section| section.record(pos)).map(|record| record.kind)
+        self.load(section_of(pos))
+            .and_then(|section| section.record(pos))
+            .map(|record| record.kind)
     }
 
     pub fn record_at(&mut self, pos: [i32; 3]) -> Option<PoiRecord> {
-        self.load(section_of(pos)).and_then(|section| section.record(pos)).copied()
+        self.load(section_of(pos))
+            .and_then(|section| section.record(pos))
+            .copied()
     }
 
     pub fn in_chunk(&mut self, x: i32, z: i32) -> Vec<PoiRecord> {
         let mut found = Vec::new();
         for y in self.min_section..=self.max_section {
             if let Some(section) = self.load((x, y, z)) {
-                found.extend(section.records(&|_| true, Occupancy::Any).into_iter().map(|(_, record)| record));
+                found.extend(
+                    section
+                        .records(&|_| true, Occupancy::Any)
+                        .into_iter()
+                        .map(|(_, record)| record),
+                );
             }
         }
         found
     }
 
-    fn in_square(&mut self, predicate: &impl Fn(u16) -> bool, center: [i32; 3], radius: i32, occupancy: Occupancy) -> Vec<(SectionKey, usize, PoiRecord)> {
+    fn in_square(
+        &mut self,
+        predicate: &impl Fn(u16) -> bool,
+        center: [i32; 3],
+        radius: i32,
+        occupancy: Occupancy,
+    ) -> Vec<(SectionKey, usize, PoiRecord)> {
         let chunk_radius = radius.div_euclid(SECTION_SIZE) + 1;
         let (cx, cz) = (center[0] >> 4, center[2] >> 4);
         let mut found = Vec::new();
@@ -168,7 +191,9 @@ impl PoiManager {
                         continue;
                     };
                     for (slot, record) in section.records(predicate, occupancy) {
-                        if (record.pos[0] - center[0]).abs() <= radius && (record.pos[2] - center[2]).abs() <= radius {
+                        if (record.pos[0] - center[0]).abs() <= radius
+                            && (record.pos[2] - center[2]).abs() <= radius
+                        {
                             found.push(((x, y, z), slot, record));
                         }
                     }
@@ -178,30 +203,70 @@ impl PoiManager {
         found
     }
 
-    pub fn in_square_records(&mut self, predicate: &impl Fn(u16) -> bool, center: [i32; 3], radius: i32, occupancy: Occupancy) -> Vec<PoiRecord> {
-        self.in_square(predicate, center, radius, occupancy).into_iter().map(|(_, _, record)| record).collect()
+    pub fn in_square_records(
+        &mut self,
+        predicate: &impl Fn(u16) -> bool,
+        center: [i32; 3],
+        radius: i32,
+        occupancy: Occupancy,
+    ) -> Vec<PoiRecord> {
+        self.in_square(predicate, center, radius, occupancy)
+            .into_iter()
+            .map(|(_, _, record)| record)
+            .collect()
     }
 
     pub fn chunk_valid(&mut self, x: i32, z: i32) -> bool {
-        (self.min_section..=self.max_section).all(|y| self.load((x, y, z)).is_some_and(|section| section.is_valid()))
+        (self.min_section..=self.max_section).all(|y| {
+            self.load((x, y, z))
+                .is_some_and(|section| section.is_valid())
+        })
     }
 
-    fn in_range_slots(&mut self, predicate: &impl Fn(u16) -> bool, center: [i32; 3], radius: i32, occupancy: Occupancy) -> Vec<(SectionKey, usize, PoiRecord)> {
+    fn in_range_slots(
+        &mut self,
+        predicate: &impl Fn(u16) -> bool,
+        center: [i32; 3],
+        radius: i32,
+        occupancy: Occupancy,
+    ) -> Vec<(SectionKey, usize, PoiRecord)> {
         let radius_sqr = f64::from(radius * radius);
         let mut found = self.in_square(predicate, center, radius, occupancy);
         found.retain(|(_, _, record)| dist_sqr(record.pos, center) <= radius_sqr);
         found
     }
 
-    pub fn in_range(&mut self, predicate: &impl Fn(u16) -> bool, center: [i32; 3], radius: i32, occupancy: Occupancy) -> Vec<PoiRecord> {
-        self.in_range_slots(predicate, center, radius, occupancy).into_iter().map(|(_, _, record)| record).collect()
+    pub fn in_range(
+        &mut self,
+        predicate: &impl Fn(u16) -> bool,
+        center: [i32; 3],
+        radius: i32,
+        occupancy: Occupancy,
+    ) -> Vec<PoiRecord> {
+        self.in_range_slots(predicate, center, radius, occupancy)
+            .into_iter()
+            .map(|(_, _, record)| record)
+            .collect()
     }
 
-    pub fn count_in_range(&mut self, predicate: &impl Fn(u16) -> bool, center: [i32; 3], radius: i32, occupancy: Occupancy) -> usize {
+    pub fn count_in_range(
+        &mut self,
+        predicate: &impl Fn(u16) -> bool,
+        center: [i32; 3],
+        radius: i32,
+        occupancy: Occupancy,
+    ) -> usize {
         self.in_range(predicate, center, radius, occupancy).len()
     }
 
-    pub fn find_closest(&mut self, predicate: &impl Fn(u16) -> bool, filter: impl Fn([i32; 3]) -> bool, center: [i32; 3], radius: i32, occupancy: Occupancy) -> Option<[i32; 3]> {
+    pub fn find_closest(
+        &mut self,
+        predicate: &impl Fn(u16) -> bool,
+        filter: impl Fn([i32; 3]) -> bool,
+        center: [i32; 3],
+        radius: i32,
+        occupancy: Occupancy,
+    ) -> Option<[i32; 3]> {
         let mut closest: Option<([i32; 3], f64)> = None;
         for record in self.in_range(predicate, center, radius, occupancy) {
             if !filter(record.pos) {
@@ -215,25 +280,57 @@ impl PoiManager {
         closest.map(|(pos, _)| pos)
     }
 
-    pub fn closest_first(&mut self, predicate: &impl Fn(u16) -> bool, filter: impl Fn([i32; 3]) -> bool, center: [i32; 3], radius: i32, occupancy: Occupancy) -> Vec<PoiRecord> {
-        let mut found: Vec<PoiRecord> = self.in_range(predicate, center, radius, occupancy).into_iter().filter(|record| filter(record.pos)).collect();
-        found.sort_by(|left, right| dist_sqr(left.pos, center).total_cmp(&dist_sqr(right.pos, center)));
+    pub fn closest_first(
+        &mut self,
+        predicate: &impl Fn(u16) -> bool,
+        filter: impl Fn([i32; 3]) -> bool,
+        center: [i32; 3],
+        radius: i32,
+        occupancy: Occupancy,
+    ) -> Vec<PoiRecord> {
+        let mut found: Vec<PoiRecord> = self
+            .in_range(predicate, center, radius, occupancy)
+            .into_iter()
+            .filter(|record| filter(record.pos))
+            .collect();
+        found.sort_by(|left, right| {
+            dist_sqr(left.pos, center).total_cmp(&dist_sqr(right.pos, center))
+        });
         found
     }
 
-    pub fn take(&mut self, predicate: &impl Fn(u16) -> bool, mut filter: impl FnMut(u16, [i32; 3]) -> bool, center: [i32; 3], radius: i32) -> Option<[i32; 3]> {
+    pub fn take(
+        &mut self,
+        predicate: &impl Fn(u16) -> bool,
+        mut filter: impl FnMut(u16, [i32; 3]) -> bool,
+        center: [i32; 3],
+        radius: i32,
+    ) -> Option<[i32; 3]> {
         let found = self.in_range_slots(predicate, center, radius, Occupancy::HasSpace);
-        let (key, slot, record) = found.into_iter().find(|(_, _, record)| filter(record.kind, record.pos))?;
+        let (key, slot, record) = found
+            .into_iter()
+            .find(|(_, _, record)| filter(record.kind, record.pos))?;
         if self.load(key).is_some_and(|section| section.acquire(slot)) {
             self.set_dirty(key);
         }
         Some(record.pos)
     }
 
-    pub fn random(&mut self, predicate: &impl Fn(u16) -> bool, filter: impl Fn([i32; 3]) -> bool, occupancy: Occupancy, center: [i32; 3], radius: i32, random: &mut LegacyRandom) -> Option<[i32; 3]> {
+    pub fn random(
+        &mut self,
+        predicate: &impl Fn(u16) -> bool,
+        filter: impl Fn([i32; 3]) -> bool,
+        occupancy: Occupancy,
+        center: [i32; 3],
+        radius: i32,
+        random: &mut LegacyRandom,
+    ) -> Option<[i32; 3]> {
         let mut found = self.in_range(predicate, center, radius, occupancy);
         shuffle(&mut found, random);
-        found.into_iter().map(|record| record.pos).find(|&pos| filter(pos))
+        found
+            .into_iter()
+            .map(|record| record.pos)
+            .find(|&pos| filter(pos))
     }
 
     fn is_village_center(&self, key: SectionKey, village: &impl Fn(u16) -> bool) -> bool {
@@ -251,7 +348,12 @@ impl PoiManager {
         villages.distance(key)
     }
 
-    pub fn check_consistency(&mut self, (x, y, z): SectionKey, states: impl FnOnce() -> Vec<u32>, may_have_poi: bool) {
+    pub fn check_consistency(
+        &mut self,
+        (x, y, z): SectionKey,
+        states: impl FnOnce() -> Vec<u32>,
+        may_have_poi: bool,
+    ) {
         let found = || -> Vec<([i32; 3], u16)> {
             let mut found = Vec::new();
             if !may_have_poi {
@@ -263,7 +365,14 @@ impl PoiManager {
                     for local_x in 0..SECTION_SIZE {
                         let index = (local_y << 8 | local_z << 4 | local_x) as usize;
                         if let Some(kind) = poi_type_of_state(states[index]) {
-                            found.push(([x * SECTION_SIZE + local_x, y * SECTION_SIZE + local_y, z * SECTION_SIZE + local_z], kind));
+                            found.push((
+                                [
+                                    x * SECTION_SIZE + local_x,
+                                    y * SECTION_SIZE + local_y,
+                                    z * SECTION_SIZE + local_z,
+                                ],
+                                kind,
+                            ));
                         }
                     }
                 }

@@ -1,11 +1,11 @@
 use calcite_ai::brain::behaviors::ShoreView;
 use calcite_ai::brain::mobs::frog::{FrogSound, FrogView, update_activity};
-use calcite_data::entity_is;
 use calcite_data::entity_data_ids::{ABSTRACT_CUBE_MOB_ID_SIZE, FROG_DATA_TONGUE_TARGET_ID};
+use calcite_data::entity_is;
 use calcite_pathfinding::{NodeEvaluator, PathType};
 use calcite_physics::{CollisionContext, FluidState, SupportType, collision_shape};
-use calcite_worldgen::feature::LevelReader;
 use calcite_protocol::play::EntityValue;
+use calcite_worldgen::feature::LevelReader;
 
 use super::frog::tongue_value;
 use super::hurt::in_entity_tag;
@@ -37,8 +37,16 @@ impl MobCtx<'_> {
         self.me.world.block_state(self.me.level, block)
     }
 
-    fn shape_of(&self, state_of: [i32; 3], at: [i32; 3], context: &CollisionContext) -> calcite_physics::VoxelShape {
-        let view = LevelView { world: self.me.world, level: self.me.level };
+    fn shape_of(
+        &self,
+        state_of: [i32; 3],
+        at: [i32; 3],
+        context: &CollisionContext,
+    ) -> calcite_physics::VoxelShape {
+        let view = LevelView {
+            world: self.me.world,
+            level: self.me.level,
+        };
         collision_shape(self.block_at(state_of), &view, at, context)
     }
 }
@@ -67,7 +75,12 @@ impl ShoreView for MobCtx<'_> {
     }
 
     fn face_sturdy_up(&self, block: [i32; 3]) -> bool {
-        self.me.world.levels[self.me.level].face_sturdy(self.block_at(block), block, Direction::Up, SupportType::Full)
+        self.me.world.levels[self.me.level].face_sturdy(
+            self.block_at(block),
+            block,
+            Direction::Up,
+            SupportType::Full,
+        )
     }
 
     fn is_air(&self, block: [i32; 3]) -> bool {
@@ -96,14 +109,17 @@ impl FrogView for MobCtx<'_> {
 
     fn set_tongue_target(&mut self, target: Option<i32>) {
         self.me.keeps_x_rot = target.is_some();
-        self.synched.push((FROG_DATA_TONGUE_TARGET_ID, tongue_value(target)));
+        self.synched
+            .push((FROG_DATA_TONGUE_TARGET_ID, tongue_value(target)));
     }
 
     fn can_eat(&self, target: i32) -> bool {
         let Some(entity) = self.store.get(target) else {
             return false;
         };
-        if entity_is(entity.kind, CUBE_MOB) && entity.data.int(ABSTRACT_CUBE_MOB_ID_SIZE) != EDIBLE_CUBE_SIZE {
+        if entity_is(entity.kind, CUBE_MOB)
+            && entity.data.int(ABSTRACT_CUBE_MOB_ID_SIZE) != EDIBLE_CUBE_SIZE
+        {
             return false;
         }
         in_entity_tag(entity.kind, FROG_FOOD)
@@ -112,7 +128,9 @@ impl FrogView for MobCtx<'_> {
     fn tongue_path_distance(&mut self, target: i32) -> Option<f32> {
         let living = calcite_ai::brain::Seer::living(self, target)?;
         let block = living.glimpse.position.map(|axis| axis.floor() as i32);
-        let created = self.navigate(|path, view, cache, walker| path.create_path_to_entity(view, Some(cache), walker, block, 0));
+        let created = self.navigate(|path, view, cache, walker| {
+            path.create_path_to_entity(view, Some(cache), walker, block, 0)
+        });
         created.map(|path| path.dist_to_target())
     }
 
@@ -141,18 +159,29 @@ impl FrogView for MobCtx<'_> {
     }
 
     fn trapdoor_path(&mut self, block: [i32; 3]) -> bool {
-        self.navigate_own(|_, view, cache, walker| NodeEvaluator::static_path_type(view, Some(cache), walker, block) == PathType::Trapdoor)
+        self.navigate_own(|_, view, cache, walker| {
+            NodeEvaluator::static_path_type(view, Some(cache), walker, block) == PathType::Trapdoor
+        })
     }
 }
 
 impl MobCtx<'_> {
     fn tongue(&self) -> Option<i32> {
-        let synched = self.synched.iter().rev().find(|(slot, _)| *slot == FROG_DATA_TONGUE_TARGET_ID);
-        let value = synched.map_or_else(|| self.data.get(FROG_DATA_TONGUE_TARGET_ID).clone(), |(_, value)| value.clone());
+        let synched = self
+            .synched
+            .iter()
+            .rev()
+            .find(|(slot, _)| *slot == FROG_DATA_TONGUE_TARGET_ID);
+        let value = synched.map_or_else(
+            || self.data.get(FROG_DATA_TONGUE_TARGET_ID).clone(),
+            |(_, value)| value.clone(),
+        );
         let EntityValue::Id(_, id) = value else {
             return None;
         };
-        (id != 0).then_some(id - 1).filter(|&id| self.store.get(id).is_some())
+        (id != 0)
+            .then_some(id - 1)
+            .filter(|&id| self.store.get(id).is_some())
     }
 }
 

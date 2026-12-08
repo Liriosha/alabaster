@@ -1,13 +1,13 @@
 use calcite_items::ItemStack;
 
 use super::super::Level;
-use crate::game::enchanted_conditions::tool_checks;
 use super::super::blocks::UPDATE_ALL;
 use super::super::game_events::{BLOCK_CHANGE, BLOCK_PLACE, Context};
 use super::super::interaction::{can_light, with_bool};
 use super::super::tnt::is_tnt;
 use super::Source;
 use super::behaviors::Done;
+use crate::game::enchanted_conditions::tool_checks;
 
 const LIT: &str = "lit";
 const ENTITY_PLACE: &str = "minecraft:entity_place";
@@ -22,7 +22,11 @@ impl Level {
         Done::ok(stack)
     }
 
-    pub(super) fn dispense_flint_and_steel(&mut self, source: Source, mut stack: ItemStack) -> Done {
+    pub(super) fn dispense_flint_and_steel(
+        &mut self,
+        source: Source,
+        mut stack: ItemStack,
+    ) -> Done {
         let target = source.target();
         let state = self.block(target);
         let mut success = true;
@@ -43,6 +47,9 @@ impl Level {
             let tool = stack.clone();
             stack.hurt_and_break_unowned(1, &mut tool_checks(self, &tool));
         }
-        Done { kept: stack, success }
+        Done {
+            kept: stack,
+            success,
+        }
     }
 }

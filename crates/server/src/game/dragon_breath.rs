@@ -22,7 +22,13 @@ impl Game {
         store
             .search(&player.inflate([REACH; 3]))
             .into_iter()
-            .find(|id| store.get(*id).is_some_and(|entity| !entity.removed && matches!(entity.behavior, Behavior::Cloud(_)) && dragon_owned(entity)))
+            .find(|id| {
+                store.get(*id).is_some_and(|entity| {
+                    !entity.removed
+                        && matches!(entity.behavior, Behavior::Cloud(_))
+                        && dragon_owned(entity)
+                })
+            })
     }
 
     pub(super) fn bottle_breath(&mut self, origin: ConnectionId, cloud: i32, used: &ItemStack) {
@@ -38,8 +44,15 @@ impl Game {
             && let Listener::Play(player) = &mut peer.listener
             && let Some(facts) = facts
         {
-            let mut scores = Scores { board: &mut self.scoreboard, to_others: &mut others };
-            let mut arena = Arena { commands: &peer.commands, shared: &self.shared, scores: &mut scores };
+            let mut scores = Scores {
+                board: &mut self.scoreboard,
+                to_others: &mut others,
+            };
+            let mut arena = Arena {
+                commands: &peer.commands,
+                shared: &self.shared,
+                scores: &mut scores,
+            };
             player.trigger_interacted_with_entity(used, facts, &mut arena);
         }
         self.broadcast_from(origin, &others);

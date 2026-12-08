@@ -31,26 +31,53 @@ const ENTITY_DAMAGE: &str = "minecraft:entity_damage";
 fn aim_at(store: &Entities, players: &[PlayerMark], target: u128) -> Option<Aim> {
     if let Some(mark) = players.iter().find(|mark| mark.uuid == target) {
         let height = (mark.area.max[1] - mark.area.min[1]) as f32;
-        return Some(Aim { active: mark.alive && !mark.spectator, position: mark.position, height });
+        return Some(Aim {
+            active: mark.alive && !mark.spectator,
+            position: mark.position,
+            height,
+        });
     }
     let entity = store.get(store.entity_with_uuid(target)?)?;
-    Some(Aim { active: alive(entity), position: entity.body.position, height: entity.size().height })
+    Some(Aim {
+        active: alive(entity),
+        position: entity.body.position,
+        height: entity.size().height,
+    })
 }
 
 fn sound(entity: &Entity, name: &str) -> Option<Effect> {
-    let step = Footstep { sound: sound_id(name), volume: 1.0, pitch: 1.0, position: entity.body.position };
+    let step = Footstep {
+        sound: sound_id(name),
+        volume: 1.0,
+        pitch: 1.0,
+        position: entity.body.position,
+    };
     (!entity.data.boolean(SILENT)).then_some(Effect::Sound(step, HOSTILE))
 }
 
 fn destroy(entity: &Entity, effects: &mut Vec<Effect>) {
     effects.push(Effect::Discard);
-    effects.push(game_event_on(entity, GameEvent::named(ENTITY_DAMAGE), entity.body.position, None));
+    effects.push(game_event_on(
+        entity,
+        GameEvent::named(ENTITY_DAMAGE),
+        entity.body.position,
+        None,
+    ));
 }
 
-pub fn tick(entity: &mut Entity, airspace: &LevelAirspace, (owner, party): (Option<u128>, Option<&Party<Member>>), store: &Entities, players: &[PlayerMark]) -> Vec<Effect> {
+pub fn tick(
+    entity: &mut Entity,
+    airspace: &LevelAirspace,
+    (owner, party): (Option<u128>, Option<&Party<Member>>),
+    store: &Entities,
+    players: &[PlayerMark],
+) -> Vec<Effect> {
     let mut effects = Vec::new();
-    let aim = bullet::bullet_of(entity).and_then(|bullet| bullet.target).and_then(|target| aim_at(store, players, target));
-    let Some(hit) = bullet::tick(entity, airspace, (owner, party), aim.as_ref(), &mut effects) else {
+    let aim = bullet::bullet_of(entity)
+        .and_then(|bullet| bullet.target)
+        .and_then(|target| aim_at(store, players, target));
+    let Some(hit) = bullet::tick(entity, airspace, (owner, party), aim.as_ref(), &mut effects)
+    else {
         return effects;
     };
     let [dx, _, dz] = entity.body.delta;
@@ -59,14 +86,31 @@ pub fn tick(entity: &mut Entity, airspace: &LevelAirspace, (owner, party): (Opti
             if let Member::Entity(target) = struck.entity.target
                 && redirectable(struck.entity.kind)
             {
-                effects.push(Effect::MomentumDeflect(target, owner, normalize(entity.last_known_speed)));
+                effects.push(Effect::MomentumDeflect(
+                    target,
+                    owner,
+                    normalize(entity.last_known_speed),
+                ));
             }
-            let strike = Strike { target: struck.entity.target, damage_type: MOB_PROJECTILE.get(), amount: DAMAGE, owner, motion: [dx, dz], burn_ticks: None };
+            let strike = Strike {
+                target: struck.entity.target,
+                damage_type: MOB_PROJECTILE.get(),
+                amount: DAMAGE,
+                owner,
+                motion: [dx, dz],
+                burn_ticks: None,
+            };
             effects.push(Effect::BulletStrike(Box::new(strike)));
         }
         HitResult::Block(block) => {
             effects.push(projectile::block_impact(entity, block));
-            effects.push(Effect::particles(HIT_PARTICLE, entity.body.position, HIT_PARTICLES, SPREAD, 0.0));
+            effects.push(Effect::particles(
+                HIT_PARTICLE,
+                entity.body.position,
+                HIT_PARTICLES,
+                SPREAD,
+                0.0,
+            ));
             effects.extend(sound(entity, HIT_SOUND));
         }
         HitResult::Miss(_) => {}
@@ -82,7 +126,13 @@ pub fn is_bullet(entity: &Entity) -> bool {
 
 pub fn hurt(entity: &Entity) -> Vec<Effect> {
     let mut effects: Vec<Effect> = sound(entity, HURT_SOUND).into_iter().collect();
-    effects.push(Effect::particles(HURT_PARTICLE, entity.body.position, HURT_PARTICLES, SPREAD, 0.0));
+    effects.push(Effect::particles(
+        HURT_PARTICLE,
+        entity.body.position,
+        HURT_PARTICLES,
+        SPREAD,
+        0.0,
+    ));
     destroy(entity, &mut effects);
     effects
 }
@@ -102,14 +152,22 @@ impl Game {
     }
 
     pub(in crate::game) fn hurt_bullet(&mut self, level: usize, id: i32) -> Option<bool> {
-        let entity = self.entities[level].get(id).filter(|entity| is_bullet(entity))?;
+        let entity = self.entities[level]
+            .get(id)
+            .filter(|entity| is_bullet(entity))?;
         let effects = hurt(entity);
         let position = entity.body.position;
         self.apply_entity_effects(level, id, position, effects);
         Some(true)
     }
 
-    pub(in crate::game) fn shoot_shulker_bullet(&mut self, level: usize, shulker: i32, target: i32, center: [f64; 3]) {
+    pub(in crate::game) fn shoot_shulker_bullet(
+        &mut self,
+        level: usize,
+        shulker: i32,
+        target: i32,
+        center: [f64; 3],
+    ) {
         let Some(owner) = self.entities[level].get(shulker) else {
             return;
         };
@@ -119,10 +177,19 @@ impl Game {
             return;
         };
         let id = self.shared.next_entity_id();
-        let Some(mut entity) = entity_type_id(SHULKER_BULLET).and_then(|kind| create_entity(kind, id)) else {
+        let Some(mut entity) =
+            entity_type_id(SHULKER_BULLET).and_then(|kind| create_entity(kind, id))
+        else {
             return;
         };
-        bullet::launch(&mut entity, &self.shared.world.levels[level], (owner_uuid, shulker), center, (target_uuid, &aim), avoid);
+        bullet::launch(
+            &mut entity,
+            &self.shared.world.levels[level],
+            (owner_uuid, shulker),
+            center,
+            (target_uuid, &aim),
+            avoid,
+        );
         self.spawn_entity(level, entity);
     }
 
@@ -130,10 +197,21 @@ impl Game {
         if let Some(connection) = self.entities[level].player_connection(target) {
             let player = self.player(connection)?;
             let area = player.bounding_box(&self.shared);
-            let aim = Aim { active: player.is_alive() && !player.is_spectator(), position: player.position(), height: (area.max[1] - area.min[1]) as f32 };
+            let aim = Aim {
+                active: player.is_alive() && !player.is_spectator(),
+                position: player.position(),
+                height: (area.max[1] - area.min[1]) as f32,
+            };
             return Some((player.uuid(), aim));
         }
         let entity = self.entities[level].get(target)?;
-        Some((entity.uuid, Aim { active: alive(entity), position: entity.body.position, height: entity.size().height }))
+        Some((
+            entity.uuid,
+            Aim {
+                active: alive(entity),
+                position: entity.body.position,
+                height: entity.size().height,
+            },
+        ))
     }
 }

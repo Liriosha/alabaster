@@ -21,17 +21,24 @@ const SEEDED_MANIFEST: &str = "Premain-Class: SeededEntities
 
 pub fn seeded_entities_agent(manifest_dir: &str) -> PathBuf {
     static AGENT: OnceLock<PathBuf> = OnceLock::new();
-    AGENT.get_or_init(|| build_seeded_entities_agent(manifest_dir)).clone()
+    AGENT
+        .get_or_init(|| build_seeded_entities_agent(manifest_dir))
+        .clone()
 }
 
 fn build_seeded_entities_agent(manifest_dir: &str) -> PathBuf {
     let vanilla = Vanilla::locate(Path::new(manifest_dir));
-    let bin = vanilla.java().parent().expect("java sits in a bin folder").to_path_buf();
+    let bin = vanilla
+        .java()
+        .parent()
+        .expect("java sits in a bin folder")
+        .to_path_buf();
     let dir = scratch_dir("seeded-entities");
     let classes = dir.join("classes");
     let manifest = dir.join("manifest.txt");
     let agent = dir.join("seeded-entities.jar");
-    fs::write(&manifest, SEEDED_MANIFEST).unwrap_or_else(|error| panic!("cannot write {}: {error}", manifest.display()));
+    fs::write(&manifest, SEEDED_MANIFEST)
+        .unwrap_or_else(|error| panic!("cannot write {}: {error}", manifest.display()));
     let compiled = Command::new(bin.join("javac"))
         .arg("-d")
         .arg(&classes)
@@ -97,19 +104,30 @@ pub fn provide_game_jar(manifest_dir: &str, dir: &Path) {
         return;
     }
     if let Some(parent) = target.parent() {
-        fs::create_dir_all(parent).unwrap_or_else(|error| panic!("cannot create {}: {error}", parent.display()));
+        fs::create_dir_all(parent)
+            .unwrap_or_else(|error| panic!("cannot create {}: {error}", parent.display()));
     }
     fs::hard_link(vanilla.game_jar(), &target)
         .or_else(|_| fs::copy(vanilla.game_jar(), &target).map(|_| ()))
-        .unwrap_or_else(|error| panic!("cannot place the game jar in {}: {error}", target.display()));
+        .unwrap_or_else(|error| {
+            panic!("cannot place the game jar in {}: {error}", target.display())
+        });
 }
 
 pub fn install_reference() {
     static INSTALLED: Once = Once::new();
     INSTALLED.call_once(|| {
         let jar = Vanilla::locate(Path::new(env!("CARGO_MANIFEST_DIR"))).game_jar();
-        let bytes = fs::read(&jar).unwrap_or_else(|error| panic!("cannot read {}: {error}; run tools/vanilla.sh", jar.display()));
-        calcite_data::install_game_files(calcite_gamefiles::read(bytes).unwrap_or_else(|error| panic!("cannot read {}: {error}", jar.display())));
+        let bytes = fs::read(&jar).unwrap_or_else(|error| {
+            panic!(
+                "cannot read {}: {error}; run tools/vanilla.sh",
+                jar.display()
+            )
+        });
+        calcite_data::install_game_files(
+            calcite_gamefiles::read(bytes)
+                .unwrap_or_else(|error| panic!("cannot read {}: {error}", jar.display())),
+        );
     });
 }
 
@@ -152,9 +170,14 @@ pub fn scratch_dir(name: &str) -> PathBuf {
 }
 
 pub fn scratch_label(dir: &Path) -> String {
-    let name = dir.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+    let name = dir
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let name = name.strip_prefix(SCRATCH_PREFIX).unwrap_or(&name);
-    name.rsplit_once('-').map_or(name, |(label, _)| label).to_owned()
+    name.rsplit_once('-')
+        .map_or(name, |(label, _)| label)
+        .to_owned()
 }
 
 pub fn double_bits(value: f64) -> i64 {

@@ -47,11 +47,22 @@ struct BlockTest {
 }
 
 const BLOCK_TESTS: &[BlockTest] = &[
-    BlockTest { name: "pass", x: 40, blocks: &[(0, 1, "test_block[mode=start]"), (1, 1, "test_block[mode=accept]")] },
+    BlockTest {
+        name: "pass",
+        x: 40,
+        blocks: &[
+            (0, 1, "test_block[mode=start]"),
+            (1, 1, "test_block[mode=accept]"),
+        ],
+    },
     BlockTest {
         name: "fail",
         x: 60,
-        blocks: &[(0, 1, "test_block[mode=start]"), (1, 1, r#"test_block[mode=fail]{mode:"fail",message:"boom"}"#), (2, 1, "test_block[mode=accept]")],
+        blocks: &[
+            (0, 1, "test_block[mode=start]"),
+            (1, 1, r#"test_block[mode=fail]{mode:"fail",message:"boom"}"#),
+            (2, 1, "test_block[mode=accept]"),
+        ],
     },
     BlockTest {
         name: "slow",
@@ -62,8 +73,19 @@ const BLOCK_TESTS: &[BlockTest] = &[
             (0, 2, r#"test_block[mode=log]{mode:"log",message:"logged"}"#),
         ],
     },
-    BlockTest { name: "timeout", x: 100, blocks: &[(0, 1, "test_block[mode=start]"), (2, 1, "test_block[mode=accept]")] },
-    BlockTest { name: "nostart", x: 120, blocks: &[(1, 1, "test_block[mode=accept]")] },
+    BlockTest {
+        name: "timeout",
+        x: 100,
+        blocks: &[
+            (0, 1, "test_block[mode=start]"),
+            (2, 1, "test_block[mode=accept]"),
+        ],
+    },
+    BlockTest {
+        name: "nostart",
+        x: 120,
+        blocks: &[(1, 1, "test_block[mode=accept]")],
+    },
 ];
 
 const AFTER_BLOCKS: &[(&str, u64)] = &[
@@ -93,13 +115,26 @@ const PLACES: &[&str] = &[
     "fill 8 -61 -24 60 -50 -12 air",
     "fill 8 -61 -24 60 -61 -12 grass_block",
 ];
-const PLACE_SUGGESTIONS: &[&str] = &["/place template sharp:", "/place template sharp:pass 1 2 3 c", "/place template sharp:pass 1 2 3 none f"];
+const PLACE_SUGGESTIONS: &[&str] = &[
+    "/place template sharp:",
+    "/place template sharp:pass 1 2 3 c",
+    "/place template sharp:pass 1 2 3 none f",
+];
 
 const BROKEN: &[i32] = &[40, 100];
-const CLEAN: &[&str] = &["test clearall", "tp @s 8.5 -60 8.5 0 0", "test verify always_pass"];
+const CLEAN: &[&str] = &[
+    "test clearall",
+    "tp @s 8.5 -60 8.5 0 0",
+    "test verify always_pass",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, game_test_runs)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, game_test_runs)],
+    )
 }
 
 fn action(pos: [i32; 3], kind: i32, test: &str, size: [i32; 3]) -> TestInstanceAction {
@@ -131,11 +166,24 @@ fn runs(session: &mut Session, commands: &[(&str, u64)]) {
 fn build(session: &mut Session, test: &BlockTest) {
     let x = test.x;
     let id = format!("sharp:{}", test.name);
-    run(session, &[&format!("tp @s {x}.5 -60 8.5 0 0"), &format!("test create {id} 3 3 1")]);
+    run(
+        session,
+        &[
+            &format!("tp @s {x}.5 -60 8.5 0 0"),
+            &format!("test create {id} 3 3 1"),
+        ],
+    );
     for &(dx, dy, block) in test.blocks {
-        run(session, &[&format!("setblock {} {} 12 {block}", x + dx, -59 + dy)]);
+        run(
+            session,
+            &[&format!("setblock {} {} 12 {block}", x + dx, -59 + dy)],
+        );
     }
-    send(session, &format!("saves {id}"), &action([x, -60, 11], SAVE, &id, [3, 3, 1]));
+    send(
+        session,
+        &format!("saves {id}"),
+        &action([x, -60, 11], SAVE, &id, [3, 3, 1]),
+    );
     run(session, &["test runclosest"]);
     step_ticks_at_once(session, 12);
     run(session, &[&format!("data get block {x} -60 11")]);
@@ -149,26 +197,72 @@ fn game_test_runs(session: &mut Session) {
         build(session, test);
     }
     run(session, &["tp @s 40.5 -60 8.5"]);
-    send(session, "queries a test", &action([40, -60, 11], QUERY, "sharp:pass", [3, 3, 1]));
-    send(session, "queries a function test", &action([40, -60, 11], QUERY, "sharp:broken", [3, 3, 1]));
-    send(session, "initializes an unknown test", &action([40, -60, 11], INIT, "sharp:unknown", [3, 3, 1]));
-    send(session, "exports a test", &action([40, -60, 11], EXPORT, "sharp:pass", [3, 3, 1]));
-    send(session, "resets a test", &action([60, -60, 11], RESET, "sharp:fail", [3, 3, 1]));
-    send(session, "runs a test", &action([80, -60, 11], RUN, "sharp:slow", [3, 3, 1]));
+    send(
+        session,
+        "queries a test",
+        &action([40, -60, 11], QUERY, "sharp:pass", [3, 3, 1]),
+    );
+    send(
+        session,
+        "queries a function test",
+        &action([40, -60, 11], QUERY, "sharp:broken", [3, 3, 1]),
+    );
+    send(
+        session,
+        "initializes an unknown test",
+        &action([40, -60, 11], INIT, "sharp:unknown", [3, 3, 1]),
+    );
+    send(
+        session,
+        "exports a test",
+        &action([40, -60, 11], EXPORT, "sharp:pass", [3, 3, 1]),
+    );
+    send(
+        session,
+        "resets a test",
+        &action([60, -60, 11], RESET, "sharp:fail", [3, 3, 1]),
+    );
+    send(
+        session,
+        "runs a test",
+        &action([80, -60, 11], RUN, "sharp:slow", [3, 3, 1]),
+    );
     step_ticks_at_once(session, 12);
-    send(session, "runs an undefined test", &action([100, -60, 11], RUN, "", [3, 3, 1]));
-    send(session, "saves an undefined test", &action([100, -60, 11], SAVE, "", [3, 3, 1]));
-    send(session, "runs a test without a structure", &action([100, -60, 11], RUN, "sharp:nowhere", [3, 3, 1]));
-    send(session, "restores a test", &action([100, -60, 11], SAVE, "sharp:timeout", [3, 3, 1]));
+    send(
+        session,
+        "runs an undefined test",
+        &action([100, -60, 11], RUN, "", [3, 3, 1]),
+    );
+    send(
+        session,
+        "saves an undefined test",
+        &action([100, -60, 11], SAVE, "", [3, 3, 1]),
+    );
+    send(
+        session,
+        "runs a test without a structure",
+        &action([100, -60, 11], RUN, "sharp:nowhere", [3, 3, 1]),
+    );
+    send(
+        session,
+        "restores a test",
+        &action([100, -60, 11], SAVE, "sharp:timeout", [3, 3, 1]),
+    );
     runs(session, AFTER_BLOCKS);
     run(session, PLACES);
     suggest(session, PLACE_SUGGESTIONS);
     for &x in BROKEN {
-        run(session, &[&format!("tp @s {x}.5 -60 8.5 0 0"), "test runclosest"]);
+        run(
+            session,
+            &[&format!("tp @s {x}.5 -60 8.5 0 0"), "test runclosest"],
+        );
         step_ticks_at_once(session, 1);
         run(session, &[&format!("setblock {x} -60 11 air")]);
         step_ticks_at_once(session, 12);
-        run(session, &[&format!("data get block {x} -60 11"), "test pos"]);
+        run(
+            session,
+            &[&format!("data get block {x} -60 11"), "test pos"],
+        );
     }
     run(session, CLEAN);
     step_ticks_at_once(session, 24);

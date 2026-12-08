@@ -43,7 +43,11 @@ pub struct ManagementServer {
     acceptor: Option<JoinHandle<()>>,
 }
 
-pub fn create(properties: &ManagementProperties, heartbeat: i32, caller: &str) -> Result<Option<ManagementServer>, String> {
+pub fn create(
+    properties: &ManagementProperties,
+    heartbeat: i32,
+    caller: &str,
+) -> Result<Option<ManagementServer>, String> {
     if !properties.enabled {
         return Ok(None);
     }
@@ -51,27 +55,46 @@ pub fn create(properties: &ManagementProperties, heartbeat: i32, caller: &str) -
         return Err("java.lang.IllegalStateException: Invalid management server secret, must be 40 alphanumeric characters".to_owned());
     }
     if !(0..=MAX_PORT).contains(&properties.port) {
-        return Err(format!("java.lang.IllegalArgumentException: Port out of range: {}", properties.port));
+        return Err(format!(
+            "java.lang.IllegalArgumentException: Port out of range: {}",
+            properties.port
+        ));
     }
     let shown = host_and_port(&properties.host, properties.port);
     log::info_from(caller, &format!("Starting json RPC server on {shown}"));
     let tls = if properties.tls_enabled {
-        Some(tls::server_config(&properties.tls_keystore, &properties.tls_keystore_password, caller)?)
+        Some(tls::server_config(
+            &properties.tls_keystore,
+            &properties.tls_keystore_password,
+            caller,
+        )?)
     } else {
         None
     };
     let listener = bind(&properties.host, properties.port)?;
     let port = listener.local_addr().map_or(0, |address| address.port());
-    let hub = Arc::new(Hub::new(Authentication::new(&properties.secret, &properties.allowed_origins), tls));
+    let hub = Arc::new(Hub::new(
+        Authentication::new(&properties.secret, &properties.allowed_origins),
+        tls,
+    ));
     let index = hub.next_loop();
     let accepting = Arc::clone(&hub);
     let acceptor = thread::Builder::new()
         .name(hub.loop_name(index))
         .spawn(move || accept(&listener, &accepting))
         .map_err(|error| format!("java.lang.IllegalStateException: {error}"))?;
-    log::info_from(caller, &format!("Json-RPC Management connection listening on {}:{port}", properties.host));
+    log::info_from(
+        caller,
+        &format!(
+            "Json-RPC Management connection listening on {}:{port}",
+            properties.host
+        ),
+    );
     hub.schedule_heartbeat(heartbeat);
-    Ok(Some(ManagementServer { hub, acceptor: Some(acceptor) }))
+    Ok(Some(ManagementServer {
+        hub,
+        acceptor: Some(acceptor),
+    }))
 }
 
 fn valid_secret(secret: &str) -> bool {
@@ -79,7 +102,11 @@ fn valid_secret(secret: &str) -> bool {
 }
 
 fn host_and_port(host: &str, port: i32) -> String {
-    if host.contains(':') { format!("[{host}]:{port}") } else { format!("{host}:{port}") }
+    if host.contains(':') {
+        format!("[{host}]:{port}")
+    } else {
+        format!("{host}:{port}")
+    }
 }
 
 fn bind(host: &str, port: i32) -> Result<TcpListener, String> {
@@ -87,19 +114,28 @@ fn bind(host: &str, port: i32) -> Result<TcpListener, String> {
         .to_socket_addrs()
         .map_err(|error| format!("java.net.UnknownHostException: {host}: {error}"))?
         .collect();
-    let address = addresses.iter().find(|address| matches!(address.ip(), IpAddr::V4(_))).or(addresses.first()).copied();
+    let address = addresses
+        .iter()
+        .find(|address| matches!(address.ip(), IpAddr::V4(_)))
+        .or(addresses.first())
+        .copied();
     let Some(address) = address else {
         return Err(format!("java.net.UnknownHostException: {host}"));
     };
-    let listener = TcpListener::bind(address).map_err(|error| format!("java.net.BindException: {error}"))?;
-    listener.set_nonblocking(true).map_err(|error| format!("java.net.BindException: {error}"))?;
+    let listener =
+        TcpListener::bind(address).map_err(|error| format!("java.net.BindException: {error}"))?;
+    listener
+        .set_nonblocking(true)
+        .map_err(|error| format!("java.net.BindException: {error}"))?;
     Ok(listener)
 }
 
 fn accept(listener: &TcpListener, hub: &Arc<Hub>) {
     while hub.running.load(Ordering::Relaxed) {
         match listener.accept() {
-            Ok((stream, address)) => connection::start(stream, crate::network::java_peer(address), hub),
+            Ok((stream, address)) => {
+                connection::start(stream, crate::network::java_peer(address), hub)
+            }
             Err(error) if error.kind() == ErrorKind::WouldBlock => thread::sleep(ACCEPT_POLL),
             Err(_) => thread::sleep(ACCEPT_POLL),
         }

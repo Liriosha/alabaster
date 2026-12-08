@@ -1,6 +1,6 @@
 use super::super::Game;
-use super::super::entities::{Behavior, Entity};
 use super::super::entities::mob;
+use super::super::entities::{Behavior, Entity};
 use super::super::spawning::is_village;
 use crate::world::raids::{Member, RAID_REMOVAL_THRESHOLD_SQR, Viewer, dist_sqr};
 
@@ -9,23 +9,55 @@ const MAX_NO_ACTION_TIME: i32 = 2400;
 const OUTSIDE_RAID_TIMEOUT: i32 = 30;
 
 pub enum RaidEvent {
-    Join { raid: i32, wave: i32 },
-    Recruit { raid: i32, wave: i32, raiders: Vec<i32> },
-    Died { raid: i32, wave: i32, leader: bool, killer: Option<u128> },
-    Hurt { raid: i32, health: f32 },
-    TookBanner { raid: i32, wave: i32 },
+    Join {
+        raid: i32,
+        wave: i32,
+    },
+    Recruit {
+        raid: i32,
+        wave: i32,
+        raiders: Vec<i32>,
+    },
+    Died {
+        raid: i32,
+        wave: i32,
+        leader: bool,
+        killer: Option<u128>,
+    },
+    Hurt {
+        raid: i32,
+        health: f32,
+    },
+    TookBanner {
+        raid: i32,
+        wave: i32,
+    },
 }
 
 impl Game {
-    pub(in crate::game) fn apply_raid_event(&mut self, level: usize, raider: i32, event: RaidEvent) {
+    pub(in crate::game) fn apply_raid_event(
+        &mut self,
+        level: usize,
+        raider: i32,
+        event: RaidEvent,
+    ) {
         match event {
             RaidEvent::Join { raid, wave } => self.add_raid_member(level, raid, wave, raider, true),
-            RaidEvent::Recruit { raid, wave, raiders } => {
+            RaidEvent::Recruit {
+                raid,
+                wave,
+                raiders,
+            } => {
                 for recruit in raiders {
                     self.join_existing(level, raid, wave, recruit);
                 }
             }
-            RaidEvent::Died { raid, wave, leader, killer } => {
+            RaidEvent::Died {
+                raid,
+                wave,
+                leader,
+                killer,
+            } => {
                 if let Some((found, _)) = self.shared.world.levels[level].raids.split(raid) {
                     if leader {
                         found.remove_leader(wave);
@@ -52,7 +84,13 @@ impl Game {
         self.deliver_raid_packets(level);
     }
 
-    pub(in crate::game) fn join_existing(&mut self, level: usize, raid: i32, wave: i32, raider: i32) {
+    pub(in crate::game) fn join_existing(
+        &mut self,
+        level: usize,
+        raid: i32,
+        wave: i32,
+        raider: i32,
+    ) {
         let Some(entity) = self.entities[level].get_mut(raider) else {
             return;
         };
@@ -60,11 +98,22 @@ impl Game {
         self.add_raid_member(level, raid, wave, raider, true);
     }
 
-    pub(in crate::game) fn add_raid_member(&mut self, level: usize, raid: i32, wave: i32, raider: i32, update_health: bool) {
+    pub(in crate::game) fn add_raid_member(
+        &mut self,
+        level: usize,
+        raid: i32,
+        wave: i32,
+        raider: i32,
+        update_health: bool,
+    ) {
         let Some(entity) = self.entities[level].get(raider) else {
             return;
         };
-        let member = Member { id: raider, uuid: entity.uuid, health: mob::health(&entity.data) };
+        let member = Member {
+            id: raider,
+            uuid: entity.uuid,
+            health: mob::health(&entity.data),
+        };
         self.refresh_raid_health(level, raid);
         let raids = &mut self.shared.world.levels[level].raids;
         if let Some((found, out)) = raids.split(raid) {
@@ -74,9 +123,18 @@ impl Game {
         }
     }
 
-    pub(in crate::game) fn remove_from_raid(&mut self, level: usize, raid: i32, raider: i32, from_total: bool) {
+    pub(in crate::game) fn remove_from_raid(
+        &mut self,
+        level: usize,
+        raid: i32,
+        raider: i32,
+        from_total: bool,
+    ) {
         self.refresh_raid_health(level, raid);
-        let wave = self.entities[level].get(raider).and_then(mob::raider_of).map(|state| state.wave);
+        let wave = self.entities[level]
+            .get(raider)
+            .and_then(mob::raider_of)
+            .map(|state| state.wave);
         let raids = &mut self.shared.world.levels[level].raids;
         let Some((found, out)) = raids.split(raid) else {
             return;
@@ -92,7 +150,10 @@ impl Game {
         }
         found.update_bar(out);
         raids.set_dirty();
-        if let Some(state) = self.entities[level].get_mut(raider).and_then(mob::raider_of_mut) {
+        if let Some(state) = self.entities[level]
+            .get_mut(raider)
+            .and_then(mob::raider_of_mut)
+        {
             state.raid = None;
         }
     }
@@ -122,12 +183,20 @@ impl Game {
 
     pub(super) fn update_raid_players(&mut self, level: usize, id: i32) {
         let raids = &self.shared.world.levels[level].raids;
-        let current: Vec<Viewer> = raids.get(id).map(|raid| raid.bar.viewers().to_vec()).unwrap_or_default();
+        let current: Vec<Viewer> = raids
+            .get(id)
+            .map(|raid| raid.bar.viewers().to_vec())
+            .unwrap_or_default();
         let inside: Vec<Viewer> = self
             .in_game()
             .filter(|(_, player)| player.level_index() == level && player.is_alive())
-            .filter(|(_, player)| raids.raid_at(player.position().map(|axis| axis.floor() as i32)) == Some(id))
-            .map(|(connection, player)| Viewer { connection, entity: player.entity_id() })
+            .filter(|(_, player)| {
+                raids.raid_at(player.position().map(|axis| axis.floor() as i32)) == Some(id)
+            })
+            .map(|(connection, player)| Viewer {
+                connection,
+                entity: player.entity_id(),
+            })
             .collect();
         self.with_raid(level, id, |raid, out| {
             for viewer in &inside {
@@ -150,7 +219,9 @@ impl Game {
         let mut leaving = Vec::new();
         for member in members {
             let Some(entity) = self.entities[level].get(member.id) else {
-                let leader = self.entities[level].departed_raider(member.id).is_some_and(|departed| departed.leader);
+                let leader = self.entities[level]
+                    .departed_raider(member.id)
+                    .is_some_and(|departed| departed.leader);
                 leaving.push((member.id, leader));
                 continue;
             };
@@ -162,10 +233,14 @@ impl Game {
             if entity.tick_count <= SETTLE_TICKS {
                 continue;
             }
-            let idle = mob::state(entity).is_some_and(|state| state.living.no_action_time > MAX_NO_ACTION_TIME);
+            let idle = mob::state(entity)
+                .is_some_and(|state| state.living.no_action_time > MAX_NO_ACTION_TIME);
             let outside = !is_village(&self.shared.world.levels[level], block) && idle;
             let leader = leads(entity);
-            let Some(state) = self.entities[level].get_mut(member.id).and_then(mob::raider_of_mut) else {
+            let Some(state) = self.entities[level]
+                .get_mut(member.id)
+                .and_then(mob::raider_of_mut)
+            else {
                 continue;
             };
             if outside {
@@ -210,7 +285,15 @@ impl Game {
         raider.raid = Some(id);
         raider.raid_ended = false;
         let (wave, leader) = (raider.wave, raider.patrol.leader);
-        raid.add_member(wave, Member { id: entity.id, uuid: entity.uuid, health: mob::health(&entity.data) }, false);
+        raid.add_member(
+            wave,
+            Member {
+                id: entity.id,
+                uuid: entity.uuid,
+                health: mob::health(&entity.data),
+            },
+            false,
+        );
         raid.update_bar(out);
         if leader {
             raid.set_leader(wave, entity.id);
@@ -231,17 +314,27 @@ impl Game {
     }
 
     pub(in crate::game) fn pick_up_raid_banner(&mut self, level: usize, raider: i32, item: i32) {
-        let Some(stack) = self.entities[level].get(item).and_then(|entity| match &entity.behavior {
-            Behavior::Item(state) if !entity.removed => Some(state.stack.clone()),
-            _ => None,
-        }) else {
+        let Some(stack) =
+            self.entities[level]
+                .get(item)
+                .and_then(|entity| match &entity.behavior {
+                    Behavior::Item(state) if !entity.removed => Some(state.stack.clone()),
+                    _ => None,
+                })
+        else {
             return;
         };
         let Some(entity) = self.entities[level].get_mut(raider) else {
             return;
         };
         let mut effects = Vec::new();
-        mob::pick_up_banner(entity, item, &stack, &self.shared.world.levels[level], &mut effects);
+        mob::pick_up_banner(
+            entity,
+            item,
+            &stack,
+            &self.shared.world.levels[level],
+            &mut effects,
+        );
         let position = entity.body.position;
         self.apply_entity_effects(level, raider, position, effects);
     }

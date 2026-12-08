@@ -1,7 +1,10 @@
 use calcite_data::BlockState;
 
 use super::track::exits;
-use super::vector::{Vec3, add, bottom_center, degrees_of, distance, distance_squared, dot, horizontal, horizontal_distance, length, length_squared, normalize, of_ints, scale, sub};
+use super::vector::{
+    Vec3, add, bottom_center, degrees_of, distance, distance_squared, dot, horizontal,
+    horizontal_distance, length, length_squared, normalize, of_ints, scale, sub,
+};
 use super::{state, state_mut};
 use crate::game::entities::entity::Entity;
 use crate::world::rails::{RailShape, is_rail};
@@ -33,7 +36,13 @@ fn flip_turn(entity: &Entity) -> f32 {
 }
 
 pub fn record_step(entity: &mut Entity, weight: f32) {
-    let step = MinecartStep { position: entity.body.position, movement: entity.body.delta, y_rot: entity.body.rotation[0], x_rot: entity.body.rotation[1], weight };
+    let step = MinecartStep {
+        position: entity.body.position,
+        movement: entity.body.delta,
+        y_rot: entity.body.rotation[0],
+        x_rot: entity.body.rotation[1],
+        weight,
+    };
     if let Some(cart) = state_mut(entity) {
         cart.lerp_steps.push(step);
     }
@@ -52,7 +61,9 @@ pub fn adjust_to_rails(entity: &mut Entity, pos: [i32; 3], rail: BlockState, ins
     let (exit0, exit1) = half_exits(shape);
     let (mut out_direction, mut in_direction) = (horizontal(exit0), horizontal(exit1));
     let delta = entity.body.delta;
-    if length(delta) > f64::from(EPSILON) && dot(delta, out_direction) < dot(delta, in_direction) || is_descending(in_direction, shape) {
+    if length(delta) > f64::from(EPSILON) && dot(delta, out_direction) < dot(delta, in_direction)
+        || is_descending(in_direction, shape)
+    {
         std::mem::swap(&mut out_direction, &mut in_direction);
     }
     let mut y_rot = HALF_TURN - degrees_of(out_direction[2], out_direction[0]) + flip_turn(entity);
@@ -66,16 +77,39 @@ pub fn adjust_to_rails(entity: &mut Entity, pos: [i32; 3], rail: BlockState, ins
     } else {
         let gap = sub(exit0, exit1);
         let center = |axis: usize| f64::from(pos[axis]) + 0.5;
-        [if gap[2] != 0.0 { center(0) } else { previous[0] }, f64::from(pos[1]), if gap[0] != 0.0 { center(2) } else { previous[2] }]
+        [
+            if gap[2] != 0.0 {
+                center(0)
+            } else {
+                previous[0]
+            },
+            f64::from(pos[1]),
+            if gap[0] != 0.0 {
+                center(2)
+            } else {
+                previous[2]
+            },
+        ]
     };
-    entity.body.set_position(add(previous, sub(target, previous)));
+    entity
+        .body
+        .set_position(add(previous, sub(target, previous)));
     let mut x_rot = 0.0;
     if exit0[1] != exit1[1] {
         let rise = distance(add(bottom_center(pos), in_direction), entity.body.position);
-        entity.body.set_position(add(entity.body.position, [0.0, rise + ON_RAIL_Y_OFFSET, 0.0]));
-        x_rot = if flipped(entity) { MAX_X_ROT } else { -MAX_X_ROT };
+        entity.body.set_position(add(
+            entity.body.position,
+            [0.0, rise + ON_RAIL_Y_OFFSET, 0.0],
+        ));
+        x_rot = if flipped(entity) {
+            MAX_X_ROT
+        } else {
+            -MAX_X_ROT
+        };
     } else {
-        entity.body.set_position(add(entity.body.position, [0.0, ON_RAIL_Y_OFFSET, 0.0]));
+        entity
+            .body
+            .set_position(add(entity.body.position, [0.0, ON_RAIL_Y_OFFSET, 0.0]));
     }
     set_rotation(entity, y_rot, x_rot);
     let adjusted = distance(previous, entity.body.position);
@@ -121,7 +155,12 @@ pub struct Stepped {
     pub left: f64,
 }
 
-pub fn plan_step(entity: &Entity, pos: [i32; 3], shape: RailShape, movement_left: f64) -> Option<Stepped> {
+pub fn plan_step(
+    entity: &Entity,
+    pos: [i32; 3],
+    shape: RailShape,
+    movement_left: f64,
+) -> Option<Stepped> {
     let old = entity.body.position;
     let (exit0, exit1) = half_exits(shape);
     let movement = horizontal(entity.body.delta);
@@ -134,22 +173,51 @@ pub fn plan_step(entity: &Entity, pos: [i32; 3], shape: RailShape, movement_left
     if dot(movement, out_direction) < dot(movement, in_direction) {
         out_direction = in_direction;
     }
-    let mut out = add(add(add(bottom_center(pos), out_direction), [0.0, ON_RAIL_Y_OFFSET, 0.0]), scale(normalize(out_direction), f64::from(EPSILON)));
+    let mut out = add(
+        add(
+            add(bottom_center(pos), out_direction),
+            [0.0, ON_RAIL_Y_OFFSET, 0.0],
+        ),
+        scale(normalize(out_direction), f64::from(EPSILON)),
+    );
     if in_hill && !is_descending(movement, shape) {
         out = add(out, [0.0, 1.0, 0.0]);
     }
     let towards = normalize(sub(out, old));
     let movement = scale(towards, length(movement) / horizontal_distance(towards));
-    let reach = movement_left * f64::from(if in_hill { std::f32::consts::SQRT_2 } else { 1.0 });
+    let reach = movement_left
+        * f64::from(if in_hill {
+            std::f32::consts::SQRT_2
+        } else {
+            1.0
+        });
     let target = add(old, scale(normalize(movement), reach));
     if distance_squared(old, out) <= distance_squared(old, target) {
-        Some(Stepped { out, in_hill, target: out, movement, left: horizontal_distance(sub(out, target)) })
+        Some(Stepped {
+            out,
+            in_hill,
+            target: out,
+            movement,
+            left: horizontal_distance(sub(out, target)),
+        })
     } else {
-        Some(Stepped { out, in_hill, target, movement, left: 0.0 })
+        Some(Stepped {
+            out,
+            in_hill,
+            target,
+            movement,
+            left: 0.0,
+        })
     }
 }
 
-pub fn settle_hill(entity: &mut Entity, shape: RailShape, out: Vec3, movement: Vec3, new_rail: Option<RailShape>) -> bool {
+pub fn settle_hill(
+    entity: &mut Entity,
+    shape: RailShape,
+    out: Vec3,
+    movement: Vec3,
+    new_rail: Option<RailShape>,
+) -> bool {
     if let Some(new_shape) = new_rail
         && rests_at_v_shape(entity, shape, new_shape)
     {
@@ -157,7 +225,12 @@ pub fn settle_hill(entity: &mut Entity, shape: RailShape, out: Vec3, movement: V
         return true;
     }
     let away = distance(horizontal(out), horizontal(entity.body.position));
-    let projected = out[1] + if is_descending(movement, shape) { away } else { -away };
+    let projected = out[1]
+        + if is_descending(movement, shape) {
+            away
+        } else {
+            -away
+        };
     let [x, y, z] = entity.body.position;
     if y < projected {
         entity.body.set_position([x, projected, z]);
@@ -167,7 +240,10 @@ pub fn settle_hill(entity: &mut Entity, shape: RailShape, out: Vec3, movement: V
 
 fn rests_at_v_shape(entity: &Entity, current: RailShape, new: RailShape) -> bool {
     let delta = entity.body.delta;
-    length_squared(delta) < V_SHAPE_SPEED && new.is_slope() && is_descending(delta, current) && !is_descending(delta, new)
+    length_squared(delta) < V_SHAPE_SPEED
+        && new.is_slope()
+        && is_descending(delta, current)
+        && !is_descending(delta, new)
 }
 
 pub fn stalled(old: Vec3, now: Vec3, target: Vec3) -> bool {

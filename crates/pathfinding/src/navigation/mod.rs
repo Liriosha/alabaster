@@ -9,8 +9,8 @@ use crate::finder::PathFinder;
 use crate::java::max_f32;
 use calcite_physics::BlockEntityShape;
 
-use crate::mob::PathfinderMob;
 use crate::cache::PathTypeCache;
+use crate::mob::PathfinderMob;
 use crate::path::Path;
 use crate::path_type::PathType;
 use crate::pos::floor;
@@ -36,7 +36,9 @@ pub enum NavigationKind {
 impl NavigationKind {
     pub fn base(self) -> NavigationKind {
         match self {
-            NavigationKind::Strider | NavigationKind::Creaking | NavigationKind::Warden => NavigationKind::Ground,
+            NavigationKind::Strider | NavigationKind::Creaking | NavigationKind::Warden => {
+                NavigationKind::Ground
+            }
             NavigationKind::Turtle | NavigationKind::Frog => NavigationKind::Amphibious,
             NavigationKind::Bee | NavigationKind::BabyHappyGhast => NavigationKind::Flying,
             kind => kind,
@@ -48,9 +50,13 @@ impl NavigationKind {
             NavigationKind::Frog => EvaluatorKind::Frog,
             NavigationKind::Creaking => EvaluatorKind::CreakingHome,
             kind => match kind.base() {
-                NavigationKind::WaterBound { allow_breaching } => EvaluatorKind::Swim { allow_breaching },
+                NavigationKind::WaterBound { allow_breaching } => {
+                    EvaluatorKind::Swim { allow_breaching }
+                }
                 NavigationKind::Flying => EvaluatorKind::Fly,
-                NavigationKind::Amphibious => EvaluatorKind::Amphibious { prefers_shallow_swimming: false },
+                NavigationKind::Amphibious => EvaluatorKind::Amphibious {
+                    prefers_shallow_swimming: false,
+                },
                 _ => EvaluatorKind::Walk,
             },
         }
@@ -186,10 +192,21 @@ impl PathNavigation {
         self.finder.evaluator_mut()
     }
 
-    pub fn path_type_at<L: NavigationLevel>(&mut self, level: &L, cache: Option<&mut PathTypeCache>, mob: &mut impl NavigationMob, block: [i32; 3]) -> PathType {
+    pub fn path_type_at<L: NavigationLevel>(
+        &mut self,
+        level: &L,
+        cache: Option<&mut PathTypeCache>,
+        mob: &mut impl NavigationMob,
+        block: [i32; 3],
+    ) -> PathType {
         let reach = mob.path_body().width.ceil() as i32 + 1;
-        let region = level.region(block.map(|value| value - reach), block.map(|value| value + reach));
-        self.finder.evaluator_mut().path_type(&region, cache, mob, block)
+        let region = level.region(
+            block.map(|value| value - reach),
+            block.map(|value| value + reach),
+        );
+        self.finder
+            .evaluator_mut()
+            .path_type(&region, cache, mob, block)
     }
 
     pub fn update_pathfinder_max_visited_nodes(&mut self, mob: &impl NavigationMob) {
@@ -197,7 +214,8 @@ impl PathNavigation {
     }
 
     fn update_max_visited_nodes_for(&mut self, follow_range: f64) {
-        let nodes = self.max_path_length_for(follow_range) * tuning().navigation.nodes_per_block as f32;
+        let nodes =
+            self.max_path_length_for(follow_range) * tuning().navigation.nodes_per_block as f32;
         self.finder.set_max_visited_nodes(floor(f64::from(nodes)));
     }
 
@@ -278,7 +296,10 @@ impl PathNavigation {
 
     pub fn remembered_path(&self) -> Option<&Path> {
         let id = self.remembered?;
-        self.path.as_ref().filter(|path| path.id() == id).or_else(|| self.frozen.as_ref().filter(|path| path.id() == id))
+        self.path
+            .as_ref()
+            .filter(|path| path.id() == id)
+            .or_else(|| self.frozen.as_ref().filter(|path| path.id() == id))
     }
 
     pub fn kept_path_done(&self) -> bool {
@@ -298,7 +319,10 @@ impl PathNavigation {
     }
 
     pub fn set_can_float(&mut self, value: bool) {
-        if !matches!(self.kind.base(), NavigationKind::WaterBound { .. } | NavigationKind::Amphibious) {
+        if !matches!(
+            self.kind.base(),
+            NavigationKind::WaterBound { .. } | NavigationKind::Amphibious
+        ) {
             self.evaluator_mut().set_can_float(value);
         }
     }
@@ -324,7 +348,10 @@ impl PathNavigation {
     }
 
     pub fn can_navigate_ground(&self) -> bool {
-        matches!(self.kind.base(), NavigationKind::Ground | NavigationKind::WallClimber | NavigationKind::Amphibious)
+        matches!(
+            self.kind.base(),
+            NavigationKind::Ground | NavigationKind::WallClimber | NavigationKind::Amphibious
+        )
     }
 
     pub(super) fn reset_stuck_timeout(&mut self) {

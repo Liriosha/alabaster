@@ -2,8 +2,8 @@ use std::collections::HashMap;
 
 use crate::compile::Compiler;
 use crate::compile::ir::{Ir, IrId, SplineIr};
-use crate::context::Field;
 use crate::compile::lower_ops::unary_node;
+use crate::context::Field;
 use crate::definition::{Axis, Binary};
 use crate::noise::BlendedNoise;
 use crate::sampler::{GradientNode, MAX_COORDINATES, Node, NodeId, SplineNode, SplineProgram};
@@ -60,7 +60,11 @@ impl Compiler<'_> {
                 let input = self.lower(input);
                 self.program.push(unary_node(unary, input))
             }
-            Ir::Round { rounding, input, multiple } => self.lower_round(rounding, input, multiple),
+            Ir::Round {
+                rounding,
+                input,
+                multiple,
+            } => self.lower_round(rounding, input, multiple),
             Ir::Pow(base, exponent) => self.lower_pow(base, exponent),
             Ir::Binary(binary, left, right) => self.lower_binary(binary, left, right),
             Ir::Clamp { input, min, max } => {
@@ -122,8 +126,14 @@ impl Compiler<'_> {
                 } else {
                     Node::IntervalSelect {
                         input,
-                        thresholds: thresholds.iter().map(|bits| f32::from_bits(*bits)).collect(),
-                        functions: functions.iter().map(|function| self.lower(*function)).collect(),
+                        thresholds: thresholds
+                            .iter()
+                            .map(|bits| f32::from_bits(*bits))
+                            .collect(),
+                        functions: functions
+                            .iter()
+                            .map(|function| self.lower(*function))
+                            .collect(),
                     }
                 };
                 self.program.push(node)
@@ -200,7 +210,12 @@ impl Compiler<'_> {
         index
     }
 
-    fn lower_noise(&mut self, noise: u16, [xz_scale, y_scale]: [f64; 2], shift: [IrId; 3]) -> NodeId {
+    fn lower_noise(
+        &mut self,
+        noise: u16,
+        [xz_scale, y_scale]: [f64; 2],
+        shift: [IrId; 3],
+    ) -> NodeId {
         let noise = self.noise(noise);
         let zero = |compiler: &Self, id: IrId| compiler.constant(id).map(f32::to_bits) == Some(0);
         if shift.iter().all(|&shift| zero(self, shift)) {
@@ -358,7 +373,9 @@ impl Compiler<'_> {
             coordinates.len()
         );
         let index = u32::try_from(self.program.splines.len()).expect("fewer than 2^32 splines");
-        self.program.splines.push(SplineProgram { coordinates, root });
+        self.program
+            .splines
+            .push(SplineProgram { coordinates, root });
         self.program.push(Node::Spline(index))
     }
 
@@ -383,12 +400,18 @@ impl Compiler<'_> {
         };
         SplineNode::Multipoint {
             coordinate,
-            locations: points.iter().map(|point| f32::from_bits(point.location)).collect(),
+            locations: points
+                .iter()
+                .map(|point| f32::from_bits(point.location))
+                .collect(),
             values: points
                 .iter()
                 .map(|point| self.lower_spline_node(&point.value, coordinates, indices))
                 .collect(),
-            derivatives: points.iter().map(|point| f32::from_bits(point.derivative)).collect(),
+            derivatives: points
+                .iter()
+                .map(|point| f32::from_bits(point.derivative))
+                .collect(),
         }
     }
 }

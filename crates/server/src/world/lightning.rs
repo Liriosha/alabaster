@@ -23,7 +23,10 @@ struct Copper {
 fn copper() -> &'static Copper {
     static COPPER: LazyLock<Copper> = LazyLock::new(|| {
         let blocks = (0..=u16::MAX).map_while(Block::from_id);
-        let mut copper = Copper { previous: HashMap::new(), waxed: Vec::new() };
+        let mut copper = Copper {
+            previous: HashMap::new(),
+            waxed: Vec::new(),
+        };
         for block in blocks {
             if let Some(next) = block.weathers_into() {
                 copper.previous.insert(next, block);
@@ -42,7 +45,10 @@ fn is_weathering(block: Block) -> bool {
 }
 
 fn previous(state: BlockState) -> Option<BlockState> {
-    copper().previous.get(&state.block()).map(|block| block.default_state().with_properties_of(state))
+    copper()
+        .previous
+        .get(&state.block())
+        .map(|block| block.default_state().with_properties_of(state))
 }
 
 fn first(state: BlockState) -> BlockState {

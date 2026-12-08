@@ -6,8 +6,8 @@ use calcite_protocol::plain_text;
 
 use super::selector::{ENTITY_TYPES, PLAYER_TYPE};
 use crate::game::component::{self, Component};
-use crate::game::entities::{Behavior, Entity, Fields, Member};
 use crate::game::entities::untouched::Untouched;
+use crate::game::entities::{Behavior, Entity, Fields, Member};
 use crate::game::play::{Culprit, PlayListener};
 use crate::game::scoreboard::{Holder, Key};
 use crate::game::{Game, Shared};
@@ -87,7 +87,9 @@ impl<'a> View<'a> {
 
     pub fn type_id(self) -> Option<u32> {
         match self {
-            View::Player(_) => registry(ENTITY_TYPES)?.id_of(PLAYER_TYPE).map(|id| id as u32),
+            View::Player(_) => registry(ENTITY_TYPES)?
+                .id_of(PLAYER_TYPE)
+                .map(|id| id as u32),
             View::Entity(_, entity) => Some(entity.kind as u32),
         }
     }
@@ -123,7 +125,13 @@ impl<'a> View<'a> {
     pub fn matches_tag(self, tag: &str) -> bool {
         match self {
             View::Player(player) => player.matches_tag(tag),
-            View::Entity(_, entity) => if tag.is_empty() { entity.tags.is_empty() } else { entity.tags.contains(tag) },
+            View::Entity(_, entity) => {
+                if tag.is_empty() {
+                    entity.tags.is_empty()
+                } else {
+                    entity.tags.contains(tag)
+                }
+            }
         }
     }
 
@@ -134,7 +142,10 @@ impl<'a> View<'a> {
                 Some((text, hash)) => read(Key { text, hash }),
                 None => {
                     let key = entity.uuid_key();
-                    read(Key { text: key.text(), hash: key.hash() })
+                    read(Key {
+                        text: key.text(),
+                        hash: key.hash(),
+                    })
                 }
             },
         }
@@ -167,7 +178,11 @@ impl<'a> View<'a> {
 
     pub fn anchor_position(self, shared: &Shared, eyes: bool) -> [f64; 3] {
         let [x, y, z] = self.position();
-        if eyes { [x, y + self.eye_height(shared), z] } else { [x, y, z] }
+        if eyes {
+            [x, y + self.eye_height(shared), z]
+        } else {
+            [x, y, z]
+        }
     }
 
     pub fn plain_name(self) -> String {
@@ -206,7 +221,9 @@ impl<'a> View<'a> {
                 living: crate::game::entities::mob::state(entity).is_some(),
                 player: false,
                 may_build: true,
-                weapon: crate::game::entities::mob::state(entity).and_then(|mob| mob.equipment.get(calcite_items::EquipmentSlot::MainHand)).cloned(),
+                weapon: crate::game::entities::mob::state(entity)
+                    .and_then(|mob| mob.equipment.get(calcite_items::EquipmentSlot::MainHand))
+                    .cloned(),
                 worn_enchantments: crate::game::entities::mob::worn_value_enchantments(entity),
                 loot_facts: None,
                 drop_random: None,
@@ -224,10 +241,15 @@ impl<'a> View<'a> {
             View::Player(player) => player.loot_facts(shared),
             View::Entity(level, entity) => {
                 let facts = match crate::game::entities::mob::is_mob(entity) {
-                    true => crate::game::entities::mob::loot_facts(entity, &shared.world.levels[level]),
+                    true => {
+                        crate::game::entities::mob::loot_facts(entity, &shared.world.levels[level])
+                    }
                     false => crate::game::entities::loot_facts::plain_facts(entity),
                 };
-                calcite_loot::EntityFacts { dimension: Some(shared.world.levels[level].name.clone()), ..facts }
+                calcite_loot::EntityFacts {
+                    dimension: Some(shared.world.levels[level].name.clone()),
+                    ..facts
+                }
             }
         }
     }
@@ -243,7 +265,13 @@ impl<'a> View<'a> {
                 Some((text, hash)) => Holder::hashed(Key { text, hash }, display),
                 None => {
                     let key = entity.uuid_key();
-                    Holder::hashed(Key { text: key.text(), hash: key.hash() }, display)
+                    Holder::hashed(
+                        Key {
+                            text: key.text(),
+                            hash: key.hash(),
+                        },
+                        display,
+                    )
                 }
             },
         }
@@ -264,17 +292,26 @@ impl Game {
     pub(in crate::game) fn main_hand_mut(&mut self, target: Target) -> Option<&mut ItemStack> {
         match target {
             Target::Player(id) => self.player_mut(id)?.main_hand_mut(),
-            Target::Entity(level, id) => match &mut self.entities.get_mut(level)?.get_mut(id)?.behavior {
-                Behavior::Mob(mob) => mob.equipment.get_mut(EquipmentSlot::MainHand).filter(|stack| !stack.is_empty()),
-                _ => None,
-            },
+            Target::Entity(level, id) => {
+                match &mut self.entities.get_mut(level)?.get_mut(id)?.behavior {
+                    Behavior::Mob(mob) => mob
+                        .equipment
+                        .get_mut(EquipmentSlot::MainHand)
+                        .filter(|stack| !stack.is_empty()),
+                    _ => None,
+                }
+            }
         }
     }
 
     pub(in crate::game) fn view(&self, target: Target) -> Option<View<'_>> {
         match target {
             Target::Player(id) => self.player(id).map(View::Player),
-            Target::Entity(level, id) => self.entities.get(level)?.member_or_limb(id).map(|entity| View::Entity(level, entity)),
+            Target::Entity(level, id) => self
+                .entities
+                .get(level)?
+                .member_or_limb(id)
+                .map(|entity| View::Entity(level, entity)),
         }
     }
 
@@ -286,8 +323,10 @@ impl Game {
     }
 
     pub(in crate::game) fn display_name_of(&self, target: Target) -> Tag {
-        self.view(target)
-            .map_or_else(|| Tag::String(String::new()), |view| view.display_name(self))
+        self.view(target).map_or_else(
+            || Tag::String(String::new()),
+            |view| view.display_name(self),
+        )
     }
 
     pub(in crate::game) fn target_data(&self, target: Target) -> Option<Compound> {
@@ -295,12 +334,19 @@ impl Game {
             Target::Player(id) => self.player(id).map(|player| self.player_data(player)),
             Target::Entity(level, id) => {
                 let store = self.entities.get(level)?;
-                store.save_without_id(id).or_else(|| store.limb(id)?.save_fields(false))
+                store
+                    .save_without_id(id)
+                    .or_else(|| store.limb(id)?.save_fields(false))
             }
         }
     }
 
-    pub(in crate::game) fn target_data_except(&self, target: Target, key: &str, untouched: Untouched) -> Option<Compound> {
+    pub(in crate::game) fn target_data_except(
+        &self,
+        target: Target,
+        key: &str,
+        untouched: Untouched,
+    ) -> Option<Compound> {
         let Target::Entity(level, id) = target else {
             return self.target_data(target);
         };
@@ -311,14 +357,21 @@ impl Game {
         }
     }
 
-    pub(in crate::game) fn target_data_to_match(&self, target: Target, fields: Fields) -> Option<Compound> {
+    pub(in crate::game) fn target_data_to_match(
+        &self,
+        target: Target,
+        fields: Fields,
+    ) -> Option<Compound> {
         match target {
-            Target::Player(id) => self.player(id).map(|player| self.player_data_to_match(player, fields)),
+            Target::Player(id) => self
+                .player(id)
+                .map(|player| self.player_data_to_match(player, fields)),
             Target::Entity(level, id) => {
                 let store = self.entities.get(level)?;
-                store.data_to_match(id, fields).or_else(|| store.limb(id)?.unordered_fields(false, fields))
+                store
+                    .data_to_match(id, fields)
+                    .or_else(|| store.limb(id)?.unordered_fields(false, fields))
             }
         }
     }
 }
-

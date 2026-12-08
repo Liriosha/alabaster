@@ -1,6 +1,6 @@
 mod bubbles;
-mod contact;
 mod buckets;
+mod contact;
 mod containers;
 mod flow;
 mod walls;
@@ -26,7 +26,12 @@ const POSSIBLE_FLOW_DIRECTIONS: [Direction; 5] = [
     Direction::East,
     Direction::West,
 ];
-const HORIZONTAL: [Direction; 4] = [Direction::North, Direction::East, Direction::South, Direction::West];
+const HORIZONTAL: [Direction; 4] = [
+    Direction::North,
+    Direction::East,
+    Direction::South,
+    Direction::West,
+];
 
 static WATER: LazyLock<FluidType> = LazyLock::new(|| fluid_named("minecraft:water"));
 static LAVA: LazyLock<FluidType> = LazyLock::new(|| fluid_named("minecraft:lava"));
@@ -72,7 +77,11 @@ impl Level {
     }
 
     fn can_convert_to_source(&self, kind: FluidType) -> bool {
-        if kind.is_same(*WATER) { self.fluids.water_conversion } else { self.fluids.lava_conversion }
+        if kind.is_same(*WATER) {
+            self.fluids.water_conversion
+        } else {
+            self.fluids.lava_conversion
+        }
     }
 
     pub fn fluid_tick_delay(&self, kind: FluidType) -> i32 {
@@ -87,10 +96,21 @@ impl Level {
         }
     }
 
-    pub(in crate::world) fn can_pass_through_wall(&self, direction: Direction, pos: Pos, source: BlockState, target: BlockState) -> bool {
+    pub(in crate::world) fn can_pass_through_wall(
+        &self,
+        direction: Direction,
+        pos: Pos,
+        source: BlockState,
+        target: BlockState,
+    ) -> bool {
         let source_shape = calcite_physics::block_collision_shape(source, self, pos);
-        let target_shape = calcite_physics::block_collision_shape(target, self, direction.relative(pos));
-        self.fluids.occlusion.borrow_mut().can_pass_through_wall(direction, (source, source_shape), (target, target_shape))
+        let target_shape =
+            calcite_physics::block_collision_shape(target, self, direction.relative(pos));
+        self.fluids.occlusion.borrow_mut().can_pass_through_wall(
+            direction,
+            (source, source_shape),
+            (target, target_shape),
+        )
     }
 
     pub(in crate::world) fn tick_fluid(&mut self, pos: Pos, kind: FluidType) {
@@ -139,7 +159,11 @@ impl Level {
         for direction in POSSIBLE_FLOW_DIRECTIONS {
             let neighbour = direction.opposite().relative(pos);
             if self.fluid(neighbour).kind().is_water() {
-                let convert = if self.fluid(pos).is_source() { *OBSIDIAN } else { *COBBLESTONE };
+                let convert = if self.fluid(pos).is_source() {
+                    *OBSIDIAN
+                } else {
+                    *COBBLESTONE
+                };
                 self.set_block(pos, convert.default_state(), UPDATE_ALL);
                 self.fizz(pos);
                 return false;

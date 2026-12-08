@@ -28,7 +28,11 @@ impl Game {
         let Some(spawner) = self.entities[level].get(id) else {
             return;
         };
-        let (position, block, uuid) = (spawner.body.position, spawner.body.block_position(), spawner.uuid);
+        let (position, block, uuid) = (
+            spawner.body.position,
+            spawner.body.block_position(),
+            spawner.uuid,
+        );
         let Behavior::ItemSpawner(state) = &spawner.behavior else {
             return;
         };
@@ -50,7 +54,9 @@ impl Game {
                 spawned
             }
             None => {
-                let Some(item) = super::block_drops::item_entity(&self.shared, position, None, stack, 0) else {
+                let Some(item) =
+                    super::block_drops::item_entity(&self.shared, position, None, stack, 0)
+                else {
                     return;
                 };
                 let spawned = item.id;
@@ -61,7 +67,11 @@ impl Game {
         self.shared.world.levels[level].level_event(SPAWNED_EVENT, block, 1);
         self.send_level_events(level);
         let source = self.entities[level].get(spawned).map(vibration_source);
-        self.shared.world.levels[level].game_event(GameEvent::named(ENTITY_PLACE), position, Context::of(source, None));
+        self.shared.world.levels[level].game_event(
+            GameEvent::named(ENTITY_PLACE),
+            position,
+            Context::of(source, None),
+        );
         if let Some(spawner) = self.entities[level].get_mut(id)
             && let Behavior::ItemSpawner(state) = &mut spawner.behavior
         {

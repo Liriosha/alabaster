@@ -29,7 +29,11 @@ pub fn effect_look(effects: &Effects) -> EffectLook {
         .filter(|instance| instance.visible)
         .map(|instance| {
             let definition = &mob_effects()[instance.effect];
-            let color = if instance.ambient { definition.ambient_color } else { definition.plain_color };
+            let color = if instance.ambient {
+                definition.ambient_color
+            } else {
+                definition.plain_color
+            };
             Particle {
                 kind: definition.particle,
                 color: definition.colored.then_some(color),
@@ -62,7 +66,11 @@ pub fn should_apply(definition: &MobEffectDefinition, tick_count: i32, amplifier
 }
 
 pub fn tick_time(instance: &EffectInstance, age: i32) -> i32 {
-    if instance.is_infinite() { age } else { instance.duration }
+    if instance.is_infinite() {
+        age
+    } else {
+        instance.duration
+    }
 }
 
 pub fn update_packet(entity_id: i32, instance: &EffectInstance, blend: bool) -> Vec<u8> {
@@ -79,7 +87,12 @@ pub fn add_modifiers(attributes: &mut Attributes, effect: usize, amplifier: i32)
     for modifier in mob_effects()[effect].modifiers {
         attributes.remove_modifier(modifier.attribute, modifier.id);
         let amount = modifier.amount * f64::from(amplifier + 1);
-        attributes.add_permanent_modifier(modifier.attribute, modifier.id, amount, modifier.operation);
+        attributes.add_permanent_modifier(
+            modifier.attribute,
+            modifier.id,
+            amount,
+            modifier.operation,
+        );
     }
 }
 
@@ -90,7 +103,8 @@ pub fn remove_modifiers(attributes: &mut Attributes, effect: usize) {
 }
 
 pub fn heals(effect: EffectKind, kind: usize) -> bool {
-    (effect == EffectKind::Harm) == calcite_data::tagged(ENTITY_TYPES, INVERTED_HEALING_AND_HARM, kind as u32)
+    (effect == EffectKind::Harm)
+        == calcite_data::tagged(ENTITY_TYPES, INVERTED_HEALING_AND_HARM, kind as u32)
 }
 
 pub fn heal_amount(amplifier: i32) -> f32 {

@@ -19,7 +19,14 @@ fn blink<'a, 'p: 'a>(entity: &'a mut Entity, place: &Place<'p>) -> Blink<'a> {
     let alive = !entity.removed && health(&entity.data) > 0.0;
     let silent = entity.data.boolean(SILENT);
     let passenger = entity.vehicle.is_some();
-    let Entity { id, uuid, body, random, behavior, .. } = entity;
+    let Entity {
+        id,
+        uuid,
+        body,
+        random,
+        behavior,
+        ..
+    } = entity;
     let mob = mob_mut(behavior);
     Blink {
         body,
@@ -39,10 +46,19 @@ fn blink<'a, 'p: 'a>(entity: &'a mut Entity, place: &Place<'p>) -> Blink<'a> {
 }
 
 fn thrown_potion(source: &DamageSource) -> bool {
-    source.direct.as_ref().is_some_and(|direct| THROWN_POTIONS.contains(&entity_types()[direct.kind].name))
+    source
+        .direct
+        .as_ref()
+        .is_some_and(|direct| THROWN_POTIONS.contains(&entity_types()[direct.kind].name))
 }
 
-pub fn hurt(entity: &mut Entity, source: &DamageSource, (amount, clean_water): (f32, bool), place: &Place, effects: &mut Vec<Effect>) -> bool {
+pub fn hurt(
+    entity: &mut Entity,
+    source: &DamageSource,
+    (amount, clean_water): (f32, bool),
+    place: &Place,
+    effects: &mut Vec<Effect>,
+) -> bool {
     if invulnerable_to(entity, source, place) {
         return false;
     }
@@ -56,7 +72,12 @@ pub fn hurt(entity: &mut Entity, source: &DamageSource, (amount, clean_water): (
         return hurt;
     }
     let hurt = hurt_server(entity, source, amount, place, effects);
-    if !source.causing.as_ref().is_some_and(|causing| causing.living()) && entity.random.next_int_bounded(STAY_ONE_IN) != 0 {
+    if !source
+        .causing
+        .as_ref()
+        .is_some_and(|causing| causing.living())
+        && entity.random.next_int_bounded(STAY_ONE_IN) != 0
+    {
         blink(entity, place).teleport(effects);
     }
     hurt

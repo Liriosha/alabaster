@@ -29,14 +29,25 @@ pub struct BoatSeat {
 pub fn seat(vehicle: &Entity, boat: &BoatState, seat: BoatSeat) -> [f64; 3] {
     let mut offset = if boat.chest { CHEST_SINGLE_OFFSET } else { 0.0 };
     if seat.count > 1 {
-        offset = if seat.index == 0 { FRONT_OFFSET } else { BACK_OFFSET };
+        offset = if seat.index == 0 {
+            FRONT_OFFSET
+        } else {
+            BACK_OFFSET
+        };
         if seat.animal {
             offset += ANIMAL_SHIFT;
         }
     }
     let height = vehicle.size().height;
-    let ride_height = if boat.raft { height * RAFT_RIDE_HEIGHT } else { height / BOAT_RIDE_HEIGHT };
-    turned([0.0, f64::from(ride_height), f64::from(offset)], vehicle.body.rotation[0])
+    let ride_height = if boat.raft {
+        height * RAFT_RIDE_HEIGHT
+    } else {
+        height / BOAT_RIDE_HEIGHT
+    };
+    turned(
+        [0.0, f64::from(ride_height), f64::from(offset)],
+        vehicle.body.rotation[0],
+    )
 }
 
 pub struct Rider {
@@ -51,25 +62,55 @@ pub struct Clamped {
     pub y_head_rot: Option<f32>,
 }
 
-pub fn clamp_rider(vehicle: &Entity, boat: &BoatState, rider: &Rider, [y_rot, y_head_rot]: [f32; 2]) -> Clamped {
+pub fn clamp_rider(
+    vehicle: &Entity,
+    boat: &BoatState,
+    rider: &Rider,
+    [y_rot, y_head_rot]: [f32; 2],
+) -> Clamped {
     let full = vehicle.passengers.len() == boat.max_passengers();
     let boat_yaw = vehicle.body.rotation[0];
-    let body = if rider.animal && full { boat_yaw + SIDEWAYS[usize::from(rider.id % 2 != 0)] } else { boat_yaw };
+    let body = if rider.animal && full {
+        boat_yaw + SIDEWAYS[usize::from(rider.id % 2 != 0)]
+    } else {
+        boat_yaw
+    };
     if rider.mob {
         let delta = wrap_degrees(body - y_head_rot);
         let target = delta.clamp(-MAX_MOB_HEAD_TURN, MAX_MOB_HEAD_TURN);
-        return Clamped { y_body_rot: body, y_rot: body, y_head_rot: Some(y_head_rot + delta - target) };
+        return Clamped {
+            y_body_rot: body,
+            y_rot: body,
+            y_head_rot: Some(y_head_rot + delta - target),
+        };
     }
     let delta = wrap_degrees(y_rot - body);
     let target = delta.clamp(-MAX_PLAYER_TURN, MAX_PLAYER_TURN);
-    Clamped { y_body_rot: body, y_rot: y_rot + target - delta, y_head_rot: None }
+    Clamped {
+        y_body_rot: body,
+        y_rot: y_rot + target - delta,
+        y_head_rot: None,
+    }
 }
 
-pub fn dismount_location<P: Copy>(world: &World, level: usize, vehicle: &Entity, rider: &Alighting<P>) -> Option<Dismounted<P>> {
-    let [dx, _, dz] = escape_vector(f64::from(vehicle.size().width * SQRT_OF_TWO), f64::from(rider.size.width), rider.yaw);
+pub fn dismount_location<P: Copy>(
+    world: &World,
+    level: usize,
+    vehicle: &Entity,
+    rider: &Alighting<P>,
+) -> Option<Dismounted<P>> {
+    let [dx, _, dz] = escape_vector(
+        f64::from(vehicle.size().width * SQRT_OF_TWO),
+        f64::from(rider.size.width),
+        rider.yaw,
+    );
     let [x, _, z] = vehicle.body.position;
     let (target_x, target_z) = (x + dx, z + dz);
-    let target = [mth::floor(target_x), mth::floor(vehicle.bounding_box().max[1]), mth::floor(target_z)];
+    let target = [
+        mth::floor(target_x),
+        mth::floor(vehicle.bounding_box().max[1]),
+        mth::floor(target_z),
+    ];
     let below = [target[0], target[1] - 1, target[2]];
     if world.levels[level].fluid(below).kind().is_water() {
         return None;
@@ -84,7 +125,10 @@ pub fn dismount_location<P: Copy>(world: &World, level: usize, vehicle: &Entity,
     for &(pose, size) in rider.poses {
         for location in &targets {
             if can_dismount_to(world, level, &rider.context, size.area(*location)) {
-                return Some(Dismounted { position: *location, pose: Some(pose) });
+                return Some(Dismounted {
+                    position: *location,
+                    pose: Some(pose),
+                });
             }
         }
     }
@@ -97,5 +141,9 @@ pub fn escape_vector(collider_width: f64, colliding_width: f64, direction: f32) 
     let direction_x = -mth::sin(radians);
     let direction_z = mth::cos(radians);
     let scale = direction_x.abs().max(direction_z.abs());
-    [f64::from(direction_x) * distance / f64::from(scale), 0.0, f64::from(direction_z) * distance / f64::from(scale)]
+    [
+        f64::from(direction_x) * distance / f64::from(scale),
+        0.0,
+        f64::from(direction_z) * distance / f64::from(scale),
+    ]
 }

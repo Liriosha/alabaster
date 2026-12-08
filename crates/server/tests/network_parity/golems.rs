@@ -16,7 +16,11 @@ const IRON_GOLEM: &str = "minecraft:iron_golem";
 const SNOW_GOLEM: &str = "minecraft:snow_golem";
 const INGOT: i16 = 0;
 const SHEARS: i16 = 1;
-const STOCK: &[&str] = &["fill ~1 ~-1 ~-5 ~6 ~-1 ~5 minecraft:stone", "give @s minecraft:iron_ingot 2", "give @s minecraft:shears"];
+const STOCK: &[&str] = &[
+    "fill ~1 ~-1 ~-5 ~6 ~-1 ~5 minecraft:stone",
+    "give @s minecraft:iron_ingot 2",
+    "give @s minecraft:shears",
+];
 const GOLEMS: &[&str] = &[
     "summon iron_golem ~3 ~ ~-2 {NoAI:1b,Health:60f,UUID:[I;7,7,2,1],Rotation:[0f,0f],Tags:[\"cracked\"]}",
     "summon iron_golem ~3 ~ ~2 {NoAI:1b,UUID:[I;7,7,2,2],Rotation:[0f,0f],Tags:[\"whole\"]}",
@@ -24,7 +28,10 @@ const GOLEMS: &[&str] = &[
     "summon snow_golem ~2 ~ ~-4 {NoAI:1b,Pumpkin:0b,UUID:[I;7,7,2,4],Rotation:[0f,0f],Tags:[\"bare\"]}",
     "summon iron_golem ~5 ~ ~ {NoAI:1b,UUID:[I;7,7,2,5],PlayerCreated:1b,anger_end_time:5000L,angry_at:[I;1,2,3,4],Rotation:[0f,0f],Tags:[\"built\"]}",
 ];
-const CRACK: &[&str] = &["damage @e[tag=cracked,limit=1] 30 minecraft:generic by @s", "damage @e[tag=whole,limit=1] 10 minecraft:generic by @s"];
+const CRACK: &[&str] = &[
+    "damage @e[tag=cracked,limit=1] 30 minecraft:generic by @s",
+    "damage @e[tag=whole,limit=1] 10 minecraft:generic by @s",
+];
 const LOOKS: &[&str] = &[
     "data get entity @e[tag=cracked,limit=1] Health",
     "data get entity @e[tag=whole,limit=1] Health",
@@ -50,7 +57,10 @@ const PREY: &str = r#"summon zombie 29.5 -59 0.5 {NoAI:1b,Silent:1b,Health:1f,Pe
 const GUARD: &str = "summon iron_golem 24.5 -59 0.5 {Silent:1b,Rotation:[-90f,0f]}";
 const SETTLE_TICKS: u64 = 1;
 const FIGHT_TICKS: u64 = 300;
-const FIGHT_CHECKS: &[&str] = &["execute if entity @e[type=zombie]", "execute if entity @e[type=iron_golem,nbt={Health:100.0f}]"];
+const FIGHT_CHECKS: &[&str] = &[
+    "execute if entity @e[type=zombie]",
+    "execute if entity @e[type=iron_golem,nbt={Health:100.0f}]",
+];
 const CELL: &[&str] = &[
     "gamerule random_tick_speed 0",
     "gamerule mob_drops false",
@@ -61,7 +71,10 @@ const CELL: &[&str] = &[
 ];
 const TRAILER: &str = "summon snow_golem 26.5 -59 0.5 {Rotation:[0f,0f]}";
 const TRAIL_TICKS: u64 = 40;
-const TRAIL_CHECKS: &[&str] = &["execute if block 26 -59 0 minecraft:snow[layers=1]", "execute if block 25 -59 0 minecraft:glass"];
+const TRAIL_CHECKS: &[&str] = &[
+    "execute if block 26 -59 0 minecraft:snow[layers=1]",
+    "execute if block 25 -59 0 minecraft:glass",
+];
 const POOL: &[&str] = &[
     "gamerule random_tick_speed 0",
     "gamerule mob_drops false",
@@ -120,7 +133,17 @@ const RESAVE: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "golems", &[(OPERATOR, fight), (OPERATOR, trail), (OPERATOR, drown), (OPERATOR, build)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "golems",
+        &[
+            (OPERATOR, fight),
+            (OPERATOR, trail),
+            (OPERATOR, drown),
+            (OPERATOR, build),
+        ],
+    )
 }
 
 pub fn compare_care(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
@@ -132,10 +155,30 @@ fn care(party: &mut Party<'_>) {
     commands(party, STOCK, SETTLE);
     freeze(party);
     let golems = commands(party, GOLEMS, SETTLE);
-    party.step_for(OPERATOR, "repairs the cracked golem", &[select(INGOT), use_on(golems[0])], SETTLE);
-    party.step_for(OPERATOR, "offers iron to the whole golem", &[use_on(golems[1])], SETTLE);
-    party.step_for(OPERATOR, "shears the snow golem", &[select(SHEARS), use_on(golems[2])], SETTLE);
-    party.step_for(OPERATOR, "shears the bare snow golem", &[use_on(golems[3])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "repairs the cracked golem",
+        &[select(INGOT), use_on(golems[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "offers iron to the whole golem",
+        &[use_on(golems[1])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "shears the snow golem",
+        &[select(SHEARS), use_on(golems[2])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "shears the bare snow golem",
+        &[use_on(golems[3])],
+        SETTLE,
+    );
     commands(party, CRACK, SETTLE);
     commands(party, LOOKS, SETTLE);
 }
@@ -177,7 +220,10 @@ fn drown(session: &mut Session) {
 
 fn build(session: &mut Session) {
     session.transcript.confirm_teleports = true;
-    session.transcript.hidden_mover_kinds.extend([type_id(IRON_GOLEM), type_id(SNOW_GOLEM)]);
+    session
+        .transcript
+        .hidden_mover_kinds
+        .extend([type_id(IRON_GOLEM), type_id(SNOW_GOLEM)]);
     console::run(session, WORKSHOP);
     let summoned = synced_command(session, BUILT, SETTLE);
     console::run(session, BUILT_CHECKS);

@@ -45,7 +45,13 @@ pub struct PrepareRamNearestTarget<F, T> {
 }
 
 impl<F, T> PrepareRamNearestTarget<F, T> {
-    pub fn new(cooldown_on_fail: F, (min_distance, max_distance): (i32, i32), walk_speed: f32, ram_targeting: T, prepare_time: i32) -> PrepareRamNearestTarget<F, T> {
+    pub fn new(
+        cooldown_on_fail: F,
+        (min_distance, max_distance): (i32, i32),
+        walk_speed: f32,
+        ram_targeting: T,
+        prepare_time: i32,
+    ) -> PrepareRamNearestTarget<F, T> {
         PrepareRamNearestTarget {
             cooldown_on_fail,
             min_distance,
@@ -64,7 +70,13 @@ impl<F, T> PrepareRamNearestTarget<F, T> {
             self.candidate = None;
             return;
         };
-        self.candidate = self.ramming_start(mob, target_block).map(|start| RamCandidate { start, target_block, target });
+        self.candidate = self
+            .ramming_start(mob, target_block)
+            .map(|start| RamCandidate {
+                start,
+                target_block,
+                target,
+            });
     }
 
     fn ramming_start<C: RamView>(&self, mob: &mut C, target: [i32; 3]) -> Option<[i32; 3]> {
@@ -87,12 +99,15 @@ impl<F, T> PrepareRamNearestTarget<F, T> {
         }
         let own = mob.body().block_position();
         possible.sort_by(|left, right| dist_sqr(own, *left).total_cmp(&dist_sqr(own, *right)));
-        possible.into_iter().find(|&start| mob.path_to_block(start, 0) == Some(true))
+        possible
+            .into_iter()
+            .find(|&start| mob.path_to_block(start, 0) == Some(true))
     }
 }
 
 fn target_block<C: BrainMob>(mob: &C, target: i32) -> Option<[i32; 3]> {
-    mob.living(target).map(|living| living.glimpse.position.map(|axis| axis.floor() as i32))
+    mob.living(target)
+        .map(|living| living.glimpse.position.map(|axis| axis.floor() as i32))
 }
 
 fn walkable<C: BrainMob>(mob: &mut C, block: [i32; 3]) -> bool {
@@ -111,17 +126,24 @@ fn dist_sqr(a: [i32; 3], b: [i32; 3]) -> f64 {
 fn edge_of_block(start: [i32; 3], target: [i32; 3]) -> [f64; 3] {
     let x_offset = EDGE_OFFSET * f64::from((target[0] - start[0]).signum());
     let z_offset = EDGE_OFFSET * f64::from((target[2] - start[2]).signum());
-    [f64::from(target[0]) + 0.5 + x_offset, f64::from(target[1]), f64::from(target[2]) + 0.5 + z_offset]
+    [
+        f64::from(target[0]) + 0.5 + x_offset,
+        f64::from(target[1]),
+        f64::from(target[2]) + 0.5 + z_offset,
+    ]
 }
 
-impl<C: RamView, F: ByMob<C, i32>, T: ByTargetMut<C, bool>> Task<C> for PrepareRamNearestTarget<F, T> {
+impl<C: RamView, F: ByMob<C, i32>, T: ByTargetMut<C, bool>> Task<C>
+    for PrepareRamNearestTarget<F, T>
+{
     fn entry_condition(&self) -> &Conditions {
         &ENTRY
     }
 
     fn start(&mut self, mob: &mut C, _time: i64) {
         let targeting = &self.ram_targeting;
-        if let Some(target) = visible_closest(mob, |mob, living| targeting.of_mut(mob, living.id())) {
+        if let Some(target) = visible_closest(mob, |mob, living| targeting.of_mut(mob, living.id()))
+        {
             self.choose_ram_position(mob, target.id());
         }
     }
@@ -135,16 +157,24 @@ impl<C: RamView, F: ByMob<C, i32>, T: ByTargetMut<C, bool>> Task<C> for PrepareR
     }
 
     fn can_still_use(&mut self, mob: &mut C, _time: i64) -> bool {
-        self.candidate.is_some_and(|candidate| mob.living(candidate.target).is_some_and(|living| living.glimpse.alive))
+        self.candidate.is_some_and(|candidate| {
+            mob.living(candidate.target)
+                .is_some_and(|living| living.glimpse.alive)
+        })
     }
 
     fn tick(&mut self, mob: &mut C, time: i64) {
         let Some(candidate) = self.candidate else {
             return;
         };
-        let walk = WalkTarget { target: PositionTracker::Block(candidate.start), speed: self.walk_speed, close_enough: 0 };
+        let walk = WalkTarget {
+            target: PositionTracker::Block(candidate.start),
+            speed: self.walk_speed,
+            close_enough: 0,
+        };
         mob.memories_mut().set(WALK_TARGET, walk);
-        mob.memories_mut().set(LOOK_TARGET, entity_tracker(candidate.target, true));
+        mob.memories_mut()
+            .set(LOOK_TARGET, entity_tracker(candidate.target, true));
         if target_block(mob, candidate.target) != Some(candidate.target_block) {
             mob.broadcast_event(RAM_DONE_EVENT);
             mob.stop_navigation();
@@ -158,7 +188,8 @@ impl<C: RamView, F: ByMob<C, i32>, T: ByTargetMut<C, bool>> Task<C> for PrepareR
         mob.broadcast_event(RAM_READY_EVENT);
         let reached = *self.reached_at.get_or_insert(time);
         if time - reached >= self.prepare_time {
-            mob.memories_mut().set(RAM_TARGET, edge_of_block(own, candidate.target_block));
+            mob.memories_mut()
+                .set(RAM_TARGET, edge_of_block(own, candidate.target_block));
             mob.play_prepare_ram_sound();
             self.candidate = None;
         }

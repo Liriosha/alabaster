@@ -115,7 +115,9 @@ impl EntityData {
 
     pub fn load_entity_flags(&mut self, saved: &SavedPlayer) {
         let kept = &saved.kept;
-        let name = kept.get("CustomName").and_then(|name| component::decode(&Decoding::new(), name).into_result().ok());
+        let name = kept
+            .get("CustomName")
+            .and_then(|name| component::decode(&Decoding::new(), name).into_result().ok());
         let flag = |key: &str| kept.boolean(key).unwrap_or(false);
         self.custom_name.set(name);
         self.custom_name_visible.set(flag("CustomNameVisible"));
@@ -127,8 +129,13 @@ impl EntityData {
             self.sleeping_pos.set(Some([x, y, z]));
             self.pose.set(Pose::Sleeping);
         }
-        for (side, key) in ["ShoulderEntityLeft", "ShoulderEntityRight"].into_iter().enumerate() {
-            let variant = kept.compound(key).and_then(crate::game::entities::mob::shoulder_variant);
+        for (side, key) in ["ShoulderEntityLeft", "ShoulderEntityRight"]
+            .into_iter()
+            .enumerate()
+        {
+            let variant = kept
+                .compound(key)
+                .and_then(crate::game::entities::mob::shoulder_variant);
             self.shoulder_parrots[side].set(variant);
         }
     }
@@ -279,7 +286,8 @@ impl EntityData {
 
     fn set_living_flag(&mut self, flag: u8, on: bool) {
         let flags = self.living_flags.value;
-        self.living_flags.set(if on { flags | flag } else { flags & !flag });
+        self.living_flags
+            .set(if on { flags | flag } else { flags & !flag });
     }
 
     pub fn pose(&self) -> Pose {
@@ -372,7 +380,8 @@ impl EntityData {
         self.flags.pack(FLAGS_INDEX, &mut packed);
         self.air.pack(AIR_INDEX, &mut packed);
         self.custom_name.pack(CUSTOM_NAME_INDEX, &mut packed);
-        self.custom_name_visible.pack(CUSTOM_NAME_VISIBLE_INDEX, &mut packed);
+        self.custom_name_visible
+            .pack(CUSTOM_NAME_VISIBLE_INDEX, &mut packed);
         self.silent.pack(SILENT_INDEX, &mut packed);
         self.no_gravity.pack(NO_GRAVITY_INDEX, &mut packed);
         self.pose.pack(POSE_INDEX, &mut packed);
@@ -399,18 +408,23 @@ impl EntityData {
         self.flags.non_default(FLAGS_INDEX, &mut values);
         self.air.non_default(AIR_INDEX, &mut values);
         self.custom_name.non_default(CUSTOM_NAME_INDEX, &mut values);
-        self.custom_name_visible.non_default(CUSTOM_NAME_VISIBLE_INDEX, &mut values);
+        self.custom_name_visible
+            .non_default(CUSTOM_NAME_VISIBLE_INDEX, &mut values);
         self.silent.non_default(SILENT_INDEX, &mut values);
         self.no_gravity.non_default(NO_GRAVITY_INDEX, &mut values);
         self.pose.non_default(POSE_INDEX, &mut values);
-        self.ticks_frozen.non_default(TICKS_FROZEN_INDEX, &mut values);
-        self.living_flags.non_default(LIVING_FLAGS_INDEX, &mut values);
+        self.ticks_frozen
+            .non_default(TICKS_FROZEN_INDEX, &mut values);
+        self.living_flags
+            .non_default(LIVING_FLAGS_INDEX, &mut values);
         self.health.non_default(HEALTH_INDEX, &mut values);
         self.particles.non_default(PARTICLES_INDEX, &mut values);
         self.ambience.non_default(AMBIENCE_INDEX, &mut values);
         self.arrow_count.non_default(ARROW_COUNT_INDEX, &mut values);
-        self.stinger_count.non_default(STINGER_COUNT_INDEX, &mut values);
-        self.sleeping_pos.non_default(SLEEPING_POS_INDEX, &mut values);
+        self.stinger_count
+            .non_default(STINGER_COUNT_INDEX, &mut values);
+        self.sleeping_pos
+            .non_default(SLEEPING_POS_INDEX, &mut values);
         self.main_hand.non_default(MAIN_HAND_INDEX, &mut values);
         self.skin_parts.non_default(SKIN_PARTS_INDEX, &mut values);
         self.absorption.non_default(ABSORPTION_INDEX, &mut values);

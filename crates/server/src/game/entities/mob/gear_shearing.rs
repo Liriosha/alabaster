@@ -4,10 +4,10 @@ use super::fauna::{Fauna, owned_by_player};
 use super::interact::{Held, Interacted, Interactor, Swing, held_is, sheared_by, wear_held};
 use super::wearing::{held_equip_sound, set_item_slot};
 use super::{MobKind, MobState};
+use crate::game::entities::HeldStep;
 use crate::game::entities::data::SILENT;
 use crate::game::entities::entity::Entity;
 use crate::game::entities::tick::Effect;
-use crate::game::entities::HeldStep;
 use crate::game::play::HeldSound;
 
 const SHEARS: &str = "minecraft:shears";
@@ -38,9 +38,21 @@ pub fn shear_equipment(entity: &mut Entity, player: &Interactor) -> Option<Inter
     effects.push(Effect::DropAt(stack.clone(), drop_at));
     effects.push(Effect::ShearedEquipment(player.uuid, Box::new(stack)));
     if !entity.data.boolean(SILENT) {
-        effects.push(HeldStep { sound, volume: VOLUME, pitch: PITCH, position: entity.body.position }.effect(source));
+        effects.push(
+            HeldStep {
+                sound,
+                volume: VOLUME,
+                pitch: PITCH,
+                position: entity.body.position,
+            }
+            .effect(source),
+        );
     }
-    Some(Interacted { swing: Some(Swing::Predicted), held: Held::Kept, effects })
+    Some(Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Kept,
+        effects,
+    })
 }
 
 fn can_shear_equipment(entity: &Entity, mob: &MobState, player: &Interactor) -> bool {
@@ -54,7 +66,11 @@ fn shearable(mob: &MobState, creative: bool) -> Option<Shearable> {
     EquipmentSlot::VALUES.into_iter().find_map(|slot| {
         let stack = mob.equipment.get(slot)?;
         let sound = held_equip_sound(stack.equippable()?.shearing?);
-        (creative || !stack.has_enchantment_effect(PREVENT_ARMOR_CHANGE)).then(|| Shearable { slot, stack: stack.clone(), sound })
+        (creative || !stack.has_enchantment_effect(PREVENT_ARMOR_CHANGE)).then(|| Shearable {
+            slot,
+            stack: stack.clone(),
+            sound,
+        })
     })
 }
 

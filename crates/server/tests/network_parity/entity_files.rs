@@ -7,7 +7,14 @@ use calcite_world::ChunkStorage;
 const LEVELS: [&str; 3] = ["overworld", "the_nether", "the_end"];
 const REGION_SIZE: i32 = 32;
 const MASKED: &str = "masked";
-const TIMED: [&str; 6] = ["UUID", "Age", "Time", "EggLayTime", "LastGossipDecay", "anger_end_time"];
+const TIMED: [&str; 6] = [
+    "UUID",
+    "Age",
+    "Time",
+    "EggLayTime",
+    "LastGossipDecay",
+    "anger_end_time",
+];
 const THROWN: [&str; 2] = ["minecraft:item", "minecraft:experience_orb"];
 const ENTITIES: &str = "Entities";
 const THROWN_RANDOM: [&str; 3] = ["Motion", "Pos", "Rotation"];
@@ -18,7 +25,10 @@ const RANDOM_SPAWN_BONUS: &str = "minecraft:random_spawn_bonus";
 const AMOUNT: &str = "amount";
 const BRAIN: &str = "Brain";
 const MEMORIES: &str = "memories";
-const SPAWN_MEMORIES: [&str; 2] = ["minecraft:long_jump_cooling_down", "minecraft:ram_cooldown_ticks"];
+const SPAWN_MEMORIES: [&str; 2] = [
+    "minecraft:long_jump_cooling_down",
+    "minecraft:ram_cooldown_ticks",
+];
 const TIMED_MEMORIES: [&str; 1] = ["minecraft:last_woken"];
 
 fn mask_memories(brain: &mut Tag, finalized: bool) {
@@ -42,7 +52,9 @@ pub fn compare(vanilla: &Path, ours: &Path) -> Vec<String> {
         let folder = format!("world/dimensions/minecraft/{level}/entities");
         let (left, right) = (dump(&vanilla.join(&folder)), dump(&ours.join(&folder)));
         if left != right {
-            failures.push(format!("{folder}:\n  vanilla {left:?}\n  ours    {right:?}"));
+            failures.push(format!(
+                "{folder}:\n  vanilla {left:?}\n  ours    {right:?}"
+            ));
         }
     }
     failures
@@ -102,7 +114,9 @@ fn take_thrown(chunk: &mut Compound, thrown: &mut Vec<String>) -> bool {
 
 fn mask_random(compound: &mut Compound) {
     let thrown = compound.string("id").is_some_and(|id| THROWN.contains(&id));
-    let finalized = compound.get(ATTRIBUTES).is_some_and(|attributes| format!("{attributes:?}").contains(RANDOM_SPAWN_BONUS));
+    let finalized = compound
+        .get(ATTRIBUTES)
+        .is_some_and(|attributes| format!("{attributes:?}").contains(RANDOM_SPAWN_BONUS));
     if compound.string("id") == Some(RANDOM_SPAWN_BONUS) {
         compound.insert(AMOUNT.to_owned(), Tag::String(MASKED.to_owned()));
     }
@@ -112,8 +126,14 @@ fn mask_random(compound: &mut Compound) {
             continue;
         };
         match value {
-            _ if TIMED.contains(&key.as_str()) || finalized && SPAWN_RANDOM.contains(&key.as_str()) => *value = Tag::String(MASKED.to_owned()),
-            _ if thrown && THROWN_RANDOM.contains(&key.as_str()) => *value = Tag::String(MASKED.to_owned()),
+            _ if TIMED.contains(&key.as_str())
+                || finalized && SPAWN_RANDOM.contains(&key.as_str()) =>
+            {
+                *value = Tag::String(MASKED.to_owned())
+            }
+            _ if thrown && THROWN_RANDOM.contains(&key.as_str()) => {
+                *value = Tag::String(MASKED.to_owned())
+            }
             _ if key == BRAIN => mask_memories(value, finalized),
             Tag::Compound(inner) => mask_random(inner),
             Tag::List(items) => {

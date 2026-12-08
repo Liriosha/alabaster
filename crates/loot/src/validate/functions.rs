@@ -1,10 +1,13 @@
-use calcite_data::registry;
 use crate::{ContextSource, FunctionKind, ItemEdit, LootFunction, NbtSource};
+use calcite_data::registry;
 
 use super::conditions::optional;
 use super::numbers::{float, int};
 use super::tables::entry;
-use super::{ADDITIONAL_COST, ATTACKING_ENTITY, BLOCK_ENTITY, BLOCK_STATE, Checker, MODIFIERS, ORIGIN, Scope, TOOL, target_param};
+use super::{
+    ADDITIONAL_COST, ATTACKING_ENTITY, BLOCK_ENTITY, BLOCK_STATE, Checker, MODIFIERS, ORIGIN,
+    Scope, TOOL, target_param,
+};
 
 const ENCHANTMENTS: &str = "minecraft:enchantment";
 
@@ -20,14 +23,29 @@ fn params(kind: &FunctionKind) -> Vec<&'static str> {
     match kind {
         FunctionKind::ApplyBonus { .. } => vec![TOOL],
         FunctionKind::CopyState { .. } => vec![BLOCK_STATE],
-        FunctionKind::CopyComponents { source, .. } | FunctionKind::CopyName(source) => vec![source_param(*source)],
+        FunctionKind::CopyComponents { source, .. } | FunctionKind::CopyName(source) => {
+            vec![source_param(*source)]
+        }
         FunctionKind::FillPlayerHead(target) => vec![target_param(*target)],
         FunctionKind::EnchantedCountIncrease { .. } => vec![ATTACKING_ENTITY],
-        FunctionKind::EnchantWithLevels { additional_cost: true, .. } | FunctionKind::EnchantRandomly { additional_cost: true, .. } => vec![ADDITIONAL_COST],
+        FunctionKind::EnchantWithLevels {
+            additional_cost: true,
+            ..
+        }
+        | FunctionKind::EnchantRandomly {
+            additional_cost: true,
+            ..
+        } => vec![ADDITIONAL_COST],
         FunctionKind::ExplorationMap { .. } => vec![ORIGIN],
-        FunctionKind::SetName { entity: Some(target), .. } => vec![target_param(*target)],
+        FunctionKind::SetName {
+            entity: Some(target),
+            ..
+        } => vec![target_param(*target)],
         FunctionKind::Edit(edit) => match &**edit {
-            ItemEdit::Lore { entity: Some(target), .. } => vec![target_param(*target)],
+            ItemEdit::Lore {
+                entity: Some(target),
+                ..
+            } => vec![target_param(*target)],
             _ => Vec::new(),
         },
         _ => Vec::new(),
@@ -67,23 +85,38 @@ fn fields(checker: &mut Checker<'_>, scope: &Scope, kind: &FunctionKind) {
                 int(checker, &limit.field("max"), max);
             }
         }
-        FunctionKind::EnchantedCountIncrease { count, .. } => float(checker, &scope.field("count"), count),
-        FunctionKind::SetOminousBottleAmplifier(amplifier) => int(checker, &scope.field("amplifier"), amplifier),
+        FunctionKind::EnchantedCountIncrease { count, .. } => {
+            float(checker, &scope.field("count"), count)
+        }
+        FunctionKind::SetOminousBottleAmplifier(amplifier) => {
+            int(checker, &scope.field("amplifier"), amplifier)
+        }
         FunctionKind::SetDamage { damage, .. } => float(checker, &scope.field("damage"), damage),
-        FunctionKind::EnchantWithLevels { levels, .. } => int(checker, &scope.field("levels"), levels),
+        FunctionKind::EnchantWithLevels { levels, .. } => {
+            int(checker, &scope.field("levels"), levels)
+        }
         FunctionKind::SetEnchantments { enchantments, .. } => {
             let names = registry(ENCHANTMENTS);
             for (enchantment, level) in enchantments {
-                let name = names.and_then(|names| names.entries.get(*enchantment as usize)).copied().unwrap_or_default();
+                let name = names
+                    .and_then(|names| names.entries.get(*enchantment as usize))
+                    .copied()
+                    .unwrap_or_default();
                 int(checker, &scope.keyed("enchantments", name), level);
             }
         }
         FunctionKind::SetStewEffect(effects) => {
             for (index, (_, duration)) in effects.iter().enumerate() {
-                int(checker, &scope.indexed("effects", index).field("duration"), duration);
+                int(
+                    checker,
+                    &scope.indexed("effects", index).field("duration"),
+                    duration,
+                );
             }
         }
-        FunctionKind::Filtered { on_pass, on_fail, .. } => {
+        FunctionKind::Filtered {
+            on_pass, on_fail, ..
+        } => {
             if let Some(on_pass) = on_pass {
                 function(checker, &scope.field("on_pass"), on_pass);
             }
@@ -102,9 +135,14 @@ fn fields(checker: &mut Checker<'_>, scope: &Scope, kind: &FunctionKind) {
                 entry(checker, &scope.indexed("entries", index), found);
             }
         }
-        FunctionKind::ModifyContents { modifier, .. } => function(checker, &scope.field("modifier"), modifier),
+        FunctionKind::ModifyContents { modifier, .. } => {
+            function(checker, &scope.field("modifier"), modifier)
+        }
         FunctionKind::Edit(edit) => edit_fields(checker, scope, edit),
-        FunctionKind::CopyCustomData { source: NbtSource::Context(source), .. } => checker.uses(&scope.field("source"), &[source_param(*source)]),
+        FunctionKind::CopyCustomData {
+            source: NbtSource::Context(source),
+            ..
+        } => checker.uses(&scope.field("source"), &[source_param(*source)]),
         _ => {}
     }
 }
@@ -125,7 +163,11 @@ fn edit_fields(checker: &mut Checker<'_>, scope: &Scope, edit: &ItemEdit) {
         }
         ItemEdit::Attributes { modifiers, .. } => {
             for (index, modifier) in modifiers.iter().enumerate() {
-                float(checker, &scope.indexed("modifiers", index).field("amount"), &modifier.amount);
+                float(
+                    checker,
+                    &scope.indexed("modifiers", index).field("amount"),
+                    &modifier.amount,
+                );
             }
         }
         _ => {}

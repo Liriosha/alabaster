@@ -1,20 +1,36 @@
 use super::common::SOUND_EVENT;
 use super::float_providers::NON_NEGATIVE_FLOAT_PROVIDER;
-use crate::schema::{DOUBLE, FLOAT, NON_NEGATIVE_INT, POSITIVE_INT, Preset, Schema, by_name, defaulted, fixed_reference, inline, list, optional, required};
+use crate::schema::{
+    DOUBLE, FLOAT, NON_NEGATIVE_INT, POSITIVE_INT, Preset, Schema, by_name, defaulted,
+    fixed_reference, inline, list, optional, required,
+};
 
-const OPERATIONS: Schema = Schema::Enum(&["add_value", "add_multiplied_base", "add_multiplied_total"]);
-const MODIFIER: Schema = Schema::Record(&[required("id", &Schema::Identifier), required("amount", &DOUBLE), required("operation", &OPERATIONS)]);
+const OPERATIONS: Schema =
+    Schema::Enum(&["add_value", "add_multiplied_base", "add_multiplied_total"]);
+const MODIFIER: Schema = Schema::Record(&[
+    required("id", &Schema::Identifier),
+    required("amount", &DOUBLE),
+    required("operation", &OPERATIONS),
+]);
 const ATTRIBUTE: Schema = by_name("minecraft:attribute");
-const ATTRIBUTE_ENTRY: Schema = Schema::Record(&[required("attribute", &ATTRIBUTE), inline(&MODIFIER)]);
+const ATTRIBUTE_ENTRY: Schema =
+    Schema::Record(&[required("attribute", &ATTRIBUTE), inline(&MODIFIER)]);
 const ATTRIBUTE_ENTRIES: Schema = list(&ATTRIBUTE_ENTRY);
-const EXPLOSION: Schema = Schema::Record(&[required("power", &NON_NEGATIVE_INT), required("causes_fire", &Schema::Bool), required("fuse", &POSITIVE_INT)]);
+const EXPLOSION: Schema = Schema::Record(&[
+    required("power", &NON_NEGATIVE_INT),
+    required("causes_fire", &Schema::Bool),
+    required("fuse", &POSITIVE_INT),
+]);
 const DAMAGE_TYPE: Schema = fixed_reference("minecraft:damage_type");
 const CONTACT_DAMAGE: Schema = Schema::Record(&[
     required("damage_type", &DAMAGE_TYPE),
     required("amount", &NON_NEGATIVE_FLOAT_PROVIDER),
     required("attribute_to_source", &Schema::Bool),
 ]);
-const KNOCKBACK: Schema = Schema::Record(&[required("horizontal_power", &FLOAT), required("vertical_power", &FLOAT)]);
+const KNOCKBACK: Schema = Schema::Record(&[
+    required("horizontal_power", &FLOAT),
+    required("vertical_power", &FLOAT),
+]);
 const SOUNDS: Schema = Schema::Record(&[
     required("hit_sound", &SOUND_EVENT),
     required("push_sound", &SOUND_EVENT),

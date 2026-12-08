@@ -38,14 +38,23 @@ fn mob_rotlerp(from: f32, to: f32, max: f32) -> f32 {
     from + wrap_degrees(to - from).clamp(-max, max)
 }
 
-pub fn look_at_rotation(from: [f64; 3], eye_y: f64, target: &Glimpse, [y_rot, x_rot]: [f32; 2], max: f32) -> [f32; 2] {
+pub fn look_at_rotation(
+    from: [f64; 3],
+    eye_y: f64,
+    target: &Glimpse,
+    [y_rot, x_rot]: [f32; 2],
+    max: f32,
+) -> [f32; 2] {
     let xd = target.position[0] - from[0];
     let zd = target.position[2] - from[2];
     let yd = target.eye_y - eye_y;
     let sd = (xd * xd + zd * zd).sqrt();
     let y_rot_d = rad_to_deg(atan2(zd, xd)) as f32 - RIGHT_ANGLE;
     let x_rot_d = (-rad_to_deg(atan2(yd, sd))) as f32;
-    [mob_rotlerp(y_rot, y_rot_d, max), mob_rotlerp(x_rot, x_rot_d, max)]
+    [
+        mob_rotlerp(y_rot, y_rot_d, max),
+        mob_rotlerp(x_rot, x_rot_d, max),
+    ]
 }
 
 pub struct RangedBowAttackGoal {
@@ -99,7 +108,11 @@ impl RangedBowAttackGoal {
 
     fn aim<C: ArcherView>(&mut self, mob: &mut C, target: &Glimpse, distance: f64) {
         if self.strafing_time <= -1 {
-            mob.controls().look.set_look_at_with([target.position[0], target.eye_y, target.position[2]], LOOK_SPEED, LOOK_SPEED);
+            mob.controls().look.set_look_at_with(
+                [target.position[0], target.eye_y, target.position[2]],
+                LOOK_SPEED,
+                LOOK_SPEED,
+            );
             return;
         }
         if distance > f64::from(self.attack_radius_sqr * FAR_SHARE) {
@@ -107,12 +120,26 @@ impl RangedBowAttackGoal {
         } else if distance < f64::from(self.attack_radius_sqr * NEAR_SHARE) {
             self.strafing_backwards = true;
         }
-        let forwards = if self.strafing_backwards { -STRAFE_SPEED } else { STRAFE_SPEED };
-        let right = if self.strafing_clockwise { STRAFE_SPEED } else { -STRAFE_SPEED };
+        let forwards = if self.strafing_backwards {
+            -STRAFE_SPEED
+        } else {
+            STRAFE_SPEED
+        };
+        let right = if self.strafing_clockwise {
+            STRAFE_SPEED
+        } else {
+            -STRAFE_SPEED
+        };
         mob.controls().movement.strafe(forwards, right);
         mob.vehicle_look_at(target);
         let body = mob.body();
-        let [y_rot, x_rot] = look_at_rotation(body.position(), body.eye_y(), target, [body.y_rot(), body.x_rot()], LOOK_SPEED);
+        let [y_rot, x_rot] = look_at_rotation(
+            body.position(),
+            body.eye_y(),
+            target,
+            [body.y_rot(), body.x_rot()],
+            LOOK_SPEED,
+        );
         let (body, _) = mob.parts();
         body.set_x_rot(x_rot);
         body.set_y_rot(y_rot);

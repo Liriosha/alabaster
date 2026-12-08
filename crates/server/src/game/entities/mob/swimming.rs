@@ -2,11 +2,11 @@ use calcite_ai::PlayerGlimpse;
 use calcite_data::tags;
 
 use super::mob_mut;
+use crate::game::entities::Entities;
+use crate::game::entities::data::SWIMMING_FLAG;
 use crate::game::entities::entity::Entity;
 use crate::game::entities::tick::Effect;
 use crate::game::play::body::{Physique, Place};
-use crate::game::entities::Entities;
-use crate::game::entities::data::SWIMMING_FLAG;
 use crate::world::{Level, World};
 
 const Y: usize = 1;
@@ -17,8 +17,14 @@ const JUMP_DELAY: i32 = 10;
 const ENTITY_TYPES: &str = "minecraft:entity_type";
 const FLOATS_WHILE_RIDDEN: &str = "minecraft:can_float_while_ridden";
 
-pub fn update_flag(entity: &mut Entity, around: (&Entities, &[PlayerGlimpse]), world: &World, level: usize) {
-    let swimming = super::drowned::swims(entity, around, world.difficulty).unwrap_or_else(|| sprints_swimming(entity, &world.levels[level]));
+pub fn update_flag(
+    entity: &mut Entity,
+    around: (&Entities, &[PlayerGlimpse]),
+    world: &World,
+    level: usize,
+) {
+    let swimming = super::drowned::swims(entity, around, world.difficulty)
+        .unwrap_or_else(|| sprints_swimming(entity, &world.levels[level]));
     entity.data.set_flag(SWIMMING_FLAG, swimming);
 }
 
@@ -27,7 +33,9 @@ fn sprints_swimming(entity: &Entity, level: &Level) -> bool {
     if entity.data.swimming() {
         sprinting && entity.in_water()
     } else {
-        sprinting && entity.under_water() && level.fluid(entity.body.block_position()).kind().is_water()
+        sprinting
+            && entity.under_water()
+            && level.fluid(entity.body.block_position()).kind().is_water()
     }
 }
 
@@ -78,7 +86,13 @@ fn jump_in_liquid(entity: &mut Entity, lava: bool) {
     };
 }
 
-pub fn travel(entity: &mut Entity, place: &Place, physique: &Physique, input: [f32; 3], speed: f32) {
+pub fn travel(
+    entity: &mut Entity,
+    place: &Place,
+    physique: &Physique,
+    input: [f32; 3],
+    speed: f32,
+) {
     let in_fluid = entity.in_water() || entity.in_lava();
     entity.body.travel_with_input(place, physique, input, speed);
     if in_fluid {
@@ -88,7 +102,9 @@ pub fn travel(entity: &mut Entity, place: &Place, physique: &Physique, input: [f
 }
 
 pub(super) fn float_while_ridden(entity: &mut Entity) {
-    let floats = tags().get(ENTITY_TYPES, FLOATS_WHILE_RIDDEN).is_some_and(|types| types.contains(&(entity.kind as u32)));
+    let floats = tags()
+        .get(ENTITY_TYPES, FLOATS_WHILE_RIDDEN)
+        .is_some_and(|types| types.contains(&(entity.kind as u32)));
     let threshold = entity.fluid_jump_threshold();
     if !entity.passengers.is_empty() && floats && entity.fluid_height(true) > threshold {
         entity.body.delta[Y] += f64::from(LIQUID_JUMP);

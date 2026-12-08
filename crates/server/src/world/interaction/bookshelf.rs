@@ -3,12 +3,12 @@ use std::sync::LazyLock;
 use calcite_data::BlockState;
 use calcite_items::ItemStack;
 
-use super::super::game_events::{BLOCK_CHANGE, Context};
 use super::super::Level;
 use super::super::block_entities::Data;
 use super::super::blocks::{Pos, UPDATE_ALL, item_named, sound_event};
-use super::using::{BlockUse, Hand, Outcome};
+use super::super::game_events::{BLOCK_CHANGE, Context};
 use super::slots::selectable_slot;
+use super::using::{BlockUse, Hand, Outcome};
 use super::{Effect, facing, is_true, with_bool};
 
 const ROWS: i32 = 2;
@@ -30,11 +30,18 @@ fn hit_slot(state: BlockState, pos: Pos, hand: &Hand) -> Option<usize> {
 }
 
 fn sound(book: &ItemStack, enchanted: &str, plain: &str) -> u32 {
-    sound_event(if book.item == *ENCHANTED_BOOK { enchanted } else { plain })
+    sound_event(if book.item == *ENCHANTED_BOOK {
+        enchanted
+    } else {
+        plain
+    })
 }
 
 impl Level {
-    fn bookshelf_books_mut(&mut self, pos: Pos) -> Option<&mut super::super::block_entities::Bookshelf> {
+    fn bookshelf_books_mut(
+        &mut self,
+        pos: Pos,
+    ) -> Option<&mut super::super::block_entities::Bookshelf> {
         match &mut self.block_entity_mut(pos)?.data {
             Data::Bookshelf(bookshelf) => Some(bookshelf),
             _ => None,
@@ -47,7 +54,12 @@ impl Level {
         };
         bookshelf.books.items[slot] = book;
         bookshelf.last_interacted = slot as i32;
-        let occupied: Vec<bool> = bookshelf.books.items.iter().map(|book| book.as_ref().is_some_and(|book| !book.is_empty())).collect();
+        let occupied: Vec<bool> = bookshelf
+            .books
+            .items
+            .iter()
+            .map(|book| book.as_ref().is_some_and(|book| !book.is_empty()))
+            .collect();
         let Some(entity) = self.block_entity(pos) else {
             return;
         };
@@ -67,7 +79,13 @@ impl Level {
     }
 }
 
-pub fn shelve_book(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, effects: &mut Vec<Effect>) -> BlockUse {
+pub fn shelve_book(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    hand: &Hand,
+    effects: &mut Vec<Effect>,
+) -> BlockUse {
     if level.bookshelf_books_mut(pos).is_none() {
         return BlockUse::Pass;
     }
@@ -80,7 +98,11 @@ pub fn shelve_book(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, 
     if is_true(state, SLOT_PROPERTIES[slot]) {
         return BlockUse::TryEmptyHand;
     }
-    let event = sound(book, "minecraft:block.chiseled_bookshelf.insert.enchanted", "minecraft:block.chiseled_bookshelf.insert");
+    let event = sound(
+        book,
+        "minecraft:block.chiseled_bookshelf.insert.enchanted",
+        "minecraft:block.chiseled_bookshelf.insert",
+    );
     level.set_book(pos, slot, Some(book.transmute_copy(book.item, 1)));
     level.play_sound(event, pos, 1.0, 1.0);
     level.drain_events(effects);
@@ -91,7 +113,13 @@ pub fn shelve_book(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, 
     })
 }
 
-pub fn take_book(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, effects: &mut Vec<Effect>) -> BlockUse {
+pub fn take_book(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    hand: &Hand,
+    effects: &mut Vec<Effect>,
+) -> BlockUse {
     let Some(bookshelf) = level.bookshelf_books_mut(pos) else {
         return BlockUse::Pass;
     };
@@ -101,12 +129,18 @@ pub fn take_book(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, ef
     if !is_true(state, SLOT_PROPERTIES[slot]) {
         return BlockUse::Consumed;
     }
-    let book = bookshelf.books.items[slot].take().filter(|book| !book.is_empty());
+    let book = bookshelf.books.items[slot]
+        .take()
+        .filter(|book| !book.is_empty());
     if book.is_some() {
         level.set_book(pos, slot, None);
     }
     let event = match &book {
-        Some(book) => sound(book, "minecraft:block.chiseled_bookshelf.pickup.enchanted", "minecraft:block.chiseled_bookshelf.pickup"),
+        Some(book) => sound(
+            book,
+            "minecraft:block.chiseled_bookshelf.pickup.enchanted",
+            "minecraft:block.chiseled_bookshelf.pickup",
+        ),
         None => sound_event("minecraft:block.chiseled_bookshelf.pickup"),
     };
     level.play_sound(event, pos, 1.0, 1.0);

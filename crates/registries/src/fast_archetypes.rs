@@ -1,4 +1,7 @@
-use calcite_data::{ArchetypeExplosion, ArchetypeModifier, ArchetypeSounds, ContactDamage, FloatProvider, HolderSet, SulfurCubeArchetype, attribute_id, entry_id};
+use calcite_data::{
+    ArchetypeExplosion, ArchetypeModifier, ArchetypeSounds, ContactDamage, FloatProvider,
+    HolderSet, SulfurCubeArchetype, attribute_id, entry_id,
+};
 
 use crate::load::LoadedRegistry;
 use crate::value::Value;
@@ -11,17 +14,26 @@ const CONSTANT: u16 = 0;
 const UNIFORM: u16 = 1;
 
 pub fn archetypes(registry: &LoadedRegistry) -> Vec<SulfurCubeArchetype> {
-    registry.entries.iter().map(|entry| archetype(&entry.value)).collect()
+    registry
+        .entries
+        .iter()
+        .map(|entry| archetype(&entry.value))
+        .collect()
 }
 
 fn archetype(value: &Value) -> SulfurCubeArchetype {
-    let modifiers: Vec<ArchetypeModifier> = value.at(1).items().iter().filter_map(modifier).collect();
+    let modifiers: Vec<ArchetypeModifier> =
+        value.at(1).items().iter().filter_map(modifier).collect();
     let knockback = value.at(5);
     SulfurCubeArchetype {
         items: items(value.at(0)),
         modifiers: modifiers.leak(),
         buoyant: value.at(2).boolean(),
-        explosion: value.field(3).map(|explosion| ArchetypeExplosion { power: explosion.at(0).int(), causes_fire: explosion.at(1).boolean(), fuse: explosion.at(2).int() }),
+        explosion: value.field(3).map(|explosion| ArchetypeExplosion {
+            power: explosion.at(0).int(),
+            causes_fire: explosion.at(1).boolean(),
+            fuse: explosion.at(2).int(),
+        }),
         contact_damage: value.field(4).and_then(contact_damage),
         knockback: [knockback.at(0).float(), knockback.at(1).float()],
         sounds: sounds(value.at(6)),
@@ -32,7 +44,11 @@ fn items(value: &Value) -> HolderSet {
     match value {
         Value::TagSet(tag) => HolderSet::Tag(tag.clone().leak()),
         other => {
-            let ids: Vec<u32> = other.items().iter().filter_map(|item| entry_id(ITEMS, item.text())).collect();
+            let ids: Vec<u32> = other
+                .items()
+                .iter()
+                .filter_map(|item| entry_id(ITEMS, item.text()))
+                .collect();
             HolderSet::Direct(ids.leak())
         }
     }
@@ -41,21 +57,35 @@ fn items(value: &Value) -> HolderSet {
 fn modifier(value: &Value) -> Option<ArchetypeModifier> {
     let attribute = attribute_id(value.at(0).text())?;
     let modifier = value.at(1);
-    let operation = OPERATIONS.iter().position(|name| *name == modifier.at(2).text())? as u8;
-    Some(ArchetypeModifier { attribute, id: modifier.at(0).text().to_owned().leak(), amount: modifier.at(1).double(), operation })
+    let operation = OPERATIONS
+        .iter()
+        .position(|name| *name == modifier.at(2).text())? as u8;
+    Some(ArchetypeModifier {
+        attribute,
+        id: modifier.at(0).text().to_owned().leak(),
+        amount: modifier.at(1).double(),
+        operation,
+    })
 }
 
 fn contact_damage(value: &Value) -> Option<ContactDamage> {
     let damage_type = entry_id(DAMAGE_TYPES, value.at(0).text())?;
     let amount = float_provider(value.at(1))?;
-    Some(ContactDamage { damage_type, amount, attribute_to_source: value.at(2).boolean() })
+    Some(ContactDamage {
+        damage_type,
+        amount,
+        attribute_to_source: value.at(2).boolean(),
+    })
 }
 
 fn float_provider(value: &Value) -> Option<FloatProvider> {
     let (kind, body) = value.case();
     match kind {
         CONSTANT => Some(FloatProvider::Constant(body.at(0).float())),
-        UNIFORM => Some(FloatProvider::Uniform(body.at(0).float(), body.at(1).float())),
+        UNIFORM => Some(FloatProvider::Uniform(
+            body.at(0).float(),
+            body.at(1).float(),
+        )),
         _ => None,
     }
 }
@@ -69,5 +99,10 @@ fn sound(value: &Value) -> Option<u32> {
 }
 
 fn sounds(value: &Value) -> ArchetypeSounds {
-    ArchetypeSounds { hit: sound(value.at(0)), push: sound(value.at(1)), push_threshold: value.at(2).float(), push_cooldown: value.at(3).float() }
+    ArchetypeSounds {
+        hit: sound(value.at(0)),
+        push: sound(value.at(1)),
+        push_threshold: value.at(2).float(),
+        push_cooldown: value.at(3).float(),
+    }
 }

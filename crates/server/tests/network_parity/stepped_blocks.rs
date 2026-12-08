@@ -28,9 +28,13 @@ const LIT: &[&str] = &[
     "kill @e[type=item]",
 ];
 const ONTO_ORE: &[&str] = &["tp @s 0.5 -60 3.5"];
-const TROD: &[&str] = &["execute if block 0 -61 3 minecraft:redstone_ore[lit=true]", "tp @s 0.5 -60 0.5"];
+const TROD: &[&str] = &[
+    "execute if block 0 -61 3 minecraft:redstone_ore[lit=true]",
+    "tp @s 0.5 -60 0.5",
+];
 const SENSOR: &[&str] = &["setblock 12 -60 0 minecraft:sculk_sensor"];
-const STANDER: &str = r#"summon pig 12.5 -59.5 0.5 {NoAI:1b,Silent:1b,OnGround:1b,Tags:["stander"]}"#;
+const STANDER: &str =
+    r#"summon pig 12.5 -59.5 0.5 {NoAI:1b,Silent:1b,OnGround:1b,Tags:["stander"]}"#;
 const SENSOR_TICKS: u64 = 70;
 const HEARD: &[&str] = &["data get block 12 -60 0 last_vibration_frequency"];
 const GONE: &[&str] = &["kill @e[type=pig]"];

@@ -43,7 +43,12 @@ impl Cache {
         sources.extend(vanilla.classpath());
         sources.push(java_release(vanilla));
         let list = dir.join(LISTS).join(digest(root, &sources));
-        Some(Cache { root: root.to_owned(), dir, sources, list })
+        Some(Cache {
+            root: root.to_owned(),
+            dir,
+            sources,
+            list,
+        })
     }
 
     pub fn restore(&self, out_dir: &Path) -> io::Result<bool> {
@@ -68,7 +73,10 @@ impl Cache {
     }
 
     pub fn store(&self, out_dir: &Path, watched: &[PathBuf]) -> io::Result<()> {
-        let lines: BTreeSet<String> = watched.iter().map(|path| relative(&self.root, path)).collect();
+        let lines: BTreeSet<String> = watched
+            .iter()
+            .map(|path| relative(&self.root, path))
+            .collect();
         let text: String = lines.iter().map(|line| format!("{line}\n")).collect();
         let lists = self.dir.join(LISTS);
         fs::create_dir_all(&lists)?;
@@ -108,9 +116,16 @@ pub fn clear(dir: &Path) -> io::Result<()> {
 
 pub fn java_release(vanilla: &Vanilla) -> PathBuf {
     let java = vanilla.java();
-    let home = java.ancestors().nth(2).expect("java sits in the JDK's bin folder");
+    let home = java
+        .ancestors()
+        .nth(2)
+        .expect("java sits in the JDK's bin folder");
     let release = home.join("release");
-    assert!(release.is_file(), "the JDK in {} has no release file", home.display());
+    assert!(
+        release.is_file(),
+        "the JDK in {} has no release file",
+        home.display()
+    );
     release
 }
 
@@ -118,8 +133,10 @@ fn relative(root: &Path, path: &Path) -> String {
     let inside = path
         .strip_prefix(root)
         .unwrap_or_else(|_| panic!("the input {} is outside {}", path.display(), root.display()));
-    let parts: Vec<String> =
-        inside.components().map(|part| part.as_os_str().to_string_lossy().into_owned()).collect();
+    let parts: Vec<String> = inside
+        .components()
+        .map(|part| part.as_os_str().to_string_lossy().into_owned())
+        .collect();
     parts.join("/")
 }
 
@@ -147,8 +164,9 @@ fn digest(root: &Path, paths: &[PathBuf]) -> String {
                         .skip(worker)
                         .step_by(workers)
                         .map(|file| {
-                            let bytes = fs::read(file)
-                                .unwrap_or_else(|error| panic!("cannot read {}: {error}", file.display()));
+                            let bytes = fs::read(file).unwrap_or_else(|error| {
+                                panic!("cannot read {}: {error}", file.display())
+                            });
                             (relative(root, file), Sha256::digest(&bytes).to_vec())
                         })
                         .collect::<Vec<_>>()
@@ -157,7 +175,11 @@ fn digest(root: &Path, paths: &[PathBuf]) -> String {
             .collect();
         handles
             .into_iter()
-            .flat_map(|handle| handle.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+            .flat_map(|handle| {
+                handle
+                    .join()
+                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+            })
             .collect()
     });
     let mut combined = Sha256::new();
@@ -170,7 +192,11 @@ fn digest(root: &Path, paths: &[PathBuf]) -> String {
         combined.update(name.as_bytes());
         combined.update([1]);
     }
-    combined.finalize().iter().map(|byte| format!("{byte:02x}")).collect()
+    combined
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 fn collect_files(dir: &Path, files: &mut BTreeSet<PathBuf>) {
@@ -203,7 +229,10 @@ fn copy_tree(from: &Path, to: &Path) -> io::Result<()> {
 }
 
 fn touch(path: &Path) -> io::Result<()> {
-    fs::File::options().write(true).open(path)?.set_modified(SystemTime::now())
+    fs::File::options()
+        .write(true)
+        .open(path)?
+        .set_modified(SystemTime::now())
 }
 
 fn prune(dir: &Path, stamp: impl Fn(&PathBuf) -> PathBuf) -> io::Result<()> {
@@ -217,7 +246,9 @@ fn prune(dir: &Path, stamp: impl Fn(&PathBuf) -> PathBuf) -> io::Result<()> {
             continue;
         }
         if name.to_string_lossy().starts_with(STAGING) {
-            let age = now.duration_since(entry.metadata()?.modified()?).unwrap_or_default();
+            let age = now
+                .duration_since(entry.metadata()?.modified()?)
+                .unwrap_or_default();
             if age > ABANDONED_AFTER {
                 remove(&path)?;
             }
@@ -235,5 +266,9 @@ fn prune(dir: &Path, stamp: impl Fn(&PathBuf) -> PathBuf) -> io::Result<()> {
 }
 
 fn remove(path: &Path) -> io::Result<()> {
-    if path.is_dir() { fs::remove_dir_all(path) } else { fs::remove_file(path) }
+    if path.is_dir() {
+        fs::remove_dir_all(path)
+    } else {
+        fs::remove_file(path)
+    }
 }

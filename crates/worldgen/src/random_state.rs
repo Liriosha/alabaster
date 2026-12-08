@@ -37,11 +37,25 @@ impl RandomState {
         let mut compile = |def| compiler.compile(def);
         let router = settings.router.map(&mut compile);
         let aquifers = settings.aquifers.map(|aquifers| aquifers.map(&mut compile));
-        let materials = MaterialSystem::new(&seeding, &mut compiler, settings, router[CHUNK_SURFACE_LEVEL]);
+        let materials = MaterialSystem::new(
+            &seeding,
+            &mut compiler,
+            settings,
+            router[CHUNK_SURFACE_LEVEL],
+        );
         let spawn_target = settings
             .spawn_target
             .iter()
-            .map(|point| point.iter().map(|bound| SpawnBound { function: compiler.compile(bound.function), min: bound.min, max: bound.max }).collect())
+            .map(|point| {
+                point
+                    .iter()
+                    .map(|bound| SpawnBound {
+                        function: compiler.compile(bound.function),
+                        min: bound.min,
+                        max: bound.max,
+                    })
+                    .collect()
+            })
             .collect();
         RandomState {
             seed,
@@ -56,13 +70,20 @@ impl RandomState {
     }
 
     pub fn cached_context<'c>(&self) -> SamplerContext<'c> {
-        let pool = self.buffer_pools.lock().expect("no thread panics holding the pools").pop();
+        let pool = self
+            .buffer_pools
+            .lock()
+            .expect("no thread panics holding the pools")
+            .pop();
         SamplerContext::cached_in(pool.unwrap_or_default())
     }
 
     pub fn release_context(&self, ctx: SamplerContext) {
         let pool = ctx.into_pool();
-        let mut pools = self.buffer_pools.lock().expect("no thread panics holding the pools");
+        let mut pools = self
+            .buffer_pools
+            .lock()
+            .expect("no thread panics holding the pools");
         if pools.len() < MAX_BUFFER_POOLS {
             pools.push(pool);
         }
@@ -100,12 +121,28 @@ impl RandomState {
         &self.materials
     }
 
-    pub fn sample(&self, ctx: &mut SamplerContext, function: Function, x: i32, y: i32, z: i32) -> f32 {
+    pub fn sample(
+        &self,
+        ctx: &mut SamplerContext,
+        function: Function,
+        x: i32,
+        y: i32,
+        z: i32,
+    ) -> f32 {
         self.program.sample(ctx, function.node, x, y, z)
     }
 
-    pub fn sample_volume(&self, ctx: &mut SamplerContext, function: Function, out: &mut [f32], volume: &Volume) {
-        assert!(out.len() == volume.len(), "the buffer doesn't fit the volume");
+    pub fn sample_volume(
+        &self,
+        ctx: &mut SamplerContext,
+        function: Function,
+        out: &mut [f32],
+        volume: &Volume,
+    ) {
+        assert!(
+            out.len() == volume.len(),
+            "the buffer doesn't fit the volume"
+        );
         self.program.sample_volume(ctx, function.node, out, volume);
     }
 }
