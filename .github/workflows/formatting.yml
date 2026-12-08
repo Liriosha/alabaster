@@ -5,9 +5,17 @@ on:
   push:
     branches:
       - main
+    paths:
+      - 'crates'
+      - '.github/workflows/formatting.yml'
+      - '.github/actions/rustfmt/**'
   pull_request:
     branches:
       - main
+    paths:
+      - 'crates'
+      - '.github/workflows/formatting.yml'
+      - '.github/actions/rustfmt/**'
 
 permissions:
   content: read
