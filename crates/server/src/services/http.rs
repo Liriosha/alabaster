@@ -132,7 +132,7 @@ impl Failure {
 }
 
 pub fn agent(connect_timeout: Duration, read_timeout: Duration) -> Agent {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
     let tls = TlsConfig::builder()
         .root_certs(RootCerts::PlatformVerifier)
         .unversioned_rustls_crypto_provider(provider)
