@@ -4,8 +4,8 @@ set -euo pipefail
 side=${1:?usage: bench-mobs.sh vanilla|ours|<a folder in .rivals> [mobs] [seconds] [port]}
 mobs=${2:-20000}
 seconds=${3:-60}
-port=${4:-25599}
 source "$(dirname "$0")/bench-common.sh"
+port=${4:-$(free_port)}
 dir=$scratch
 kinds=(cow sheep pig chicken villager villager husk husk creeper spider)
 spacing=2

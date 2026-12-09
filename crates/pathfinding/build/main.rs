@@ -11,7 +11,7 @@ const EXTRACTOR: &str = "build/PathfindingBlocks.java";
 fn main() {
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"));
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
-    let vanilla = Vanilla::locate(&manifest_dir);
+    let vanilla = Vanilla::for_build_script(&manifest_dir);
     let extracted = out_dir.join("pathfinding_blocks.txt");
     let classpath = env::join_paths(vanilla.classpath()).expect("classpath entries contain a separator");
     let status = Command::new(vanilla.java())

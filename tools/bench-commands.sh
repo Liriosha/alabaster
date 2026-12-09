@@ -3,8 +3,8 @@ set -euo pipefail
 
 side=${1:?usage: bench-commands.sh vanilla|ours [seconds per case] [port]}
 seconds=${2:-12}
-port=${3:-25591}
 source "$(dirname "$0")/bench-common.sh"
+port=${3:-$(free_port)}
 dir=$scratch
 
 average() {

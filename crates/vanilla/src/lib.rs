@@ -46,6 +46,13 @@ impl Vanilla {
         }
     }
 
+    pub fn for_build_script(start: &Path) -> Vanilla {
+        let vanilla = Vanilla::locate(start);
+        println!("cargo::rerun-if-changed={}", vanilla.repository().join("vanilla.toml").display());
+        println!("cargo::rerun-if-changed={}", vanilla.game_jar().display());
+        vanilla
+    }
+
     pub fn dir(&self) -> &Path {
         &self.dir
     }

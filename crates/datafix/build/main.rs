@@ -17,7 +17,7 @@ mod ty;
 
 fn main() {
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("manifest dir"));
-    let vanilla = Vanilla::locate(&manifest);
+    let vanilla = Vanilla::for_build_script(&manifest);
     let datafix = vanilla.resources().join("net/minecraft/util/datafix");
     let out = PathBuf::from(env::var("OUT_DIR").expect("out dir"));
     let current = world_version(&vanilla.resources().join("version.json"));

@@ -80,7 +80,7 @@ fn main() {
         PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"));
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
     let root = manifest_dir.ancestors().nth(2).expect("the crate sits two folders below the workspace");
-    let vanilla = Vanilla::locate(&manifest_dir);
+    let vanilla = Vanilla::for_build_script(&manifest_dir);
     let cache = Cache::open(root, &vanilla);
     if let Some(cache) = &cache {
         match cache.restore(&out_dir) {

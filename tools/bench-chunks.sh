@@ -3,9 +3,9 @@ set -euo pipefail
 
 side=${1:?usage: bench-chunks.sh vanilla|ours|<a folder in .rivals> [chunks per side] [port]}
 chunks=${2:-32}
-port=${3:-25597}
 quiet_seconds=3
 source "$(dirname "$0")/bench-common.sh"
+port=${3:-$(free_port)}
 dir=$scratch
 
 write_config "$dir" "server-port=$port" level-type=minecraft:normal level-seed=12345 generate-structures=true

@@ -15,7 +15,7 @@ const OUTPUT: &str = "character_names.zlib";
 fn main() {
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"));
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
-    let vanilla = Vanilla::locate(&manifest_dir);
+    let vanilla = Vanilla::for_build_script(&manifest_dir);
     let source = manifest_dir.join(EXTRACTOR);
     let extracted = out_dir.join(EXTRACTED);
     let status = Command::new(vanilla.java())

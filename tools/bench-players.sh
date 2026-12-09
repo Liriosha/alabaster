@@ -4,9 +4,9 @@ set -euo pipefail
 side=${1:?usage: [BENCH_EXPLORE=1] [BENCH_LOG=<file>] bench-players.sh vanilla|ours|<a folder in .rivals> [players] [seconds] [port]}
 players=${2:-50}
 seconds=${3:-60}
-port=${4:-25598}
 join_gap_ms=50
 source "$(dirname "$0")/bench-common.sh"
+port=${4:-$(free_port)}
 dir=$scratch
 
 world=()

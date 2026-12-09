@@ -4,8 +4,8 @@ set -euo pipefail
 side=${1:?usage: bench-scene.sh vanilla|ours|<a folder in .rivals> <scene in tools/bench-scenes> [seconds] [port]}
 scene=${2:?usage: bench-scene.sh vanilla|ours|<a folder in .rivals> <scene in tools/bench-scenes> [seconds] [port]}
 seconds=${3:-60}
-port=${4:-25598}
 source "$(dirname "$0")/bench-common.sh"
+port=${4:-$(free_port)}
 dir=$scratch
 file=$root/tools/bench-scenes/$scene.txt
 [[ -f $file ]] || { echo "no scene $file" >&2; exit 2; }

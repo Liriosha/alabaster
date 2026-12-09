@@ -20,6 +20,10 @@ if [[ $platform == linux && ! -x $bolt/llvm-bolt ]]; then
   echo "BOLT is missing from $bolt: run apt-get download bolt-19 libbolt-19-dev and dpkg -x both into ~/tools/bolt, or set CALCITE_BOLT" >&2
   exit 2
 fi
+if [[ $platform == linux ]] && (( $(cat /proc/sys/kernel/perf_event_paranoid) > 1 )); then
+  echo "perf can't record the branches BOLT needs: put kernel.perf_event_paranoid = 1 in /etc/sysctl.d/99-calcite.conf and run sudo sysctl --system" >&2
+  exit 2
+fi
 home=$HOME
 here=$root
 if [[ $OSTYPE == msys || $OSTYPE == cygwin ]]; then

@@ -13,7 +13,7 @@ mod traits;
 fn main() {
     let manifest_dir =
         PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"));
-    let vanilla = Vanilla::locate(&manifest_dir);
+    let vanilla = Vanilla::for_build_script(&manifest_dir);
     let mut out = String::new();
     let climate_dir = vanilla.reports().join("biome_parameters/minecraft");
     climate::generate(&climate_dir, &mut out);

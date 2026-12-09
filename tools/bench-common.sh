@@ -3,6 +3,10 @@ scratch=$(mktemp -d)
 trap 'pkill -P $$ 2> /dev/null || true; rm -rf "$scratch"' EXIT
 trap 'exit 1' INT TERM HUP PIPE
 
+free_port() {
+  python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'
+}
+
 write_config() {
   local dir
   dir=$1
