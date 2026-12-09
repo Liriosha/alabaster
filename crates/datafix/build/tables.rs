@@ -473,7 +473,7 @@ impl Source<'_> {
             .filter_map(|token| token.string().map(str::to_owned))
             .collect();
         assert!(
-            !strings.is_empty() && strings.len() % 2 == 0,
+            !strings.is_empty() && strings.len().is_multiple_of(2),
             "{class} {field}: expected key and value pairs"
         );
         let entries: Vec<(String, String)> = strings

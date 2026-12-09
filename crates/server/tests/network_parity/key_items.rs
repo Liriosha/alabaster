@@ -250,8 +250,8 @@ fn named(head: &str) -> Option<&str> {
         if NAMED.contains(&next) {
             declared = true;
         } else if MODIFIERS.contains(&next) {
-            if after.starts_with('"') {
-                rest = after[1..].split_once('"')?.1.trim_start();
+            if let Some(after) = after.strip_prefix('"') {
+                rest = after.split_once('"')?.1.trim_start();
                 continue;
             }
         } else {

@@ -66,8 +66,8 @@ fn village_center(level: &crate::world::Level, origin: [i32; 3]) -> [i32; 3] {
     }
     let mut total = [0.0f64; 3];
     for record in &records {
-        for axis in 0..3 {
-            total[axis] += f64::from(record.pos[axis]);
+        for (axis, sum) in total.iter_mut().enumerate() {
+            *sum += f64::from(record.pos[axis]);
         }
     }
     let scale = 1.0 / records.len() as f64;

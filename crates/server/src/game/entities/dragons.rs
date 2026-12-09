@@ -83,7 +83,7 @@ impl Game {
                     player
                         .bounding_box(&self.shared)
                         .intersects(area)
-                        .then(|| Victim {
+                        .then_some(Victim {
                             member,
                             position: player.position(),
                             stamps: player.hurt_by_mob_since(),
@@ -94,7 +94,7 @@ impl Game {
                     let entity = self.entities[level].get(id)?;
                     let mob = mob::state(entity)?;
                     let stamp = mob.combat.hurt_by_mob_stamp;
-                    entity.bounding_box().intersects(area).then(|| Victim {
+                    entity.bounding_box().intersects(area).then_some(Victim {
                         member,
                         position: entity.body.position,
                         stamps: (stamp, entity.tick_count),

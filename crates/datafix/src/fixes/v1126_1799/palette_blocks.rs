@@ -35,6 +35,7 @@ pub enum Block {
     FlowerPot(&'static str),
     Skull(String),
     Door(String),
+    #[allow(clippy::enum_variant_names)]
     NoteBlock(String),
     Bed(String),
     Banner(String),

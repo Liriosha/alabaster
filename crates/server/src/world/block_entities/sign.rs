@@ -145,12 +145,10 @@ impl SignText {
         let Tag::Compound(tag) = tag else {
             return None;
         };
-        let Some(messages) = tag
+        let messages = tag
             .get("messages")
-            .and_then(|messages| lines(messages).result_or_partial())
-        else {
-            return None;
-        };
+            .and_then(|messages| lines(messages).result_or_partial())?;
+
         let filtered = match tag.get("filtered_messages").map(lines) {
             Some(DataResult::Success(filtered)) => Some(filtered),
             _ => None,

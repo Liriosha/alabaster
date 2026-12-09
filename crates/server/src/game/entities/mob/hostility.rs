@@ -194,7 +194,7 @@ impl MobCtx<'_> {
                 animation_of(stack, ATTACK_ANIMATION)
             });
         self.effects
-            .extend(swing(&mut self.me.living, self.id, MAIN_HAND, animation));
+            .extend(swing(self.me.living, self.id, MAIN_HAND, animation));
     }
 
     fn combatant_of_kinds(&self, id: i32, kinds: &[&str]) -> Option<Combatant> {

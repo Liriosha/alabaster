@@ -357,7 +357,7 @@ fn load_shared(data: &mut SynchedData, input: &mut Input, untouched: Untouched) 
     );
     data.set(DISPLAY_DATA_GLOW_COLOR_OVERRIDE_ID, EntityValue::Int(glow));
     let packed = data.int(DISPLAY_DATA_BRIGHTNESS_OVERRIDE_ID);
-    let kept = (packed != NO_OVERRIDE).then(|| {
+    let kept = (packed != NO_OVERRIDE).then_some({
         (packed >> BLOCK_LIGHT_SHIFT & MAX_LIGHT) << BLOCK_LIGHT_SHIFT
             | (packed >> SKY_LIGHT_SHIFT & MAX_LIGHT) << SKY_LIGHT_SHIFT
     });

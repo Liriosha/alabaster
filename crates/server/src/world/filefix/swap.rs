@@ -244,7 +244,11 @@ fn write_moves(moves: &[FileMove], world: &Path, temp_world: &Path, file: &Path)
         .collect::<io::Result<Vec<Value>>>()?;
     let text = serde_json::to_string_pretty(&json!({ "moves": entries }))
         .map_err(|error| io::Error::other(error.to_string()))?;
-    let mut output = fs::OpenOptions::new().write(true).create(true).open(file)?;
+    let mut output = fs::OpenOptions::new()
+        .write(true)
+        .truncate(true)
+        .create(true)
+        .open(file)?;
     output.write_all(text.as_bytes())?;
     output.sync_data()
 }

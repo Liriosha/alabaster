@@ -40,7 +40,7 @@ impl Game {
             return;
         };
         for pos in positions {
-            self.shared.world.levels[level].start_open(*pos, CONTAINER_RANGE, source.clone());
+            self.shared.world.levels[level].start_open(*pos, CONTAINER_RANGE, source);
         }
     }
 

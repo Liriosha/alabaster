@@ -192,7 +192,7 @@ impl Game {
                 })
                 .count();
             let nearby = i32::try_from(nearby).unwrap_or(i32::MAX).min(cramming);
-            (cramming - nearby).max(0).min(OOZING_SLIMES)
+            (cramming - nearby).clamp(0, OOZING_SLIMES)
         };
         for _ in 0..count {
             let Some(mut offspring) = create_entity(slime, self.shared.next_entity_id()) else {
