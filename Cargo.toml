@@ -43,14 +43,26 @@ core-math = "1.4"
 libm = "0.2.16"
 md-5 = "0.10"
 sha2 = "0.11"
-eframe = { version = "0.37", default-features = false, features = ["glow", "x11", "clipboard"] }
+eframe = { version = "0.37", default-features = false, features = [
+  "glow",
+  "x11",
+  "clipboard",
+] }
 winit = { version = "0.30.13", default-features = false, features = ["x11"] }
 toml = "0.9"
 serde_json = "1"
 fancy-regex = "0.14"
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 libdeflater = "1"
-tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "time", "macros", "sync", "signal"] }
+tokio = { version = "1", features = [
+  "rt-multi-thread",
+  "net",
+  "io-util",
+  "time",
+  "macros",
+  "sync",
+  "signal",
+] }
 serde = { version = "1", features = ["derive"] }
 jiff = { version = "0.2", features = ["tzdb-bundle-always"] }
 backtrace = "0.3"
@@ -58,7 +70,11 @@ getrandom = { version = "0.4", features = ["sys_rng"] }
 socket2 = "0.6"
 mimalloc = { version = "0.1", default-features = false }
 smallvec = "1"
-rustix = { version = "1", default-features = false, features = ["std", "fs", "process"] }
+rustix = { version = "1", default-features = false, features = [
+  "std",
+  "fs",
+  "process",
+] }
 windows = { version = "0.62", features = ["System_Diagnostics"] }
 windows-registry = "0.6"
 gethostname = "1.1"
@@ -72,8 +88,15 @@ x25519-dalek = { version = "3", features = ["static_secrets"] }
 pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
 cfb8 = "0.8"
 rsa = { version = "0.10", features = ["getrandom", "pkcs1v15"] }
-ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+ureq = { version = "3", default-features = false, features = [
+  "rustls-no-provider",
+  "platform-verifier",
+] }
+rustls = { version = "0.23", default-features = false, features = [
+  "ring",
+  "std",
+  "tls12",
+] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
