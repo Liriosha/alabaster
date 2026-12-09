@@ -4,36 +4,109 @@
 # BlackstoneReplaceProcessor: the blackstone block each block becomes, keeping its facing, half and
 # slab type.
 blackstone = [
-    ["minecraft:cobblestone", "minecraft:blackstone"],
-    ["minecraft:mossy_cobblestone", "minecraft:blackstone"],
-    ["minecraft:stone", "minecraft:polished_blackstone"],
-    ["minecraft:stone_bricks", "minecraft:polished_blackstone_bricks"],
-    ["minecraft:mossy_stone_bricks", "minecraft:polished_blackstone_bricks"],
-    ["minecraft:cobblestone_stairs", "minecraft:blackstone_stairs"],
-    ["minecraft:mossy_cobblestone_stairs", "minecraft:blackstone_stairs"],
-    ["minecraft:stone_stairs", "minecraft:polished_blackstone_stairs"],
-    ["minecraft:stone_brick_stairs", "minecraft:polished_blackstone_brick_stairs"],
-    ["minecraft:mossy_stone_brick_stairs", "minecraft:polished_blackstone_brick_stairs"],
-    ["minecraft:cobblestone_slab", "minecraft:blackstone_slab"],
-    ["minecraft:mossy_cobblestone_slab", "minecraft:blackstone_slab"],
-    ["minecraft:smooth_stone_slab", "minecraft:polished_blackstone_slab"],
-    ["minecraft:stone_slab", "minecraft:polished_blackstone_slab"],
-    ["minecraft:stone_brick_slab", "minecraft:polished_blackstone_brick_slab"],
-    ["minecraft:mossy_stone_brick_slab", "minecraft:polished_blackstone_brick_slab"],
-    ["minecraft:stone_brick_wall", "minecraft:polished_blackstone_brick_wall"],
-    ["minecraft:mossy_stone_brick_wall", "minecraft:polished_blackstone_brick_wall"],
-    ["minecraft:cobblestone_wall", "minecraft:blackstone_wall"],
-    ["minecraft:mossy_cobblestone_wall", "minecraft:blackstone_wall"],
-    ["minecraft:chiseled_stone_bricks", "minecraft:chiseled_polished_blackstone"],
-    ["minecraft:cracked_stone_bricks", "minecraft:cracked_polished_blackstone_bricks"],
-    ["minecraft:iron_bars", "minecraft:iron_chain"],
+  [
+    "minecraft:cobblestone",
+    "minecraft:blackstone",
+  ],
+  [
+    "minecraft:mossy_cobblestone",
+    "minecraft:blackstone",
+  ],
+  [
+    "minecraft:stone",
+    "minecraft:polished_blackstone",
+  ],
+  [
+    "minecraft:stone_bricks",
+    "minecraft:polished_blackstone_bricks",
+  ],
+  [
+    "minecraft:mossy_stone_bricks",
+    "minecraft:polished_blackstone_bricks",
+  ],
+  [
+    "minecraft:cobblestone_stairs",
+    "minecraft:blackstone_stairs",
+  ],
+  [
+    "minecraft:mossy_cobblestone_stairs",
+    "minecraft:blackstone_stairs",
+  ],
+  [
+    "minecraft:stone_stairs",
+    "minecraft:polished_blackstone_stairs",
+  ],
+  [
+    "minecraft:stone_brick_stairs",
+    "minecraft:polished_blackstone_brick_stairs",
+  ],
+  [
+    "minecraft:mossy_stone_brick_stairs",
+    "minecraft:polished_blackstone_brick_stairs",
+  ],
+  [
+    "minecraft:cobblestone_slab",
+    "minecraft:blackstone_slab",
+  ],
+  [
+    "minecraft:mossy_cobblestone_slab",
+    "minecraft:blackstone_slab",
+  ],
+  [
+    "minecraft:smooth_stone_slab",
+    "minecraft:polished_blackstone_slab",
+  ],
+  [
+    "minecraft:stone_slab",
+    "minecraft:polished_blackstone_slab",
+  ],
+  [
+    "minecraft:stone_brick_slab",
+    "minecraft:polished_blackstone_brick_slab",
+  ],
+  [
+    "minecraft:mossy_stone_brick_slab",
+    "minecraft:polished_blackstone_brick_slab",
+  ],
+  [
+    "minecraft:stone_brick_wall",
+    "minecraft:polished_blackstone_brick_wall",
+  ],
+  [
+    "minecraft:mossy_stone_brick_wall",
+    "minecraft:polished_blackstone_brick_wall",
+  ],
+  [
+    "minecraft:cobblestone_wall",
+    "minecraft:blackstone_wall",
+  ],
+  [
+    "minecraft:mossy_cobblestone_wall",
+    "minecraft:blackstone_wall",
+  ],
+  [
+    "minecraft:chiseled_stone_bricks",
+    "minecraft:chiseled_polished_blackstone",
+  ],
+  [
+    "minecraft:cracked_stone_bricks",
+    "minecraft:cracked_polished_blackstone_bricks",
+  ],
+  [
+    "minecraft:iron_bars",
+    "minecraft:iron_chain",
+  ],
 ]
 
 # BlockAgeProcessor: what an aging ruined portal turns its stone into. Full blocks and stairs are
 # replaced at replace_chance, by a mossy choice at the portal's mossiness, else by a plain one.
 [block_age]
 replace_chance = 0.5
-full_blocks = ["minecraft:stone_bricks", "minecraft:stone", "minecraft:chiseled_stone_bricks"]
+full_blocks = [
+  "minecraft:stone_bricks",
+  "minecraft:stone",
+  "minecraft:chiseled_stone_bricks",
+]
 cracked = "minecraft:cracked_stone_bricks"
 mossy = "minecraft:mossy_stone_bricks"
 stairs = "minecraft:stone_brick_stairs"
