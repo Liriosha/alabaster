@@ -74,6 +74,13 @@ mod hoglins;
 mod mob_shields;
 mod slimes;
 mod sulfur_cubes;
+mod brittle_ice;
+mod icicles;
+mod frost_blocks;
+mod ice_balls;
+mod ice_crystals;
+mod pours;
+mod frostbites;
 mod copper_golems;
 mod angry_loads;
 mod piglin_brutes;
@@ -352,6 +359,9 @@ mod portal_spawns;
 mod dispensed_tools;
 mod alias_clash;
 mod infiniburn;
+mod tag_rules;
+mod mud_bottles;
+mod sound_sets;
 mod forceload_now;
 mod enchantment_providers;
 mod drop_chances;
@@ -2926,6 +2936,69 @@ const GROUPS: &[Group] = &[
         },
     },
     Group {
+        name: brittle_ice::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            brittle_ice::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: icicles::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            icicles::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: frost_blocks::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            frost_blocks::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: ice_crystals::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            ice_crystals::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: pours::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            pours::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: ice_balls::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            ice_balls::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: frostbites::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            frostbites::compare(vanilla, ours)
+        },
+    },
+    Group {
         name: copper_golems::GROUP,
         mode: Mode::Offline,
         whitelisted: &[players::OPERATOR],
@@ -4284,6 +4357,34 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             infiniburn::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: tag_rules::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            tag_rules::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: mud_bottles::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[],
+        run: |pair| {
+            interaction::set_up(pair, interaction::SETUP);
+            let (vanilla, ours) = pair.addresses();
+            mud_bottles::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: sound_sets::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR, combat::MEDIC],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            sound_sets::compare(vanilla, ours)
         },
     },
     Group {

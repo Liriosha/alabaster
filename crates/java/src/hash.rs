@@ -75,6 +75,10 @@ pub fn copied_capacity(size: usize) -> usize {
     (size * 4).div_ceil(3).next_power_of_two()
 }
 
+pub fn sized_capacity(initial: usize) -> usize {
+    initial.next_power_of_two()
+}
+
 pub fn new_set_capacity() -> usize {
     DEFAULT_CAPACITY
 }

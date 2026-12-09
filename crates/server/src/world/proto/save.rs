@@ -1,6 +1,6 @@
 use calcite_data::DimensionType;
 use calcite_nbt::{Compound, Tag};
-use calcite_world::{SavedParts, serialize};
+use calcite_world::{STATUS, SavedParts, serialize};
 
 use super::Proto;
 
@@ -21,9 +21,10 @@ pub fn serialize_proto(proto: &Proto, structures: Compound, dimension: &Dimensio
         fluid_ticks: ticks(&proto.chunk.kept.fluid_ticks),
         structures,
         worldgen_heightmaps: Default::default(),
+        noise_biomes: proto.noise_biomes().map(<[_]>::to_vec),
     };
     let mut tag = serialize(&proto.chunk, dimension, parts, game_time);
-    tag.insert("Status".to_owned(), Tag::String(proto.status.name().to_owned()));
+    tag.insert(STATUS.to_owned(), Tag::String(proto.status.name().to_owned()));
     let mut heightmaps = Compound::new();
     for (kind, longs) in proto.present_heightmaps() {
         heightmaps.insert(kind.key().to_owned(), Tag::LongArray(longs.iter().map(|&long| long as i64).collect()));

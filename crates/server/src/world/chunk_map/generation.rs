@@ -189,10 +189,10 @@ impl ChunkMap {
         std::mem::take(&mut self.steps)
     }
 
-    pub fn step_finished(&mut self, step: Step) {
+    pub fn step_finished(&mut self, step: Step, reached: ChunkStatus) {
         self.release(step);
         if let Some(holder) = self.holders.get_mut(&step.pos) {
-            holder.reached = Some(step.status);
+            holder.reached = Some(reached);
         }
     }
 
@@ -222,7 +222,7 @@ enum Gate {
 
 fn touch_radius(status: ChunkStatus) -> i32 {
     let step = RULES.generation.step_to(status);
-    step.write_radius.max(step.direct.radius_above(ChunkStatus::Biomes))
+    step.write_radius.max(step.direct.radius_of(ChunkStatus::NoiseBiomes))
 }
 
 fn x_then_z((x, z): ChunkPos) -> impl Iterator<Item = ChunkPos> {

@@ -35,12 +35,14 @@ mod books;
 mod boss_bars;
 mod chat;
 mod chunks;
+mod client_debug;
 mod clocks;
 mod combat_rules;
 mod fall_blocks;
 mod falling_hurts;
 mod fall_rules;
 mod effect_rules;
+mod freezing;
 mod enchanted;
 mod enchanted_disk;
 mod enchanted_blocks;
@@ -288,8 +290,6 @@ pub struct Game {
     reentrant: commands::Reentrant,
     custom_spawners: spawning::CustomSpawners,
     game_tests: gametest::GameTests,
-    brush_dispenser_failed: bool,
-    tnt_dispenser_failed: bool,
     usage: Option<crate::usage_stats::UsageStats>,
 }
 
@@ -360,8 +360,6 @@ impl Game {
             reentrant: Vec::new(),
             custom_spawners: spawning::CustomSpawners::new(),
             game_tests: gametest::GameTests::default(),
-            brush_dispenser_failed: false,
-            tnt_dispenser_failed: false,
             usage: crate::usage_stats::UsageStats::start(),
         };
         game.shared.world.rules.set_features(&game.packs.features.names());

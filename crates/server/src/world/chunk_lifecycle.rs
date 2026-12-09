@@ -59,8 +59,8 @@ impl World {
     }
 
     fn pump_chunk(&mut self, crashes: Crashes) {
-        let ran = self.update_chunk_maps();
-        if !ran && let Some(result) = self.workers.wait(CHUNK_WAIT, crashes) {
+        let progressed = self.update_chunk_maps();
+        if !progressed && let Some(result) = self.workers.wait(CHUNK_WAIT, crashes) {
             self.apply_background(result);
         }
         while let Some(result) = self.workers.try_next(crashes) {
@@ -95,11 +95,11 @@ impl World {
 
     pub fn update_chunk_maps(&mut self) -> bool {
         let mobs = self.original_mobs();
-        let mut ran = false;
+        let mut progressed = false;
         for index in 0..self.levels.len() {
-            ran |= self.update_chunk_map(index, mobs);
+            progressed |= self.update_chunk_map(index, mobs);
         }
-        ran
+        progressed
     }
 
     fn update_chunk_map(&mut self, index: usize, mobs: OriginalMobs) -> bool {
@@ -171,12 +171,16 @@ impl Level {
         if step.status == ChunkStatus::InitializeLight {
             self.light_generated(step.pos, true);
         }
-        self.chunk_map.step_finished(step);
+        let persisted = self.persisted_status(step.pos).map_or(step.status, |persisted| persisted.min(ChunkStatus::Spawn));
+        let reached = persisted.max(step.status);
+        if reached > step.status {
+            self.retrogen_skipped(step.pos, step.status, reached);
+        }
+        self.chunk_map.step_finished(step, reached);
     }
 
     fn unload(&mut self, index: usize, pos: (i32, i32), game_time: i64) -> Option<SaveJob> {
         self.settle(pos);
-        self.biome_copies.remove(&pos);
         self.blending.forget(pos);
         self.sync_column_light(pos);
         if let Some(proto) = self.protos.remove(&pos) {
