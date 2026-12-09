@@ -1,7 +1,9 @@
-use calcite_ai::brain::mobs::piglin::{OffHand, PiglinSound, PiglinView, Ridden, sound_for_current_activity, update_activity};
-use calcite_ai::brain::keys::NEAREST_VISIBLE_PLAYER;
-use calcite_ai::brain::{BrainView, EntityRef, MemoryKind};
 use calcite_ai::MobView;
+use calcite_ai::brain::keys::NEAREST_VISIBLE_PLAYER;
+use calcite_ai::brain::mobs::piglin::{
+    OffHand, PiglinSound, PiglinView, Ridden, sound_for_current_activity, update_activity,
+};
+use calcite_ai::brain::{BrainView, EntityRef, MemoryKind};
 use calcite_ai::land_random_pos;
 use calcite_data::entity_data_ids::PIGLIN_DATA_IS_DANCING;
 use calcite_items::{EquipmentSlot, ItemStack};
@@ -9,13 +11,13 @@ use calcite_protocol::play::EntityValue;
 
 use super::super::conversion::Conversion;
 use super::super::equipment::{count_limit, is_armor};
+use super::super::hostility::swing;
 use super::super::view::{MobCtx, entity_glimpse};
-use super::super::{state, MobKind};
+use super::super::{MobKind, state};
 use super::hoglin_view::make_sound;
 use super::piglin::{self, Piglin, can_replace, is_barter_currency, is_loved, sound_name};
 use super::{Nether, NetherCtx};
 use crate::game::entities::tick::Effect;
-use super::super::hostility::swing;
 use crate::game::play::{OFF_HAND, SwingAnimation};
 
 const ZOMBIFIED_PIGLIN: &str = "minecraft:zombified_piglin";
@@ -54,7 +56,9 @@ fn hold(ctx: &mut MobCtx<'_>, slot: EquipmentSlot, stack: Option<ItemStack>, per
 }
 
 fn holding(ctx: &MobCtx<'_>, test: impl Fn(&ItemStack) -> bool) -> bool {
-    [EquipmentSlot::MainHand, EquipmentSlot::OffHand].into_iter().any(|slot| held(ctx, slot).is_some_and(&test))
+    [EquipmentSlot::MainHand, EquipmentSlot::OffHand]
+        .into_iter()
+        .any(|slot| held(ctx, slot).is_some_and(&test))
 }
 
 fn nether_of<'a>(ctx: &'a MobCtx<'_>, id: i32) -> Option<&'a Nether> {
@@ -76,7 +80,10 @@ impl PiglinView for MobCtx<'_> {
         Some(Ridden {
             baby: mob.baby(),
             alive: entity_glimpse(entity).alive,
-            hurt_recently: mob.thinker.as_deref().is_some_and(|thinker| thinker.mind.memories.has(MemoryKind::HurtBy)),
+            hurt_recently: mob
+                .thinker
+                .as_deref()
+                .is_some_and(|thinker| thinker.mind.memories.has(MemoryKind::HurtBy)),
             piglin: matches!(nether, Some(Nether::Piglin(_))),
             hoglin: matches!(nether, Some(Nether::Hoglin(_))),
             riding: entity.vehicle.is_some(),
@@ -94,7 +101,9 @@ impl PiglinView for MobCtx<'_> {
     }
 
     fn has_crossbow(&self) -> bool {
-        holding(self, |stack| super::super::interact::held_is(stack, piglin::CROSSBOW))
+        holding(self, |stack| {
+            super::super::interact::held_is(stack, piglin::CROSSBOW)
+        })
     }
 
     fn hunts(&self, id: i32) -> bool {
@@ -105,14 +114,24 @@ impl PiglinView for MobCtx<'_> {
     }
 
     fn huntable(&self, hoglin: i32) -> bool {
-        let adult = self.store.get(hoglin).and_then(state).is_some_and(|mob| !mob.baby());
-        adult && matches!(nether_of(self, hoglin), Some(Nether::Hoglin(hoglin)) if !hoglin.cannot_be_hunted)
+        let adult = self
+            .store
+            .get(hoglin)
+            .and_then(state)
+            .is_some_and(|mob| !mob.baby());
+        adult
+            && matches!(nether_of(self, hoglin), Some(Nether::Hoglin(hoglin)) if !hoglin.cannot_be_hunted)
     }
 
     fn holds_loved_item(&self, id: i32) -> bool {
-        self.players.iter().find(|player| player.glimpse.id == id).is_some_and(|player| {
-            player.hands.iter().any(|&item| item != 0 && super::super::ageable::in_item_tag(item, "minecraft:piglin_loved"))
-        })
+        self.players
+            .iter()
+            .find(|player| player.glimpse.id == id)
+            .is_some_and(|player| {
+                player.hands.iter().any(|&item| {
+                    item != 0 && super::super::ageable::in_item_tag(item, "minecraft:piglin_loved")
+                })
+            })
     }
 
     fn loved_item(&self, item: i32) -> bool {
@@ -123,7 +142,9 @@ impl PiglinView for MobCtx<'_> {
     }
 
     fn wears_safe_armor(&self, id: i32) -> bool {
-        self.keepers.iter().any(|keeper| keeper.id == id && keeper.piglin_safe_armor)
+        self.keepers
+            .iter()
+            .any(|keeper| keeper.id == id && keeper.piglin_safe_armor)
     }
 
     fn uuid_of(&self, id: i32) -> Option<u128> {
@@ -134,7 +155,12 @@ impl PiglinView for MobCtx<'_> {
     }
 
     fn converting_piglin(&self) -> bool {
-        piglin(self).is_some() && piglin::converting(self.data, &self.me.world.levels[self.me.level], self.me.body.position)
+        piglin(self).is_some()
+            && piglin::converting(
+                self.data,
+                &self.me.world.levels[self.me.level],
+                self.me.body.position,
+            )
     }
 
     fn dancing(&self) -> bool {
@@ -142,16 +168,23 @@ impl PiglinView for MobCtx<'_> {
     }
 
     fn set_dancing(&mut self, dancing: bool) {
-        self.synched.push((PIGLIN_DATA_IS_DANCING, EntityValue::Bool(dancing)));
+        self.synched
+            .push((PIGLIN_DATA_IS_DANCING, EntityValue::Bool(dancing)));
     }
 
     fn piglin_sound(&mut self, sound: PiglinSound) {
-        let name = if matches!(self.nether, Some(NetherCtx::Brute(_))) { super::brute::ANGRY } else { sound_name(sound) };
+        let name = if matches!(self.nether, Some(NetherCtx::Brute(_))) {
+            super::brute::ANGRY
+        } else {
+            sound_name(sound)
+        };
         make_sound(self, name);
     }
 
     fn stop_holding_off_hand(&mut self, bartering: bool) {
-        let stack = held(self, EquipmentSlot::OffHand).cloned().unwrap_or_else(|| ItemStack::new(0, 0, calcite_items::Patch::default()));
+        let stack = held(self, EquipmentSlot::OffHand)
+            .cloned()
+            .unwrap_or_else(|| ItemStack::new(0, 0, calcite_items::Patch::default()));
         hold(self, EquipmentSlot::OffHand, None, false);
         if !self.baby {
             let currency = is_barter_currency(&stack);
@@ -165,7 +198,9 @@ impl PiglinView for MobCtx<'_> {
         if equip_if_possible(self, &stack) {
             return;
         }
-        let main = held(self, EquipmentSlot::MainHand).cloned().unwrap_or_else(|| ItemStack::new(0, 0, calcite_items::Patch::default()));
+        let main = held(self, EquipmentSlot::MainHand)
+            .cloned()
+            .unwrap_or_else(|| ItemStack::new(0, 0, calcite_items::Patch::default()));
         if is_loved(&main) {
             put_in_inventory(self, main);
         } else {
@@ -178,8 +213,14 @@ impl PiglinView for MobCtx<'_> {
 fn slot_for(ctx: &MobCtx<'_>, stack: &ItemStack) -> Option<EquipmentSlot> {
     match stack.equippable() {
         None => Some(EquipmentSlot::MainHand),
-        Some(equippable) if matches!(equippable.slot, EquipmentSlot::Body | EquipmentSlot::Saddle) => None,
-        Some(equippable) => equippable.can_be_equipped_by(ctx.kind as u32).then_some(equippable.slot),
+        Some(equippable)
+            if matches!(equippable.slot, EquipmentSlot::Body | EquipmentSlot::Saddle) =>
+        {
+            None
+        }
+        Some(equippable) => equippable
+            .can_be_equipped_by(ctx.kind as u32)
+            .then_some(equippable.slot),
     }
 }
 
@@ -224,11 +265,19 @@ fn put_in_inventory(ctx: &mut MobCtx<'_>, stack: ItemStack) {
 
 pub fn throw_leftover(ctx: &mut MobCtx<'_>, left: Option<ItemStack>) {
     let target = random_nearby(ctx);
-    throw_toward(ctx, left.into_iter().filter(|left| !left.is_empty()).collect(), target);
+    throw_toward(
+        ctx,
+        left.into_iter().filter(|left| !left.is_empty()).collect(),
+        target,
+    );
 }
 
 fn throw_target(ctx: &mut MobCtx<'_>) -> [f64; 3] {
-    match ctx.memories().get_copy(NEAREST_VISIBLE_PLAYER).and_then(|EntityRef(player)| ctx.glimpse(player)) {
+    match ctx
+        .memories()
+        .get_copy(NEAREST_VISIBLE_PLAYER)
+        .and_then(|EntityRef(player)| ctx.glimpse(player))
+    {
         Some(player) => player.position,
         None => random_nearby(ctx),
     }
@@ -240,7 +289,12 @@ fn throw_items(ctx: &mut MobCtx<'_>, stacks: Vec<ItemStack>) {
 }
 
 pub fn swing_off_hand(ctx: &mut MobCtx<'_>) {
-    ctx.effects.extend(swing(&mut ctx.me.living, ctx.id, OFF_HAND, SwingAnimation::DEFAULT));
+    ctx.effects.extend(swing(
+        ctx.me.living,
+        ctx.id,
+        OFF_HAND,
+        SwingAnimation::DEFAULT,
+    ));
 }
 
 fn throw_toward(ctx: &mut MobCtx<'_>, stacks: Vec<ItemStack>, [x, y, z]: [f64; 3]) {
@@ -250,7 +304,13 @@ fn throw_toward(ctx: &mut MobCtx<'_>, stacks: Vec<ItemStack>, [x, y, z]: [f64; 3
     swing_off_hand(ctx);
     let (position, eye_height) = (ctx.me.body.position, f64::from(ctx.me.size.eye_height));
     for stack in stacks {
-        let thrown = super::super::thrown_from(position, eye_height, stack, [x, y + THROW_LIFT, z], ctx.uuid);
+        let thrown = super::super::thrown_from(
+            position,
+            eye_height,
+            stack,
+            [x, y + THROW_LIFT, z],
+            ctx.uuid,
+        );
         ctx.effects.push(Effect::Throw(Box::new(thrown)));
     }
 }
@@ -265,7 +325,8 @@ pub fn holds_non_melee_weapon(ctx: &MobCtx<'_>) -> bool {
 }
 
 pub fn ranged_range(ctx: &MobCtx<'_>) -> Option<i32> {
-    let crossbow = held(ctx, EquipmentSlot::MainHand).is_some_and(|stack| super::super::interact::held_is(stack, piglin::CROSSBOW));
+    let crossbow = held(ctx, EquipmentSlot::MainHand)
+        .is_some_and(|stack| super::super::interact::held_is(stack, piglin::CROSSBOW));
     (piglin(ctx).is_some() && crossbow).then_some(CROSSBOW_RANGE)
 }
 
@@ -278,13 +339,29 @@ pub fn wants_item(ctx: &MobCtx<'_>, stack: &ItemStack) -> bool {
         return false;
     };
     let slot = match stack.equippable() {
-        Some(equippable) if !matches!(equippable.slot, EquipmentSlot::Body | EquipmentSlot::Saddle) => equippable.slot,
+        Some(equippable)
+            if !matches!(equippable.slot, EquipmentSlot::Body | EquipmentSlot::Saddle) =>
+        {
+            equippable.slot
+        }
         _ => EquipmentSlot::MainHand,
     };
-    let replaces = can_replace(ctx.equipment, &ctx.me.living.attributes, stack, slot, ctx.baby);
-    let griefing = ctx.me.world.rules.boolean(calcite_data::game_rule_ids::MOB_GRIEFING);
+    let replaces = can_replace(
+        ctx.equipment,
+        &ctx.me.living.attributes,
+        stack,
+        slot,
+        ctx.baby,
+    );
+    let griefing = ctx
+        .me
+        .world
+        .rules
+        .boolean(calcite_data::game_rule_ids::MOB_GRIEFING);
     let memories = ctx.mind.as_deref().map(|mind| &mind.memories);
-    griefing && ctx.can_pick_up_loot && piglin.wants_to_pick_up(stack, memories, held(ctx, EquipmentSlot::OffHand), replaces)
+    griefing
+        && ctx.can_pick_up_loot
+        && piglin.wants_to_pick_up(stack, memories, held(ctx, EquipmentSlot::OffHand), replaces)
 }
 
 pub fn after_piglin_brain(ctx: &mut MobCtx<'_>) {
@@ -296,13 +373,29 @@ pub fn after_piglin_brain(ctx: &mut MobCtx<'_>) {
     if !conversion_due(ctx, CONVERTED) {
         return;
     }
-    let admiring = ctx.memories().has(calcite_ai::brain::MemoryKind::AdmiringItem);
+    let admiring = ctx
+        .memories()
+        .has(calcite_ai::brain::MemoryKind::AdmiringItem);
     if admiring && let Some(off) = held(ctx, EquipmentSlot::OffHand).cloned() {
         ctx.effects.push(Effect::Drop(off));
         hold(ctx, EquipmentSlot::OffHand, None, false);
     }
-    let stored: Vec<ItemStack> = piglin_mut(ctx).map(|piglin| piglin.inventory.slots_mut().iter_mut().filter_map(Option::take).collect()).unwrap_or_default();
-    ctx.effects.extend(stored.into_iter().filter(|stack| !stack.is_empty()).map(Effect::Drop));
+    let stored: Vec<ItemStack> = piglin_mut(ctx)
+        .map(|piglin| {
+            piglin
+                .inventory
+                .slots_mut()
+                .iter_mut()
+                .filter_map(Option::take)
+                .collect()
+        })
+        .unwrap_or_default();
+    ctx.effects.extend(
+        stored
+            .into_iter()
+            .filter(|stack| !stack.is_empty())
+            .map(Effect::Drop),
+    );
     zombify(ctx);
 }
 
@@ -315,7 +408,11 @@ fn time_in_overworld<'a>(ctx: &'a mut MobCtx<'_>) -> Option<&'a mut i32> {
 }
 
 pub(super) fn conversion_due(ctx: &mut MobCtx<'_>, sound: &str) -> bool {
-    let converting = piglin::converting(ctx.data, &ctx.me.world.levels[ctx.me.level], ctx.me.body.position);
+    let converting = piglin::converting(
+        ctx.data,
+        &ctx.me.world.levels[ctx.me.level],
+        ctx.me.body.position,
+    );
     let peaceful = calcite_ai::CombatView::peaceful(ctx);
     let Some(time) = time_in_overworld(ctx) else {
         return false;
@@ -331,5 +428,11 @@ pub(super) fn conversion_due(ctx: &mut MobCtx<'_>, sound: &str) -> bool {
 }
 
 pub(super) fn zombify(ctx: &mut MobCtx<'_>) {
-    ctx.effects.push(Effect::Convert(Box::new(Conversion { kind: ZOMBIFIED_PIGLIN, keep: true, after: Vec::new(), grown_from: None, finalized: false })));
+    ctx.effects.push(Effect::Convert(Box::new(Conversion {
+        kind: ZOMBIFIED_PIGLIN,
+        keep: true,
+        after: Vec::new(),
+        grown_from: None,
+        finalized: false,
+    })));
 }

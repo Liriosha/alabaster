@@ -6,7 +6,9 @@ use calcite_items::{ItemStack, Value};
 use calcite_nbt::{Compound, Tag};
 use calcite_world::Chunk;
 
-use super::{BlockEntities, BlockEntity, Data, Loading, Pos, created_with_block, int_or, type_id, type_name};
+use super::{
+    BlockEntities, BlockEntity, Data, Loading, Pos, created_with_block, int_or, type_id, type_name,
+};
 use crate::log;
 use crate::world::interaction::has_tag;
 use crate::world::worldgen_heights::WorldgenHeights;
@@ -64,7 +66,12 @@ pub fn item_data_contains(stack: &ItemStack, key: &str) -> bool {
 }
 
 impl Level {
-    pub(in crate::world) fn insert_loaded(&mut self, position: (i32, i32), mut chunk: Arc<Chunk>, imposter: bool) {
+    pub(in crate::world) fn insert_loaded(
+        &mut self,
+        position: (i32, i32),
+        mut chunk: Arc<Chunk>,
+        imposter: bool,
+    ) {
         let (tags, block_ticks, fluid_ticks) = match Arc::get_mut(&mut chunk) {
             Some(chunk) => (
                 mem::take(&mut chunk.block_entities),
@@ -102,13 +109,16 @@ impl Level {
         let Some(Value::Record(fields)) = stack.component(BLOCK_ENTITY_DATA) else {
             return;
         };
-        let (Value::Reference(kind), Value::Nbt(Tag::Compound(data))) = (&fields[0], &fields[1]) else {
+        let (Value::Reference(kind), Value::Nbt(Tag::Compound(data))) = (&fields[0], &fields[1])
+        else {
             unreachable!("block entity data is a type and a compound");
         };
         let Some(entity) = self.block_entity_mut(pos) else {
             return;
         };
-        if u32::from(entity.kind) != *kind || OP_ONLY_DATA.contains(&type_name(entity.kind)) && !game_master {
+        if u32::from(entity.kind) != *kind
+            || OP_ONLY_DATA.contains(&type_name(entity.kind)) && !game_master
+        {
             return;
         }
         let old = entity.save_custom_only();
@@ -165,11 +175,12 @@ impl Level {
             return self.block_entity_in_chunk(pos);
         }
         let state = self.block(pos);
-        let Some(crate::world::chunk_slots::Kept { entities, .. }) = self.chunks.kept_mut(&(pos[0] >> 4, pos[2] >> 4)) else {
-            return None;
-        };
+        let crate::world::chunk_slots::Kept { entities, .. } =
+            self.chunks.kept_mut(&(pos[0] >> 4, pos[2] >> 4))?;
         if entities.get(pos).is_none() {
-            let kind = state.block_entity_type().filter(|kind| created_with_block(*kind))?;
+            let kind = state
+                .block_entity_type()
+                .filter(|kind| created_with_block(*kind))?;
             entities.insert(BlockEntity::new(kind, pos, state));
             self.tickers.update(pos, kind, state);
             self.game_listeners.bind(pos, kind);
@@ -187,16 +198,22 @@ impl Level {
 
     pub fn set_block_entity(&mut self, entity: BlockEntity) {
         let pos = entity.pos;
-        if !self.is_in_valid_bounds(pos) || self.block(pos).block_entity_type() != Some(entity.kind) {
+        if !self.is_in_valid_bounds(pos) || self.block(pos).block_entity_type() != Some(entity.kind)
+        {
             return;
         }
         let (kind, state) = (entity.kind, self.block(pos));
-        if !matches!(self.chunks.get(&(pos[0] >> 4, pos[2] >> 4)), Some(Slot::Loaded { .. })) {
+        if !matches!(
+            self.chunks.get(&(pos[0] >> 4, pos[2] >> 4)),
+            Some(Slot::Loaded { .. })
+        ) {
             return;
         }
         let entity = BlockEntity { state, ..entity };
         self.note_stale_vibration(&entity);
-        let Some(crate::world::chunk_slots::Kept { entities, .. }) = self.chunks.kept_mut(&(pos[0] >> 4, pos[2] >> 4)) else {
+        let Some(crate::world::chunk_slots::Kept { entities, .. }) =
+            self.chunks.kept_mut(&(pos[0] >> 4, pos[2] >> 4))
+        else {
             return;
         };
         entities.insert(entity);
@@ -206,7 +223,9 @@ impl Level {
     }
 
     pub fn remove_block_entity(&mut self, pos: Pos) {
-        if let Some(crate::world::chunk_slots::Kept { entities, .. }) = self.chunks.kept_mut(&(pos[0] >> 4, pos[2] >> 4)) {
+        if let Some(crate::world::chunk_slots::Kept { entities, .. }) =
+            self.chunks.kept_mut(&(pos[0] >> 4, pos[2] >> 4))
+        {
             entities.remove(pos);
         }
         self.tickers.remove(pos);
@@ -231,9 +250,8 @@ impl Level {
     }
 
     fn take_block_entity(&mut self, pos: Pos) -> Option<BlockEntity> {
-        let Some(crate::world::chunk_slots::Kept { entities, .. }) = self.chunks.kept_mut(&(pos[0] >> 4, pos[2] >> 4)) else {
-            return None;
-        };
+        let crate::world::chunk_slots::Kept { entities, .. } =
+            self.chunks.kept_mut(&(pos[0] >> 4, pos[2] >> 4))?;
         let removed = entities.remove(pos);
         self.tickers.remove(pos);
         self.game_listeners.unbind(pos);
@@ -259,24 +277,38 @@ impl Level {
         let Some(Slot::Loaded { entities, .. }) = self.chunks.get(&chunk) else {
             return;
         };
-        let farewells: Vec<(Pos, Farewell)> =
-            entities.iter().filter_map(|entity| Farewell::of(entity).map(|farewell| (entity.pos, farewell))).collect();
+        let farewells: Vec<(Pos, Farewell)> = entities
+            .iter()
+            .filter_map(|entity| Farewell::of(entity).map(|farewell| (entity.pos, farewell)))
+            .collect();
         for (pos, farewell) in farewells {
             self.set_removed(pos, farewell);
         }
     }
 
-    pub(in crate::world) fn update_block_entity(&mut self, pos: Pos, old: BlockState, state: BlockState, side_effects: bool) {
-        if old.block() != state.block() && old.has_block_entity() && !keeps_block_entity(state, old) {
+    pub(in crate::world) fn update_block_entity(
+        &mut self,
+        pos: Pos,
+        old: BlockState,
+        state: BlockState,
+        side_effects: bool,
+    ) {
+        if old.block() != state.block() && old.has_block_entity() && !keeps_block_entity(state, old)
+        {
             if side_effects {
                 self.pre_remove_side_effects(pos, old);
             }
-            if let Some(farewell) = self.take_block_entity(pos).and_then(|removed| Farewell::of(&removed)) {
+            if let Some(farewell) = self
+                .take_block_entity(pos)
+                .and_then(|removed| Farewell::of(&removed))
+            {
                 self.set_removed(pos, farewell);
             }
         }
         let current = self.block(pos);
-        let Some(crate::world::chunk_slots::Kept { entities, .. }) = self.chunks.kept_mut(&(pos[0] >> 4, pos[2] >> 4)) else {
+        let Some(crate::world::chunk_slots::Kept { entities, .. }) =
+            self.chunks.kept_mut(&(pos[0] >> 4, pos[2] >> 4))
+        else {
             return;
         };
         let Some(kind) = state.block_entity_type() else {
@@ -344,7 +376,12 @@ impl Level {
         let Some(items) = self.container_items(pos) else {
             return;
         };
-        let spilled: Vec<ItemStack> = items.iter().flatten().filter(|stack| !stack.is_empty()).cloned().collect();
+        let spilled: Vec<ItemStack> = items
+            .iter()
+            .flatten()
+            .filter(|stack| !stack.is_empty())
+            .cloned()
+            .collect();
         for stack in spilled {
             self.spill(pos, stack);
         }
@@ -355,8 +392,16 @@ impl Level {
     }
 }
 
-fn load_from_chunk(chunk: &Chunk, (chunk_x, chunk_z): (i32, i32), tag: &Compound) -> Option<BlockEntity> {
-    let (mut x, y, mut z) = (int_or(tag, "x", 0), int_or(tag, "y", 0), int_or(tag, "z", 0));
+fn load_from_chunk(
+    chunk: &Chunk,
+    (chunk_x, chunk_z): (i32, i32),
+    tag: &Compound,
+) -> Option<BlockEntity> {
+    let (mut x, y, mut z) = (
+        int_or(tag, "x", 0),
+        int_or(tag, "y", 0),
+        int_or(tag, "z", 0),
+    );
     if x >> 4 != chunk_x || z >> 4 != chunk_z {
         log::warn(&format!(
             "Block entity {tag} found in a wrong chunk, expected position from chunk [{chunk_x}, {chunk_z}]"
@@ -370,7 +415,9 @@ fn load_from_chunk(chunk: &Chunk, (chunk_x, chunk_z): (i32, i32), tag: &Compound
         return load_static(pos, state, tag);
     }
     let promoted = if tag.string("id") == Some(DUMMY) {
-        let dummy = state.block_entity_type().map(|kind| BlockEntity::new(kind, pos, state));
+        let dummy = state
+            .block_entity_type()
+            .map(|kind| BlockEntity::new(kind, pos, state));
         if dummy.is_none() {
             log::warn(&format!(
                 "Tried to load a DUMMY block entity @ {} but found not block entity block {} at location",
@@ -383,7 +430,11 @@ fn load_from_chunk(chunk: &Chunk, (chunk_x, chunk_z): (i32, i32), tag: &Compound
         load_static(pos, state, tag)
     };
     if promoted.is_none() {
-        log::warn(&format!("Tried to load a block entity for block {} but failed at location {}", state_name(state), block_pos(pos)));
+        log::warn(&format!(
+            "Tried to load a block entity for block {} but failed at location {}",
+            state_name(state),
+            block_pos(pos)
+        ));
     }
     promoted
 }
@@ -391,7 +442,11 @@ fn load_from_chunk(chunk: &Chunk, (chunk_x, chunk_z): (i32, i32), tag: &Compound
 fn load_static(pos: Pos, state: BlockState, tag: &Compound) -> Option<BlockEntity> {
     let id = tag.string("id").unwrap_or_default();
     let Some(kind) = identifier::parse(id).as_deref().and_then(type_id) else {
-        log::error(&format!("Skipping block entity with invalid type: {}", tag.get("id").map_or_else(|| "null".to_owned(), ToString::to_string)));
+        log::error(&format!(
+            "Skipping block entity with invalid type: {}",
+            tag.get("id")
+                .map_or_else(|| "null".to_owned(), ToString::to_string)
+        ));
         return None;
     };
     if state.block_entity_type() != Some(kind) {
@@ -417,7 +472,9 @@ pub(super) fn state_name(state: BlockState) -> String {
     let properties: Vec<String> = block
         .properties()
         .map(|property| {
-            let value = state.value(property).expect("a block's states have all its properties");
+            let value = state
+                .value(property)
+                .expect("a block's states have all its properties");
             format!("{}={}", property.name(), property.values()[value])
         })
         .collect();
@@ -429,5 +486,7 @@ pub(super) fn state_name(state: BlockState) -> String {
 }
 
 fn keeps_block_entity(state: BlockState, old: BlockState) -> bool {
-    KEPT_ACROSS.iter().any(|tag| has_tag(state, tag) && has_tag(old, tag))
+    KEPT_ACROSS
+        .iter()
+        .any(|tag| has_tag(state, tag) && has_tag(old, tag))
 }
