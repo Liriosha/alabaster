@@ -54,14 +54,17 @@ impl ChunkSaving {
 
 impl Level {
     pub fn mark_unsaved(&mut self, chunk: ChunkPos) {
-        if let Some(crate::world::chunk_slots::Kept { unsaved, .. }) = self.chunks.kept_mut(&chunk) {
+        if let Some(crate::world::chunk_slots::Kept { unsaved, .. }) = self.chunks.kept_mut(&chunk)
+        {
             self.saving.note_unsaved(chunk, unsaved);
         }
     }
 
     pub(super) fn note_levelled(&mut self) {
         for pos in self.chunk_map.take_levelled() {
-            if let Some(crate::world::chunk_slots::Kept { imposter, .. }) = self.chunks.kept_mut(&pos) {
+            if let Some(crate::world::chunk_slots::Kept { imposter, .. }) =
+                self.chunks.kept_mut(&pos)
+            {
                 *imposter = false;
             }
         }
@@ -71,12 +74,19 @@ impl Level {
         matches!(self.chunks.get(&chunk), Some(Slot { unsaved: true, .. }))
     }
 
-    pub(super) fn save(&mut self, index: usize, chunk: ChunkPos, game_time: i64) -> Option<SaveJob> {
+    pub(super) fn save(
+        &mut self,
+        index: usize,
+        chunk: ChunkPos,
+        game_time: i64,
+    ) -> Option<SaveJob> {
         if let Err(error) = self.poi.get_mut().flush(chunk.0, chunk.1) {
             self.poi_save_failed(chunk, &error);
         }
         self.note_levelled();
-        if !self.is_unsaved(chunk) || matches!(self.chunks.get(&chunk), Some(Slot { imposter: true, .. })) {
+        if !self.is_unsaved(chunk)
+            || matches!(self.chunks.get(&chunk), Some(Slot { imposter: true, .. }))
+        {
             return None;
         }
         self.settle_inhabited(chunk);
@@ -84,17 +94,15 @@ impl Level {
         let ticks = self.packed_ticks(chunk);
         let structures = self.structures.save(chunk);
         self.chunks.compact(&chunk);
-        let Some(crate::world::chunk_slots::Kept {
+        let crate::world::chunk_slots::Kept {
             chunk: data,
             entities,
             unsaved,
             worldgen_heights,
             inhabited_time,
             ..
-        }) = self.chunks.kept_mut(&chunk)
-        else {
-            return None;
-        };
+        } = self.chunks.kept_mut(&chunk)?;
+
         if !*unsaved {
             return None;
         }
@@ -106,7 +114,11 @@ impl Level {
             payload: Payload::Full {
                 chunk: Arc::clone(data),
                 parts: FullParts {
-                    block_entities: entities.in_save_order().into_iter().map(|entity| entity.save_for_chunk()).collect(),
+                    block_entities: entities
+                        .in_save_order()
+                        .into_iter()
+                        .map(|entity| entity.save_for_chunk())
+                        .collect(),
                     ticks,
                     structures,
                     worldgen_heightmaps: worldgen_heights.primed(),
@@ -117,21 +129,37 @@ impl Level {
         })
     }
 
-    fn save_if_needed(&mut self, index: usize, chunk: ChunkPos, now: u64, game_time: i64) -> Option<SaveJob> {
-        if !self.chunk_map.was_accessible_since_save(chunk) || !self.chunk_map.is_ready_for_saving(chunk) {
+    fn save_if_needed(
+        &mut self,
+        index: usize,
+        chunk: ChunkPos,
+        now: u64,
+        game_time: i64,
+    ) -> Option<SaveJob> {
+        if !self.chunk_map.was_accessible_since_save(chunk)
+            || !self.chunk_map.is_ready_for_saving(chunk)
+        {
             return None;
         }
-        if !self.is_unsaved(chunk) || now < self.saving.next_save.get(&chunk).copied().unwrap_or(0) {
+        if !self.is_unsaved(chunk) || now < self.saving.next_save.get(&chunk).copied().unwrap_or(0)
+        {
             return None;
         }
         let job = self.save(index, chunk, game_time);
         self.chunk_map.refresh_accessibility(chunk);
         let job = job?;
-        self.saving.next_save.insert(chunk, now + SAVE_INTERVAL_MILLIS);
+        self.saving
+            .next_save
+            .insert(chunk, now + SAVE_INTERVAL_MILLIS);
         Some(job)
     }
 
-    fn save_accessible(&mut self, index: usize, chunk: ChunkPos, game_time: i64) -> Option<SaveJob> {
+    fn save_accessible(
+        &mut self,
+        index: usize,
+        chunk: ChunkPos,
+        game_time: i64,
+    ) -> Option<SaveJob> {
         if !self.chunk_map.was_accessible_since_save(chunk) {
             return None;
         }
@@ -163,7 +191,13 @@ impl Level {
         jobs
     }
 
-    fn save_all(&mut self, index: usize, mode: ChunkSave, now: u64, game_time: i64) -> Vec<SaveJob> {
+    fn save_all(
+        &mut self,
+        index: usize,
+        mode: ChunkSave,
+        now: u64,
+        game_time: i64,
+    ) -> Vec<SaveJob> {
         let chunks: Vec<ChunkPos> = self.chunks.keys().copied().collect();
         if mode == ChunkSave::Autosave {
             self.saving.next_save.clear();
@@ -185,8 +219,12 @@ impl Level {
     }
 
     fn poi_save_failed(&self, (x, z): ChunkPos, error: &str) {
-        crate::log::error_from(crate::log::IO_THREAD, &format!("Failed to store chunk [{x}, {z}]\n{error}"));
-        self.reporter.save_failed(crate::log::IO_THREAD, Storage::Poi, (x, z), error);
+        crate::log::error_from(
+            crate::log::IO_THREAD,
+            &format!("Failed to store chunk [{x}, {z}]\n{error}"),
+        );
+        self.reporter
+            .save_failed(crate::log::IO_THREAD, Storage::Poi, (x, z), error);
     }
 }
 

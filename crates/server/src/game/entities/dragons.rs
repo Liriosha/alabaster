@@ -24,7 +24,11 @@ struct Victim {
 impl Game {
     pub(in crate::game) fn dragon_act(&mut self, level: usize, id: i32, act: DragonAct) {
         match act {
-            DragonAct::Wing { area, center, sitting } => self.dragon_wing(level, id, &area, center, sitting),
+            DragonAct::Wing {
+                area,
+                center,
+                sitting,
+            } => self.dragon_wing(level, id, &area, center, sitting),
             DragonAct::Bite(area) => self.dragon_bite(level, id, &area),
             DragonAct::Flame(position) => self.dragon_flame(level, id, position),
             DragonAct::Quench(cloud) => {
@@ -42,16 +46,29 @@ impl Game {
         }
     }
 
-    pub(in crate::game) fn hurt_dragon_part(&mut self, level: usize, part: i32, source: &DamageSource, amount: f32) -> Option<bool> {
+    pub(in crate::game) fn hurt_dragon_part(
+        &mut self,
+        level: usize,
+        part: i32,
+        source: &DamageSource,
+        amount: f32,
+    ) -> Option<bool> {
         let owner = self.entities[level].part_owner(part)?;
-        if self.entities[level].limb(part).is_some_and(|limb| limb.invulnerable_to_base(source)) {
+        if self.entities[level]
+            .limb(part)
+            .is_some_and(|limb| limb.invulnerable_to_base(source))
+        {
             return Some(false);
         }
-        self.affect_mob(level, owner, |entity, place, effects| mob::dragon::hurt_part(entity, part, source, amount, place, effects))
+        self.affect_mob(level, owner, |entity, place, effects| {
+            mob::dragon::hurt_part(entity, part, source, amount, place, effects)
+        })
     }
 
     pub(in crate::game) fn kill_dragon(&mut self, level: usize, id: i32) {
-        self.affect_mob(level, id, |entity, place, effects| mob::dragon::kill(entity, place, effects));
+        self.affect_mob(level, id, |entity, place, effects| {
+            mob::dragon::kill(entity, place, effects)
+        });
     }
 
     fn dragon_victims(&self, level: usize, dragon: i32, area: &Aabb) -> Vec<Victim> {
@@ -60,15 +77,28 @@ impl Game {
             .into_iter()
             .filter_map(|member| match member {
                 Member::Player(connection) => {
-                    let player = self.player(connection).filter(|player| !player.is_spectator() && !player.is_creative())?;
-                    player.bounding_box(&self.shared).intersects(area).then(|| Victim { member, position: player.position(), stamps: player.hurt_by_mob_since() })
+                    let player = self
+                        .player(connection)
+                        .filter(|player| !player.is_spectator() && !player.is_creative())?;
+                    player
+                        .bounding_box(&self.shared)
+                        .intersects(area)
+                        .then_some(Victim {
+                            member,
+                            position: player.position(),
+                            stamps: player.hurt_by_mob_since(),
+                        })
                 }
                 Member::Entity(id) if id == dragon => None,
                 Member::Entity(id) => {
                     let entity = self.entities[level].get(id)?;
                     let mob = mob::state(entity)?;
                     let stamp = mob.combat.hurt_by_mob_stamp;
-                    entity.bounding_box().intersects(area).then(|| Victim { member, position: entity.body.position, stamps: (stamp, entity.tick_count) })
+                    entity.bounding_box().intersects(area).then_some(Victim {
+                        member,
+                        position: entity.body.position,
+                        stamps: (stamp, entity.tick_count),
+                    })
                 }
             })
             .collect()
@@ -86,10 +116,19 @@ impl Game {
         let Some(culprit) = self.mob_culprit(level, dragon) else {
             return;
         };
-        let source = DamageSource { kind: MOB_ATTACK.get(), causing: Some(culprit.clone()), direct: Some(culprit), position: None, projectile_motion: None, burning_arrow: None };
+        let source = DamageSource {
+            kind: MOB_ATTACK.get(),
+            causing: Some(culprit.clone()),
+            direct: Some(culprit),
+            position: None,
+            projectile_motion: None,
+            burning_arrow: None,
+        };
         match victim {
             Member::Player(connection) => {
-                self.player_suffers(connection, |player, arena| player.hurt(&source, damage, arena));
+                self.player_suffers(connection, |player, arena| {
+                    player.hurt(&source, damage, arena)
+                });
             }
             Member::Entity(id) => {
                 self.hurt_mob(level, id, &source, damage);
@@ -98,19 +137,39 @@ impl Game {
         self.post_attack_effects(level, victim, &source);
     }
 
-    fn dragon_wing(&mut self, level: usize, dragon: i32, area: &Aabb, [cx, cz]: [f64; 2], sitting: bool) {
+    fn dragon_wing(
+        &mut self,
+        level: usize,
+        dragon: i32,
+        area: &Aabb,
+        [cx, cz]: [f64; 2],
+        sitting: bool,
+    ) {
         for victim in self.dragon_victims(level, dragon, area) {
             let (xd, zd) = (victim.position[0] - cx, victim.position[2] - cz);
             let spread = (xd * xd + zd * zd).max(WING_MIN_SPREAD);
             let id = match victim.member {
-                Member::Player(connection) => self.player(connection).map(|player| player.entity_id()),
+                Member::Player(connection) => {
+                    self.player(connection).map(|player| player.entity_id())
+                }
                 Member::Entity(id) => Some(id),
             };
             if let Some(id) = id {
-                self.push_member(level, id, [xd / spread * WING_PUSH, f64::from(WING_LIFT), zd / spread * WING_PUSH]);
+                self.push_member(
+                    level,
+                    id,
+                    [
+                        xd / spread * WING_PUSH,
+                        f64::from(WING_LIFT),
+                        zd / spread * WING_PUSH,
+                    ],
+                );
             }
             let (stamp, tick_count) = victim.stamps;
-            if !sitting && stamp < tick_count - HURT_GRACE && self.dragon_allows_damage(level, dragon, victim.member) {
+            if !sitting
+                && stamp < tick_count - HURT_GRACE
+                && self.dragon_allows_damage(level, dragon, victim.member)
+            {
                 self.dragon_strikes(level, dragon, victim.member, WING_DAMAGE);
             }
         }
@@ -131,7 +190,10 @@ impl Game {
         let Some(cloud) = self.spawn_dragon_flame(level, position, owner) else {
             return;
         };
-        if let Some(state) = self.entities[level].get_mut(dragon).and_then(mob::dragon::dragon_of_mut) {
+        if let Some(state) = self.entities[level]
+            .get_mut(dragon)
+            .and_then(mob::dragon::dragon_of_mut)
+        {
             state.adopt_flame(cloud);
         }
     }
