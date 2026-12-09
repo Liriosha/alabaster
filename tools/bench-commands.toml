@@ -6,15 +6,15 @@
 
 # Run once from the console after the spawn chunk is forceloaded.
 setup = [
-    "scoreboard objectives add v dummy",
-    "scoreboard objectives add case dummy",
-    "scoreboard players set #a v 1",
-    "scoreboard players set #b v 2",
-    "kill @e[type=!player]",
-    'summon marker 0 64 0 {Tags:["self"],data:{x:1}}',
-    'summon item_display 0 64 0 {Tags:["disp"],item:{id:"minecraft:paper",count:1,components:{"minecraft:item_model":"minecraft:stick","minecraft:custom_model_data":{floats:[3f]}}},transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[1f,1f,1f]},data:{room:3,kind:"chair"}}',
-    # A furniture display entity as Luigi's Mansion saves it, whose data writes are that map's costliest lines.
-    'summon item_display 0 64 0 {CustomName:{translate:"luigis_mansion:furniture.simple_triple_wall_candelabra"},Rotation:[-90.0f,0.0f],Tags:["furn","no_loot","static","furniture","candelabra","no_ai","freeze_animation","immobile","no_search_command","same_room_players_only","applied_dialog_effects","in_dialog"],billboard:"fixed",brightness:{block:0,sky:0},data:{animation:{id:"idle",namespace:"luigis_mansion"},default_transformation:[1.0f,0.0f,0.0f,0.0f,0.0f,1.0f,0.0f,0.0f,0.0f,0.0f,1.0f,0.0f,0.0f,0.0f,0.0f,1.0f],entity:{id:"furniture",namespace:"luigis_mansion"},furniture_type:"generic",previous_animation:{id:"idle",namespace:"luigis_mansion"},shake_sound:{id:"none",namespace:"luigis_mansion"}},glow_color_override:-1,height:0.0f,interpolation_duration:0,item:{components:{"minecraft:custom_data":{mirror:{components:{"minecraft:custom_model_data":{flags:[1b]}}}},"minecraft:custom_model_data":{flags:[0b]},"minecraft:item_model":"luigis_mansion:furniture/simple_triple_wall_candelabra"},count:1,id:"minecraft:diamond_pickaxe"},item_display:"head",shadow_radius:0.0f,shadow_strength:1.0f,teleport_duration:0,transformation:{left_rotation:[0.0f,0.0f,0.0f,1.0f],right_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.0f,1.0f,1.0f],translation:[0.0f,0.0f,0.0f]},view_range:1.0f,width:0.0f}',
+  "scoreboard objectives add v dummy",
+  "scoreboard objectives add case dummy",
+  "scoreboard players set #a v 1",
+  "scoreboard players set #b v 2",
+  "kill @e[type=!player]",
+  'summon marker 0 64 0 {Tags:["self"],data:{x:1}}',
+  'summon item_display 0 64 0 {Tags:["disp"],item:{id:"minecraft:paper",count:1,components:{"minecraft:item_model":"minecraft:stick","minecraft:custom_model_data":{floats:[3f]}}},transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[1f,1f,1f]},data:{room:3,kind:"chair"}}',
+  # A furniture display entity as Luigi's Mansion saves it, whose data writes are that map's costliest lines.
+  'summon item_display 0 64 0 {CustomName:{translate:"luigis_mansion:furniture.simple_triple_wall_candelabra"},Rotation:[-90.0f,0.0f],Tags:["furn","no_loot","static","furniture","candelabra","no_ai","freeze_animation","immobile","no_search_command","same_room_players_only","applied_dialog_effects","in_dialog"],billboard:"fixed",brightness:{block:0,sky:0},data:{animation:{id:"idle",namespace:"luigis_mansion"},default_transformation:[1.0f,0.0f,0.0f,0.0f,0.0f,1.0f,0.0f,0.0f,0.0f,0.0f,1.0f,0.0f,0.0f,0.0f,0.0f,1.0f],entity:{id:"furniture",namespace:"luigis_mansion"},furniture_type:"generic",previous_animation:{id:"idle",namespace:"luigis_mansion"},shake_sound:{id:"none",namespace:"luigis_mansion"}},glow_color_override:-1,height:0.0f,interpolation_duration:0,item:{components:{"minecraft:custom_data":{mirror:{components:{"minecraft:custom_model_data":{flags:[1b]}}}},"minecraft:custom_model_data":{flags:[0b]},"minecraft:item_model":"luigis_mansion:furniture/simple_triple_wall_candelabra"},count:1,id:"minecraft:diamond_pickaxe"},item_display:"head",shadow_radius:0.0f,shadow_strength:1.0f,teleport_duration:0,transformation:{left_rotation:[0.0f,0.0f,0.0f,1.0f],right_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.0f,1.0f,1.0f],translation:[0.0f,0.0f,0.0f]},view_range:1.0f,width:0.0f}',
 ]
 
 # Markers summoned after the setup, each tagged m and k<index mod 5>, with a v score of 3.
@@ -50,7 +50,10 @@ repeat = 10000
 [[cases]]
 name = "data-modify"
 context = "self"
-lines = ["data modify entity @s data.x set value 1", "data modify entity @s data.x set value 2"]
+lines = [
+  "data modify entity @s data.x set value 1",
+  "data modify entity @s data.x set value 2",
+]
 repeat = 2500
 
 [[cases]]
@@ -72,7 +75,10 @@ repeat = 20000
 [[cases]]
 name = "merge-display"
 context = "disp"
-lines = ["data merge entity @s {transformation:{translation:[0f,1f,0f]}}", "data merge entity @s {transformation:{translation:[0f,0f,0f]}}"]
+lines = [
+  "data merge entity @s {transformation:{translation:[0f,1f,0f]}}",
+  "data merge entity @s {transformation:{translation:[0f,0f,0f]}}",
+]
 repeat = 1000
 
 [[cases]]
@@ -90,7 +96,9 @@ repeat = 5000
 
 [[cases]]
 name = "negated-tags"
-lines = ["execute if entity @e[tag=!x,tag=!y] run scoreboard players add #a v 1"]
+lines = [
+  "execute if entity @e[tag=!x,tag=!y] run scoreboard players add #a v 1",
+]
 repeat = 2000
 
 [[cases]]
@@ -101,7 +109,9 @@ repeat = 20000
 [[cases]]
 name = "if-data"
 context = "self"
-lines = ["execute if data entity @s data{x:1} run scoreboard players add #a v 1"]
+lines = [
+  "execute if data entity @s data{x:1} run scoreboard players add #a v 1",
+]
 repeat = 5000
 
 [[cases]]
@@ -118,13 +128,18 @@ repeat = 20000
 [[cases]]
 name = "store-furniture"
 context = "furn"
-lines = ["execute store result entity @s brightness.block int 1 run scoreboard players get #a v"]
+lines = [
+  "execute store result entity @s brightness.block int 1 run scoreboard players get #a v",
+]
 repeat = 2000
 
 [[cases]]
 name = "model-furniture"
 context = "furn"
-lines = ['data modify entity @s item.components."minecraft:custom_model_data".flags[0] set value 1b', 'data modify entity @s item.components."minecraft:custom_model_data".flags[0] set value 0b']
+lines = [
+  'data modify entity @s item.components."minecraft:custom_model_data".flags[0] set value 1b',
+  'data modify entity @s item.components."minecraft:custom_model_data".flags[0] set value 0b',
+]
 repeat = 1000
 
 [[cases]]
