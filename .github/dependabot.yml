@@ -1,5 +1,6 @@
 version: 2
 updates:
+  # Rust ecosystem
   - package-ecosystem: "cargo"
     directory: "/"
     schedule:
@@ -7,3 +8,19 @@ updates:
     open-pull-requests-limit: 10
     labels:
       - "dependencies"
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
+  # Github action pins
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule: interval: "weekly"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+    cooldown: default-days: 7
+    semver-major-days: 30
+    semver-minor-days: 7
+    semver-patch-days: 3
