@@ -7,11 +7,15 @@ use std::cell::OnceCell;
 use calcite_codec::{self as codec, DataResult, Fields};
 use calcite_data::data_serializers::{QUATERNION, VECTOR3};
 use calcite_data::entity_data_ids::{
-    BLOCK_DISPLAY_DATA_BLOCK_STATE_ID, DISPLAY_DATA_BILLBOARD_RENDER_CONSTRAINTS_ID, DISPLAY_DATA_BRIGHTNESS_OVERRIDE_ID, DISPLAY_DATA_GLOW_COLOR_OVERRIDE_ID,
-    DISPLAY_DATA_HEIGHT_ID, DISPLAY_DATA_LEFT_ROTATION_ID, DISPLAY_DATA_POS_ROT_INTERPOLATION_DURATION_ID, DISPLAY_DATA_RIGHT_ROTATION_ID,
-    DISPLAY_DATA_SCALE_ID, DISPLAY_DATA_SHADOW_RADIUS_ID, DISPLAY_DATA_SHADOW_STRENGTH_ID, DISPLAY_DATA_TRANSFORMATION_INTERPOLATION_DURATION_ID,
-    DISPLAY_DATA_TRANSFORMATION_INTERPOLATION_START_DELTA_TICKS_ID, DISPLAY_DATA_TRANSLATION_ID, DISPLAY_DATA_VIEW_RANGE_ID, DISPLAY_DATA_WIDTH_ID,
-    ITEM_DISPLAY_DATA_ITEM_DISPLAY_ID, ITEM_DISPLAY_DATA_ITEM_STACK_ID,
+    BLOCK_DISPLAY_DATA_BLOCK_STATE_ID, DISPLAY_DATA_BILLBOARD_RENDER_CONSTRAINTS_ID,
+    DISPLAY_DATA_BRIGHTNESS_OVERRIDE_ID, DISPLAY_DATA_GLOW_COLOR_OVERRIDE_ID,
+    DISPLAY_DATA_HEIGHT_ID, DISPLAY_DATA_LEFT_ROTATION_ID,
+    DISPLAY_DATA_POS_ROT_INTERPOLATION_DURATION_ID, DISPLAY_DATA_RIGHT_ROTATION_ID,
+    DISPLAY_DATA_SCALE_ID, DISPLAY_DATA_SHADOW_RADIUS_ID, DISPLAY_DATA_SHADOW_STRENGTH_ID,
+    DISPLAY_DATA_TRANSFORMATION_INTERPOLATION_DURATION_ID,
+    DISPLAY_DATA_TRANSFORMATION_INTERPOLATION_START_DELTA_TICKS_ID, DISPLAY_DATA_TRANSLATION_ID,
+    DISPLAY_DATA_VIEW_RANGE_ID, DISPLAY_DATA_WIDTH_ID, ITEM_DISPLAY_DATA_ITEM_DISPLAY_ID,
+    ITEM_DISPLAY_DATA_ITEM_STACK_ID,
 };
 use calcite_data::{Block, BlockState};
 use calcite_items::{ItemStack, Patch};
@@ -21,10 +25,10 @@ use calcite_protocol::play::EntityValue;
 use self::text::TextState;
 use self::transformation::Transformation;
 use super::data::SynchedData;
-use super::save::Fields as SavedFields;
 use super::entity::{Behavior, Entity};
 use super::item::encoded;
 use super::load_codecs::named;
+use super::save::Fields as SavedFields;
 use super::states::{block_state, encode_state};
 use super::untouched::{ITEM_KEY, TRANSFORMATION_KEY, Untouched};
 use crate::game::value_input::Input;
@@ -69,7 +73,12 @@ pub struct HeldItem {
 
 impl HeldItem {
     fn new(stack: ItemStack, decoded_from: Option<Tag>) -> HeldItem {
-        HeldItem { stack, decoded_from, saved: OnceCell::new(), in_place: OnceCell::new() }
+        HeldItem {
+            stack,
+            decoded_from,
+            saved: OnceCell::new(),
+            in_place: OnceCell::new(),
+        }
     }
 
     fn saved(&self) -> &Tag {
@@ -81,7 +90,10 @@ impl HeldItem {
     }
 
     pub fn reloads_in_place(&self) -> bool {
-        !self.stack.is_empty() && *self.in_place.get_or_init(|| self.decoded_from.as_ref() == Some(self.saved()))
+        !self.stack.is_empty()
+            && *self
+                .in_place
+                .get_or_init(|| self.decoded_from.as_ref() == Some(self.saved()))
     }
 }
 
@@ -99,20 +111,30 @@ fn empty() -> ItemStack {
 }
 
 fn air() -> BlockState {
-    Block::from_name(AIR).expect("vanilla has air").default_state()
+    Block::from_name(AIR)
+        .expect("vanilla has air")
+        .default_state()
 }
 
 pub fn set_item(entity: &mut Entity, stack: ItemStack, replaces_empty: bool) {
     place_item(entity, stack, None, replaces_empty);
 }
 
-fn place_item(entity: &mut Entity, stack: ItemStack, decoded_from: Option<Tag>, replaces_empty: bool) {
+fn place_item(
+    entity: &mut Entity,
+    stack: ItemStack,
+    decoded_from: Option<Tag>,
+    replaces_empty: bool,
+) {
     let Behavior::Display(DisplayState::Item(held)) = &mut entity.behavior else {
         return;
     };
     let unchanged = !replaces_empty && stack.is_empty() && held.stack.is_empty();
     if !unchanged {
-        entity.data.set(ITEM_DISPLAY_DATA_ITEM_STACK_ID, EntityValue::Item(encoded(&stack)));
+        entity.data.set(
+            ITEM_DISPLAY_DATA_ITEM_STACK_ID,
+            EntityValue::Item(encoded(&stack)),
+        );
     }
     *held = HeldItem::new(stack, decoded_from);
 }
@@ -128,13 +150,17 @@ fn reload_item(entity: &mut Entity) {
         return;
     };
     let wire = wire.clone();
-    entity.data.set(ITEM_DISPLAY_DATA_ITEM_STACK_ID, EntityValue::Item(wire));
+    entity
+        .data
+        .set(ITEM_DISPLAY_DATA_ITEM_STACK_ID, EntityValue::Item(wire));
 }
 
 fn load_item(entity: &mut Entity, input: &mut Input) {
     let tag = input.tag.get("item");
     let same = match &entity.behavior {
-        Behavior::Display(DisplayState::Item(held)) => tag.is_some() && held.decoded_from.as_ref() == tag,
+        Behavior::Display(DisplayState::Item(held)) => {
+            tag.is_some() && held.decoded_from.as_ref() == tag
+        }
         _ => false,
     };
     if same {
@@ -145,7 +171,13 @@ fn load_item(entity: &mut Entity, input: &mut Input) {
         None => (empty(), None),
         Some(tag) => match ItemStack::decode_reported(tag) {
             DataResult::Success(stack) => (stack, Some(tag.clone())),
-            failed => (input.problems.read("item", tag, failed).unwrap_or_else(empty), None),
+            failed => (
+                input
+                    .problems
+                    .read("item", tag, failed)
+                    .unwrap_or_else(empty),
+                None,
+            ),
         },
     };
     place_item(entity, stack, decoded_from, false);
@@ -177,12 +209,19 @@ fn name_of(names: &'static [&'static str], id: u8) -> &'static str {
 }
 
 fn saved_index(names: &[&str], id: u8) -> usize {
-    if usize::from(id) < names.len() { usize::from(id) } else { 0 }
+    if usize::from(id) < names.len() {
+        usize::from(id)
+    } else {
+        0
+    }
 }
 
 fn shown_state(data: &SynchedData) -> BlockState {
     match data.get(BLOCK_DISPLAY_DATA_BLOCK_STATE_ID) {
-        EntityValue::BlockState(id) => u16::try_from(*id).ok().and_then(BlockState::from_id).unwrap_or_else(air),
+        EntityValue::BlockState(id) => u16::try_from(*id)
+            .ok()
+            .and_then(BlockState::from_id)
+            .unwrap_or_else(air),
         _ => air(),
     }
 }
@@ -192,7 +231,9 @@ fn light(tag: &Tag) -> DataResult<'_, i32> {
         if (0..=MAX_LIGHT).contains(&value) {
             DataResult::Success(value)
         } else {
-            DataResult::error(move || format!("Value must be within range [0;{MAX_LIGHT}]: {value}"))
+            DataResult::error(move || {
+                format!("Value must be within range [0;{MAX_LIGHT}]: {value}")
+            })
         }
     })
 }
@@ -208,17 +249,35 @@ fn brightness(tag: &Tag) -> DataResult<'_, i32> {
 
 fn encode_brightness(packed: i32) -> Tag {
     let mut tag = Compound::new();
-    tag.insert("block".to_owned(), Tag::Int(packed >> BLOCK_LIGHT_SHIFT & MAX_LIGHT));
-    tag.insert("sky".to_owned(), Tag::Int(packed >> SKY_LIGHT_SHIFT & MAX_LIGHT));
+    tag.insert(
+        "block".to_owned(),
+        Tag::Int(packed >> BLOCK_LIGHT_SHIFT & MAX_LIGHT),
+    );
+    tag.insert(
+        "sky".to_owned(),
+        Tag::Int(packed >> SKY_LIGHT_SHIFT & MAX_LIGHT),
+    );
     Tag::Compound(tag)
 }
 
 fn set_transformation(data: &mut SynchedData, transformation: &Transformation) {
     let (vector, quaternion) = (i32::from(VECTOR3), i32::from(QUATERNION));
-    data.set(DISPLAY_DATA_TRANSLATION_ID, EntityValue::Floats3(vector, transformation.translation));
-    data.set(DISPLAY_DATA_LEFT_ROTATION_ID, EntityValue::Floats4(quaternion, transformation.left_rotation));
-    data.set(DISPLAY_DATA_SCALE_ID, EntityValue::Floats3(vector, transformation.scale));
-    data.set(DISPLAY_DATA_RIGHT_ROTATION_ID, EntityValue::Floats4(quaternion, transformation.right_rotation));
+    data.set(
+        DISPLAY_DATA_TRANSLATION_ID,
+        EntityValue::Floats3(vector, transformation.translation),
+    );
+    data.set(
+        DISPLAY_DATA_LEFT_ROTATION_ID,
+        EntityValue::Floats4(quaternion, transformation.left_rotation),
+    );
+    data.set(
+        DISPLAY_DATA_SCALE_ID,
+        EntityValue::Floats3(vector, transformation.scale),
+    );
+    data.set(
+        DISPLAY_DATA_RIGHT_ROTATION_ID,
+        EntityValue::Floats4(quaternion, transformation.right_rotation),
+    );
 }
 
 fn transformation_of(data: &SynchedData) -> Transformation {
@@ -234,22 +293,55 @@ fn load_shared(data: &mut SynchedData, input: &mut Input, untouched: Untouched) 
     let transformation = if untouched.keeps(TRANSFORMATION_KEY) {
         transformation::reloaded(&transformation_of(data))
     } else {
-        input.read(TRANSFORMATION_KEY, transformation::decode).unwrap_or(Transformation::IDENTITY)
+        input
+            .read(TRANSFORMATION_KEY, transformation::decode)
+            .unwrap_or(Transformation::IDENTITY)
     };
     set_transformation(data, &transformation);
-    let duration = input.int_kept("interpolation_duration", 0, Some(data.int(DISPLAY_DATA_TRANSFORMATION_INTERPOLATION_DURATION_ID)));
-    data.set(DISPLAY_DATA_TRANSFORMATION_INTERPOLATION_DURATION_ID, EntityValue::Int(duration));
+    let duration = input.int_kept(
+        "interpolation_duration",
+        0,
+        Some(data.int(DISPLAY_DATA_TRANSFORMATION_INTERPOLATION_DURATION_ID)),
+    );
+    data.set(
+        DISPLAY_DATA_TRANSFORMATION_INTERPOLATION_DURATION_ID,
+        EntityValue::Int(duration),
+    );
     let start = input.int_or("start_interpolation", 0);
-    data.replace(DISPLAY_DATA_TRANSFORMATION_INTERPOLATION_START_DELTA_TICKS_ID, EntityValue::Int(start));
-    let teleport = input.int_kept("teleport_duration", 0, Some(data.int(DISPLAY_DATA_POS_ROT_INTERPOLATION_DURATION_ID))).clamp(0, MAX_TELEPORT_DURATION);
-    data.set(DISPLAY_DATA_POS_ROT_INTERPOLATION_DURATION_ID, EntityValue::Int(teleport));
-    let kept = saved_index(&BILLBOARDS, data.byte(DISPLAY_DATA_BILLBOARD_RENDER_CONSTRAINTS_ID));
-    let billboard = input.read_kept("billboard", |tag| named(tag, &BILLBOARDS), Some(kept)).unwrap_or(0);
-    data.set(DISPLAY_DATA_BILLBOARD_RENDER_CONSTRAINTS_ID, EntityValue::Byte(billboard as u8));
+    data.replace(
+        DISPLAY_DATA_TRANSFORMATION_INTERPOLATION_START_DELTA_TICKS_ID,
+        EntityValue::Int(start),
+    );
+    let teleport = input
+        .int_kept(
+            "teleport_duration",
+            0,
+            Some(data.int(DISPLAY_DATA_POS_ROT_INTERPOLATION_DURATION_ID)),
+        )
+        .clamp(0, MAX_TELEPORT_DURATION);
+    data.set(
+        DISPLAY_DATA_POS_ROT_INTERPOLATION_DURATION_ID,
+        EntityValue::Int(teleport),
+    );
+    let kept = saved_index(
+        &BILLBOARDS,
+        data.byte(DISPLAY_DATA_BILLBOARD_RENDER_CONSTRAINTS_ID),
+    );
+    let billboard = input
+        .read_kept("billboard", |tag| named(tag, &BILLBOARDS), Some(kept))
+        .unwrap_or(0);
+    data.set(
+        DISPLAY_DATA_BILLBOARD_RENDER_CONSTRAINTS_ID,
+        EntityValue::Byte(billboard as u8),
+    );
     let floats = [
         ("view_range", DEFAULT_VIEW_RANGE, DISPLAY_DATA_VIEW_RANGE_ID),
         ("shadow_radius", 0.0, DISPLAY_DATA_SHADOW_RADIUS_ID),
-        ("shadow_strength", DEFAULT_SHADOW_STRENGTH, DISPLAY_DATA_SHADOW_STRENGTH_ID),
+        (
+            "shadow_strength",
+            DEFAULT_SHADOW_STRENGTH,
+            DISPLAY_DATA_SHADOW_STRENGTH_ID,
+        ),
         ("width", 0.0, DISPLAY_DATA_WIDTH_ID),
         ("height", 0.0, DISPLAY_DATA_HEIGHT_ID),
     ];
@@ -258,20 +350,37 @@ fn load_shared(data: &mut SynchedData, input: &mut Input, untouched: Untouched) 
         let value = input.float_kept(name, default, if saved == 0.0 { 0.0 } else { saved });
         data.set(slot, EntityValue::Float(value));
     }
-    let glow = input.int_kept("glow_color_override", NO_OVERRIDE, Some(data.int(DISPLAY_DATA_GLOW_COLOR_OVERRIDE_ID)));
+    let glow = input.int_kept(
+        "glow_color_override",
+        NO_OVERRIDE,
+        Some(data.int(DISPLAY_DATA_GLOW_COLOR_OVERRIDE_ID)),
+    );
     data.set(DISPLAY_DATA_GLOW_COLOR_OVERRIDE_ID, EntityValue::Int(glow));
     let packed = data.int(DISPLAY_DATA_BRIGHTNESS_OVERRIDE_ID);
-    let kept = (packed != NO_OVERRIDE).then(|| (packed >> BLOCK_LIGHT_SHIFT & MAX_LIGHT) << BLOCK_LIGHT_SHIFT | (packed >> SKY_LIGHT_SHIFT & MAX_LIGHT) << SKY_LIGHT_SHIFT);
-    let packed = input.read_kept("brightness", brightness, kept).unwrap_or(NO_OVERRIDE);
-    data.set(DISPLAY_DATA_BRIGHTNESS_OVERRIDE_ID, EntityValue::Int(packed));
+    let kept = (packed != NO_OVERRIDE).then_some({
+        (packed >> BLOCK_LIGHT_SHIFT & MAX_LIGHT) << BLOCK_LIGHT_SHIFT
+            | (packed >> SKY_LIGHT_SHIFT & MAX_LIGHT) << SKY_LIGHT_SHIFT
+    });
+    let packed = input
+        .read_kept("brightness", brightness, kept)
+        .unwrap_or(NO_OVERRIDE);
+    data.set(
+        DISPLAY_DATA_BRIGHTNESS_OVERRIDE_ID,
+        EntityValue::Int(packed),
+    );
 }
 
 pub fn load(entity: &mut Entity, input: &mut Input, untouched: Untouched) {
     load_shared(&mut entity.data, input, untouched);
     match &entity.behavior {
         Behavior::Display(DisplayState::Block) => {
-            let state = input.read_kept("block_state", block_state, Some(shown_state(&entity.data))).unwrap_or_else(air);
-            entity.data.set(BLOCK_DISPLAY_DATA_BLOCK_STATE_ID, EntityValue::BlockState(i32::from(state.id())));
+            let state = input
+                .read_kept("block_state", block_state, Some(shown_state(&entity.data)))
+                .unwrap_or_else(air);
+            entity.data.set(
+                BLOCK_DISPLAY_DATA_BLOCK_STATE_ID,
+                EntityValue::BlockState(i32::from(state.id())),
+            );
         }
         Behavior::Display(DisplayState::Item(_)) => {
             if untouched.keeps(ITEM_KEY) {
@@ -279,9 +388,21 @@ pub fn load(entity: &mut Entity, input: &mut Input, untouched: Untouched) {
             } else {
                 load_item(entity, input);
             }
-            let kept = saved_index(&ITEM_TRANSFORMS, entity.data.byte(ITEM_DISPLAY_DATA_ITEM_DISPLAY_ID));
-            let transform = input.read_kept("item_display", |tag| named(tag, &ITEM_TRANSFORMS), Some(kept)).unwrap_or(0);
-            entity.data.set(ITEM_DISPLAY_DATA_ITEM_DISPLAY_ID, EntityValue::Byte(transform as u8));
+            let kept = saved_index(
+                &ITEM_TRANSFORMS,
+                entity.data.byte(ITEM_DISPLAY_DATA_ITEM_DISPLAY_ID),
+            );
+            let transform = input
+                .read_kept(
+                    "item_display",
+                    |tag| named(tag, &ITEM_TRANSFORMS),
+                    Some(kept),
+                )
+                .unwrap_or(0);
+            entity.data.set(
+                ITEM_DISPLAY_DATA_ITEM_DISPLAY_ID,
+                EntityValue::Byte(transform as u8),
+            );
         }
         Behavior::Display(DisplayState::Text(_)) => text::load(entity, input),
         _ => {}
@@ -290,17 +411,50 @@ pub fn load(entity: &mut Entity, input: &mut Input, untouched: Untouched) {
 
 fn save_shared(data: &SynchedData, fields: SavedFields, put: &mut dyn FnMut(&str, Tag)) {
     if fields.wants("transformation") {
-        put("transformation", transformation::encode(&transformation_of(data)));
+        put(
+            "transformation",
+            transformation::encode(&transformation_of(data)),
+        );
     }
-    put("billboard", Tag::String(name_of(&BILLBOARDS, data.byte(DISPLAY_DATA_BILLBOARD_RENDER_CONSTRAINTS_ID)).to_owned()));
-    put("interpolation_duration", Tag::Int(data.int(DISPLAY_DATA_TRANSFORMATION_INTERPOLATION_DURATION_ID)));
-    put("teleport_duration", Tag::Int(data.int(DISPLAY_DATA_POS_ROT_INTERPOLATION_DURATION_ID)));
-    put("view_range", Tag::from_float(float(data, DISPLAY_DATA_VIEW_RANGE_ID)));
-    put("shadow_radius", Tag::from_float(float(data, DISPLAY_DATA_SHADOW_RADIUS_ID)));
-    put("shadow_strength", Tag::from_float(float(data, DISPLAY_DATA_SHADOW_STRENGTH_ID)));
+    put(
+        "billboard",
+        Tag::String(
+            name_of(
+                &BILLBOARDS,
+                data.byte(DISPLAY_DATA_BILLBOARD_RENDER_CONSTRAINTS_ID),
+            )
+            .to_owned(),
+        ),
+    );
+    put(
+        "interpolation_duration",
+        Tag::Int(data.int(DISPLAY_DATA_TRANSFORMATION_INTERPOLATION_DURATION_ID)),
+    );
+    put(
+        "teleport_duration",
+        Tag::Int(data.int(DISPLAY_DATA_POS_ROT_INTERPOLATION_DURATION_ID)),
+    );
+    put(
+        "view_range",
+        Tag::from_float(float(data, DISPLAY_DATA_VIEW_RANGE_ID)),
+    );
+    put(
+        "shadow_radius",
+        Tag::from_float(float(data, DISPLAY_DATA_SHADOW_RADIUS_ID)),
+    );
+    put(
+        "shadow_strength",
+        Tag::from_float(float(data, DISPLAY_DATA_SHADOW_STRENGTH_ID)),
+    );
     put("width", Tag::from_float(float(data, DISPLAY_DATA_WIDTH_ID)));
-    put("height", Tag::from_float(float(data, DISPLAY_DATA_HEIGHT_ID)));
-    put("glow_color_override", Tag::Int(data.int(DISPLAY_DATA_GLOW_COLOR_OVERRIDE_ID)));
+    put(
+        "height",
+        Tag::from_float(float(data, DISPLAY_DATA_HEIGHT_ID)),
+    );
+    put(
+        "glow_color_override",
+        Tag::Int(data.int(DISPLAY_DATA_GLOW_COLOR_OVERRIDE_ID)),
+    );
     let packed = data.int(DISPLAY_DATA_BRIGHTNESS_OVERRIDE_ID);
     if packed != NO_OVERRIDE {
         put("brightness", encode_brightness(packed));
@@ -317,7 +471,16 @@ pub fn save(entity: &Entity, fields: SavedFields, put: &mut dyn FnMut(&str, Tag)
             if !held.stack.is_empty() && fields.wants("item") {
                 put("item", held.encoded());
             }
-            put("item_display", Tag::String(name_of(&ITEM_TRANSFORMS, entity.data.byte(ITEM_DISPLAY_DATA_ITEM_DISPLAY_ID)).to_owned()));
+            put(
+                "item_display",
+                Tag::String(
+                    name_of(
+                        &ITEM_TRANSFORMS,
+                        entity.data.byte(ITEM_DISPLAY_DATA_ITEM_DISPLAY_ID),
+                    )
+                    .to_owned(),
+                ),
+            );
         }
         Behavior::Display(DisplayState::Text(_)) => text::save(entity, fields, put),
         _ => {}

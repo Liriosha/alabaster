@@ -3,8 +3,8 @@ use calcite_items::Value;
 use calcite_nbt::{Compound, Tag};
 use calcite_protocol::plain_text;
 
-use super::components::{Collected, ItemView, read};
 use super::bool_or;
+use super::components::{Collected, ItemView, read};
 use crate::game::component::{self, ClickEvent, Component, Contents, Decoding};
 use crate::text_filter::FilteredText;
 
@@ -40,7 +40,11 @@ pub enum TextSlot {
 
 impl TextSlot {
     pub fn from_id(id: i32) -> TextSlot {
-        if id == 1 { TextSlot::Front } else { TextSlot::Back }
+        if id == 1 {
+            TextSlot::Front
+        } else {
+            TextSlot::Back
+        }
     }
 
     pub fn id(self) -> i32 {
@@ -72,15 +76,23 @@ impl Default for SignText {
 
 impl SignText {
     pub fn messages(&self, filtering: bool) -> &[Component] {
-        if filtering { &self.filtered } else { &self.messages }
+        if filtering {
+            &self.filtered
+        } else {
+            &self.messages
+        }
     }
 
     pub fn has_message(&self, filtering: bool) -> bool {
-        self.messages(filtering).iter().any(|line| !plain_text(&component::encode(line)).is_empty())
+        self.messages(filtering)
+            .iter()
+            .any(|line| !plain_text(&component::encode(line)).is_empty())
     }
 
     pub fn has_editable_text(&self, filtering: bool) -> bool {
-        self.messages(filtering).iter().all(|line| matches!(line.contents, Contents::Text(_)))
+        self.messages(filtering)
+            .iter()
+            .all(|line| matches!(line.contents, Contents::Text(_)))
     }
 
     pub fn has_any_click_commands(&self, filtering: bool) -> bool {
@@ -90,11 +102,17 @@ impl SignText {
     }
 
     pub fn with_color(&self, color: usize) -> SignText {
-        SignText { color, ..self.clone() }
+        SignText {
+            color,
+            ..self.clone()
+        }
     }
 
     pub fn with_glowing(&self, glowing: bool) -> SignText {
-        SignText { glowing, ..self.clone() }
+        SignText {
+            glowing,
+            ..self.clone()
+        }
     }
 
     pub fn edited(&self, lines: &[FilteredText], filtering: bool) -> SignText {
@@ -104,32 +122,48 @@ impl SignText {
         for (index, line) in lines.iter().enumerate() {
             let style = &styles[index].style;
             let shown = Component::literal(line.filtered_or_empty()).with_style(style);
-            messages[index] = if filtering { shown.clone() } else { Component::literal(line.raw.clone()).with_style(style) };
+            messages[index] = if filtering {
+                shown.clone()
+            } else {
+                Component::literal(line.raw.clone()).with_style(style)
+            };
             filtered[index] = shown;
         }
-        SignText { messages, filtered, ..self.clone() }
+        SignText {
+            messages,
+            filtered,
+            ..self.clone()
+        }
     }
 
     fn from_component(tag: Option<Tag>) -> SignText {
-        tag.and_then(|tag| SignText::decode(&tag)).unwrap_or_default()
+        tag.and_then(|tag| SignText::decode(&tag))
+            .unwrap_or_default()
     }
 
     fn decode(tag: &Tag) -> Option<SignText> {
         let Tag::Compound(tag) = tag else {
             return None;
         };
-        let Some(messages) = tag.get("messages").and_then(|messages| lines(messages).result_or_partial()) else {
-            return None;
-        };
+        let messages = tag
+            .get("messages")
+            .and_then(|messages| lines(messages).result_or_partial())?;
+
         let filtered = match tag.get("filtered_messages").map(lines) {
             Some(DataResult::Success(filtered)) => Some(filtered),
             _ => None,
         };
         let color = match tag.get("color") {
-            Some(Tag::String(name)) => DYE_COLORS.iter().position(|color| color == name).unwrap_or(BLACK),
+            Some(Tag::String(name)) => DYE_COLORS
+                .iter()
+                .position(|color| color == name)
+                .unwrap_or(BLACK),
             _ => BLACK,
         };
-        let glowing = tag.get("has_glowing_text").and_then(|glowing| codec::boolean(glowing).into_result().ok()).unwrap_or(false);
+        let glowing = tag
+            .get("has_glowing_text")
+            .and_then(|glowing| codec::boolean(glowing).into_result().ok())
+            .unwrap_or(false);
         Some(SignText {
             filtered: filtered.unwrap_or_else(|| messages.clone()),
             messages,
@@ -144,8 +178,14 @@ impl SignText {
         if self.filtered != self.messages {
             tag.insert("filtered_messages".to_owned(), encode_lines(&self.filtered));
         }
-        tag.insert("color".to_owned(), Tag::String(DYE_COLORS[self.color].to_owned()));
-        tag.insert("has_glowing_text".to_owned(), Tag::Byte(i8::from(self.glowing)));
+        tag.insert(
+            "color".to_owned(),
+            Tag::String(DYE_COLORS[self.color].to_owned()),
+        );
+        tag.insert(
+            "has_glowing_text".to_owned(),
+            Tag::Byte(i8::from(self.glowing)),
+        );
         Tag::Compound(tag)
     }
 }
@@ -171,7 +211,14 @@ fn lines(tag: &Tag) -> DataResult<'_, Vec<Component>> {
     if decoded.len() < LINES {
         return DataResult::fixed("List is too short");
     }
-    if failed { DataResult::Error(Message::new(|| "Sign lines failed to decode".to_owned()), Some(decoded)) } else { DataResult::Success(decoded) }
+    if failed {
+        DataResult::Error(
+            Message::new(|| "Sign lines failed to decode".to_owned()),
+            Some(decoded),
+        )
+    } else {
+        DataResult::Success(decoded)
+    }
 }
 
 fn encode_lines(lines: &[Component]) -> Tag {
