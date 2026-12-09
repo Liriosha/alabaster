@@ -139,6 +139,7 @@ impl SimulationTracker {
         level.min(computed).min(self.top()) as usize
     }
 
+    #[allow(clippy::wrong_self_convention)]
     fn from_neighbor(&self, from: i64, to: i64, from_level: i32, source: Source) -> i32 {
         if from == NO_NODE { source(unpack(to)) } else { from_level + 1 }
     }
