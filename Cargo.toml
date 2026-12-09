@@ -81,7 +81,7 @@ file-id = "0.2"
 sha1 = "0.11"
 crc32fast = "1"
 aes = "0.8"
-cbc = "0.1"
+cbc = "0.2"
 hmac = "0.13"
 pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
 httparse = "1"
