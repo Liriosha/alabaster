@@ -3,8 +3,18 @@ name: Rust
 on:
   push:
     branches: [ "main" ]
+    paths:
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "build.rs"
   pull_request:
     branches: [ "main" ]
+    paths:
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "build.rs"
 
 env:
   CARGO_TERM_COLOR: always
