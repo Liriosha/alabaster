@@ -43,7 +43,7 @@ core-math = "1.4"
 libm = "0.2.16"
 md-5 = "0.10"
 sha2 = "0.11"
-eframe = { version = "0.37", default-features = false, features = [
+eframe = { version = "0.38", default-features = false, features = [
   "glow",
   "x11",
   "clipboard",
