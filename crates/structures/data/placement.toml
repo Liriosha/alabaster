@@ -4,42 +4,42 @@
 # GenerationStep.Decoration in order: a structure's step is its index here, and its pieces are
 # placed at the start of that decoration step, before the step's features.
 steps = [
-    "raw_generation",
-    "lakes",
-    "local_modifications",
-    "underground_structures",
-    "surface_structures",
-    "strongholds",
-    "underground_ores",
-    "underground_decoration",
-    "fluid_springs",
-    "vegetal_decoration",
-    "top_layer_modification",
+  "raw_generation",
+  "lakes",
+  "local_modifications",
+  "underground_structures",
+  "surface_structures",
+  "strongholds",
+  "underground_ores",
+  "underground_decoration",
+  "fluid_springs",
+  "vegetal_decoration",
+  "top_layer_modification",
 ]
 
 # StructurePiece.SHAPE_CHECK_BLOCKS: a piece that places one of these marks it for post-processing,
 # so its shape is fixed when the chunk becomes full.
 shape_check_blocks = [
-    "minecraft:nether_brick_fence",
-    "minecraft:torch",
-    "minecraft:wall_torch",
-    "minecraft:oak_fence",
-    "minecraft:spruce_fence",
-    "minecraft:dark_oak_fence",
-    "minecraft:pale_oak_fence",
-    "minecraft:acacia_fence",
-    "minecraft:birch_fence",
-    "minecraft:jungle_fence",
-    "minecraft:ladder",
-    "minecraft:iron_bars",
+  "minecraft:nether_brick_fence",
+  "minecraft:torch",
+  "minecraft:wall_torch",
+  "minecraft:oak_fence",
+  "minecraft:spruce_fence",
+  "minecraft:dark_oak_fence",
+  "minecraft:pale_oak_fence",
+  "minecraft:acacia_fence",
+  "minecraft:birch_fence",
+  "minecraft:jungle_fence",
+  "minecraft:ladder",
+  "minecraft:iron_bars",
 ]
 
 # StructurePiece.isReplaceableByStructures: besides air and liquids, the blocks a column filled
 # downwards replaces.
 replaceable_by_structures = [
-    "minecraft:glow_lichen",
-    "minecraft:seagrass",
-    "minecraft:tall_seagrass",
+  "minecraft:glow_lichen",
+  "minecraft:seagrass",
+  "minecraft:tall_seagrass",
 ]
 
 # The loot tables legacy pieces give their chests, dispensers and suspicious blocks.
@@ -78,7 +78,22 @@ cold_archaeology = { candidate = "minecraft:gravel", replacement = "minecraft:su
 gold_to_air = 0.3
 lava_to_magma = 0.2
 netherrack_to_magma = 0.07
-netherrack_by_distance = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.9, 0.9, 0.8, 0.7, 0.6, 0.4, 0.2]
+netherrack_by_distance = [
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  0.9,
+  0.9,
+  0.8,
+  0.7,
+  0.6,
+  0.4,
+  0.2,
+]
 max_y_difference = 3
 drip_length = 8
 drip_chance = 0.5

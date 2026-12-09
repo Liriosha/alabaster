@@ -95,8 +95,8 @@ write-radius = 0
 
 [statuses."minecraft:features"]
 generation = [
-    { status = "minecraft:structure_starts", radius = 8 },
-    { status = "minecraft:terrain", radius = 1 },
+  { status = "minecraft:structure_starts", radius = 8 },
+  { status = "minecraft:terrain", radius = 1 },
 ]
 write-radius = 1
 
