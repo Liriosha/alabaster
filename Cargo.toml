@@ -75,7 +75,7 @@ rustix = { version = "1", default-features = false, features = [
   "process",
 ] }
 windows = { version = "0.62", features = ["System_Diagnostics"] }
-windows-registry = "0.6"
+windows-registry = "0.101"
 gethostname = "1.1"
 file-id = "0.2"
 sha1 = "0.11"
