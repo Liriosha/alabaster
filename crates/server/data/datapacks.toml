@@ -2,17 +2,20 @@
 
 # Every feature flag, in the order FeatureFlags registers them.
 feature-flags = [
-    "minecraft:vanilla",
-    "minecraft:trade_rebalance",
-    "minecraft:redstone_experiments",
-    "minecraft:minecart_improvements",
+  "minecraft:vanilla",
+  "minecraft:trade_rebalance",
+  "minecraft:redstone_experiments",
+  "minecraft:minecart_improvements",
 ]
 
 # The features a world has when level.dat names none (FeatureFlags.DEFAULT_FLAGS), which the vanilla pack also asks for.
 default-features = ["minecraft:vanilla"]
 
 # The features the headless game test server leaves out of its world (GameTestServer.ENABLED_FEATURES is every flag but these).
-game-test-excluded-features = ["minecraft:redstone_experiments", "minecraft:minecart_improvements"]
+game-test-excluded-features = [
+  "minecraft:redstone_experiments",
+  "minecraft:minecart_improvements",
+]
 
 # The packs a world enables when level.dat lists none (DataPackConfig.DEFAULT).
 default-enabled = ["vanilla"]
