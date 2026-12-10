@@ -89,12 +89,24 @@ const BOX_SETUP: &[&str] = &[
     "effect give @s haste infinite 255 true",
     "item replace entity @s weapon.mainhand with netherite_pickaxe",
 ];
-const SEEDED_BOX: &str = r#"setblock -10 -60 2 shulker_box{LootTable:"minecraft:chests/igloo_chest",LootTableSeed:3L}"#;
+const SEEDED_BOX: &str =
+    r#"setblock -10 -60 2 shulker_box{LootTable:"minecraft:chests/igloo_chest",LootTableSeed:3L}"#;
 const BOX_BREAKS: [(&[&str], &str); 4] = [
     (&[SEEDED_BOX], "mines a shulker box holding loot"),
-    (&["gamemode creative", SEEDED_BOX], "breaks a shulker box holding loot in creative"),
-    (&[r#"setblock -10 -60 2 red_shulker_box{Items:[{Slot:4b,id:"minecraft:apple",count:3}],CustomName:"Lunch"}"#], "breaks a filled shulker box in creative"),
-    (&["setblock -10 -60 2 shulker_box"], "breaks an empty shulker box in creative"),
+    (
+        &["gamemode creative", SEEDED_BOX],
+        "breaks a shulker box holding loot in creative",
+    ),
+    (
+        &[
+            r#"setblock -10 -60 2 red_shulker_box{Items:[{Slot:4b,id:"minecraft:apple",count:3}],CustomName:"Lunch"}"#,
+        ],
+        "breaks a filled shulker box in creative",
+    ),
+    (
+        &["setblock -10 -60 2 shulker_box"],
+        "breaks an empty shulker box in creative",
+    ),
 ];
 
 fn break_boxes(session: &mut Session) {
@@ -113,7 +125,12 @@ fn break_boxes(session: &mut Session) {
 }
 
 pub fn compare_boxes(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), BOX_GROUP, &[(OPERATOR, break_boxes)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        BOX_GROUP,
+        &[(OPERATOR, break_boxes)],
+    )
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {

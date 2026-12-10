@@ -7,7 +7,11 @@ use calcite_anvil::{Compression, HeaderProblem, RegionError, RegionFile};
 use calcite_nbt::{Accounter, Compound, Oversized, read_named, write_named};
 
 const MAX_OPEN_REGIONS: usize = 256;
-const NAMED_COMPRESSIONS: [(&str, Compression); 3] = [("lz4", Compression::Lz4), ("none", Compression::None), ("deflate", Compression::Deflate)];
+const NAMED_COMPRESSIONS: [(&str, Compression); 3] = [
+    ("lz4", Compression::Lz4),
+    ("none", Compression::None),
+    ("deflate", Compression::Deflate),
+];
 
 static SELECTED_COMPRESSION: AtomicU8 = AtomicU8::new(2);
 static SYNC_WRITES: AtomicBool = AtomicBool::new(true);
@@ -17,8 +21,14 @@ pub fn configure_sync_writes(sync: bool) {
 }
 
 pub fn configure_region_compression(name: &str) -> Result<(), String> {
-    let Some((_, compression)) = NAMED_COMPRESSIONS.iter().find(|(option, _)| *option == name) else {
-        let names: Vec<&str> = NAMED_COMPRESSIONS.iter().map(|(option, _)| *option).collect();
+    let Some((_, compression)) = NAMED_COMPRESSIONS
+        .iter()
+        .find(|(option, _)| *option == name)
+    else {
+        let names: Vec<&str> = NAMED_COMPRESSIONS
+            .iter()
+            .map(|(option, _)| *option)
+            .collect();
         return Err(format!(
             "Invalid `region-file-compression` value `{name}` in server.properties. Please use one of: {}",
             names.join(", ")
@@ -29,7 +39,8 @@ pub fn configure_region_compression(name: &str) -> Result<(), String> {
 }
 
 fn selected_compression() -> Compression {
-    Compression::from_id(SELECTED_COMPRESSION.load(Ordering::Relaxed)).expect("only known compressions are selected")
+    Compression::from_id(SELECTED_COMPRESSION.load(Ordering::Relaxed))
+        .expect("only known compressions are selected")
 }
 
 pub struct ChunkStorage {
@@ -100,14 +111,19 @@ impl ChunkStorage {
     }
 
     pub fn take_header_problems(&mut self) -> Vec<(PathBuf, HeaderProblem)> {
-        self.header_problems.as_mut().map(std::mem::take).unwrap_or_default()
+        self.header_problems
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default()
     }
 
     pub fn write(&mut self, x: i32, z: i32, chunk: &Compound) -> Result<(), String> {
         let mut bytes = Vec::new();
         self.oversized.extend(write_named(chunk, &mut bytes));
         let region = self.region(x, z, true)?.expect("created on demand");
-        region.write_chunk(x, z, &bytes).map_err(|error| error.to_string())?;
+        region
+            .write_chunk(x, z, &bytes)
+            .map_err(|error| error.to_string())?;
         synced(region)
     }
 
@@ -139,7 +155,8 @@ impl ChunkStorage {
             if self.open.len() >= MAX_OPEN_REGIONS {
                 self.open.clear();
             }
-            fs::create_dir_all(&self.dir).map_err(|error| format!("{}: {error}", self.dir.display()))?;
+            fs::create_dir_all(&self.dir)
+                .map_err(|error| format!("{}: {error}", self.dir.display()))?;
             let (region, problems) = RegionFile::open(&path, selected_compression())
                 .map_err(|error| format!("{}: {error}", path.display()))?;
             self.note_problems(&path, problems);
@@ -150,7 +167,11 @@ impl ChunkStorage {
 
     fn note_problems(&mut self, path: &Path, problems: Vec<HeaderProblem>) {
         if let Some(noted) = &mut self.header_problems {
-            noted.extend(problems.into_iter().map(|problem| (path.to_path_buf(), problem)));
+            noted.extend(
+                problems
+                    .into_iter()
+                    .map(|problem| (path.to_path_buf(), problem)),
+            );
         }
     }
 }

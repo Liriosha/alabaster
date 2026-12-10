@@ -1,8 +1,8 @@
 use std::collections::HashSet;
 
+use super::World;
 use super::chunk_map::{ChunkPos, ChunkStatus};
 use super::load_progress::LoadProgress;
-use super::World;
 
 pub struct Preparing {
     progress: LoadProgress,
@@ -23,7 +23,11 @@ impl World {
 
     pub fn prepare_step(&mut self, preparing: &mut Preparing) -> bool {
         let total = preparing.pending.len() as i32;
-        let ready = preparing.pending.iter().filter(|&&(level, pos)| self.levels[level].chunk_map.reached(pos, ChunkStatus::Full)).count() as i32;
+        let ready = preparing
+            .pending
+            .iter()
+            .filter(|&&(level, pos)| self.levels[level].chunk_map.reached(pos, ChunkStatus::Full))
+            .count() as i32;
         preparing.progress.update_initial_chunks(ready, total);
         self.post_process_ready_chunks();
         if ready == total {
@@ -57,7 +61,13 @@ impl World {
             let before: HashSet<ChunkPos> = chunk_map.full_level_chunks().into_iter().collect();
             chunk_map.restore_tickets(tickets);
             chunk_map.update();
-            pending.extend(chunk_map.full_level_chunks().into_iter().filter(|pos| !before.contains(pos)).map(|pos| (index, pos)));
+            pending.extend(
+                chunk_map
+                    .full_level_chunks()
+                    .into_iter()
+                    .filter(|pos| !before.contains(pos))
+                    .map(|pos| (index, pos)),
+            );
         }
         self.update_chunk_maps();
         pending

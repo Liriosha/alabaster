@@ -1,7 +1,7 @@
 use calcite_random::RandomSource;
 
-use crate::goals::ranged::RangedAttackMob;
 use crate::flags::{Flag, Flags};
+use crate::goals::ranged::RangedAttackMob;
 use crate::hands::{Hand, ItemHands};
 use crate::mob::Glimpse;
 use crate::selector::Goal;
@@ -57,7 +57,9 @@ impl RangedCrossbowAttackGoal {
     }
 
     fn target<C: CrossbowView>(mob: &C) -> Option<Glimpse> {
-        mob.target().and_then(|id| mob.glimpse(id)).filter(|target| target.alive)
+        mob.target()
+            .and_then(|id| mob.glimpse(id))
+            .filter(|target| target.alive)
     }
 
     fn update_sight(&mut self, sees: bool) {
@@ -69,13 +71,22 @@ impl RangedCrossbowAttackGoal {
 
     fn approach<C: CrossbowView>(&mut self, mob: &mut C, target: &Glimpse) -> bool {
         let distance = mob.distance_to_sqr(target.position);
-        let needs_to_move = (distance > f64::from(self.attack_radius_sqr) || self.see_time < SEE_TIME_TO_STOP) && self.attack_delay == 0;
+        let needs_to_move = (distance > f64::from(self.attack_radius_sqr)
+            || self.see_time < SEE_TIME_TO_STOP)
+            && self.attack_delay == 0;
         if needs_to_move {
             self.update_path_delay -= 1;
             if self.update_path_delay <= 0 {
-                let speed = if self.state == CrossbowState::Uncharged { self.speed_modifier } else { self.speed_modifier * WALK_SHARE };
+                let speed = if self.state == CrossbowState::Uncharged {
+                    self.speed_modifier
+                } else {
+                    self.speed_modifier * WALK_SHARE
+                };
                 mob.move_to_entity(target.id, speed);
-                self.update_path_delay = mob.random().next_int_bounded(PATH_DELAY_MAX - PATH_DELAY_MIN + 1) + PATH_DELAY_MIN;
+                self.update_path_delay = mob
+                    .random()
+                    .next_int_bounded(PATH_DELAY_MAX - PATH_DELAY_MIN + 1)
+                    + PATH_DELAY_MIN;
             }
         } else {
             self.update_path_delay = 0;
@@ -84,7 +95,13 @@ impl RangedCrossbowAttackGoal {
         needs_to_move
     }
 
-    fn load<C: CrossbowView>(&mut self, mob: &mut C, target: &Glimpse, needs_to_move: bool, sees: bool) {
+    fn load<C: CrossbowView>(
+        &mut self,
+        mob: &mut C,
+        target: &Glimpse,
+        needs_to_move: bool,
+        sees: bool,
+    ) {
         match self.state {
             CrossbowState::Uncharged => {
                 if !needs_to_move {
@@ -101,7 +118,8 @@ impl RangedCrossbowAttackGoal {
                 if mob.ticks_using_item() >= mob.charge_duration() {
                     mob.release_using_item();
                     self.state = CrossbowState::Charged;
-                    self.attack_delay = ATTACK_DELAY + mob.random().next_int_bounded(ATTACK_DELAY_SPREAD);
+                    self.attack_delay =
+                        ATTACK_DELAY + mob.random().next_int_bounded(ATTACK_DELAY_SPREAD);
                     mob.set_charging_crossbow(false);
                 }
             }
@@ -131,7 +149,9 @@ impl<C: CrossbowView> Goal<C> for RangedCrossbowAttackGoal {
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
-        RangedCrossbowAttackGoal::target(mob).is_some() && (self.can_use(mob) || !mob.navigation_done()) && mob.holding_crossbow()
+        RangedCrossbowAttackGoal::target(mob).is_some()
+            && (self.can_use(mob) || !mob.navigation_done())
+            && mob.holding_crossbow()
     }
 
     fn stop(&mut self, mob: &mut C) {
@@ -155,7 +175,11 @@ impl<C: CrossbowView> Goal<C> for RangedCrossbowAttackGoal {
         let sees = mob.has_line_of_sight(&target);
         self.update_sight(sees);
         let needs_to_move = self.approach(mob, &target);
-        mob.controls().look.set_look_at_with([target.position[0], target.eye_y, target.position[2]], LOOK_SPEED, LOOK_SPEED);
+        mob.controls().look.set_look_at_with(
+            [target.position[0], target.eye_y, target.position[2]],
+            LOOK_SPEED,
+            LOOK_SPEED,
+        );
         self.load(mob, &target, needs_to_move, sees);
     }
 }

@@ -49,7 +49,10 @@ pub struct FleeSunGoal {
 
 impl FleeSunGoal {
     pub fn new(speed_modifier: f64) -> FleeSunGoal {
-        FleeSunGoal { wanted: [0.0; 3], speed_modifier }
+        FleeSunGoal {
+            wanted: [0.0; 3],
+            speed_modifier,
+        }
     }
 
     pub(crate) fn hide_pos<C: SunView>(mob: &mut C) -> Option<[f64; 3]> {
@@ -60,7 +63,11 @@ impl FleeSunGoal {
             let dz = mob.random().next_int_bounded(HIDE_HORIZONTAL) - HIDE_HORIZONTAL / 2;
             let block = [x + dx, y + dy, z + dz];
             if !mob.can_see_sky(block) && mob.walk_target_value(block) < 0.0 {
-                return Some([f64::from(block[0]) + 0.5, f64::from(block[1]), f64::from(block[2]) + 0.5]);
+                return Some([
+                    f64::from(block[0]) + 0.5,
+                    f64::from(block[1]),
+                    f64::from(block[2]) + 0.5,
+                ]);
             }
         }
         None
@@ -73,7 +80,12 @@ impl<C: SunView> Goal<C> for FleeSunGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        if mob.target().is_some() || !mob.bright_outside() || !mob.on_fire() || !mob.can_see_sky(mob.body().block_position()) || !mob.head_empty() {
+        if mob.target().is_some()
+            || !mob.bright_outside()
+            || !mob.on_fire()
+            || !mob.can_see_sky(mob.body().block_position())
+            || !mob.head_empty()
+        {
             return false;
         }
         let Some(wanted) = FleeSunGoal::hide_pos(mob) else {

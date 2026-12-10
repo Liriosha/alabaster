@@ -10,7 +10,8 @@ use allow_list::AllowList;
 use crate::log;
 
 const CONFIG: &str = "allowed_symlinks.txt";
-const VALIDATION_EXCEPTION: &str = "net.minecraft.world.level.validation.ContentValidationException";
+const VALIDATION_EXCEPTION: &str =
+    "net.minecraft.world.level.validation.ContentValidationException";
 
 pub struct ForbiddenSymlink {
     link: PathBuf,
@@ -28,25 +29,40 @@ impl DirectoryValidator {
         if !config.exists() {
             return DirectoryValidator::default();
         }
-        let parsed = fs::read_to_string(&config).map_err(|error| calcite_java::file_exception(&config, &error)).and_then(|text| AllowList::parse(&text));
+        let parsed = fs::read_to_string(&config)
+            .map_err(|error| calcite_java::file_exception(&config, &error))
+            .and_then(|text| AllowList::parse(&text));
         match parsed {
             Ok(allowed) => DirectoryValidator { allowed },
             Err(exception) => {
-                log::error(&format!("Failed to parse {CONFIG}, disallowing all symbolic links\n{exception}"));
+                log::error(&format!(
+                    "Failed to parse {CONFIG}, disallowing all symbolic links\n{exception}"
+                ));
                 DirectoryValidator::default()
             }
         }
     }
 
-    pub fn validate_symlink(&self, path: &Path, issues: &mut Vec<ForbiddenSymlink>) -> io::Result<()> {
+    pub fn validate_symlink(
+        &self,
+        path: &Path,
+        issues: &mut Vec<ForbiddenSymlink>,
+    ) -> io::Result<()> {
         let target = fs::read_link(path)?;
         if !self.allowed.matches(&target) {
-            issues.push(ForbiddenSymlink { link: path.to_owned(), target });
+            issues.push(ForbiddenSymlink {
+                link: path.to_owned(),
+                target,
+            });
         }
         Ok(())
     }
 
-    pub fn validate_directory(&self, directory: &Path, allow_top_symlink: bool) -> io::Result<Vec<ForbiddenSymlink>> {
+    pub fn validate_directory(
+        &self,
+        directory: &Path,
+        allow_top_symlink: bool,
+    ) -> io::Result<Vec<ForbiddenSymlink>> {
         let mut issues = Vec::new();
         let attributes = match fs::symlink_metadata(directory) {
             Ok(attributes) => attributes,
@@ -54,7 +70,10 @@ impl DirectoryValidator {
             Err(error) => return Err(error),
         };
         if attributes.is_file() {
-            return Err(io::Error::other(format!("Path {} is not a directory", directory.display())));
+            return Err(io::Error::other(format!(
+                "Path {} is not a directory",
+                directory.display()
+            )));
         }
         if !attributes.is_symlink() {
             self.validate_known_directory(directory, &mut issues)?;
@@ -66,7 +85,11 @@ impl DirectoryValidator {
         Ok(issues)
     }
 
-    pub fn validate_known_directory(&self, directory: &Path, issues: &mut Vec<ForbiddenSymlink>) -> io::Result<()> {
+    pub fn validate_known_directory(
+        &self,
+        directory: &Path,
+        issues: &mut Vec<ForbiddenSymlink>,
+    ) -> io::Result<()> {
         let attributes = fs::symlink_metadata(directory)?;
         if attributes.is_symlink() {
             return self.validate_symlink(directory, issues);
@@ -82,8 +105,15 @@ impl DirectoryValidator {
 }
 
 pub fn message(directory: &Path, issues: &[ForbiddenSymlink]) -> String {
-    let links: Vec<String> = issues.iter().map(|issue| format!("{}->{}", issue.link.display(), issue.target.display())).collect();
-    format!("Failed to validate '{}'. Found forbidden symlinks: {}", directory.display(), links.join(", "))
+    let links: Vec<String> = issues
+        .iter()
+        .map(|issue| format!("{}->{}", issue.link.display(), issue.target.display()))
+        .collect();
+    format!(
+        "Failed to validate '{}'. Found forbidden symlinks: {}",
+        directory.display(),
+        links.join(", ")
+    )
 }
 
 pub fn exception(directory: &Path, issues: &[ForbiddenSymlink]) -> String {

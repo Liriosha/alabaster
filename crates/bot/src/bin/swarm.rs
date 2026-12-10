@@ -64,7 +64,9 @@ impl Ground {
                 let bits = 64 / per_long;
                 let mut heights = Box::new([0; 256]);
                 for (column, height) in heights.iter_mut().enumerate() {
-                    *height = longs.get(column / per_long).map_or(0, |long| (long >> ((column % per_long) * bits) & ((1 << bits) - 1)) as u16);
+                    *height = longs.get(column / per_long).map_or(0, |long| {
+                        (long >> ((column % per_long) * bits) & ((1 << bits) - 1)) as u16
+                    });
                 }
                 self.chunks.insert((x, z), heights);
             }
@@ -86,7 +88,12 @@ impl Ground {
 
     fn floor(&self, x: f64, z: f64) -> Option<f64> {
         let mut floor = f64::NEG_INFINITY;
-        for (dx, dz) in [(-HALF_WIDTH, -HALF_WIDTH), (-HALF_WIDTH, HALF_WIDTH), (HALF_WIDTH, -HALF_WIDTH), (HALF_WIDTH, HALF_WIDTH)] {
+        for (dx, dz) in [
+            (-HALF_WIDTH, -HALF_WIDTH),
+            (-HALF_WIDTH, HALF_WIDTH),
+            (HALF_WIDTH, -HALF_WIDTH),
+            (HALF_WIDTH, HALF_WIDTH),
+        ] {
             floor = floor.max(self.top(x + dx, z + dz)?);
         }
         Some(floor)
@@ -107,7 +114,10 @@ struct Walker {
 
 impl Walker {
     fn random(&mut self) -> f64 {
-        self.seed = self.seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        self.seed = self
+            .seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         (self.seed >> 11) as f64 / (1u64 << 53) as f64
     }
 
@@ -122,7 +132,10 @@ impl Walker {
         self.ticks += 1;
         let turn = PI / 2.0 + self.random() * PI;
         let position = self.position.as_mut()?;
-        let (x, z) = (position.x - self.heading.sin() * WALK_PER_TICK, position.z + self.heading.cos() * WALK_PER_TICK);
+        let (x, z) = (
+            position.x - self.heading.sin() * WALK_PER_TICK,
+            position.z + self.heading.cos() * WALK_PER_TICK,
+        );
         match ground.floor(x, z) {
             Some(floor) if floor <= position.y + CLIMB && floor >= self.footing - SAFE_DROP => {
                 position.x = x;
@@ -176,16 +189,42 @@ fn teleported(earlier: Option<&Position>, reader: &mut Reader) -> Option<(i32, P
         *value = reader.f64().ok()?;
     }
     let (yaw, pitch, relatives) = (reader.f32().ok()?, reader.f32().ok()?, reader.i32().ok()?);
-    let base = earlier.map_or(Position { x: 0.0, y: 0.0, z: 0.0, yaw: 0.0, pitch: 0.0, relatives: 0 }, |earlier| Position { x: earlier.x, y: earlier.y, z: earlier.z, yaw: earlier.yaw, pitch: earlier.pitch, relatives: 0 });
-    let pick = |bit: i32, base: f64, value: f64| if relatives & (1 << bit) != 0 { base + value } else { value };
-    Some((id, Position {
-        x: pick(0, base.x, values[0]),
-        y: pick(1, base.y, values[1]),
-        z: pick(2, base.z, values[2]),
-        yaw: pick(3, base.yaw.into(), yaw.into()) as f32,
-        pitch: pick(4, base.pitch.into(), pitch.into()) as f32,
-        relatives: 0,
-    }))
+    let base = earlier.map_or(
+        Position {
+            x: 0.0,
+            y: 0.0,
+            z: 0.0,
+            yaw: 0.0,
+            pitch: 0.0,
+            relatives: 0,
+        },
+        |earlier| Position {
+            x: earlier.x,
+            y: earlier.y,
+            z: earlier.z,
+            yaw: earlier.yaw,
+            pitch: earlier.pitch,
+            relatives: 0,
+        },
+    );
+    let pick = |bit: i32, base: f64, value: f64| {
+        if relatives & (1 << bit) != 0 {
+            base + value
+        } else {
+            value
+        }
+    };
+    Some((
+        id,
+        Position {
+            x: pick(0, base.x, values[0]),
+            y: pick(1, base.y, values[1]),
+            z: pick(2, base.z, values[2]),
+            yaw: pick(3, base.yaw.into(), yaw.into()) as f32,
+            pitch: pick(4, base.pitch.into(), pitch.into()) as f32,
+            relatives: 0,
+        },
+    ))
 }
 
 struct Clock {
@@ -193,24 +232,59 @@ struct Clock {
     last: Option<(i64, Instant)>,
 }
 
-fn run(address: SocketAddr, name: &str, index: u64, measure_from: Instant, until: Instant) -> Result<Clock, String> {
+fn run(
+    address: SocketAddr,
+    name: &str,
+    index: u64,
+    measure_from: Instant,
+    until: Instant,
+) -> Result<Clock, String> {
     let mut client = Client::connect(address).map_err(|error| error.to_string())?;
-    let intention = Intention { protocol_version: PROTOCOL_VERSION, host: "localhost".to_owned(), port: address.port(), intent: Intent::Login };
-    let send = |client: &mut Client, packet: &[u8]| client.send(packet).map_err(|error| error.to_string());
-    send(&mut client, &intention.encode().map_err(|error| format!("{error:?}"))?)?;
-    send(&mut client, &login::hello(name, 0).map_err(|error| format!("{error:?}"))?)?;
+    let intention = Intention {
+        protocol_version: PROTOCOL_VERSION,
+        host: "localhost".to_owned(),
+        port: address.port(),
+        intent: Intent::Login,
+    };
+    let send =
+        |client: &mut Client, packet: &[u8]| client.send(packet).map_err(|error| error.to_string());
+    send(
+        &mut client,
+        &intention.encode().map_err(|error| format!("{error:?}"))?,
+    )?;
+    send(
+        &mut client,
+        &login::hello(name, 0).map_err(|error| format!("{error:?}"))?,
+    )?;
     let mut state = State::Login;
-    let mut walker = Walker { position: None, falling: 0.0, footing: 0.0, on_ground: true, dead: false, respawning: false, heading: 0.0, ticks: 0, seed: index };
+    let mut walker = Walker {
+        position: None,
+        falling: 0.0,
+        footing: 0.0,
+        on_ground: true,
+        dead: false,
+        respawning: false,
+        heading: 0.0,
+        ticks: 0,
+        seed: index,
+    };
     let mut ground = Ground::default();
     walker.heading = walker.random() * TAU;
     let mut next_tick = Instant::now() + TICK;
-    let mut clock = Clock { first: None, last: None };
+    let mut clock = Clock {
+        first: None,
+        last: None,
+    };
     while Instant::now() < until {
-        let event = client.next(next_tick.saturating_duration_since(Instant::now())).map_err(|error| error.to_string())?;
+        let event = client
+            .next(next_tick.saturating_duration_since(Instant::now()))
+            .map_err(|error| error.to_string())?;
         if Instant::now() >= next_tick {
             next_tick += TICK;
             if let Some(movement) = walker.step(&ground) {
-                client.send_together(&[movement, play::client_tick_end()]).map_err(|error| error.to_string())?;
+                client
+                    .send_together(&[movement, play::client_tick_end()])
+                    .map_err(|error| error.to_string())?;
             }
         }
         let packet = match event {
@@ -226,11 +300,19 @@ fn run(address: SocketAddr, name: &str, index: u64, measure_from: Instant, until
                 client.setup_compression(usize::try_from(threshold).unwrap_or(0));
             }
             (State::Login, login_out::LOGIN_FINISHED) => {
-                client.finish_login(&packet).map_err(|error| error.to_string())?;
-                send(&mut client, &configuration::client_information(&information()).map_err(|error| format!("{error:?}"))?)?;
+                client
+                    .finish_login(&packet)
+                    .map_err(|error| error.to_string())?;
+                send(
+                    &mut client,
+                    &configuration::client_information(&information())
+                        .map_err(|error| format!("{error:?}"))?,
+                )?;
                 state = State::Configuration;
             }
-            (State::Login, login_out::LOGIN_DISCONNECT) | (State::Configuration, configuration_out::DISCONNECT) | (State::Play, play_out::DISCONNECT) => {
+            (State::Login, login_out::LOGIN_DISCONNECT)
+            | (State::Configuration, configuration_out::DISCONNECT)
+            | (State::Play, play_out::DISCONNECT) => {
                 return Err(format!("kicked {}", String::from_utf8_lossy(&packet[1..])));
             }
             (State::Configuration, configuration_out::KEEP_ALIVE) => {
@@ -239,7 +321,12 @@ fn run(address: SocketAddr, name: &str, index: u64, measure_from: Instant, until
             }
             (State::Configuration, configuration_out::PING) => {
                 let mut reply = vec![configuration_in::PONG as u8];
-                reply.extend_from_slice(&reader.i32().map_err(|error| format!("{error:?}"))?.to_be_bytes());
+                reply.extend_from_slice(
+                    &reader
+                        .i32()
+                        .map_err(|error| format!("{error:?}"))?
+                        .to_be_bytes(),
+                );
                 send(&mut client, &reply)?;
             }
             (State::Configuration, configuration_out::SELECT_KNOWN_PACKS) => {
@@ -256,7 +343,10 @@ fn run(address: SocketAddr, name: &str, index: u64, measure_from: Instant, until
                 send(&mut client, &play::keep_alive_reply(challenge))?;
             }
             (State::Play, play_out::SET_TIME) if Instant::now() >= measure_from => {
-                let reading = (reader.i64().map_err(|error| format!("{error:?}"))?, Instant::now());
+                let reading = (
+                    reader.i64().map_err(|error| format!("{error:?}"))?,
+                    Instant::now(),
+                );
                 clock.first.get_or_insert(reading);
                 clock.last = Some(reading);
             }
@@ -264,8 +354,12 @@ fn run(address: SocketAddr, name: &str, index: u64, measure_from: Instant, until
                 send(&mut client, &play::chunk_batch_received(CHUNKS_PER_TICK))?;
             }
             (State::Play, play_out::PLAYER_POSITION) => {
-                let (teleport, position) = teleported(walker.position.as_ref(), &mut reader).ok_or("bad teleport")?;
-                send(&mut client, &play::accept_teleportation(teleport, &position))?;
+                let (teleport, position) =
+                    teleported(walker.position.as_ref(), &mut reader).ok_or("bad teleport")?;
+                send(
+                    &mut client,
+                    &play::accept_teleportation(teleport, &position),
+                )?;
                 if walker.position.is_none() {
                     send(&mut client, &play::player_loaded())?;
                     PLAYING.fetch_add(1, Ordering::Relaxed);
@@ -314,7 +408,11 @@ fn main() {
         eprintln!("address must look like 127.0.0.1:25565: {address}");
         exit(2);
     });
-    let (count, seconds, gap) = (parse(count, "players"), parse(seconds, "seconds"), parse(gap, "gap"));
+    let (count, seconds, gap) = (
+        parse(count, "players"),
+        parse(seconds, "seconds"),
+        parse(gap, "gap"),
+    );
     let joined = Instant::now() + Duration::from_millis(count * gap);
     let (measure_from, until) = (joined + SETTLE, joined + Duration::from_secs(seconds));
     let mut bots = Vec::new();
@@ -322,7 +420,10 @@ fn main() {
         bots.push(thread::spawn(move || {
             let name = format!("Bot{index}");
             match run(address, &name, index, measure_from, until) {
-                Ok(Clock { first: Some((start, from)), last: Some((end, to)) }) if to > from => Some((end - start) as f64 / (to - from).as_secs_f64()),
+                Ok(Clock {
+                    first: Some((start, from)),
+                    last: Some((end, to)),
+                }) if to > from => Some((end - start) as f64 / (to - from).as_secs_f64()),
                 Ok(_) => None,
                 Err(reason) => {
                     LOST.fetch_add(1, Ordering::Relaxed);
@@ -333,13 +434,28 @@ fn main() {
         }));
         thread::sleep(Duration::from_millis(gap));
     }
-    println!("all {count} started, {} playing", PLAYING.load(Ordering::Relaxed));
-    let rates: Vec<f64> = bots.into_iter().filter_map(|bot| bot.join().ok().flatten()).collect();
+    println!(
+        "all {count} started, {} playing",
+        PLAYING.load(Ordering::Relaxed)
+    );
+    let rates: Vec<f64> = bots
+        .into_iter()
+        .filter_map(|bot| bot.join().ok().flatten())
+        .collect();
     if rates.is_empty() {
         println!("no player saw the clock after {} s", SETTLE.as_secs());
     } else {
         let lowest = rates.iter().copied().fold(f64::INFINITY, f64::min);
-        println!("players saw {:.2} ticks per second on average, {lowest:.2} at the lowest, over {} players", rates.iter().sum::<f64>() / rates.len() as f64, rates.len());
+        println!(
+            "players saw {:.2} ticks per second on average, {lowest:.2} at the lowest, over {} players",
+            rates.iter().sum::<f64>() / rates.len() as f64,
+            rates.len()
+        );
     }
-    println!("{} of {count} played, {} lost, {} deaths", PLAYING.load(Ordering::Relaxed), LOST.load(Ordering::Relaxed), DEATHS.load(Ordering::Relaxed));
+    println!(
+        "{} of {count} played, {} lost, {} deaths",
+        PLAYING.load(Ordering::Relaxed),
+        LOST.load(Ordering::Relaxed),
+        DEATHS.load(Ordering::Relaxed)
+    );
 }

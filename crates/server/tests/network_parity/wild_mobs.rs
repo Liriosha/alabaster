@@ -11,11 +11,20 @@ use super::pair::Pair;
 use super::players::OPERATOR;
 use super::scenario::{Script, compare_scenarios};
 
-const SETUP: &[&str] = &["tp @s 8.5 -60 8.5 0 0", "gamerule natural_health_regeneration false", "tick freeze"];
-const NOISE_SETUP: &[&str] = &["tp @s 96.5 145 -31.5 0 0", "gamerule natural_health_regeneration false", "tick freeze"];
+const SETUP: &[&str] = &[
+    "tp @s 8.5 -60 8.5 0 0",
+    "gamerule natural_health_regeneration false",
+    "tick freeze",
+];
+const NOISE_SETUP: &[&str] = &[
+    "tp @s 96.5 145 -31.5 0 0",
+    "gamerule natural_health_regeneration false",
+    "tick freeze",
+];
 const KILL: &[&str] = &["kill @e[tag=wild]"];
 const THAW: &[&str] = &["tick unfreeze"];
-const SETTLE_SAVES: &[&str] = &["fill -16 -64 -16 31 -64 47 minecraft:stone replace minecraft:bedrock"];
+const SETTLE_SAVES: &[&str] =
+    &["fill -16 -64 -16 31 -64 47 minecraft:stone replace minecraft:bedrock"];
 const REST: &[&str] = &[
     "kill @e[type=item]",
     "kill @e[type=experience_orb]",
@@ -25,7 +34,10 @@ const REST: &[&str] = &[
 ];
 const THAWED: &[&[&str]] = &[SETTLE_SAVES, REST, THAW];
 const FROZEN: &[&[&str]] = &[SETTLE_SAVES];
-const NOISE_SETTLE: &[&str] = &["fill 48 -64 -80 159 -64 31 minecraft:stone replace minecraft:bedrock", "save-all flush"];
+const NOISE_SETTLE: &[&str] = &[
+    "fill 48 -64 -80 159 -64 31 minecraft:stone replace minecraft:bedrock",
+    "save-all flush",
+];
 const FIRST_TICKS: u64 = 120;
 const LAST_TICKS: u64 = 80;
 const DEATH_TICKS: u64 = 25;
@@ -136,7 +148,99 @@ pub struct Wild {
     script: Script,
 }
 
-pub const ALL: [&Wild; 91] = [&BEARS, &FOXES, &PANDAS, &CATS, &ENDERMEN, &SLIMES, &DROWNED, &RAIDERS, &UNDEAD, &FARM, &VILLAGE, &NETHER, &HERDS, &POND, &MEADOW, &SEA, &DARK, &RARE, &BRUTES, &SKY, &ODD, &WARDEN, &STEEDS, &SHELLS, &DEEP, &CASTERS, &CHORES, &WITHER, &WOLOLO, &RAID, &BEDTIME, &AMBUSH, &SUMMONERS, &FIRE, &GUSTS, &STARE, &ROAR, &DAYLIGHT, &SWARM, &FROST, &STATUES, &CUBS, &BERRIES, &CHARGE, &GOO, &BOARS, &HEALERS, &BLINK, &EGGS, &BELL, &VICTORY, &TRIDENT, &HOLD, &FADING, &TRUST, &SNEEZE, &GRUMPY, &LURE, &MIMIC, &BULLETS, &SHOULDER, &SPLIT, &CARAVAN, &CREEP, &SHY, &DREAD, &TOW, &VOLLEY, &BARTER, &BEG, &TONGUE, &SWOOP, &NAP, &HEXES, &GIFT, &HIVE, &RAM, &KILLER, &FLUTTER, &DIVE, &SNATCH, &FROGSPAWN, &MELEE, &DIG, &HEED, &SPAWNING, &LUSH_SPAWNING, &NETHER_SPAWNING, &END_SPAWNING, &NOISE_SPAWNING, &NOISE_TICKS];
+pub const ALL: [&Wild; 91] = [
+    &BEARS,
+    &FOXES,
+    &PANDAS,
+    &CATS,
+    &ENDERMEN,
+    &SLIMES,
+    &DROWNED,
+    &RAIDERS,
+    &UNDEAD,
+    &FARM,
+    &VILLAGE,
+    &NETHER,
+    &HERDS,
+    &POND,
+    &MEADOW,
+    &SEA,
+    &DARK,
+    &RARE,
+    &BRUTES,
+    &SKY,
+    &ODD,
+    &WARDEN,
+    &STEEDS,
+    &SHELLS,
+    &DEEP,
+    &CASTERS,
+    &CHORES,
+    &WITHER,
+    &WOLOLO,
+    &RAID,
+    &BEDTIME,
+    &AMBUSH,
+    &SUMMONERS,
+    &FIRE,
+    &GUSTS,
+    &STARE,
+    &ROAR,
+    &DAYLIGHT,
+    &SWARM,
+    &FROST,
+    &STATUES,
+    &CUBS,
+    &BERRIES,
+    &CHARGE,
+    &GOO,
+    &BOARS,
+    &HEALERS,
+    &BLINK,
+    &EGGS,
+    &BELL,
+    &VICTORY,
+    &TRIDENT,
+    &HOLD,
+    &FADING,
+    &TRUST,
+    &SNEEZE,
+    &GRUMPY,
+    &LURE,
+    &MIMIC,
+    &BULLETS,
+    &SHOULDER,
+    &SPLIT,
+    &CARAVAN,
+    &CREEP,
+    &SHY,
+    &DREAD,
+    &TOW,
+    &VOLLEY,
+    &BARTER,
+    &BEG,
+    &TONGUE,
+    &SWOOP,
+    &NAP,
+    &HEXES,
+    &GIFT,
+    &HIVE,
+    &RAM,
+    &KILLER,
+    &FLUTTER,
+    &DIVE,
+    &SNATCH,
+    &FROGSPAWN,
+    &MELEE,
+    &DIG,
+    &HEED,
+    &SPAWNING,
+    &LUSH_SPAWNING,
+    &NETHER_SPAWNING,
+    &END_SPAWNING,
+    &NOISE_SPAWNING,
+    &NOISE_TICKS,
+];
 
 pub const BEARS: Wild = Wild {
     group: BEARS_GROUP,
@@ -165,7 +269,10 @@ pub const FOXES: Wild = Wild {
         r#"summon chicken 19.5 -60 10.5 {UUID:[I;9,9,9,3],Tags:["wild"]}"#,
         r#"summon chicken 20.5 -60 14.5 {UUID:[I;9,9,9,4],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-000900000001 Pos", "data get entity 00000009-0000-0009-0000-000900000002 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-000900000001 Pos",
+        "data get entity 00000009-0000-0009-0000-000900000002 Pos",
+    ],
     script: |session| play(session, &FOXES),
 };
 
@@ -179,7 +286,10 @@ pub const PANDAS: Wild = Wild {
         r#"summon panda 8.5 -60 16.5 {UUID:[I;9,9,10,3],MainGene:"normal",HiddenGene:"weak",Age:-24000,Tags:["wild"]}"#,
         r#"summon item 10.5 -60 14.5 {UUID:[I;9,9,10,4],Item:{id:"minecraft:bamboo",count:3},Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-000a00000001 Pos", "data get entity 00000009-0000-0009-0000-000a00000003 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-000a00000001 Pos",
+        "data get entity 00000009-0000-0009-0000-000a00000003 Pos",
+    ],
     script: |session| play(session, &PANDAS),
 };
 
@@ -193,7 +303,10 @@ pub const CATS: Wild = Wild {
         r#"summon parrot 12.5 -59 14.5 {UUID:[I;9,9,11,3],Variant:2,Tags:["wild"]}"#,
         r#"summon ocelot 3.5 -60 18.5 {UUID:[I;9,9,11,4],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-000b00000001 Pos", "data get entity 00000009-0000-0009-0000-000b00000003 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-000b00000001 Pos",
+        "data get entity 00000009-0000-0009-0000-000b00000003 Pos",
+    ],
     script: |session| play(session, &CATS),
 };
 
@@ -205,7 +318,10 @@ pub const ENDERMEN: Wild = Wild {
         r#"summon enderman 8.5 -60 18.5 {UUID:[I;9,9,12,1],Rotation:[180f,0f],Tags:["wild"]}"#,
         r#"summon enderman 16.5 -60 4.5 {UUID:[I;9,9,12,2],Rotation:[90f,0f],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-000c00000001 Pos", "data get entity 00000009-0000-0009-0000-000c00000002 carriedBlockState"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-000c00000001 Pos",
+        "data get entity 00000009-0000-0009-0000-000c00000002 carriedBlockState",
+    ],
     script: |session| play(session, &ENDERMEN),
 };
 
@@ -218,7 +334,10 @@ pub const SLIMES: Wild = Wild {
         r#"summon slime 13.5 -60 9.5 {UUID:[I;9,9,13,2],Size:0,Tags:["wild"]}"#,
         r#"summon magma_cube 3.5 -60 12.5 {UUID:[I;9,9,13,3],Size:1,Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-000d00000001 Pos", "data get entity 00000009-0000-0009-0000-000d00000003 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-000d00000001 Pos",
+        "data get entity 00000009-0000-0009-0000-000d00000003 Pos",
+    ],
     script: |session| play_ending(session, &SLIMES, SETUP, &[KILL, KILL_SPLITS], THAWED),
 };
 
@@ -231,7 +350,10 @@ pub const DROWNED: Wild = Wild {
         r#"summon drowned 6.5 -62 15.5 {UUID:[I;9,9,14,2],Tags:["wild"]}"#,
         r#"summon drowned 12.5 -62 21.5 {UUID:[I;9,9,14,3],IsBaby:1b,Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-000e00000001 Pos", "data get entity 00000009-0000-0009-0000-000e00000002 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-000e00000001 Pos",
+        "data get entity 00000009-0000-0009-0000-000e00000002 Pos",
+    ],
     script: |session| play(session, &DROWNED),
 };
 
@@ -247,7 +369,10 @@ pub const RAIDERS: Wild = Wild {
         r#"summon evoker 0.5 -60 4.5 {UUID:[I;9,9,15,5],Tags:["wild"]}"#,
         r#"summon ravager 8.5 -60 26.5 {UUID:[I;9,9,15,6],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-000f00000001 Pos", "data get entity 00000009-0000-0009-0000-000f00000006 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-000f00000001 Pos",
+        "data get entity 00000009-0000-0009-0000-000f00000006 Pos",
+    ],
     script: |session| play(session, &RAIDERS),
 };
 
@@ -261,7 +386,10 @@ pub const UNDEAD: Wild = Wild {
         r#"summon creeper 0.5 -60 16.5 {UUID:[I;9,9,16,3],Tags:["wild"]}"#,
         r#"summon spider 16.5 -60 0.5 {UUID:[I;9,9,16,4],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-001000000001 Pos", "data get entity 00000009-0000-0009-0000-001000000004 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-001000000001 Pos",
+        "data get entity 00000009-0000-0009-0000-001000000004 Pos",
+    ],
     script: |session| play(session, &UNDEAD),
 };
 
@@ -276,20 +404,31 @@ pub const FARM: Wild = Wild {
         r#"summon chicken 14.5 -60 10.5 {UUID:[I;9,9,17,4],Tags:["wild"]}"#,
         r#"summon wolf 2.5 -60 4.5 {UUID:[I;9,9,17,5],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-001100000002 Pos", "data get entity 00000009-0000-0009-0000-001100000005 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-001100000002 Pos",
+        "data get entity 00000009-0000-0009-0000-001100000005 Pos",
+    ],
     script: |session| play(session, &FARM),
 };
 
 pub const VILLAGE: Wild = Wild {
     group: VILLAGE_GROUP,
-    scene: &["time set 1000", "setblock 14 -60 14 minecraft:composter", "setblock 4 -60 16 minecraft:red_bed[facing=north,part=foot]", "setblock 4 -60 15 minecraft:red_bed[facing=north,part=head]"],
+    scene: &[
+        "time set 1000",
+        "setblock 14 -60 14 minecraft:composter",
+        "setblock 4 -60 16 minecraft:red_bed[facing=north,part=foot]",
+        "setblock 4 -60 15 minecraft:red_bed[facing=north,part=head]",
+    ],
     masked: None,
     mobs: &[
         r#"summon villager 10.5 -60 14.5 {UUID:[I;9,9,18,1],Tags:["wild"]}"#,
         r#"summon villager 6.5 -60 12.5 {UUID:[I;9,9,18,2],Age:-24000,Tags:["wild"]}"#,
         r#"summon iron_golem 12.5 -60 4.5 {UUID:[I;9,9,18,3],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-001200000001 Brain", "data get entity 00000009-0000-0009-0000-001200000003 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-001200000001 Brain",
+        "data get entity 00000009-0000-0009-0000-001200000003 Pos",
+    ],
     script: |session| play(session, &VILLAGE),
 };
 
@@ -302,7 +441,10 @@ pub const NETHER: Wild = Wild {
         r#"summon hoglin 16.5 -60 8.5 {UUID:[I;9,9,19,2],Tags:["wild"]}"#,
         r#"summon zombified_piglin 2.5 -60 12.5 {UUID:[I;9,9,19,3],equipment:{mainhand:{id:"minecraft:golden_sword",count:1}},Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-001300000001 Pos", "data get entity 00000009-0000-0009-0000-001300000002 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-001300000001 Pos",
+        "data get entity 00000009-0000-0009-0000-001300000002 Pos",
+    ],
     script: |session| play(session, &NETHER),
 };
 
@@ -316,7 +458,10 @@ pub const HERDS: Wild = Wild {
         r#"summon armadillo 14.5 -60 4.5 {UUID:[I;9,9,20,3],Tags:["wild"]}"#,
         r#"summon camel 2.5 -60 18.5 {UUID:[I;9,9,20,4],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-001400000001 Pos", "data get entity 00000009-0000-0009-0000-001400000004 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-001400000001 Pos",
+        "data get entity 00000009-0000-0009-0000-001400000004 Pos",
+    ],
     script: |session| play(session, &HERDS),
 };
 
@@ -330,13 +475,19 @@ pub const POND: Wild = Wild {
         r#"summon cod 12.5 -62 21.5 {UUID:[I;9,9,21,3],Tags:["wild"]}"#,
         r#"summon squid 10.5 -62 14.5 {UUID:[I;9,9,21,4],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-001500000001 Pos", "data get entity 00000009-0000-0009-0000-001500000004 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-001500000001 Pos",
+        "data get entity 00000009-0000-0009-0000-001500000004 Pos",
+    ],
     script: |session| play(session, &POND),
 };
 
 pub const MEADOW: Wild = Wild {
     group: MEADOW_GROUP,
-    scene: &["fill 10 -60 10 14 -60 14 minecraft:poppy", "setblock 4 -60 4 minecraft:bee_nest[facing=south]"],
+    scene: &[
+        "fill 10 -60 10 14 -60 14 minecraft:poppy",
+        "setblock 4 -60 4 minecraft:bee_nest[facing=south]",
+    ],
     masked: None,
     mobs: &[
         r#"summon bee 6.5 -59 6.5 {UUID:[I;9,9,22,1],Tags:["wild"]}"#,
@@ -344,7 +495,10 @@ pub const MEADOW: Wild = Wild {
         r#"summon horse 2.5 -60 14.5 {UUID:[I;9,9,22,3],Tags:["wild"]}"#,
         r#"summon llama 16.5 -60 6.5 {UUID:[I;9,9,22,4],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-001600000001 Pos", "data get entity 00000009-0000-0009-0000-001600000003 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-001600000001 Pos",
+        "data get entity 00000009-0000-0009-0000-001600000003 Pos",
+    ],
     script: |session| play(session, &MEADOW),
 };
 
@@ -360,7 +514,10 @@ pub const SEA: Wild = Wild {
         r#"summon tropical_fish 5.5 -62 22.5 {UUID:[I;9,9,23,5],Tags:["wild"]}"#,
         r#"summon glow_squid 10.5 -63 24.5 {UUID:[I;9,9,23,6],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-001700000001 Pos", "data get entity 00000009-0000-0009-0000-001700000002 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-001700000001 Pos",
+        "data get entity 00000009-0000-0009-0000-001700000002 Pos",
+    ],
     script: |session| play(session, &SEA),
 };
 
@@ -376,7 +533,10 @@ pub const DARK: Wild = Wild {
         r#"summon husk 14.5 -60 20.5 {UUID:[I;9,9,24,5],Tags:["wild"]}"#,
         r#"summon silverfish 4.5 -60 12.5 {UUID:[I;9,9,24,6],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-001800000001 Pos", "data get entity 00000009-0000-0009-0000-001800000003 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-001800000001 Pos",
+        "data get entity 00000009-0000-0009-0000-001800000003 Pos",
+    ],
     script: |session| play(session, &DARK),
 };
 
@@ -392,7 +552,10 @@ pub const RARE: Wild = Wild {
         r#"summon donkey 16.5 -60 16.5 {UUID:[I;9,9,25,4],Tags:["wild"]}"#,
         r#"summon snow_golem 4.5 -60 18.5 {UUID:[I;9,9,25,5],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-001900000001 Pos", "data get entity 00000009-0000-0009-0000-001900000002 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-001900000001 Pos",
+        "data get entity 00000009-0000-0009-0000-001900000002 Pos",
+    ],
     script: |session| play(session, &RARE),
 };
 
@@ -407,7 +570,10 @@ pub const BRUTES: Wild = Wild {
         r#"summon cave_spider 4.5 -60 2.5 {UUID:[I;9,9,26,4],Tags:["wild"]}"#,
         r#"summon bogged 18.5 -60 18.5 {UUID:[I;9,9,26,5],equipment:{mainhand:{id:"minecraft:bow",count:1}},Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-001a00000001 Pos", "data get entity 00000009-0000-0009-0000-001a00000002 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-001a00000001 Pos",
+        "data get entity 00000009-0000-0009-0000-001a00000002 Pos",
+    ],
     script: |session| play(session, &BRUTES),
 };
 
@@ -422,7 +588,10 @@ pub const SKY: Wild = Wild {
         r#"summon breeze 16.5 -60 4.5 {UUID:[I;9,9,27,4],Tags:["wild"]}"#,
         r#"summon phantom 8.5 -50 8.5 {UUID:[I;9,9,27,5],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-001b00000001 Pos", "data get entity 00000009-0000-0009-0000-001b00000004 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-001b00000001 Pos",
+        "data get entity 00000009-0000-0009-0000-001b00000004 Pos",
+    ],
     script: |session| play(session, &SKY),
 };
 
@@ -456,7 +625,10 @@ pub const WARDEN: Wild = Wild {
         r#"summon warden 16.5 -60 16.5 {UUID:[I;9,9,29,1],Brain:{memories:{"minecraft:dig_cooldown":{value:{},ttl:1200L}}},anger:{suspects:[{uuid:[I;9,9,29,2],anger:100}]},Tags:["wild"]}"#,
         r#"summon cow 4.5 -60 14.5 {UUID:[I;9,9,29,2],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-001d00000001 Pos", "data get entity 00000009-0000-0009-0000-001d00000002 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-001d00000001 Pos",
+        "data get entity 00000009-0000-0009-0000-001d00000002 Pos",
+    ],
     script: |session| play(session, &WARDEN),
 };
 
@@ -473,7 +645,10 @@ pub const STEEDS: Wild = Wild {
         r#"summon zombie_villager 14.5 -60 4.5 {UUID:[I;9,9,34,6],PersistenceRequired:1b,Tags:["wild"]}"#,
         r#"summon camel_husk 18.5 -60 18.5 {UUID:[I;9,9,34,7],PersistenceRequired:1b,Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-002200000001 Pos", "data get entity 00000009-0000-0009-0000-002200000004 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-002200000001 Pos",
+        "data get entity 00000009-0000-0009-0000-002200000004 Pos",
+    ],
     script: |session| play(session, &STEEDS),
 };
 
@@ -487,7 +662,10 @@ pub const SHELLS: Wild = Wild {
         r#"summon ghast 8.5 -48 20.5 {UUID:[I;9,9,35,3],PersistenceRequired:1b,Tags:["wild"]}"#,
         r#"summon endermite 16.5 -60 8.5 {UUID:[I;9,9,35,4],PersistenceRequired:1b,Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-002300000001 Peek", "data get entity 00000009-0000-0009-0000-002300000003 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-002300000001 Peek",
+        "data get entity 00000009-0000-0009-0000-002300000003 Pos",
+    ],
     script: |session| play(session, &SHELLS),
 };
 
@@ -502,7 +680,10 @@ pub const DEEP: Wild = Wild {
         r#"summon nautilus 5.5 -62 15.5 {UUID:[I;9,9,36,4],Tags:["wild"]}"#,
         r#"summon zombie_nautilus 13.5 -62 23.5 {UUID:[I;9,9,36,5],PersistenceRequired:1b,Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-002400000001 Pos", "data get entity 00000009-0000-0009-0000-002400000003 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-002400000001 Pos",
+        "data get entity 00000009-0000-0009-0000-002400000003 Pos",
+    ],
     script: |session| play(session, &DEEP),
 };
 
@@ -516,7 +697,10 @@ pub const CASTERS: Wild = Wild {
         r#"summon villager 16.5 -60 4.5 {UUID:[I;9,9,37,3],Tags:["wild"]}"#,
         r#"summon zombie_horse 2.5 -60 6.5 {UUID:[I;9,9,37,4],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-002500000001 Pos", "data get entity 00000009-0000-0009-0000-002500000002 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-002500000001 Pos",
+        "data get entity 00000009-0000-0009-0000-002500000002 Pos",
+    ],
     script: |session| play(session, &CASTERS),
 };
 
@@ -530,7 +714,10 @@ pub const CHORES: Wild = Wild {
         r#"summon wandering_trader 9.5 -60 18.5 {UUID:[I;9,9,38,3],DespawnDelay:48000,Tags:["wild"]}"#,
         r#"summon iron_golem 2.5 -60 4.5 {UUID:[I;9,9,38,4],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-002600000002 Pos", "data get entity 00000009-0000-0009-0000-002600000003 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-002600000002 Pos",
+        "data get entity 00000009-0000-0009-0000-002600000003 Pos",
+    ],
     script: |session| play(session, &CHORES),
 };
 
@@ -542,7 +729,10 @@ pub const WITHER: Wild = Wild {
         r#"summon wither 8.5 -56 26.5 {UUID:[I;9,9,39,1],Tags:["wild"]}"#,
         r#"summon cow 14.5 -60 26.5 {UUID:[I;9,9,39,2],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-002700000001 Pos", "data get entity 00000009-0000-0009-0000-002700000001 Health"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-002700000001 Pos",
+        "data get entity 00000009-0000-0009-0000-002700000001 Health",
+    ],
     script: |session| play(session, &WITHER),
 };
 
@@ -555,7 +745,10 @@ pub const WOLOLO: Wild = Wild {
         r#"summon sheep 26.5 -60 30.5 {UUID:[I;9,9,40,2],Color:11b,Tags:["wild"]}"#,
         r#"summon sheep 30.5 -60 26.5 {UUID:[I;9,9,40,3],Color:11b,Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-002800000002 Color", "data get entity 00000009-0000-0009-0000-002800000003 Color"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-002800000002 Color",
+        "data get entity 00000009-0000-0009-0000-002800000003 Color",
+    ],
     script: |session| play(session, &WOLOLO),
 };
 
@@ -573,7 +766,10 @@ pub const BEDTIME: Wild = Wild {
         r#"summon villager 14.5 -60 14.5 {UUID:[I;9,9,42,1],Tags:["wild"]}"#,
         r#"summon villager 6.5 -60 16.5 {UUID:[I;9,9,42,2],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-002a00000001 Pos", "data get entity 00000009-0000-0009-0000-002a00000002 Pos"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-002a00000001 Pos",
+        "data get entity 00000009-0000-0009-0000-002a00000002 Pos",
+    ],
     script: |session| play(session, &BEDTIME),
 };
 
@@ -588,7 +784,10 @@ pub const AMBUSH: Wild = Wild {
         r#"summon vindicator 24.5 -60 24.5 {UUID:[I;9,9,43,4],PersistenceRequired:1b,Johnny:1b,equipment:{mainhand:{id:"minecraft:iron_axe",count:1}},Tags:["wild"]}"#,
         r#"summon cow 26.5 -60 20.5 {UUID:[I;9,9,43,5],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity @s Health", "data get entity 00000009-0000-0009-0000-002b00000005 Health"],
+    looks: &[
+        "data get entity @s Health",
+        "data get entity 00000009-0000-0009-0000-002b00000005 Health",
+    ],
     script: |session| play(session, &AMBUSH),
 };
 
@@ -602,7 +801,10 @@ pub const SUMMONERS: Wild = Wild {
         r#"summon ravager 22.5 -60 4.5 {UUID:[I;9,9,44,2],PersistenceRequired:1b,Tags:["wild"]}"#,
         r#"summon pig 20.5 -60 0.5 {UUID:[I;9,9,44,3],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-002c00000004 Health", "execute if entity @e[type=vex]"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-002c00000004 Health",
+        "execute if entity @e[type=vex]",
+    ],
     script: |session| play(session, &SUMMONERS),
 };
 
@@ -614,7 +816,10 @@ pub const FIRE: Wild = Wild {
         r#"summon ghast 26.5 -58 8.5 {UUID:[I;9,9,45,1],Tags:["wild"]}"#,
         r#"summon witch 2.5 -60 20.5 {UUID:[I;9,9,45,2],PersistenceRequired:1b,Fire:120s,Tags:["wild"]}"#,
     ],
-    looks: &["data get entity @s Health", r#"execute if entity @e[type=witch,nbt={active_effects:[{id:"minecraft:fire_resistance"}]}]"#],
+    looks: &[
+        "data get entity @s Health",
+        r#"execute if entity @e[type=witch,nbt={active_effects:[{id:"minecraft:fire_resistance"}]}]"#,
+    ],
     script: |session| play_ending(session, &FIRE, SETUP, &[KILL], FROZEN),
 };
 
@@ -622,17 +827,32 @@ pub const GUSTS: Wild = Wild {
     group: GUSTS_GROUP,
     scene: &["difficulty normal"],
     masked: None,
-    mobs: &[r#"summon breeze 8.5 -60 20.5 {UUID:[I;9,9,46,1],PersistenceRequired:1b,Tags:["wild"]}"#],
-    looks: &["data get entity @s Health", "data get entity 00000009-0000-0009-0000-002e00000001 Pos"],
+    mobs: &[
+        r#"summon breeze 8.5 -60 20.5 {UUID:[I;9,9,46,1],PersistenceRequired:1b,Tags:["wild"]}"#,
+    ],
+    looks: &[
+        "data get entity @s Health",
+        "data get entity 00000009-0000-0009-0000-002e00000001 Pos",
+    ],
     script: |session| play(session, &GUSTS),
 };
 
 pub const STARE: Wild = Wild {
     group: STARE_GROUP,
-    scene: &["difficulty normal", "time set 18000", "effect give @s resistance infinite 3 true", "tp @s 8.5 -60 8.5 0 -8.8"],
+    scene: &[
+        "difficulty normal",
+        "time set 18000",
+        "effect give @s resistance infinite 3 true",
+        "tp @s 8.5 -60 8.5 0 -8.8",
+    ],
     masked: None,
-    mobs: &[r#"summon enderman 8.5 -60 14.5 {UUID:[I;9,9,47,1],PersistenceRequired:1b,Rotation:[180f,0f],Tags:["wild"]}"#],
-    looks: &["data get entity @s Health", "data get entity 00000009-0000-0009-0000-002f00000001 Pos"],
+    mobs: &[
+        r#"summon enderman 8.5 -60 14.5 {UUID:[I;9,9,47,1],PersistenceRequired:1b,Rotation:[180f,0f],Tags:["wild"]}"#,
+    ],
+    looks: &[
+        "data get entity @s Health",
+        "data get entity 00000009-0000-0009-0000-002f00000001 Pos",
+    ],
     script: play_stare,
 };
 
@@ -649,21 +869,25 @@ const UNGUARDED: &[&str] = &["effect clear @s resistance"];
 fn play_stare(session: &mut Session) {
     use Act::{Run, Step};
     let looks = Run(STARE.looks);
-    play_acts(session, &STARE, &[
-        Step(FIRST_TICKS),
-        looks,
-        Run(LOOK_AWAY),
-        Step(CHASE_TICKS),
-        looks,
-        Run(RUN_OFF),
-        Step(LAST_TICKS),
-        looks,
-        Run(LOOK_BACK),
-        Step(LAST_TICKS),
-        looks,
-        Run(UNGUARDED),
-        Step(LAST_TICKS),
-    ]);
+    play_acts(
+        session,
+        &STARE,
+        &[
+            Step(FIRST_TICKS),
+            looks,
+            Run(LOOK_AWAY),
+            Step(CHASE_TICKS),
+            looks,
+            Run(RUN_OFF),
+            Step(LAST_TICKS),
+            looks,
+            Run(LOOK_BACK),
+            Step(LAST_TICKS),
+            looks,
+            Run(UNGUARDED),
+            Step(LAST_TICKS),
+        ],
+    );
 }
 
 pub const ROAR: Wild = Wild {
@@ -677,8 +901,13 @@ pub const ROAR: Wild = Wild {
         "tp @s 8.5 -59 8.5 0 0",
     ],
     masked: None,
-    mobs: &[r#"summon ravager 8.5 -60 18.5 {UUID:[I;9,9,48,1],PersistenceRequired:1b,Rotation:[180f,0f],Tags:["wild"]}"#],
-    looks: &["data get entity @s Health", "data get entity 00000009-0000-0009-0000-003000000001 Pos"],
+    mobs: &[
+        r#"summon ravager 8.5 -60 18.5 {UUID:[I;9,9,48,1],PersistenceRequired:1b,Rotation:[180f,0f],Tags:["wild"]}"#,
+    ],
+    looks: &[
+        "data get entity @s Health",
+        "data get entity 00000009-0000-0009-0000-003000000001 Pos",
+    ],
     script: play_roar,
 };
 
@@ -688,7 +917,9 @@ pub const DAYLIGHT: Wild = Wild {
     group: DAYLIGHT_GROUP,
     scene: &["time set 6000", "tp @s 8.5 -60 8.5 180 0"],
     masked: None,
-    mobs: &[r#"summon enderman 8.5 -60 20.5 {UUID:[I;9,9,49,1],PersistenceRequired:1b,Tags:["wild"]}"#],
+    mobs: &[
+        r#"summon enderman 8.5 -60 20.5 {UUID:[I;9,9,49,1],PersistenceRequired:1b,Tags:["wild"]}"#,
+    ],
     looks: &["data get entity 00000009-0000-0009-0000-003100000001 Pos"],
     script: play_daylight,
 };
@@ -697,10 +928,20 @@ const DAYLIGHT_TICKS: u64 = 320;
 
 pub const BLINK: Wild = Wild {
     group: BLINK_GROUP,
-    scene: &["difficulty normal", "time set 18000", "effect give @s resistance infinite 3 true", "tp @s 8.5 -60 8.5 0 -17.2"],
+    scene: &[
+        "difficulty normal",
+        "time set 18000",
+        "effect give @s resistance infinite 3 true",
+        "tp @s 8.5 -60 8.5 0 -17.2",
+    ],
     masked: None,
-    mobs: &[r#"summon enderman 8.5 -60 11.5 {UUID:[I;9,9,59,1],PersistenceRequired:1b,Rotation:[180f,0f],Tags:["wild"]}"#],
-    looks: &["data get entity @s Health", "data get entity 00000009-0000-0009-0000-003b00000001 Pos"],
+    mobs: &[
+        r#"summon enderman 8.5 -60 11.5 {UUID:[I;9,9,59,1],PersistenceRequired:1b,Rotation:[180f,0f],Tags:["wild"]}"#,
+    ],
+    looks: &[
+        "data get entity @s Health",
+        "data get entity 00000009-0000-0009-0000-003b00000001 Pos",
+    ],
     script: play_blink,
 };
 
@@ -735,10 +976,19 @@ pub const EGGS: Wild = Wild {
 
 pub const TRIDENT: Wild = Wild {
     group: TRIDENT_GROUP,
-    scene: &["difficulty normal", "time set 18000", "effect give @s resistance infinite 3 true"],
+    scene: &[
+        "difficulty normal",
+        "time set 18000",
+        "effect give @s resistance infinite 3 true",
+    ],
     masked: None,
-    mobs: &[r#"summon drowned 8.5 -60 20.5 {UUID:[I;9,9,62,1],PersistenceRequired:1b,equipment:{mainhand:{id:"minecraft:trident"}},Tags:["wild"]}"#],
-    looks: &["data get entity @s Health", "data get entity 00000009-0000-0009-0000-003e00000001 Pos"],
+    mobs: &[
+        r#"summon drowned 8.5 -60 20.5 {UUID:[I;9,9,62,1],PersistenceRequired:1b,equipment:{mainhand:{id:"minecraft:trident"}},Tags:["wild"]}"#,
+    ],
+    looks: &[
+        "data get entity @s Health",
+        "data get entity 00000009-0000-0009-0000-003e00000001 Pos",
+    ],
     script: play_trident,
 };
 
@@ -748,7 +998,11 @@ fn play_trident(session: &mut Session) {
 
 pub const HOLD: Wild = Wild {
     group: HOLD_GROUP,
-    scene: &["difficulty normal", "time set 1000", "effect give @s resistance infinite 3 true"],
+    scene: &[
+        "difficulty normal",
+        "time set 1000",
+        "effect give @s resistance infinite 3 true",
+    ],
     masked: None,
     mobs: &[
         r#"summon pillager 6.5 -60 28.5 {UUID:[I;9,9,63,1],PersistenceRequired:1b,Patrolling:1b,Tags:["wild"]}"#,
@@ -767,12 +1021,28 @@ const STEP_CLOSER: &[&str] = &["tp @s 8.5 -60 19.5 0 0"];
 fn play_hold(session: &mut Session) {
     use Act::{Run, Step};
     let looks = Run(HOLD.looks);
-    play_acts(session, &HOLD, &[Step(FIRST_TICKS), looks, Run(STEP_CLOSER), Step(LAST_TICKS), looks, Step(LAST_TICKS), looks]);
+    play_acts(
+        session,
+        &HOLD,
+        &[
+            Step(FIRST_TICKS),
+            looks,
+            Run(STEP_CLOSER),
+            Step(LAST_TICKS),
+            looks,
+            Step(LAST_TICKS),
+            looks,
+        ],
+    );
 }
 
 pub const FADING: Wild = Wild {
     group: FADING_GROUP,
-    scene: &["difficulty normal", "time set 18000", "effect give @s resistance infinite 3 true"],
+    scene: &[
+        "difficulty normal",
+        "time set 18000",
+        "effect give @s resistance infinite 3 true",
+    ],
     masked: None,
     mobs: &[
         r#"summon vex 8.5 -57 18.5 {UUID:[I;9,9,64,1],PersistenceRequired:1b,life_ticks:40,Tags:["wild"]}"#,
@@ -794,7 +1064,11 @@ fn play_fading(session: &mut Session) {
 
 pub const TRUST: Wild = Wild {
     group: TRUST_GROUP,
-    scene: &["difficulty normal", "time set 18000", "effect give @s resistance infinite 3 true"],
+    scene: &[
+        "difficulty normal",
+        "time set 18000",
+        "effect give @s resistance infinite 3 true",
+    ],
     masked: None,
     mobs: &[
         r#"summon fox 10.5 -60 10.5 {UUID:[I;9,9,65,1],PersistenceRequired:1b,Trusted:[[I;-982590778,288635462,-1486187044,-1744291595]],Tags:["wild"]}"#,
@@ -836,27 +1110,51 @@ fn play_sneeze(session: &mut Session) {
 
 pub const GRUMPY: Wild = Wild {
     group: GRUMPY_GROUP,
-    scene: &["difficulty normal", "time set 1000", "effect give @s resistance infinite 3 true"],
+    scene: &[
+        "difficulty normal",
+        "time set 1000",
+        "effect give @s resistance infinite 3 true",
+    ],
     masked: None,
     mobs: &[
         r#"summon panda 8.5 -60 14.5 {UUID:[I;9,9,67,1],MainGene:"aggressive",HiddenGene:"aggressive",Tags:["wild"]}"#,
         r#"summon panda 12.5 -60 16.5 {UUID:[I;9,9,67,2],MainGene:"aggressive",HiddenGene:"aggressive",Tags:["wild"]}"#,
     ],
-    looks: &["data get entity @s Health", "tellraw @s {\"nbt\":\"Pos\",\"entity\":\"@e[type=panda]\"}"],
+    looks: &[
+        "data get entity @s Health",
+        "tellraw @s {\"nbt\":\"Pos\",\"entity\":\"@e[type=panda]\"}",
+    ],
     script: play_grumpy,
 };
 
-const PROVOKE: &[&str] = &["damage 00000009-0000-0009-0000-004300000001 1 minecraft:player_attack by @s"];
+const PROVOKE: &[&str] =
+    &["damage 00000009-0000-0009-0000-004300000001 1 minecraft:player_attack by @s"];
 
 fn play_grumpy(session: &mut Session) {
     use Act::{Run, Step};
     let looks = Run(GRUMPY.looks);
-    play_acts(session, &GRUMPY, &[Step(FIRST_TICKS), looks, Run(PROVOKE), Step(LAST_TICKS), looks, Step(LAST_TICKS), looks]);
+    play_acts(
+        session,
+        &GRUMPY,
+        &[
+            Step(FIRST_TICKS),
+            looks,
+            Run(PROVOKE),
+            Step(LAST_TICKS),
+            looks,
+            Step(LAST_TICKS),
+            looks,
+        ],
+    );
 }
 
 pub const LURE: Wild = Wild {
     group: LURE_GROUP,
-    scene: &["time set 1000", "gamemode creative", "item replace entity @s weapon.mainhand with minecraft:slime_ball"],
+    scene: &[
+        "time set 1000",
+        "gamemode creative",
+        "item replace entity @s weapon.mainhand with minecraft:slime_ball",
+    ],
     masked: None,
     mobs: &[
         r#"summon sulfur_cube 8.5 -60 15.5 {UUID:[I;9,9,68,1],PersistenceRequired:1b,Age:-24000,Tags:["wild"]}"#,
@@ -874,7 +1172,17 @@ const SWAP_LURE: &[&str] = &["item replace entity @s weapon.mainhand with minecr
 fn play_lure(session: &mut Session) {
     use Act::{Run, Step};
     let looks = Run(LURE.looks);
-    play_acts(session, &LURE, &[Step(FIRST_TICKS), looks, Run(SWAP_LURE), Step(FIRST_TICKS), looks]);
+    play_acts(
+        session,
+        &LURE,
+        &[
+            Step(FIRST_TICKS),
+            looks,
+            Run(SWAP_LURE),
+            Step(FIRST_TICKS),
+            looks,
+        ],
+    );
 }
 
 pub const MIMIC: Wild = Wild {
@@ -901,7 +1209,11 @@ fn play_mimic(session: &mut Session) {
 
 pub const BULLETS: Wild = Wild {
     group: BULLETS_GROUP,
-    scene: &["difficulty normal", "time set 1000", "effect give @s resistance infinite 4 true"],
+    scene: &[
+        "difficulty normal",
+        "time set 1000",
+        "effect give @s resistance infinite 4 true",
+    ],
     masked: None,
     mobs: &[
         r#"summon shulker 8.5 -60 14.5 {UUID:[I;9,9,70,1],Tags:["wild"]}"#,
@@ -923,7 +1235,11 @@ fn play_bullets(session: &mut Session) {
 
 pub const SHOULDER: Wild = Wild {
     group: SHOULDER_GROUP,
-    scene: &["difficulty normal", "time set 1000", "effect give @s resistance infinite 4 true"],
+    scene: &[
+        "difficulty normal",
+        "time set 1000",
+        "effect give @s resistance infinite 4 true",
+    ],
     masked: None,
     mobs: &[
         r#"summon parrot 10.5 -60 10.5 {UUID:[I;9,9,73,1],PersistenceRequired:1b,Variant:1,Tags:["wild"]}"#,
@@ -937,7 +1253,8 @@ pub const SHOULDER: Wild = Wild {
     script: play_shoulder,
 };
 
-const ADOPT: &[&str] = &["execute as @e[type=parrot] run data modify entity @s Owner set from entity @p UUID"];
+const ADOPT: &[&str] =
+    &["execute as @e[type=parrot] run data modify entity @s Owner set from entity @p UUID"];
 const SHAKE_OFF: &str = "damage @s 1 minecraft:generic";
 const SHOULDER_KILL: &[&str] = &["kill @e[tag=wild]", "kill @e[type=parrot]"];
 const PERCH_LEFT: &[&str] = &["tp 00000009-0000-0009-0000-004900000001 @s"];
@@ -968,7 +1285,12 @@ fn play_shoulder(session: &mut Session) {
 
 pub const SPLIT: Wild = Wild {
     group: SPLIT_GROUP,
-    scene: &["difficulty normal", "time set 1000", "gamemode creative", "team add guards"],
+    scene: &[
+        "difficulty normal",
+        "time set 1000",
+        "gamemode creative",
+        "team add guards",
+    ],
     masked: None,
     mobs: &[
         r#"summon shulker 8.5 -60 14.5 {UUID:[I;9,9,74,1],Tags:["wild"]}"#,
@@ -984,7 +1306,10 @@ pub const SPLIT: Wild = Wild {
 };
 
 const GUARD: &[&str] = &["team join guards 00000009-0000-0009-0000-004a00000001"];
-const WEAKEN: &[&str] = &["damage 00000009-0000-0009-0000-004a00000003 1 minecraft:generic", "data get entity 00000009-0000-0009-0000-004a00000003 Pos"];
+const WEAKEN: &[&str] = &[
+    "damage 00000009-0000-0009-0000-004a00000003 1 minecraft:generic",
+    "data get entity 00000009-0000-0009-0000-004a00000003 Pos",
+];
 const SPLIT_TICKS: u64 = 200;
 const HURT_TICKS: u64 = 11;
 
@@ -1029,17 +1354,33 @@ pub const CARAVAN: Wild = Wild {
     script: play_caravan,
 };
 
-const HITCH: &[&str] = &["data modify entity 00000009-0000-0009-0000-004b00000001 leash.UUID set from entity @p UUID"];
+const HITCH: &[&str] =
+    &["data modify entity 00000009-0000-0009-0000-004b00000001 leash.UUID set from entity @p UUID"];
 const CARAVAN_TICKS: u64 = 200;
 
 fn play_caravan(session: &mut Session) {
     use Act::{Run, Step};
-    play_acts(session, &CARAVAN, &[Run(HITCH), Step(CARAVAN_TICKS), Run(CARAVAN.looks), Step(CARAVAN_TICKS), Run(CARAVAN.looks)]);
+    play_acts(
+        session,
+        &CARAVAN,
+        &[
+            Run(HITCH),
+            Step(CARAVAN_TICKS),
+            Run(CARAVAN.looks),
+            Step(CARAVAN_TICKS),
+            Run(CARAVAN.looks),
+        ],
+    );
 }
 
 pub const CREEP: Wild = Wild {
     group: CREEP_GROUP,
-    scene: &["difficulty normal", "time set 18000", "effect give @s resistance infinite 4 true", "tp @s 8.5 -60 8.5 0 0"],
+    scene: &[
+        "difficulty normal",
+        "time set 18000",
+        "effect give @s resistance infinite 4 true",
+        "tp @s 8.5 -60 8.5 0 0",
+    ],
     masked: None,
     mobs: &[
         r#"summon creaking 8.5 -60 1.5 {UUID:[I;9,9,76,1],Tags:["wild"]}"#,
@@ -1057,7 +1398,17 @@ const TURN_AROUND: &[&str] = &["tp @s 8.5 -60 8.5 180 0"];
 
 fn play_creep(session: &mut Session) {
     use Act::{Run, Step};
-    play_acts(session, &CREEP, &[Step(FIRST_TICKS), Run(CREEP.looks), Run(TURN_AROUND), Step(LAST_TICKS), Run(CREEP.looks)]);
+    play_acts(
+        session,
+        &CREEP,
+        &[
+            Step(FIRST_TICKS),
+            Run(CREEP.looks),
+            Run(TURN_AROUND),
+            Step(LAST_TICKS),
+            Run(CREEP.looks),
+        ],
+    );
 }
 
 pub const SHY: Wild = Wild {
@@ -1082,7 +1433,17 @@ const SCARE: &[&str] = &["damage 00000009-0000-0009-0000-004d00000002 1 minecraf
 
 fn play_shy(session: &mut Session) {
     use Act::{Run, Step};
-    play_acts(session, &SHY, &[Step(FIRST_TICKS), Run(SHY.looks), Run(SCARE), Step(LAST_TICKS), Run(SHY.looks)]);
+    play_acts(
+        session,
+        &SHY,
+        &[
+            Step(FIRST_TICKS),
+            Run(SHY.looks),
+            Run(SCARE),
+            Step(LAST_TICKS),
+            Run(SHY.looks),
+        ],
+    );
 }
 
 pub const DREAD: Wild = Wild {
@@ -1124,12 +1485,27 @@ const TOW_TICKS: u64 = 100;
 
 fn play_tow(session: &mut Session) {
     use Act::{Run, Step};
-    play_acts(session, &TOW, &[Run(HITCH_BOTH), Step(TOW_TICKS), Run(TOW.looks), Run(WALK_OFF), Step(TOW_TICKS), Run(TOW.looks)]);
+    play_acts(
+        session,
+        &TOW,
+        &[
+            Run(HITCH_BOTH),
+            Step(TOW_TICKS),
+            Run(TOW.looks),
+            Run(WALK_OFF),
+            Step(TOW_TICKS),
+            Run(TOW.looks),
+        ],
+    );
 }
 
 pub const VOLLEY: Wild = Wild {
     group: VOLLEY_GROUP,
-    scene: &["difficulty normal", "time set 1000", "effect give @s resistance infinite 4 true"],
+    scene: &[
+        "difficulty normal",
+        "time set 1000",
+        "effect give @s resistance infinite 4 true",
+    ],
     masked: None,
     mobs: &[
         r#"summon piglin 8.5 -60 20.5 {UUID:[I;9,9,80,1],PersistenceRequired:1b,IsImmuneToZombification:1b,equipment:{mainhand:{id:"minecraft:crossbow"}},Tags:["wild"]}"#,
@@ -1146,13 +1522,21 @@ pub const VOLLEY: Wild = Wild {
 
 pub const SWOOP: Wild = Wild {
     group: SWOOP_GROUP,
-    scene: &["difficulty normal", "time set 18000", "effect give @s resistance infinite 2 true"],
+    scene: &[
+        "difficulty normal",
+        "time set 18000",
+        "effect give @s resistance infinite 2 true",
+    ],
     masked: None,
     mobs: &[
         r#"summon phantom 8.5 -50 8.5 {UUID:[I;9,9,85,1],PersistenceRequired:1b,Tags:["wild"]}"#,
         r#"summon cat 40.5 -60 0.5 {NoAI:1b,UUID:[I;9,9,85,2],PersistenceRequired:1b,Tags:["wild"]}"#,
     ],
-    looks: &["data get entity @s Health", "data get entity 00000009-0000-0009-0000-005500000001 Pos", "data get entity 00000009-0000-0009-0000-005500000001 anchor_pos"],
+    looks: &[
+        "data get entity @s Health",
+        "data get entity 00000009-0000-0009-0000-005500000001 Pos",
+        "data get entity 00000009-0000-0009-0000-005500000001 anchor_pos",
+    ],
     script: play_swoop,
 };
 
@@ -1161,15 +1545,34 @@ const SWOOP_TICKS: u64 = 200;
 
 fn play_swoop(session: &mut Session) {
     use Act::{Run, Step};
-    play_acts(session, &SWOOP, &[Step(SWOOP_TICKS), Run(SWOOP.looks), Run(CAT_GUARD), Step(SWOOP_TICKS), Run(SWOOP.looks)]);
+    play_acts(
+        session,
+        &SWOOP,
+        &[
+            Step(SWOOP_TICKS),
+            Run(SWOOP.looks),
+            Run(CAT_GUARD),
+            Step(SWOOP_TICKS),
+            Run(SWOOP.looks),
+        ],
+    );
 }
 
 pub const HEXES: Wild = Wild {
     group: HEXES_GROUP,
-    scene: &["difficulty normal", "time set 18000", "effect give @s minecraft:resistance infinite 4 true"],
+    scene: &[
+        "difficulty normal",
+        "time set 18000",
+        "effect give @s minecraft:resistance infinite 4 true",
+    ],
     masked: None,
-    mobs: &[r#"summon witch 8.5 -60 18.5 {UUID:[I;9,9,87,1],PersistenceRequired:1b,Tags:["wild"]}"#],
-    looks: &["data get entity @s active_effects", "data get entity 00000009-0000-0009-0000-005700000001 Health"],
+    mobs: &[
+        r#"summon witch 8.5 -60 18.5 {UUID:[I;9,9,87,1],PersistenceRequired:1b,Tags:["wild"]}"#,
+    ],
+    looks: &[
+        "data get entity @s active_effects",
+        "data get entity 00000009-0000-0009-0000-005700000001 Health",
+    ],
     script: |session| play(session, &HEXES),
 };
 
@@ -1192,7 +1595,11 @@ pub const GIFT: Wild = Wild {
 
 pub const HIVE: Wild = Wild {
     group: HIVE_GROUP,
-    scene: &["setblock 4 -60 4 minecraft:beehive[facing=south]", "setblock 6 -60 6 minecraft:oak_fence", "setblock 10 -60 4 minecraft:poppy"],
+    scene: &[
+        "setblock 4 -60 4 minecraft:beehive[facing=south]",
+        "setblock 6 -60 6 minecraft:oak_fence",
+        "setblock 10 -60 4 minecraft:poppy",
+    ],
     masked: None,
     mobs: &[
         r#"summon bee 4.5 -59.5 5.7 {UUID:[I;9,9,89,1],PersistenceRequired:1b,HasNectar:1b,hive_pos:[I;4,-60,4],flower_pos:[I;10,-60,4],leash:[I;6,-60,6],Tags:["wild"]}"#,
@@ -1226,7 +1633,14 @@ pub const RAM: Wild = Wild {
 };
 
 const RAM_TICKS: u64 = 100;
-const RAM_ACTS: &[Act] = &[Act::Step(RAM_TICKS), Act::Run(RAM.looks), Act::Step(RAM_TICKS), Act::Run(RAM.looks), Act::Step(RAM_TICKS), Act::Run(RAM.looks)];
+const RAM_ACTS: &[Act] = &[
+    Act::Step(RAM_TICKS),
+    Act::Run(RAM.looks),
+    Act::Step(RAM_TICKS),
+    Act::Run(RAM.looks),
+    Act::Step(RAM_TICKS),
+    Act::Run(RAM.looks),
+];
 
 pub const KILLER: Wild = Wild {
     group: KILLER_GROUP,
@@ -1247,18 +1661,32 @@ pub const FLUTTER: Wild = Wild {
     group: FLUTTER_GROUP,
     scene: &["gamemode creative"],
     masked: None,
-    mobs: &[r#"summon allay 12.5 -59 14.5 {UUID:[I;9,9,93,1],PersistenceRequired:1b,Tags:["wild"]}"#],
-    looks: &["data get entity 00000009-0000-0009-0000-005d00000001 Pos", "data get entity 00000009-0000-0009-0000-005d00000001 Brain"],
+    mobs: &[
+        r#"summon allay 12.5 -59 14.5 {UUID:[I;9,9,93,1],PersistenceRequired:1b,Tags:["wild"]}"#,
+    ],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-005d00000001 Pos",
+        "data get entity 00000009-0000-0009-0000-005d00000001 Brain",
+    ],
     script: |session| play_acts(session, &FLUTTER, FLUTTER_ACTS),
 };
 
 const FLUTTER_TICKS: u64 = 100;
 const FLUTTER_HURT: &str = "damage 00000009-0000-0009-0000-005d00000001 1 minecraft:generic";
-const FLUTTER_ACTS: &[Act] = &[Act::Step(FLUTTER_TICKS), Act::Run(FLUTTER.looks), Act::InPhase(FLUTTER_HURT), Act::Step(FLUTTER_TICKS), Act::Run(FLUTTER.looks)];
+const FLUTTER_ACTS: &[Act] = &[
+    Act::Step(FLUTTER_TICKS),
+    Act::Run(FLUTTER.looks),
+    Act::InPhase(FLUTTER_HURT),
+    Act::Step(FLUTTER_TICKS),
+    Act::Run(FLUTTER.looks),
+];
 
 pub const DIVE: Wild = Wild {
     group: DIVE_GROUP,
-    scene: &["gamemode creative", "fill 2 -63 12 16 -61 26 minecraft:water"],
+    scene: &[
+        "gamemode creative",
+        "fill 2 -63 12 16 -61 26 minecraft:water",
+    ],
     masked: None,
     mobs: &[
         r#"summon iron_golem 13.5 -63 23.5 {UUID:[I;9,9,94,1],NoAI:1b,PersistenceRequired:1b,Tags:["wild"]}"#,
@@ -1273,7 +1701,14 @@ pub const DIVE: Wild = Wild {
 };
 
 const DIVE_TICKS: u64 = 100;
-const DIVE_ACTS: &[Act] = &[Act::Step(DIVE_TICKS), Act::Run(DIVE.looks), Act::Step(DIVE_TICKS), Act::Run(DIVE.looks), Act::Step(DIVE_TICKS), Act::Run(DIVE.looks)];
+const DIVE_ACTS: &[Act] = &[
+    Act::Step(DIVE_TICKS),
+    Act::Run(DIVE.looks),
+    Act::Step(DIVE_TICKS),
+    Act::Run(DIVE.looks),
+    Act::Step(DIVE_TICKS),
+    Act::Run(DIVE.looks),
+];
 
 pub const SNATCH: Wild = Wild {
     group: SNATCH_GROUP,
@@ -1342,13 +1777,22 @@ pub const MELEE: Wild = Wild {
 };
 
 const MELEE_TICKS: u64 = 100;
-const MELEE_ACTS: &[Act] = &[Act::Step(MELEE_TICKS), Act::Run(MELEE.looks), Act::Step(MELEE_TICKS), Act::Run(MELEE.looks), Act::Step(MELEE_TICKS), Act::Run(MELEE.looks)];
+const MELEE_ACTS: &[Act] = &[
+    Act::Step(MELEE_TICKS),
+    Act::Run(MELEE.looks),
+    Act::Step(MELEE_TICKS),
+    Act::Run(MELEE.looks),
+    Act::Step(MELEE_TICKS),
+    Act::Run(MELEE.looks),
+];
 
 pub const DIG: Wild = Wild {
     group: DIG_GROUP,
     scene: &["gamemode creative"],
     masked: None,
-    mobs: &[r#"summon sniffer 12.5 -60 16.5 {UUID:[I;9,9,98,1],PersistenceRequired:1b,Tags:["wild"]}"#],
+    mobs: &[
+        r#"summon sniffer 12.5 -60 16.5 {UUID:[I;9,9,98,1],PersistenceRequired:1b,Tags:["wild"]}"#,
+    ],
     looks: &[
         "data get entity 00000009-0000-0009-0000-006200000001 Pos",
         "data get entity 00000009-0000-0009-0000-006200000001 Brain",
@@ -1358,7 +1802,14 @@ pub const DIG: Wild = Wild {
 };
 
 const DIG_TICKS: u64 = 120;
-const DIG_ACTS: &[Act] = &[Act::Step(DIG_TICKS), Act::Run(DIG.looks), Act::Step(DIG_TICKS), Act::Run(DIG.looks), Act::Step(DIG_TICKS), Act::Run(DIG.looks)];
+const DIG_ACTS: &[Act] = &[
+    Act::Step(DIG_TICKS),
+    Act::Run(DIG.looks),
+    Act::Step(DIG_TICKS),
+    Act::Run(DIG.looks),
+    Act::Step(DIG_TICKS),
+    Act::Run(DIG.looks),
+];
 
 pub const HEED: Wild = Wild {
     group: HEED_GROUP,
@@ -1368,16 +1819,28 @@ pub const HEED: Wild = Wild {
         r#"summon warden 6.5 -60 18.5 {UUID:[I;9,9,99,1],PersistenceRequired:1b,Brain:{memories:{"minecraft:dig_cooldown":{value:{},ttl:1200L}}},Tags:["wild"]}"#,
         r#"summon snowball 16.5 -55 22.5 {UUID:[I;9,9,99,2],Motion:[0.0d,-0.5d,0.0d]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-006300000001 Pos", "data get entity 00000009-0000-0009-0000-006300000001 Brain"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-006300000001 Pos",
+        "data get entity 00000009-0000-0009-0000-006300000001 Brain",
+    ],
     script: |session| play_acts(session, &HEED, HEED_ACTS),
 };
 
 const HEED_TICKS: u64 = 100;
-const HEED_ACTS: &[Act] = &[Act::Step(HEED_TICKS), Act::Run(HEED.looks), Act::Step(HEED_TICKS), Act::Run(HEED.looks)];
+const HEED_ACTS: &[Act] = &[
+    Act::Step(HEED_TICKS),
+    Act::Run(HEED.looks),
+    Act::Step(HEED_TICKS),
+    Act::Run(HEED.looks),
+];
 
 pub const NAP: Wild = Wild {
     group: NAP_GROUP,
-    scene: &["time set 1000", "gamemode creative", "fill 16 -57 16 26 -57 26 minecraft:stone"],
+    scene: &[
+        "time set 1000",
+        "gamemode creative",
+        "fill 16 -57 16 26 -57 26 minecraft:stone",
+    ],
     masked: None,
     mobs: &[
         r#"summon fox 21.5 -60 21.5 {UUID:[I;9,9,86,1],PersistenceRequired:1b,Tags:["wild"]}"#,
@@ -1402,7 +1865,11 @@ fn play_nap(session: &mut Session) {
 
 pub const BARTER: Wild = Wild {
     group: BARTER_GROUP,
-    scene: &["time set 1000", "gamemode creative", "item replace entity @s armor.head with minecraft:golden_helmet"],
+    scene: &[
+        "time set 1000",
+        "gamemode creative",
+        "item replace entity @s armor.head with minecraft:golden_helmet",
+    ],
     masked: None,
     mobs: &[
         r#"summon piglin 8.5 -60 16.5 {UUID:[I;9,9,81,1],PersistenceRequired:1b,IsImmuneToZombification:1b,Tags:["wild"]}"#,
@@ -1424,7 +1891,11 @@ fn play_barter(session: &mut Session) {
 
 pub const BEG: Wild = Wild {
     group: BEG_GROUP,
-    scene: &["time set 1000", "gamemode creative", "item replace entity @s weapon.mainhand with minecraft:bone"],
+    scene: &[
+        "time set 1000",
+        "gamemode creative",
+        "item replace entity @s weapon.mainhand with minecraft:bone",
+    ],
     masked: Some(WOLF_DATA_ANGER_END_TIME),
     mobs: &[
         r#"summon wolf 8.5 -60 14.5 {UUID:[I;9,9,82,1],PersistenceRequired:1b,Tags:["wild"]}"#,
@@ -1492,7 +1963,19 @@ const HIDE_TICKS: u64 = 300;
 fn play_bell(session: &mut Session) {
     use Act::{Run, Step};
     let looks = Run(BELL.looks);
-    play_acts(session, &BELL, &[Step(FIRST_TICKS), looks, Run(RING), Step(RING_TICKS), looks, Step(HIDE_TICKS), looks]);
+    play_acts(
+        session,
+        &BELL,
+        &[
+            Step(FIRST_TICKS),
+            looks,
+            Run(RING),
+            Step(RING_TICKS),
+            looks,
+            Step(HIDE_TICKS),
+            looks,
+        ],
+    );
 }
 
 pub const FROST: Wild = Wild {
@@ -1504,7 +1987,9 @@ pub const FROST: Wild = Wild {
         "fill 8 -60 20 8 -58 20 minecraft:powder_snow",
     ],
     masked: None,
-    mobs: &[r#"summon skeleton 8.5 -60 20.5 {UUID:[I;9,9,51,1],PersistenceRequired:1b,FreezingTime:100,Tags:["wild"]}"#],
+    mobs: &[
+        r#"summon skeleton 8.5 -60 20.5 {UUID:[I;9,9,51,1],PersistenceRequired:1b,FreezingTime:100,Tags:["wild"]}"#,
+    ],
     looks: &["data get entity @e[tag=wild,limit=1] StrayConversionTime"],
     script: play_frost,
 };
@@ -1513,7 +1998,10 @@ const FROST_TICKS: u64 = 300;
 
 pub const BOARS: Wild = Wild {
     group: BOARS_GROUP,
-    scene: &["difficulty normal", "effect give @s resistance infinite 3 true"],
+    scene: &[
+        "difficulty normal",
+        "effect give @s resistance infinite 3 true",
+    ],
     masked: None,
     mobs: &[
         r#"summon hoglin 8.5 -60 15.5 {UUID:[I;9,9,57,1],PersistenceRequired:1b,Tags:["wild"]}"#,
@@ -1531,7 +2019,11 @@ fn play_boars(session: &mut Session) {
 
 pub const GOO: Wild = Wild {
     group: GOO_GROUP,
-    scene: &["difficulty normal", "time set 18000", "effect give @s resistance infinite 3 true"],
+    scene: &[
+        "difficulty normal",
+        "time set 18000",
+        "effect give @s resistance infinite 3 true",
+    ],
     masked: None,
     mobs: &[
         r#"summon slime 8.5 -60 13.5 {UUID:[I;9,9,56,1],Size:2,PersistenceRequired:1b,Tags:["wild"]}"#,
@@ -1539,19 +2031,29 @@ pub const GOO: Wild = Wild {
         r#"summon sulfur_cube 4.5 -60 14.5 {UUID:[I;9,9,56,3],PersistenceRequired:1b,Tags:["wild"]}"#,
         r#"summon item 6.5 -60 16.5 {UUID:[I;9,9,56,4],Item:{id:"minecraft:slime_ball",count:2},Tags:["wild"]}"#,
     ],
-    looks: &["data get entity @s Health", "data get entity 00000009-0000-0009-0000-003800000003 Pos"],
+    looks: &[
+        "data get entity @s Health",
+        "data get entity 00000009-0000-0009-0000-003800000003 Pos",
+    ],
     script: |session| play_ending(session, &GOO, SETUP, &[KILL, KILL_SPLITS], THAWED),
 };
 
 pub const CHARGE: Wild = Wild {
     group: CHARGE_GROUP,
-    scene: &["difficulty normal", "effect give @s resistance infinite 3 true", "fill 2 -62 4 16 -60 26 water"],
+    scene: &[
+        "difficulty normal",
+        "effect give @s resistance infinite 3 true",
+        "fill 2 -62 4 16 -60 26 water",
+    ],
     masked: None,
     mobs: &[
         r#"summon zombie_nautilus 12.5 -62 18.5 {UUID:[I;9,9,55,1],PersistenceRequired:1b,Tags:["wild"]}"#,
         r#"summon nautilus 4.5 -62 16.5 {UUID:[I;9,9,55,2],PersistenceRequired:1b,Tags:["wild"]}"#,
     ],
-    looks: &["data get entity @s Health", "data get entity 00000009-0000-0009-0000-003700000001 Pos"],
+    looks: &[
+        "data get entity @s Health",
+        "data get entity 00000009-0000-0009-0000-003700000001 Pos",
+    ],
     script: |session| play_ending(session, &CHARGE, SETUP, &[KILL], FROZEN),
 };
 
@@ -1569,19 +2071,28 @@ pub const BERRIES: Wild = Wild {
         r#"summon fox 10.5 -60 18.5 {UUID:[I;9,9,54,1],PersistenceRequired:1b,Tags:["wild"]}"#,
         r#"summon fox 6.5 -60 20.5 {UUID:[I;9,9,54,2],Type:"snow",PersistenceRequired:1b,Tags:["wild"]}"#,
     ],
-    looks: &["data get entity 00000009-0000-0009-0000-003600000001 Sleeping", "data get entity 00000009-0000-0009-0000-003600000002 equipment"],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-003600000001 Sleeping",
+        "data get entity 00000009-0000-0009-0000-003600000002 equipment",
+    ],
     script: |session| play(session, &BERRIES),
 };
 
 pub const CUBS: Wild = Wild {
     group: CUBS_GROUP,
-    scene: &["difficulty normal", "effect give @s resistance infinite 3 true"],
+    scene: &[
+        "difficulty normal",
+        "effect give @s resistance infinite 3 true",
+    ],
     masked: None,
     mobs: &[
         r#"summon polar_bear 8.5 -60 11.5 {UUID:[I;9,9,53,1],Age:-24000,PersistenceRequired:1b,Tags:["wild"]}"#,
         r#"summon polar_bear 8.5 -60 17.5 {UUID:[I;9,9,53,2],PersistenceRequired:1b,Rotation:[180f,0f],Tags:["wild"]}"#,
     ],
-    looks: &["data get entity @s Health", "data get entity 00000009-0000-0009-0000-003500000002 Pos"],
+    looks: &[
+        "data get entity @s Health",
+        "data get entity 00000009-0000-0009-0000-003500000002 Pos",
+    ],
     script: |session| play(session, &CUBS),
 };
 
@@ -1604,19 +2115,30 @@ fn play_frost(session: &mut Session) {
 
 pub const SWARM: Wild = Wild {
     group: SWARM_GROUP,
-    scene: &["difficulty normal", "effect give @s resistance infinite 3 true"],
+    scene: &[
+        "difficulty normal",
+        "effect give @s resistance infinite 3 true",
+    ],
     masked: None,
     mobs: &[
         r#"summon zombified_piglin 8.5 -60 16.5 {UUID:[I;9,9,50,1],PersistenceRequired:1b,Tags:["wild"]}"#,
         r#"summon zombified_piglin 12.5 -60 20.5 {UUID:[I;9,9,50,2],PersistenceRequired:1b,Tags:["wild"]}"#,
         r#"summon zombified_piglin 4.5 -60 22.5 {UUID:[I;9,9,50,3],PersistenceRequired:1b,IsBaby:1b,Tags:["wild"]}"#,
     ],
-    looks: &["data get entity @s Health", "damage 00000009-0000-0009-0000-003200000001 1 minecraft:player_attack by @s"],
+    looks: &[
+        "data get entity @s Health",
+        "damage 00000009-0000-0009-0000-003200000001 1 minecraft:player_attack by @s",
+    ],
     script: |session| play(session, &SWARM),
 };
 
 fn play_daylight(session: &mut Session) {
-    play_steps(session, &DAYLIGHT, &[DAYLIGHT_TICKS, DAYLIGHT_TICKS], LAST_TICKS);
+    play_steps(
+        session,
+        &DAYLIGHT,
+        &[DAYLIGHT_TICKS, DAYLIGHT_TICKS],
+        LAST_TICKS,
+    );
 }
 
 fn play_steps(session: &mut Session, wild: &Wild, first: &[u64], last: u64) {
@@ -1634,7 +2156,10 @@ enum Act {
 
 fn summon(session: &mut Session, mobs: &[&str]) -> u64 {
     let first = session.transcript.time_syncs + 1;
-    mobs.iter().map(|mob| synced_command(session, mob, SETTLE)).min().unwrap_or(first)
+    mobs.iter()
+        .map(|mob| synced_command(session, mob, SETTLE))
+        .min()
+        .unwrap_or(first)
 }
 
 fn play_acts(session: &mut Session, wild: &Wild, acts: &[Act]) {
@@ -1666,7 +2191,11 @@ fn play_roar(session: &mut Session) {
     session.transcript.hide_combat_end = true;
     run(session, SETUP);
     run(session, ROAR.scene);
-    session.step("raises the shield toward the ravager", &[Sequence::starting_at(1).use_item(OFF_HAND, SOUTH)], SETTLE);
+    session.step(
+        "raises the shield toward the ravager",
+        &[Sequence::starting_at(1).use_item(OFF_HAND, SOUTH)],
+        SETTLE,
+    );
     let summoned = summon(session, ROAR.mobs);
     step_ticks_in_phase(session, summoned, FIRST_TICKS);
     run(session, ROAR.looks);
@@ -1685,9 +2214,20 @@ const RAID_SCENE: &[&str] = &[
     "setblock 12 -60 12 minecraft:red_bed[part=foot,facing=east]",
     "setblock 13 -60 12 minecraft:red_bed[part=head,facing=east]",
 ];
-const BAD_OMEN: &[&str] = &["effect give @s minecraft:raid_omen 100 0", "effect give @s minecraft:bad_omen 30 0"];
-const RAID_OMEN: &[&str] = &["data get entity @s raid_omen_position", "effect clear @s minecraft:raid_omen", "effect give @s minecraft:raid_omen 1 0"];
-const RAID_LOOKS: &[&str] = &["execute if entity @e[type=pillager]", "execute if entity @e[type=vindicator]", "data get entity 00000009-0000-0009-0000-002900000001 Health"];
+const BAD_OMEN: &[&str] = &[
+    "effect give @s minecraft:raid_omen 100 0",
+    "effect give @s minecraft:bad_omen 30 0",
+];
+const RAID_OMEN: &[&str] = &[
+    "data get entity @s raid_omen_position",
+    "effect clear @s minecraft:raid_omen",
+    "effect give @s minecraft:raid_omen 1 0",
+];
+const RAID_LOOKS: &[&str] = &[
+    "execute if entity @e[type=pillager]",
+    "execute if entity @e[type=vindicator]",
+    "data get entity 00000009-0000-0009-0000-002900000001 Health",
+];
 const RAID_END: &[&str] = &["gamerule raids false", "kill @e[type=!player]"];
 const OMEN_TURNS: Duration = Duration::from_millis(1500);
 const OMEN_RUNS_OUT: Duration = Duration::from_millis(2500);
@@ -1704,7 +2244,15 @@ pub const RAID: Wild = Wild {
 };
 
 fn play_raid(session: &mut Session) {
-    play_raid_with(session, &RAID, &RaidPlay { before_wave: &[], after_wave: &[], looks: RAID_LOOKS });
+    play_raid_with(
+        session,
+        &RAID,
+        &RaidPlay {
+            before_wave: &[],
+            after_wave: &[],
+            looks: RAID_LOOKS,
+        },
+    );
 }
 
 pub const VICTORY: Wild = Wild {
@@ -1743,7 +2291,15 @@ fn play_victory(session: &mut Session) {
         (KILL_RAIDERS, VICTORY_TICKS),
         (VICTORY_LOOKS, CELEBRATION_TICKS),
     ];
-    play_raid_with(session, &VICTORY, &RaidPlay { before_wave: &[], after_wave: waves, looks: VICTORY_LOOKS });
+    play_raid_with(
+        session,
+        &VICTORY,
+        &RaidPlay {
+            before_wave: &[],
+            after_wave: waves,
+            looks: VICTORY_LOOKS,
+        },
+    );
 }
 
 pub const HEALERS: Wild = Wild {
@@ -1766,7 +2322,10 @@ const HEALERS_SCENE: &[&str] = &[
     "setblock 13 -60 12 minecraft:red_bed[part=head,facing=east]",
     "fill 3 -61 -99 5 -57 -96 minecraft:glass hollow",
 ];
-const HEALERS_FREED: &[&str] = &["fill 3 -60 -99 5 -57 -96 minecraft:air", "data get entity 00000009-0000-0009-0000-003a00000002 Wave"];
+const HEALERS_FREED: &[&str] = &[
+    "fill 3 -60 -99 5 -57 -96 minecraft:air",
+    "data get entity 00000009-0000-0009-0000-003a00000002 Wave",
+];
 const HEALING: &[&str] = &["execute as @e[type=pillager] run damage @s 6 minecraft:generic"];
 const HEALER_LOOKS: &[&str] = &[
     "data get entity 00000009-0000-0009-0000-003a00000002 Wave",
@@ -1782,7 +2341,15 @@ struct RaidPlay<'a> {
 }
 
 fn play_healers(session: &mut Session) {
-    play_raid_with(session, &HEALERS, &RaidPlay { before_wave: HEALERS_FREED, after_wave: &[(HEALING, HEAL_TICKS)], looks: HEALER_LOOKS });
+    play_raid_with(
+        session,
+        &HEALERS,
+        &RaidPlay {
+            before_wave: HEALERS_FREED,
+            after_wave: &[(HEALING, HEAL_TICKS)],
+            looks: HEALER_LOOKS,
+        },
+    );
 }
 
 fn play_raid_with(session: &mut Session, wild: &Wild, play: &RaidPlay) {
@@ -1794,9 +2361,17 @@ fn play_raid_with(session: &mut Session, wild: &Wild, play: &RaidPlay) {
     step_ticks_in_phase(session, summoned, FIRST_TICKS);
     run(session, wild.looks);
     run(session, BAD_OMEN);
-    session.step("turns the bad omen into a raid omen", &[play::client_tick_end()], OMEN_TURNS);
+    session.step(
+        "turns the bad omen into a raid omen",
+        &[play::client_tick_end()],
+        OMEN_TURNS,
+    );
     run(session, RAID_OMEN);
-    session.step("lets the raid omen run out", &[play::client_tick_end()], OMEN_RUNS_OUT);
+    session.step(
+        "lets the raid omen run out",
+        &[play::client_tick_end()],
+        OMEN_RUNS_OUT,
+    );
     step_ticks_in_phase(session, summoned, PRE_RAID_TICKS);
     run(session, play.before_wave);
     step_ticks_in_phase(session, summoned, WAVE_TICKS);
@@ -1812,7 +2387,12 @@ fn play_raid_with(session: &mut Session, wild: &Wild, play: &RaidPlay) {
     }
 }
 
-const SPAWN_SCENE: &[&str] = &["gamemode creative", "time set midnight", "gamerule spawn_mobs true", "difficulty normal"];
+const SPAWN_SCENE: &[&str] = &[
+    "gamemode creative",
+    "time set midnight",
+    "gamerule spawn_mobs true",
+    "difficulty normal",
+];
 const SPAWN_STOP: &[&str] = &["gamerule spawn_mobs false", "kill @e[type=!player]"];
 const KILL_SPLITS: &[&str] = &["kill @e[type=!player]"];
 const SPAWN_KILLS: &[&[&str]] = &[SPAWN_STOP, KILL_SPLITS, KILL_SPLITS];
@@ -1954,7 +2534,10 @@ pub const END_SPAWNING: Wild = Wild {
 pub const END_FAR: FarSpawning = FarSpawning {
     wild: &END_SPAWNING,
     entities: "world/dimensions/minecraft/the_end/entities",
-    forced: &["execute in minecraft:the_end run forceload add -144 -144 159 -1", "execute in minecraft:the_end run forceload add -144 0 159 159"],
+    forced: &[
+        "execute in minecraft:the_end run forceload add -144 -144 159 -1",
+        "execute in minecraft:the_end run forceload add -144 0 159 159",
+    ],
     dimension: "minecraft:the_end",
     chunks: [[-9, 9], [-9, 9]],
 };
@@ -1985,7 +2568,15 @@ pub const NOISE_SPAWNING: Wild = Wild {
         r#"summon cow 106.5 246 -40.5 {UUID:[I;9,9,33,10],NoAI:1b,Tags:["wild"]}"#,
     ],
     looks: &[],
-    script: |session| play_ending(session, &NOISE_SPAWNING, NOISE_SETUP, SPAWN_KILLS, &[NOISE_SETTLE]),
+    script: |session| {
+        play_ending(
+            session,
+            &NOISE_SPAWNING,
+            NOISE_SETUP,
+            SPAWN_KILLS,
+            &[NOISE_SETTLE],
+        )
+    },
 };
 
 pub const NOISE_FAR: FarSpawning = FarSpawning {
@@ -1996,7 +2587,12 @@ pub const NOISE_FAR: FarSpawning = FarSpawning {
     chunks: [[3, 9], [-5, 1]],
 };
 
-const NOISE_TICK_SCENE: &[&str] = &["gamemode creative", "gamerule spawn_mobs false", "weather rain", "gamerule random_tick_speed 100"];
+const NOISE_TICK_SCENE: &[&str] = &[
+    "gamemode creative",
+    "gamerule spawn_mobs false",
+    "weather rain",
+    "gamerule random_tick_speed 100",
+];
 
 pub const NOISE_TICKS: Wild = Wild {
     group: NOISE_TICKS_GROUP,
@@ -2004,10 +2600,21 @@ pub const NOISE_TICKS: Wild = Wild {
     masked: None,
     mobs: &[],
     looks: &[],
-    script: |session| play_ending(session, &NOISE_TICKS, NOISE_SETUP, &[], &[&["gamerule random_tick_speed 0"], NOISE_SETTLE]),
+    script: |session| {
+        play_ending(
+            session,
+            &NOISE_TICKS,
+            NOISE_SETUP,
+            &[],
+            &[&["gamerule random_tick_speed 0"], NOISE_SETTLE],
+        )
+    },
 };
 
-pub const NOISE_TICKS_FAR: FarSpawning = FarSpawning { wild: &NOISE_TICKS, ..NOISE_FAR };
+pub const NOISE_TICKS_FAR: FarSpawning = FarSpawning {
+    wild: &NOISE_TICKS,
+    ..NOISE_FAR
+};
 
 pub fn set_up_far_spawning(pair: &mut Pair, far: &FarSpawning) {
     pair.remove_from_running_worlds(far.entities);
@@ -2017,14 +2624,27 @@ pub fn set_up_far_spawning(pair: &mut Pair, far: &FarSpawning) {
     for x in west..=east {
         for z in north..=south {
             if x == west || x == east || z == north || z == south {
-                pair.run_console_until(&format!("execute in {} if loaded {} 70 {}", far.dimension, x * 16, z * 16), PASSED);
+                pair.run_console_until(
+                    &format!(
+                        "execute in {} if loaded {} 70 {}",
+                        far.dimension,
+                        x * 16,
+                        z * 16
+                    ),
+                    PASSED,
+                );
             }
         }
     }
 }
 
 pub fn compare(wild: &Wild, vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), wild.group, &[(OPERATOR, wild.script)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        wild.group,
+        &[(OPERATOR, wild.script)],
+    )
 }
 
 const SEEDED_SCENES: [&str; 57] = [
@@ -2113,7 +2733,13 @@ fn kill_in_phase(session: &mut Session, summoned: u64, kill: &[&str]) {
     step_ticks_in_phase(session, summoned, DEATH_TICKS);
 }
 
-fn play_ending(session: &mut Session, wild: &Wild, setup: &[&str], kills: &[&[&str]], ending: &[&[&str]]) {
+fn play_ending(
+    session: &mut Session,
+    wild: &Wild,
+    setup: &[&str],
+    kills: &[&[&str]],
+    ending: &[&[&str]],
+) {
     session.transcript.confirm_teleports = true;
     session.transcript.hide_combat_end = true;
     session.transcript.masked_data = wild.masked;

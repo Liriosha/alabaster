@@ -1,6 +1,6 @@
 use calcite_data::{Block, enchantment_rules};
-use calcite_java::character::is_blank;
 use calcite_items::{ItemStack, Value};
+use calcite_java::character::is_blank;
 use calcite_random::RandomSource;
 
 use super::super::super::{CREATIVE, PlayListener};
@@ -64,7 +64,12 @@ fn failed() -> Priced {
     }
 }
 
-fn price(input: Option<&ItemStack>, addition: Option<&ItemStack>, name: Option<&str>, creative: bool) -> Priced {
+fn price(
+    input: Option<&ItemStack>,
+    addition: Option<&ItemStack>,
+    name: Option<&str>,
+    creative: bool,
+) -> Priced {
     let Some(input) = input.filter(|input| can_store(input)) else {
         return failed();
     };
@@ -93,7 +98,8 @@ fn price(input: Option<&ItemStack>, addition: Option<&ItemStack>, name: Option<&
             }
             if result.is_damageable() && !using_book {
                 let left = |stack: &ItemStack| stack.max_damage_or_zero() - stack.damage_value();
-                let bonus = left(addition) + result.max_damage_or_zero() * DURABILITY_BONUS_PERCENT / 100;
+                let bonus =
+                    left(addition) + result.max_damage_or_zero() * DURABILITY_BONUS_PERCENT / 100;
                 let damage = (result.max_damage_or_zero() - (left(input) + bonus)).max(0);
                 if damage < result.damage_value() {
                     set_damage(&mut result, damage);
@@ -102,8 +108,15 @@ fn price(input: Option<&ItemStack>, addition: Option<&ItemStack>, name: Option<&
             }
             let (mut any_compatible, mut any_incompatible) = (false, false);
             for (enchantment, level) in addition.enchantments_for_crafting() {
-                let current = enchantments.iter().find(|(known, _)| *known == enchantment).map_or(0, |(_, level)| *level);
-                let mut level = if current == level { level + 1 } else { level.max(current) };
+                let current = enchantments
+                    .iter()
+                    .find(|(known, _)| *known == enchantment)
+                    .map_or(0, |(_, level)| *level);
+                let mut level = if current == level {
+                    level + 1
+                } else {
+                    level.max(current)
+                };
                 let mut fits = input.can_enchant(enchantment) || creative || is_book(input);
                 for &(other, _) in &enchantments {
                     if other != enchantment && !compatible(enchantment, other) {
@@ -118,11 +131,18 @@ fn price(input: Option<&ItemStack>, addition: Option<&ItemStack>, name: Option<&
                 any_compatible = true;
                 let rule = enchantment_rules(enchantment);
                 level = level.min(rule.max_level);
-                match enchantments.iter_mut().find(|(known, _)| *known == enchantment) {
+                match enchantments
+                    .iter_mut()
+                    .find(|(known, _)| *known == enchantment)
+                {
                     Some(entry) => entry.1 = level,
                     None => enchantments.push((enchantment, level)),
                 }
-                let fee = if using_book { (rule.anvil_cost / 2).max(1) } else { rule.anvil_cost };
+                let fee = if using_book {
+                    (rule.anvil_cost / 2).max(1)
+                } else {
+                    rule.anvil_cost
+                };
                 price += fee * level;
                 if input.count > 1 {
                     price = TOO_EXPENSIVE;
@@ -139,7 +159,10 @@ fn price(input: Option<&ItemStack>, addition: Option<&ItemStack>, name: Option<&
             if name != calcite_protocol::plain_text(&hover_name(input)) {
                 naming = 1;
                 price += 1;
-                result.set_component(CUSTOM_NAME, Value::Nbt(component::encode(&Component::literal(name.to_owned()))));
+                result.set_component(
+                    CUSTOM_NAME,
+                    Value::Nbt(component::encode(&Component::literal(name.to_owned()))),
+                );
             }
         }
         None if input.component(CUSTOM_NAME).is_some() => {
@@ -149,7 +172,11 @@ fn price(input: Option<&ItemStack>, addition: Option<&ItemStack>, name: Option<&
         }
         None => {}
     }
-    let mut cost = if price <= 0 { 0 } else { (tax + i64::from(price)).clamp(0, i64::from(i32::MAX)) as i32 };
+    let mut cost = if price <= 0 {
+        0
+    } else {
+        (tax + i64::from(price)).clamp(0, i64::from(i32::MAX)) as i32
+    };
     let mut only_renaming = false;
     if naming == price && naming > 0 {
         cost = cost.min(TOO_EXPENSIVE - 1);
@@ -182,7 +209,12 @@ impl PlayListener {
     pub(super) fn anvil_changed(&mut self, acting: &mut Acting) {
         let creative = self.game_mode == CREATIVE;
         let state = &self.menus.active().contents.station;
-        let priced = price(self.input(0), self.input(1), state.item_name.as_deref(), creative);
+        let priced = price(
+            self.input(0),
+            self.input(1),
+            state.item_name.as_deref(),
+            creative,
+        );
         let state = self.state();
         state.cost = priced.cost;
         state.repair_count = priced.repair_count;
@@ -195,8 +227,13 @@ impl PlayListener {
     }
 
     pub(super) fn anvil_rename(&mut self, name: &str, acting: &mut Acting) {
-        let filtered: String = name.chars().filter(|&c| c != '\u{a7}' && c >= ' ' && c != '\u{7f}').collect();
-        if filtered.encode_utf16().count() > MAX_NAME_LENGTH || self.state().item_name.as_deref() == Some(&filtered) {
+        let filtered: String = name
+            .chars()
+            .filter(|&c| c != '\u{a7}' && c >= ' ' && c != '\u{7f}')
+            .collect();
+        if filtered.encode_utf16().count() > MAX_NAME_LENGTH
+            || self.state().item_name.as_deref() == Some(&filtered)
+        {
             return;
         }
         self.state().item_name = Some(filtered);
@@ -225,26 +262,41 @@ impl PlayListener {
             self.set_input(1, None, acting);
         }
         self.state().cost = 0;
-        let renamed = self.state().item_name.clone().filter(|name| !is_blank(name));
+        let renamed = self
+            .state()
+            .item_name
+            .clone()
+            .filter(|name| !is_blank(name));
         if let Some(name) = renamed
-            && self.input(0).is_some_and(|input| calcite_protocol::plain_text(&hover_name(input)) != name)
+            && self
+                .input(0)
+                .is_some_and(|input| calcite_protocol::plain_text(&hover_name(input)) != name)
         {
             acting.named.push(name);
         }
         self.set_input(0, None, acting);
         let state = acting.world_level().block(pos);
-        let anvil = DAMAGED_ANVILS.iter().find(|(name, _)| *name == state.block().name());
+        let anvil = DAMAGED_ANVILS
+            .iter()
+            .find(|(name, _)| *name == state.block().name());
         let damaged = anvil.is_some() && !creative && self.random().next_float() < DAMAGE_CHANCE;
         match anvil.filter(|_| damaged) {
             Some((_, Some(next))) => {
                 let block = Block::from_name(next).expect("vanilla has damaged anvils");
                 let facing = value(state, FACING).unwrap_or_default();
-                let next = block.default_state().with_named(FACING, facing).unwrap_or(block.default_state());
-                acting.world_level_mut().set_block(pos, next, UPDATE_CLIENTS);
+                let next = block
+                    .default_state()
+                    .with_named(FACING, facing)
+                    .unwrap_or(block.default_state());
+                acting
+                    .world_level_mut()
+                    .set_block(pos, next, UPDATE_CLIENTS);
                 self.station_event(pos, ANVIL_USED, acting);
             }
             Some((_, None)) => {
-                let air = Block::from_name(AIR).expect("vanilla has air").default_state();
+                let air = Block::from_name(AIR)
+                    .expect("vanilla has air")
+                    .default_state();
                 acting.world_level_mut().set_block(pos, air, UPDATE_ALL);
                 self.station_event(pos, ANVIL_DESTROYED, acting);
             }

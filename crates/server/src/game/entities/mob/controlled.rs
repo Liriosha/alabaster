@@ -1,7 +1,7 @@
-use calcite_math::JavaFloat;
 use calcite_ai::Controlled;
-use calcite_data::attribute_ids::{FLYING_SPEED, STEP_HEIGHT};
 use calcite_data::BlockState;
+use calcite_data::attribute_ids::{FLYING_SPEED, STEP_HEIGHT};
+use calcite_math::JavaFloat;
 
 use super::living::Living;
 use crate::game::play::body::Body;
@@ -179,7 +179,8 @@ impl Controlled for MobBody<'_> {
 
     fn obstacle_top(&self, block: [i32; 3]) -> Option<f64> {
         let state = self.block(block);
-        let shape = calcite_physics::block_collision_shape(state, &self.world.levels[self.level], block);
+        let shape =
+            calcite_physics::block_collision_shape(state, &self.world.levels[self.level], block);
         if shape.is_empty() || state.is_in_tag(DOORS) || state.is_in_tag(FENCES) {
             return None;
         }

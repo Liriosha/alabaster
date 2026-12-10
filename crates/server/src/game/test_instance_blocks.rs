@@ -17,7 +17,8 @@ const ROTATIONS: [&str; 4] = ["none", "clockwise_90", "180", "counterclockwise_9
 const STATUSES: [&str; 3] = ["cleared", "running", "finished"];
 
 fn row(key: &str, value: Text) -> Text {
-    Text::translatable(key, vec![value.color("blue").into_tag()]).append(Tag::String("\n".to_owned()))
+    Text::translatable(key, vec![value.color("blue").into_tag()])
+        .append(Tag::String("\n".to_owned()))
 }
 
 fn describe(test: &TestInstanceDef) -> Tag {
@@ -25,23 +26,58 @@ fn describe(test: &TestInstanceDef) -> Tag {
         TestKind::BlockBased => ("test_instance.type.block_based", None),
         TestKind::Function(function) => ("test_instance.type.function", Some(function)),
     };
-    let mut described = row("test_instance.description.type", Text::translatable(kind, Vec::new()));
+    let mut described = row(
+        "test_instance.description.type",
+        Text::translatable(kind, Vec::new()),
+    );
     if let Some(function) = function {
-        described = described.append(row("test_instance.description.function", Text::literal(function)).into_tag());
+        described = described.append(
+            row(
+                "test_instance.description.function",
+                Text::literal(function),
+            )
+            .into_tag(),
+        );
     }
-    let info = row("test_instance.description.structure", Text::literal(&test.structure))
-        .append(row("test_instance.description.batch", Text::literal(test.environment.registered_name())).into_tag())
-        .append(row("test_instance.description.dimension", Text::literal(&test.dimension)).into_tag());
+    let info = row(
+        "test_instance.description.structure",
+        Text::literal(&test.structure),
+    )
+    .append(
+        row(
+            "test_instance.description.batch",
+            Text::literal(test.environment.registered_name()),
+        )
+        .into_tag(),
+    )
+    .append(
+        row(
+            "test_instance.description.dimension",
+            Text::literal(&test.dimension),
+        )
+        .into_tag(),
+    );
     described.append(info.into_tag()).into_tag()
 }
 
 fn normalized(message: &Tag) -> Tag {
-    component::decode(&Decoding::new(), message).into_result().map_or_else(|_| message.clone(), |decoded| component::encode(&decoded))
+    component::decode(&Decoding::new(), message)
+        .into_result()
+        .map_or_else(|_| message.clone(), |decoded| component::encode(&decoded))
 }
 
 impl Game {
-    pub(super) fn handle_test_instance_action(&mut self, origin: ConnectionId, action: &TestInstanceAction) {
-        let Some((allowed, level)) = self.with_player(origin, |player, _, shared| (player.can_use_game_master_blocks(shared), player.level_index())) else {
+    pub(super) fn handle_test_instance_action(
+        &mut self,
+        origin: ConnectionId,
+        action: &TestInstanceAction,
+    ) {
+        let Some((allowed, level)) = self.with_player(origin, |player, _, shared| {
+            (
+                player.can_use_game_master_blocks(shared),
+                player.level_index(),
+            )
+        }) else {
             return;
         };
         let pos = action.pos;
@@ -78,12 +114,23 @@ impl Game {
         let test = action.test.as_deref().and_then(test_instance);
         let status = match &test {
             Some(test) => describe(test),
-            None => Text::translatable("test_instance.description.no_test", Vec::new()).color("red").into_tag(),
+            None => Text::translatable("test_instance.description.no_test", Vec::new())
+                .color("red")
+                .into_tag(),
         };
         let size = match (action.action, &test) {
-            (QUERY, Some(test)) => self.shared.world.templates.lock().get(&test.structure).map(|template| template.size),
+            (QUERY, Some(test)) => self
+                .shared
+                .world
+                .templates
+                .lock()
+                .get(&test.structure)
+                .map(|template| template.size),
             _ => None,
         };
-        send(&self.peers[&origin].commands, play::test_instance_block_status(&status, size));
+        send(
+            &self.peers[&origin].commands,
+            play::test_instance_block_status(&status, size),
+        );
     }
 }

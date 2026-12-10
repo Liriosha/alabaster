@@ -25,5 +25,7 @@ pub fn install_chat_types(types: Vec<ChatTypeData>) {
 }
 
 pub fn chat_types() -> &'static [ChatTypeData] {
-    CHAT_TYPES.get().expect("the world registries are loaded before chat types are read")
+    CHAT_TYPES
+        .get()
+        .expect("the world registries are loaded before chat types are read")
 }

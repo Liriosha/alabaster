@@ -117,12 +117,15 @@ pub static KINDS: LazyLock<Kinds> = LazyLock::new(|| Kinds {
     dragon: RULES.ticket_kind("minecraft:dragon"),
 });
 
-pub static RULES: LazyLock<ChunkRules> =
-    LazyLock::new(|| ChunkRules::parse(BUILT_IN).expect("the built-in chunk rules are checked at startup"));
+pub static RULES: LazyLock<ChunkRules> = LazyLock::new(|| {
+    ChunkRules::parse(BUILT_IN).expect("the built-in chunk rules are checked at startup")
+});
 
 impl ChunkRules {
     pub fn check() -> Result<(), String> {
-        ChunkRules::parse(BUILT_IN).map(|_| ()).map_err(|error| format!("data/chunks.toml: {error}"))
+        ChunkRules::parse(BUILT_IN)
+            .map(|_| ())
+            .map_err(|error| format!("data/chunks.toml: {error}"))
     }
 
     fn parse(text: &str) -> Result<ChunkRules, String> {
@@ -138,36 +141,49 @@ impl ChunkRules {
         if file.cache.stored_structure_chunks == 0 {
             return Err("cache.stored-structure-chunks must be above 0".to_owned());
         }
-        let registry = calcite_data::registry(TICKET_TYPES).ok_or("there is no ticket type registry")?;
+        let registry =
+            calcite_data::registry(TICKET_TYPES).ok_or("there is no ticket type registry")?;
         let mut tickets = Vec::new();
         for &name in registry.entries {
-            let kind = file.tickets.get(name).ok_or_else(|| format!("ticket type {name} is missing"))?;
+            let kind = file
+                .tickets
+                .get(name)
+                .ok_or_else(|| format!("ticket type {name} is missing"))?;
             if kind.timeout < 0 {
                 return Err(format!("ticket type {name} has a negative timeout"));
             }
             tickets.push((name, *kind));
         }
-        if let Some(unknown) = file.tickets.keys().find(|name| registry.id_of(name).is_none()) {
+        if let Some(unknown) = file
+            .tickets
+            .keys()
+            .find(|name| registry.id_of(name).is_none())
+        {
             return Err(format!("{unknown} is not a ticket type"));
         }
         let mut generation = BTreeMap::new();
         let mut write_radii = BTreeMap::new();
         let mut loading = BTreeMap::new();
         for (name, status) in &file.statuses {
-            let named = ChunkStatus::named(name).ok_or_else(|| format!("{name} is not a chunk status"))?;
+            let named =
+                ChunkStatus::named(name).ok_or_else(|| format!("{name} is not a chunk status"))?;
             generation.insert(named, requirements(named, &status.generation)?);
             if let Some(radius) = status.write_radius {
                 write_radii.insert(named, radius);
             }
             loading.insert(named, requirements(named, &status.loading)?);
         }
-        if let Some(missing) = ChunkStatus::ALL.into_iter().find(|status| !generation.contains_key(status)) {
+        if let Some(missing) = ChunkStatus::ALL
+            .into_iter()
+            .find(|status| !generation.contains_key(status))
+        {
             return Err(format!("chunk status {} is missing", missing.name()));
         }
         let generation = Pyramid::build(&generation, &write_radii);
         let loading = Pyramid::build(&loading, &BTreeMap::new());
         let radius_around_full = generation.step_to(ChunkStatus::Full).accumulated.radius();
-        let radius_around_full = u8::try_from(radius_around_full).map_err(|_| "the full step reaches too far")?;
+        let radius_around_full =
+            u8::try_from(radius_around_full).map_err(|_| "the full step reaches too far")?;
         let max_level = levels
             .full
             .checked_add(radius_around_full)
@@ -196,7 +212,11 @@ impl ChunkRules {
     }
 
     pub fn level_of(&self, status: ChunkStatus) -> u8 {
-        let radius = self.generation.step_to(ChunkStatus::Full).accumulated.radius_of(status);
+        let radius = self
+            .generation
+            .step_to(ChunkStatus::Full)
+            .accumulated
+            .radius_of(status);
         self.levels.full + u8::try_from(radius).expect("the full step's reach fits a ticket level")
     }
 
@@ -210,7 +230,10 @@ impl ChunkRules {
     }
 
     pub fn ticket_named(&self, name: &str) -> Option<TicketKind> {
-        self.tickets.iter().position(|(candidate, _)| *candidate == name).map(|index| TicketKind(index as u8))
+        self.tickets
+            .iter()
+            .position(|(candidate, _)| *candidate == name)
+            .map(|index| TicketKind(index as u8))
     }
 
     pub fn ticket_name(&self, kind: TicketKind) -> &'static str {

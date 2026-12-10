@@ -3,8 +3,9 @@ mod swap;
 
 use calcite_data::data_serializers::ROTATIONS;
 use calcite_data::entity_data_ids::{
-    ARMOR_STAND_DATA_BODY_POSE, ARMOR_STAND_DATA_CLIENT_FLAGS, ARMOR_STAND_DATA_HEAD_POSE, ARMOR_STAND_DATA_LEFT_ARM_POSE,
-    ARMOR_STAND_DATA_LEFT_LEG_POSE, ARMOR_STAND_DATA_RIGHT_ARM_POSE, ARMOR_STAND_DATA_RIGHT_LEG_POSE,
+    ARMOR_STAND_DATA_BODY_POSE, ARMOR_STAND_DATA_CLIENT_FLAGS, ARMOR_STAND_DATA_HEAD_POSE,
+    ARMOR_STAND_DATA_LEFT_ARM_POSE, ARMOR_STAND_DATA_LEFT_LEG_POSE,
+    ARMOR_STAND_DATA_RIGHT_ARM_POSE, ARMOR_STAND_DATA_RIGHT_LEG_POSE,
 };
 use calcite_items::EquipmentSlot;
 use calcite_nbt::{Compound, Tag};
@@ -26,13 +27,25 @@ const NO_BASE_PLATE: u8 = 8;
 const MARKER: u8 = 16;
 const SMALL_SCALE: f32 = 0.5;
 const SMALL_EYE_HEIGHT: f32 = 0.9875;
-const MARKER_DIMENSIONS: Dimensions = Dimensions { width: 0.0, height: 0.0, eye_height: 0.0 };
+const MARKER_DIMENSIONS: Dimensions = Dimensions {
+    width: 0.0,
+    height: 0.0,
+    eye_height: 0.0,
+};
 const POSE: &str = "Pose";
 const POSES: [(&str, u8, [f32; 3]); 6] = [
     ("Head", ARMOR_STAND_DATA_HEAD_POSE, [0.0, 0.0, 0.0]),
     ("Body", ARMOR_STAND_DATA_BODY_POSE, [0.0, 0.0, 0.0]),
-    ("LeftArm", ARMOR_STAND_DATA_LEFT_ARM_POSE, [-10.0, 0.0, -10.0]),
-    ("RightArm", ARMOR_STAND_DATA_RIGHT_ARM_POSE, [-15.0, 0.0, 10.0]),
+    (
+        "LeftArm",
+        ARMOR_STAND_DATA_LEFT_ARM_POSE,
+        [-10.0, 0.0, -10.0],
+    ),
+    (
+        "RightArm",
+        ARMOR_STAND_DATA_RIGHT_ARM_POSE,
+        [-15.0, 0.0, 10.0],
+    ),
     ("LeftLeg", ARMOR_STAND_DATA_LEFT_LEG_POSE, [-1.0, 0.0, -1.0]),
     ("RightLeg", ARMOR_STAND_DATA_RIGHT_LEG_POSE, [1.0, 0.0, 1.0]),
 ];
@@ -85,7 +98,11 @@ impl ArmorStand {
         if !self.small() {
             return adult;
         }
-        Dimensions { width: adult.width * SMALL_SCALE, height: adult.height * SMALL_SCALE, eye_height: SMALL_EYE_HEIGHT }
+        Dimensions {
+            width: adult.width * SMALL_SCALE,
+            height: adult.height * SMALL_SCALE,
+            eye_height: SMALL_EYE_HEIGHT,
+        }
     }
 
     pub fn set_invisible(&mut self, data: &mut SynchedData, invisible: bool) {
@@ -94,7 +111,11 @@ impl ArmorStand {
     }
 
     fn set_flag(&mut self, data: &mut SynchedData, flag: u8, on: bool) {
-        self.flags = if on { self.flags | flag } else { self.flags & !flag };
+        self.flags = if on {
+            self.flags | flag
+        } else {
+            self.flags & !flag
+        };
         data.set(ARMOR_STAND_DATA_CLIENT_FLAGS, EntityValue::Byte(self.flags));
     }
 
@@ -141,7 +162,13 @@ pub fn is_hand(slot: EquipmentSlot) -> bool {
 }
 
 fn rotations(x: f32, y: f32, z: f32) -> [f32; 3] {
-    [x, y, z].map(|angle| if angle.is_finite() { angle % 360.0 } else { 0.0 })
+    [x, y, z].map(|angle| {
+        if angle.is_finite() {
+            angle % 360.0
+        } else {
+            0.0
+        }
+    })
 }
 
 fn pose_of(data: &SynchedData, slot: u8) -> [f32; 3] {

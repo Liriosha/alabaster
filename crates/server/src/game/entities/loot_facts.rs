@@ -1,5 +1,5 @@
-use calcite_java::uuid::uuid_to_string;
 use calcite_items::{Stored, Value, component_id, decode_component};
+use calcite_java::uuid::uuid_to_string;
 use calcite_loot::{EntityFacts, EntityState, SlotItems};
 use calcite_nbt::{Compound, Tag};
 
@@ -26,12 +26,20 @@ pub fn entity_state(entity: &Entity, living: bool) -> EntityState {
 
 pub fn custom_data_component(data: Option<&Compound>) -> (u16, Value) {
     let id = component_id(CUSTOM_DATA).expect("vanilla has custom data");
-    (id, Value::Nbt(Tag::Compound(data.map_or_else(Compound::new, Compound::copy))))
+    (
+        id,
+        Value::Nbt(Tag::Compound(
+            data.map_or_else(Compound::new, Compound::copy),
+        )),
+    )
 }
 
 pub fn component_value(component: &str, tag: &Tag) -> Option<(u16, Value)> {
     let id = component_id(component)?;
-    decode_component(&Stored, id, tag).into_result().ok().map(|value| (id, value))
+    decode_component(&Stored, id, tag)
+        .into_result()
+        .ok()
+        .map(|value| (id, value))
 }
 
 fn behavior_components(entity: &Entity) -> Vec<(u16, Value)> {
@@ -57,12 +65,24 @@ pub fn plain_facts(entity: &Entity) -> EntityFacts {
         kind: entity.kind as u32,
         on_fire: entity.on_fire(),
         position: entity.body.position,
-        score_name: if reads.score_name { uuid_to_string(entity.uuid) } else { String::new() },
+        score_name: if reads.score_name {
+            uuid_to_string(entity.uuid)
+        } else {
+            String::new()
+        },
         uuid: entity.uuid,
         state: entity_state(entity, false),
-        tags: if reads.tags { entity.tags.to_vec() } else { Vec::new() },
+        tags: if reads.tags {
+            entity.tags.to_vec()
+        } else {
+            Vec::new()
+        },
         components,
-        slots: if reads.slots { super::slot_items::entity_slots(entity) } else { SlotItems::default() },
+        slots: if reads.slots {
+            super::slot_items::entity_slots(entity)
+        } else {
+            SlotItems::default()
+        },
         ..EntityFacts::default()
     }
 }

@@ -5,7 +5,9 @@ use std::sync::Arc;
 use calcite_brigadier::StringReader;
 use calcite_loot::decode::LootDecoder;
 use calcite_loot::validate::{Problem, Root, element};
-use calcite_loot::{IntProvider, Loot, LootCondition, LootFloat, LootFunction, LootTable, SharedText};
+use calcite_loot::{
+    IntProvider, Loot, LootCondition, LootFloat, LootFunction, LootTable, SharedText,
+};
 
 use super::super::message::CommandError;
 use super::resource_or_id::{ResourceOrId, parse_decoded};
@@ -68,7 +70,9 @@ impl fmt::Debug for LootArgument {
 
 impl PartialEq for LootArgument {
     fn eq(&self, other: &LootArgument) -> bool {
-        self.name == other.name && self.context == other.context && (self.name.is_some() || self.address() == other.address())
+        self.name == other.name
+            && self.context == other.context
+            && (self.name.is_some() || self.address() == other.address())
     }
 }
 
@@ -80,50 +84,119 @@ fn decoder() -> LootDecoder {
     LootDecoder::inline(crate::game::check_loot_path)
 }
 
-fn named<T, F>(context: &'static str, found: ResourceOrId<T, F>, held: impl FnOnce(F) -> Kind, inline: impl FnOnce(Arc<T>) -> Kind) -> LootArgument {
+fn named<T, F>(
+    context: &'static str,
+    found: ResourceOrId<T, F>,
+    held: impl FnOnce(F) -> Kind,
+    inline: impl FnOnce(Arc<T>) -> Kind,
+) -> LootArgument {
     match found {
-        ResourceOrId::Id(id, value) => LootArgument { name: Some(id), context, kind: held(value) },
-        ResourceOrId::Inline(decoded) => LootArgument { name: None, context, kind: inline(Arc::new(decoded)) },
+        ResourceOrId::Id(id, value) => LootArgument {
+            name: Some(id),
+            context,
+            kind: held(value),
+        },
+        ResourceOrId::Inline(decoded) => LootArgument {
+            name: None,
+            context,
+            kind: inline(Arc::new(decoded)),
+        },
     }
 }
 
-pub fn parse_predicate(reader: &mut StringReader, context: &'static str) -> Result<LootArgument, CommandError> {
+pub fn parse_predicate(
+    reader: &mut StringReader,
+    context: &'static str,
+) -> Result<LootArgument, CommandError> {
     let decoder = decoder();
-    let found = parse_decoded(reader, PREDICATES, calcite_loot::loot_predicate, |tag| decoder.inline_predicate(tag))?;
+    let found = parse_decoded(reader, PREDICATES, calcite_loot::loot_predicate, |tag| {
+        decoder.inline_predicate(tag)
+    })?;
     decoder.note_inline_reads();
-    Ok(named(context, found, |value| Kind::Predicate(Held::Named(value)), |inline| Kind::Predicate(Held::Inline(inline))))
+    Ok(named(
+        context,
+        found,
+        |value| Kind::Predicate(Held::Named(value)),
+        |inline| Kind::Predicate(Held::Inline(inline)),
+    ))
 }
 
-pub fn parse_int_provider(reader: &mut StringReader, context: &'static str) -> Result<LootArgument, CommandError> {
+pub fn parse_int_provider(
+    reader: &mut StringReader,
+    context: &'static str,
+) -> Result<LootArgument, CommandError> {
     let decoder = decoder();
-    let found = parse_decoded(reader, INT_PROVIDERS, calcite_loot::context_int_provider, |tag| decoder.inline_int(tag))?;
+    let found = parse_decoded(
+        reader,
+        INT_PROVIDERS,
+        calcite_loot::context_int_provider,
+        |tag| decoder.inline_int(tag),
+    )?;
     decoder.note_inline_reads();
-    Ok(named(context, found, |value| Kind::Int(Arc::new(value)), Kind::Int))
+    Ok(named(
+        context,
+        found,
+        |value| Kind::Int(Arc::new(value)),
+        Kind::Int,
+    ))
 }
 
-pub fn parse_modifier(reader: &mut StringReader, context: &'static str) -> Result<LootArgument, CommandError> {
+pub fn parse_modifier(
+    reader: &mut StringReader,
+    context: &'static str,
+) -> Result<LootArgument, CommandError> {
     let decoder = decoder();
-    let found = parse_decoded(reader, MODIFIERS, calcite_loot::item_modifier, |tag| decoder.inline_modifier(tag))?;
+    let found = parse_decoded(reader, MODIFIERS, calcite_loot::item_modifier, |tag| {
+        decoder.inline_modifier(tag)
+    })?;
     decoder.note_inline_reads();
     let texts: Arc<[SharedText]> = decoder.texts().into();
     let named_texts = Arc::clone(&texts);
-    Ok(named(context, found, |value| Kind::Modifier(Held::Named(value), named_texts), |inline| Kind::Modifier(Held::Inline(inline), texts)))
+    Ok(named(
+        context,
+        found,
+        |value| Kind::Modifier(Held::Named(value), named_texts),
+        |inline| Kind::Modifier(Held::Inline(inline), texts),
+    ))
 }
 
-pub fn parse_table(reader: &mut StringReader, context: &'static str) -> Result<LootArgument, CommandError> {
+pub fn parse_table(
+    reader: &mut StringReader,
+    context: &'static str,
+) -> Result<LootArgument, CommandError> {
     let decoder = decoder();
-    let found = parse_decoded(reader, TABLES, calcite_loot::loot_table, |tag| decoder.inline_table(tag))?;
+    let found = parse_decoded(reader, TABLES, calcite_loot::loot_table, |tag| {
+        decoder.inline_table(tag)
+    })?;
     decoder.note_inline_reads();
     let texts: Arc<[SharedText]> = decoder.texts().into();
     let named_texts = Arc::clone(&texts);
-    Ok(named(context, found, |value| Kind::Table(Held::Named(value), named_texts), |inline| Kind::Table(Held::Inline(inline), texts)))
+    Ok(named(
+        context,
+        found,
+        |value| Kind::Table(Held::Named(value), named_texts),
+        |inline| Kind::Table(Held::Inline(inline), texts),
+    ))
 }
 
-pub fn parse_float_provider(reader: &mut StringReader, context: &'static str) -> Result<LootArgument, CommandError> {
+pub fn parse_float_provider(
+    reader: &mut StringReader,
+    context: &'static str,
+) -> Result<LootArgument, CommandError> {
     let decoder = decoder();
-    let found = parse_decoded(reader, FLOAT_PROVIDERS, calcite_loot::context_float_provider, |tag| decoder.inline_float(tag))?;
+    let found = parse_decoded(
+        reader,
+        FLOAT_PROVIDERS,
+        calcite_loot::context_float_provider,
+        |tag| decoder.inline_float(tag),
+    )?;
     decoder.note_inline_reads();
-    Ok(named(context, found, |value| Kind::Float(Arc::new(value)), Kind::Float))
+    Ok(named(
+        context,
+        found,
+        |value| Kind::Float(Arc::new(value)),
+        Kind::Float,
+    ))
 }
 
 impl LootArgument {
@@ -139,7 +212,11 @@ impl LootArgument {
             Kind::Modifier(held, _) => (MODIFIERS, Root::Function(held)),
             Kind::Table(held, _) => (TABLES, Root::Table(held)),
         };
-        element(self.context, self.name.as_deref().map(|id| (registry, id)), root)
+        element(
+            self.context,
+            self.name.as_deref().map(|id| (registry, id)),
+            root,
+        )
     }
 
     fn address(&self) -> *const () {

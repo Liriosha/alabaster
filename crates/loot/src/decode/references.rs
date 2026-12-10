@@ -7,7 +7,9 @@ use calcite_nbt::Tag;
 
 use calcite_codec::DataResult;
 
-use crate::{ContextSource, EntityTarget, EntityText, LootReads, LootTags, PlayerQueries, SharedText};
+use crate::{
+    ContextSource, EntityTarget, EntityText, LootReads, LootTags, PlayerQueries, SharedText,
+};
 
 pub type PathCheck = fn(&str) -> Result<(), String>;
 
@@ -27,16 +29,25 @@ pub struct References {
 
 impl References {
     pub fn checking_paths(paths: PathCheck) -> References {
-        References { paths: Some(paths), ..References::default() }
+        References {
+            paths: Some(paths),
+            ..References::default()
+        }
     }
 
     pub fn inline(paths: PathCheck) -> References {
-        References { paths: Some(paths), inline: true, ..References::default() }
+        References {
+            paths: Some(paths),
+            inline: true,
+            ..References::default()
+        }
     }
 
     pub fn refer<'a>(&self, registry: &'static str, id: &str) -> DataResult<'a, ()> {
         self.mention(registry, id);
-        self.local_refers.borrow_mut().push((registry.to_owned(), id.to_owned()));
+        self.local_refers
+            .borrow_mut()
+            .push((registry.to_owned(), id.to_owned()));
         if !self.inline || bound(registry, id) {
             return DataResult::Success(());
         }
@@ -48,7 +59,11 @@ impl References {
         References { tags, ..self }
     }
 
-    pub fn tag_members<'a>(&self, registry: &'static str, tag: &str) -> DataResult<'a, Vec<String>> {
+    pub fn tag_members<'a>(
+        &self,
+        registry: &'static str,
+        tag: &str,
+    ) -> DataResult<'a, Vec<String>> {
         let found = match self.inline {
             true => crate::loot_tag(registry, tag),
             false => self.tags.get(&(registry, tag.to_owned())).cloned(),
@@ -60,14 +75,22 @@ impl References {
                 DataResult::error(move || format!("Missing tag: '{tag}' in '{registry}'"))
             }
             None => {
-                self.missing_tags.borrow_mut().entry(registry).or_default().insert(tag.to_owned());
+                self.missing_tags
+                    .borrow_mut()
+                    .entry(registry)
+                    .or_default()
+                    .insert(tag.to_owned());
                 DataResult::Success(Vec::new())
             }
         }
     }
 
     pub fn missing_tags(&self, registry: &str) -> Vec<String> {
-        self.missing_tags.borrow().get(registry).map(|tags| tags.iter().cloned().collect()).unwrap_or_default()
+        self.missing_tags
+            .borrow()
+            .get(registry)
+            .map(|tags| tags.iter().cloned().collect())
+            .unwrap_or_default()
     }
 
     pub fn check_path(&self, path: &str) -> Result<(), String> {
@@ -97,7 +120,10 @@ impl References {
     }
 
     pub fn take_local(&self) -> (LootReads, Vec<(String, String)>) {
-        (self.local_reads.replace(LootReads::NONE), self.local_refers.take())
+        (
+            self.local_reads.replace(LootReads::NONE),
+            self.local_refers.take(),
+        )
     }
 
     pub fn reads_components(&self) {
@@ -153,7 +179,12 @@ impl References {
     }
 
     pub fn query_advancement(&self, advancement: &str, criteria: Vec<String>) {
-        self.queries.borrow_mut().advancements.entry(advancement.to_owned()).or_default().extend(criteria);
+        self.queries
+            .borrow_mut()
+            .advancements
+            .entry(advancement.to_owned())
+            .or_default()
+            .extend(criteria);
     }
 
     pub fn queries(&self) -> PlayerQueries {
@@ -179,7 +210,11 @@ impl References {
     }
 
     pub fn mention(&self, registry: &'static str, id: &str) {
-        self.mentioned.borrow_mut().entry(registry).or_default().insert(id.to_owned());
+        self.mentioned
+            .borrow_mut()
+            .entry(registry)
+            .or_default()
+            .insert(id.to_owned());
     }
 
     pub fn unbound(&self, registry: &str, bound: impl Fn(&str) -> bool) -> Vec<String> {

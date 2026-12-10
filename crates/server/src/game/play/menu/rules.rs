@@ -21,13 +21,30 @@ impl PlayListener {
         self.menus.active().kind.slot(index).1
     }
 
-    pub(super) fn menu_item<'a>(&'a self, acting: &'a Acting, index: usize) -> Option<&'a ItemStack> {
+    pub(super) fn menu_item<'a>(
+        &'a self,
+        acting: &'a Acting,
+        index: usize,
+    ) -> Option<&'a ItemStack> {
         let menu = self.menus.active();
-        item(menu.kind, &menu.contents, &self.holders(acting.world_level()), index)
+        item(
+            menu.kind,
+            &menu.contents,
+            &self.holders(acting.world_level()),
+            index,
+        )
     }
 
-    pub(super) fn menu_item_mut<'a>(&'a mut self, acting: &'a mut Acting, index: usize) -> Option<&'a mut ItemStack> {
-        let menu = self.menus.open.as_mut().unwrap_or(&mut self.menus.inventory);
+    pub(super) fn menu_item_mut<'a>(
+        &'a mut self,
+        acting: &'a mut Acting,
+        index: usize,
+    ) -> Option<&'a mut ItemStack> {
+        let menu = self
+            .menus
+            .open
+            .as_mut()
+            .unwrap_or(&mut self.menus.inventory);
         match menu.kind.slot(index).0 {
             Place::Result => menu.contents.result.as_mut(),
             Place::Craft(slot) => menu.contents.craft[slot].as_mut(),
@@ -38,25 +55,50 @@ impl PlayListener {
                 level.container_items_mut(pos)?.get_mut(slot)?.as_mut()
             }
             Place::Ender(slot) => self.carried.ender_item_mut(slot),
-            Place::Entity(id, slot) => acting.world_level_mut().entity_chest_mut(id)?.items.get_mut(slot)?.as_mut(),
-            Place::Gear(id, slot) => acting.world_level_mut().entity_chest_mut(id)?.items.get_mut(gear_index(slot))?.as_mut(),
+            Place::Entity(id, slot) => acting
+                .world_level_mut()
+                .entity_chest_mut(id)?
+                .items
+                .get_mut(slot)?
+                .as_mut(),
+            Place::Gear(id, slot) => acting
+                .world_level_mut()
+                .entity_chest_mut(id)?
+                .items
+                .get_mut(gear_index(slot))?
+                .as_mut(),
         }
     }
 
-    pub(super) fn put_menu_item(&mut self, index: usize, stack: Option<ItemStack>, acting: &mut Acting) {
+    pub(super) fn put_menu_item(
+        &mut self,
+        index: usize,
+        stack: Option<ItemStack>,
+        acting: &mut Acting,
+    ) {
         if self.rule(index) == Rule::Lectern {
             return;
         }
         let stack = present(stack);
-        let menu = self.menus.open.as_mut().unwrap_or(&mut self.menus.inventory);
+        let menu = self
+            .menus
+            .open
+            .as_mut()
+            .unwrap_or(&mut self.menus.inventory);
         match menu.kind.slot(index).0 {
             Place::Result => menu.contents.result = stack,
             Place::Craft(slot) => menu.contents.craft[slot] = stack,
             Place::Inventory(slot) => self.inventory.set(slot, stack),
-            Place::Block(pos, slot) => acting.world_level_mut().set_container_item(pos, slot, stack),
+            Place::Block(pos, slot) => acting
+                .world_level_mut()
+                .set_container_item(pos, slot, stack),
             Place::Ender(slot) => self.carried.set_ender_item(slot, stack),
             Place::Entity(id, slot) => {
-                if let Some(target) = acting.world_level_mut().entity_chest_mut(id).and_then(|chest| chest.items.get_mut(slot)) {
+                if let Some(target) = acting
+                    .world_level_mut()
+                    .entity_chest_mut(id)
+                    .and_then(|chest| chest.items.get_mut(slot))
+                {
                     *target = stack;
                 }
             }
@@ -65,7 +107,11 @@ impl PlayListener {
     }
 
     fn clear_emptied(&mut self, index: usize, acting: &mut Acting) {
-        let menu = self.menus.open.as_mut().unwrap_or(&mut self.menus.inventory);
+        let menu = self
+            .menus
+            .open
+            .as_mut()
+            .unwrap_or(&mut self.menus.inventory);
         match menu.kind.slot(index) {
             (Place::Block(pos, _), Rule::Lectern) => {
                 acting.world_level_mut().take_book(pos);
@@ -73,7 +119,10 @@ impl PlayListener {
             }
             (Place::Block(pos, slot), _) => {
                 let level = acting.world_level_mut();
-                if let Some(target) = level.container_items_mut(pos).and_then(|items| items.get_mut(slot)) {
+                if let Some(target) = level
+                    .container_items_mut(pos)
+                    .and_then(|items| items.get_mut(slot))
+                {
                     *target = None;
                 }
                 level.block_entity_changed(pos);
@@ -82,7 +131,12 @@ impl PlayListener {
         }
     }
 
-    pub(super) fn set_slot_contents(&mut self, index: usize, stack: Option<ItemStack>, acting: &mut Acting) {
+    pub(super) fn set_slot_contents(
+        &mut self,
+        index: usize,
+        stack: Option<ItemStack>,
+        acting: &mut Acting,
+    ) {
         self.put_menu_item(index, stack, acting);
         if self.rule(index) == Rule::Craft {
             self.grid_changed(acting);
@@ -98,7 +152,12 @@ impl PlayListener {
         }
     }
 
-    pub(super) fn set_by_player(&mut self, index: usize, stack: Option<ItemStack>, acting: &mut Acting) {
+    pub(super) fn set_by_player(
+        &mut self,
+        index: usize,
+        stack: Option<ItemStack>,
+        acting: &mut Acting,
+    ) {
         let previous = self.menu_item(acting, index).cloned();
         self.set_by_player_from(index, stack, previous.as_ref(), acting);
     }
@@ -112,7 +171,9 @@ impl PlayListener {
     ) {
         match self.rule(index) {
             Rule::Armor(slot) => self.on_equip_item(slot, previous, stack.as_ref(), acting),
-            Rule::Offhand => self.on_equip_item(EquipmentSlot::OffHand, previous, stack.as_ref(), acting),
+            Rule::Offhand => {
+                self.on_equip_item(EquipmentSlot::OffHand, previous, stack.as_ref(), acting)
+            }
             Rule::Gear(slot) => self.on_equip_gear(slot, previous, stack.as_ref(), acting),
             _ => {}
         }
@@ -134,7 +195,9 @@ impl PlayListener {
 
     pub(super) fn may_place(&self, index: usize, stack: &ItemStack, acting: &Acting) -> bool {
         match self.rule(index) {
-            Rule::Result | Rule::FurnaceResult | Rule::Product(_) | Rule::Preview | Rule::Trade => false,
+            Rule::Result | Rule::FurnaceResult | Rule::Product(_) | Rule::Preview | Rule::Trade => {
+                false
+            }
             Rule::CrafterGrid(slot) => self.crafter_slot_enabled(acting, slot),
             Rule::Input(station, slot) => self.station_may_place(station, slot, stack),
             Rule::Armor(slot) => equippable_in_player_slot(stack, slot),
@@ -158,7 +221,8 @@ impl PlayListener {
         if self.rule(index) == Rule::Preview {
             return false;
         }
-        if !matches!(self.rule(index), Rule::Armor(_) | Rule::Gear(_)) || self.game_mode == CREATIVE {
+        if !matches!(self.rule(index), Rule::Armor(_) | Rule::Gear(_)) || self.game_mode == CREATIVE
+        {
             return true;
         }
         !self
@@ -171,7 +235,9 @@ impl PlayListener {
             Rule::Armor(_) | Rule::Gear(_) => ARMOR_MAX_STACK_SIZE,
             Rule::Fuel if is_bucket(stack) => BUCKET_MAX_STACK_SIZE,
             Rule::Potion => POTION_MAX_STACK_SIZE,
-            Rule::Input(station, slot) if station.single_item_slot(slot) => SINGLE_ITEM_MAX_STACK_SIZE,
+            Rule::Input(station, slot) if station.single_item_slot(slot) => {
+                SINGLE_ITEM_MAX_STACK_SIZE
+            }
             Rule::Lectern => SINGLE_ITEM_MAX_STACK_SIZE,
             _ => CONTAINER_MAX_STACK_SIZE,
         };
@@ -198,7 +264,12 @@ impl PlayListener {
             }
     }
 
-    pub(super) fn remove(&mut self, index: usize, amount: i32, acting: &mut Acting) -> Option<ItemStack> {
+    pub(super) fn remove(
+        &mut self,
+        index: usize,
+        amount: i32,
+        acting: &mut Acting,
+    ) -> Option<ItemStack> {
         if let Rule::Product(_) = self.rule(index) {
             return self.menus.active_mut().contents.result.take();
         }
@@ -219,7 +290,10 @@ impl PlayListener {
             return None;
         }
         let taken = present(Some(self.menu_item_mut(acting, index)?.split(amount)));
-        if self.menu_item(acting, index).is_some_and(ItemStack::is_empty) {
+        if self
+            .menu_item(acting, index)
+            .is_some_and(ItemStack::is_empty)
+        {
             self.clear_emptied(index, acting);
         }
         if taken.is_some() && self.rule(index) == Rule::Craft {
@@ -231,7 +305,13 @@ impl PlayListener {
         taken
     }
 
-    pub(super) fn try_remove(&mut self, index: usize, amount: i32, max: i32, acting: &mut Acting) -> Option<ItemStack> {
+    pub(super) fn try_remove(
+        &mut self,
+        index: usize,
+        amount: i32,
+        max: i32,
+        acting: &mut Acting,
+    ) -> Option<ItemStack> {
         if !self.may_pickup(acting, index) {
             return None;
         }
@@ -247,7 +327,13 @@ impl PlayListener {
         Some(taken)
     }
 
-    pub(super) fn safe_take(&mut self, index: usize, amount: i32, max: i32, acting: &mut Acting) -> Option<ItemStack> {
+    pub(super) fn safe_take(
+        &mut self,
+        index: usize,
+        amount: i32,
+        max: i32,
+        acting: &mut Acting,
+    ) -> Option<ItemStack> {
         let mut taken = self.try_remove(index, amount, max, acting)?;
         self.on_take(index, &mut taken, acting);
         Some(taken)
@@ -264,7 +350,8 @@ impl PlayListener {
             return present(Some(input));
         }
         let existing = self.menu_item(acting, index).cloned();
-        let room = self.slot_max_stack_size(index, &input) - existing.as_ref().map_or(0, |stack| stack.count);
+        let room = self.slot_max_stack_size(index, &input)
+            - existing.as_ref().map_or(0, |stack| stack.count);
         let transferable = amount.min(input.count).min(room);
         if transferable <= 0 {
             return Some(input);

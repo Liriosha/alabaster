@@ -1,7 +1,7 @@
 use calcite_data::data_serializers::COMPONENT;
 use calcite_data::entity_data_ids::{
-    TEXT_DISPLAY_DATA_BACKGROUND_COLOR_ID, TEXT_DISPLAY_DATA_LINE_WIDTH_ID, TEXT_DISPLAY_DATA_STYLE_FLAGS_ID, TEXT_DISPLAY_DATA_TEXT_ID,
-    TEXT_DISPLAY_DATA_TEXT_OPACITY_ID,
+    TEXT_DISPLAY_DATA_BACKGROUND_COLOR_ID, TEXT_DISPLAY_DATA_LINE_WIDTH_ID,
+    TEXT_DISPLAY_DATA_STYLE_FLAGS_ID, TEXT_DISPLAY_DATA_TEXT_ID, TEXT_DISPLAY_DATA_TEXT_OPACITY_ID,
 };
 use calcite_nbt::Tag;
 use calcite_protocol::play::EntityValue;
@@ -28,7 +28,11 @@ const ALIGNMENTS: [&str; 3] = ["center", "left", "right"];
 const CENTER: usize = 0;
 const LEFT: usize = 1;
 const RIGHT: usize = 2;
-const FLAGS: [(&str, u8); 3] = [("shadow", SHADOW), ("see_through", SEE_THROUGH), ("default_background", DEFAULT_BACKGROUND_FLAG)];
+const FLAGS: [(&str, u8); 3] = [
+    ("shadow", SHADOW),
+    ("see_through", SEE_THROUGH),
+    ("default_background", DEFAULT_BACKGROUND_FLAG),
+];
 
 pub struct TextState {
     text: Component,
@@ -37,7 +41,10 @@ pub struct TextState {
 
 impl TextState {
     pub fn new() -> TextState {
-        TextState { text: Component::empty(), unresolved: None }
+        TextState {
+            text: Component::empty(),
+            unresolved: None,
+        }
     }
 }
 
@@ -67,11 +74,20 @@ fn alignment(flags: u8) -> usize {
 
 pub fn load(entity: &mut Entity, input: &mut Input) {
     let line_width = input.int_or("line_width", DEFAULT_LINE_WIDTH);
-    entity.data.set(TEXT_DISPLAY_DATA_LINE_WIDTH_ID, EntityValue::Int(line_width));
+    entity.data.set(
+        TEXT_DISPLAY_DATA_LINE_WIDTH_ID,
+        EntityValue::Int(line_width),
+    );
     let opacity = input.byte_or("text_opacity", DEFAULT_OPACITY);
-    entity.data.set(TEXT_DISPLAY_DATA_TEXT_OPACITY_ID, EntityValue::Byte(opacity as u8));
+    entity.data.set(
+        TEXT_DISPLAY_DATA_TEXT_OPACITY_ID,
+        EntityValue::Byte(opacity as u8),
+    );
     let background = input.int_or("background", DEFAULT_BACKGROUND);
-    entity.data.set(TEXT_DISPLAY_DATA_BACKGROUND_COLOR_ID, EntityValue::Int(background));
+    entity.data.set(
+        TEXT_DISPLAY_DATA_BACKGROUND_COLOR_ID,
+        EntityValue::Int(background),
+    );
     let mut flags = 0;
     for (name, flag) in FLAGS {
         if input.boolean_or(name, false) {
@@ -83,7 +99,9 @@ pub fn load(entity: &mut Entity, input: &mut Input) {
         Some(RIGHT) => flags |= ALIGN_RIGHT,
         _ => {}
     }
-    entity.data.set(TEXT_DISPLAY_DATA_STYLE_FLAGS_ID, EntityValue::Byte(flags));
+    entity
+        .data
+        .set(TEXT_DISPLAY_DATA_STYLE_FLAGS_ID, EntityValue::Byte(flags));
     let text = input.read("text", |tag| component::decode(&Decoding::new(), tag));
     if let (Some(text), Some(state)) = (text, state_mut(entity)) {
         state.unresolved = Some(text);
@@ -97,18 +115,33 @@ pub fn save(entity: &Entity, fields: SavedFields, put: &mut dyn FnMut(&str, Tag)
     if fields.wants("text") {
         put("text", component::encode(&state.text));
     }
-    put("line_width", Tag::Int(entity.data.int(TEXT_DISPLAY_DATA_LINE_WIDTH_ID)));
-    put("background", Tag::Int(entity.data.int(TEXT_DISPLAY_DATA_BACKGROUND_COLOR_ID)));
-    put("text_opacity", Tag::Byte(entity.data.byte(TEXT_DISPLAY_DATA_TEXT_OPACITY_ID) as i8));
+    put(
+        "line_width",
+        Tag::Int(entity.data.int(TEXT_DISPLAY_DATA_LINE_WIDTH_ID)),
+    );
+    put(
+        "background",
+        Tag::Int(entity.data.int(TEXT_DISPLAY_DATA_BACKGROUND_COLOR_ID)),
+    );
+    put(
+        "text_opacity",
+        Tag::Byte(entity.data.byte(TEXT_DISPLAY_DATA_TEXT_OPACITY_ID) as i8),
+    );
     let flags = entity.data.byte(TEXT_DISPLAY_DATA_STYLE_FLAGS_ID);
     for (name, flag) in FLAGS {
         put(name, Tag::Byte(i8::from(flags & flag != 0)));
     }
-    put("alignment", Tag::String(ALIGNMENTS[alignment(flags)].to_owned()));
+    put(
+        "alignment",
+        Tag::String(ALIGNMENTS[alignment(flags)].to_owned()),
+    );
 }
 
 fn set_text(entity: &mut Entity, text: Component) {
-    entity.data.set(TEXT_DISPLAY_DATA_TEXT_ID, EntityValue::Component(i32::from(COMPONENT), component::encode(&text)));
+    entity.data.set(
+        TEXT_DISPLAY_DATA_TEXT_ID,
+        EntityValue::Component(i32::from(COMPONENT), component::encode(&text)),
+    );
     if let Some(state) = state_mut(entity) {
         state.text = text;
     }
@@ -117,11 +150,18 @@ fn set_text(entity: &mut Entity, text: Component) {
 impl Game {
     fn resolved_display_text(&self, level: usize, entity: &Entity) -> Option<Option<Component>> {
         let text = state(entity)?.unresolved.as_ref()?;
-        let source = CommandSource::name_resolution(Target::Entity(level, entity.id), View::Entity(level, entity), &self.shared);
+        let source = CommandSource::name_resolution(
+            Target::Entity(level, entity.id),
+            View::Entity(level, entity),
+            &self.shared,
+        );
         match self.resolve_component(&source, text) {
             Ok(resolved) => Some(Some(resolved)),
             Err(_) => {
-                log::warn(&format!("Failed to parse display entity text Optional[{}]", component::encode(text)));
+                log::warn(&format!(
+                    "Failed to parse display entity text Optional[{}]",
+                    component::encode(text)
+                ));
                 Some(None)
             }
         }
@@ -138,7 +178,10 @@ impl Game {
     }
 
     pub(in crate::game) fn resolve_merged_display_text(&mut self, level: usize, id: i32) {
-        let Some(resolved) = self.entities[level].get(id).and_then(|entity| self.resolved_display_text(level, entity)) else {
+        let Some(resolved) = self.entities[level]
+            .get(id)
+            .and_then(|entity| self.resolved_display_text(level, entity))
+        else {
             return;
         };
         let Some(entity) = self.entities[level].get_mut(id) else {

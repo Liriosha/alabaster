@@ -12,7 +12,9 @@ static CACHE: LazyLock<RwLock<HashMap<TemplateId, Arc<Template>>>> = LazyLock::n
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 
 pub fn install_loader(loader: Loader) {
-    *LOADER.write().expect("no thread panics while it installs the template loader") = Some(loader);
+    *LOADER
+        .write()
+        .expect("no thread panics while it installs the template loader") = Some(loader);
     forget_all();
 }
 
@@ -25,7 +27,10 @@ pub fn template_name(id: TemplateId) -> &'static str {
 }
 
 fn load(name: &str) -> Template {
-    match &*LOADER.read().expect("no thread panics while it installs the template loader") {
+    match &*LOADER
+        .read()
+        .expect("no thread panics while it installs the template loader")
+    {
         Some(loader) => loader(name),
         None => vanilla(name),
     }
@@ -39,12 +44,18 @@ fn vanilla(name: &str) -> Template {
 }
 
 pub fn template(id: TemplateId) -> Arc<Template> {
-    if let Some(found) = CACHE.read().expect("no thread panics while it holds the templates").get(&id) {
+    if let Some(found) = CACHE
+        .read()
+        .expect("no thread panics while it holds the templates")
+        .get(&id)
+    {
         return Arc::clone(found);
     }
     let generation = GENERATION.load(Ordering::Acquire);
     let loaded = Arc::new(load(name(id)));
-    let mut cache = CACHE.write().expect("no thread panics while it holds the templates");
+    let mut cache = CACHE
+        .write()
+        .expect("no thread panics while it holds the templates");
     if let Some(found) = cache.get(&id) {
         return Arc::clone(found);
     }
@@ -57,11 +68,17 @@ pub fn template(id: TemplateId) -> Arc<Template> {
 pub fn forget(name: &str) {
     GENERATION.fetch_add(1, Ordering::AcqRel);
     if let Some(id) = crate::names::find(name) {
-        CACHE.write().expect("no thread panics while it holds the templates").remove(&id);
+        CACHE
+            .write()
+            .expect("no thread panics while it holds the templates")
+            .remove(&id);
     }
 }
 
 pub fn forget_all() {
     GENERATION.fetch_add(1, Ordering::AcqRel);
-    CACHE.write().expect("no thread panics while it holds the templates").clear();
+    CACHE
+        .write()
+        .expect("no thread panics while it holds the templates")
+        .clear();
 }

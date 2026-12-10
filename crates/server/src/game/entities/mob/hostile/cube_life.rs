@@ -4,10 +4,10 @@ use calcite_random::RandomSource;
 use super::super::ageable::baby_start_age;
 use super::super::living::{no_ai, set_health};
 use super::super::spawn::{Circumstances, finalize_mob};
+use super::super::voice::sound_id;
 use super::super::{MobKind, MobState};
 use super::Hostile;
 use super::cube::{ATTACK_SOUND, Cube, SIZE};
-use super::super::voice::sound_id;
 use crate::game::entities::data::SILENT;
 use crate::game::entities::entity::{Behavior, Entity};
 use crate::game::entities::tick::Effect;
@@ -50,7 +50,14 @@ pub fn is_cube(entity: &Entity) -> bool {
 
 pub fn set_size(entity: &mut Entity, size: i32, update_health: bool, effects: &mut Vec<Effect>) {
     let in_water = entity.in_water();
-    let Entity { data, behavior, body, random, kind, .. } = entity;
+    let Entity {
+        data,
+        behavior,
+        body,
+        random,
+        kind,
+        ..
+    } = entity;
     let Behavior::Mob(mob) = behavior else {
         return;
     };
@@ -93,13 +100,20 @@ pub fn before_merge(entity: &Entity) -> Option<(i32, bool)> {
 }
 
 pub fn after_merge(entity: &mut Entity, (size, was_baby): (i32, bool), effects: &mut Vec<Effect>) {
-    if cube(entity).is_some_and(|cube| cube.size() != size) && entity.in_water() && entity.random.next_int_bounded(SPLASH_CHANCE) == 0 {
+    if cube(entity).is_some_and(|cube| cube.size() != size)
+        && entity.in_water()
+        && entity.random.next_int_bounded(SPLASH_CHANCE) == 0
+    {
         entity.water_splash(effects);
     }
     super::sulfur_life::follow_age(entity, was_baby, effects);
 }
 
-pub fn finalize_cube(entity: &mut Entity, spawn: &Circumstances, random: &mut impl RandomSource) -> bool {
+pub fn finalize_cube(
+    entity: &mut Entity,
+    spawn: &Circumstances,
+    random: &mut impl RandomSource,
+) -> bool {
     if !is_cube(entity) || super::is_sulfur_cube(entity) {
         return false;
     }
@@ -111,10 +125,17 @@ pub fn finalize_cube(entity: &mut Entity, spawn: &Circumstances, random: &mut im
 }
 
 pub fn size_sulfur_spawn(entity: &mut Entity) {
-    let Some(baby) = super::super::state(entity).filter(|_| super::is_sulfur_cube(entity)).map(MobState::baby) else {
+    let Some(baby) = super::super::state(entity)
+        .filter(|_| super::is_sulfur_cube(entity))
+        .map(MobState::baby)
+    else {
         return;
     };
-    let size = if baby { SULFUR_BABY_SIZE } else { SULFUR_ADULT_SIZE };
+    let size = if baby {
+        SULFUR_BABY_SIZE
+    } else {
+        SULFUR_ADULT_SIZE
+    };
     let mut effects = Vec::new();
     set_size(entity, size, true, &mut effects);
 }
@@ -125,7 +146,9 @@ pub fn land(entity: &mut Entity, effects: &mut Vec<Effect>) {
     let silent = entity.data.boolean(SILENT);
     let position = entity.body.position;
     let swallowed = super::sulfur_swallowed(entity);
-    let Entity { behavior, random, .. } = entity;
+    let Entity {
+        behavior, random, ..
+    } = entity;
     let Behavior::Mob(mob) = behavior else {
         return;
     };
@@ -141,9 +164,15 @@ pub fn land(entity: &mut Entity, effects: &mut Vec<Effect>) {
             random.next_float();
             drawn += 1;
         }
-        let pitch = ((random.next_float() - random.next_float()) * PITCH_SPREAD + 1.0) / SQUISH_PITCH_DIVISOR;
+        let pitch = ((random.next_float() - random.next_float()) * PITCH_SPREAD + 1.0)
+            / SQUISH_PITCH_DIVISOR;
         if !silent {
-            let step = Footstep { sound: cube.squish_sound(swallowed).into(), volume: cube.sound_volume(), pitch, position };
+            let step = Footstep {
+                sound: cube.squish_sound(swallowed).into(),
+                volume: cube.sound_volume(),
+                pitch,
+                position,
+            };
             effects.push(Effect::Sound(step, source));
         }
     }
@@ -179,7 +208,12 @@ pub fn attack_sound(entity: &mut Entity) -> Option<Effect> {
     let source = super::super::state(entity)?.sound_source();
     is_cube(entity).then_some(())?;
     let pitch = (entity.random.next_float() - entity.random.next_float()) * PITCH_SPREAD + 1.0;
-    let step = Footstep { sound: sound_id(ATTACK_SOUND).into(), volume: ATTACK_VOLUME, pitch, position };
+    let step = Footstep {
+        sound: sound_id(ATTACK_SOUND).into(),
+        volume: ATTACK_VOLUME,
+        pitch,
+        position,
+    };
     (!silent).then_some(Effect::Sound(step, source))
 }
 
@@ -214,10 +248,19 @@ pub fn split(entity: &mut Entity) -> Option<Split> {
             [f64::from(xd), f64::from(zd)]
         })
         .collect();
-    Some(Split { half: size / 2, offsets })
+    Some(Split {
+        half: size / 2,
+        offsets,
+    })
 }
 
-pub fn place_split(parent: &mut Entity, child: &mut Entity, half: i32, [xd, zd]: [f64; 2], effects: &mut Vec<Effect>) {
+pub fn place_split(
+    parent: &mut Entity,
+    child: &mut Entity,
+    half: i32,
+    [xd, zd]: [f64; 2],
+    effects: &mut Vec<Effect>,
+) {
     set_size(child, half, true, effects);
     let [x, y, z] = parent.body.position;
     let yaw = parent.random.next_float() * FULL_TURN;

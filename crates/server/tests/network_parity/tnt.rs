@@ -32,7 +32,10 @@ const PRIMING: &[&str] = &[
     "tp @e[type=tnt,tag=moved,limit=1] 40.5 -59 21.5",
     "summon tnt 60.5 -59 21.5 {fuse:20s}",
 ];
-const STANDING: &[&str] = &["execute if block 40 -59 20 nether_portal", "execute if block 60 -59 20 nether_portal"];
+const STANDING: &[&str] = &[
+    "execute if block 40 -59 20 nether_portal",
+    "execute if block 60 -59 20 nether_portal",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), "tnt", &[(OPERATOR, prime)])
@@ -40,11 +43,26 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 
 fn prime(session: &mut Session) {
     for command in PORTALS {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
-    let packets: Vec<Vec<u8>> = PRIMING.iter().map(|line| play::chat_command(line)).collect();
-    session.step("primes tnt beside two portals, one teleported", &packets, SETTLE);
+    let packets: Vec<Vec<u8>> = PRIMING
+        .iter()
+        .map(|line| play::chat_command(line))
+        .collect();
+    session.step(
+        "primes tnt beside two portals, one teleported",
+        &packets,
+        SETTLE,
+    );
     for command in STANDING.iter().chain(FUSES) {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
 }

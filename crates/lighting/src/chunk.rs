@@ -96,7 +96,9 @@ impl<'a, G: LightChunkGetter> ChunkCache<'a, G> {
         ChunkCache {
             getter,
             entries: [const { None }; CACHED_CHUNKS],
-            bedrock: Block::from_name("minecraft:bedrock").expect("bedrock is a block").default_state(),
+            bedrock: Block::from_name("minecraft:bedrock")
+                .expect("bedrock is a block")
+                .default_state(),
         }
     }
 

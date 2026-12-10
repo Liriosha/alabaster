@@ -130,7 +130,11 @@ impl PlayerLists {
     }
 
     pub fn op_names(&self) -> Vec<&str> {
-        self.ops.entries().into_iter().map(|(_, op)| op.name()).collect()
+        self.ops
+            .entries()
+            .into_iter()
+            .map(|(_, op)| op.name())
+            .collect()
     }
 
     pub fn is_banned(&self, id: u128) -> bool {
@@ -187,7 +191,9 @@ fn load_whitelist() -> StoredList<Profile> {
     load_list(WHITELIST, "white-list", parse_whitelisted)
 }
 
-fn parse_whitelisted(object: &serde_json::Map<String, serde_json::Value>) -> Result<Option<(String, Profile)>, String> {
+fn parse_whitelisted(
+    object: &serde_json::Map<String, serde_json::Value>,
+) -> Result<Option<(String, Profile)>, String> {
     Ok(name_and_id(object)?.map(|user| (uuid_to_string(user.id), user)))
 }
 

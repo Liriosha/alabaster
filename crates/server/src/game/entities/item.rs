@@ -4,14 +4,14 @@ use calcite_protocol::play::EntityValue;
 
 use super::Entities;
 use super::data::SynchedData;
-use super::load_codecs::uuid;
-use crate::game::value_input::Input;
 use super::entity::{Behavior, Entity};
-use super::tick::Effect;
+use super::load_codecs::uuid;
 use super::sections::block_of;
+use super::tick::Effect;
 use crate::game::Game;
 use crate::game::component::{self, Component, Decoding};
 use crate::game::play::body::Place;
+use crate::game::value_input::Input;
 use crate::physics::{Fluids, horizontal_squared, length_squared, no_collision};
 use crate::world::{Level, World};
 
@@ -80,16 +80,21 @@ impl ItemState {
         self.pickup_delay = i32::from(input.short_or("PickupDelay", 0));
         self.target = input.read("Owner", uuid);
         self.thrower = input.read("Thrower", uuid);
-        let stack = input.read("Item", ItemStack::decode_reported).unwrap_or_else(empty);
+        let stack = input
+            .read("Item", ItemStack::decode_reported)
+            .unwrap_or_else(empty);
         let present = !stack.is_empty();
         self.set_stack(data, stack);
         present
     }
 
     pub fn name(&self) -> Component {
-        component::decode(&Decoding::new(), &crate::game::item_display::item_name(&self.stack))
-            .into_result()
-            .unwrap_or_else(|_| Component::literal(String::new()))
+        component::decode(
+            &Decoding::new(),
+            &crate::game::item_display::item_name(&self.stack),
+        )
+        .into_result()
+        .unwrap_or_else(|_| Component::literal(String::new()))
     }
 
     pub fn is_mergable(&self, alive: bool) -> bool {
@@ -104,7 +109,11 @@ impl ItemState {
         self.target == other.target && self.stack.mergable_with(&other.stack)
     }
 
-    pub fn absorb(&mut self, data: &mut SynchedData, (from, from_data): (&mut ItemState, &mut SynchedData)) {
+    pub fn absorb(
+        &mut self,
+        data: &mut SynchedData,
+        (from, from_data): (&mut ItemState, &mut SynchedData),
+    ) {
         let merged = self.stack.merged_from(&mut from.stack, MERGE_STACK_LIMIT);
         from.shrunk_in_place(from_data);
         self.set_stack(data, merged);
@@ -135,7 +144,12 @@ pub struct Rest {
     old_delta: [f64; 3],
 }
 
-pub fn tick_motion(entity: &mut Entity, world: &World, level: usize, effects: &mut Vec<Effect>) -> Rest {
+pub fn tick_motion(
+    entity: &mut Entity,
+    world: &World,
+    level: usize,
+    effects: &mut Vec<Effect>,
+) -> Rest {
     let item = state(entity);
     if item.pickup_delay > 0 && item.pickup_delay != NEVER_PICK_UP {
         item.pickup_delay -= 1;
@@ -157,7 +171,12 @@ pub fn tick_motion(entity: &mut Entity, world: &World, level: usize, effects: &m
     if entity.no_physics {
         let area = entity.body.area(size);
         let [x, _, z] = entity.body.position;
-        super::motion::move_towards_closest_space(entity, world, level, [x, (area.min[1] + area.max[1]) / 2.0, z]);
+        super::motion::move_towards_closest_space(
+            entity,
+            world,
+            level,
+            [x, (area.min[1] + area.max[1]) / 2.0, z],
+        );
     }
     let resting = entity.body.on_ground
         && horizontal_squared(entity.body.delta) <= f64::from(RESTING_SPEED)
@@ -186,11 +205,24 @@ pub fn tick_motion(entity: &mut Entity, world: &World, level: usize, effects: &m
         }
     }
     let moved = block_of(entity.body.position) != old_block;
-    let rate = if moved { MOVED_MERGE_RATE } else { RESTING_MERGE_RATE };
-    Rest { merge_due: entity.tick_count % rate == 0, old_delta }
+    let rate = if moved {
+        MOVED_MERGE_RATE
+    } else {
+        RESTING_MERGE_RATE
+    };
+    Rest {
+        merge_due: entity.tick_count % rate == 0,
+        old_delta,
+    }
 }
 
-pub fn finish_rest(entity: &mut Entity, rest: &Rest, store: &mut Entities, place: &Level, discarded: &mut Vec<i32>) -> Vec<Effect> {
+pub fn finish_rest(
+    entity: &mut Entity,
+    rest: &Rest,
+    store: &mut Entities,
+    place: &Level,
+    discarded: &mut Vec<i32>,
+) -> Vec<Effect> {
     if rest.merge_due {
         merge_with_neighbours(entity, store, discarded);
     }
@@ -259,7 +291,9 @@ fn mergable(entity: &Entity) -> bool {
 }
 
 fn try_to_merge(this: &mut Entity, other: &mut Entity) {
-    let (Behavior::Item(this_item), Behavior::Item(other_item)) = (&mut this.behavior, &mut other.behavior) else {
+    let (Behavior::Item(this_item), Behavior::Item(other_item)) =
+        (&mut this.behavior, &mut other.behavior)
+    else {
         return;
     };
     if !this_item.can_merge_with(other_item) {
@@ -308,7 +342,13 @@ impl Game {
             return;
         }
         let mut discarded = Vec::new();
-        let effects = finish_rest(&mut entity, rest, &mut self.entities[level], &self.shared.world.levels[level], &mut discarded);
+        let effects = finish_rest(
+            &mut entity,
+            rest,
+            &mut self.entities[level],
+            &self.shared.world.levels[level],
+            &mut discarded,
+        );
         let (removed, position) = (entity.removed, entity.body.position);
         self.entities[level].restore(entity);
         self.apply_tracking_changes(level);

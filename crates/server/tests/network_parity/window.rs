@@ -74,17 +74,29 @@ impl Window {
     }
 
     pub fn overran(&self, label: &str) -> String {
-        let heard = if self.chunks_only { "got new chunks" } else { "heard packets" };
-        format!("{HARNESS_FAILURE}step {label:?} {heard} for {} s without going quiet", STEP_LIMIT.as_secs())
+        let heard = if self.chunks_only {
+            "got new chunks"
+        } else {
+            "heard packets"
+        };
+        format!(
+            "{HARNESS_FAILURE}step {label:?} {heard} for {} s without going quiet",
+            STEP_LIMIT.as_secs()
+        )
     }
 }
 
 pub fn never_came(label: &str) -> String {
-    format!("{HARNESS_FAILURE}step {label:?} waited {} s for a packet that never came", AWAIT_LIMIT.as_secs())
+    format!(
+        "{HARNESS_FAILURE}step {label:?} waited {} s for a packet that never came",
+        AWAIT_LIMIT.as_secs()
+    )
 }
 
 pub fn never_stepped(label: &str) -> String {
-    format!("{HARNESS_FAILURE}step {label:?} never saw two time syncs in a row with the same game time after its tick step, so its stepped ticks never ended")
+    format!(
+        "{HARNESS_FAILURE}step {label:?} never saw two time syncs in a row with the same game time after its tick step, so its stepped ticks never ended"
+    )
 }
 
 pub fn missed_sync(label: &str) -> String {
@@ -92,7 +104,9 @@ pub fn missed_sync(label: &str) -> String {
 }
 
 pub fn sent_after_close() -> String {
-    format!("{HARNESS_FAILURE}the scene went on sending after its connection closed, so the steps after that never ran")
+    format!(
+        "{HARNESS_FAILURE}the scene went on sending after its connection closed, so the steps after that never ran"
+    )
 }
 
 pub fn harness_failures(name: &str, side: &str, packets: &[String]) -> Vec<String> {

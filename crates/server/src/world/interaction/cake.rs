@@ -33,19 +33,36 @@ static CANDLE_CAKES: LazyLock<HashMap<Block, Block>> = LazyLock::new(|| {
 static LIGHTER_ITEMS: LazyLock<Vec<u32>> = LazyLock::new(|| {
     LIGHTERS
         .iter()
-        .filter_map(|name| registry(ITEMS)?.id_of(name).and_then(|id| u32::try_from(id).ok()))
+        .filter_map(|name| {
+            registry(ITEMS)?
+                .id_of(name)
+                .and_then(|id| u32::try_from(id).ok())
+        })
         .collect()
 });
 
 fn bites(state: BlockState) -> i32 {
-    value(state, BITES).and_then(|bites| bites.parse().ok()).unwrap_or(0)
+    value(state, BITES)
+        .and_then(|bites| bites.parse().ok())
+        .unwrap_or(0)
 }
 
-pub fn add_candle(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, effects: &mut Vec<Effect>) -> BlockUse {
-    let Some(stack) = hand.held.filter(|_| hand.holds_tagged(CANDLES) && bites(state) == 0) else {
+pub fn add_candle(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    hand: &Hand,
+    effects: &mut Vec<Effect>,
+) -> BlockUse {
+    let Some(stack) = hand
+        .held
+        .filter(|_| hand.holds_tagged(CANDLES) && bites(state) == 0)
+    else {
         return BlockUse::TryEmptyHand;
     };
-    let candle = u16::try_from(item_interaction(stack.item).block).ok().and_then(Block::from_id);
+    let candle = u16::try_from(item_interaction(stack.item).block)
+        .ok()
+        .and_then(Block::from_id);
     let Some(&cake) = candle.and_then(|candle| CANDLE_CAKES.get(&candle)) else {
         return BlockUse::TryEmptyHand;
     };
@@ -60,14 +77,24 @@ pub fn add_candle(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, e
     })
 }
 
-pub fn eat_cake(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, effects: &mut Vec<Effect>) -> BlockUse {
+pub fn eat_cake(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    hand: &Hand,
+    effects: &mut Vec<Effect>,
+) -> BlockUse {
     if !hand.can_eat {
         return BlockUse::Pass;
     }
     let bitten = bites(state);
     level.block_game_event(EAT, pos, Context::of(hand.source, None));
     if bitten < LAST_BITE {
-        level.set_block(pos, with(state, BITES, &(bitten + 1).to_string()), UPDATE_ALL);
+        level.set_block(
+            pos,
+            with(state, BITES, &(bitten + 1).to_string()),
+            UPDATE_ALL,
+        );
     } else {
         level.remove_block(pos);
         level.block_game_event(BLOCK_DESTROY, pos, Context::of(hand.source, None));
@@ -80,7 +107,13 @@ pub fn eat_cake(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, eff
     })
 }
 
-pub fn eat_candle_cake(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, effects: &mut Vec<Effect>) -> BlockUse {
+pub fn eat_candle_cake(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    hand: &Hand,
+    effects: &mut Vec<Effect>,
+) -> BlockUse {
     let eaten = eat_cake(level, CAKE.default_state(), pos, hand, effects);
     if let BlockUse::Used(_) = eaten {
         level.drop_resources(state, pos);
@@ -89,15 +122,30 @@ pub fn eat_candle_cake(level: &mut Level, state: BlockState, pos: Pos, hand: &Ha
     eaten
 }
 
-pub fn snuff_candle(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, effects: &mut Vec<Effect>) -> BlockUse {
+pub fn snuff_candle(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    hand: &Hand,
+    effects: &mut Vec<Effect>,
+) -> BlockUse {
     if !hand.is_empty() || !hand.may_build || !is_true(state, LIT) {
         return BlockUse::TryEmptyHand;
     }
     extinguish(level, state, pos, hand, effects)
 }
 
-pub fn snuff_candle_cake(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, effects: &mut Vec<Effect>) -> BlockUse {
-    if hand.held.is_some_and(|stack| LIGHTER_ITEMS.contains(&stack.item)) {
+pub fn snuff_candle_cake(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    hand: &Hand,
+    effects: &mut Vec<Effect>,
+) -> BlockUse {
+    if hand
+        .held
+        .is_some_and(|stack| LIGHTER_ITEMS.contains(&stack.item))
+    {
         return BlockUse::Pass;
     }
     if hand.hit_height > CANDLE_LINE && hand.is_empty() && is_true(state, LIT) {
@@ -106,7 +154,13 @@ pub fn snuff_candle_cake(level: &mut Level, state: BlockState, pos: Pos, hand: &
     BlockUse::TryEmptyHand
 }
 
-fn extinguish(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, effects: &mut Vec<Effect>) -> BlockUse {
+fn extinguish(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    hand: &Hand,
+    effects: &mut Vec<Effect>,
+) -> BlockUse {
     level.extinguish_candle(pos, state, hand.source);
     level.drain_events(effects);
     BlockUse::Used(Outcome::default())

@@ -1,3 +1,5 @@
+use super::Pose;
+use crate::game::entities::loot_facts::custom_data_component;
 use crate::outbox::Outbox;
 use calcite_data::attribute_ids::LUCK;
 use calcite_data::damage_tags::NO_ANGER;
@@ -5,20 +7,17 @@ use calcite_data::damage_type_ids::WIND_CHARGE;
 use calcite_data::{DamageScaling, DamageTypeData, damage_types, entity_type_id};
 use calcite_items::{EquipmentSlot, ItemStack, Patch};
 use calcite_loot::{EntityFacts, EntityState};
-use crate::game::entities::loot_facts::custom_data_component;
-use super::Pose;
 use calcite_nbt::{Compound, Tag};
 use calcite_world::SavedPlayer;
 
-
-use super::advancements::{KillingBlow, Hurt};
-use super::combat_tracker::CombatTracker;
 use super::PlayListener;
+use super::advancements::{Hurt, KillingBlow};
+use super::combat_tracker::CombatTracker;
 use super::scores::Scores;
 use crate::game::Shared;
 use crate::game::commands::profile_tag;
-use crate::world::block_entities::components::read;
 use crate::game::item_display::display_name;
+use crate::world::block_entities::components::read;
 
 const ITEM_REGISTRY: &str = "minecraft:item";
 const KNOCKS_BACK_AT_ZERO_DAMAGE: &str = "minecraft:knocks_back_players_even_with_zero_damage";
@@ -28,7 +27,14 @@ const LAST_HURT_BY_MOB: &str = "last_hurt_by_mob";
 const TICKS_SINCE_HURT_BY_MOB: &str = "ticks_since_last_hurt_by_mob";
 const LAST_DEATH_LOCATION: &str = "LastDeathLocation";
 const PLAYER_TYPE: &str = "minecraft:player";
-pub const WORN_SLOTS: [EquipmentSlot; 6] = [EquipmentSlot::Chest, EquipmentSlot::Legs, EquipmentSlot::Feet, EquipmentSlot::Body, EquipmentSlot::Saddle, EquipmentSlot::OffHand];
+pub const WORN_SLOTS: [EquipmentSlot; 6] = [
+    EquipmentSlot::Chest,
+    EquipmentSlot::Legs,
+    EquipmentSlot::Feet,
+    EquipmentSlot::Body,
+    EquipmentSlot::Saddle,
+    EquipmentSlot::OffHand,
+];
 const PROFILE: &str = "minecraft:profile";
 const ENTITY_TYPES: &str = "minecraft:entity_type";
 const NO_ANGER_FROM_WIND_CHARGE: &str = "minecraft:no_anger_from_wind_charge";
@@ -40,9 +46,24 @@ impl PlayListener {
         EntityFacts {
             kind,
             on_fire: self.timers.fire > 0,
-            mainhand: Some(self.inventory.item_by_slot(EquipmentSlot::MainHand).cloned().unwrap_or_else(empty)),
-            head: Some(self.inventory.item_by_slot(EquipmentSlot::Head).cloned().unwrap_or_else(empty)),
-            worn: Some(Box::new(WORN_SLOTS.map(|slot| self.inventory.item_by_slot(slot).cloned().unwrap_or_else(empty)))),
+            mainhand: Some(
+                self.inventory
+                    .item_by_slot(EquipmentSlot::MainHand)
+                    .cloned()
+                    .unwrap_or_else(empty),
+            ),
+            head: Some(
+                self.inventory
+                    .item_by_slot(EquipmentSlot::Head)
+                    .cloned()
+                    .unwrap_or_else(empty),
+            ),
+            worn: Some(Box::new(WORN_SLOTS.map(|slot| {
+                self.inventory
+                    .item_by_slot(slot)
+                    .cloned()
+                    .unwrap_or_else(empty)
+            }))),
             position: self.movement.body.position,
             living: true,
             state: EntityState {
@@ -65,10 +86,18 @@ impl PlayListener {
             score_name: self.profile.name.clone(),
             uuid: self.profile.id,
             dimension: Some(shared.world.levels[self.level].name.clone()),
-            saved: calcite_loot::loot_reads().entity_data.then(|| self.entity_data(shared, &self.store_facts.attached, &|_| true)),
+            saved: calcite_loot::loot_reads()
+                .entity_data
+                .then(|| self.entity_data(shared, &self.store_facts.attached, &|_| true)),
             vehicle: self.store_facts.vehicle.clone(),
-            slots: if calcite_loot::loot_reads().slots { self.slot_items() } else { calcite_loot::SlotItems::default() },
-            player: calcite_loot::loot_reads().player.then(|| Box::new(self.player_facts())),
+            slots: if calcite_loot::loot_reads().slots {
+                self.slot_items()
+            } else {
+                calcite_loot::SlotItems::default()
+            },
+            player: calcite_loot::loot_reads()
+                .player
+                .then(|| Box::new(self.player_facts())),
             ..EntityFacts::default()
         }
     }
@@ -82,7 +111,10 @@ impl PlayListener {
     }
 
     pub fn hurt_by_mob_since(&self) -> (i32, i32) {
-        (self.combat.last_hurt_by_mob_stamp as i32, self.timers.age as i32)
+        (
+            self.combat.last_hurt_by_mob_stamp as i32,
+            self.timers.age as i32,
+        )
     }
 }
 
@@ -98,11 +130,20 @@ impl Culprit {
     }
 
     pub fn facts(&self) -> EntityFacts {
-        EntityFacts { kind: self.kind as u32, position: self.position, mainhand: self.weapon.clone(), score_name: self.score_name.clone(), uuid: self.uuid, ..EntityFacts::default() }
+        EntityFacts {
+            kind: self.kind as u32,
+            position: self.position,
+            mainhand: self.weapon.clone(),
+            score_name: self.score_name.clone(),
+            uuid: self.uuid,
+            ..EntityFacts::default()
+        }
     }
 
     pub fn held_name(main_hand: Option<&ItemStack>) -> Option<Tag> {
-        main_hand.filter(|stack| !stack.is_empty() && stack.has_custom_name()).map(display_name)
+        main_hand
+            .filter(|stack| !stack.is_empty() && stack.has_custom_name())
+            .map(display_name)
     }
 
     pub fn wielding(mut self, weapon: &ItemStack) -> Culprit {
@@ -138,7 +179,10 @@ pub struct Aim {
 
 impl Aim {
     pub fn of([x, y, z]: [f64; 3], eye_height: f64, [y_rot, x_rot]: [f32; 2]) -> Aim {
-        Aim { eye: [x, y + eye_height, z], look: super::body::view_vector(x_rot, y_rot) }
+        Aim {
+            eye: [x, y + eye_height, z],
+            look: super::body::view_vector(x_rot, y_rot),
+        }
     }
 }
 
@@ -187,12 +231,20 @@ pub struct DamageSource {
 
 impl DamageSource {
     pub fn blow(&self) -> KillingBlow {
-        KillingBlow { kind: self.kind as u32, source: self.causing.as_ref().map(Culprit::facts), direct: self.direct.as_ref().map(Culprit::facts) }
+        KillingBlow {
+            kind: self.kind as u32,
+            source: self.causing.as_ref().map(Culprit::facts),
+            direct: self.direct.as_ref().map(Culprit::facts),
+        }
     }
 
     pub fn catalyst_blow(&self) -> crate::world::game_events::Blow {
         let uuid = |culprit: &Option<Culprit>| culprit.as_ref().map(|culprit| culprit.uuid);
-        crate::world::game_events::Blow { kind: self.kind as u32, causing: uuid(&self.causing), direct: uuid(&self.direct) }
+        crate::world::game_events::Blow {
+            kind: self.kind as u32,
+            causing: uuid(&self.causing),
+            direct: uuid(&self.direct),
+        }
     }
 
     pub fn of(kind: usize) -> DamageSource {
@@ -215,20 +267,34 @@ impl DamageSource {
     }
 
     pub fn knocks_back_at_zero_damage(&self) -> bool {
-        let weapon = self.direct.as_ref().and_then(|direct| direct.weapon.as_ref());
-        weapon.is_some_and(|weapon| calcite_data::tagged(ITEM_REGISTRY, KNOCKS_BACK_AT_ZERO_DAMAGE, weapon.item))
+        let weapon = self
+            .direct
+            .as_ref()
+            .and_then(|direct| direct.weapon.as_ref());
+        weapon.is_some_and(|weapon| {
+            calcite_data::tagged(ITEM_REGISTRY, KNOCKS_BACK_AT_ZERO_DAMAGE, weapon.item)
+        })
     }
 
     pub fn hurt(&self, (dealt, taken, blocked): (f32, f32, bool)) -> Hurt {
-        Hurt { dealt, taken, blocked, blow: self.blow() }
+        Hurt {
+            dealt,
+            taken,
+            blocked,
+            blow: self.blow(),
+        }
     }
 
     pub fn player_cause(&self) -> Option<u128> {
-        self.causing.as_ref().filter(|causing| causing.player).map(|causing| causing.uuid)
+        self.causing
+            .as_ref()
+            .filter(|causing| causing.player)
+            .map(|causing| causing.uuid)
     }
 
     pub fn source_position(&self) -> Option<[f64; 3]> {
-        self.position.or_else(|| self.direct.as_ref().map(|direct| direct.position))
+        self.position
+            .or_else(|| self.direct.as_ref().map(|direct| direct.position))
     }
 
     pub fn knockback_direction(&self, [x, _, z]: [f64; 3]) -> (f64, f64) {
@@ -244,21 +310,33 @@ impl DamageSource {
     pub fn scales_with_difficulty(&self) -> bool {
         match self.data().scaling {
             DamageScaling::Never => false,
-            DamageScaling::WhenCausedByLivingNonPlayer => self.causing.as_ref().is_some_and(|causing| causing.living && !causing.player),
+            DamageScaling::WhenCausedByLivingNonPlayer => self
+                .causing
+                .as_ref()
+                .is_some_and(|causing| causing.living && !causing.player),
             DamageScaling::Always => true,
         }
     }
 
     pub fn angers(&self, victim_kind: usize) -> bool {
-        !self.is(NO_ANGER) && !(self.kind == WIND_CHARGE.get() && calcite_data::tagged(ENTITY_TYPES, NO_ANGER_FROM_WIND_CHARGE, victim_kind as u32))
+        !self.is(NO_ANGER)
+            && !(self.kind == WIND_CHARGE.get()
+                && calcite_data::tagged(
+                    ENTITY_TYPES,
+                    NO_ANGER_FROM_WIND_CHARGE,
+                    victim_kind as u32,
+                ))
     }
 
     pub fn is_creative_player(&self) -> bool {
-        self.causing.as_ref().is_some_and(|causing| causing.creative)
+        self.causing
+            .as_ref()
+            .is_some_and(|causing| causing.creative)
     }
 
     pub fn is_direct(&self) -> bool {
-        self.causing.as_ref().map(|causing| causing.entity_id) == self.direct.as_ref().map(|direct| direct.entity_id)
+        self.causing.as_ref().map(|causing| causing.entity_id)
+            == self.direct.as_ref().map(|direct| direct.entity_id)
     }
 }
 
@@ -301,7 +379,11 @@ fn uuid_of(tag: Option<&Tag>) -> Option<u128> {
     let [a, b, c, d] = parts[..] else {
         return None;
     };
-    Some([a, b, c, d].iter().fold(0u128, |uuid, part| (uuid << 32) | u128::from(*part as u32)))
+    Some(
+        [a, b, c, d]
+            .iter()
+            .fold(0u128, |uuid, part| (uuid << 32) | u128::from(*part as u32)),
+    )
 }
 
 impl Combat {
@@ -320,14 +402,22 @@ impl Combat {
                 position: [*x, *y, *z],
             })
         });
-        for key in [LAST_HURT_BY_PLAYER, LAST_HURT_BY_PLAYER_TIME, LAST_HURT_BY_MOB, TICKS_SINCE_HURT_BY_MOB, LAST_DEATH_LOCATION] {
+        for key in [
+            LAST_HURT_BY_PLAYER,
+            LAST_HURT_BY_PLAYER_TIME,
+            LAST_HURT_BY_MOB,
+            TICKS_SINCE_HURT_BY_MOB,
+            LAST_DEATH_LOCATION,
+        ] {
             kept.remove(key);
         }
         Combat {
             damage_cooldown: 0,
             last_hurt: 0.0,
             hurt_dir: 0.0,
-            death_time: saved.and_then(|saved| saved.death_time).map_or(0, i32::from),
+            death_time: saved
+                .and_then(|saved| saved.death_time)
+                .map_or(0, i32::from),
             removed: false,
             sync_velocity: false,
             last_hurt_by_player: player.map(|uuid| (uuid, player_time)),
@@ -357,7 +447,10 @@ impl Combat {
         }
         if let Some((uuid, stamp)) = self.last_hurt_by_mob {
             out.insert(LAST_HURT_BY_MOB.to_owned(), Tag::from_uuid(uuid));
-            out.insert(TICKS_SINCE_HURT_BY_MOB.to_owned(), Tag::Int(age.wrapping_sub(stamp) as i32));
+            out.insert(
+                TICKS_SINCE_HURT_BY_MOB.to_owned(),
+                Tag::Int(age.wrapping_sub(stamp) as i32),
+            );
         }
         if let Some(place) = &self.last_death {
             let mut location = Compound::new();
@@ -396,9 +489,17 @@ impl Combat {
 
     pub fn kill_credit(&self) -> Option<&Culprit> {
         if let Some((uuid, _)) = self.last_hurt_by_player {
-            return self.attackers.player.as_ref().filter(|credit| credit.uuid == uuid);
+            return self
+                .attackers
+                .player
+                .as_ref()
+                .filter(|credit| credit.uuid == uuid);
         }
         let (uuid, _) = self.last_hurt_by_mob?;
-        self.attackers.mob.as_ref().map(|(credit, _)| credit).filter(|credit| credit.uuid == uuid)
+        self.attackers
+            .mob
+            .as_ref()
+            .map(|(credit, _)| credit)
+            .filter(|credit| credit.uuid == uuid)
     }
 }

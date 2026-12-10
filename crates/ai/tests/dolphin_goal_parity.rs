@@ -3,8 +3,10 @@ use crate::support;
 use std::collections::{HashMap, HashSet};
 
 use calcite_ai::{
-    BodyRotationControl, BreathAirGoal, CombatView, Controlled, Controls, DolphinJumpGoal, DolphinSwimWithPlayerGoal, Goal, Hops, LookAtPlayerGoal, LookStyle,
-    FollowPlayerRiddenEntityGoal, HurtByTargetGoal, MoveStyle, RandomLookAroundGoal, RandomSwimmingGoal, Ridden, Selectors, Sensing, SmoothSwimming, TryFindLiquidGoal, server_ai_step, valid_target,
+    BodyRotationControl, BreathAirGoal, CombatView, Controlled, Controls, DolphinJumpGoal,
+    DolphinSwimWithPlayerGoal, FollowPlayerRiddenEntityGoal, Goal, Hops, HurtByTargetGoal,
+    LookAtPlayerGoal, LookStyle, MoveStyle, RandomLookAroundGoal, RandomSwimmingGoal, Ridden,
+    Selectors, Sensing, SmoothSwimming, TryFindLiquidGoal, server_ai_step, valid_target,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -15,7 +17,16 @@ use support::{TestMob, angle, bits, offset};
 
 const SEEDS: [i64; 4] = [3, 404, 7070, -515];
 const TICKS: i32 = 3000;
-const GOALS: [&str; 8] = ["breathAir", "findLiquid", "swimWithPlayer", "swim", "lookAround", "lookAtPlayer", "jump", "ridden"];
+const GOALS: [&str; 8] = [
+    "breathAir",
+    "findLiquid",
+    "swimWithPlayer",
+    "swim",
+    "lookAround",
+    "lookAtPlayer",
+    "jump",
+    "ridden",
+];
 const MAX_AIR: i32 = 4800;
 const DOLPHIN_SPEED: f32 = 1.2;
 const DOLPHIN_HEAD_LIMIT: i32 = 1;
@@ -58,7 +69,11 @@ fn change(world: &mut World) {
         }
         4 => {
             let index = player_index(world);
-            world.players[index].visibility = if world.script.next_boolean() { 1.0 } else { 0.3 };
+            world.players[index].visibility = if world.script.next_boolean() {
+                1.0
+            } else {
+                0.3
+            };
         }
         5 => {
             let index = player_index(world);
@@ -69,13 +84,21 @@ fn change(world: &mut World) {
             world.players[index].creative = world.script.next_int_bounded(5) == 0;
         }
         7 => {
-            let target = if world.script.next_int_bounded(3) == 0 { None } else { Some(player_id(world)) };
+            let target = if world.script.next_int_bounded(3) == 0 {
+                None
+            } else {
+                Some(player_id(world))
+            };
             world.glimpses = world.players.iter().map(Player::glimpse).collect();
             world.hunt.target = valid_target(world, target);
         }
         8 => {
             let script = &mut world.script;
-            world.hunt.pod.air = if script.next_int_bounded(4) == 0 { script.next_int_bounded(300) } else { MAX_AIR };
+            world.hunt.pod.air = if script.next_int_bounded(4) == 0 {
+                script.next_int_bounded(300)
+            } else {
+                MAX_AIR
+            };
         }
         9 => world.body.ground = world.script.next_int_bounded(4) == 0,
         10 => world.body.water = world.script.next_int_bounded(5) != 0,
@@ -95,14 +118,22 @@ fn change(world: &mut World) {
         }
         17 => {
             let index = world.script.next_int_bounded(2) as usize;
-            let rider = if world.script.next_int_bounded(3) == 0 { None } else { Some(player_id(world)) };
+            let rider = if world.script.next_int_bounded(3) == 0 {
+                None
+            } else {
+                Some(player_id(world))
+            };
             world.hunt.pod.boats[index].rider = rider;
         }
         18 => {
             let id = player_id(world);
             let script = &mut world.script;
             let riding = script.next_int_bounded(4) != 0;
-            let speed = if script.next_boolean() { [offset(script, 0.4), 0.0, offset(script, 0.4)] } else { [0.0; 3] };
+            let speed = if script.next_boolean() {
+                [offset(script, 0.4), 0.0, offset(script, 0.4)]
+            } else {
+                [0.0; 3]
+            };
             let y_rot = angle(script);
             let pod = &mut world.hunt.pod;
             if riding {
@@ -111,11 +142,19 @@ fn change(world: &mut World) {
                 pod.riding.remove(&id);
             }
             pod.speeds.insert(id, speed);
-            let player = world.players.iter_mut().find(|player| player.id == id).expect("a scripted player");
+            let player = world
+                .players
+                .iter_mut()
+                .find(|player| player.id == id)
+                .expect("a scripted player");
             player.rotation[0] = y_rot;
         }
         19 => {
-            let attacker = if world.script.next_boolean() { player_id(world) } else { MONSTER };
+            let attacker = if world.script.next_boolean() {
+                player_id(world)
+            } else {
+                MONSTER
+            };
             world.hunt.last_hurt_by = Some((attacker, world.tick_count));
         }
         _ => {}
@@ -159,7 +198,11 @@ fn setup(seed: i64) -> World {
         .map(|index| {
             let x = offset(&mut script, 14.0);
             let z = offset(&mut script, 14.0);
-            Boat { id: 40 + index, position: [x, 3.0, z], rider: None }
+            Boat {
+                id: 40 + index,
+                position: [x, 3.0, z],
+                rider: None,
+            }
         })
         .collect();
     let mut controls = Controls::default();
@@ -170,9 +213,20 @@ fn setup(seed: i64) -> World {
         outside_water_speed_modifier: 0.1,
         apply_gravity: true,
     });
-    controls.look.style = LookStyle::SmoothSwimming { max_y_rot_from_center: 10 };
-    let monster = Monster::zombie(MONSTER, [offset(&mut script, 12.0), 0.0, offset(&mut script, 12.0)]);
-    let pod = Pod { air: MAX_AIR, swimmers, level_random: LegacyRandom::new(seed + 3), boats, ..Pod::default() };
+    controls.look.style = LookStyle::SmoothSwimming {
+        max_y_rot_from_center: 10,
+    };
+    let monster = Monster::zombie(
+        MONSTER,
+        [offset(&mut script, 12.0), 0.0, offset(&mut script, 12.0)],
+    );
+    let pod = Pod {
+        air: MAX_AIR,
+        swimmers,
+        level_random: LegacyRandom::new(seed + 3),
+        boats,
+        ..Pod::default()
+    };
     World {
         id: 7,
         tick_count: 0,
@@ -202,7 +256,13 @@ fn setup(seed: i64) -> World {
         placed: HashMap::new(),
         lava: false,
         in_lava: false,
-        hunt: Hunt { flooded: true, pod, monsters: vec![monster], follow_range: Some(FOLLOW_RANGE), ..Hunt::default() },
+        hunt: Hunt {
+            flooded: true,
+            pod,
+            monsters: vec![monster],
+            follow_range: Some(FOLLOW_RANGE),
+            ..Hunt::default()
+        },
         thinking: Default::default(),
     }
 }
@@ -217,8 +277,14 @@ fn selectors() -> Goals {
     goals.add_goal(4, Box::new(RandomLookAroundGoal::default()));
     goals.add_goal(5, Box::new(LookAtPlayerGoal::new(6.0)));
     goals.add_goal(5, Box::new(DolphinJumpGoal::new(10)));
-    goals.add_goal(8, Box::new(FollowPlayerRiddenEntityGoal::new(Ridden::Boats)));
-    selectors.targets.add_goal(1, Box::new(HurtByTargetGoal::alerting_others(&[]).ignoring_damage_from(&[ENEMY])));
+    goals.add_goal(
+        8,
+        Box::new(FollowPlayerRiddenEntityGoal::new(Ridden::Boats)),
+    );
+    selectors.targets.add_goal(
+        1,
+        Box::new(HurtByTargetGoal::alerting_others(&[]).ignoring_damage_from(&[ENEMY])),
+    );
     selectors
 }
 
@@ -244,9 +310,15 @@ fn ours(seed: i64) -> Vec<String> {
             world.body.position = [x, y, z];
         }
         body.tick(&mut world.body);
-        let mut running: Vec<&str> =
-            (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| GOALS[index]).collect();
-        running.extend((0..selectors.targets.len()).filter(|&index| selectors.targets.is_running(index)).map(|_| "hurtBy"));
+        let mut running: Vec<&str> = (0..selectors.goals.len())
+            .filter(|&index| selectors.goals.is_running(index))
+            .map(|index| GOALS[index])
+            .collect();
+        running.extend(
+            (0..selectors.targets.len())
+                .filter(|&index| selectors.targets.is_running(index))
+                .map(|_| "hurtBy"),
+        );
         let target = world.target().unwrap_or(-1);
         let mob = &world.body;
         let movement = &world.controls.movement;
@@ -282,7 +354,12 @@ fn dolphin_goals_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/DolphinGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/DolphinGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

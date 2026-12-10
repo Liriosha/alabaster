@@ -33,7 +33,12 @@ const BLOCK_INTERSECTIONS: &str = "minecraft:entity_block_intersections";
 const PLACES_A_COBWEB: &str = "setblock ~ ~1 ~ cobweb";
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, subscribes), (GUEST, asks_in_vain)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, subscribes), (GUEST, asks_in_vain)],
+    )
 }
 
 fn raids() -> i32 {
@@ -41,7 +46,8 @@ fn raids() -> i32 {
 }
 
 pub fn subscription(name: &str) -> i32 {
-    let registry = calcite_data::registry(SUBSCRIPTIONS).expect("debug subscriptions are a registry");
+    let registry =
+        calcite_data::registry(SUBSCRIPTIONS).expect("debug subscriptions are a registry");
     registry.id_of(name).expect("a known debug subscription") as i32
 }
 
@@ -59,7 +65,9 @@ pub fn step_with_sorted_values(session: &mut Session, name: &str, packets: &[Vec
 }
 
 fn sort_values(session: &mut Session) {
-    session.transcript.note(format!("{SORTED_VALUES}{}", value_prefixes().join(",")));
+    session
+        .transcript
+        .note(format!("{SORTED_VALUES}{}", value_prefixes().join(",")));
 }
 
 fn step_with_each_intersection_once(session: &mut Session, name: &str, packets: &[Vec<u8>]) {
@@ -75,40 +83,140 @@ fn step_after_intersections(session: &mut Session, name: &str, packets: &[Vec<u8
 
 fn keep_intersections(session: &mut Session, once: bool) {
     let block = play::debug_block_value([0; 3], subscription(BLOCK_INTERSECTIONS), None);
-    let rule = format!("{KEPT_INTERSECTIONS}{:02x},{:02x},{}", block[0], block[9], if once { "once" } else { "none" });
+    let rule = format!(
+        "{KEPT_INTERSECTIONS}{:02x},{:02x},{}",
+        block[0],
+        block[9],
+        if once { "once" } else { "none" }
+    );
     session.transcript.note(rule);
 }
 
 fn subscribes(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     session.step("shortens view", &[short_view()], SETTLE);
-    step_with_sorted_values(session, "subscribes to raids", &[play::debug_subscription_request(&[raids()])]);
+    step_with_sorted_values(
+        session,
+        "subscribes to raids",
+        &[play::debug_subscription_request(&[raids()])],
+    );
     step_with_sorted_values(session, "moves to new chunks", &[play::chat_command(AWAY)]);
-    session.step("subscribes to nothing", &[play::debug_subscription_request(&[])], SETTLE);
-    step_with_sorted_values(session, "subscribes to raids again", &[play::debug_subscription_request(&[raids()])]);
-    step_with_sorted_values(session, "subscribes to bee hives", &[play::debug_subscription_request(&[subscription(BEE_HIVES)])]);
-    step_with_sorted_values(session, "places a hive", &[play::chat_command(PLACES_A_HIVE)]);
-    step_with_sorted_values(session, "breaks the hive", &[play::chat_command(BREAKS_THE_HIVE)]);
-    step_with_sorted_values(session, "places a bell", &[play::chat_command(PLACES_A_BELL)]);
+    session.step(
+        "subscribes to nothing",
+        &[play::debug_subscription_request(&[])],
+        SETTLE,
+    );
+    step_with_sorted_values(
+        session,
+        "subscribes to raids again",
+        &[play::debug_subscription_request(&[raids()])],
+    );
+    step_with_sorted_values(
+        session,
+        "subscribes to bee hives",
+        &[play::debug_subscription_request(&[subscription(BEE_HIVES)])],
+    );
+    step_with_sorted_values(
+        session,
+        "places a hive",
+        &[play::chat_command(PLACES_A_HIVE)],
+    );
+    step_with_sorted_values(
+        session,
+        "breaks the hive",
+        &[play::chat_command(BREAKS_THE_HIVE)],
+    );
+    step_with_sorted_values(
+        session,
+        "places a bell",
+        &[play::chat_command(PLACES_A_BELL)],
+    );
     let pois = [subscription(POIS), subscription(VILLAGE_SECTIONS)];
-    step_with_sorted_values(session, "subscribes to pois and village sections", &[play::debug_subscription_request(&pois)]);
-    step_with_sorted_values(session, "breaks the bell", &[play::chat_command(BREAKS_THE_HIVE)]);
-    step_with_sorted_values(session, "places the bell again", &[play::chat_command(PLACES_A_BELL)]);
+    step_with_sorted_values(
+        session,
+        "subscribes to pois and village sections",
+        &[play::debug_subscription_request(&pois)],
+    );
+    step_with_sorted_values(
+        session,
+        "breaks the bell",
+        &[play::chat_command(BREAKS_THE_HIVE)],
+    );
+    step_with_sorted_values(
+        session,
+        "places the bell again",
+        &[play::chat_command(PLACES_A_BELL)],
+    );
     let events = [subscription(GAME_EVENTS), subscription(NEIGHBOR_UPDATES)];
-    step_with_sorted_values(session, "subscribes to game events and neighbor updates", &[play::debug_subscription_request(&events)]);
-    step_with_sorted_values(session, "places a catalyst and glass", &[play::chat_command(PLACES_A_CATALYST), play::chat_command(PLACES_GLASS)]);
-    step_with_sorted_values(session, "destroys the glass", &[play::chat_command(DESTROYS_THE_GLASS)]);
-    step_with_sorted_values(session, "subscribes to game event listeners", &[play::debug_subscription_request(&[subscription(GAME_EVENT_LISTENERS)])]);
-    step_with_sorted_values(session, "places a sensor", &[play::chat_command(PLACES_A_SENSOR)]);
-    step_with_sorted_values(session, "summons an allay", &[play::chat_command(SUMMONS_AN_ALLAY)]);
-    step_with_sorted_values(session, "places a cobweb in the operator's head", &[play::chat_command(PLACES_A_COBWEB)]);
-    step_with_each_intersection_once(session, "subscribes to block intersections", &[play::debug_subscription_request(&[subscription(BLOCK_INTERSECTIONS)])]);
-    step_after_intersections(session, "subscribes to tick times", &[play::debug_subscription_request(&[subscription(TICK_TIME)])]);
-    session.step("stops the tick times", &[play::debug_subscription_request(&[])], SETTLE);
+    step_with_sorted_values(
+        session,
+        "subscribes to game events and neighbor updates",
+        &[play::debug_subscription_request(&events)],
+    );
+    step_with_sorted_values(
+        session,
+        "places a catalyst and glass",
+        &[
+            play::chat_command(PLACES_A_CATALYST),
+            play::chat_command(PLACES_GLASS),
+        ],
+    );
+    step_with_sorted_values(
+        session,
+        "destroys the glass",
+        &[play::chat_command(DESTROYS_THE_GLASS)],
+    );
+    step_with_sorted_values(
+        session,
+        "subscribes to game event listeners",
+        &[play::debug_subscription_request(&[subscription(
+            GAME_EVENT_LISTENERS,
+        )])],
+    );
+    step_with_sorted_values(
+        session,
+        "places a sensor",
+        &[play::chat_command(PLACES_A_SENSOR)],
+    );
+    step_with_sorted_values(
+        session,
+        "summons an allay",
+        &[play::chat_command(SUMMONS_AN_ALLAY)],
+    );
+    step_with_sorted_values(
+        session,
+        "places a cobweb in the operator's head",
+        &[play::chat_command(PLACES_A_COBWEB)],
+    );
+    step_with_each_intersection_once(
+        session,
+        "subscribes to block intersections",
+        &[play::debug_subscription_request(&[subscription(
+            BLOCK_INTERSECTIONS,
+        )])],
+    );
+    step_after_intersections(
+        session,
+        "subscribes to tick times",
+        &[play::debug_subscription_request(&[subscription(TICK_TIME)])],
+    );
+    session.step(
+        "stops the tick times",
+        &[play::debug_subscription_request(&[])],
+        SETTLE,
+    );
     session.step("hears no tick times", &[], SETTLE);
 }
 
 fn asks_in_vain(session: &mut Session) {
-    session.step("subscribes to raids without being an operator", &[play::debug_subscription_request(&[raids()])], SETTLE);
-    session.step("subscribes to tick times without being an operator", &[play::debug_subscription_request(&[subscription(TICK_TIME)])], SETTLE);
+    session.step(
+        "subscribes to raids without being an operator",
+        &[play::debug_subscription_request(&[raids()])],
+        SETTLE,
+    );
+    session.step(
+        "subscribes to tick times without being an operator",
+        &[play::debug_subscription_request(&[subscription(TICK_TIME)])],
+        SETTLE,
+    );
 }

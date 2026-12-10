@@ -38,7 +38,10 @@ impl Level {
             return;
         }
         let (grows_up, on_support) = self.chorus_growth(pos);
-        if grows_up && self.chorus_neighbors_empty(above, None) && self.block(Direction::Up.relative(above)).is_air() {
+        if grows_up
+            && self.chorus_neighbors_empty(above, None)
+            && self.block(Direction::Up.relative(above)).is_air()
+        {
             self.set_block(pos, chorus_connected(self, pos), UPDATE_CLIENTS);
             self.place_grown_flower(state, above, current_age);
         } else if current_age < BRANCHING_AGE {
@@ -86,23 +89,32 @@ impl Level {
             }
             height += 1;
         }
-        let grows = height < 2 || height <= self.random.next_int_bounded(if on_support { 5 } else { 4 });
+        let grows =
+            height < 2 || height <= self.random.next_int_bounded(if on_support { 5 } else { 4 });
         (grows, on_support)
     }
 
     fn chorus_neighbors_empty(&self, pos: Pos, ignore: Option<Direction>) -> bool {
-        HORIZONTAL
-            .iter()
-            .all(|&direction| Some(direction) == ignore || self.block(direction.relative(pos)).is_air())
+        HORIZONTAL.iter().all(|&direction| {
+            Some(direction) == ignore || self.block(direction.relative(pos)).is_air()
+        })
     }
 
     fn place_grown_flower(&mut self, flower: BlockState, pos: Pos, age: usize) {
-        self.set_block(pos, with_number(flower.block().default_state(), AGE, age), UPDATE_CLIENTS);
+        self.set_block(
+            pos,
+            with_number(flower.block().default_state(), AGE, age),
+            UPDATE_CLIENTS,
+        );
         self.level_event(GROW_EVENT, pos, 0);
     }
 
     fn place_dead_flower(&mut self, flower: BlockState, pos: Pos) {
-        self.set_block(pos, with_number(flower.block().default_state(), AGE, DEAD_AGE), UPDATE_CLIENTS);
+        self.set_block(
+            pos,
+            with_number(flower.block().default_state(), AGE, DEAD_AGE),
+            UPDATE_CLIENTS,
+        );
         self.level_event(DEATH_EVENT, pos, 0);
     }
 }

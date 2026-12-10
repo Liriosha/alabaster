@@ -35,7 +35,11 @@ const fn direction_bit(direction: Direction) -> u16 {
 }
 
 const fn empty_shape_flag(from_empty_shape: bool) -> u16 {
-    if from_empty_shape { FROM_EMPTY_SHAPE } else { 0 }
+    if from_empty_shape {
+        FROM_EMPTY_SHAPE
+    } else {
+        0
+    }
 }
 
 pub(crate) const fn decrease_skip_one_direction(old_level: u8, skip: Direction) -> u16 {
@@ -47,18 +51,41 @@ pub(crate) const fn decrease_all_directions(old_level: u8) -> u16 {
 }
 
 pub(crate) const fn increase_from_emission(level: u8, from_empty_shape: bool) -> u16 {
-    with_level(ALL_DIRECTIONS | FROM_EMISSION | empty_shape_flag(from_empty_shape), level)
+    with_level(
+        ALL_DIRECTIONS | FROM_EMISSION | empty_shape_flag(from_empty_shape),
+        level,
+    )
 }
 
-pub(crate) const fn increase_skip_one_direction(level: u8, from_empty_shape: bool, skip: Direction) -> u16 {
-    with_level(ALL_DIRECTIONS & !direction_bit(skip) | empty_shape_flag(from_empty_shape), level)
+pub(crate) const fn increase_skip_one_direction(
+    level: u8,
+    from_empty_shape: bool,
+    skip: Direction,
+) -> u16 {
+    with_level(
+        ALL_DIRECTIONS & !direction_bit(skip) | empty_shape_flag(from_empty_shape),
+        level,
+    )
 }
 
-pub(crate) const fn increase_only_one_direction(level: u8, from_empty_shape: bool, direction: Direction) -> u16 {
-    with_level(empty_shape_flag(from_empty_shape) | direction_bit(direction), level)
+pub(crate) const fn increase_only_one_direction(
+    level: u8,
+    from_empty_shape: bool,
+    direction: Direction,
+) -> u16 {
+    with_level(
+        empty_shape_flag(from_empty_shape) | direction_bit(direction),
+        level,
+    )
 }
 
-pub(crate) fn increase_sky_source(down: bool, north: bool, south: bool, west: bool, east: bool) -> u16 {
+pub(crate) fn increase_sky_source(
+    down: bool,
+    north: bool,
+    south: bool,
+    west: bool,
+    east: bool,
+) -> u16 {
     let mut entry = with_level(0, 15);
     for (wanted, direction) in [
         (down, Direction::Down),

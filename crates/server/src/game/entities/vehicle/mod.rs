@@ -1,7 +1,9 @@
 mod cargo;
 mod hurt;
 
-use calcite_data::entity_data_ids::{VEHICLE_ENTITY_DATA_ID_DAMAGE, VEHICLE_ENTITY_DATA_ID_HURT, VEHICLE_ENTITY_DATA_ID_HURTDIR};
+use calcite_data::entity_data_ids::{
+    VEHICLE_ENTITY_DATA_ID_DAMAGE, VEHICLE_ENTITY_DATA_ID_HURT, VEHICLE_ENTITY_DATA_ID_HURTDIR,
+};
 use calcite_protocol::play::EntityValue;
 
 pub use cargo::Cargo;

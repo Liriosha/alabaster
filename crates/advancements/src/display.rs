@@ -24,7 +24,10 @@ pub struct DecodedDisplay {
     pub hidden: bool,
 }
 
-pub fn display<'a>(input: &'a JsonElement, decoder: &LootDecoder) -> DataResult<'a, DecodedDisplay> {
+pub fn display<'a>(
+    input: &'a JsonElement,
+    decoder: &LootDecoder,
+) -> DataResult<'a, DecodedDisplay> {
     json::map(input).flat_map(|members| fields(members, decoder))
 }
 
@@ -32,12 +35,34 @@ fn fields<'a>(members: &'a Members, decoder: &LootDecoder) -> DataResult<'a, Dec
     let mut fields = Fields::new();
     let icon = fields.take(json::field(members, "icon", item_template));
     let title = fields.take(json::field(members, "title", |input| decoder.text(input)));
-    let description = fields.take(json::field(members, "description", |input| decoder.text(input)));
+    let description = fields.take(json::field(members, "description", |input| {
+        decoder.text(input)
+    }));
     let background = fields.take(json::optional_field(members, "background", identifier));
-    let frame = fields.take(json::defaulted_field(members, "frame", || 0, |input| enumerated(input, FRAMES)));
-    let show_toast = fields.take(json::defaulted_field(members, "show_toast", || true, json::boolean));
-    let announce_to_chat = fields.take(json::defaulted_field(members, "announce_to_chat", || true, json::boolean));
-    let hidden = fields.take(json::defaulted_field(members, "hidden", || false, json::boolean));
+    let frame = fields.take(json::defaulted_field(
+        members,
+        "frame",
+        || 0,
+        |input| enumerated(input, FRAMES),
+    ));
+    let show_toast = fields.take(json::defaulted_field(
+        members,
+        "show_toast",
+        || true,
+        json::boolean,
+    ));
+    let announce_to_chat = fields.take(json::defaulted_field(
+        members,
+        "announce_to_chat",
+        || true,
+        json::boolean,
+    ));
+    let hidden = fields.take(json::defaulted_field(
+        members,
+        "hidden",
+        || false,
+        json::boolean,
+    ));
     fields.finish(|| {
         Some(DecodedDisplay {
             icon: icon?,
@@ -58,7 +83,9 @@ impl DecodedDisplay {
         calcite_nbt::write_any(Some(&self.description), out);
         write_stack(out, &self.icon);
         write_varint(out, i32::from(self.frame));
-        let flags = i32::from(self.background.is_some()) | (i32::from(self.show_toast) << 1) | (i32::from(self.hidden) << 2);
+        let flags = i32::from(self.background.is_some())
+            | (i32::from(self.show_toast) << 1)
+            | (i32::from(self.hidden) << 2);
         out.extend_from_slice(&flags.to_be_bytes());
         if let Some(background) = &self.background {
             write_identifier(out, background);

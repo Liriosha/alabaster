@@ -116,9 +116,13 @@ fn escape(state: &mut State, units: &mut Vec<u16>) -> bool {
             state.cursor = mark;
             continue;
         };
-        let code_point = u32::from_str_radix(digits, 16).expect("hex escapes hold at most eight hex digits");
+        let code_point =
+            u32::from_str_radix(digits, 16).expect("hex escapes hold at most eight hex digits");
         if code_point > MAX_CODE_POINT {
-            state.fail(Problem::With(INVALID_CODEPOINT, format!("U+{code_point:08X}")));
+            state.fail(Problem::With(
+                INVALID_CODEPOINT,
+                format!("U+{code_point:08X}"),
+            ));
             state.cursor = mark;
             return false;
         }
@@ -158,7 +162,9 @@ fn hex_digits<'a>(state: &mut State<'a>, size: usize) -> Option<&'a str> {
 
 fn unicode_name<'a>(state: &mut State<'a>) -> Option<&'a str> {
     let rest = state.rest();
-    let length = rest.find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '-' | ' '))).unwrap_or(rest.len());
+    let length = rest
+        .find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '-' | ' ')))
+        .unwrap_or(rest.len());
     if length == 0 {
         state.fail(Problem::Plain(INVALID_CHARACTER_NAME));
         return None;

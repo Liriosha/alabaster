@@ -1,9 +1,13 @@
 use super::holders::{Holder, around};
-use super::{ChunkMap, ChunkPos, ChunkStatus, FullStatus, KINDS, RULES, Readiness, Statuses, Stored};
+use super::{
+    ChunkMap, ChunkPos, ChunkStatus, FullStatus, KINDS, RULES, Readiness, Statuses, Stored,
+};
 
 impl ChunkMap {
     pub fn level(&self, pos: ChunkPos) -> u8 {
-        self.holders.get(&pos).map_or(RULES.max_level + 1, |holder| holder.level)
+        self.holders
+            .get(&pos)
+            .map_or(RULES.max_level + 1, |holder| holder.level)
     }
 
     pub fn read_stored(&mut self, pos: ChunkPos) {
@@ -22,7 +26,9 @@ impl ChunkMap {
     }
 
     pub fn reached(&self, pos: ChunkPos, status: ChunkStatus) -> bool {
-        self.holders.get(&pos).is_some_and(|holder| holder.reached_at_least(status))
+        self.holders
+            .get(&pos)
+            .is_some_and(|holder| holder.reached_at_least(status))
     }
 
     pub fn is_read(&self, pos: ChunkPos) -> bool {
@@ -30,11 +36,16 @@ impl ChunkMap {
     }
 
     pub fn has_active_tickets(&self) -> bool {
-        self.players.occupied().next().is_some() || self.tickets.keep_dimension_active(KINDS.player_simulation)
+        self.players.occupied().next().is_some()
+            || self.tickets.keep_dimension_active(KINDS.player_simulation)
     }
 
     pub fn full_level_chunks(&self) -> Vec<ChunkPos> {
-        self.holders.iter().filter(|(_, holder)| RULES.is_full(holder.level)).map(|(&pos, _)| pos).collect()
+        self.holders
+            .iter()
+            .filter(|(_, holder)| RULES.is_full(holder.level))
+            .map(|(&pos, _)| pos)
+            .collect()
     }
 
     pub fn has_chunk(&self, pos: ChunkPos) -> bool {
@@ -50,7 +61,9 @@ impl ChunkMap {
     }
 
     fn promoted(&self, pos: ChunkPos) -> FullStatus {
-        self.holders.get(&pos).map_or(FullStatus::Inaccessible, |holder| holder.promoted)
+        self.holders
+            .get(&pos)
+            .map_or(FullStatus::Inaccessible, |holder| holder.promoted)
     }
 
     pub fn full_status(&self, pos: ChunkPos) -> FullStatus {
@@ -63,7 +76,10 @@ impl ChunkMap {
         {
             return statuses;
         }
-        let statuses = Statuses { allowed: self.full_status(pos), promoted: self.promoted(pos) };
+        let statuses = Statuses {
+            allowed: self.full_status(pos),
+            promoted: self.promoted(pos),
+        };
         self.recent.set(Some((pos, statuses)));
         statuses
     }
@@ -73,7 +89,10 @@ impl ChunkMap {
     }
 
     pub fn random_ticking_chunks(&self) -> impl Iterator<Item = ChunkPos> + '_ {
-        self.simulation.chunks().filter(|&(pos, level)| RULES.is_entity_ticking(level) && self.is_ticking(pos)).map(|(pos, _)| pos)
+        self.simulation
+            .chunks()
+            .filter(|&(pos, level)| RULES.is_entity_ticking(level) && self.is_ticking(pos))
+            .map(|(pos, _)| pos)
     }
 
     pub fn reached_entity_ticking(&self, pos: ChunkPos) -> bool {
@@ -99,10 +118,17 @@ impl ChunkMap {
             Stored::Saved(status) => status < needed,
             Stored::Unread | Stored::Reading => false,
         };
-        let needed = RULES.loading.step_to(ChunkStatus::Full).accumulated.at(1).unwrap_or(ChunkStatus::Empty);
-        let missing_neighbour = around(pos, 1)
-            .filter(|&other| other != pos)
-            .any(|other| self.holders.get(&other).is_some_and(|holder| unavailable(holder.stored, needed)));
+        let needed = RULES
+            .loading
+            .step_to(ChunkStatus::Full)
+            .accumulated
+            .at(1)
+            .unwrap_or(ChunkStatus::Empty);
+        let missing_neighbour = around(pos, 1).filter(|&other| other != pos).any(|other| {
+            self.holders
+                .get(&other)
+                .is_some_and(|holder| unavailable(holder.stored, needed))
+        });
         if unavailable(center.stored, ChunkStatus::Full) || missing_neighbour {
             Readiness::Unavailable
         } else {

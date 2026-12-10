@@ -32,7 +32,8 @@ impl StructureState {
     }
 
     pub fn flat(dimension: &Dimension, seed: i64, overrides: Option<&[usize]>) -> StructureState {
-        let sets = overrides.map_or_else(|| (0..structure_sets().len()).collect(), <[usize]>::to_vec);
+        let sets =
+            overrides.map_or_else(|| (0..structure_sets().len()).collect(), <[usize]>::to_vec);
         StructureState::build(dimension, seed, 0, sets)
     }
 
@@ -41,10 +42,10 @@ impl StructureState {
         let possible_sets: Vec<usize> = sets
             .into_iter()
             .filter(|&set| {
-                structure_sets()[set]
-                    .entries
-                    .iter()
-                    .any(|entry| set_mask(&structures()[usize::from(entry.structure)].biomes).intersects(&possible))
+                structure_sets()[set].entries.iter().any(|entry| {
+                    set_mask(&structures()[usize::from(entry.structure)].biomes)
+                        .intersects(&possible)
+                })
             })
             .collect();
         let mut placements: Vec<Vec<usize>> = vec![Vec::new(); structures().len()];
@@ -58,15 +59,41 @@ impl StructureState {
         }
         let mut rings: Vec<Option<Rings>> = (0..structure_sets().len()).map(|_| None).collect();
         for &set in &possible_sets {
-            if let PlacementKind::ConcentricRings { distance, spread, count, ref preferred_biomes } = structure_sets()[set].placement.kind {
-                let positions = ring_positions(dimension, ring_seed, [distance, spread, count], &set_mask(preferred_biomes));
+            if let PlacementKind::ConcentricRings {
+                distance,
+                spread,
+                count,
+                ref preferred_biomes,
+            } = structure_sets()[set].placement.kind
+            {
+                let positions = ring_positions(
+                    dimension,
+                    ring_seed,
+                    [distance, spread, count],
+                    &set_mask(preferred_biomes),
+                );
                 let lookup = positions.iter().copied().collect();
                 rings[set] = Some(Rings { positions, lookup });
             }
         }
-        let uses_origin = possible_sets.iter().any(|&set| matches!(structure_sets()[set].placement.kind, PlacementKind::DimensionOrigin));
-        let origin = if uses_origin { dimension.origin() } else { [0, 0] };
-        StructureState { seed, origin, possible_sets, placements, rings }
+        let uses_origin = possible_sets.iter().any(|&set| {
+            matches!(
+                structure_sets()[set].placement.kind,
+                PlacementKind::DimensionOrigin
+            )
+        });
+        let origin = if uses_origin {
+            dimension.origin()
+        } else {
+            [0, 0]
+        };
+        StructureState {
+            seed,
+            origin,
+            possible_sets,
+            placements,
+            rings,
+        }
     }
 
     pub fn origin(&self) -> [i32; 2] {
@@ -90,11 +117,18 @@ impl StructureState {
     }
 
     pub fn is_ring_chunk(&self, set: usize, x: i32, z: i32) -> bool {
-        self.rings[set].as_ref().is_some_and(|rings| rings.lookup.contains(&[x, z]))
+        self.rings[set]
+            .as_ref()
+            .is_some_and(|rings| rings.lookup.contains(&[x, z]))
     }
 }
 
-fn ring_positions(dimension: &Dimension, seed: i64, [distance, spread, count]: [i32; 3], preferred: &BiomeMask) -> Vec<[i32; 2]> {
+fn ring_positions(
+    dimension: &Dimension,
+    seed: i64,
+    [distance, spread, count]: [i32; 3],
+    preferred: &BiomeMask,
+) -> Vec<[i32; 2]> {
     let mut searches = Vec::with_capacity(count as usize);
     if count == 0 {
         return Vec::new();
@@ -109,7 +143,10 @@ fn ring_positions(dimension: &Dimension, seed: i64, [distance, spread, count]: [
         let dist = f64::from(base) + (random.next_double() - 0.5) * (f64::from(distance) * 2.5);
         let initial_x = java_round(calcite_math::cos(angle) * dist) as i32;
         let initial_z = java_round(calcite_math::sin(angle) * dist) as i32;
-        searches.push(RingSearch { initial: [initial_x, initial_z], random: random.fork() });
+        searches.push(RingSearch {
+            initial: [initial_x, initial_z],
+            random: random.fork(),
+        });
         angle += PI * 2.0 / f64::from(spread);
         position_in_circle += 1;
         if position_in_circle == spread {
@@ -120,9 +157,18 @@ fn ring_positions(dimension: &Dimension, seed: i64, [distance, spread, count]: [
             angle += random.next_double() * PI * 2.0;
         }
     }
-    let threads = if dimension.fixed_biome().is_some() { 1 } else { thread::available_parallelism().map_or(1, usize::from).min(searches.len()) };
+    let threads = if dimension.fixed_biome().is_some() {
+        1
+    } else {
+        thread::available_parallelism()
+            .map_or(1, usize::from)
+            .min(searches.len())
+    };
     if threads == 1 {
-        return searches.iter().map(|search| search.run(dimension, preferred)).collect();
+        return searches
+            .iter()
+            .map(|search| search.run(dimension, preferred))
+            .collect();
     }
     let next = AtomicUsize::new(0);
     let mut positions = vec![[0, 0]; searches.len()];
@@ -141,7 +187,10 @@ fn ring_positions(dimension: &Dimension, seed: i64, [distance, spread, count]: [
                 })
             })
             .collect();
-        handles.into_iter().map(|handle| handle.join().expect("a ring search doesn't panic")).collect()
+        handles
+            .into_iter()
+            .map(|handle| handle.join().expect("a ring search doesn't panic"))
+            .collect()
     });
     for (index, position) in found.into_iter().flatten() {
         positions[index] = position;
@@ -158,12 +207,22 @@ impl RingSearch {
     fn run(&self, dimension: &Dimension, preferred: &BiomeMask) -> [i32; 2] {
         let [x, z] = self.initial;
         let mut random = self.random.clone();
-        let found = find_biome_horizontal(dimension, [(x << 4) + 8, (z << 4) + 8], preferred, &mut random);
+        let found = find_biome_horizontal(
+            dimension,
+            [(x << 4) + 8, (z << 4) + 8],
+            preferred,
+            &mut random,
+        );
         found.map_or(self.initial, |[x, z]| [x >> 4, z >> 4])
     }
 }
 
-fn find_biome_horizontal(dimension: &Dimension, [x, z]: [i32; 2], allowed: &BiomeMask, random: &mut LegacyRandom) -> Option<[i32; 2]> {
+fn find_biome_horizontal(
+    dimension: &Dimension,
+    [x, z]: [i32; 2],
+    allowed: &BiomeMask,
+    random: &mut LegacyRandom,
+) -> Option<[i32; 2]> {
     if let Some(biome) = dimension.fixed_biome() {
         if !allowed.has(biome) {
             return None;

@@ -14,10 +14,16 @@ use crate::world::tnt::Primed;
 
 const MAX_COMBINED_STACK: i32 = 16;
 static RELEASERS: LazyLock<Vec<usize>> = LazyLock::new(|| {
-    ["minecraft:tnt", "minecraft:creeper", "minecraft:wither_skull", "minecraft:wither", "minecraft:tnt_minecart"]
-        .iter()
-        .filter_map(|name| calcite_data::entity_type_id(name))
-        .collect()
+    [
+        "minecraft:tnt",
+        "minecraft:creeper",
+        "minecraft:wither_skull",
+        "minecraft:wither",
+        "minecraft:tnt_minecart",
+    ]
+    .iter()
+    .filter_map(|name| calcite_data::entity_type_id(name))
+    .collect()
 });
 const FIRE_CHANCE: i32 = 3;
 
@@ -72,7 +78,14 @@ impl Level {
         *self.random = random;
     }
 
-    pub fn explosion_hit(&mut self, pos: Pos, blast: &Blast, rules: &BlastRules, drops: &mut BlastDrops, spawns: &mut dyn BlastSpawns) {
+    pub fn explosion_hit(
+        &mut self,
+        pos: Pos,
+        blast: &Blast,
+        rules: &BlastRules,
+        drops: &mut BlastDrops,
+        spawns: &mut dyn BlastSpawns,
+    ) {
         let state = self.block(pos);
         if state.is_air() {
             return;
@@ -106,10 +119,15 @@ impl Level {
             if block.after_break_rule() == AfterBreakRule::Infestation {
                 self.queue_effect(Effect::Infest(pos));
             }
-            if hive && blast.source_kind.is_some_and(|kind| RELEASERS.contains(&kind)) {
+            if hive
+                && blast
+                    .source_kind
+                    .is_some_and(|kind| RELEASERS.contains(&kind))
+            {
                 self.release_hive(pos, state, ReleaseStatus::Emergency, None);
             }
-            let radius = (blast.interaction == BlockInteraction::DestroyWithDecay).then_some(blast.radius);
+            let radius =
+                (blast.interaction == BlockInteraction::DestroyWithDecay).then_some(blast.radius);
             for stack in self.explosion_loot(state, pos, blast.loot_breaker(), radius) {
                 add_or_append(drops, stack, pos);
             }

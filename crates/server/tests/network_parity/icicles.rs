@@ -7,7 +7,9 @@ use calcite_protocol::play;
 use super::commands::run;
 use super::interaction::Sequence;
 use super::join::Session;
-use super::placement::{CLEAR, DOWN, KILL_DROPS, LEVEL, RESTORE, SETUP, SOUTH, ground, look, place, place_beside};
+use super::placement::{
+    CLEAR, DOWN, KILL_DROPS, LEVEL, RESTORE, SETUP, SOUTH, ground, look, place, place_beside,
+};
 use super::players::OPERATOR;
 use super::scenario::compare_scenarios;
 
@@ -49,10 +51,22 @@ fn hang(session: &mut Session) {
     look(session, SOUTH, LEVEL);
     place(session, &hand, "icicle", ground(-1, 5));
     run(session, PIGS);
-    session.step("drops the pig onto the stalagmite", &[play::client_tick_end()], FALL);
-    session.step("/setblock 2 -57 4 air", &[play::chat_command("setblock 2 -57 4 air")], FALL);
+    session.step(
+        "drops the pig onto the stalagmite",
+        &[play::client_tick_end()],
+        FALL,
+    );
+    session.step(
+        "/setblock 2 -57 4 air",
+        &[play::chat_command("setblock 2 -57 4 air")],
+        FALL,
+    );
     run(session, CHECKS);
-    session.step("shoots a trident at the stalactite", &[play::chat_command(TRIDENT)], FALL);
+    session.step(
+        "shoots a trident at the stalactite",
+        &[play::chat_command(TRIDENT)],
+        FALL,
+    );
     run(session, CLEANUP);
     run(session, &[CLEAR, KILL_DROPS, RESTORE]);
 }

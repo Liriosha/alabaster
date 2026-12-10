@@ -10,14 +10,26 @@ use crate::game::enchanted_conditions::tool_checks;
 const REPAIR_WITH_XP: &str = "minecraft:repair_with_xp";
 
 fn repairs(stack: &ItemStack, slot: EquipmentSlot) -> usize {
-    stack.enchantments_in(slot).into_iter().filter(|(enchantment, _)| enchantment_attributes(*enchantment).effect_kinds.contains(&REPAIR_WITH_XP)).count()
+    stack
+        .enchantments_in(slot)
+        .into_iter()
+        .filter(|(enchantment, _)| {
+            enchantment_attributes(*enchantment)
+                .effect_kinds
+                .contains(&REPAIR_WITH_XP)
+        })
+        .count()
 }
 
 impl PlayListener {
     fn mending_slots(&self) -> Vec<EquipmentSlot> {
         let mut slots = Vec::new();
         for slot in EquipmentSlot::VALUES {
-            if let Some(stack) = self.inventory.item_by_slot(slot).filter(|stack| stack.is_damaged()) {
+            if let Some(stack) = self
+                .inventory
+                .item_by_slot(slot)
+                .filter(|stack| stack.is_damaged())
+            {
                 slots.extend(std::iter::repeat_n(slot, repairs(stack, slot)));
             }
         }
@@ -33,7 +45,14 @@ impl PlayListener {
         let Some(mut stack) = self.inventory.item_by_slot(slot).cloned() else {
             return 0;
         };
-        let to_repair = (weapon_value(&stack, REPAIR_WITH_XP, &item_scene(stack.item), &mut tool_checks(&shared.world.levels[self.level], &stack), amount as f32) as i32).max(0);
+        let to_repair = (weapon_value(
+            &stack,
+            REPAIR_WITH_XP,
+            &item_scene(stack.item),
+            &mut tool_checks(&shared.world.levels[self.level], &stack),
+            amount as f32,
+        ) as i32)
+            .max(0);
         let repair = to_repair.min(stack.damage_value());
         stack.set_damage_value(stack.damage_value() - repair);
         self.inventory.set_item_by_slot(slot, Some(stack));
@@ -41,6 +60,10 @@ impl PlayListener {
             return 0;
         }
         let remaining = amount - repair * amount / to_repair;
-        if remaining > 0 { self.repair_with_experience(remaining, shared) } else { 0 }
+        if remaining > 0 {
+            self.repair_with_experience(remaining, shared)
+        } else {
+            0
+        }
     }
 }

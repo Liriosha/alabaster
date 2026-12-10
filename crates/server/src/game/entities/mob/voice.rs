@@ -54,7 +54,9 @@ impl MobState {
             MobKind::Zombie(zombie) => zombie.baby,
             MobKind::Nether(nether) if let Some(baby) = nether.baby() => baby,
             MobKind::ArmorStand(stand) => stand.small(),
-            kind => kind.ageable().is_some_and(|ageable| ageable.age < 0 && !ageable.never_baby),
+            kind => kind
+                .ageable()
+                .is_some_and(|ageable| ageable.age < 0 && !ageable.never_baby),
         }
     }
 
@@ -70,9 +72,12 @@ impl MobState {
             | MobKind::Chicken(_)
             | MobKind::Rabbit(_)
             | MobKind::Armadillo(_)
-            | MobKind::Goat(_) | MobKind::Sniffer(_) | MobKind::Allay(_)
+            | MobKind::Goat(_)
+            | MobKind::Sniffer(_)
+            | MobKind::Allay(_)
             | MobKind::Frog(_)
-            | MobKind::Axolotl(_) | MobKind::Nautilus(_)
+            | MobKind::Axolotl(_)
+            | MobKind::Nautilus(_)
             | MobKind::Fauna(_)
             | MobKind::Equine(_)
             | MobKind::Aquatic(_)
@@ -81,28 +86,39 @@ impl MobState {
             | MobKind::Bat(_)
             | MobKind::Golem(_)
             | MobKind::HappyGhast(_)
-            | MobKind::ArmorStand(_) | MobKind::Mannequin(_) => NEUTRAL,
-            MobKind::Zombie(_) | MobKind::Hostile(_) | MobKind::Raider(_) | MobKind::Guardian(_) => super::monster::HOSTILE,
+            | MobKind::ArmorStand(_)
+            | MobKind::Mannequin(_) => NEUTRAL,
+            MobKind::Zombie(_)
+            | MobKind::Hostile(_)
+            | MobKind::Raider(_)
+            | MobKind::Guardian(_) => super::monster::HOSTILE,
             MobKind::Nether(nether) => nether.sound_source(),
         }
     }
 
     pub fn sound_volume(&self) -> f32 {
         match self.kind {
-            MobKind::Hostile(super::hostile::Hostile::Warden(_)) => super::hostile::WARDEN_SOUND_VOLUME,
+            MobKind::Hostile(super::hostile::Hostile::Warden(_)) => {
+                super::hostile::WARDEN_SOUND_VOLUME
+            }
             MobKind::Pig(_)
             | MobKind::Sheep(_)
             | MobKind::Chicken(_)
             | MobKind::Rabbit(_)
             | MobKind::Armadillo(_)
-            | MobKind::Goat(_) | MobKind::Sniffer(_)
+            | MobKind::Goat(_)
+            | MobKind::Sniffer(_)
             | MobKind::Frog(_)
-            | MobKind::Axolotl(_) | MobKind::Nautilus(_)
-            | MobKind::Zombie(_) | MobKind::Raider(_) | MobKind::Guardian(_)
+            | MobKind::Axolotl(_)
+            | MobKind::Nautilus(_)
+            | MobKind::Zombie(_)
+            | MobKind::Raider(_)
+            | MobKind::Guardian(_)
             | MobKind::Villager(_)
             | MobKind::Trader(_)
             | MobKind::Golem(_)
-            | MobKind::ArmorStand(_) | MobKind::Mannequin(_) => VOLUME,
+            | MobKind::ArmorStand(_)
+            | MobKind::Mannequin(_) => VOLUME,
             MobKind::Nether(ref nether) => nether.sound_volume().unwrap_or(VOLUME),
             MobKind::Hostile(ref hostile) => hostile.sound_volume().unwrap_or(VOLUME),
             MobKind::Cow(_) | MobKind::Mooshroom(_) => super::cow::SOUND_VOLUME,
@@ -138,7 +154,9 @@ impl MobState {
             MobKind::Trader(trader) => super::wandering_trader::voice(trader, voice),
             MobKind::Zombie(zombie) => zombie.voice(voice, in_water),
             MobKind::Hostile(super::hostile::Hostile::Warden(warden)) => {
-                let target = self.thinker.as_deref().and_then(|thinker| super::hostile::warden_attack_target(&thinker.mind.memories));
+                let target = self.thinker.as_deref().and_then(|thinker| {
+                    super::hostile::warden_attack_target(&thinker.mind.memories)
+                });
                 warden.voice(data, voice, target)
             }
             MobKind::Hostile(hostile) => hostile.voice(data, voice),
@@ -152,9 +170,11 @@ impl MobState {
 
     pub fn step_sound(&self, data: &SynchedData) -> StepSound {
         match &self.kind {
-            MobKind::Pig(_) | MobKind::Cow(_) | MobKind::Chicken(_) => {
-                self.kind.variants().expect("variant families have variants").step_sound(data, self.baby())
-            }
+            MobKind::Pig(_) | MobKind::Cow(_) | MobKind::Chicken(_) => self
+                .kind
+                .variants()
+                .expect("variant families have variants")
+                .step_sound(data, self.baby()),
             MobKind::Mooshroom(_) => super::mooshroom::step_sound(self.baby()),
             MobKind::Sheep(_) => super::sheep::step_sound(),
             MobKind::Hostile(hostile) => hostile.step_sound(),
@@ -169,7 +189,12 @@ impl MobState {
             MobKind::Guardian(_) | MobKind::Bat(_) | MobKind::HappyGhast(_) => StepSound::Silent,
             MobKind::Golem(golem) => golem.step_sound(data),
             MobKind::Raider(raider) => raider.step_sound(),
-            MobKind::Rabbit(_) | MobKind::Axolotl(_) | MobKind::Villager(_) | MobKind::Trader(_) | MobKind::ArmorStand(_) | MobKind::Mannequin(_) => StepSound::Block,
+            MobKind::Rabbit(_)
+            | MobKind::Axolotl(_)
+            | MobKind::Villager(_)
+            | MobKind::Trader(_)
+            | MobKind::ArmorStand(_)
+            | MobKind::Mannequin(_) => StepSound::Block,
             MobKind::Zombie(zombie) => zombie.step_sound(),
             MobKind::Nether(nether) => super::nether::step_sound(nether, false),
         }
@@ -196,22 +221,51 @@ impl MobState {
         }
     }
 
-    pub fn make_sound(&self, data: &SynchedData, random: &mut LegacyRandom, (position, in_water): ([f64; 3], bool), voice: Voice) -> Option<Effect> {
+    pub fn make_sound(
+        &self,
+        data: &SynchedData,
+        random: &mut LegacyRandom,
+        (position, in_water): ([f64; 3], bool),
+        voice: Voice,
+    ) -> Option<Effect> {
         let sound = self.voice(data, voice, in_water)?;
         self.speak(data, random, position, sound, &self.voicing())
     }
 
-    fn speak(&self, data: &SynchedData, random: &mut LegacyRandom, position: [f64; 3], sound: u32, voicing: &Voicing) -> Option<Effect> {
+    fn speak(
+        &self,
+        data: &SynchedData,
+        random: &mut LegacyRandom,
+        position: [f64; 3],
+        sound: u32,
+        voicing: &Voicing,
+    ) -> Option<Effect> {
         if !matches!(self.kind, MobKind::HappyGhast(_)) {
             return sound_effect(data, random, position, sound, voicing);
         }
-        let step = Footstep { sound: sound.into(), volume: voicing.volume, pitch: super::happy_ghast::VOICE_PITCH, position };
+        let step = Footstep {
+            sound: sound.into(),
+            volume: voicing.volume,
+            pitch: super::happy_ghast::VOICE_PITCH,
+            position,
+        };
         (!data.boolean(SILENT)).then_some(Effect::Sound(step, voicing.source))
     }
 
-    pub fn make_ambient_sound(&self, data: &SynchedData, random: &mut LegacyRandom, position: [f64; 3], moment: &super::fauna::Ambience) -> Option<Effect> {
+    pub fn make_ambient_sound(
+        &self,
+        data: &SynchedData,
+        random: &mut LegacyRandom,
+        position: [f64; 3],
+        moment: &super::fauna::Ambience,
+    ) -> Option<Effect> {
         if let MobKind::Nether(nether) = &self.kind
-            && let Some(sound) = super::nether::ambient_voice(nether, self.thinker.as_deref(), data, moment.zombifies)
+            && let Some(sound) = super::nether::ambient_voice(
+                nether,
+                self.thinker.as_deref(),
+                data,
+                moment.zombifies,
+            )
         {
             return sound_effect(data, random, position, sound?, &self.voicing());
         }
@@ -224,10 +278,19 @@ impl MobState {
             }
             MobKind::Aquatic(aquatic) => aquatic.voice(Voice::Ambient, moment.in_water)?,
             MobKind::Axolotl(_) => super::axolotl::ambient_voice(data, moment.in_water)?,
-            MobKind::Nautilus(nautilus) => nautilus.voice(self.baby(), Voice::Ambient, moment.under_water)?,
-            MobKind::Equine(equine) => equine.breed.voice(self.baby(), Voice::Ambient, moment.eye_in_water)?,
+            MobKind::Nautilus(nautilus) => {
+                nautilus.voice(self.baby(), Voice::Ambient, moment.under_water)?
+            }
+            MobKind::Equine(equine) => {
+                equine
+                    .breed
+                    .voice(self.baby(), Voice::Ambient, moment.eye_in_water)?
+            }
             MobKind::Bat(_) => super::bat::ambient_voice(data, random)?,
-            MobKind::Zombie(super::zombie::Zombie { piglin: Some(piglin), .. }) => piglin.ambient_voice(moment.game_time),
+            MobKind::Zombie(super::zombie::Zombie {
+                piglin: Some(piglin),
+                ..
+            }) => piglin.ambient_voice(moment.game_time),
             _ => self.voice(data, Voice::Ambient, moment.in_water)?,
         };
         let mut voicing = self.voicing();
@@ -235,21 +298,43 @@ impl MobState {
         self.speak(data, random, position, sound, &voicing)
     }
 
-    pub fn make_hurt_sound(&self, data: &SynchedData, random: &mut LegacyRandom, (position, in_water): ([f64; 3], bool), source: &DamageSource) -> Option<Effect> {
+    pub fn make_hurt_sound(
+        &self,
+        data: &SynchedData,
+        random: &mut LegacyRandom,
+        (position, in_water): ([f64; 3], bool),
+        source: &DamageSource,
+    ) -> Option<Effect> {
         if source.is(NO_HURT_SOUND) {
             return None;
         }
-        let sound = if super::fauna::armor_absorbs(self, source) { super::fauna::armor_damage_sound() } else { self.voice(data, Voice::Hurt, in_water)? };
+        let sound = if super::fauna::armor_absorbs(self, source) {
+            super::fauna::armor_damage_sound()
+        } else {
+            self.voice(data, Voice::Hurt, in_water)?
+        };
         self.speak(data, random, position, sound, &self.voicing())
     }
 
     pub fn voicing(&self) -> Voicing {
-        let pitch_scale = if matches!(self.kind, MobKind::Bat(_)) { super::bat::PITCH_SCALE } else { 1.0 };
+        let pitch_scale = if matches!(self.kind, MobKind::Bat(_)) {
+            super::bat::PITCH_SCALE
+        } else {
+            1.0
+        };
         let pitch = match &self.kind {
-            MobKind::Zombie(zombie) if zombie.villager.is_some() && self.baby() => ZOMBIE_VILLAGER_BABY_PITCH,
+            MobKind::Zombie(zombie) if zombie.villager.is_some() && self.baby() => {
+                ZOMBIE_VILLAGER_BABY_PITCH
+            }
             _ => base_pitch(self.baby()),
         };
-        Voicing { volume: self.sound_volume(), baby: self.baby(), pitch, source: self.sound_source(), pitch_scale }
+        Voicing {
+            volume: self.sound_volume(),
+            baby: self.baby(),
+            pitch,
+            source: self.sound_source(),
+            pitch_scale,
+        }
     }
 }
 
@@ -265,8 +350,20 @@ pub struct Voicing {
     pub pitch_scale: f32,
 }
 
-pub fn sound_effect(data: &SynchedData, random: &mut LegacyRandom, position: [f64; 3], sound: u32, voicing: &Voicing) -> Option<Effect> {
-    let pitch = ((random.next_float() - random.next_float()) * PITCH_SPREAD + voicing.pitch) * voicing.pitch_scale;
-    let step = Footstep { sound: sound.into(), volume: voicing.volume, pitch, position };
+pub fn sound_effect(
+    data: &SynchedData,
+    random: &mut LegacyRandom,
+    position: [f64; 3],
+    sound: u32,
+    voicing: &Voicing,
+) -> Option<Effect> {
+    let pitch = ((random.next_float() - random.next_float()) * PITCH_SPREAD + voicing.pitch)
+        * voicing.pitch_scale;
+    let step = Footstep {
+        sound: sound.into(),
+        volume: voicing.volume,
+        pitch,
+        position,
+    };
     (!data.boolean(SILENT)).then_some(Effect::Sound(step, voicing.source))
 }

@@ -75,7 +75,9 @@ impl BufferPool {
             .buffers
             .iter()
             .enumerate()
-            .filter(|(_, buffer)| buffer.len() >= len && buffer.len() <= len.saturating_mul(REUSE_FACTOR))
+            .filter(|(_, buffer)| {
+                buffer.len() >= len && buffer.len() <= len.saturating_mul(REUSE_FACTOR)
+            })
             .min_by_key(|(_, buffer)| buffer.len())
             .map(|(index, _)| index);
         let data = match fitting {
@@ -158,7 +160,11 @@ impl<'a> SamplerContext<'a> {
         self.blend_offset = Some(offset);
     }
 
-    pub fn set_blend_samplers(&mut self, alpha: &'a dyn ContextSampler, offset: &'a dyn ContextSampler) {
+    pub fn set_blend_samplers(
+        &mut self,
+        alpha: &'a dyn ContextSampler,
+        offset: &'a dyn ContextSampler,
+    ) {
         self.blend_alpha = Some(alpha);
         self.blend_offset = Some(offset);
     }
@@ -246,7 +252,11 @@ impl<'a> SamplerContext<'a> {
     }
 
     pub(crate) fn copy_volume(&mut self, id: u32, out: &mut [f32]) {
-        let buffer = self.cell(id).buffer.as_ref().expect("the cache holds a volume");
+        let buffer = self
+            .cell(id)
+            .buffer
+            .as_ref()
+            .expect("the cache holds a volume");
         out.copy_from_slice(buffer);
     }
 }

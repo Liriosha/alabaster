@@ -32,11 +32,28 @@ fn signed(text: &[char], at: usize, exponent: bool) -> Option<(Number, usize)> {
     let positive = text.get(at) != Some(&MINUS);
     let start = if positive { at } else { at + 1 };
     if !exponent && text.get(start) == Some(&INFINITY) {
-        let digits = Digits { digits: Vec::new(), decimal_at: 0 };
-        return Some((Number { digits, positive, infinite: true }, start + 1));
+        let digits = Digits {
+            digits: Vec::new(),
+            decimal_at: 0,
+        };
+        return Some((
+            Number {
+                digits,
+                positive,
+                infinite: true,
+            },
+            start + 1,
+        ));
     }
     let (digits, end) = unsigned(text, start, exponent)?;
-    Some((Number { digits, positive, infinite: false }, end))
+    Some((
+        Number {
+            digits,
+            positive,
+            infinite: false,
+        },
+        end,
+    ))
 }
 
 fn unsigned(text: &[char], start: usize, exponent: bool) -> Option<(Digits, usize)> {
@@ -75,11 +92,21 @@ fn exponent_value(text: &[char], at: usize) -> Option<(i32, usize)> {
         return None;
     }
     let value = long_value(&digits) as i32;
-    Some((if number.positive { value } else { value.wrapping_neg() }, end))
+    Some((
+        if number.positive {
+            value
+        } else {
+            value.wrapping_neg()
+        },
+        end,
+    ))
 }
 
 fn decimal_digit(character: char) -> Option<u32> {
-    if let Some(digit) = character.to_digit(10).filter(|_| character.is_ascii_digit()) {
+    if let Some(digit) = character
+        .to_digit(10)
+        .filter(|_| character.is_ascii_digit())
+    {
         return Some(digit);
     }
     let unit = u16::try_from(u32::from(character)).ok()?;
@@ -129,14 +156,27 @@ fn int_value(number: &Number) -> i32 {
     if number.infinite {
         return if number.positive { i32::MAX } else { i32::MIN };
     }
-    let mut digits = Digits { digits: number.digits.digits.clone(), decimal_at: number.digits.decimal_at };
+    let mut digits = Digits {
+        digits: number.digits.digits.clone(),
+        decimal_at: number.digits.decimal_at,
+    };
     if fits_long(&mut digits, number.positive, true) {
         let value = long_value(&digits);
-        let value = if number.positive { value } else { value.wrapping_neg() };
+        let value = if number.positive {
+            value
+        } else {
+            value.wrapping_neg()
+        };
         return value as i32;
     }
-    let mantissa: String = digits.digits.iter().map(|digit| char::from(b'0' + digit)).collect();
-    let value: f64 = format!("0.{mantissa}e{}", digits.decimal_at).parse().unwrap_or(0.0);
+    let mantissa: String = digits
+        .digits
+        .iter()
+        .map(|digit| char::from(b'0' + digit))
+        .collect();
+    let value: f64 = format!("0.{mantissa}e{}", digits.decimal_at)
+        .parse()
+        .unwrap_or(0.0);
     let value = if number.positive { value } else { -value };
     value as i32
 }
@@ -150,19 +190,29 @@ pub fn format_decimal(value: f64, max_fraction: usize) -> String {
         return format!("{sign}{INFINITY}");
     }
     let mut shortest = shortest_even(value.abs());
-    if shortest.split_once('.').is_some_and(|(_, fraction)| fraction.len() == max_fraction + 1 && fraction.ends_with('5')) {
+    if shortest
+        .split_once('.')
+        .is_some_and(|(_, fraction)| fraction.len() == max_fraction + 1 && fraction.ends_with('5'))
+    {
         shortest = format!("{:.*}", max_fraction, value.abs());
     }
     let (whole, fraction) = shortest.split_once('.').unwrap_or((&shortest, ""));
-    let mut digits: Vec<u8> = whole.bytes().chain(fraction.bytes().take(max_fraction)).collect();
+    let mut digits: Vec<u8> = whole
+        .bytes()
+        .chain(fraction.bytes().take(max_fraction))
+        .collect();
     let dropped = fraction.as_bytes().get(max_fraction..).unwrap_or(&[]);
     if rounds_up(&digits, dropped) {
         increment_text(&mut digits);
     }
     let whole_length = digits.len() - fraction.len().min(max_fraction);
     let (whole, fraction) = digits.split_at(whole_length);
-    let whole = String::from_utf8_lossy(whole).trim_start_matches('0').to_owned();
-    let fraction = String::from_utf8_lossy(fraction).trim_end_matches('0').to_owned();
+    let whole = String::from_utf8_lossy(whole)
+        .trim_start_matches('0')
+        .to_owned();
+    let fraction = String::from_utf8_lossy(fraction)
+        .trim_end_matches('0')
+        .to_owned();
     match (whole.is_empty(), fraction.is_empty()) {
         (true, true) => format!("{sign}{ZERO}"),
         (_, true) => format!("{sign}{whole}"),
@@ -177,7 +227,10 @@ fn rounds_up(kept: &[u8], dropped: &[u8]) -> bool {
     match first.cmp(&b'5') {
         std::cmp::Ordering::Greater => true,
         std::cmp::Ordering::Less => false,
-        std::cmp::Ordering::Equal => rest.iter().any(|&digit| digit != b'0') || kept.last().is_some_and(|&digit| (digit - b'0') % 2 == 1),
+        std::cmp::Ordering::Equal => {
+            rest.iter().any(|&digit| digit != b'0')
+                || kept.last().is_some_and(|&digit| (digit - b'0') % 2 == 1)
+        }
     }
 }
 
@@ -196,7 +249,9 @@ fn increment_text(digits: &mut Vec<u8>) {
 fn shortest_even(value: f64) -> String {
     let (mut digits, mut exponent) = mantissa_digits(&format!("{value:e}"));
     let (exact, exact_exponent) = mantissa_digits(&format!("{value:.EXACT_DIGITS$e}"));
-    let tie = exact_exponent == exponent && exact.len() == digits.len() + 1 && exact.last() == Some(&b'5');
+    let tie = exact_exponent == exponent
+        && exact.len() == digits.len() + 1
+        && exact.last() == Some(&b'5');
     if tie && digits.last().is_some_and(|digit| (digit - b'0') % 2 == 1) {
         let truncated = &exact[..digits.len()];
         if truncated == digits.as_slice() {
@@ -213,7 +268,9 @@ fn shortest_even(value: f64) -> String {
 }
 
 fn mantissa_digits(scientific: &str) -> (Vec<u8>, i32) {
-    let (mantissa, exponent) = scientific.split_once('e').expect("scientific formatting has an exponent");
+    let (mantissa, exponent) = scientific
+        .split_once('e')
+        .expect("scientific formatting has an exponent");
     let mut digits: Vec<u8> = mantissa.bytes().filter(|&byte| byte != b'.').collect();
     while digits.len() > 1 && digits.last() == Some(&b'0') {
         digits.pop();

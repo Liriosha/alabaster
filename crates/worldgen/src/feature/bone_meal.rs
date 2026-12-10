@@ -1,10 +1,15 @@
 use std::sync::OnceLock;
 
 use crate::biome::{Biome, biome_names};
-use crate::feature::defs::{FeatureDef, FeatureId, PlacedId, biome_features, bone_meal_tag, feature_names, features};
+use crate::feature::defs::{
+    FeatureDef, FeatureId, PlacedId, biome_features, bone_meal_tag, feature_names, features,
+};
 
 pub fn named_feature(name: &str) -> Option<FeatureId> {
-    feature_names().iter().position(|feature| *feature == name).map(|index| index as FeatureId)
+    feature_names()
+        .iter()
+        .position(|feature| *feature == name)
+        .map(|index| index as FeatureId)
 }
 
 pub fn huge_mushroom_radius(feature: FeatureId) -> Option<i32> {
@@ -16,7 +21,9 @@ pub fn huge_mushroom_radius(feature: FeatureId) -> Option<i32> {
 
 pub fn bone_meal_features(biome: Biome) -> &'static [FeatureId] {
     static BY_BIOME: OnceLock<Vec<OnceLock<Vec<FeatureId>>>> = OnceLock::new();
-    BY_BIOME.get_or_init(|| biome_names().iter().map(|_| OnceLock::new()).collect())[usize::from(biome)].get_or_init(|| spawnable(biome))
+    BY_BIOME.get_or_init(|| biome_names().iter().map(|_| OnceLock::new()).collect())
+        [usize::from(biome)]
+    .get_or_init(|| spawnable(biome))
 }
 
 fn spawnable(biome: Biome) -> Vec<FeatureId> {
@@ -46,7 +53,9 @@ fn placed_features(placed: PlacedId, out: &mut Vec<FeatureId>) {
                 placed_features(placed, out);
             }
         }
-        FeatureDef::SimpleSelector(features) | FeatureDef::Overlay(features) | FeatureDef::Sequence(features) => {
+        FeatureDef::SimpleSelector(features)
+        | FeatureDef::Overlay(features)
+        | FeatureDef::Sequence(features) => {
             for &placed in features.members().iter() {
                 placed_features(placed, out);
             }

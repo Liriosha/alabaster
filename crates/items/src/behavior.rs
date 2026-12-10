@@ -54,7 +54,8 @@ struct Known {
 fn known() -> &'static Known {
     static KNOWN: OnceLock<Known> = OnceLock::new();
     KNOWN.get_or_init(|| {
-        let id = |name: &str| id_of(name).unwrap_or_else(|| panic!("vanilla has the {name} component"));
+        let id =
+            |name: &str| id_of(name).unwrap_or_else(|| panic!("vanilla has the {name} component"));
         Known {
             max_stack_size: id("minecraft:max_stack_size"),
             max_damage: id("minecraft:max_damage"),
@@ -113,7 +114,9 @@ impl Equippable<'_> {
 
 fn holder_set_contains(set: &Value, registry: &str, id: u32) -> Option<bool> {
     match set {
-        Value::Named(tag) => Some(registries::tag_entries(registry, tag).is_some_and(|entries| entries.contains(&id))),
+        Value::Named(tag) => Some(
+            registries::tag_entries(registry, tag).is_some_and(|entries| entries.contains(&id)),
+        ),
         Value::List(entries) => Some(entries.contains(&Value::Reference(id))),
         _ => None,
     }
@@ -174,8 +177,18 @@ impl ItemStack {
     }
 
     pub fn with_components(components: &[(u16, Value)]) -> ItemStack {
-        let patch = Patch(components.iter().map(|(id, value)| (*id, Some(value.clone()))).collect());
-        ItemStack { item: BARE, count: 1, patch, bundle_selection: crate::stack::NO_BUNDLE_SELECTION }
+        let patch = Patch(
+            components
+                .iter()
+                .map(|(id, value)| (*id, Some(value.clone())))
+                .collect(),
+        );
+        ItemStack {
+            item: BARE,
+            count: 1,
+            patch,
+            bundle_selection: crate::stack::NO_BUNDLE_SELECTION,
+        }
     }
 
     pub fn is_empty(&self) -> bool {
@@ -236,7 +249,9 @@ impl ItemStack {
 
     pub fn is_damageable(&self) -> bool {
         let known = known();
-        self.get(known.max_damage).is_some() && self.get(known.unbreakable).is_none() && self.get(known.damage).is_some()
+        self.get(known.max_damage).is_some()
+            && self.get(known.unbreakable).is_none()
+            && self.get(known.damage).is_some()
     }
 
     pub fn is_damaged(&self) -> bool {
@@ -336,7 +351,9 @@ impl ItemStack {
 
     pub fn book_title(&self) -> Option<&str> {
         match self.get(known().written_book_content)?.field(0).field(0) {
-            Value::String(title) if !title.trim_matches(char::is_whitespace).is_empty() => Some(title),
+            Value::String(title) if !title.trim_matches(char::is_whitespace).is_empty() => {
+                Some(title)
+            }
             _ => None,
         }
     }
@@ -393,7 +410,10 @@ impl ItemStack {
             dispensable: matches!(equippable.field(DISPENSABLE_FIELD), Value::Bool(true)),
             swappable: matches!(equippable.field(SWAPPABLE_FIELD), Value::Bool(true)),
             damage_on_hurt: matches!(equippable.field(DAMAGE_ON_HURT_FIELD), Value::Bool(true)),
-            equip_on_interact: matches!(equippable.field(EQUIP_ON_INTERACT_FIELD), Value::Bool(true)),
+            equip_on_interact: matches!(
+                equippable.field(EQUIP_ON_INTERACT_FIELD),
+                Value::Bool(true)
+            ),
             allowed_entities: equippable.field(ALLOWED_ENTITIES_FIELD),
         })
     }
@@ -404,8 +424,11 @@ impl ItemStack {
 
     pub fn mob_visibility(&self, slot: EquipmentSlot, viewer: u32) -> Option<f64> {
         let visibility = self.get(known().mob_visibility)?;
-        let worn_there = self.equippable().is_some_and(|equippable| equippable.slot == slot);
-        let targets = holder_set_contains(visibility.field(0), ENTITY_TYPES, viewer).unwrap_or(false);
+        let worn_there = self
+            .equippable()
+            .is_some_and(|equippable| equippable.slot == slot);
+        let targets =
+            holder_set_contains(visibility.field(0), ENTITY_TYPES, viewer).unwrap_or(false);
         let Value::Float(multiplier) = visibility.field(1) else {
             unreachable!("a mob visibility has a float multiplier");
         };
@@ -445,13 +468,16 @@ impl ItemStack {
 
 fn contained_sizes(items: &[Value]) -> Result<(), String> {
     for item in items {
-        let (Value::Reference(id), Value::Int(count), Value::Patch(patch)) = (item.field(0), item.field(1), item.field(2))
+        let (Value::Reference(id), Value::Int(count), Value::Patch(patch)) =
+            (item.field(0), item.field(1), item.field(2))
         else {
             continue;
         };
         let max = max_stack_size_of(*id, patch);
         if *count > max {
-            return Err(format!("Item stack with count of {count} was larger than maximum: {max}"));
+            return Err(format!(
+                "Item stack with count of {count} was larger than maximum: {max}"
+            ));
         }
     }
     Ok(())

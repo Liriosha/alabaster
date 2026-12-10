@@ -5,7 +5,9 @@ use calcite_physics::CollisionContext;
 use super::bouncing::Collisions;
 use super::physique::Physique;
 use super::{Body, Place, X, Y, Z};
-use crate::physics::{Aabb, Movement, Mover, collide, horizontal_squared, length_squared, no_collision_for};
+use crate::physics::{
+    Aabb, Movement, Mover, collide, horizontal_squared, length_squared, no_collision_for,
+};
 use crate::world::rails::in_rails_tag;
 
 const MOVE_EPSILON: f64 = 1.0e-7;
@@ -55,13 +57,25 @@ impl Body {
         self.move_as(place, physique, delta, MoveCause::Shulker);
     }
 
-    pub(super) fn move_as(&mut self, place: &Place, physique: &Physique, delta: [f64; 3], cause: MoveCause) {
+    pub(super) fn move_as(
+        &mut self,
+        place: &Place,
+        physique: &Physique,
+        delta: [f64; 3],
+        cause: MoveCause,
+    ) {
         if let Some(moved) = self.land_as(place, physique, delta, cause) {
             self.finish_move(place, physique, moved);
         }
     }
 
-    fn land_as(&mut self, place: &Place, physique: &Physique, delta: [f64; 3], cause: MoveCause) -> Option<Moved> {
+    fn land_as(
+        &mut self,
+        place: &Place,
+        physique: &Physique,
+        delta: [f64; 3],
+        cause: MoveCause,
+    ) -> Option<Moved> {
         if physique.no_physics {
             let to = [0, 1, 2].map(|axis| self.position[axis] + delta[axis]);
             self.set_position(to);
@@ -71,7 +85,11 @@ impl Body {
             return None;
         }
         let delta = self.unstick(delta, cause == MoveCause::Piston);
-        let delta = if cause == MoveCause::Own { self.back_off_from_edge(place, physique, delta) } else { delta };
+        let delta = if cause == MoveCause::Own {
+            self.back_off_from_edge(place, physique, delta)
+        } else {
+            delta
+        };
         let context = self.collision_context(physique);
         let mover = Mover {
             world: place.world,
@@ -89,7 +107,11 @@ impl Body {
         if length > MOVE_EPSILON || length_squared(delta) - length < MOVE_EPSILON {
             let from = self.position;
             let to = [0, 1, 2].map(|axis| from[axis] + movement[axis]);
-            self.record_movement(Movement { from, to, original: Some(delta) });
+            self.record_movement(Movement {
+                from,
+                to,
+                original: Some(delta),
+            });
             self.set_position(to);
         }
         let x_collision = !equal(delta[X], movement[X]);
@@ -101,22 +123,49 @@ impl Body {
             self.vertical_collision_below = self.vertical_collision && delta[Y] < 0.0;
             let below = self.vertical_collision_below;
             let horizontal = self.horizontal_collision;
-            self.set_on_ground_with_movement(place, &self.collision_context(physique), below, horizontal, movement);
+            self.set_on_ground_with_movement(
+                place,
+                &self.collision_context(physique),
+                below,
+                horizontal,
+                movement,
+            );
         }
         let effect_pos = self.on_pos_below(place, EFFECT_OFFSET);
         let effect_state = place.block(effect_pos);
-        Some(Moved { movement, collisions: [x_collision, z_collision], moved_vertically, effect: (effect_pos, effect_state) })
+        Some(Moved {
+            movement,
+            collisions: [x_collision, z_collision],
+            moved_vertically,
+            effect: (effect_pos, effect_state),
+        })
     }
 
     fn finish_move(&mut self, place: &Place, physique: &Physique, moved: Moved) {
-        let Moved { movement, collisions: [x_collision, z_collision], moved_vertically, effect } = moved;
-        if physique.simulates && (moved_vertically && self.vertical_collision || self.horizontal_collision) {
-            let collisions = Collisions { x: x_collision, z: z_collision, movement, effect_state: effect.1 };
+        let Moved {
+            movement,
+            collisions: [x_collision, z_collision],
+            moved_vertically,
+            effect,
+        } = moved;
+        if physique.simulates
+            && (moved_vertically && self.vertical_collision || self.horizontal_collision)
+        {
+            let collisions = Collisions {
+                x: x_collision,
+                z: z_collision,
+                movement,
+                effect_state: effect.1,
+            };
             self.restitute(place, physique, &collisions);
         }
         self.emit_steps(place, physique, movement, effect);
         let factor = f64::from(self.block_speed_factor(place, physique));
-        self.delta = [self.delta[X] * factor, self.delta[Y] * 1.0, self.delta[Z] * factor];
+        self.delta = [
+            self.delta[X] * factor,
+            self.delta[Y] * 1.0,
+            self.delta[Z] * factor,
+        ];
     }
 
     fn unstick(&mut self, delta: [f64; 3], piston: bool) -> [f64; 3] {
@@ -125,7 +174,11 @@ impl Body {
         }
         let stuck = std::mem::take(&mut self.stuck);
         self.delta = [0.0; 3];
-        if piston { delta } else { [0, 1, 2].map(|axis| delta[axis] * stuck[axis]) }
+        if piston {
+            delta
+        } else {
+            [0, 1, 2].map(|axis| delta[axis] * stuck[axis])
+        }
     }
 
     fn back_off_from_edge(&self, place: &Place, physique: &Physique, delta: [f64; 3]) -> [f64; 3] {
@@ -157,8 +210,16 @@ impl Body {
             dz -= step_z;
         }
         while dx != 0.0 && dz != 0.0 && self.can_fall_at_least(place, &context, dx, dz, max_down) {
-            dx = if dx.abs() <= EDGE_STEP { 0.0 } else { dx - step_x };
-            dz = if dz.abs() <= EDGE_STEP { 0.0 } else { dz - step_z };
+            dx = if dx.abs() <= EDGE_STEP {
+                0.0
+            } else {
+                dx - step_x
+            };
+            dz = if dz.abs() <= EDGE_STEP {
+                0.0
+            } else {
+                dz - step_z
+            };
         }
         [dx, delta[Y], dz]
     }
@@ -170,7 +231,14 @@ impl Body {
                 && !self.can_fall_at_least(place, context, 0.0, 0.0, max_down - self.fall_distance)
     }
 
-    fn can_fall_at_least(&self, place: &Place, context: &CollisionContext, dx: f64, dz: f64, min_height: f64) -> bool {
+    fn can_fall_at_least(
+        &self,
+        place: &Place,
+        context: &CollisionContext,
+        dx: f64,
+        dz: f64,
+        min_height: f64,
+    ) -> bool {
         let area = self.area(place.size);
         let probe = Aabb::new(
             [
@@ -196,7 +264,9 @@ impl Body {
         let factor = if here.keeps_own_speed_factor() || speed_here != 1.0 {
             speed_here
         } else {
-            place.block(self.on_pos_below(place, physique.movement_offset)).speed_factor()
+            place
+                .block(self.on_pos_below(place, physique.movement_offset))
+                .speed_factor()
         };
         factor + physique.movement_efficiency * (1.0 - factor)
     }
@@ -204,7 +274,9 @@ impl Body {
     fn block_jump_factor(&self, place: &Place) -> f32 {
         let here = place.block(self.block_position()).jump_factor();
         if here == 1.0 {
-            place.block(self.on_pos_below(place, AFFECTING_OFFSET)).jump_factor()
+            place
+                .block(self.on_pos_below(place, AFFECTING_OFFSET))
+                .jump_factor()
         } else {
             here
         }
@@ -215,7 +287,8 @@ impl Body {
     }
 
     pub fn jump_power(&self, place: &Place, physique: &Physique, multiplier: f32) -> f32 {
-        physique.jump_strength * multiplier * self.block_jump_factor(place) + physique.afflicted.jump_boost
+        physique.jump_strength * multiplier * self.block_jump_factor(place)
+            + physique.afflicted.jump_boost
     }
 
     pub fn jump_from_ground_scaled(&mut self, place: &Place, physique: &Physique, multiplier: f32) {
@@ -267,13 +340,26 @@ impl Body {
         let look = view_vector(self.rotation[1], self.rotation[0])[Y];
         let multiplier = if look < STEEP_LOOK { STEEP_SWIM } else { SWIM };
         let [x, y, z] = self.position;
-        let head = [x.floor() as i32, (y + 1.0 - HEAD_PROBE).floor() as i32, z.floor() as i32];
-        if look <= 0.0 || physique.jumping || !place.world.levels[place.level].fluid(head).is_empty() {
+        let head = [
+            x.floor() as i32,
+            (y + 1.0 - HEAD_PROBE).floor() as i32,
+            z.floor() as i32,
+        ];
+        if look <= 0.0
+            || physique.jumping
+            || !place.world.levels[place.level].fluid(head).is_empty()
+        {
             self.delta[Y] += (look - self.delta[Y]) * multiplier;
         }
     }
 
-    pub fn travel_with_input(&mut self, place: &Place, physique: &Physique, input: [f32; 3], speed: f32) {
+    pub fn travel_with_input(
+        &mut self,
+        place: &Place,
+        physique: &Physique,
+        input: [f32; 3],
+        speed: f32,
+    ) {
         if self.travels_in_fluid(place, physique) {
             self.travel_in_fluid(place, physique, input, speed);
         } else if physique.fall_flying && !self.on_climbable(place, physique) {
@@ -284,7 +370,9 @@ impl Body {
     }
 
     pub fn glide_ends_climbing(&self, place: &Place, physique: &Physique) -> bool {
-        !self.travels_in_fluid(place, physique) && physique.fall_flying && self.on_climbable(place, physique)
+        !self.travels_in_fluid(place, physique)
+            && physique.fall_flying
+            && self.on_climbable(place, physique)
     }
 
     fn travels_in_fluid(&self, place: &Place, physique: &Physique) -> bool {
@@ -294,7 +382,10 @@ impl Body {
 
     fn feet_in_lava(&self, place: &Place) -> bool {
         let block = self.position.map(|axis| axis.floor() as i32);
-        place.world.levels[place.level].fluid(block).kind().is_lava()
+        place.world.levels[place.level]
+            .fluid(block)
+            .kind()
+            .is_lava()
     }
 
     fn travel_in_air(&mut self, place: &Place, physique: &Physique, input: [f32; 3], speed: f32) {
@@ -319,7 +410,10 @@ impl Body {
             movement[Y] = CLIMB_SPEED;
         }
         let movement_y = match physique.afflicted.levitation {
-            Some(amplifier) => movement[Y] + (LEVITATION_SPEED * f64::from(amplifier + 1) - movement[Y]) * LEVITATION_PULL,
+            Some(amplifier) => {
+                movement[Y]
+                    + (LEVITATION_SPEED * f64::from(amplifier + 1) - movement[Y]) * LEVITATION_PULL
+            }
             None => movement[Y] - self.effective_gravity(physique),
         };
         if physique.discard_friction {
@@ -329,7 +423,11 @@ impl Body {
         let air_drag = modified_friction(AIR_DRAG, physique.air_drag_modifier);
         let friction = f64::from(block_friction * air_drag);
         let vertical = f64::from(physique.air_drag());
-        self.delta = [movement[X] * friction, movement_y * vertical, movement[Z] * friction];
+        self.delta = [
+            movement[X] * friction,
+            movement_y * vertical,
+            movement[Z] * friction,
+        ];
     }
 }
 
@@ -337,7 +435,11 @@ pub fn view_vector(x_rot: f32, y_rot: f32) -> [f64; 3] {
     let (real_x, real_y) = (x_rot * mth::DEG_TO_RAD, -y_rot * mth::DEG_TO_RAD);
     let (y_cos, y_sin) = (mth::cos(f64::from(real_y)), mth::sin(f64::from(real_y)));
     let (x_cos, x_sin) = (mth::cos(f64::from(real_x)), mth::sin(f64::from(real_x)));
-    [f64::from(y_sin * x_cos), f64::from(-x_sin), f64::from(y_cos * x_cos)]
+    [
+        f64::from(y_sin * x_cos),
+        f64::from(-x_sin),
+        f64::from(y_cos * x_cos),
+    ]
 }
 
 pub(in crate::game) fn input_vector(input: [f32; 3], speed: f32, y_rot: f32) -> [f64; 3] {
@@ -348,14 +450,22 @@ pub(in crate::game) fn input_vector(input: [f32; 3], speed: f32, y_rot: f32) -> 
     }
     let direction = if length > 1.0 {
         let distance = length.sqrt();
-        if distance < f64::from(NORMALIZE_EPSILON) { [0.0; 3] } else { input.map(|value| value / distance) }
+        if distance < f64::from(NORMALIZE_EPSILON) {
+            [0.0; 3]
+        } else {
+            input.map(|value| value / distance)
+        }
     } else {
         input
     };
     let movement = direction.map(|value| value * f64::from(speed));
     let angle = f64::from(y_rot * mth::DEG_TO_RAD);
     let (sin, cos) = (f64::from(mth::sin(angle)), f64::from(mth::cos(angle)));
-    [movement[X] * cos - movement[Z] * sin, movement[Y], movement[Z] * cos + movement[X] * sin]
+    [
+        movement[X] * cos - movement[Z] * sin,
+        movement[Y],
+        movement[Z] * cos + movement[X] * sin,
+    ]
 }
 
 impl Physique {
@@ -379,4 +489,3 @@ fn signum(value: f64) -> f64 {
         1.0f64.copysign(value)
     }
 }
-

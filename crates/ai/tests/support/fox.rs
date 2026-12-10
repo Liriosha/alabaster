@@ -2,8 +2,9 @@ use std::collections::HashSet;
 
 use calcite_ai::brain::sensors::ItemSeer;
 use calcite_ai::{
-    CombatView, Combatant, Controlled, FOX_CROUCHING, FOX_DEFENDING, FOX_FACEPLANTED, FOX_INTERESTED, FOX_POUNCING, FOX_SITTING, FOX_SLEEPING,
-    FoxSound, FoxView, MobView, Owner, SunView, body_box, boxes_intersect,
+    CombatView, Combatant, Controlled, FOX_CROUCHING, FOX_DEFENDING, FOX_FACEPLANTED,
+    FOX_INTERESTED, FOX_POUNCING, FOX_SITTING, FOX_SLEEPING, FoxSound, FoxView, MobView, Owner,
+    SunView, body_box, boxes_intersect,
 };
 
 use super::obstacle;
@@ -47,7 +48,10 @@ impl Skulk {
 }
 
 pub fn torch(x: i32, z: i32) -> bool {
-    x.wrapping_mul(13).wrapping_add(z.wrapping_mul(29)).rem_euclid(23) == 0
+    x.wrapping_mul(13)
+        .wrapping_add(z.wrapping_mul(29))
+        .rem_euclid(23)
+        == 0
 }
 
 pub fn snow(x: i32, z: i32) -> bool {
@@ -55,13 +59,19 @@ pub fn snow(x: i32, z: i32) -> bool {
 }
 
 pub fn berry(x: i32, z: i32) -> bool {
-    x.wrapping_mul(11).wrapping_add(z.wrapping_mul(23)).rem_euclid(61) == 7
+    x.wrapping_mul(11)
+        .wrapping_add(z.wrapping_mul(23))
+        .rem_euclid(61)
+        == 7
 }
 
 impl World {
     fn fox_area(&self, inflate: [f64; 3]) -> [[f64; 3]; 2] {
         let [low, high] = body_box(self.body.position, [self.body.width, self.body.height]);
-        [[0, 1, 2].map(|axis| low[axis] - inflate[axis]), [0, 1, 2].map(|axis| high[axis] + inflate[axis])]
+        [
+            [0, 1, 2].map(|axis| low[axis] - inflate[axis]),
+            [0, 1, 2].map(|axis| high[axis] + inflate[axis]),
+        ]
     }
 
     fn hens(&self) -> impl Iterator<Item = &Monster> {
@@ -70,11 +80,17 @@ impl World {
 
     pub fn prey_near(&self, inflate: f64) -> Vec<Combatant> {
         let area = self.fox_area([inflate, PREY_HEIGHT, inflate]);
-        self.hens().filter(|hen| boxes_intersect(area, body_box(hen.position, PREY_SIZE))).map(Monster::combatant).collect()
+        self.hens()
+            .filter(|hen| boxes_intersect(area, body_box(hen.position, PREY_SIZE)))
+            .map(Monster::combatant)
+            .collect()
     }
 
     pub fn fox_before(&mut self) {
-        let live = self.target().and_then(|id| self.glimpse(id)).is_some_and(|target| target.alive);
+        let live = self
+            .target()
+            .and_then(|id| self.glimpse(id))
+            .is_some_and(|target| target.alive);
         if !live {
             self.hunt.skulk.flags &= !(FOX_CROUCHING | FOX_INTERESTED);
         }
@@ -93,14 +109,20 @@ impl World {
             self.hunt.skulk.flags &= !FOX_SITTING;
         }
         let skulk = &mut self.hunt.skulk;
-        skulk.crouch = if skulk.flags & FOX_CROUCHING != 0 { (skulk.crouch + CROUCH_STEP).min(MAX_CROUCH) } else { 0.0 };
+        skulk.crouch = if skulk.flags & FOX_CROUCHING != 0 {
+            (skulk.crouch + CROUCH_STEP).min(MAX_CROUCH)
+        } else {
+            0.0
+        };
     }
 
     pub fn pause_fox_controls(&mut self) {
         if !self.hunt.skulk.on {
             return;
         }
-        let tilted = [FOX_POUNCING, FOX_CROUCHING, FOX_INTERESTED, FOX_FACEPLANTED].into_iter().any(|flag| self.has(flag));
+        let tilted = [FOX_POUNCING, FOX_CROUCHING, FOX_INTERESTED, FOX_FACEPLANTED]
+            .into_iter()
+            .any(|flag| self.has(flag));
         self.controls.move_paused = !self.can_move();
         self.controls.look_paused = self.has(FOX_SLEEPING);
         self.body.keeps_x_rot = tilted;
@@ -143,18 +165,31 @@ impl FoxView for World {
     fn alertables(&self) -> Vec<Combatant> {
         let area = self.fox_area(ALERT_INFLATE);
         let skulk = &self.hunt.skulk;
-        let hens = self.hens().filter(|hen| boxes_intersect(area, body_box(hen.position, PREY_SIZE))).map(Monster::combatant);
+        let hens = self
+            .hens()
+            .filter(|hen| boxes_intersect(area, body_box(hen.position, PREY_SIZE)))
+            .map(Monster::combatant);
         let players = self
             .glimpses
             .iter()
             .filter(|player| boxes_intersect(area, body_box(player.glimpse.position, PLAYER_SIZE)))
-            .filter(|player| !player.spectator && !player.creative && skulk.trusted != Some(player.glimpse.id) && !skulk.discrete.contains(&player.glimpse.id))
+            .filter(|player| {
+                !player.spectator
+                    && !player.creative
+                    && skulk.trusted != Some(player.glimpse.id)
+                    && !skulk.discrete.contains(&player.glimpse.id)
+            })
             .map(Combatant::of_player);
         hens.chain(players).collect()
     }
 
     fn trusted(&self) -> Vec<Owner> {
-        let Some(player) = self.hunt.skulk.trusted.and_then(|id| self.glimpses.iter().find(|player| player.glimpse.id == id)) else {
+        let Some(player) = self
+            .hunt
+            .skulk
+            .trusted
+            .and_then(|id| self.glimpses.iter().find(|player| player.glimpse.id == id))
+        else {
             return Vec::new();
         };
         let hurt_by = self.hunt.skulk.trusted_hurt_by;
@@ -189,9 +224,17 @@ impl FoxView for World {
         (0..PATH_STEPS).all(|step| {
             let fraction = f64::from(step as f32 / PATH_STEPS as f32);
             let dz = if slope == 0.0 { 0.0 } else { zdiff * fraction };
-            let dx = if slope == 0.0 { xdiff * fraction } else { dz / slope };
+            let dx = if slope == 0.0 {
+                xdiff * fraction
+            } else {
+                dz / slope
+            };
             (1..PATH_HEIGHT).all(|height| {
-                let block = [(x + dx).floor() as i32, (y + f64::from(height)).floor() as i32, (z + dz).floor() as i32];
+                let block = [
+                    (x + dx).floor() as i32,
+                    (y + f64::from(height)).floor() as i32,
+                    (z + dz).floor() as i32,
+                ];
                 !(block[1] == 1 && torch(block[0], block[2]))
             })
         })
@@ -210,7 +253,10 @@ impl FoxView for World {
         if !self.hunt.skulk.item_ready {
             return Vec::new();
         }
-        self.items_near(ITEM_INFLATE).into_iter().map(|item| item.id).collect()
+        self.items_near(ITEM_INFLATE)
+            .into_iter()
+            .map(|item| item.id)
+            .collect()
     }
 
     fn ripe_berries(&self, [x, y, z]: [i32; 3]) -> bool {
@@ -220,8 +266,10 @@ impl FoxView for World {
     fn pick_berries(&mut self, [x, y, z]: [i32; 3]) {
         self.hunt.skulk.mouth_full = true;
         self.hunt.skulk.picked.insert([x, y, z]);
-        self.events.push("sound block.sweet_berry_bush.pick_berries".to_owned());
-        self.events.push(format!("setBlock {x} {y} {z} {PICK_FLAGS}"));
+        self.events
+            .push("sound block.sweet_berry_bush.pick_berries".to_owned());
+        self.events
+            .push(format!("setBlock {x} {y} {z} {PICK_FLAGS}"));
     }
 
     fn fox_sound(&mut self, sound: FoxSound) {

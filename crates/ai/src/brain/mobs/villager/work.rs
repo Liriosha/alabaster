@@ -61,12 +61,19 @@ pub trait WorkerView: VillagerView {
 }
 
 fn at_job_site<C: WorkerView>(mob: &C) -> bool {
-    mob.memories().get(JOB_SITE).is_some_and(|at| at.dimension == mob.dimension() && closer_to_center_than(at.pos, mob.position(), WORK_DISTANCE))
+    mob.memories().get(JOB_SITE).is_some_and(|at| {
+        at.dimension == mob.dimension()
+            && closer_to_center_than(at.pos, mob.position(), WORK_DISTANCE)
+    })
 }
 
 fn look_and_walk_to<C: WorkerView>(mob: &mut C, pos: [i32; 3], look_first: bool) {
     let target = PositionTracker::Block(pos);
-    let walk = WalkTarget { target, speed: HARVEST_SPEED, close_enough: 1 };
+    let walk = WalkTarget {
+        target,
+        speed: HARVEST_SPEED,
+        close_enough: 1,
+    };
     if look_first {
         mob.memories_mut().set(LOOK_TARGET, target);
         mob.memories_mut().set(WALK_TARGET, walk);
@@ -83,11 +90,17 @@ pub struct WorkAtPoi {
 
 impl WorkAtPoi {
     pub fn new() -> WorkAtPoi {
-        WorkAtPoi { composts: false, last_check: 0 }
+        WorkAtPoi {
+            composts: false,
+            last_check: 0,
+        }
     }
 
     pub fn at_composter() -> WorkAtPoi {
-        WorkAtPoi { composts: true, last_check: 0 }
+        WorkAtPoi {
+            composts: true,
+            last_check: 0,
+        }
     }
 }
 
@@ -97,7 +110,10 @@ impl Default for WorkAtPoi {
     }
 }
 
-const WORK_CONDITIONS: [(MemoryKind, MemoryStatus); 2] = [(MemoryKind::JobSite, MemoryStatus::ValuePresent), (MemoryKind::LookTarget, MemoryStatus::Registered)];
+const WORK_CONDITIONS: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::JobSite, MemoryStatus::ValuePresent),
+    (MemoryKind::LookTarget, MemoryStatus::Registered),
+];
 
 impl<C: WorkerView> Task<C> for WorkAtPoi {
     fn entry_condition(&self) -> &Conditions {
@@ -118,7 +134,8 @@ impl<C: WorkerView> Task<C> for WorkAtPoi {
     fn start(&mut self, mob: &mut C, time: i64) {
         mob.memories_mut().set(LAST_WORKED_AT_POI, time);
         if let Some(at) = mob.memories().get(JOB_SITE).cloned() {
-            mob.memories_mut().set(LOOK_TARGET, PositionTracker::Block(at.pos));
+            mob.memories_mut()
+                .set(LOOK_TARGET, PositionTracker::Block(at.pos));
         }
         mob.play_work_sound();
         if self.composts {
@@ -149,7 +166,13 @@ const HARVEST_CONDITIONS: [(MemoryKind, MemoryStatus); 3] = [
 ];
 
 fn harvestable(block: FarmBlock) -> bool {
-    matches!(block, FarmBlock::RipeCrop | FarmBlock::Air { farmland_below: true })
+    matches!(
+        block,
+        FarmBlock::RipeCrop
+            | FarmBlock::Air {
+                farmland_below: true
+            }
+    )
 }
 
 impl HarvestFarmland {
@@ -157,7 +180,9 @@ impl HarvestFarmland {
         if self.valid_farmland.is_empty() {
             return None;
         }
-        let index = mob.level_random().next_int_bounded(self.valid_farmland.len() as i32);
+        let index = mob
+            .level_random()
+            .next_int_bounded(self.valid_farmland.len() as i32);
         Some(self.valid_farmland[index as usize])
     }
 
@@ -166,7 +191,12 @@ impl HarvestFarmland {
         if block == FarmBlock::RipeCrop {
             mob.destroy_block(pos);
         }
-        if block == (FarmBlock::Air { farmland_below: true }) && mob.has_farm_seeds() {
+        if block
+            == (FarmBlock::Air {
+                farmland_below: true,
+            })
+            && mob.has_farm_seeds()
+        {
             mob.plant_seed(pos);
         }
         if block == FarmBlock::GrowingCrop {
@@ -194,7 +224,8 @@ impl<C: WorkerView> Task<C> for HarvestFarmland {
         for dx in -1..=1 {
             for dy in -1..=1 {
                 for dz in -1..=1 {
-                    let pos = [x + f64::from(dx), y + f64::from(dy), z + f64::from(dz)].map(|axis| axis.floor() as i32);
+                    let pos = [x + f64::from(dx), y + f64::from(dy), z + f64::from(dz)]
+                        .map(|axis| axis.floor() as i32);
                     if harvestable(mob.farm_block(pos)) {
                         self.valid_farmland.push(pos);
                     }
@@ -221,7 +252,9 @@ impl<C: WorkerView> Task<C> for HarvestFarmland {
     }
 
     fn tick(&mut self, mob: &mut C, time: i64) {
-        let close = self.above_farmland.is_none_or(|pos| closer_to_center_than(pos, mob.position(), REACH));
+        let close = self
+            .above_farmland
+            .is_none_or(|pos| closer_to_center_than(pos, mob.position(), REACH));
         if !close {
             return;
         }
@@ -246,7 +279,10 @@ pub struct UseBonemeal {
     crop: Option<[i32; 3]>,
 }
 
-const BONEMEAL_CONDITIONS: [(MemoryKind, MemoryStatus); 2] = [(MemoryKind::LookTarget, MemoryStatus::ValueAbsent), (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
+const BONEMEAL_CONDITIONS: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::LookTarget, MemoryStatus::ValueAbsent),
+    (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent),
+];
 
 impl UseBonemeal {
     fn pick_next_target<C: WorkerView>(mob: &mut C) -> Option<[i32; 3]> {

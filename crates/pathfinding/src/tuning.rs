@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-use serde::Deserialize;
 use calcite_data::Block;
+use serde::Deserialize;
 
 use crate::path_type::{PATH_TYPE_COUNT, PathType};
 
@@ -141,28 +141,46 @@ pub fn tuning() -> &'static Tuning {
 }
 
 fn load() -> Tuning {
-    let file: TuningFile =
-        toml::from_str(FILE).unwrap_or_else(|error| panic!("data/pathfinding.toml is invalid: {error}"));
+    let file: TuningFile = toml::from_str(FILE)
+        .unwrap_or_else(|error| panic!("data/pathfinding.toml is invalid: {error}"));
     let mut malus = [0.0; PATH_TYPE_COUNT];
     for path_type in PathType::ALL {
-        malus[path_type as usize] = *file
-            .malus
-            .get(path_type.name())
-            .unwrap_or_else(|| panic!("data/pathfinding.toml has no malus for {}", path_type.name()));
+        malus[path_type as usize] = *file.malus.get(path_type.name()).unwrap_or_else(|| {
+            panic!(
+                "data/pathfinding.toml has no malus for {}",
+                path_type.name()
+            )
+        });
     }
     for name in file.malus.keys() {
-        assert!(PathType::from_name(name).is_some(), "data/pathfinding.toml gives a malus to the unknown path type {name}");
+        assert!(
+            PathType::from_name(name).is_some(),
+            "data/pathfinding.toml gives a malus to the unknown path type {name}"
+        );
     }
-    let tagged = PathType::ALL.into_iter().filter_map(|path_type| file.tagged.get(path_type.name()).map(|tag| (path_type, tag.clone()))).collect::<Vec<_>>();
+    let tagged = PathType::ALL
+        .into_iter()
+        .filter_map(|path_type| {
+            file.tagged
+                .get(path_type.name())
+                .map(|tag| (path_type, tag.clone()))
+        })
+        .collect::<Vec<_>>();
     for name in file.tagged.keys() {
-        assert!(PathType::from_name(name).is_some(), "data/pathfinding.toml tags the unknown path type {name}");
+        assert!(
+            PathType::from_name(name).is_some(),
+            "data/pathfinding.toml tags the unknown path type {name}"
+        );
     }
     check_blocks(&file.blocks);
     assert!(
         file.cache.size.is_power_of_two() && file.cache.size > PATH_TYPE_COUNT,
         "data/pathfinding.toml needs a power of two cache size above the path type count"
     );
-    assert!(file.fly.start_candidates > 0, "data/pathfinding.toml needs at least one fly start candidate");
+    assert!(
+        file.fly.start_candidates > 0,
+        "data/pathfinding.toml needs at least one fly start candidate"
+    );
     Tuning {
         malus,
         tagged,
@@ -180,7 +198,14 @@ fn load() -> Tuning {
 }
 
 fn check_blocks(names: &BlockNames) {
-    for name in names.burning_blocks.iter().chain([&names.water, &names.lava]) {
-        assert!(Block::from_name(name).is_some(), "data/pathfinding.toml names the unknown block {name}");
+    for name in names
+        .burning_blocks
+        .iter()
+        .chain([&names.water, &names.lava])
+    {
+        assert!(
+            Block::from_name(name).is_some(),
+            "data/pathfinding.toml names the unknown block {name}"
+        );
     }
 }

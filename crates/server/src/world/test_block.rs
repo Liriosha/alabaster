@@ -55,7 +55,11 @@ impl Level {
         if value(state, MODE) != Some(START) {
             return 0;
         }
-        if self.test_block(pos).is_some_and(|test| test.powered) { MAX_SIGNAL } else { 0 }
+        if self.test_block(pos).is_some_and(|test| test.powered) {
+            MAX_SIGNAL
+        } else {
+            0
+        }
     }
 
     pub(in crate::world) fn test_block_neighbor_changed(&mut self, pos: Pos) {

@@ -1,15 +1,15 @@
 use std::sync::LazyLock;
 
 use calcite_data::{Block, BlockState, Direction, RandomTickRule};
-use calcite_random::RandomSource;
 use calcite_physics::SupportType;
+use calcite_random::RandomSource;
 use calcite_worldgen::feature::LevelReader;
 
 use super::Level;
 use super::blocks::{Pos, UPDATE_ALL, UPDATE_LIMIT, named};
-use calcite_data::env_ids::WATER_EVAPORATES;
 use super::fluids::water;
 use super::interaction::{has_tag, is_true, value, with, with_bool};
+use calcite_data::env_ids::WATER_EVAPORATES;
 
 const TIP_DIRECTION: &str = "vertical_direction";
 const THICKNESS: &str = "thickness";
@@ -44,7 +44,8 @@ pub fn survives(level: &Level, state: BlockState, pos: Pos) -> Option<bool> {
 fn valid_placement(level: &Level, block: Block, pos: Pos, tip: Direction) -> bool {
     let behind_pos = tip.opposite().relative(pos);
     let behind = level.block(behind_pos);
-    level.face_sturdy(behind, behind_pos, tip, SupportType::Full) || pointing(behind, tip) && behind.block() == block
+    level.face_sturdy(behind, behind_pos, tip, SupportType::Full)
+        || pointing(behind, tip) && behind.block() == block
 }
 
 fn is_tip(state: BlockState) -> bool {
@@ -68,7 +69,8 @@ pub(in crate::world) fn is_stalactite_start(level: &Level, state: BlockState, po
 }
 
 pub(in crate::world) fn is_stalagmite_start(level: &Level, state: BlockState, pos: Pos) -> bool {
-    pointing(state, Direction::Up) && level.block(Direction::Down.relative(pos)).block() != state.block()
+    pointing(state, Direction::Up)
+        && level.block(Direction::Down.relative(pos)).block() != state.block()
 }
 
 fn is_icicle(block: Block) -> bool {
@@ -101,20 +103,48 @@ pub(in crate::world) fn find_vertical(
     None
 }
 
-pub(in crate::world) fn find_tip(level: &Level, state: BlockState, pos: Pos, max_steps: i32, include_merged: bool) -> Option<Pos> {
-    let reached = |candidate: BlockState| if include_merged { is_tip(candidate) } else { is_unmerged_tip(candidate) };
+pub(in crate::world) fn find_tip(
+    level: &Level,
+    state: BlockState,
+    pos: Pos,
+    max_steps: i32,
+    include_merged: bool,
+) -> Option<Pos> {
+    let reached = |candidate: BlockState| {
+        if include_merged {
+            is_tip(candidate)
+        } else {
+            is_unmerged_tip(candidate)
+        }
+    };
     if reached(state) {
         return Some(pos);
     }
     let direction = tip(state)?;
-    let path = |_: Pos, candidate: BlockState| candidate.block() == state.block() && tip(candidate) == Some(direction);
+    let path = |_: Pos, candidate: BlockState| {
+        candidate.block() == state.block() && tip(candidate) == Some(direction)
+    };
     find_vertical(level, pos, direction, path, reached, max_steps)
 }
 
-pub(in crate::world) fn find_root(level: &Level, state: BlockState, pos: Pos, max_steps: i32) -> Option<Pos> {
+pub(in crate::world) fn find_root(
+    level: &Level,
+    state: BlockState,
+    pos: Pos,
+    max_steps: i32,
+) -> Option<Pos> {
     let direction = tip(state)?;
-    let path = |_: Pos, candidate: BlockState| candidate.block() == state.block() && tip(candidate) == Some(direction);
-    find_vertical(level, pos, direction.opposite(), path, |candidate| candidate.block() != state.block(), max_steps)
+    let path = |_: Pos, candidate: BlockState| {
+        candidate.block() == state.block() && tip(candidate) == Some(direction)
+    };
+    find_vertical(
+        level,
+        pos,
+        direction.opposite(),
+        path,
+        |candidate| candidate.block() != state.block(),
+        max_steps,
+    )
 }
 
 impl Level {
@@ -132,7 +162,12 @@ impl Level {
         while pointing(fall_state, Direction::Down) {
             if is_tip(fall_state) {
                 let size = (1 + pos[1] - fall_pos[1]).max(MIN_DAMAGE_SIZE);
-                self.fall(fall_state, fall_pos, Some((DAMAGE_PER_SIZE * size as f32, MAX_DAMAGE)), true);
+                self.fall(
+                    fall_state,
+                    fall_pos,
+                    Some((DAMAGE_PER_SIZE * size as f32, MAX_DAMAGE)),
+                    true,
+                );
                 break;
             }
             self.fall(fall_state, fall_pos, None, true);
@@ -162,7 +197,10 @@ impl Level {
         self.block_flag(WATER_EVAPORATES, pos)
             || self.block_light(pos) > ICICLE_MELTING_LIGHT
             || has_tag(self.block(below), MELTS_ICICLE_ABOVE)
-            || has_tag(self.block(Direction::Down.relative(below)), MELTS_ICICLE_ABOVE)
+            || has_tag(
+                self.block(Direction::Down.relative(below)),
+                MELTS_ICICLE_ABOVE,
+            )
     }
 
     pub(in crate::world) fn speleothem_random_tick(&mut self, state: BlockState, pos: Pos) {
@@ -186,14 +224,24 @@ impl Level {
         if !is_free_hanging_stalactite(tip_state) || !self.can_tip_grow(tip_state, tip_pos) {
             return;
         }
-        let directions: &[Direction] = if is_icicle(block) { &ICICLE_GROWTH } else { &NATURAL_GROWTH };
+        let directions: &[Direction] = if is_icicle(block) {
+            &ICICLE_GROWTH
+        } else {
+            &NATURAL_GROWTH
+        };
         match directions[self.random.next_int_bounded(directions.len() as i32) as usize] {
             Direction::Down => self.grow_speleothem_toward(block, tip_pos, Direction::Down),
             _ => self.grow_stalagmite_below(block, tip_pos),
         }
     }
 
-    fn can_grow_speleothem(&self, block: Block, grows_on: Block, pos: Pos, state: BlockState) -> bool {
+    fn can_grow_speleothem(
+        &self,
+        block: Block,
+        grows_on: Block,
+        pos: Pos,
+        state: BlockState,
+    ) -> bool {
         let above = Direction::Up.relative(pos);
         if self.block(above).block() != grows_on {
             return false;
@@ -254,16 +302,21 @@ impl Level {
             if !state.fluid_state().is_empty() {
                 return;
             }
-            if is_unmerged_tip_toward(state, Direction::Up, block) && self.can_tip_grow(state, pos) {
+            if is_unmerged_tip_toward(state, Direction::Up, block) && self.can_tip_grow(state, pos)
+            {
                 self.grow_speleothem_toward(block, pos, Direction::Up);
                 return;
             }
             let below = Direction::Down.relative(pos);
-            if valid_placement(self, block, pos, Direction::Up) && !self.fluid(below).kind().is_water() {
+            if valid_placement(self, block, pos, Direction::Up)
+                && !self.fluid(below).kind().is_water()
+            {
                 self.grow_speleothem_toward(block, below, Direction::Up);
                 return;
             }
-            if block.random_tick_rule() == RandomTickRule::PointedDripstone && !self.can_drip_through(pos, state) {
+            if block.random_tick_rule() == RandomTickRule::PointedDripstone
+                && !self.can_drip_through(pos, state)
+            {
                 return;
             }
         }

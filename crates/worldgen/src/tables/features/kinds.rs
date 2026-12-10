@@ -2,11 +2,14 @@ use calcite_registries::codecs::features::FEATURE_DIRECT;
 use calcite_registries::value::Value;
 
 use crate::feature::defs::{
-    BlockColumnDef, DiskDef, FeatureDef, LakeDef, MultifaceDef, MushroomDef, OreDef, PlacedId, Replacement, SculkPatchDef, SpikeDef, SpringDef,
+    BlockColumnDef, DiskDef, FeatureDef, LakeDef, MultifaceDef, MushroomDef, OreDef, PlacedId,
+    Replacement, SculkPatchDef, SpikeDef, SpringDef,
 };
 use crate::feature::traits::FluidKind;
 use crate::tables::features::Features;
-use crate::tables::features::blocks::{block, block_set, direction, offset, predicate, rule_test, state_id};
+use crate::tables::features::blocks::{
+    block, block_set, direction, offset, predicate, rule_test, state_id,
+};
 use crate::tables::leak;
 use crate::tables::values::int_def;
 
@@ -26,18 +29,34 @@ impl Features<'_, '_> {
     fn selector(&mut self, kind: &str, body: &Value) -> Option<FeatureDef> {
         Some(match kind {
             "random_selector" => FeatureDef::RandomSelector {
-                features: leak::slice(body.at(0).items().iter().map(|entry| (self.placed(entry.at(0)), entry.at(1).float())).collect()),
+                features: leak::slice(
+                    body.at(0)
+                        .items()
+                        .iter()
+                        .map(|entry| (self.placed(entry.at(0)), entry.at(1).float()))
+                        .collect(),
+                ),
                 default: self.placed(body.at(1)),
             },
             "weighted_random_selector" => {
-                let entries: Vec<(PlacedId, i32)> = body.at(0).items().iter().map(|entry| (self.placed(entry.at(0)), entry.at(1).int())).collect();
+                let entries: Vec<(PlacedId, i32)> = body
+                    .at(0)
+                    .items()
+                    .iter()
+                    .map(|entry| (self.placed(entry.at(0)), entry.at(1).int()))
+                    .collect();
                 let total = entries.iter().map(|(_, weight)| weight).sum();
-                FeatureDef::WeightedSelector(crate::feature::defs::Weighted { entries: leak::slice(entries), total })
+                FeatureDef::WeightedSelector(crate::feature::defs::Weighted {
+                    entries: leak::slice(entries),
+                    total,
+                })
             }
             "simple_random_selector" => FeatureDef::SimpleSelector(self.placed_set(body.at(0))),
             "sequence" => FeatureDef::Sequence(self.placed_set(body.at(0))),
             "overlay" => FeatureDef::Overlay(self.placed_set(body.at(0))),
-            "random_boolean_selector" => FeatureDef::BooleanSelector(self.placed(body.at(0)), self.placed(body.at(1))),
+            "random_boolean_selector" => {
+                FeatureDef::BooleanSelector(self.placed(body.at(0)), self.placed(body.at(1)))
+            }
             "coral_tree" => FeatureDef::CoralTree(self.placed(body.at(0))),
             "coral_claw" => FeatureDef::CoralClaw(self.placed(body.at(0))),
             "no_op" => FeatureDef::NoOp,
@@ -47,9 +66,18 @@ impl Features<'_, '_> {
 
     fn plants(&mut self, kind: &str, body: &Value) -> Option<FeatureDef> {
         Some(match kind {
-            "simple_block" => FeatureDef::SimpleBlock { state: self.providers.provider(body.at(0)), schedule_tick: body.at(1).boolean() },
+            "simple_block" => FeatureDef::SimpleBlock {
+                state: self.providers.provider(body.at(0)),
+                schedule_tick: body.at(1).boolean(),
+            },
             "block_column" => FeatureDef::BlockColumn(leak::value(BlockColumnDef {
-                layers: leak::slice(body.at(0).items().iter().map(|layer| (int_def(layer.at(0)), self.providers.provider(layer.at(1)))).collect()),
+                layers: leak::slice(
+                    body.at(0)
+                        .items()
+                        .iter()
+                        .map(|layer| (int_def(layer.at(0)), self.providers.provider(layer.at(1))))
+                        .collect(),
+                ),
                 direction: direction(body.at(1)),
                 allowed: predicate(body.at(2)),
                 prioritize_tip: body.at(3).boolean(),
@@ -66,15 +94,20 @@ impl Features<'_, '_> {
             })),
             "vines" => FeatureDef::Vines,
             "bamboo" => FeatureDef::Bamboo(body.at(0).float()),
-            "huge_brown_mushroom" | "huge_red_mushroom" => FeatureDef::HugeMushroom(leak::value(MushroomDef {
-                red: kind == "huge_red_mushroom",
-                cap: self.providers.provider(body.at(0)),
-                stem: self.providers.provider(body.at(1)),
-                radius: body.at(2).int(),
-                can_place_on: predicate(body.at(3)),
-            })),
+            "huge_brown_mushroom" | "huge_red_mushroom" => {
+                FeatureDef::HugeMushroom(leak::value(MushroomDef {
+                    red: kind == "huge_red_mushroom",
+                    cap: self.providers.provider(body.at(0)),
+                    stem: self.providers.provider(body.at(1)),
+                    radius: body.at(2).int(),
+                    can_place_on: predicate(body.at(3)),
+                }))
+            }
             "block_pile" => FeatureDef::BlockPile(self.providers.provider(body.at(0))),
-            "block_blob" => FeatureDef::BlockBlob { state: state_id(body.at(0)), can_place_on: predicate(body.at(1)) },
+            "block_blob" => FeatureDef::BlockBlob {
+                state: state_id(body.at(0)),
+                can_place_on: predicate(body.at(1)),
+            },
             "tree" => FeatureDef::Tree(leak::value(self.tree(body))),
             "fallen_tree" => FeatureDef::FallenTree(leak::value(self.fallen_tree(body))),
             _ => return None,
@@ -101,7 +134,11 @@ impl Features<'_, '_> {
                 radius: int_def(body.at(2)),
                 half_height: body.at(3).int(),
             }),
-            "underwater_magma" => FeatureDef::UnderwaterMagma { floor_search_range: body.at(0).int(), radius: body.at(1).int(), probability: body.at(2).float() },
+            "underwater_magma" => FeatureDef::UnderwaterMagma {
+                floor_search_range: body.at(0).int(),
+                radius: body.at(1).int(),
+                probability: body.at(2).float(),
+            },
             "monster_room" => FeatureDef::MonsterRoom,
             "geode" => FeatureDef::Geode(leak::value(self.geode(body))),
             "sculk_patch" => FeatureDef::SculkPatch(SculkPatchDef {
@@ -111,10 +148,17 @@ impl Features<'_, '_> {
                 growth_rounds: body.at(3).int(),
                 spread_rounds: body.at(4).int(),
             }),
-            "fill_layer" => FeatureDef::FillLayer { height: body.at(0).int(), state: state_id(body.at(1)) },
+            "fill_layer" => FeatureDef::FillLayer {
+                height: body.at(0).int(),
+                state: state_id(body.at(1)),
+            },
             "blue_ice" => FeatureDef::BlueIce,
             "iceberg" => FeatureDef::Iceberg(state_id(body.at(0))),
-            "spike" => FeatureDef::Spike { state: state_id(body.at(0)), can_place_on: predicate(body.at(1)), can_replace: predicate(body.at(2)) },
+            "spike" => FeatureDef::Spike {
+                state: state_id(body.at(0)),
+                can_place_on: predicate(body.at(1)),
+                can_replace: predicate(body.at(2)),
+            },
             _ => self.end(kind, body),
         }
     }
@@ -125,8 +169,13 @@ impl Features<'_, '_> {
             "end_platform" => FeatureDef::EndPlatform,
             "void_start_platform" => FeatureDef::VoidStartPlatform,
             "chorus_plant" => FeatureDef::ChorusPlant,
-            "end_gateway" => FeatureDef::EndGateway { exit: body.field(0).map(offset), exact: body.at(1).boolean() },
-            "end_podium" => FeatureDef::EndPodium { active: body.at(0).boolean() },
+            "end_gateway" => FeatureDef::EndGateway {
+                exit: body.field(0).map(offset),
+                exact: body.at(1).boolean(),
+            },
+            "end_podium" => FeatureDef::EndPodium {
+                active: body.at(0).boolean(),
+            },
             "end_spike" => FeatureDef::EndSpike {
                 spikes: leak::slice(body.at(0).items().iter().map(spike).collect()),
                 invulnerable: body.at(1).boolean(),
@@ -138,11 +187,24 @@ impl Features<'_, '_> {
 }
 
 fn replacements(value: &Value) -> &'static [Replacement] {
-    leak::slice(value.items().iter().map(|entry| Replacement { target: rule_test(entry.at(0)), state: state_id(entry.at(1)) }).collect())
+    leak::slice(
+        value
+            .items()
+            .iter()
+            .map(|entry| Replacement {
+                target: rule_test(entry.at(0)),
+                state: state_id(entry.at(1)),
+            })
+            .collect(),
+    )
 }
 
 fn ore(body: &Value) -> OreDef {
-    OreDef { targets: replacements(body.at(0)), size: body.at(1).int(), discard_chance: body.at(2).float() }
+    OreDef {
+        targets: replacements(body.at(0)),
+        size: body.at(1).int(),
+        discard_chance: body.at(2).float(),
+    }
 }
 
 fn spring(body: &Value) -> SpringDef {
@@ -164,5 +226,11 @@ fn spring(body: &Value) -> SpringDef {
 }
 
 fn spike(value: &Value) -> SpikeDef {
-    SpikeDef { x: value.at(0).int(), z: value.at(1).int(), radius: value.at(2).int(), height: value.at(3).int(), guarded: value.at(4).boolean() }
+    SpikeDef {
+        x: value.at(0).int(),
+        z: value.at(1).int(),
+        radius: value.at(2).int(),
+        height: value.at(3).int(),
+        guarded: value.at(4).boolean(),
+    }
 }

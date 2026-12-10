@@ -99,7 +99,13 @@ impl Synced {
         }
     }
 
-    pub fn pairing(&self, live: &Live, subject: &dyn Subject, (entity_type, data): (i32, i32), riding: &Riding) -> Vec<Vec<u8>> {
+    pub fn pairing(
+        &self,
+        live: &Live,
+        subject: &dyn Subject,
+        (entity_type, data): (i32, i32),
+        riding: &Riding,
+    ) -> Vec<Vec<u8>> {
         let [y_rot, x_rot] = self.last_rotation;
         let mut packets = vec![
             play::bundle_delimiter(),
@@ -134,12 +140,20 @@ impl Synced {
         self.tick_count
     }
 
-    pub fn send_changes(&mut self, subject: &mut dyn Subject, pace: &Pace, riding: Riding) -> Vec<(Audience, Vec<u8>)> {
+    pub fn send_changes(
+        &mut self,
+        subject: &mut dyn Subject,
+        pace: &Pace,
+        riding: Riding,
+    ) -> Vec<(Audience, Vec<u8>)> {
         subject.update_data_before_sync();
         let live = subject.live();
         let mut out = Vec::new();
         if riding.passengers != self.last_passengers {
-            out.push((Audience::Trackers, play::set_passengers(live.id, &riding.passengers)));
+            out.push((
+                Audience::Trackers,
+                play::set_passengers(live.id, &riding.passengers),
+            ));
             self.last_passengers = riding.passengers;
         }
         self.ticks_since_last_step += 1;
@@ -153,12 +167,19 @@ impl Synced {
         let periodic = pace.interval != NO_UPDATE_INTERVAL && self.tick_count % pace.interval == 0;
         if live.needs_sync || periodic || subject.data_dirty() {
             let rotation = live.rotation.map(pack_degrees);
-            let rotate = (0..2).any(|axis| turned(rotation[axis], self.last_rotation[axis], pace.tuning));
+            let rotate =
+                (0..2).any(|axis| turned(rotation[axis], self.last_rotation[axis], pace.tuning));
             let turn = rotate.then_some(rotation);
             if riding.vehicle.is_some() {
                 self.ride_changes(subject, &live, turn, &mut out);
             } else if let Some(steps) = subject.take_cart_steps().filter(|_| pace.minecart_steps) {
-                self.cart_changes(subject, &live, (rotation, turn), (steps, pace.tuning), &mut out);
+                self.cart_changes(
+                    subject,
+                    &live,
+                    (rotation, turn),
+                    (steps, pace.tuning),
+                    &mut out,
+                );
             } else {
                 self.free_changes(subject, &live, (rotation, turn), pace, &mut out);
             }
@@ -166,7 +187,10 @@ impl Synced {
         }
         self.tick_count += 1;
         if subject.take_sync_velocity() {
-            out.push((Audience::TrackersAndSelf, play::set_entity_motion(live.id, live.delta)));
+            out.push((
+                Audience::TrackersAndSelf,
+                play::set_entity_motion(live.id, live.delta),
+            ));
         }
         out
     }
@@ -181,22 +205,40 @@ impl Synced {
     ) {
         let tuning = pace.tuning;
         self.teleport_delay += 1;
-        let path = if pace.stepped { self.take_path(live.position) } else { Vec::new() };
+        let path = if pace.stepped {
+            self.take_path(live.position)
+        } else {
+            Vec::new()
+        };
         let offset = [0, 1, 2].map(|axis| live.position[axis] - self.base[axis]);
         let moved = length_squared(offset) >= tuning.position_tolerance;
         let send_position = moved || self.tick_count % tuning.forced_position_period == 0;
         let collisions = subject.collisions();
         let precise = subject.requires_precise_position();
-        let motion = self.move_packet(live, &path, turn, send_position, tuning, (collisions, precise));
+        let motion = self.move_packet(
+            live,
+            &path,
+            turn,
+            send_position,
+            tuning,
+            (collisions, precise),
+        );
         if live.needs_sync || pace.track_delta || live.fall_flying {
             let change = [0, 1, 2].map(|axis| live.delta[axis] - self.last_movement[axis]);
             let difference = length_squared(change);
-            if difference > tuning.motion_tolerance || difference > 0.0 && length_squared(live.delta) == 0.0 {
+            if difference > tuning.motion_tolerance
+                || difference > 0.0 && length_squared(live.delta) == 0.0
+            {
                 self.last_movement = live.delta;
                 let movement = play::set_entity_motion(live.id, live.delta);
                 match live.power {
                     Some(power) => {
-                        let bundle = [play::bundle_delimiter(), movement, play::projectile_power(live.id, power), play::bundle_delimiter()];
+                        let bundle = [
+                            play::bundle_delimiter(),
+                            movement,
+                            play::projectile_power(live.id, power),
+                            play::bundle_delimiter(),
+                        ];
                         out.extend(bundle.map(|packet| (Audience::Trackers, packet)));
                     }
                     None => out.push((Audience::Trackers, movement)),
@@ -233,13 +275,25 @@ impl Synced {
         if steps.is_empty() {
             let change = [0, 1, 2].map(|axis| live.delta[axis] - self.last_movement[axis]);
             let offset = [0, 1, 2].map(|axis| live.position[axis] - self.base[axis]);
-            let send_position = length_squared(offset) >= tuning.position_tolerance || self.tick_count % tuning.forced_position_period == 0;
+            let send_position = length_squared(offset) >= tuning.position_tolerance
+                || self.tick_count % tuning.forced_position_period == 0;
             if send_position || turn.is_some() || length_squared(change) > tuning.motion_tolerance {
-                let step = play::CartStep { position: live.position, movement: live.delta, rotation: live.rotation.map(pack_degrees), weight: 1.0 };
-                out.push((Audience::Trackers, play::move_minecart_along_track(live.id, &[step])));
+                let step = play::CartStep {
+                    position: live.position,
+                    movement: live.delta,
+                    rotation: live.rotation.map(pack_degrees),
+                    weight: 1.0,
+                };
+                out.push((
+                    Audience::Trackers,
+                    play::move_minecart_along_track(live.id, &[step]),
+                ));
             }
         } else {
-            out.push((Audience::Trackers, play::move_minecart_along_track(live.id, &steps)));
+            out.push((
+                Audience::Trackers,
+                play::move_minecart_along_track(live.id, &steps),
+            ));
         }
         self.last_rotation = rotation;
         self.base = live.position;
@@ -253,7 +307,10 @@ impl Synced {
         out: &mut Vec<(Audience, Vec<u8>)>,
     ) {
         if let Some(rotation) = turn {
-            out.push((Audience::Trackers, play::move_entity_rot(live.id, rotation, live.on_ground)));
+            out.push((
+                Audience::Trackers,
+                play::move_entity_rot(live.id, rotation, live.on_ground),
+            ));
             self.last_rotation = rotation;
         }
         self.clear_steps();
@@ -262,7 +319,13 @@ impl Synced {
         self.was_riding = true;
     }
 
-    fn finish_update(&mut self, subject: &mut dyn Subject, live: &Live, tuning: &Tracking, out: &mut Vec<(Audience, Vec<u8>)>) {
+    fn finish_update(
+        &mut self,
+        subject: &mut dyn Subject,
+        live: &Live,
+        tuning: &Tracking,
+        out: &mut Vec<(Audience, Vec<u8>)>,
+    ) {
         let head = pack_degrees(live.head);
         if turned(head, self.last_head, tuning) {
             out.push((Audience::Trackers, play::rotate_head(live.id, head)));
@@ -299,7 +362,11 @@ impl Synced {
         tuning: &Tracking,
         (collisions, precise): (Option<[bool; 2]>, bool),
     ) -> Option<Move> {
-        if precise || self.teleport_delay > tuning.forced_sync_period || self.was_riding || self.was_on_ground != live.on_ground {
+        if precise
+            || self.teleport_delay > tuning.forced_sync_period
+            || self.was_riding
+            || self.was_on_ground != live.on_ground
+        {
             self.was_on_ground = live.on_ground;
             self.teleport_delay = 0;
             return Some(position_sync(live, path));
@@ -315,13 +382,19 @@ impl Synced {
         let Some(delta) = encode_delta(self.base, live.position) else {
             return Some(position_sync(live, path));
         };
-        if collisions.is_some_and(|collisions| needs_full_precision(collisions, live.position, delta)) {
+        if collisions
+            .is_some_and(|collisions| needs_full_precision(collisions, live.position, delta))
+        {
             return Some(position_sync(live, path));
         }
         let Some(steps) = encode_steps(self.base, path) else {
             return Some(position_sync(live, path));
         };
-        let delta = if path.is_empty() { Delta::Linear(delta) } else { Delta::Stepped(&steps, live.needs_sync) };
+        let delta = if path.is_empty() {
+            Delta::Linear(delta)
+        } else {
+            Delta::Stepped(&steps, live.needs_sync)
+        };
         Some(if let Some(rotation) = turn {
             Move {
                 packet: play::move_entity_pos_rot(live.id, &delta, rotation, live.on_ground),
@@ -361,10 +434,19 @@ fn encode_steps(base: [f64; 3], path: &[([f64; 3], i32)]) -> Option<Vec<([i16; 3
 }
 
 fn position_sync(live: &Live, path: &[([f64; 3], i32)]) -> Move {
-    let path = if path.is_empty() { Path::Linear(live.position) } else { Path::Stepped(path, live.needs_sync) };
+    let path = if path.is_empty() {
+        Path::Linear(live.position)
+    } else {
+        Path::Stepped(path, live.needs_sync)
+    };
     let [y_rot, x_rot] = live.rotation;
     Move {
-        packet: play::entity_position_sync(live.id, &path, [y_rot, x_rot, live.head], live.on_ground),
+        packet: play::entity_position_sync(
+            live.id,
+            &path,
+            [y_rot, x_rot, live.head],
+            live.on_ground,
+        ),
         position: true,
         rotation: true,
         head: true,
@@ -379,7 +461,11 @@ fn encode_delta(base: [f64; 3], position: [f64; 3]) -> Option<[i16; 3]> {
         .then(|| delta.map(|value| value as i16))
 }
 
-fn needs_full_precision([vertical, horizontal]: [bool; 2], position: [f64; 3], [dx, _, dz]: [i16; 3]) -> bool {
+fn needs_full_precision(
+    [vertical, horizontal]: [bool; 2],
+    position: [f64; 3],
+    [dx, _, dz]: [i16; 3],
+) -> bool {
     let lossy = |value: f64| precision_loss(value) != 0.0;
     vertical && (dx != 0 && lossy(position[0]) || dz != 0 && lossy(position[2]))
         || horizontal && (dx != 0 && lossy(position[2]) || dz != 0 && lossy(position[0]))
@@ -402,5 +488,9 @@ fn length_squared([x, y, z]: [f64; 3]) -> f64 {
 }
 
 fn next_interval(tick: i32, interval: i32) -> i32 {
-    if interval == NO_UPDATE_INTERVAL { 0 } else { tick / interval * interval + interval }
+    if interval == NO_UPDATE_INTERVAL {
+        0
+    } else {
+        tick / interval * interval + interval
+    }
 }

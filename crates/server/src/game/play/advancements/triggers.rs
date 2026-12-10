@@ -12,7 +12,13 @@ impl PlayerAdvancements {
         self.award_listening(|set| &set.listeners.tick, rewards);
     }
 
-    pub fn levitation(&mut self, start: [f64; 3], position: [f64; 3], duration: i32, rewards: &mut Rewards) {
+    pub fn levitation(
+        &mut self,
+        start: [f64; 3],
+        position: [f64; 3],
+        duration: i32,
+        rewards: &mut Rewards,
+    ) {
         let matched = self.registered_matching(&self.set.listeners.levitation, rewards, |trigger| {
             matches!(trigger, Trigger::Levitation { distance, duration: wanted }
                 if distance.as_ref().is_none_or(|distance| calcite_loot::distance_matches(distance, start, position)) && wanted.matches(duration))
@@ -28,7 +34,11 @@ impl PlayerAdvancements {
     }
 
     pub fn brewed_potion(&mut self, taken: &ItemStack, rewards: &mut Rewards) {
-        let matched = self.registered_matching(&self.set.listeners.brewed_potion, rewards, |trigger| matches!(trigger, Trigger::BrewedPotion(potion) if item_match(potion, taken)));
+        let matched = self.registered_matching(
+            &self.set.listeners.brewed_potion,
+            rewards,
+            |trigger| matches!(trigger, Trigger::BrewedPotion(potion) if item_match(potion, taken)),
+        );
         self.award_all(matched, rewards);
     }
 
@@ -41,28 +51,52 @@ impl PlayerAdvancements {
     }
 
     pub fn using_item(&mut self, stack: &ItemStack, rewards: &mut Rewards) {
-        let matched = self.registered_matching(&self.set.listeners.using_item, rewards, |trigger| matches!(trigger, Trigger::UsingItem(wanted) if item_match(wanted, stack)));
+        let matched = self.registered_matching(
+            &self.set.listeners.using_item,
+            rewards,
+            |trigger| matches!(trigger, Trigger::UsingItem(wanted) if item_match(wanted, stack)),
+        );
         self.award_all(matched, rewards);
     }
 
-    pub fn item_durability_changed(&mut self, stack: &ItemStack, damage: i32, rewards: &mut Rewards) {
-        let matched = self.registered_matching(&self.set.listeners.item_durability_changed, rewards, |trigger| {
-            matches!(trigger, Trigger::ItemDurabilityChanged { item, durability, delta }
+    pub fn item_durability_changed(
+        &mut self,
+        stack: &ItemStack,
+        damage: i32,
+        rewards: &mut Rewards,
+    ) {
+        let matched = self.registered_matching(
+            &self.set.listeners.item_durability_changed,
+            rewards,
+            |trigger| {
+                matches!(trigger, Trigger::ItemDurabilityChanged { item, durability, delta }
                 if item_match(item, stack)
                     && durability.matches(stack.max_damage_or_zero() - damage)
                     && delta.matches(stack.damage_value() - damage))
-        });
+            },
+        );
         self.award_all(matched, rewards);
     }
 
-    pub fn used_ender_eye(&mut self, [x, _, z]: [f64; 3], feature: [i32; 3], rewards: &mut Rewards) {
+    pub fn used_ender_eye(
+        &mut self,
+        [x, _, z]: [f64; 3],
+        feature: [i32; 3],
+        rewards: &mut Rewards,
+    ) {
         let (xd, zd) = (x - f64::from(feature[0]), z - f64::from(feature[2]));
         let distance = xd * xd + zd * zd;
         let matched = self.registered_matching(&self.set.listeners.used_ender_eye, rewards, |trigger| matches!(trigger, Trigger::UsedEnderEye(bounds) if bounds.matches_sqr(distance)));
         self.award_all(matched, rewards);
     }
 
-    pub fn bee_nest_destroyed(&mut self, state: calcite_data::BlockState, tool: &ItemStack, bees: i32, rewards: &mut Rewards) {
+    pub fn bee_nest_destroyed(
+        &mut self,
+        state: calcite_data::BlockState,
+        tool: &ItemStack,
+        bees: i32,
+        rewards: &mut Rewards,
+    ) {
         let matched = self.registered_matching(&self.set.listeners.bee_nest_destroyed, rewards, |trigger| {
             matches!(trigger, Trigger::BeeNestDestroyed { block, item, bees: wanted }
                 if calcite_loot::state_matches(block, state) && item_match(item, tool) && wanted.matches(bees))
@@ -82,7 +116,11 @@ impl PlayerAdvancements {
         self.award_listening(|set| &set.listeners.voluntary_exile, rewards);
     }
 
-    fn award_listening(&mut self, keys: impl Fn(&calcite_advancements::AdvancementSet) -> &Vec<Key>, rewards: &mut Rewards) {
+    fn award_listening(
+        &mut self,
+        keys: impl Fn(&calcite_advancements::AdvancementSet) -> &Vec<Key>,
+        rewards: &mut Rewards,
+    ) {
         let matched = self.registered_matching(keys(&self.set), rewards, |_| true);
         self.award_all(matched, rewards);
     }
@@ -132,7 +170,12 @@ impl PlayerAdvancements {
         self.award_all(matched, rewards);
     }
 
-    pub fn ride_entity_in_lava(&mut self, start: [f64; 3], position: [f64; 3], rewards: &mut Rewards) {
+    pub fn ride_entity_in_lava(
+        &mut self,
+        start: [f64; 3],
+        position: [f64; 3],
+        rewards: &mut Rewards,
+    ) {
         let level = rewards.here;
         let matched = self.registered_matching(&self.set.listeners.ride_entity_in_lava, rewards, |trigger| {
             matches!(trigger, Trigger::RideEntityInLava(travel) if travelled(travel, (start, position), level))
@@ -140,7 +183,12 @@ impl PlayerAdvancements {
         self.award_all(matched, rewards);
     }
 
-    pub fn target_hit(&mut self, signal: i32, projectile: Option<&EntityFacts>, rewards: &mut Rewards) {
+    pub fn target_hit(
+        &mut self,
+        signal: i32,
+        projectile: Option<&EntityFacts>,
+        rewards: &mut Rewards,
+    ) {
         let (origin, level, random) = (rewards.position, rewards.here, rewards.sound_seeds);
         let matched = self.registered_matching(&self.set.listeners.target_hit, rewards, |trigger| {
             matches!(trigger, Trigger::TargetHit { signal: strength, projectile: wanted }
@@ -151,13 +199,20 @@ impl PlayerAdvancements {
     }
 
     pub fn construct_beacon(&mut self, levels: i32, rewards: &mut Rewards) {
-        let matched = self.registered_matching(&self.set.listeners.construct_beacon, rewards, |trigger| {
-            matches!(trigger, Trigger::ConstructBeacon(level) if level.matches(levels))
-        });
+        let matched = self.registered_matching(
+            &self.set.listeners.construct_beacon,
+            rewards,
+            |trigger| matches!(trigger, Trigger::ConstructBeacon(level) if level.matches(levels)),
+        );
         self.award_all(matched, rewards);
     }
 
-    pub fn inventory_changed(&mut self, inventory: &InventoryContents, changed: &ItemStack, rewards: &mut Rewards) {
+    pub fn inventory_changed(
+        &mut self,
+        inventory: &InventoryContents,
+        changed: &ItemStack,
+        rewards: &mut Rewards,
+    ) {
         let matched = self.matching(&self.registered.inventory, rewards, |trigger| {
             matches!(trigger, Trigger::InventoryChanged(change) if inventory_matches(change, inventory, changed))
         });
@@ -165,7 +220,11 @@ impl PlayerAdvancements {
     }
 
     pub fn consume_item(&mut self, stack: &ItemStack, rewards: &mut Rewards) {
-        let matched = self.matching(&self.registered.consume, rewards, |trigger| matches!(trigger, Trigger::ConsumeItem(wanted) if item_match(wanted, stack)));
+        let matched = self.matching(
+            &self.registered.consume,
+            rewards,
+            |trigger| matches!(trigger, Trigger::ConsumeItem(wanted) if item_match(wanted, stack)),
+        );
         self.award_all(matched, rewards);
     }
 
@@ -176,9 +235,23 @@ impl PlayerAdvancements {
                 return false;
             };
             item_match(rod, hooked.rod)
-                && entity.as_ref().is_none_or(|entity| hooked.entity.is_some_and(|facts| entity_conditions_hold(std::slice::from_ref(entity), (facts, origin, level), random)))
+                && entity.as_ref().is_none_or(|entity| {
+                    hooked.entity.is_some_and(|facts| {
+                        entity_conditions_hold(
+                            std::slice::from_ref(entity),
+                            (facts, origin, level),
+                            random,
+                        )
+                    })
+                })
                 && item.as_ref().is_none_or(|test| {
-                    hooked.item.is_some_and(|stack| calcite_loot::tool_matches(test, stack)) || hooked.caught.iter().any(|stack| calcite_loot::tool_matches(test, stack))
+                    hooked
+                        .item
+                        .is_some_and(|stack| calcite_loot::tool_matches(test, stack))
+                        || hooked
+                            .caught
+                            .iter()
+                            .any(|stack| calcite_loot::tool_matches(test, stack))
                 })
         });
         self.award_all(matched, rewards);
@@ -199,46 +272,109 @@ impl PlayerAdvancements {
         self.award_all(matched, rewards);
     }
 
-    pub fn item_used_on_block(&mut self, here: &dyn Fn(&Option<LootCondition>) -> bool, rewards: &mut Rewards) {
-        let matched = self.matching(&self.registered.used_on_block, rewards, |trigger| matches!(trigger, Trigger::ItemUsedOnBlock(location) if here(location)));
+    pub fn item_used_on_block(
+        &mut self,
+        here: &dyn Fn(&Option<LootCondition>) -> bool,
+        rewards: &mut Rewards,
+    ) {
+        let matched = self.matching(
+            &self.registered.used_on_block,
+            rewards,
+            |trigger| matches!(trigger, Trigger::ItemUsedOnBlock(location) if here(location)),
+        );
         self.award_all(matched, rewards);
     }
 
-    pub fn allay_dropped_item(&mut self, here: &dyn Fn(&Option<LootCondition>) -> bool, rewards: &mut Rewards) {
-        let matched = self.matching(&self.registered.allay_dropped, rewards, |trigger| matches!(trigger, Trigger::AllayDropItemOnBlock(location) if here(location)));
+    pub fn allay_dropped_item(
+        &mut self,
+        here: &dyn Fn(&Option<LootCondition>) -> bool,
+        rewards: &mut Rewards,
+    ) {
+        let matched = self.matching(
+            &self.registered.allay_dropped,
+            rewards,
+            |trigger| matches!(trigger, Trigger::AllayDropItemOnBlock(location) if here(location)),
+        );
         self.award_all(matched, rewards);
     }
 
-    pub fn placed_block(&mut self, here: &dyn Fn(&Option<LootCondition>) -> bool, rewards: &mut Rewards) {
-        let matched = self.matching(&self.registered.placed_block, rewards, |trigger| matches!(trigger, Trigger::PlacedBlock(location) if here(location)));
+    pub fn placed_block(
+        &mut self,
+        here: &dyn Fn(&Option<LootCondition>) -> bool,
+        rewards: &mut Rewards,
+    ) {
+        let matched = self.matching(
+            &self.registered.placed_block,
+            rewards,
+            |trigger| matches!(trigger, Trigger::PlacedBlock(location) if here(location)),
+        );
         self.award_all(matched, rewards);
     }
 
-    pub fn any_block_use(&mut self, here: &dyn Fn(&Option<LootCondition>) -> bool, rewards: &mut Rewards) {
-        let matched = self.registered_matching(&self.set.listeners.any_block_use, rewards, |trigger| matches!(trigger, Trigger::AnyBlockUse(location) if here(location)));
+    pub fn any_block_use(
+        &mut self,
+        here: &dyn Fn(&Option<LootCondition>) -> bool,
+        rewards: &mut Rewards,
+    ) {
+        let matched = self.registered_matching(
+            &self.set.listeners.any_block_use,
+            rewards,
+            |trigger| matches!(trigger, Trigger::AnyBlockUse(location) if here(location)),
+        );
         self.award_all(matched, rewards);
     }
 
-    pub fn default_block_use(&mut self, here: &dyn Fn(&Option<LootCondition>) -> bool, rewards: &mut Rewards) {
-        let matched = self.registered_matching(&self.set.listeners.default_block_use, rewards, |trigger| matches!(trigger, Trigger::DefaultBlockUse(location) if here(location)));
+    pub fn default_block_use(
+        &mut self,
+        here: &dyn Fn(&Option<LootCondition>) -> bool,
+        rewards: &mut Rewards,
+    ) {
+        let matched = self.registered_matching(
+            &self.set.listeners.default_block_use,
+            rewards,
+            |trigger| matches!(trigger, Trigger::DefaultBlockUse(location) if here(location)),
+        );
         self.award_all(matched, rewards);
     }
 
     pub(super) fn recipe_unlocked(&mut self, recipe: &str, rewards: &mut Rewards) {
-        let keys = self.set.listeners.recipe_unlocked.get(recipe).cloned().unwrap_or_default();
+        let keys = self
+            .set
+            .listeners
+            .recipe_unlocked
+            .get(recipe)
+            .cloned()
+            .unwrap_or_default();
         let matched = self.registered_matching(&keys, rewards, |_| true);
         self.award_all(matched, rewards);
     }
 
-    pub fn crafter_recipe_crafted(&mut self, recipe: u16, used: &[ItemStack], rewards: &mut Rewards) {
+    pub fn crafter_recipe_crafted(
+        &mut self,
+        recipe: u16,
+        used: &[ItemStack],
+        rewards: &mut Rewards,
+    ) {
         let name = recipes().recipe(recipe).name.clone();
-        let keys = self.set.listeners.crafter_recipe_crafted.get(&*name).cloned().unwrap_or_default();
+        let keys = self
+            .set
+            .listeners
+            .crafter_recipe_crafted
+            .get(&*name)
+            .cloned()
+            .unwrap_or_default();
         let matched = self.registered_matching(&keys, rewards, |trigger| matches!(trigger, Trigger::CrafterRecipeCrafted { ingredients, .. } if ingredients_match(ingredients, used)));
         self.award_all(matched, rewards);
     }
 
     pub fn recipe_crafted(&mut self, name: &str, used: &[ItemStack], rewards: &mut Rewards) {
-        let keys = self.set.listeners.recipe_crafted.get(name).cloned().unwrap_or_default();
+        let keys = self
+            .set
+            .listeners
+            .recipe_crafted
+            .get(name)
+            .cloned()
+            .unwrap_or_default();
         let matched = self.registered_matching(&keys, rewards, |trigger| matches!(trigger, Trigger::RecipeCrafted { ingredients, .. } if ingredients_match(ingredients, used)));
         self.award_all(matched, rewards);
     }
@@ -251,7 +387,17 @@ pub struct Hooked<'a> {
     pub caught: &'a [ItemStack],
 }
 
-pub(super) fn travelled(travel: &Travel, (start, position): ([f64; 3], [f64; 3]), level: &crate::world::Level) -> bool {
-    travel.start.as_ref().is_none_or(|test| calcite_loot::location_matches(test, level, start))
-        && travel.distance.as_ref().is_none_or(|test| calcite_loot::distance_matches(test, start, position))
+pub(super) fn travelled(
+    travel: &Travel,
+    (start, position): ([f64; 3], [f64; 3]),
+    level: &crate::world::Level,
+) -> bool {
+    travel
+        .start
+        .as_ref()
+        .is_none_or(|test| calcite_loot::location_matches(test, level, start))
+        && travel
+            .distance
+            .as_ref()
+            .is_none_or(|test| calcite_loot::distance_matches(test, start, position))
 }

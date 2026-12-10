@@ -1,9 +1,9 @@
 use calcite_registries::value::Value;
 
 use crate::feature::defs::{BiomeFeatures, FeatureId, PlacedId};
-use crate::tags::IdSet;
 use crate::tables::features::Features;
 use crate::tables::leak;
+use crate::tags::IdSet;
 
 const INCREASED_FIRE_BURNOUT: &str = "minecraft:gameplay/increased_fire_burnout";
 const CAN_PILLAGER_PATROL_SPAWN: &str = "minecraft:gameplay/can_pillager_patrol_spawn";
@@ -12,7 +12,13 @@ const FEATURE_REGISTRY: &str = "minecraft:worldgen/feature";
 
 impl Features<'_, '_> {
     pub(super) fn biome(&mut self, name: &str, value: &Value) -> BiomeFeatures {
-        let steps: Vec<IdSet<PlacedId>> = value.at(3).at(1).items().iter().map(|step| self.placed_set(step)).collect();
+        let steps: Vec<IdSet<PlacedId>> = value
+            .at(3)
+            .at(1)
+            .items()
+            .iter()
+            .map(|step| self.placed_set(step))
+            .collect();
         BiomeFeatures {
             name: leak::text(name),
             steps: leak::slice(steps),
@@ -27,9 +33,15 @@ fn flag(attributes: &Value, name: &str, default: bool) -> bool {
     let Value::Map(entries) = attributes else {
         return default;
     };
-    match entries.iter().find(|(key, _)| key.text() == name).map(|(_, entry)| entry) {
+    match entries
+        .iter()
+        .find(|(key, _)| key.text() == name)
+        .map(|(_, entry)| entry)
+    {
         Some(Value::First(plain)) => plain.boolean(),
-        Some(Value::Second(modified)) => modify(modified.at(0).text(), default, modified.at(1).boolean()),
+        Some(Value::Second(modified)) => {
+            modify(modified.at(0).text(), default, modified.at(1).boolean())
+        }
         _ => default,
     }
 }

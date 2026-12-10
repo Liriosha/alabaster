@@ -7,7 +7,12 @@ use super::players::OPERATOR;
 use super::scenario::compare_scenarios;
 
 pub const GROUP: &str = "game-tests";
-pub const CONSOLE: &[&str] = &["test locate *", "test clearall", "test runthese", "test pos"];
+pub const CONSOLE: &[&str] = &[
+    "test locate *",
+    "test clearall",
+    "test runthese",
+    "test pos",
+];
 
 const EMPTY: &[&str] = &[
     "tp @s 8.5 -60 8.5 0 0",
@@ -67,10 +72,22 @@ const FAR: &[&str] = &[
 const FAR_LOCATED: &[&str] = &["test locate always_pass"];
 const FAR_CLEARED: &[&str] = &["test clearall", "test locate always_pass"];
 const UNLOADING: Duration = Duration::from_millis(4000);
-const SUGGESTIONS: &[&str] = &["/test ", "/test run ", "/test locate a", "/test locate minecraft:", "/test verify ", "/test runmultiple al"];
+const SUGGESTIONS: &[&str] = &[
+    "/test ",
+    "/test run ",
+    "/test locate a",
+    "/test locate minecraft:",
+    "/test verify ",
+    "/test runmultiple al",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, game_tests)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, game_tests)],
+    )
 }
 
 fn game_tests(session: &mut Session) {

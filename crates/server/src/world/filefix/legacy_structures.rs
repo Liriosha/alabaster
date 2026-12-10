@@ -14,7 +14,12 @@ use super::progress::Progress;
 const VERSION: i32 = 1493;
 const RANGE: i32 = 8;
 const CONCURRENCY: usize = 8;
-const LEGACY_TO_CURRENT: [(&str, &str); 4] = [("Iglu", "Igloo"), ("TeDP", "Desert_Pyramid"), ("TeJP", "Jungle_Pyramid"), ("TeSH", "Swamp_Hut")];
+const LEGACY_TO_CURRENT: [(&str, &str); 4] = [
+    ("Iglu", "Igloo"),
+    ("TeDP", "Desert_Pyramid"),
+    ("TeJP", "Jungle_Pyramid"),
+    ("TeSH", "Swamp_Hut"),
+];
 const OVERWORLD: [&str; 5] = ["Monument", "Stronghold", "Mineshaft", "Temple", "Mansion"];
 const NETHER: [&str; 1] = ["Fortress"];
 const END: [&str; 1] = ["EndCity"];
@@ -48,9 +53,21 @@ struct Dimension {
 }
 
 const DIMENSIONS: [Dimension; 3] = [
-    Dimension { structures: &OVERWORLD, folder: "region", key: "minecraft:overworld" },
-    Dimension { structures: &NETHER, folder: "DIM-1/region", key: "minecraft:the_nether" },
-    Dimension { structures: &END, folder: "DIM1/region", key: "minecraft:the_end" },
+    Dimension {
+        structures: &OVERWORLD,
+        folder: "region",
+        key: "minecraft:overworld",
+    },
+    Dimension {
+        structures: &NETHER,
+        folder: "DIM-1/region",
+        key: "minecraft:the_nether",
+    },
+    Dimension {
+        structures: &END,
+        folder: "DIM1/region",
+        key: "minecraft:the_end",
+    },
 ];
 
 fn pack(x: i32, z: i32) -> i64 {
@@ -74,7 +91,11 @@ pub fn store_legacy_structures(base: &Path, progress: &mut Progress) -> io::Resu
         extracted.push(structures);
     }
     for (dimension, structures) in DIMENSIONS.iter().zip(extracted) {
-        let generator = if dimension.key == "minecraft:overworld" { overworld_generator(&level) } else { "minecraft:noise" };
+        let generator = if dimension.key == "minecraft:overworld" {
+            overworld_generator(&level)
+        } else {
+            "minecraft:noise"
+        };
         store(base, dimension, generator, structures, progress)?;
     }
     progress.finish_operations(1);
@@ -90,18 +111,27 @@ fn overworld_generator(level: &Compound) -> &'static str {
 }
 
 fn read_structure_data(base: &Path, id: &str) -> io::Result<Option<Compound>> {
-    Ok(read_compressed(&base.join(format!("data/{id}.dat")))?.map(|root| {
-        let fixed = upgrade_typed(Ty::SavedStructureFeatureIndices, root, -1, VERSION);
-        fixed.compound("data").cloned().unwrap_or_default()
-    }))
+    Ok(
+        read_compressed(&base.join(format!("data/{id}.dat")))?.map(|root| {
+            let fixed = upgrade_typed(Ty::SavedStructureFeatureIndices, root, -1, VERSION);
+            fixed.compound("data").cloned().unwrap_or_default()
+        }),
+    )
 }
 
 fn extract(data: &Compound, structures: &mut HashMap<(i32, i32), LegacyData>) {
-    let Some(features) = data.compound("Features") else { return };
+    let Some(features) = data.compound("Features") else {
+        return;
+    };
     for (_, value) in features.iter_java_order() {
-        let Tag::Compound(value) = value else { continue };
+        let Tag::Compound(value) = value else {
+            continue;
+        };
         let mut value = value.clone();
-        let chunk = (value.int("ChunkX").unwrap_or(0), value.int("ChunkZ").unwrap_or(0));
+        let chunk = (
+            value.int("ChunkX").unwrap_or(0),
+            value.int("ChunkZ").unwrap_or(0),
+        );
         let renamed = value
             .list("Children")
             .and_then(<[Tag]>::first)
@@ -114,26 +144,44 @@ fn extract(data: &Compound, structures: &mut HashMap<(i32, i32), LegacyData>) {
         if let Some(renamed) = renamed {
             value.insert("id".to_owned(), Tag::String(renamed.to_owned()));
         }
-        let Some(id) = value.string("id").map(str::to_owned) else { continue };
-        structures.entry(chunk).or_default().add_start(&id, Tag::Compound(value));
+        let Some(id) = value.string("id").map(str::to_owned) else {
+            continue;
+        };
+        structures
+            .entry(chunk)
+            .or_default()
+            .add_start(&id, Tag::Compound(value));
         for x in chunk.0 - RANGE..=chunk.0 + RANGE {
             for z in chunk.1 - RANGE..=chunk.1 + RANGE {
-                structures.entry((x, z)).or_default().add_index(&id, pack(chunk.0, chunk.1));
+                structures
+                    .entry((x, z))
+                    .or_default()
+                    .add_index(&id, pack(chunk.0, chunk.1));
             }
         }
     }
 }
 
-fn store(base: &Path, dimension: &Dimension, generator: &str, structures: HashMap<(i32, i32), LegacyData>, progress: &mut Progress) -> io::Result<()> {
+fn store(
+    base: &Path,
+    dimension: &Dimension,
+    generator: &str,
+    structures: HashMap<(i32, i32), LegacyData>,
+    progress: &mut Progress,
+) -> io::Result<()> {
     let mut entries: Vec<((i32, i32), LegacyData)> = structures.into_iter().collect();
     entries.sort_by_key(|((x, z), _)| (pack(x >> 5, z >> 5), *x, *z));
     let mut storage = ChunkStorage::new(base.join(dimension.folder));
     let mut pending = 0;
     for ((x, z), legacy) in entries {
-        let Some(chunk) = storage.read(x, z).map_err(io::Error::other)? else { continue };
+        let Some(chunk) = storage.read(x, z).map_err(io::Error::other)? else {
+            continue;
+        };
         let mut chunk = upgrade_chunk_to(chunk, dimension.key, Some(generator), VERSION);
         apply(&mut chunk, legacy);
-        storage.write(x, z, &chunk.into_java_order()).map_err(io::Error::other)?;
+        storage
+            .write(x, z, &chunk.into_java_order())
+            .map_err(io::Error::other)?;
         let finished = if pending >= CONCURRENCY { 1 } else { 0 };
         pending = (pending + 1).min(CONCURRENCY);
         progress.finish_operations(finished);
@@ -147,7 +195,10 @@ fn apply(chunk: &mut Compound, legacy: LegacyData) {
     let mut level = chunk.compound("Level").cloned().unwrap_or_default();
     let mut structure = level.compound("Structures").cloned().unwrap_or_default();
     let mut starts = structure.compound("Starts").cloned().unwrap_or_default();
-    let mut references = structure.compound("References").cloned().unwrap_or_default();
+    let mut references = structure
+        .compound("References")
+        .cloned()
+        .unwrap_or_default();
     for (id, start) in legacy.starts {
         starts.insert(id, start);
     }

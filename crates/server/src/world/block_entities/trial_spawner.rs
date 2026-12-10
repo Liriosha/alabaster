@@ -5,7 +5,9 @@ use calcite_nbt::{Compound, Tag};
 use calcite_data::identifier;
 
 use super::spawn_data;
-use super::trial_config::{ConfigHolder, TrialSpawnerConfig, combined, non_negative_int, optional, ranged_int};
+use super::trial_config::{
+    ConfigHolder, TrialSpawnerConfig, combined, non_negative_int, optional, ranged_int,
+};
 use super::vault::{long, uuids};
 
 const REGISTERED_PLAYERS: &str = "registered_players";
@@ -59,7 +61,6 @@ impl Default for TrialSpawner {
     }
 }
 
-
 struct FullConfig {
     normal: ConfigHolder,
     ominous: ConfigHolder,
@@ -70,10 +71,34 @@ struct FullConfig {
 fn full_config(tag: &Compound) -> (FullConfig, Vec<String>) {
     let mut errors = Vec::new();
     let config = FullConfig {
-        normal: optional(tag, NORMAL_CONFIG, ConfigHolder::default(), &mut errors, ConfigHolder::decode),
-        ominous: optional(tag, OMINOUS_CONFIG, ConfigHolder::default(), &mut errors, ConfigHolder::decode),
-        target_cooldown: optional(tag, TARGET_COOLDOWN, DEFAULT_COOLDOWN, &mut errors, non_negative_int),
-        player_range: optional(tag, PLAYER_RANGE, DEFAULT_RANGE, &mut errors, ranged_int(1..=128)),
+        normal: optional(
+            tag,
+            NORMAL_CONFIG,
+            ConfigHolder::default(),
+            &mut errors,
+            ConfigHolder::decode,
+        ),
+        ominous: optional(
+            tag,
+            OMINOUS_CONFIG,
+            ConfigHolder::default(),
+            &mut errors,
+            ConfigHolder::decode,
+        ),
+        target_cooldown: optional(
+            tag,
+            TARGET_COOLDOWN,
+            DEFAULT_COOLDOWN,
+            &mut errors,
+            non_negative_int,
+        ),
+        player_range: optional(
+            tag,
+            PLAYER_RANGE,
+            DEFAULT_RANGE,
+            &mut errors,
+            ranged_int(1..=128),
+        ),
     };
     (config, errors)
 }
@@ -97,7 +122,11 @@ impl TrialSpawner {
             current_mobs: uuids(tag, CURRENT_MOBS),
             cooldown_ends_at: long(tag, COOLDOWN_ENDS_AT),
             next_mob_spawns_at: long(tag, NEXT_MOB_SPAWNS_AT),
-            total_mobs_spawned: tag.get(TOTAL_MOBS_SPAWNED).and_then(|value| codec::int(value).into_result().ok()).filter(|value| *value >= 0).unwrap_or(0),
+            total_mobs_spawned: tag
+                .get(TOTAL_MOBS_SPAWNED)
+                .and_then(|value| codec::int(value).into_result().ok())
+                .filter(|value| *value >= 0)
+                .unwrap_or(0),
             spawn_data: tag.compound(SPAWN_DATA).and_then(spawn_data),
             ejecting_loot_table: loot_table(tag),
             normal_config: config.normal,
@@ -110,18 +139,30 @@ impl TrialSpawner {
     }
 
     pub fn save(&self, tag: &mut Compound) {
-        for (key, listed) in [(REGISTERED_PLAYERS, &self.registered_players), (CURRENT_MOBS, &self.current_mobs)] {
+        for (key, listed) in [
+            (REGISTERED_PLAYERS, &self.registered_players),
+            (CURRENT_MOBS, &self.current_mobs),
+        ] {
             if !listed.is_empty() {
-                tag.insert(key.to_owned(), Tag::List(listed.iter().copied().map(Tag::from_uuid).collect()));
+                tag.insert(
+                    key.to_owned(),
+                    Tag::List(listed.iter().copied().map(Tag::from_uuid).collect()),
+                );
             }
         }
-        for (key, value) in [(COOLDOWN_ENDS_AT, self.cooldown_ends_at), (NEXT_MOB_SPAWNS_AT, self.next_mob_spawns_at)] {
+        for (key, value) in [
+            (COOLDOWN_ENDS_AT, self.cooldown_ends_at),
+            (NEXT_MOB_SPAWNS_AT, self.next_mob_spawns_at),
+        ] {
             if value != 0 {
                 tag.insert(key.to_owned(), Tag::Long(value));
             }
         }
         if self.total_mobs_spawned != 0 {
-            tag.insert(TOTAL_MOBS_SPAWNED.to_owned(), Tag::Int(self.total_mobs_spawned));
+            tag.insert(
+                TOTAL_MOBS_SPAWNED.to_owned(),
+                Tag::Int(self.total_mobs_spawned),
+            );
         }
         if let Some(data) = &self.spawn_data {
             tag.insert(SPAWN_DATA.to_owned(), Tag::Compound(data.clone()));
@@ -129,7 +170,10 @@ impl TrialSpawner {
         if let Some(table) = &self.ejecting_loot_table {
             tag.insert(EJECTING_LOOT_TABLE.to_owned(), Tag::String(table.clone()));
         }
-        for (key, config) in [(NORMAL_CONFIG, &self.normal_config), (OMINOUS_CONFIG, &self.ominous_config)] {
+        for (key, config) in [
+            (NORMAL_CONFIG, &self.normal_config),
+            (OMINOUS_CONFIG, &self.ominous_config),
+        ] {
             if !config.is_default() {
                 tag.insert(key.to_owned(), config.save());
             }
@@ -145,7 +189,10 @@ impl TrialSpawner {
     pub fn update_tag(&self, active: bool) -> Compound {
         let mut tag = Compound::new();
         if active {
-            tag.insert(NEXT_MOB_SPAWNS_AT.to_owned(), Tag::Long(self.next_mob_spawns_at));
+            tag.insert(
+                NEXT_MOB_SPAWNS_AT.to_owned(),
+                Tag::Long(self.next_mob_spawns_at),
+            );
         }
         if let Some(data) = &self.spawn_data {
             tag.insert(SPAWN_DATA.to_owned(), Tag::Compound(data.clone()));
@@ -154,12 +201,19 @@ impl TrialSpawner {
     }
 
     pub fn active_config(&self, ominous: bool) -> TrialSpawnerConfig {
-        let holder = if ominous { &self.ominous_config } else { &self.normal_config };
+        let holder = if ominous {
+            &self.ominous_config
+        } else {
+            &self.normal_config
+        };
         holder.value().unwrap_or_default()
     }
 
     pub fn override_entity(&mut self, entity: &Compound) -> bool {
-        let (Some(normal), Some(ominous)) = (self.normal_config.with_spawning(entity), self.ominous_config.with_spawning(entity)) else {
+        let (Some(normal), Some(ominous)) = (
+            self.normal_config.with_spawning(entity),
+            self.ominous_config.with_spawning(entity),
+        ) else {
             return false;
         };
         self.reset();

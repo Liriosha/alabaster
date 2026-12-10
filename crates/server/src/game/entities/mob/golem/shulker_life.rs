@@ -10,21 +10,24 @@ use super::super::tick::alive;
 use super::super::voice::sound_id;
 use super::super::{MobKind, mob_mut, state, state_mut};
 use super::Golem;
-use super::shulker::{self, Shulker, attach_face, closed, peek_value, physical_peek, progress_box, progress_delta_box, set_attach_face, snapped};
+use super::shulker::{
+    self, Shulker, attach_face, closed, peek_value, physical_peek, progress_box,
+    progress_delta_box, set_attach_face, snapped,
+};
 use crate::game::entities::Entities;
-use crate::game::entities::pushing::{Crowd, team_name};
-use calcite_java::uuid::uuid_to_string;
 use crate::game::entities::data::SILENT;
 use crate::game::entities::entity::{Behavior, Entity};
+use crate::game::entities::pushing::{Crowd, team_name};
 use crate::game::entities::tick::Effect;
 use crate::game::entities::vibration_source;
 use crate::game::play::DamageSource;
 use crate::game::play::body::Footstep;
 use crate::physics::Aabb;
-use calcite_physics::CollisionContext;
 use crate::world::World;
 use crate::world::game_events::Context;
 use crate::world::interaction::{has_tag, hits_border, within_border};
+use calcite_java::uuid::uuid_to_string;
+use calcite_physics::CollisionContext;
 
 const MOVING_PISTON: &str = "minecraft:moving_piston";
 const NOT_TELEPORTED_TO: &str = "minecraft:shulker_does_not_teleport_to";
@@ -73,7 +76,8 @@ fn shulker_mut(entity: &mut Entity) -> Option<&mut Shulker> {
     }
 }
 
-static SHULKER_KIND: std::sync::LazyLock<Option<usize>> = std::sync::LazyLock::new(|| calcite_data::entity_type_id(super::SHULKER));
+static SHULKER_KIND: std::sync::LazyLock<Option<usize>> =
+    std::sync::LazyLock::new(|| calcite_data::entity_type_id(super::SHULKER));
 
 pub fn is_shulker(entity: &Entity) -> bool {
     Some(entity.kind) == *SHULKER_KIND
@@ -162,7 +166,13 @@ pub fn travel(entity: &mut Entity) -> bool {
     true
 }
 
-pub fn tick_end(entity: &mut Entity, store: &Entities, world: &World, level: usize, effects: &mut Vec<Effect>) {
+pub fn tick_end(
+    entity: &mut Entity,
+    store: &Entities,
+    world: &World,
+    level: usize,
+    effects: &mut Vec<Effect>,
+) {
     if !is_shulker(entity) {
         return;
     }
@@ -185,7 +195,9 @@ pub fn tick_end(entity: &mut Entity, store: &Entities, world: &World, level: usi
     if attach_face(&entity.data) == Direction::Down {
         let [x, y, z] = entity.body.block_position();
         let below = [x, y - 1, z];
-        if world.block_state(level, below).block().step_rule() == StepRule::BrittleIce && world.rules.boolean(MOB_GRIEFING) {
+        if world.block_state(level, below).block().step_rule() == StepRule::BrittleIce
+            && world.rules.boolean(MOB_GRIEFING)
+        {
             effects.push(Effect::CrackIce(below));
         }
     }
@@ -207,7 +219,10 @@ fn peek_changed(entity: &mut Entity, effects: &mut Vec<Effect>) {
     let Some(shulker) = shulker_of(entity) else {
         return;
     };
-    let (new, old) = (physical_peek(shulker.current_peek), physical_peek(shulker.current_peek_o));
+    let (new, old) = (
+        physical_peek(shulker.current_peek),
+        physical_peek(shulker.current_peek_o),
+    );
     let direction = attach_face(&entity.data).opposite();
     let size = size(entity);
     let push = (new - old) * size;
@@ -231,13 +246,19 @@ pub struct Footing<'a> {
 }
 
 impl<'a> Footing<'a> {
-    pub fn of(entity: &Entity, (world, level): (&'a World, usize), store: &'a Entities) -> Footing<'a> {
+    pub fn of(
+        entity: &Entity,
+        (world, level): (&'a World, usize),
+        store: &'a Entities,
+    ) -> Footing<'a> {
         Footing {
             world,
             level,
             store,
             id: entity.id,
-            root: entity.vehicle.map_or(entity.id, |vehicle| store.root_vehicle(vehicle)),
+            root: entity
+                .vehicle
+                .map_or(entity.id, |vehicle| store.root_vehicle(vehicle)),
             position: entity.body.position,
             context: entity.collision_context(),
             size: size(entity),
@@ -250,38 +271,67 @@ impl<'a> Footing<'a> {
         }
         let reach = area.inflate([COLLIDE_MARGIN; 3]);
         let store = self.store;
-        let blocked = store.search(&reach).into_iter().filter(|&id| id != self.id).filter_map(|id| store.get(id)).any(|other| {
-            crate::game::entity_collisions::can_be_collided_with(other, store.get(self.id)) && store.root_vehicle(other.id) != self.root
-        });
+        let blocked = store
+            .search(&reach)
+            .into_iter()
+            .filter(|&id| id != self.id)
+            .filter_map(|id| store.get(id))
+            .any(|other| {
+                crate::game::entity_collisions::can_be_collided_with(other, store.get(self.id))
+                    && store.root_vehicle(other.id) != self.root
+            });
         !blocked && !hits_border(&self.world.levels[self.level].border, self.position, &area)
     }
 
     pub fn can_stay_at(&self, target: [i32; 3], face: Direction) -> bool {
         let level = &self.world.levels[self.level];
         let state = level.block(target);
-        let own_piston = state.block().name() == MOVING_PISTON && target == block_pos(self.position);
+        let own_piston =
+            state.block().name() == MOVING_PISTON && target == block_pos(self.position);
         if !state.is_air() && !own_piston {
             return false;
         }
-        if !level.loaded_and_entity_can_stand_on_face(face.relative(target), &self.context, face.opposite()) {
+        if !level.loaded_and_entity_can_stand_on_face(
+            face.relative(target),
+            &self.context,
+            face.opposite(),
+        ) {
             return false;
         }
-        let bottom = [f64::from(target[0]) + 0.5, f64::from(target[1]), f64::from(target[2]) + 0.5];
-        self.no_collision(progress_box(self.size, face.opposite(), 1.0, bottom).deflate(SHAPE_MARGIN))
+        let bottom = [
+            f64::from(target[0]) + 0.5,
+            f64::from(target[1]),
+            f64::from(target[2]) + 0.5,
+        ];
+        self.no_collision(
+            progress_box(self.size, face.opposite(), 1.0, bottom).deflate(SHAPE_MARGIN),
+        )
     }
 
     fn attachable_surface(&self, target: [i32; 3]) -> Option<Direction> {
-        Direction::ALL.into_iter().find(|&face| self.can_stay_at(target, face))
+        Direction::ALL
+            .into_iter()
+            .find(|&face| self.can_stay_at(target, face))
     }
 
     fn destination(&self, random: &mut LegacyRandom) -> Option<([i32; 3], Direction)> {
         let level = &self.world.levels[self.level];
         let old = block_pos(self.position);
         for _ in 0..TELEPORT_TRIES {
-            let offset = [random_offset(random), random_offset(random), random_offset(random)];
+            let offset = [
+                random_offset(random),
+                random_offset(random),
+                random_offset(random),
+            ];
             let target = [0, 1, 2].map(|axis| old[axis] + offset[axis]);
-            let free = target[1] > level.min_y() && level.block(target).is_air() && within_border(&level.border, target);
-            let cell = Aabb::new(target.map(f64::from), target.map(|axis| f64::from(axis + 1))).deflate(SHAPE_MARGIN);
+            let free = target[1] > level.min_y()
+                && level.block(target).is_air()
+                && within_border(&level.border, target);
+            let cell = Aabb::new(
+                target.map(f64::from),
+                target.map(|axis| f64::from(axis + 1)),
+            )
+            .deflate(SHAPE_MARGIN);
             if !free || !self.no_collision(cell) {
                 continue;
             }
@@ -309,7 +359,12 @@ fn random_offset(random: &mut LegacyRandom) -> i32 {
     random.next_int_bounded(2 * TELEPORT_REACH + 1) - TELEPORT_REACH
 }
 
-pub fn teleport_somewhere(entity: &mut Entity, place: (&World, usize), store: &Entities, effects: &mut Vec<Effect>) -> bool {
+pub fn teleport_somewhere(
+    entity: &mut Entity,
+    place: (&World, usize),
+    store: &Entities,
+    effects: &mut Vec<Effect>,
+) -> bool {
     if no_ai(&entity.data) || !alive(entity) {
         return false;
     }
@@ -319,18 +374,37 @@ pub fn teleport_somewhere(entity: &mut Entity, place: (&World, usize), store: &E
     };
     let old = entity.body.block_position();
     if entity.vehicle.is_some() || !entity.passengers.is_empty() {
-        effects.push(Effect::Shulker(Box::new(ShulkerAct::Unride(entity.body.position))));
+        effects.push(Effect::Shulker(Box::new(ShulkerAct::Unride(
+            entity.body.position,
+        ))));
     }
     set_attach_face(&mut entity.data, face);
     if !entity.data.boolean(SILENT) {
-        let step = Footstep { sound: sound_id(TELEPORT_SOUND).into(), volume: 1.0, pitch: 1.0, position: entity.body.position };
+        let step = Footstep {
+            sound: sound_id(TELEPORT_SOUND).into(),
+            volume: 1.0,
+            pitch: 1.0,
+            position: entity.body.position,
+        };
         effects.push(Effect::Sound(step, HOSTILE));
     }
-    entity.body.position = [f64::from(target[0]) + 0.5, f64::from(target[1]), f64::from(target[2]) + 0.5];
+    entity.body.position = [
+        f64::from(target[0]) + 0.5,
+        f64::from(target[1]),
+        f64::from(target[2]) + 0.5,
+    ];
     settle_at(entity, false);
     let center = old.map(|axis| f64::from(axis) + 0.5);
-    effects.push(Effect::GameEvent(GameEvent::named(TELEPORT_GAME_EVENT), center, Context::of(Some(vibration_source(entity)), None)));
-    effects.push(Effect::LevelEvent(TELEPORT_PARTICLES, old, pack_difference(old, entity.body.block_position())));
+    effects.push(Effect::GameEvent(
+        GameEvent::named(TELEPORT_GAME_EVENT),
+        center,
+        Context::of(Some(vibration_source(entity)), None),
+    ));
+    effects.push(Effect::LevelEvent(
+        TELEPORT_PARTICLES,
+        old,
+        pack_difference(old, entity.body.block_position()),
+    ));
     let (slot, value) = peek_value(0);
     entity.data.set(slot, value);
     mob_mut(&mut entity.behavior).target = None;
@@ -338,14 +412,26 @@ pub fn teleport_somewhere(entity: &mut Entity, place: (&World, usize), store: &E
 }
 
 fn arrow(source: &DamageSource) -> bool {
-    source.direct.as_ref().is_some_and(|direct| entity_is(direct.kind, ABSTRACT_ARROW))
+    source
+        .direct
+        .as_ref()
+        .is_some_and(|direct| entity_is(direct.kind, ABSTRACT_ARROW))
 }
 
 fn bullet(source: &DamageSource) -> bool {
-    source.direct.as_ref().is_some_and(|direct| entity_types()[direct.kind].name == SHULKER_BULLET)
+    source
+        .direct
+        .as_ref()
+        .is_some_and(|direct| entity_types()[direct.kind].name == SHULKER_BULLET)
 }
 
-pub fn hurt(entity: &mut Entity, source: &DamageSource, amount: f32, place: &Place, effects: &mut Vec<Effect>) -> bool {
+pub fn hurt(
+    entity: &mut Entity,
+    source: &DamageSource,
+    amount: f32,
+    place: &Place,
+    effects: &mut Vec<Effect>,
+) -> bool {
     if closed(&entity.data) && arrow(source) {
         return false;
     }
@@ -355,7 +441,9 @@ pub fn hurt(entity: &mut Entity, source: &DamageSource, amount: f32, place: &Pla
         return false;
     }
     let max_health = state(entity).map_or(0.0, |mob| mob.living.max_health());
-    if health(&entity.data) < max_health * HALF_HEALTH && entity.random.next_int_bounded(TELEPORT_ONE_IN) == 0 {
+    if health(&entity.data) < max_health * HALF_HEALTH
+        && entity.random.next_int_bounded(TELEPORT_ONE_IN) == 0
+    {
         effects.push(Effect::Shulker(Box::new(ShulkerAct::Teleport)));
     } else if source.is(IS_PROJECTILE) && bullet(source) {
         effects.push(Effect::Shulker(Box::new(ShulkerAct::Split { from, area })));
@@ -375,10 +463,18 @@ pub fn split(
         return None;
     }
     let reach = area.inflate([SPLIT_REACH; 3]);
-    let mut count = store.search(&reach).into_iter().filter_map(|id| store.get(id)).filter(|other| is_shulker(other) && alive(other)).count();
+    let mut count = store
+        .search(&reach)
+        .into_iter()
+        .filter_map(|id| store.get(id))
+        .filter(|other| is_shulker(other) && alive(other))
+        .count();
     if alive(entity) && entity.bounding_box().intersects(&reach) && store.get(entity.id).is_none() {
         count += 1;
     }
     let failure = (count as f32 - 1.0) / SPLIT_LIMIT;
-    (level_random.next_float() >= failure).then(|| Split { color: shulker::dye(&entity.data).map_or(shulker::NO_COLOR, |dye| dye as u8), at: from })
+    (level_random.next_float() >= failure).then(|| Split {
+        color: shulker::dye(&entity.data).map_or(shulker::NO_COLOR, |dye| dye as u8),
+        at: from,
+    })
 }

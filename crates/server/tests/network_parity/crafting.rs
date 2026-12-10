@@ -130,8 +130,12 @@ const STEPS: &[Step] = &[
 
 const PLACING: &[Step] = &[
     Command("clear"),
-    Command("item replace entity @s inventory.20 with iron_sword[damage=100,enchantments={vanishing_curse:1}]"),
-    Command("item replace entity @s inventory.21 with iron_sword[damage=200,enchantments={sharpness:3}]"),
+    Command(
+        "item replace entity @s inventory.20 with iron_sword[damage=100,enchantments={vanishing_curse:1}]",
+    ),
+    Command(
+        "item replace entity @s inventory.21 with iron_sword[damage=200,enchantments={sharpness:3}]",
+    ),
     Command("item replace entity @s inventory.22 with golden_sword[damage=5]"),
     Click("pick up cursed sword", 29, 0, Pickup),
     Click("cursed sword into grid", 1, 0, Pickup),
@@ -171,7 +175,11 @@ const PLACING: &[Step] = &[
     Command("gamemode survival"),
     Click("take placed result", 0, 0, QuickMove),
     Command("item replace entity @s inventory.5 with oak_log 2"),
-    Place("place a smelting recipe without its input", "minecraft:cooked_beef", false),
+    Place(
+        "place a smelting recipe without its input",
+        "minecraft:cooked_beef",
+        false,
+    ),
     Command("item replace entity @s inventory.6 with oak_planks 16"),
     Place("place a 3x3 recipe", "minecraft:chest", false),
 ];
@@ -187,21 +195,46 @@ fn crafting(session: &mut Session) {
     run(session, SETUP);
     for step in STEPS.iter().chain(PLACING) {
         match step {
-            Click(label, slot, button, input) => clicks(session, &[click(label, *slot, *button, *input, &[], "")]),
+            Click(label, slot, button, input) => {
+                clicks(session, &[click(label, *slot, *button, *input, &[], "")])
+            }
             Command(command) => run(session, &[command]),
             Creative(label, slot, item) => creative_slot(session, label, *slot, item),
             Place(label, recipe, all) => place(session, label, display(recipe), 0, *all),
-            PlaceRaw(label, display, container) => place(session, label, *display, *container, false),
+            PlaceRaw(label, display, container) => {
+                place(session, label, *display, *container, false)
+            }
         }
     }
-    session.step("close with grid", &[calcite_protocol::play::container_close(0)], super::waits::STEP);
-    place(session, "place a smelting recipe, whose crash disconnects", display("minecraft:charcoal"), 0, false);
+    session.step(
+        "close with grid",
+        &[calcite_protocol::play::container_close(0)],
+        super::waits::STEP,
+    );
+    place(
+        session,
+        "place a smelting recipe, whose crash disconnects",
+        display("minecraft:charcoal"),
+        0,
+        false,
+    );
 }
 
 fn place(session: &mut Session, label: &str, display: i32, container: i32, all: bool) {
-    session.step(label, &[calcite_protocol::play::place_recipe(container, display, all)], super::waits::STEP);
+    session.step(
+        label,
+        &[calcite_protocol::play::place_recipe(
+            container, display, all,
+        )],
+        super::waits::STEP,
+    );
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "inventory crafting", &[(OPERATOR, crafting)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "inventory crafting",
+        &[(OPERATOR, crafting)],
+    )
 }

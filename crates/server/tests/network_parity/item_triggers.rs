@@ -20,18 +20,48 @@ const SCENE: &[&str] = &[
     "summon minecraft:zombie 0.5 -60 4.5 {NoAI:1b,Silent:1b,Tags:[\"biter\"]}",
     "summon minecraft:pig 2.5 -60 2.5 {NoAI:1b,Silent:1b,Tags:[\"victim\"]}",
 ];
-const ADVANCEMENTS: [&str; 9] = ["full_slot", "two_kinds", "named_change", "zombie_bite", "skeleton_bite", "pig_hit", "cow_hit", "saved", "unnamed_totem"];
+const ADVANCEMENTS: [&str; 9] = [
+    "full_slot",
+    "two_kinds",
+    "named_change",
+    "zombie_bite",
+    "skeleton_bite",
+    "pig_hit",
+    "cow_hit",
+    "saved",
+    "unnamed_totem",
+];
 const STEPS: [(&str, &str); 6] = [
     ("gets a full stack of dirt", "give @s minecraft:dirt 64"),
     ("gets two stones", "give @s minecraft:stone 2"),
-    ("gets a named stone", "give @s minecraft:stone[custom_name=\"Gem\"] 1"),
-    ("is bitten by the zombie", "damage @s 2 minecraft:mob_attack by @e[tag=biter,limit=1]"),
-    ("hurts the pig", "damage @e[tag=victim,limit=1] 1 minecraft:player_attack by @s"),
-    ("is saved by a named totem", "damage @s 100 minecraft:generic"),
+    (
+        "gets a named stone",
+        "give @s minecraft:stone[custom_name=\"Gem\"] 1",
+    ),
+    (
+        "is bitten by the zombie",
+        "damage @s 2 minecraft:mob_attack by @e[tag=biter,limit=1]",
+    ),
+    (
+        "hurts the pig",
+        "damage @e[tag=victim,limit=1] 1 minecraft:player_attack by @s",
+    ),
+    (
+        "is saved by a named totem",
+        "damage @s 100 minecraft:generic",
+    ),
 ];
 const BITE: usize = 3;
-const TOTEM: &[&str] = &["item replace entity @s weapon.offhand with minecraft:totem_of_undying[custom_name=\"Saver\"]"];
-const CLEARED: &[&str] = &["clear @s", "effect clear @s", "kill @e[tag=biter]", "kill @e[tag=victim]", "tick unfreeze"];
+const TOTEM: &[&str] = &[
+    "item replace entity @s weapon.offhand with minecraft:totem_of_undying[custom_name=\"Saver\"]",
+];
+const CLEARED: &[&str] = &[
+    "clear @s",
+    "effect clear @s",
+    "kill @e[tag=biter]",
+    "kill @e[tag=victim]",
+    "tick unfreeze",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, held)])

@@ -54,7 +54,10 @@ pub fn has_bounding_box(element: &ElementDef) -> bool {
     match element {
         ElementDef::Empty => false,
         ElementDef::List { elements, .. } => {
-            let mut boxed = elements.iter().filter(|inner| !matches!(inner, ElementDef::Empty)).peekable();
+            let mut boxed = elements
+                .iter()
+                .filter(|inner| !matches!(inner, ElementDef::Empty))
+                .peekable();
             boxed.peek().is_some() && boxed.all(has_bounding_box)
         }
         _ => true,
@@ -63,7 +66,9 @@ pub fn has_bounding_box(element: &ElementDef) -> bool {
 
 pub fn bounding_box(element: &ElementDef, position: [i32; 3], rotation: Rotation) -> BoundingBox {
     match element {
-        ElementDef::Single { template: id, .. } => template_box(position, rotation, [0; 3], Mirror::None, template(*id).size),
+        ElementDef::Single { template: id, .. } => {
+            template_box(position, rotation, [0; 3], Mirror::None, template(*id).size)
+        }
         ElementDef::Feature { .. } => BoundingBox::at(position),
         ElementDef::List { elements, .. } => {
             let boxes: Vec<BoundingBox> = elements
@@ -71,7 +76,8 @@ pub fn bounding_box(element: &ElementDef, position: [i32; 3], rotation: Rotation
                 .filter(|inner| !matches!(inner, ElementDef::Empty))
                 .map(|inner| bounding_box(inner, position, rotation))
                 .collect();
-            BoundingBox::encapsulating(&boxes).expect("Unable to calculate boundingbox for ListPoolElement")
+            BoundingBox::encapsulating(&boxes)
+                .expect("Unable to calculate boundingbox for ListPoolElement")
         }
         ElementDef::Empty => panic!("Invalid call to EmptyPoolElement.getBoundingBox, filter me!"),
     }
@@ -106,11 +112,19 @@ pub fn shuffled_order(
                 return Vec::new();
             }
             let infos = data.jigsaws(random_palette(data.palette_count(), position));
-            let jigsaws: Vec<Jigsaw> = infos.iter().map(|info| Jigsaw::placed(info, [0; 3], rotation)).collect();
+            let jigsaws: Vec<Jigsaw> = infos
+                .iter()
+                .map(|info| Jigsaw::placed(info, [0; 3], rotation))
+                .collect();
             order.extend(0..jigsaws.len() as u16);
             shuffle(order, random);
-            if !infos.windows(2).all(|pair| pair[0].selection_priority == pair[1].selection_priority) {
-                order.sort_by_key(|&index| std::cmp::Reverse(jigsaws[usize::from(index)].selection_priority));
+            if !infos
+                .windows(2)
+                .all(|pair| pair[0].selection_priority == pair[1].selection_priority)
+            {
+                order.sort_by_key(|&index| {
+                    std::cmp::Reverse(jigsaws[usize::from(index)].selection_priority)
+                });
             }
             jigsaws
         }
@@ -118,24 +132,40 @@ pub fn shuffled_order(
             order.push(0);
             vec![feature_jigsaw()]
         }
-        ElementDef::List { elements, .. } => shuffled_order(&elements[0], position, rotation, random, order),
+        ElementDef::List { elements, .. } => {
+            shuffled_order(&elements[0], position, rotation, random, order)
+        }
         ElementDef::Empty => Vec::new(),
     }
 }
 
-pub fn shuffled_jigsaws(element: &ElementDef, position: [i32; 3], rotation: Rotation, random: &mut LegacyRandom) -> Vec<Jigsaw> {
+pub fn shuffled_jigsaws(
+    element: &ElementDef,
+    position: [i32; 3],
+    rotation: Rotation,
+    random: &mut LegacyRandom,
+) -> Vec<Jigsaw> {
     let mut order = Vec::new();
     let jigsaws = shuffled_order(element, position, rotation, random, &mut order);
     order
         .iter()
-        .map(|&index| Jigsaw { pos: offset(jigsaws[usize::from(index)].pos, position), ..jigsaws[usize::from(index)] })
+        .map(|&index| Jigsaw {
+            pos: offset(jigsaws[usize::from(index)].pos, position),
+            ..jigsaws[usize::from(index)]
+        })
         .collect()
 }
 
-pub fn shuffled_templates(pool: &'static PoolDef, random: &mut LegacyRandom) -> Vec<&'static ElementDef> {
+pub fn shuffled_templates(
+    pool: &'static PoolDef,
+    random: &mut LegacyRandom,
+) -> Vec<&'static ElementDef> {
     let mut indices = pool.templates.to_vec();
     shuffle(&mut indices, random);
-    indices.into_iter().map(|index| &pool.elements[usize::from(index)]).collect()
+    indices
+        .into_iter()
+        .map(|index| &pool.elements[usize::from(index)])
+        .collect()
 }
 
 pub fn random_template(pool: &'static PoolDef, random: &mut LegacyRandom) -> &'static ElementDef {
@@ -148,11 +178,18 @@ pub fn random_template(pool: &'static PoolDef, random: &mut LegacyRandom) -> &'s
 
 pub fn max_size(id: PoolId) -> i32 {
     static SIZES: LazyLock<RwLock<HashMap<PoolId, i32>>> = LazyLock::new(RwLock::default);
-    if let Some(&size) = SIZES.read().expect("no thread panics while it holds the pool sizes").get(&id) {
+    if let Some(&size) = SIZES
+        .read()
+        .expect("no thread panics while it holds the pool sizes")
+        .get(&id)
+    {
         return size;
     }
     let size = pool(id).map_or(0, pool_max_size);
-    SIZES.write().expect("no thread panics while it holds the pool sizes").insert(id, size);
+    SIZES
+        .write()
+        .expect("no thread panics while it holds the pool sizes")
+        .insert(id, size);
     size
 }
 

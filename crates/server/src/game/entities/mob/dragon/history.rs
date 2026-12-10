@@ -14,7 +14,10 @@ pub struct FlightHistory {
 
 impl Default for FlightHistory {
     fn default() -> FlightHistory {
-        FlightHistory { samples: [Sample::default(); LENGTH], head: -1 }
+        FlightHistory {
+            samples: [Sample::default(); LENGTH],
+            head: -1,
+        }
     }
 }
 

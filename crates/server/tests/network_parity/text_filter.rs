@@ -5,8 +5,8 @@ use calcite_data::packets::play::serverbound;
 use calcite_protocol::configuration;
 use calcite_protocol::play::{self, ChatMessage, ClickInput, LastSeenUpdate};
 
-use super::client_requests::edit_book;
 use super::clicks::{click, container_clicks};
+use super::client_requests::edit_book;
 use super::interaction::{MAIN_HAND, Sequence, select};
 use super::join::information;
 use super::party::{Party, compare_parties};
@@ -55,7 +55,11 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn command(party: &mut Party, actor: &str, command: &str) {
-    party.step(actor, &format!("/{command}"), &[play::chat_command(command)]);
+    party.step(
+        actor,
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+    );
 }
 
 fn say(party: &mut Party, actor: &str, label: &str, text: &str) {
@@ -64,7 +68,11 @@ fn say(party: &mut Party, actor: &str, label: &str, text: &str) {
         timestamp: 0,
         salt: 0,
         signature: None,
-        last_seen: LastSeenUpdate { offset: 0, acknowledged: 0, checksum: 0 },
+        last_seen: LastSeenUpdate {
+            offset: 0,
+            acknowledged: 0,
+            checksum: 0,
+        },
     });
     party.step(actor, label, &[packet]);
 }
@@ -98,7 +106,12 @@ fn filtered(party: &mut Party) {
     for (label, text) in FILTERED {
         say(party, OPERATOR, label, text);
     }
-    say(party, SCRIBE, "swears as a player who filters", "darn it all");
+    say(
+        party,
+        SCRIBE,
+        "swears as a player who filters",
+        "darn it all",
+    );
     command(party, OPERATOR, "msg Scribe a darn secret");
     write_signs(party, &operator, &scribe);
     write_books(party);
@@ -108,9 +121,23 @@ fn filtered(party: &mut Party) {
 
 fn rename(party: &mut Party, hand: &Sequence) {
     party.step(OPERATOR, "empties the hand", &[select(8)]);
-    party.step(OPERATOR, "opens the anvil", &[hand.click(MAIN_HAND, ANVIL, Direction::Up, SIDE)]);
+    party.step(
+        OPERATOR,
+        "opens the anvil",
+        &[hand.click(MAIN_HAND, ANVIL, Direction::Up, SIDE)],
+    );
     let session = party.session(OPERATOR);
-    container_clicks(session, &[click("shifts the sword in", 3, 0, ClickInput::QuickMove, &[], "")]);
+    container_clicks(
+        session,
+        &[click(
+            "shifts the sword in",
+            3,
+            0,
+            ClickInput::QuickMove,
+            &[],
+            "",
+        )],
+    );
     session.step("names it", &[play::rename_item("Darn Blade")], STEP);
     container_clicks(
         session,
@@ -120,29 +147,77 @@ fn rename(party: &mut Party, hand: &Sequence) {
         ],
     );
     let container = session.transcript.container;
-    session.step("closes the anvil", &[play::container_close(container)], STEP);
+    session.step(
+        "closes the anvil",
+        &[play::container_close(container)],
+        STEP,
+    );
 }
 
 fn write_signs(party: &mut Party, operator: &Sequence, scribe: &Sequence) {
-    party.step(OPERATOR, "opens the sign", &[operator.click(MAIN_HAND, SIGN, Direction::West, MIDDLE)]);
-    party.step(OPERATOR, "writes the sign", &[play::sign_update(SIGN, &["a darn sign", "blocked", "fine", "nothing"], FRONT)]);
+    party.step(
+        OPERATOR,
+        "opens the sign",
+        &[operator.click(MAIN_HAND, SIGN, Direction::West, MIDDLE)],
+    );
+    party.step(
+        OPERATOR,
+        "writes the sign",
+        &[play::sign_update(
+            SIGN,
+            &["a darn sign", "blocked", "fine", "nothing"],
+            FRONT,
+        )],
+    );
     command(party, OPERATOR, "data get block 42 -60 0 front_text");
     party.step(SCRIBE, "empties the hand", &[select(8)]);
-    party.step(SCRIBE, "opens the sign", &[scribe.click(MAIN_HAND, SIGN, Direction::West, MIDDLE)]);
-    party.step(SCRIBE, "writes the sign as a player who filters", &[play::sign_update(SIGN, &["darn again", "", "an outage", "kept"], FRONT)]);
+    party.step(
+        SCRIBE,
+        "opens the sign",
+        &[scribe.click(MAIN_HAND, SIGN, Direction::West, MIDDLE)],
+    );
+    party.step(
+        SCRIBE,
+        "writes the sign as a player who filters",
+        &[play::sign_update(
+            SIGN,
+            &["darn again", "", "an outage", "kept"],
+            FRONT,
+        )],
+    );
     command(party, OPERATOR, "data get block 42 -60 0 front_text");
 }
 
 fn write_books(party: &mut Party) {
     party.step(OPERATOR, "takes a book", &[select(0)]);
-    party.step(OPERATOR, "writes a book", &[edit_book(0, &["a darn page", "a fine page", "a blocked page", ""], None)]);
+    party.step(
+        OPERATOR,
+        "writes a book",
+        &[edit_book(
+            0,
+            &["a darn page", "a fine page", "a blocked page", ""],
+            None,
+        )],
+    );
     command(party, OPERATOR, "data get entity @s SelectedItem");
     party.step(OPERATOR, "takes the other book", &[select(1)]);
-    party.step(OPERATOR, "signs a book", &[edit_book(1, &["the darn end"], Some("darn title"))]);
+    party.step(
+        OPERATOR,
+        "signs a book",
+        &[edit_book(1, &["the darn end"], Some("darn title"))],
+    );
     command(party, OPERATOR, "data get entity @s SelectedItem");
     party.step(SCRIBE, "takes a book", &[select(0)]);
-    party.step(SCRIBE, "writes a book as a player who filters", &[edit_book(0, &["a darn page", "a blocked page"], None)]);
+    party.step(
+        SCRIBE,
+        "writes a book as a player who filters",
+        &[edit_book(0, &["a darn page", "a blocked page"], None)],
+    );
     command(party, OPERATOR, "data get entity Scribe SelectedItem");
-    party.step(SCRIBE, "signs it", &[edit_book(0, &["a darn end"], Some("a darn title"))]);
+    party.step(
+        SCRIBE,
+        "signs it",
+        &[edit_book(0, &["a darn end"], Some("a darn title"))],
+    );
     command(party, OPERATOR, "data get entity Scribe SelectedItem");
 }

@@ -84,7 +84,10 @@ impl ChunkReads {
     }
 
     pub fn miss(&self, pos: ChunkPos) {
-        if self.recording.get() && self.missed.get().is_none() && !self.attempted.borrow().contains(&pos) {
+        if self.recording.get()
+            && self.missed.get().is_none()
+            && !self.attempted.borrow().contains(&pos)
+        {
             self.missed.set(Some(pos));
         }
     }

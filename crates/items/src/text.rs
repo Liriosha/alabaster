@@ -30,7 +30,8 @@ pub fn validated(tag: &Tag) -> DataResult<'_, Tag> {
 
 pub fn parse_snbt(text: &str) -> Result<Tag, String> {
     let mut reader = StringReader::new(text);
-    let tag = calcite_snbt::parse::<Problem>(&mut reader).map_err(|error| format!("{:?}", error.message))?;
+    let tag = calcite_snbt::parse::<Problem>(&mut reader)
+        .map_err(|error| format!("{:?}", error.message))?;
     reader.skip_whitespace();
     if reader.can_read() {
         return Err(format!("Trailing data in {text}"));

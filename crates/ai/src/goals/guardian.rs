@@ -51,7 +51,9 @@ fn living_target<C: GuardianView>(mob: &C) -> Option<Glimpse> {
 
 fn look_at_target<C: GuardianView>(mob: &mut C, target: &Glimpse) {
     let wanted = [target.position[0], target.eye_y, target.position[2]];
-    mob.controls().look.set_look_at_with(wanted, LASER_LOOK_TURN, LASER_LOOK_TURN);
+    mob.controls()
+        .look
+        .set_look_at_with(wanted, LASER_LOOK_TURN, LASER_LOOK_TURN);
 }
 
 #[derive(Default)]
@@ -69,7 +71,11 @@ impl<C: GuardianView> Goal<C> for GuardianAttackGoal {
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
-        self.can_use(mob) && (mob.elder() || living_target(mob).is_some_and(|target| mob.distance_to_sqr(target.position) > RELEASE_DISTANCE_SQR))
+        self.can_use(mob)
+            && (mob.elder()
+                || living_target(mob).is_some_and(|target| {
+                    mob.distance_to_sqr(target.position) > RELEASE_DISTANCE_SQR
+                }))
     }
 
     fn start(&mut self, mob: &mut C) {
@@ -129,7 +135,9 @@ pub struct GuardianStrollGoal {
 
 impl GuardianStrollGoal {
     pub fn new(speed_modifier: f64, interval: i32) -> GuardianStrollGoal {
-        GuardianStrollGoal { stroll: RandomStrollGoal::with(speed_modifier, interval, true) }
+        GuardianStrollGoal {
+            stroll: RandomStrollGoal::with(speed_modifier, interval, true),
+        }
     }
 }
 
@@ -168,7 +176,9 @@ pub struct GuardianRestrictionGoal {
 
 impl GuardianRestrictionGoal {
     pub fn new(speed_modifier: f64) -> GuardianRestrictionGoal {
-        GuardianRestrictionGoal { towards: MoveTowardsRestrictionGoal::new(speed_modifier) }
+        GuardianRestrictionGoal {
+            towards: MoveTowardsRestrictionGoal::new(speed_modifier),
+        }
     }
 }
 
@@ -200,7 +210,9 @@ pub struct LookAtGuardianGoal {
 
 impl LookAtGuardianGoal {
     pub fn new(look_distance: f32, probability: f32) -> LookAtGuardianGoal {
-        LookAtGuardianGoal { gaze: Gaze::new(look_distance, probability, false) }
+        LookAtGuardianGoal {
+            gaze: Gaze::new(look_distance, probability, false),
+        }
     }
 }
 

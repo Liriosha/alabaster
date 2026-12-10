@@ -20,8 +20,12 @@ const SCENE: &[&str] = &[
     "summon pig 6.5 -60 8.5 {NoAI:1b,Silent:1b,UUID:[I;7,7,7,7],attributes:[{id:\"minecraft:knockback_resistance\",base:1.0d}]}",
     "item replace entity @s weapon.mainhand with splash_potion[custom_name=\"Bottle\"]",
 ];
-const POTIONS: [(&str, &str, i32); 4] =
-    [("splash_potion", "strong_harming", 11), ("splash_potion", "long_swiftness", 12), ("splash_potion", "healing", 13), (LINGERING, "long_swiftness", 14)];
+const POTIONS: [(&str, &str, i32); 4] = [
+    ("splash_potion", "strong_harming", 11),
+    ("splash_potion", "long_swiftness", 12),
+    ("splash_potion", "healing", 13),
+    (LINGERING, "long_swiftness", 14),
+];
 const LINGERING: &str = "lingering_potion";
 
 const DOUSING: &[&str] = &[
@@ -48,11 +52,20 @@ const DOUSED: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "potions", &[(OPERATOR, splash_potions), (OPERATOR, dousing)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "potions",
+        &[(OPERATOR, splash_potions), (OPERATOR, dousing)],
+    )
 }
 
 fn command(session: &mut Session, command: &str, quiet: Duration) {
-    session.step(&format!("/{command}"), &[play::chat_command(command)], quiet);
+    session.step(
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+        quiet,
+    );
 }
 
 fn splash_potions(session: &mut Session) {
@@ -60,17 +73,42 @@ fn splash_potions(session: &mut Session) {
     for line in SCENE {
         command(session, line, SETTLE);
     }
-    let stand = MovePlayer { position: Some(STAND), rotation: None, on_ground: true, horizontal_collision: false };
-    session.step("stands still", &[play::move_player(&stand), play::client_tick_end()], SETTLE);
+    let stand = MovePlayer {
+        position: Some(STAND),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    };
+    session.step(
+        "stands still",
+        &[play::move_player(&stand), play::client_tick_end()],
+        SETTLE,
+    );
     let hand = Sequence::default();
-    session.step("throws a water bottle at its feet", &[hand.use_item(MAIN_HAND, DOWN)], FLIGHT);
+    session.step(
+        "throws a water bottle at its feet",
+        &[hand.use_item(MAIN_HAND, DOWN)],
+        FLIGHT,
+    );
     for (kind, potion, uuid) in POTIONS {
-        let name = if kind == LINGERING { ",\"minecraft:custom_name\":\"Mist\"" } else { "" };
-        let item = format!("{{id:\"minecraft:{kind}\",components:{{\"minecraft:potion_contents\":{{potion:\"minecraft:{potion}\"}}{name}}}}}");
-        let summon = format!("summon {kind} 4.5 -57 8.5 {{UUID:[I;{uuid},{uuid},{uuid},{uuid}],Item:{item},Motion:[0.0d,-0.5d,0.0d]}}");
+        let name = if kind == LINGERING {
+            ",\"minecraft:custom_name\":\"Mist\""
+        } else {
+            ""
+        };
+        let item = format!(
+            "{{id:\"minecraft:{kind}\",components:{{\"minecraft:potion_contents\":{{potion:\"minecraft:{potion}\"}}{name}}}}}"
+        );
+        let summon = format!(
+            "summon {kind} 4.5 -57 8.5 {{UUID:[I;{uuid},{uuid},{uuid},{uuid}],Item:{item},Motion:[0.0d,-0.5d,0.0d]}}"
+        );
         command(session, &summon, FLIGHT);
     }
-    command(session, "data get entity @e[type=area_effect_cloud,limit=1] CustomName", SETTLE);
+    command(
+        session,
+        "data get entity @e[type=area_effect_cloud,limit=1] CustomName",
+        SETTLE,
+    );
     command(session, "effect clear @s", SETTLE);
     command(session, "kill @e[type=pig]", FLIGHT);
 }

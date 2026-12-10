@@ -39,7 +39,8 @@ pub fn blocks_intersected_between(
         }
         visited.insert(pos);
     }
-    let Some(iterations) = collisions_along_travel(&mut visited, travel, at_target, visit, cursors) else {
+    let Some(iterations) = collisions_along_travel(&mut visited, travel, at_target, visit, cursors)
+    else {
         return false;
     };
     let cursor = open_cursor(cursors);
@@ -57,7 +58,11 @@ fn open_cursor(cursors: &mut Vec<[i32; 3]>) -> usize {
     cursors.len() - 1
 }
 
-pub fn collided_along_vector(area: &Aabb, vector: [f64; 3], parts: impl IntoIterator<Item = Aabb>) -> bool {
+pub fn collided_along_vector(
+    area: &Aabb,
+    vector: [f64; 3],
+    parts: impl IntoIterator<Item = Aabb>,
+) -> bool {
     let from = area.center();
     let to = [0, 1, 2].map(|axis| from[axis] + vector[axis]);
     let margin = [0, 1, 2].map(|axis| area.size_along(axis) * 0.5 - SHAPE_MARGIN);
@@ -68,7 +73,11 @@ pub fn collided_along_vector(area: &Aabb, vector: [f64; 3], parts: impl IntoIter
 }
 
 pub fn axis_step_order(movement: [f64; 3]) -> [usize; 3] {
-    if movement[0].abs() < movement[2].abs() { [1, 2, 0] } else { [1, 0, 2] }
+    if movement[0].abs() < movement[2].abs() {
+        [1, 2, 0]
+    } else {
+        [1, 0, 2]
+    }
 }
 
 fn collisions_along_travel(
@@ -85,10 +94,21 @@ fn collisions_along_travel(
     let from_corner = [0, 1, 2].map(|axis| to_corner[axis] - delta[axis]);
     let mut block = from_corner.map(floor);
     let signs = delta.map(sign);
-    let t_delta = [0, 1, 2].map(|axis| if signs[axis] == 0 { f64::MAX } else { f64::from(signs[axis]) / delta[axis] });
+    let t_delta = [0, 1, 2].map(|axis| {
+        if signs[axis] == 0 {
+            f64::MAX
+        } else {
+            f64::from(signs[axis]) / delta[axis]
+        }
+    });
     let mut t = [0, 1, 2].map(|axis| {
         let fraction = frac(from_corner[axis]);
-        t_delta[axis] * if signs[axis] > 0 { 1.0 - fraction } else { fraction }
+        t_delta[axis]
+            * if signs[axis] > 0 {
+                1.0 - fraction
+            } else {
+                fraction
+            }
     });
     let mut iterations = 0;
     while t[0] <= 1.0 || t[1] <= 1.0 || t[2] <= 1.0 {
@@ -108,7 +128,11 @@ fn collisions_along_travel(
         let opposite = [0, 1, 2].map(|axis| {
             let low = f64::from(block[axis] as f32 + CORNER_MARGIN);
             let high = f64::from(block[axis]) + 1.0 - f64::from(CORNER_MARGIN);
-            let clamped = if hit[axis] < low { low } else { hit[axis].min(high) };
+            let clamped = if hit[axis] < low {
+                low
+            } else {
+                hit[axis].min(high)
+            };
             floor(clamped - size[axis] * f64::from(corner[axis]))
         });
         let cursor = open_cursor(cursors);
@@ -165,7 +189,13 @@ impl Corners {
         let high = [0, 1, 2].map(|axis| first[axis].max(second[axis]));
         let order = axis_step_order(direction);
         Corners {
-            start: [0, 1, 2].map(|axis| if direction[axis] >= 0.0 { low[axis] } else { high[axis] }),
+            start: [0, 1, 2].map(|axis| {
+                if direction[axis] >= 0.0 {
+                    low[axis]
+                } else {
+                    high[axis]
+                }
+            }),
             steps: direction.map(|value| if value >= 0.0 { 1 } else { -1 }),
             order,
             max: order.map(|axis| high[axis] - low[axis]),

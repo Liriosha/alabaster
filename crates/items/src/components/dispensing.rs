@@ -16,28 +16,47 @@ static DISPATCHED_FLOAT: Schema = Schema::Dispatch {
     key: "type",
     by: DispatchKey::Registry("minecraft:float_provider_type"),
     cases: &[
-        Case { name: "minecraft:constant", wire: 0, body: &Schema::Record(&[required("value", &FLOAT)]) },
+        Case {
+            name: "minecraft:constant",
+            wire: 0,
+            body: &Schema::Record(&[required("value", &FLOAT)]),
+        },
         Case {
             name: "minecraft:uniform",
             wire: 1,
-            body: &Schema::Record(&[required("min_inclusive", &FLOAT), required("max_exclusive", &FLOAT)]),
+            body: &Schema::Record(&[
+                required("min_inclusive", &FLOAT),
+                required("max_exclusive", &FLOAT),
+            ]),
         },
         Case {
             name: "minecraft:clamped_normal",
             wire: 2,
-            body: &Schema::Record(&[required("mean", &FLOAT), required("deviation", &FLOAT), required("min", &FLOAT), required("max", &FLOAT)]),
+            body: &Schema::Record(&[
+                required("mean", &FLOAT),
+                required("deviation", &FLOAT),
+                required("min", &FLOAT),
+                required("max", &FLOAT),
+            ]),
         },
         Case {
             name: "minecraft:trapezoid",
             wire: 3,
-            body: &Schema::Record(&[required("min", &FLOAT), required("max", &FLOAT), required("plateau", &FLOAT)]),
+            body: &Schema::Record(&[
+                required("min", &FLOAT),
+                required("max", &FLOAT),
+                required("plateau", &FLOAT),
+            ]),
         },
     ],
 };
 
 static FLOAT_PROVIDER: Schema = Schema::Either {
     first: &FLOAT,
-    second: &Schema::Checked { inner: &DISPATCHED_FLOAT, check: valid_float_provider },
+    second: &Schema::Checked {
+        inner: &DISPATCHED_FLOAT,
+        check: valid_float_provider,
+    },
     tagged: false,
 };
 
@@ -54,10 +73,26 @@ fn valid_float_provider(value: &Value) -> Result<(), String> {
     };
     let shown = |index: usize| float_to_string(float(index));
     match *kind {
-        UNIFORM if float(1) <= float(0) => Err(format!("Max must be larger than min, min: {}, max: {}", shown(0), shown(1))),
-        CLAMPED_NORMAL if float(3) < float(2) => Err(format!("Max must be larger than min: [{}, {}]", shown(2), shown(3))),
-        TRAPEZOID if float(1) < float(0) => Err(format!("Max must be larger than min: [{}, {}]", shown(0), shown(1))),
-        TRAPEZOID if float(2) > float(1) - float(0) => Err(format!("Plateau can at most be the full span: [{}, {}]", shown(0), shown(1))),
+        UNIFORM if float(1) <= float(0) => Err(format!(
+            "Max must be larger than min, min: {}, max: {}",
+            shown(0),
+            shown(1)
+        )),
+        CLAMPED_NORMAL if float(3) < float(2) => Err(format!(
+            "Max must be larger than min: [{}, {}]",
+            shown(2),
+            shown(3)
+        )),
+        TRAPEZOID if float(1) < float(0) => Err(format!(
+            "Max must be larger than min: [{}, {}]",
+            shown(0),
+            shown(1)
+        )),
+        TRAPEZOID if float(2) > float(1) - float(0) => Err(format!(
+            "Plateau can at most be the full span: [{}, {}]",
+            shown(0),
+            shown(1)
+        )),
         _ => Ok(()),
     }
 }
@@ -69,7 +104,11 @@ static SOUND: Schema = Schema::Record(&[
 ]);
 
 const fn unit(name: &'static str, wire: i32) -> Case {
-    Case { name, wire, body: &NO_FIELDS }
+    Case {
+        name,
+        wire,
+        body: &NO_FIELDS,
+    }
 }
 
 static BEHAVIOR: Schema = Schema::Dispatch {
@@ -109,10 +148,17 @@ static BEHAVIOR: Schema = Schema::Dispatch {
         unit("minecraft:spawn_mob", 20),
         unit("minecraft:spawn_tnt", 21),
         unit("minecraft:spawn_wither_from_wither_skeleton_skull", 22),
-        Case { name: "minecraft:transform_block", wire: 23, body: &Schema::Record(&[required("transformer", &BLOCK_TRANSFORMER)]) },
+        Case {
+            name: "minecraft:transform_block",
+            wire: 23,
+            body: &Schema::Record(&[required("transformer", &BLOCK_TRANSFORMER)]),
+        },
     ],
 };
 
 pub(crate) static BEHAVIOR_LIST: Schema = list(&BEHAVIOR);
 
-pub static DISPENSE_BEHAVIOR: Schema = Schema::Holder { registry: "minecraft:dispense_behavior", inline: &BEHAVIOR_LIST };
+pub static DISPENSE_BEHAVIOR: Schema = Schema::Holder {
+    registry: "minecraft:dispense_behavior",
+    inline: &BEHAVIOR_LIST,
+};

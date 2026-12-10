@@ -1,31 +1,23 @@
 mod advancements;
-mod adventure;
-mod demo;
 mod advancing;
-mod armor_wear;
-mod shelf_use;
-mod command_block_screen;
-mod lifting;
-mod vault_use;
-mod block_triggers;
+mod adventure;
 mod afflictions;
+mod anchor;
+mod armor_wear;
 mod attack;
 mod attribute_instance;
 pub mod attributes;
-mod anchor;
 mod blasted;
-mod falls;
-mod bonemeal;
 mod block_item;
+mod block_triggers;
 mod block_use;
 mod blocking;
-mod held_sound;
-mod breath;
-mod camera;
 pub mod body;
+mod bonemeal;
 pub(in crate::game) mod breaking;
+mod breath;
 mod buckets;
-mod mob_buckets;
+mod camera;
 mod chat;
 mod chat_session;
 mod chatting;
@@ -35,152 +27,167 @@ mod client_command;
 mod collision;
 mod combat;
 mod combat_tracker;
+mod command_block_screen;
 mod containers;
 mod damage;
 mod death;
 mod death_loot;
+mod demo;
+mod digging;
 mod dimension;
 mod effects;
 mod enchanted_disk;
 mod enchanted_location;
-mod digging;
 mod entity_data;
-mod experience;
-mod falling;
-mod fall_on;
 pub mod equipment;
+mod experience;
+mod fall_on;
+mod falling;
+mod falls;
 mod food;
 mod game_mode;
 mod hazards;
-mod inside;
+mod held_sound;
 mod igniting;
+mod inside;
 mod interaction;
 mod inventory;
 pub(in crate::game) mod item_use;
+mod lifting;
+mod mob_buckets;
+mod shelf_use;
+mod vault_use;
 pub use item_use::{EntityRoom, UseAround};
-mod items;
-mod item_use_on;
-mod join;
-mod last_seen;
+mod debug_stick;
 mod hanging;
+mod inventory_tick;
+mod item_use_on;
+mod items;
+mod join;
+mod kept_keys;
+mod last_seen;
 mod leash_bind;
 mod lectern;
 mod level_info;
-mod lunging;
-mod locks;
-mod kept_keys;
 mod locator;
+mod locks;
+mod lodestone;
 mod look;
-mod inventory_tick;
+mod lunging;
 mod maps;
 mod mending;
-mod mob_use;
-mod omens;
-pub(in crate::game) mod packet_report;
 mod menu;
 mod mining;
+mod mob_use;
 mod movement;
+mod omens;
+pub(in crate::game) mod packet_report;
 mod permissions;
 mod pickup;
-mod player_facts;
-mod store_facts;
 mod placing;
-mod lodestone;
-mod pouring;
-mod debug_stick;
+mod player_facts;
+mod portal;
 mod pose;
+mod post_effects;
+mod pouring;
 mod projectile_strikes;
 mod protection;
-mod portal;
 mod recipe_book;
 mod recipes;
-mod reload;
 mod relative;
+mod reload;
 mod respawn;
 mod riding;
 mod save;
 mod shoulders;
-mod post_effects;
+mod store_facts;
 pub use save::Attached;
+mod gliding;
 mod scores;
 mod selection;
 mod shearing;
-mod sleeping;
 mod sight;
-mod spawn_egg;
 mod signs;
+mod sleeping;
 mod slots;
 mod smash;
+mod spawn_egg;
 mod stat_counter;
 mod stats;
-mod struck;
 mod steering;
+mod struck;
 mod suggestions;
 mod swimming;
-mod gliding;
-mod synced;
 mod swing;
+mod synced;
 mod teleport;
 mod throttler;
 mod tick;
 pub use tick::Stage;
-mod totem;
-pub(in crate::game) mod vibrations;
-mod warden;
+mod situated;
 mod timers;
+mod totem;
 mod transforming;
 mod use_item;
 mod used_on_block;
-mod situated;
+pub(in crate::game) mod vibrations;
 mod vitals;
+mod warden;
 mod waxing;
 mod wear;
 
-pub use advancements::{Broadcast, Hooked, Hurt, KillingBlow, PendingReward, PlayerAdvancements, advancement_name};
-pub use breaking::{BlockDrop, item_name};
-pub use transforming::{InteractDrop, chest_partner, optional_state, particle_event};
-pub use advancing::Granting;
-pub use combat::{Aim, Arena, Attackers, Culprit, DamageSource, Tamer, WORN_SLOTS};
-pub use gliding::can_glide_using;
-pub use enchanted_disk::{disk_positions, disk_reach, place_disk};
-pub use enchanted_location::{Applied, Located, LootCheck, Stance, enchanted_particles, loaded_block, location_holds, modifier_id};
-pub use enchanted_location::Grounds;
-pub use damage::{catalyst_blow, catalyst_killer, living_killer, stat_amount};
-pub use combat_tracker::{CombatTracker, Fall, FallLocation, Victim, localized_death_message};
-pub use death::{Kill, team_color};
-pub use dimension::{Arrival, Transition};
 pub use crate::game::portal_process::PortalUse;
-pub use maps::{MapCarrier, static_decorations};
-pub use falling::{FORCED_PARTICLE_RANGE, PARTICLE_RANGE};
-pub use effects::{EffectInstance, Effects, INFINITE, effect_id};
-pub use protection::after_protection;
-pub use sight::Hearers;
-pub use join::{chunk_of, pack_block_position, spawn_position};
+pub use advancements::{
+    Broadcast, Hooked, Hurt, KillingBlow, PendingReward, PlayerAdvancements, advancement_name,
+};
+pub use advancing::Granting;
+pub use adventure::predicates_allow;
+pub use attack::AttackRange;
+pub use block_item::Used;
+pub use blocking::{Rebound, ShieldSound, angle_to, rebound, shove_from, zero_damage_blocked};
+pub use breaking::{BlockDrop, item_name};
+pub use chest_vehicles::ChestVehicle;
+pub use combat::{Aim, Arena, Attackers, Culprit, DamageSource, Tamer, WORN_SLOTS};
+pub use combat_tracker::{CombatTracker, Fall, FallLocation, Victim, localized_death_message};
+pub use damage::{catalyst_blow, catalyst_killer, living_killer, stat_amount};
+pub use death::{Kill, team_color};
 pub use death_loot::DeathOrbs;
+pub use dimension::{Arrival, Transition};
+pub use effects::{EffectInstance, Effects, INFINITE, effect_id};
+pub use enchanted_disk::{disk_positions, disk_reach, place_disk};
+pub use enchanted_location::Grounds;
+pub use enchanted_location::{
+    Applied, Located, LootCheck, Stance, enchanted_particles, loaded_block, location_holds,
+    modifier_id,
+};
+pub use falling::{FORCED_PARTICLE_RANGE, PARTICLE_RANGE};
+pub use gliding::can_glide_using;
+pub use held_sound::{HeldSound, equip_sound_on, held_equip_sound, held_sound};
+pub use join::{chunk_of, pack_block_position, spawn_position};
 pub use locator::{LocatorIcon, read_locator_icon, write_locator_icon};
 pub use look::look_rotation;
-pub use adventure::predicates_allow;
 pub use lunging::{IMPULSE_GRACE, look_transform};
+pub use maps::{MapCarrier, static_decorations};
 pub use mob_use::MobUse;
+pub use protection::after_protection;
 pub use relative::Relatives;
 pub use respawn::Rebirth;
 pub use riding::Boarding;
-pub use chest_vehicles::ChestVehicle;
-pub use sight::{DirtyData, Emblem, Leaver, Live, Signal, Watcher, WaypointReceiver, WaypointSource};
+pub use shoulders::ShoulderRespawn;
+pub use sight::Hearers;
+pub use sight::{
+    DirtyData, Emblem, Leaver, Live, Signal, Watcher, WaypointReceiver, WaypointSource,
+};
+pub use signs::SignStep;
 pub use slots::SlotWrite;
 pub use store_facts::{Leaving, StoreFacts, TeleportFacts};
-pub use blocking::{Rebound, ShieldSound, angle_to, rebound, shove_from, zero_damage_blocked};
-pub use held_sound::{HeldSound, equip_sound_on, held_equip_sound, held_sound};
-pub use shoulders::ShoulderRespawn;
 pub use struck::{Blow, Shove, Shoves, pushing};
-pub use block_item::Used;
-pub use signs::SignStep;
-pub use attack::AttackRange;
 pub use swing::{ATTACK_ANIMATION, MAIN_HAND, OFF_HAND, SwingAnimation, Swinging, animation_of};
+pub use transforming::{InteractDrop, chest_partner, optional_state, particle_event};
 pub use wear::{Wear, break_event};
 
-use calcite_data::FluidType;
 use crate::outbox::Outbox;
+use calcite_data::FluidType;
 use calcite_data::game_rule_ids::SPECTATORS_GENERATE_CHUNKS;
 use calcite_items::EquipmentSlot;
 use calcite_java::character::utf16_len;
@@ -188,13 +195,12 @@ use calcite_protocol::Component;
 use calcite_protocol::configuration::ClientInformation;
 use calcite_protocol::play::{self, PlayerAction, PlayerEntry, Serverbound};
 
-
 use super::Shared;
 use super::client_debug::ClientDebugInfo;
 use super::component::{self, Decoding};
 use super::filtering::Awaited;
-use super::scoreboard::Scoreboard;
 use super::keep_alive::KeepAlive;
+use super::scoreboard::Scoreboard;
 use crate::config::Play;
 use crate::log;
 use crate::messages::{Profile, internal_exception};
@@ -219,21 +225,21 @@ use stats::{Gait, Stats, movement_stat};
 use timers::Timers;
 use vitals::{Abilities, Vitals};
 
-use chatting::Chatting;
-use suggestions::SuggestionRequests;
 use attack::Attacking;
 pub use chat_session::{Body, ChainProblem};
+use chatting::Chatting;
 pub use chatting::{Followup, SignedCommandRequest, Spam};
 pub use digging::DigStart;
-pub use last_seen::SignatureBytes;
-pub use suggestions::SuggestionRequest;
-pub use join::{Newcomer, Present, place_new_player};
-pub use scores::Scores;
-pub use respawn::respawn_data;
-pub use sleeping::{BedRest, rest_area};
 pub use hanging::EntityPlan;
+pub use join::{Newcomer, Present, place_new_player};
+pub use last_seen::SignatureBytes;
 pub use leash_bind::LeashBind;
 pub use placing::Nearby;
+pub use respawn::respawn_data;
+pub use scores::Scores;
+pub use sleeping::{BedRest, rest_area};
+pub use suggestions::SuggestionRequest;
+use suggestions::SuggestionRequests;
 
 const SURVIVAL: u8 = 0;
 const CREATIVE: u8 = 1;
@@ -246,7 +252,8 @@ const LANDED_DRIFT: f32 = 1.0e-5;
 const HOTBAR_SIZE: i16 = 9;
 const OFFHAND_SLOT: i32 = 40;
 const MALFORMED_TEST_ACTION: &str = "io.netty.handler.codec.DecoderException: Failed to decode packet 'serverbound/minecraft:test_instance_block_action'";
-const UNREQUESTED_CONFIGURATION: &str = "java.lang.IllegalStateException: Client acknowledged config, but none was requested";
+const UNREQUESTED_CONFIGURATION: &str =
+    "java.lang.IllegalStateException: Client acknowledged config, but none was requested";
 const JUMP_EXHAUSTION: f32 = 0.05;
 const SPRINT_JUMP_EXHAUSTION: f32 = 0.2;
 
@@ -403,7 +410,9 @@ impl PlayListener {
                 moved
             }
             Serverbound::MovePlayer(request) => {
-                let step = self.situated_loading(shared, commands, |movement, situation| movement.handle(situation, &request));
+                let step = self.situated_loading(shared, commands, |movement, situation| {
+                    movement.handle(situation, &request)
+                });
                 let moved = self.finish_step(step, shared, commands, scores);
                 self.play_splash(shared);
                 moved
@@ -423,12 +432,14 @@ impl PlayListener {
                 followups.push(Followup::TeleportToEntity(uuid));
                 Ok(Moved::Stayed)
             }
-            Serverbound::MoveVehicle(request) => self.vehicle_move_wanted(&request, shared, commands).map(|wanted| {
-                if wanted {
-                    followups.push(Followup::MoveVehicle { request, now });
-                }
-                Moved::Stayed
-            }),
+            Serverbound::MoveVehicle(request) => self
+                .vehicle_move_wanted(&request, shared, commands)
+                .map(|wanted| {
+                    if wanted {
+                        followups.push(Followup::MoveVehicle { request, now });
+                    }
+                    Moved::Stayed
+                }),
             Serverbound::ClientTickEnd => {
                 self.movement.client_tick_ended();
                 Ok(Moved::Stayed)
@@ -463,7 +474,10 @@ impl PlayListener {
             }
             Serverbound::SetCarriedItem(slot) => {
                 let changes = i32::from(slot) != self.inventory.selected_slot();
-                if (0..HOTBAR_SIZE).contains(&slot) && changes && self.used_item_hand() == EquipmentSlot::MainHand {
+                if (0..HOTBAR_SIZE).contains(&slot)
+                    && changes
+                    && self.used_item_hand() == EquipmentSlot::MainHand
+                {
                     self.stop_using_item();
                 }
                 if self.inventory.select(slot) {
@@ -480,10 +494,12 @@ impl PlayListener {
                 self.abilities.request_flying(flying);
                 Ok(Moved::Stayed)
             }
-            Serverbound::Chat(message) => match self.chat(message, now, commands, shared, followups) {
-                Some(reason) => Err(reason),
-                None => Ok(Moved::Stayed),
-            },
+            Serverbound::Chat(message) => {
+                match self.chat(message, now, commands, shared, followups) {
+                    Some(reason) => Err(reason),
+                    None => Ok(Moved::Stayed),
+                }
+            }
             Serverbound::ChatAck(offset) => match self.chat_ack(offset) {
                 Some(reason) => Err(reason),
                 None => Ok(Moved::Stayed),
@@ -498,10 +514,12 @@ impl PlayListener {
                 Some(reason) => Err(reason),
                 None => Ok(Moved::Stayed),
             },
-            Serverbound::ChatCommandSigned(command) => match self.chat_command_signed(command, now, followups) {
-                Some(reason) => Err(reason),
-                None => Ok(Moved::Stayed),
-            },
+            Serverbound::ChatCommandSigned(command) => {
+                match self.chat_command_signed(command, now, followups) {
+                    Some(reason) => Err(reason),
+                    None => Ok(Moved::Stayed),
+                }
+            }
             Serverbound::CommandSuggestion { id, command } => {
                 let chat_only = !self.can_use_game_master_blocks(shared);
                 if !(chat_only && utf16_len(&command) > play::CHAT_ONLY_SUGGESTION_COMMAND)
@@ -512,7 +530,9 @@ impl PlayListener {
                 Ok(Moved::Stayed)
             }
             Serverbound::UnreadCommandSuggestion => match self.can_use_game_master_blocks(shared) {
-                true => Err(crate::messages::internal_exception(&play::unread_suggestion_failure())),
+                true => Err(crate::messages::internal_exception(
+                    &play::unread_suggestion_failure(),
+                )),
                 false => Ok(Moved::Stayed),
             },
             Serverbound::ChangeGameMode(mode) => {
@@ -535,19 +555,33 @@ impl PlayListener {
                 followups.push(Followup::BlockEntityTagQuery { transaction, pos });
                 Ok(Moved::Stayed)
             }
-            Serverbound::EntityTagQuery { transaction, entity } => {
-                followups.push(Followup::EntityTagQuery { transaction, entity });
+            Serverbound::EntityTagQuery {
+                transaction,
+                entity,
+            } => {
+                followups.push(Followup::EntityTagQuery {
+                    transaction,
+                    entity,
+                });
                 Ok(Moved::Stayed)
             }
             Serverbound::EditBook { slot, pages, title } => {
                 if (0..HOTBAR_SIZE as i32).contains(&slot) || slot == OFFHAND_SLOT {
                     let titled = title.is_some();
                     let texts = title.into_iter().chain(pages).collect();
-                    followups.push(Followup::Filter { texts, awaited: Awaited::Book { slot: slot as usize, titled } });
+                    followups.push(Followup::Filter {
+                        texts,
+                        awaited: Awaited::Book {
+                            slot: slot as usize,
+                            titled,
+                        },
+                    });
                 }
                 Ok(Moved::Stayed)
             }
-            Serverbound::ConfigurationAcknowledged => Err(internal_exception(UNREQUESTED_CONFIGURATION)),
+            Serverbound::ConfigurationAcknowledged => {
+                Err(internal_exception(UNREQUESTED_CONFIGURATION))
+            }
             Serverbound::SetJigsawBlock(edit) => {
                 followups.push(Followup::EditJigsaw(edit));
                 Ok(Moved::Stayed)
@@ -568,7 +602,11 @@ impl PlayListener {
                 followups.push(Followup::SetGameRules(entries));
                 Ok(Moved::Stayed)
             }
-            Serverbound::RecipeBookSettings { book, open, filtering } => {
+            Serverbound::RecipeBookSettings {
+                book,
+                open,
+                filtering,
+            } => {
                 self.recipe_book.set_book_setting(book, open, filtering);
                 Ok(Moved::Stayed)
             }
@@ -606,13 +644,27 @@ impl PlayListener {
                 self.edit_command_block(edit, commands, shared);
                 Ok(Moved::Stayed)
             }
-            Serverbound::SetCommandMinecart { entity, command, track_output } => {
-                followups.push(Followup::EditCommandCart { entity, command, track_output });
+            Serverbound::SetCommandMinecart {
+                entity,
+                command,
+                track_output,
+            } => {
+                followups.push(Followup::EditCommandCart {
+                    entity,
+                    command,
+                    track_output,
+                });
                 Ok(Moved::Stayed)
             }
             Serverbound::SignUpdate { pos, lines, slot } => {
-                let texts = lines.iter().map(|line| signs::strip_formatting(line)).collect();
-                followups.push(Followup::Filter { texts, awaited: Awaited::Sign { pos, slot, now } });
+                let texts = lines
+                    .iter()
+                    .map(|line| signs::strip_formatting(line))
+                    .collect();
+                followups.push(Followup::Filter {
+                    texts,
+                    awaited: Awaited::Sign { pos, slot, now },
+                });
                 Ok(Moved::Stayed)
             }
             packet @ (Serverbound::ContainerClick(_)
@@ -649,27 +701,40 @@ impl PlayListener {
             }
             Serverbound::TestInstanceBlockAction(action) => {
                 let message = action.error_message.as_ref();
-                if message.is_some_and(|message| component::decode(&Decoding::new(), message).into_result().is_err()) {
+                if message.is_some_and(|message| {
+                    component::decode(&Decoding::new(), message)
+                        .into_result()
+                        .is_err()
+                }) {
                     Err(internal_exception(MALFORMED_TEST_ACTION))
                 } else {
                     followups.push(Followup::TestInstanceAction(action));
                     Ok(Moved::Stayed)
                 }
             }
-            Serverbound::ResourcePack { id, action } => match super::configuration::rejected_pack(&self.profile.name, id, action, shared) {
-                Some(reason) => Err(reason),
-                None => Ok(Moved::Stayed),
-            },
+            Serverbound::ResourcePack { id, action } => {
+                match super::configuration::rejected_pack(&self.profile.name, id, action, shared) {
+                    Some(reason) => Err(reason),
+                    None => Ok(Moved::Stayed),
+                }
+            }
             Serverbound::CustomPayload(payload) => {
                 if let Err(failure) = self.debug.receive(&payload) {
                     self.fail_packet(&failure.packet, &failure.exception);
                 }
                 Ok(Moved::Stayed)
             }
-            Serverbound::PingRequest(_) | Serverbound::CookieResponse | Serverbound::Ignored => Ok(Moved::Stayed),
+            Serverbound::PingRequest(_) | Serverbound::CookieResponse | Serverbound::Ignored => {
+                Ok(Moved::Stayed)
+            }
         };
         if matches!(moved, Ok(Moved::Stayed)) {
-            self.land_pending(&mut Grounds { commands, shared, scores, obstacles });
+            self.land_pending(&mut Grounds {
+                commands,
+                shared,
+                scores,
+                obstacles,
+            });
         }
         match moved {
             Err(reason) => Handled::Kicked(reason),
@@ -683,12 +748,22 @@ impl PlayListener {
         }
     }
 
-    fn finish_step(&mut self, step: Result<Step, Component>, shared: &mut Shared, commands: &Outbox, scores: &mut Scores) -> Result<Moved, Component> {
+    fn finish_step(
+        &mut self,
+        step: Result<Step, Component>,
+        shared: &mut Shared,
+        commands: &Outbox,
+        scores: &mut Scores,
+    ) -> Result<Moved, Component> {
         match step? {
             Step::Moved(moved) => Ok(moved),
             Step::Jumped(stride) => {
                 self.award_jump(commands, scores);
-                Ok(self.situated_loading(shared, commands, |movement, situation| movement.stride(situation, &stride)))
+                Ok(
+                    self.situated_loading(shared, commands, |movement, situation| {
+                        movement.stride(situation, &stride)
+                    }),
+                )
             }
         }
     }
@@ -704,12 +779,29 @@ impl PlayListener {
             .cause_exhaustion(exhaustion, self.abilities.invulnerable());
     }
 
-    pub fn award_movement(&mut self, delta: [f64; 3], commands: &Outbox, shared: &Shared, scores: &mut Scores) {
+    pub fn award_movement(
+        &mut self,
+        delta: [f64; 3],
+        commands: &Outbox,
+        shared: &Shared,
+        scores: &mut Scores,
+    ) {
         let on_ground = self.movement.body.on_ground;
-        let landed_in_liquid = self.movement.body.delta[1] < f64::from(LANDED_DRIFT) && (self.in_water() || self.in_lava());
-        let (swimming, eyes_in_water, in_water) = (self.is_swimming(), self.movement.wetness.contact.eyes_in(FluidType::is_water), self.in_water());
-        let asked = !(on_ground || landed_in_liquid) || delta != [0.0; 3] && !(swimming || eyes_in_water || in_water);
-        let climbing = asked && self.situated(shared, commands, |movement, situation| movement.body.on_climbable(&situation.place, &situation.physique));
+        let landed_in_liquid = self.movement.body.delta[1] < f64::from(LANDED_DRIFT)
+            && (self.in_water() || self.in_lava());
+        let (swimming, eyes_in_water, in_water) = (
+            self.is_swimming(),
+            self.movement.wetness.contact.eyes_in(FluidType::is_water),
+            self.in_water(),
+        );
+        let asked = !(on_ground || landed_in_liquid)
+            || delta != [0.0; 3] && !(swimming || eyes_in_water || in_water);
+        let climbing = asked
+            && self.situated(shared, commands, |movement, situation| {
+                movement
+                    .body
+                    .on_climbable(&situation.place, &situation.physique)
+            });
         let gait = Gait {
             on_ground,
             sprinting: self.entity_data.sprinting(),
@@ -720,7 +812,13 @@ impl PlayListener {
             in_water,
             climbing,
         };
-        if gait.on_ground || landed_in_liquid || climbing || self.game_mode == SPECTATOR || gait.fall_flying || self.entity_data.spin_attack() {
+        if gait.on_ground
+            || landed_in_liquid
+            || climbing
+            || self.game_mode == SPECTATOR
+            || gait.fall_flying
+            || self.entity_data.spin_attack()
+        {
             self.try_reset_impulse();
         }
         let stat = movement_stat(delta, &gait);
@@ -739,7 +837,10 @@ impl PlayListener {
         self.information = information;
         let has_hat = play::shows_hat(self.entity_data.skin_parts());
         if has_hat != had_hat {
-            followups.push(Followup::Packet(play::player_info_hat(self.profile.id, has_hat)));
+            followups.push(Followup::Packet(play::player_info_hat(
+                self.profile.id,
+                has_hat,
+            )));
         }
     }
 
@@ -754,7 +855,10 @@ impl PlayListener {
             PlayerAction::StartFallFlying => self.try_to_start_fall_flying(),
             PlayerAction::StopSleeping => {
                 if self.is_sleeping() {
-                    self.signal(Signal::WakeUp { forceful: false, risen: false });
+                    self.signal(Signal::WakeUp {
+                        forceful: false,
+                        risen: false,
+                    });
                 }
             }
             PlayerAction::StartRidingJump => self.signal(Signal::RidingJump(data)),
@@ -773,22 +877,39 @@ impl PlayListener {
         if self.combat.removed {
             return;
         }
-        let distance = view_distance(self.information.view_distance, shared.properties.view_distance);
+        let distance = view_distance(
+            self.information.view_distance,
+            shared.properties.view_distance,
+        );
         let center = chunk_of(self.movement.body.position);
         let alive = self.is_alive();
-        self.chunks.update(&shared.world, self.level, (center, distance), alive, commands);
+        self.chunks.update(
+            &shared.world,
+            self.level,
+            (center, distance),
+            alive,
+            commands,
+        );
     }
 
     pub fn chunk_map_entry(&self, shared: &Shared) -> ((i32, i32), bool) {
         let generates = shared.world.rules.boolean(SPECTATORS_GENERATE_CHUNKS);
-        (chunk_of(self.movement.body.position), self.is_spectator() && !generates)
+        (
+            chunk_of(self.movement.body.position),
+            self.is_spectator() && !generates,
+        )
     }
 
     pub fn chunk_ready(&mut self, chunk: (i32, i32)) {
         self.chunks.chunk_ready(chunk);
     }
 
-    pub fn send_chunks(&mut self, commands: &Outbox, shared: &mut Shared, sent: &mut dyn FnMut((i32, i32))) {
+    pub fn send_chunks(
+        &mut self,
+        commands: &Outbox,
+        shared: &mut Shared,
+        sent: &mut dyn FnMut((i32, i32)),
+    ) {
         self.chunks.send_next(
             &mut shared.world,
             self.level,
@@ -803,6 +924,10 @@ impl PlayListener {
     }
 
     pub fn debug_subscriptions(&self, shared: &Shared) -> &[i32] {
-        if shared.players.is_op(self.profile.id) { &self.debug_subscriptions } else { &[] }
+        if shared.players.is_op(self.profile.id) {
+            &self.debug_subscriptions
+        } else {
+            &[]
+        }
     }
 }

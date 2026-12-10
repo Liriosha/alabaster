@@ -1,6 +1,7 @@
 use calcite_ai::{
-    DrownedAttackGoal, DrownedGoToBeachGoal, DrownedGoToWaterGoal, DrownedSteering, DrownedSwimUpGoal, DrownedTridentAttackGoal, DrownedView, Hand, HurtByTargetGoal, ItemHands, MoveStyle,
-    NearestAttackableTargetGoal, PlayerGlimpse, Prey, RandomStrollGoal,
+    DrownedAttackGoal, DrownedGoToBeachGoal, DrownedGoToWaterGoal, DrownedSteering,
+    DrownedSwimUpGoal, DrownedTridentAttackGoal, DrownedView, Hand, HurtByTargetGoal, ItemHands,
+    MoveStyle, NearestAttackableTargetGoal, PlayerGlimpse, Prey, RandomStrollGoal,
 };
 use calcite_items::EquipmentSlot;
 use calcite_pathfinding::{NavigationKind, PathType};
@@ -51,12 +52,47 @@ pub fn add_behaviour_goals(mob: &mut MobState) {
     goals.add_goal(6, Box::new(DrownedSwimUpGoal::new(SPEED)));
     goals.add_goal(7, Box::new(RandomStrollGoal::new(SPEED)));
     let targets = &mut mob.selectors.targets;
-    targets.add_goal(1, Box::new(HurtByTargetGoal::alerting_others(NOT_ALERTED).ignoring_damage_from(KIN)));
-    targets.add_goal(2, Box::new(NearestAttackableTargetGoal::with(Prey::Players, PLAYER_INTERVAL, true, None).in_water_by_day()));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(VILLAGERS), false)));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(IRON_GOLEMS), true)));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(AXOLOTLS), true)));
-    targets.add_goal(5, Box::new(NearestAttackableTargetGoal::with(Prey::Kinds(TURTLES), TURTLE_INTERVAL, true, Some(baby_on_land))));
+    targets.add_goal(
+        1,
+        Box::new(HurtByTargetGoal::alerting_others(NOT_ALERTED).ignoring_damage_from(KIN)),
+    );
+    targets.add_goal(
+        2,
+        Box::new(
+            NearestAttackableTargetGoal::with(Prey::Players, PLAYER_INTERVAL, true, None)
+                .in_water_by_day(),
+        ),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(VILLAGERS),
+            false,
+        )),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(IRON_GOLEMS),
+            true,
+        )),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(AXOLOTLS),
+            true,
+        )),
+    );
+    targets.add_goal(
+        5,
+        Box::new(NearestAttackableTargetGoal::with(
+            Prey::Kinds(TURTLES),
+            TURTLE_INTERVAL,
+            true,
+            Some(baby_on_land),
+        )),
+    );
 }
 
 fn drowned_of(entity: &Entity) -> Option<(&MobState, &Zombie)> {
@@ -72,19 +108,33 @@ pub fn is_drowned(entity: &Entity) -> bool {
 }
 
 pub fn trident_in(equipment: &MobEquipment) -> bool {
-    equipment.get(EquipmentSlot::MainHand).is_some_and(|stack| held_is(stack, TRIDENT))
+    equipment
+        .get(EquipmentSlot::MainHand)
+        .is_some_and(|stack| held_is(stack, TRIDENT))
 }
 
 fn wants_to_swim(entity: &Entity, around: (&Entities, &[PlayerGlimpse]), peaceful: bool) -> bool {
-    drowned_of(entity).is_some_and(|(mob, zombie)| zombie.searching_for_land || super::hostility::target_combatant(mob.target, around, peaceful).is_some_and(|target| target.in_water))
+    drowned_of(entity).is_some_and(|(mob, zombie)| {
+        zombie.searching_for_land
+            || super::hostility::target_combatant(mob.target, around, peaceful)
+                .is_some_and(|target| target.in_water)
+    })
 }
 
 fn under_water(entity: &Entity) -> bool {
     is_drowned(entity) && entity.under_water()
 }
 
-pub fn swims(entity: &Entity, around: (&Entities, &[PlayerGlimpse]), difficulty: u8) -> Option<bool> {
-    is_drowned(entity).then(|| !no_ai(&entity.data) && under_water(entity) && wants_to_swim(entity, around, difficulty == PEACEFUL))
+pub fn swims(
+    entity: &Entity,
+    around: (&Entities, &[PlayerGlimpse]),
+    difficulty: u8,
+) -> Option<bool> {
+    is_drowned(entity).then(|| {
+        !no_ai(&entity.data)
+            && under_water(entity)
+            && wants_to_swim(entity, around, difficulty == PEACEFUL)
+    })
 }
 
 pub fn swimming(entity: &Entity) -> bool {
@@ -95,7 +145,13 @@ pub fn pushed_by_fluid(entity: &Entity) -> bool {
     !swimming(entity)
 }
 
-pub fn travel(entity: &mut Entity, around: (&Entities, &[PlayerGlimpse]), place: &Place, physique: &Physique, input: [f32; 3]) -> bool {
+pub fn travel(
+    entity: &mut Entity,
+    around: (&Entities, &[PlayerGlimpse]),
+    place: &Place,
+    physique: &Physique,
+    input: [f32; 3],
+) -> bool {
     if !under_water(entity) || !wants_to_swim(entity, around, place.world.difficulty == PEACEFUL) {
         return false;
     }
@@ -109,21 +165,34 @@ pub fn travel(entity: &mut Entity, around: (&Entities, &[PlayerGlimpse]), place:
 }
 
 pub fn steer(ctx: &mut MobCtx<'_>) {
-    let Some(searching) = ctx.zombie.as_deref().filter(|zombie| zombie.drowned()).map(|zombie| zombie.searching_for_land) else {
+    let Some(searching) = ctx
+        .zombie
+        .as_deref()
+        .filter(|zombie| zombie.drowned())
+        .map(|zombie| zombie.searching_for_land)
+    else {
         return;
     };
-    let target = calcite_ai::CombatView::target(ctx).and_then(|id| calcite_ai::CombatView::combatant(ctx, id));
+    let target = calcite_ai::CombatView::target(ctx)
+        .and_then(|id| calcite_ai::CombatView::combatant(ctx, id));
     let wants_to_swim = searching || target.is_some_and(|target| target.in_water);
-    let rising = target.is_some_and(|target| target.glimpse.position[1] > ctx.me.body.position[1]) || searching;
+    let rising = target.is_some_and(|target| target.glimpse.position[1] > ctx.me.body.position[1])
+        || searching;
     let swimming = wants_to_swim && ctx.me.in_water;
     ctx.controls.movement.style = MoveStyle::Drowned(DrownedSteering { swimming, rising });
 }
 
 pub fn throw_trident(ctx: &mut MobCtx<'_>, target: i32) {
-    ctx.effects.push(Effect::ThrowTrident(target, ctx.me.body.position));
+    ctx.effects
+        .push(Effect::ThrowTrident(target, ctx.me.body.position));
     let pitch = 1.0 / (ctx.random.next_float() * SHOOT_PITCH_SPREAD + SHOOT_PITCH_BASE);
     if !ctx.data.boolean(SILENT) {
-        let step = Footstep { sound: sound_id(SHOOT_SOUND).into(), volume: 1.0, pitch, position: ctx.me.body.position };
+        let step = Footstep {
+            sound: sound_id(SHOOT_SOUND).into(),
+            volume: 1.0,
+            pitch,
+            position: ctx.me.body.position,
+        };
         ctx.effects.push(Effect::Sound(step, HOSTILE));
     }
 }
@@ -134,7 +203,9 @@ impl DrownedView for MobCtx<'_> {
     }
 
     fn searching_for_land(&self) -> bool {
-        self.zombie.as_deref().is_some_and(|zombie| zombie.searching_for_land)
+        self.zombie
+            .as_deref()
+            .is_some_and(|zombie| zombie.searching_for_land)
     }
 
     fn set_searching_for_land(&mut self, searching: bool) {
@@ -148,14 +219,20 @@ impl DrownedView for MobCtx<'_> {
     }
 
     fn is_water_block(&self, block: [i32; 3]) -> bool {
-        self.me.world.levels[self.me.level].block(block).block().name() == WATER
+        self.me.world.levels[self.me.level]
+            .block(block)
+            .block()
+            .name()
+            == WATER
     }
 
     fn is_beach(&self, block: [i32; 3]) -> bool {
         let [x, y, z] = block;
         let level = &self.me.world.levels[self.me.level];
         let context = self.collision_context();
-        level.block([x, y + 1, z]).is_air() && level.block([x, y + 2, z]).is_air() && entity_can_stand_on(level.block(block), level, block, &context)
+        level.block([x, y + 1, z]).is_air()
+            && level.block([x, y + 2, z]).is_air()
+            && entity_can_stand_on(level.block(block), level, block, &context)
     }
 
     fn path_target(&self) -> Option<[i32; 3]> {

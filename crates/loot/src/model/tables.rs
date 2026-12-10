@@ -39,8 +39,14 @@ pub enum EntryKind {
     Alternatives(Box<[LootEntry]>),
     Sequence(Box<[LootEntry]>),
     Group(Box<[LootEntry]>),
-    Tables { tables: Box<[NestedTable]>, expand: bool },
-    Tag { items: Box<[u32]>, expand: bool },
+    Tables {
+        tables: Box<[NestedTable]>,
+        expand: bool,
+    },
+    Tag {
+        items: Box<[u32]>,
+        expand: bool,
+    },
     Slots(Box<super::slots::SlotSource>),
     Empty,
 }
@@ -105,31 +111,68 @@ pub enum LootCondition {
     AllOf(Box<[LootCondition]>),
     AnyOf(Box<[LootCondition]>),
     Inverted(Box<LootCondition>),
-    TableBonus { enchantment: u32, chances: Box<[f32]> },
+    TableBonus {
+        enchantment: u32,
+        chances: Box<[f32]>,
+    },
     RandomChance(LootFloat),
-    Location { offset: [i32; 3], test: Option<Box<super::predicates::LocationTest>> },
+    Location {
+        offset: [i32; 3],
+        test: Option<Box<super::predicates::LocationTest>>,
+    },
     EntityPresent,
     EntityUnchecked(EntityTarget),
     MatchTool(Option<ToolTest>),
     KilledByPlayer,
-    Entity { target: EntityTarget, predicate: Box<EntityPredicate> },
+    Entity {
+        target: EntityTarget,
+        predicate: Box<EntityPredicate>,
+    },
     DamageSource(Option<Box<DamageSourcePredicate>>),
-    RandomChanceWithEnchantedBonus { enchantment: u32, unenchanted: f32, enchanted: calcite_registries::value::Value },
+    RandomChanceWithEnchantedBonus {
+        enchantment: u32,
+        unenchanted: f32,
+        enchanted: calcite_registries::value::Value,
+    },
     Reference(Box<str>),
-    Weather { raining: Option<bool>, thundering: Option<bool> },
-    IntValue { value: IntProvider, range: RangeTest<IntProvider> },
-    FloatValue { value: LootFloat, range: RangeTest<LootFloat> },
+    Weather {
+        raining: Option<bool>,
+        thundering: Option<bool>,
+    },
+    IntValue {
+        value: IntProvider,
+        range: RangeTest<IntProvider>,
+    },
+    FloatValue {
+        value: LootFloat,
+        range: RangeTest<LootFloat>,
+    },
     EnchantmentActive(bool),
-    EntityScores { target: EntityTarget, scores: Box<[(Box<str>, RangeTest<IntProvider>)]> },
-    TimeCheck { clock: u32, period: Option<i64>, range: RangeTest<IntProvider> },
-    EnvironmentAttribute { attribute: usize, value: calcite_data::EnvValue },
+    EntityScores {
+        target: EntityTarget,
+        scores: Box<[(Box<str>, RangeTest<IntProvider>)]>,
+    },
+    TimeCheck {
+        clock: u32,
+        period: Option<i64>,
+        range: RangeTest<IntProvider>,
+    },
+    EnvironmentAttribute {
+        attribute: usize,
+        value: calcite_data::EnvValue,
+    },
 }
 
 impl LootCondition {
     pub fn reads_entity(&self) -> bool {
         match self {
-            LootCondition::SurvivesExplosion | LootCondition::MatchBlock(_) | LootCondition::Location { .. } | LootCondition::Weather { .. } => false,
-            LootCondition::AllOf(conditions) | LootCondition::AnyOf(conditions) => conditions.iter().any(LootCondition::reads_entity),
+            LootCondition::SurvivesExplosion
+            | LootCondition::MatchBlock(_)
+            | LootCondition::Location { .. }
+            | LootCondition::Weather { .. } => false,
+            LootCondition::AllOf(conditions) | LootCondition::AnyOf(conditions) => {
+                conditions.iter().any(LootCondition::reads_entity)
+            }
             LootCondition::Inverted(condition) => condition.reads_entity(),
             _ => true,
         }
@@ -175,36 +218,96 @@ pub struct LootFunction {
 }
 
 pub enum FunctionKind {
-    SetCount { count: IntProvider, add: bool },
+    SetCount {
+        count: IntProvider,
+        add: bool,
+    },
     ExplosionDecay,
-    LimitCount { min: Option<IntProvider>, max: Option<IntProvider> },
-    ApplyBonus { enchantment: u32, formula: BonusFormula },
-    CopyState { block: u16, properties: Box<[Box<str>]> },
-    CopyComponents { source: super::items::ContextSource, include: Option<Box<[u16]>>, exclude: Option<Box<[u16]>> },
+    LimitCount {
+        min: Option<IntProvider>,
+        max: Option<IntProvider>,
+    },
+    ApplyBonus {
+        enchantment: u32,
+        formula: BonusFormula,
+    },
+    CopyState {
+        block: u16,
+        properties: Box<[Box<str>]>,
+    },
+    CopyComponents {
+        source: super::items::ContextSource,
+        include: Option<Box<[u16]>>,
+        exclude: Option<Box<[u16]>>,
+    },
     CopyName(super::items::ContextSource),
     FillPlayerHead(EntityTarget),
-    SetContents { kind: super::items::ContainerKind, entries: Box<[LootEntry]> },
-    ModifyContents { kind: super::items::ContainerKind, modifier: Box<LootFunction> },
-    EnchantedCountIncrease { enchantment: u32, count: LootFloat, limit: i32 },
-    FurnaceSmelt { use_input_count: bool },
+    SetContents {
+        kind: super::items::ContainerKind,
+        entries: Box<[LootEntry]>,
+    },
+    ModifyContents {
+        kind: super::items::ContainerKind,
+        modifier: Box<LootFunction>,
+    },
+    EnchantedCountIncrease {
+        enchantment: u32,
+        count: LootFloat,
+        limit: i32,
+    },
+    FurnaceSmelt {
+        use_input_count: bool,
+    },
     SetPotion(u32),
     SetOminousBottleAmplifier(IntProvider),
-    SetDamage { damage: LootFloat, add: bool },
-    EnchantWithLevels { levels: IntProvider, options: Option<Box<[u32]>>, additional_cost: bool },
-    EnchantRandomly { options: Option<Box<[u32]>>, only_compatible: bool, additional_cost: bool },
-    SetEnchantments { enchantments: Box<[(u32, IntProvider)]>, add: bool },
+    SetDamage {
+        damage: LootFloat,
+        add: bool,
+    },
+    EnchantWithLevels {
+        levels: IntProvider,
+        options: Option<Box<[u32]>>,
+        additional_cost: bool,
+    },
+    EnchantRandomly {
+        options: Option<Box<[u32]>>,
+        only_compatible: bool,
+        additional_cost: bool,
+    },
+    SetEnchantments {
+        enchantments: Box<[(u32, IntProvider)]>,
+        add: bool,
+    },
     SetInstrument(Box<[u32]>),
-    SetName { name: Option<calcite_nbt::Tag>, target: NameTarget, entity: Option<EntityTarget>, text: Option<super::texts::SharedText> },
+    SetName {
+        name: Option<calcite_nbt::Tag>,
+        target: NameTarget,
+        entity: Option<EntityTarget>,
+        text: Option<super::texts::SharedText>,
+    },
     SetStewEffect(Box<[(u32, IntProvider)]>),
-    Filtered { filter: ItemFilter, on_pass: Option<Box<LootFunction>>, on_fail: Option<Box<LootFunction>> },
+    Filtered {
+        filter: ItemFilter,
+        on_pass: Option<Box<LootFunction>>,
+        on_fail: Option<Box<LootFunction>>,
+    },
     Discard,
     SetComponents(calcite_items::Patch),
-    ExplorationMap { destination: Box<[u16]>, decoration: Box<str>, zoom: i32, search_radius: i32, skip_existing_chunks: bool },
+    ExplorationMap {
+        destination: Box<[u16]>,
+        decoration: Box<str>,
+        zoom: i32,
+        search_radius: i32,
+        skip_existing_chunks: bool,
+    },
     Sequence(Box<[LootFunction]>),
     Reference(Box<str>),
     SetItem(u32),
     SetCustomData(Box<calcite_nbt::Compound>),
-    CopyCustomData { source: super::items::NbtSource, operations: Box<[super::items::CopyOperation]> },
+    CopyCustomData {
+        source: super::items::NbtSource,
+        operations: Box<[super::items::CopyOperation]>,
+    },
     Edit(Box<super::items::ItemEdit>),
 }
 
@@ -296,7 +399,8 @@ pub fn with_reads<T>(reads: LootReads, build: impl FnOnce() -> T) -> T {
     built
 }
 
-static INLINE: RwLock<(LootReads, super::players::PlayerQueries)> = RwLock::new((LootReads::NONE, super::players::PlayerQueries::NONE));
+static INLINE: RwLock<(LootReads, super::players::PlayerQueries)> =
+    RwLock::new((LootReads::NONE, super::players::PlayerQueries::NONE));
 
 #[derive(Default)]
 pub struct LootData {
@@ -318,7 +422,11 @@ pub struct LootData {
 pub type ElementKey = (String, String);
 pub type ElementReads = BTreeMap<ElementKey, (LootReads, Vec<ElementKey>)>;
 
-fn resolved_reads(key: &ElementKey, elements: &ElementReads, visited: &mut Vec<ElementKey>) -> LootReads {
+fn resolved_reads(
+    key: &ElementKey,
+    elements: &ElementReads,
+    visited: &mut Vec<ElementKey>,
+) -> LootReads {
     if visited.contains(key) {
         return LootReads::NONE;
     }
@@ -326,7 +434,9 @@ fn resolved_reads(key: &ElementKey, elements: &ElementReads, visited: &mut Vec<E
     let Some((own, referred)) = elements.get(key) else {
         return LootReads::ALL;
     };
-    referred.iter().fold(*own, |reads, referred| reads.with(resolved_reads(referred, elements, visited)))
+    referred.iter().fold(*own, |reads, referred| {
+        reads.with(resolved_reads(referred, elements, visited))
+    })
 }
 
 fn resolve_predicate_reads(data: &mut LootData) {
@@ -334,7 +444,12 @@ fn resolve_predicate_reads(data: &mut LootData) {
     data.predicate_reads = elements
         .keys()
         .filter(|(registry, _)| registry == crate::validate::PREDICATES)
-        .map(|key| (key.1.as_str().into(), resolved_reads(key, elements, &mut Vec::new())))
+        .map(|key| {
+            (
+                key.1.as_str().into(),
+                resolved_reads(key, elements, &mut Vec::new()),
+            )
+        })
         .collect();
 }
 
@@ -346,41 +461,65 @@ static CURRENT: RwLock<Option<Arc<LootData>>> = RwLock::new(None);
 static EMPTY_TABLES: Mutex<Vec<Arc<LootData>>> = Mutex::new(Vec::new());
 
 pub(crate) fn current() -> Arc<LootData> {
-    let current = CURRENT.read().expect("the loot data lock is never poisoned");
+    let current = CURRENT
+        .read()
+        .expect("the loot data lock is never poisoned");
     current.clone().unwrap_or_default()
 }
 
 pub fn install_loot(mut data: LootData) {
-    data.tables.sort_by(|left, right| left.name.cmp(&right.name));
+    data.tables
+        .sort_by(|left, right| left.name.cmp(&right.name));
     data.predicates.sort_by(|left, right| left.0.cmp(&right.0));
     data.modifiers.sort_by(|left, right| left.0.cmp(&right.0));
-    data.slot_sources.sort_by(|left, right| left.0.cmp(&right.0));
+    data.slot_sources
+        .sort_by(|left, right| left.0.cmp(&right.0));
     data.ints.sort_by(|left, right| left.0.cmp(&right.0));
     data.floats.sort_by(|left, right| left.0.cmp(&right.0));
     resolve_predicate_reads(&mut data);
-    *CURRENT.write().expect("the loot data lock is never poisoned") = Some(Arc::new(data));
+    *CURRENT
+        .write()
+        .expect("the loot data lock is never poisoned") = Some(Arc::new(data));
 }
 
 fn find<T>(entries: &[(Box<str>, T)], name: &str) -> Option<usize> {
-    entries.binary_search_by(|(known, _)| (**known).cmp(name)).ok()
+    entries
+        .binary_search_by(|(known, _)| (**known).cmp(name))
+        .ok()
 }
 
 pub fn loot_table(name: &str) -> Option<Loot<LootTable>> {
     let data = current();
-    let index = data.tables.binary_search_by(|table| (*table.name).cmp(name)).ok()?;
-    Some(Snapshot::new(data, index, |data, index| &data.tables[index]))
+    let index = data
+        .tables
+        .binary_search_by(|table| (*table.name).cmp(name))
+        .ok()?;
+    Some(Snapshot::new(data, index, |data, index| {
+        &data.tables[index]
+    }))
 }
 
 pub fn loot_table_or_empty(name: &str) -> Loot<LootTable> {
     if let Some(table) = loot_table(name) {
         return table;
     }
-    let mut empty = EMPTY_TABLES.lock().expect("the empty table lock is never poisoned");
+    let mut empty = EMPTY_TABLES
+        .lock()
+        .expect("the empty table lock is never poisoned");
     let data = match empty.iter().find(|data| &*data.tables[0].name == name) {
         Some(data) => data.clone(),
         None => {
-            let table = LootTable { name: name.into(), params: "minecraft:empty".into(), random_sequence: None, pools: Box::new([]), modifier: Box::new([]) };
-            let data = Arc::new(LootData { tables: vec![table], ..LootData::default() });
+            let table = LootTable {
+                name: name.into(),
+                params: "minecraft:empty".into(),
+                random_sequence: None,
+                pools: Box::new([]),
+                modifier: Box::new([]),
+            };
+            let data = Arc::new(LootData {
+                tables: vec![table],
+                ..LootData::default()
+            });
             empty.push(data.clone());
             data
         }
@@ -400,8 +539,19 @@ pub fn loot_reads() -> LootReads {
     if let Some(narrowed) = NARROWED.with(Cell::get) {
         return narrowed;
     }
-    let reads = current().reads.with(INLINE.read().expect("the inline reads lock is never poisoned").0);
-    LootReads { components: true, score_name: true, vehicle: true, tags: true, ..reads }
+    let reads = current().reads.with(
+        INLINE
+            .read()
+            .expect("the inline reads lock is never poisoned")
+            .0,
+    );
+    LootReads {
+        components: true,
+        score_name: true,
+        vehicle: true,
+        tags: true,
+        ..reads
+    }
 }
 
 pub fn looking_at_while_using() -> bool {
@@ -413,7 +563,9 @@ pub fn predicate_reads(name: &str) -> Option<LootReads> {
 }
 
 pub fn note_inline_reads(reads: LootReads, queries: &super::players::PlayerQueries) {
-    let mut inline = INLINE.write().expect("the inline reads lock is never poisoned");
+    let mut inline = INLINE
+        .write()
+        .expect("the inline reads lock is never poisoned");
     inline.0 = inline.0.with(reads);
     inline.1.add(queries);
 }
@@ -436,32 +588,47 @@ pub fn item_modifiers() -> Loot<[(Box<str>, LootFunction)]> {
 
 pub fn context_provider_names(floats: bool) -> Vec<Box<str>> {
     let data = current();
-    let names: Vec<&Box<str>> = if floats { data.floats.iter().map(|(name, _)| name).collect() } else { data.ints.iter().map(|(name, _)| name).collect() };
+    let names: Vec<&Box<str>> = if floats {
+        data.floats.iter().map(|(name, _)| name).collect()
+    } else {
+        data.ints.iter().map(|(name, _)| name).collect()
+    };
     names.into_iter().cloned().collect()
 }
 
 pub fn loot_predicate(name: &str) -> Option<Loot<LootCondition>> {
     let data = current();
     let index = find(&data.predicates, name)?;
-    Some(Snapshot::new(data, index, |data, index| &data.predicates[index].1))
+    Some(Snapshot::new(data, index, |data, index| {
+        &data.predicates[index].1
+    }))
 }
 
 pub fn item_modifier(name: &str) -> Option<Loot<LootFunction>> {
     let data = current();
     let index = find(&data.modifiers, name)?;
-    Some(Snapshot::new(data, index, |data, index| &data.modifiers[index].1))
+    Some(Snapshot::new(data, index, |data, index| {
+        &data.modifiers[index].1
+    }))
 }
 
 pub fn player_queries() -> super::players::PlayerQueries {
     let mut queries = current().queries.clone();
-    queries.add(&INLINE.read().expect("the inline reads lock is never poisoned").1);
+    queries.add(
+        &INLINE
+            .read()
+            .expect("the inline reads lock is never poisoned")
+            .1,
+    );
     queries
 }
 
 pub fn slot_source(name: &str) -> Option<Loot<super::slots::SlotSource>> {
     let data = current();
     let index = find(&data.slot_sources, name)?;
-    Some(Snapshot::new(data, index, |data, index| &data.slot_sources[index].1))
+    Some(Snapshot::new(data, index, |data, index| {
+        &data.slot_sources[index].1
+    }))
 }
 
 pub fn context_int_provider(name: &str) -> Option<IntProvider> {

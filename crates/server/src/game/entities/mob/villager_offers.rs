@@ -7,7 +7,11 @@ use crate::world::explorer_maps::Peeking;
 
 impl MobCtx<'_> {
     pub(super) fn ensure_offers(&mut self) {
-        if self.villager.as_ref().is_none_or(|villager| villager.offers.is_some()) {
+        if self
+            .villager
+            .as_ref()
+            .is_none_or(|villager| villager.offers.is_some())
+        {
             return;
         }
         let data = self.villager_data();
@@ -17,7 +21,11 @@ impl MobCtx<'_> {
             }
             return;
         };
-        let Some(facts) = self.villager.as_deref_mut().and_then(|villager| villager.trade_facts.take()) else {
+        let Some(facts) = self
+            .villager
+            .as_deref_mut()
+            .and_then(|villager| villager.trade_facts.take())
+        else {
             self.effects.push(Effect::EnsureOffers);
             return;
         };
@@ -40,7 +48,11 @@ impl MobCtx<'_> {
         let saved_sequences = world.random_sequences.lock().clone();
         let saved_random = self.level_random.clone();
         let made = match &set.random_sequence {
-            Some(sequence) => offers_from_set(&set, &loot, &mut world.random_sequences.lock().get(sequence, world.seed)),
+            Some(sequence) => offers_from_set(
+                &set,
+                &loot,
+                &mut world.random_sequences.lock().get(sequence, world.seed),
+            ),
             None => offers_from_set(&set, &loot, self.level_random),
         };
         if peeking.explored() {

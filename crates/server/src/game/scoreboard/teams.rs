@@ -52,7 +52,10 @@ impl CollisionRule {
 }
 
 pub fn teams_allow_damage(team: Option<&Team>, other: Option<&str>) -> bool {
-    crate::world::loot_world::damage_allowed(team.map(|team| (team.name.as_str(), team.friendly_fire)), other)
+    crate::world::loot_world::damage_allowed(
+        team.map(|team| (team.name.as_str(), team.friendly_fire)),
+        other,
+    )
 }
 
 #[derive(Clone, Debug)]
@@ -106,7 +109,9 @@ impl Team {
     pub fn formatted_display_name(&self) -> Component {
         let style = Style {
             insertion: Some(self.name.clone()),
-            hover_event: Some(Box::new(HoverEvent::Text(Component::literal(self.name.clone())))),
+            hover_event: Some(Box::new(HoverEvent::Text(Component::literal(
+                self.name.clone(),
+            )))),
             ..Style::default()
         };
         let name = self.display_name.clone().with_style(&style);
@@ -212,7 +217,8 @@ impl Scoreboard {
         let Some(joined) = self.teams.get_mut(team) else {
             return false;
         };
-        self.teams_by_player.insert(player.to_owned(), team.to_owned());
+        self.teams_by_player
+            .insert(player.to_owned(), team.to_owned());
         self.mirror.join_team(player, team);
         if !joined.add_member(player) {
             return false;

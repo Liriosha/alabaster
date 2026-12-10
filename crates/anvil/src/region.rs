@@ -40,7 +40,10 @@ impl fmt::Display for RegionError {
         match self {
             RegionError::Io(error) => write!(formatter, "region file I/O failed: {error}"),
             RegionError::TruncatedChunkHeader { expected, read } => {
-                write!(formatter, "chunk header is truncated: expected {expected} but read {read}")
+                write!(
+                    formatter,
+                    "chunk header is truncated: expected {expected} but read {read}"
+                )
             }
             RegionError::MissingStream => {
                 write!(formatter, "chunk is allocated, but its stream is missing")
@@ -335,7 +338,9 @@ fn valid_version(id: u8) -> bool {
 
 fn decompress(version: u8, stream: &[u8]) -> Result<Vec<u8>, RegionError> {
     if version == CUSTOM_COMPRESSION {
-        return Err(RegionError::CustomCompression(custom_compression_name(stream)?));
+        return Err(RegionError::CustomCompression(custom_compression_name(
+            stream,
+        )?));
     }
     let compression =
         Compression::from_id(version).ok_or(RegionError::UnknownCompression(version))?;
@@ -350,7 +355,8 @@ fn custom_compression_name(stream: &[u8]) -> io::Result<String> {
     let name = stream
         .get(2..2 + length)
         .ok_or_else(|| io::Error::from(io::ErrorKind::UnexpectedEof))?;
-    String::from_utf8(name.to_vec()).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
+    String::from_utf8(name.to_vec())
+        .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
 }
 
 fn index(x: i32, z: i32) -> usize {

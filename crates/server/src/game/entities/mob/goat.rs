@@ -1,38 +1,50 @@
-use calcite_math::JavaFloat;
 use calcite_ai::brain::behaviors::{
-    AnimalMakeLove, AnimalPanic, BabyFollowAdult, CountDownCooldownTicks, FollowTemptation, LongJumpMidJump, LongJumpToRandomPos, LookAtTargetSink, Lookable,
-    MID_JUMP_TIME_OUT, MoveToTargetSink, PREPARE_RAM_TIME_OUT, PrepareRamNearestTarget, RANDOM_JUMP_TIME_OUT, RandomStroll, SetEntityLookTargetSometimes,
-    SetWalkTargetFromLookTarget, Swim,
+    AnimalMakeLove, AnimalPanic, BabyFollowAdult, CountDownCooldownTicks, FollowTemptation,
+    LongJumpMidJump, LongJumpToRandomPos, LookAtTargetSink, Lookable, MID_JUMP_TIME_OUT,
+    MoveToTargetSink, PREPARE_RAM_TIME_OUT, PrepareRamNearestTarget, RANDOM_JUMP_TIME_OUT,
+    RandomStroll, SetEntityLookTargetSometimes, SetWalkTargetFromLookTarget, Swim,
 };
-use calcite_ai::brain::keys::{LONG_JUMP_COOLDOWN_TICKS, RAM_COOLDOWN_TICKS, TEMPTATION_COOLDOWN_TICKS};
-use calcite_ai::brain::mobs::goat::{
-    ADULT_FOLLOW_RANGE, IDLE_REQUIREMENTS, LONG_JUMP_REQUIREMENTS, MAX_JUMP_VELOCITY_MULTIPLIER, MAX_LONG_JUMP_HEIGHT, MAX_LONG_JUMP_WIDTH,
-    PREPARING_TO_RAM_SPEED, RAM_DISTANCES, RAM_PREPARE_TIME, RAM_REQUIREMENTS, RAM_TIME_OUT, RamTarget, TIME_BETWEEN_LONG_JUMPS, ram_cooldown_on_fail,
+use calcite_ai::brain::keys::{
+    LONG_JUMP_COOLDOWN_TICKS, RAM_COOLDOWN_TICKS, TEMPTATION_COOLDOWN_TICKS,
 };
-use calcite_ai::brain::sensors::{AdultSensor, HurtBySensor, NearestItemSensor, NearestLivingEntitySensor, PlayerSensor, TemptingSensor};
 use calcite_ai::brain::mobs::goat as goat_ai;
-use calcite_ai::brain::{Activity, ActivityData, Brain, DoNothing, Fixed, GateBehavior, OneShot, PackedMemory, Timed};
+use calcite_ai::brain::mobs::goat::{
+    ADULT_FOLLOW_RANGE, IDLE_REQUIREMENTS, LONG_JUMP_REQUIREMENTS, MAX_JUMP_VELOCITY_MULTIPLIER,
+    MAX_LONG_JUMP_HEIGHT, MAX_LONG_JUMP_WIDTH, PREPARING_TO_RAM_SPEED, RAM_DISTANCES,
+    RAM_PREPARE_TIME, RAM_REQUIREMENTS, RAM_TIME_OUT, RamTarget, TIME_BETWEEN_LONG_JUMPS,
+    ram_cooldown_on_fail,
+};
+use calcite_ai::brain::sensors::{
+    AdultSensor, HurtBySensor, NearestItemSensor, NearestLivingEntitySensor, PlayerSensor,
+    TemptingSensor,
+};
+use calcite_ai::brain::{
+    Activity, ActivityData, Brain, DoNothing, Fixed, GateBehavior, OneShot, PackedMemory, Timed,
+};
 use calcite_data::attribute_ids::ATTACK_DAMAGE;
-use calcite_data::entity_data_ids::{GOAT_DATA_HAS_LEFT_HORN, GOAT_DATA_HAS_RIGHT_HORN, GOAT_DATA_IS_SCREAMING_GOAT};
+use calcite_data::entity_data_ids::{
+    GOAT_DATA_HAS_LEFT_HORN, GOAT_DATA_HAS_RIGHT_HORN, GOAT_DATA_IS_SCREAMING_GOAT,
+};
 use calcite_items::{ItemStack, Value};
+use calcite_math::JavaFloat;
 use calcite_nbt::{Compound, Tag};
 use calcite_protocol::play::EntityValue;
 use calcite_random::{LegacyRandom, RandomSource};
 
 use super::ageable::{Animal, in_item_tag};
+use super::brain_build::{timed, type_id};
 use super::interact::stack_of;
 use super::thinker::Thinker;
-use super::brain_build::{timed, type_id};
 use super::view::MobCtx;
 use super::voice::{Voice, sound_id};
 use super::{MobBehavior, MobKind, MobSensor as BoxedSensor, MobState, mob_mut};
-use calcite_pathfinding::PathType;
-use crate::game::entities::entity::Entity;
 use crate::game::entities::data::SynchedData;
-use crate::game::play::attributes::Attributes;
+use crate::game::entities::entity::Entity;
 use crate::game::entities::tick::Effect;
+use crate::game::play::attributes::Attributes;
 use crate::game::play::body::StepSound;
 use crate::physics::Dimensions;
+use calcite_pathfinding::PathType;
 
 pub const GOAT: &str = "minecraft:goat";
 pub const BABY_DIMENSIONS: Dimensions = Dimensions {
@@ -81,8 +93,12 @@ pub struct Goat {
 
 pub fn constructed(mob: &mut MobState) {
     mob.navigation.path.set_can_float(true);
-    mob.navigation.malus.set(PathType::PowderSnow, BLOCKED_MALUS);
-    mob.navigation.malus.set(PathType::OnTopOfPowderSnow, BLOCKED_MALUS);
+    mob.navigation
+        .malus
+        .set(PathType::PowderSnow, BLOCKED_MALUS);
+    mob.navigation
+        .malus
+        .set(PathType::OnTopOfPowderSnow, BLOCKED_MALUS);
 }
 
 pub fn clamped_head(body: f32, head: f32) -> f32 {
@@ -99,7 +115,10 @@ pub fn set_screaming(data: &mut SynchedData, screaming: bool) {
 }
 
 pub fn horns(data: &SynchedData) -> (bool, bool) {
-    (data.boolean(GOAT_DATA_HAS_LEFT_HORN), data.boolean(GOAT_DATA_HAS_RIGHT_HORN))
+    (
+        data.boolean(GOAT_DATA_HAS_LEFT_HORN),
+        data.boolean(GOAT_DATA_HAS_RIGHT_HORN),
+    )
 }
 
 pub fn remove_horn(data: &mut SynchedData, left: bool) {
@@ -131,7 +150,11 @@ pub fn long_jumping(adult: Dimensions, baby: bool) -> Dimensions {
 }
 
 pub fn horn_slot(left: bool) -> u8 {
-    if left { GOAT_DATA_HAS_LEFT_HORN } else { GOAT_DATA_HAS_RIGHT_HORN }
+    if left {
+        GOAT_DATA_HAS_LEFT_HORN
+    } else {
+        GOAT_DATA_HAS_RIGHT_HORN
+    }
 }
 
 fn java_uuid_hash(uuid: u128) -> i32 {
@@ -141,10 +164,16 @@ fn java_uuid_hash(uuid: u128) -> i32 {
 
 pub fn create_horn(uuid: u128, screaming: bool) -> ItemStack {
     let mut random = LegacyRandom::new(i64::from(java_uuid_hash(uuid)));
-    let tag = if screaming { SCREAMING_HORNS } else { REGULAR_HORNS };
+    let tag = if screaming {
+        SCREAMING_HORNS
+    } else {
+        REGULAR_HORNS
+    };
     let mut horn = stack_of(GOAT_HORN);
     let tags = calcite_data::tags();
-    let horns = tags.get(INSTRUMENT_REGISTRY, tag).filter(|horns| !horns.is_empty());
+    let horns = tags
+        .get(INSTRUMENT_REGISTRY, tag)
+        .filter(|horns| !horns.is_empty());
     if let Some(horns) = horns {
         let size = i32::try_from(horns.len()).expect("a horn tag is small");
         let instrument = horns[random.next_int_bounded(size) as usize];
@@ -156,7 +185,14 @@ pub fn create_horn(uuid: u128, screaming: bool) -> ItemStack {
 impl Goat {
     pub fn age_boundary_reached(&mut self, attributes: &mut Attributes, baby: bool) {
         self.baby_damage = baby;
-        attributes.set_base(ATTACK_DAMAGE, if baby { BABY_ATTACK_DAMAGE } else { ADULT_ATTACK_DAMAGE });
+        attributes.set_base(
+            ATTACK_DAMAGE,
+            if baby {
+                BABY_ATTACK_DAMAGE
+            } else {
+                ADULT_ATTACK_DAMAGE
+            },
+        );
     }
 
     pub fn follow_age(&mut self, attributes: &mut Attributes) {
@@ -175,8 +211,14 @@ impl Goat {
 
     pub fn load(&mut self, tag: &Compound, data: &mut SynchedData, attributes: &mut Attributes) {
         set_screaming(data, tag.boolean("IsScreamingGoat").unwrap_or(false));
-        data.set(GOAT_DATA_HAS_LEFT_HORN, EntityValue::Bool(tag.boolean("HasLeftHorn").unwrap_or(true)));
-        data.set(GOAT_DATA_HAS_RIGHT_HORN, EntityValue::Bool(tag.boolean("HasRightHorn").unwrap_or(true)));
+        data.set(
+            GOAT_DATA_HAS_LEFT_HORN,
+            EntityValue::Bool(tag.boolean("HasLeftHorn").unwrap_or(true)),
+        );
+        data.set(
+            GOAT_DATA_HAS_RIGHT_HORN,
+            EntityValue::Bool(tag.boolean("HasRightHorn").unwrap_or(true)),
+        );
         if self.animal.ageable.age < 0 {
             self.age_boundary_reached(attributes, true);
         }
@@ -215,9 +257,17 @@ pub fn follow_age(entity: &mut Entity) {
     goat.follow_age(attributes);
 }
 
-pub fn pass_on(child: &mut Entity, (mother, father): (&SynchedData, &SynchedData), random: &mut impl RandomSource) {
+pub fn pass_on(
+    child: &mut Entity,
+    (mother, father): (&SynchedData, &SynchedData),
+    random: &mut impl RandomSource,
+) {
     init_memories(child, random);
-    let parent = if random.next_boolean() { mother } else { father };
+    let parent = if random.next_boolean() {
+        mother
+    } else {
+        father
+    };
     let screams = screaming(parent) || random.next_double() < SCREAMING_CHANCE;
     set_screaming(&mut child.data, screams);
     follow_age(child);
@@ -238,7 +288,11 @@ pub fn voice(data: &SynchedData, voice: Voice) -> Option<u32> {
 }
 
 pub fn eat_sound(data: &SynchedData) -> u32 {
-    sound_id(if screaming(data) { "minecraft:entity.goat.screaming.eat" } else { "minecraft:entity.goat.eat" })
+    sound_id(if screaming(data) {
+        "minecraft:entity.goat.screaming.eat"
+    } else {
+        "minecraft:entity.goat.eat"
+    })
 }
 
 pub fn eating_sounds(entity: &Entity) -> [Effect; 2] {
@@ -246,13 +300,20 @@ pub fn eating_sounds(entity: &Entity) -> [Effect; 2] {
 }
 
 pub fn milk_sound(data: &SynchedData) -> &'static str {
-    if screaming(data) { "minecraft:entity.goat.screaming.milk" } else { "minecraft:entity.goat.milk" }
+    if screaming(data) {
+        "minecraft:entity.goat.screaming.milk"
+    } else {
+        "minecraft:entity.goat.milk"
+    }
 }
 
 pub fn step_sound() -> StepSound {
-    StepSound::Fixed { sound: sound_id(STEP_SOUND), volume: STEP_VOLUME, pitch: STEP_PITCH }
+    StepSound::Fixed {
+        sound: sound_id(STEP_SOUND),
+        volume: STEP_VOLUME,
+        pitch: STEP_PITCH,
+    }
 }
-
 
 fn core() -> ActivityData<MobBehavior> {
     let default = (Timed::<()>::DEFAULT_DURATION, Timed::<()>::DEFAULT_DURATION);
@@ -261,8 +322,14 @@ fn core() -> ActivityData<MobBehavior> {
         timed(AnimalPanic::new(PANIC_SPEED), PANIC_DURATION),
         timed(LookAtTargetSink, LOOK_DURATION),
         timed(MoveToTargetSink::default(), WALK_DURATION),
-        timed(CountDownCooldownTicks::new(TEMPTATION_COOLDOWN_TICKS), default),
-        timed(CountDownCooldownTicks::new(LONG_JUMP_COOLDOWN_TICKS), default),
+        timed(
+            CountDownCooldownTicks::new(TEMPTATION_COOLDOWN_TICKS),
+            default,
+        ),
+        timed(
+            CountDownCooldownTicks::new(LONG_JUMP_COOLDOWN_TICKS),
+            default,
+        ),
         timed(CountDownCooldownTicks::new(RAM_COOLDOWN_TICKS), default),
     ];
     ActivityData::ranked(Activity::Core, 0, behaviors)
@@ -272,25 +339,70 @@ fn idle() -> ActivityData<MobBehavior> {
     let default = (Timed::<()>::DEFAULT_DURATION, Timed::<()>::DEFAULT_DURATION);
     let strolling: Vec<(Box<MobBehavior>, i32)> = vec![
         (Box::new(OneShot::new(RandomStroll::stroll(IDLE_SPEED))), 2),
-        (Box::new(OneShot::new(SetWalkTargetFromLookTarget::new(Fixed(IDLE_SPEED), LOOK_WALK_CLOSE_ENOUGH))), 2),
-        (Box::new(DoNothing::new(IDLE_DURATION.0, IDLE_DURATION.1)), 1),
+        (
+            Box::new(OneShot::new(SetWalkTargetFromLookTarget::new(
+                Fixed(IDLE_SPEED),
+                LOOK_WALK_CLOSE_ENOUGH,
+            ))),
+            2,
+        ),
+        (
+            Box::new(DoNothing::new(IDLE_DURATION.0, IDLE_DURATION.1)),
+            1,
+        ),
     ];
     let player = Lookable::Kind(type_id(PLAYER));
     let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![
-        (0, Box::new(OneShot::new(SetEntityLookTargetSometimes::new(player, PLAYER_LOOK_DISTANCE, PLAYER_LOOK_INTERVAL)))),
-        (0, timed(AnimalMakeLove::new(type_id(GOAT)), (LOVE_DURATION, LOVE_DURATION))),
-        (1, timed(FollowTemptation::new(Fixed(TEMPTED_SPEED)), default)),
-        (2, Box::new(OneShot::new(BabyFollowAdult::new(ADULT_FOLLOW_RANGE, Fixed(FOLLOWING_ADULT_SPEED))))),
+        (
+            0,
+            Box::new(OneShot::new(SetEntityLookTargetSometimes::new(
+                player,
+                PLAYER_LOOK_DISTANCE,
+                PLAYER_LOOK_INTERVAL,
+            ))),
+        ),
+        (
+            0,
+            timed(
+                AnimalMakeLove::new(type_id(GOAT)),
+                (LOVE_DURATION, LOVE_DURATION),
+            ),
+        ),
+        (
+            1,
+            timed(FollowTemptation::new(Fixed(TEMPTED_SPEED)), default),
+        ),
+        (
+            2,
+            Box::new(OneShot::new(BabyFollowAdult::new(
+                ADULT_FOLLOW_RANGE,
+                Fixed(FOLLOWING_ADULT_SPEED),
+            ))),
+        ),
         (3, Box::new(GateBehavior::run_one(&[], strolling))),
     ];
     ActivityData::prioritized(Activity::Idle, behaviors).requiring(&IDLE_REQUIREMENTS)
 }
 
 fn long_jump() -> ActivityData<MobBehavior> {
-    let to_random = LongJumpToRandomPos::new(TIME_BETWEEN_LONG_JUMPS, MAX_LONG_JUMP_HEIGHT, MAX_LONG_JUMP_WIDTH, MAX_JUMP_VELOCITY_MULTIPLIER);
+    let to_random = LongJumpToRandomPos::new(
+        TIME_BETWEEN_LONG_JUMPS,
+        MAX_LONG_JUMP_HEIGHT,
+        MAX_LONG_JUMP_WIDTH,
+        MAX_JUMP_VELOCITY_MULTIPLIER,
+    );
     let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![
-        (0, timed(LongJumpMidJump::new(TIME_BETWEEN_LONG_JUMPS), (MID_JUMP_TIME_OUT, MID_JUMP_TIME_OUT))),
-        (1, timed(to_random, (RANDOM_JUMP_TIME_OUT, RANDOM_JUMP_TIME_OUT))),
+        (
+            0,
+            timed(
+                LongJumpMidJump::new(TIME_BETWEEN_LONG_JUMPS),
+                (MID_JUMP_TIME_OUT, MID_JUMP_TIME_OUT),
+            ),
+        ),
+        (
+            1,
+            timed(to_random, (RANDOM_JUMP_TIME_OUT, RANDOM_JUMP_TIME_OUT)),
+        ),
     ];
     ActivityData::prioritized(Activity::LongJump, behaviors).requiring(&LONG_JUMP_REQUIREMENTS)
 }
@@ -304,14 +416,22 @@ fn ram_targetable(mob: &mut MobCtx, target: i32) -> bool {
 }
 
 fn ram() -> ActivityData<MobBehavior> {
-    let prepare = PrepareRamNearestTarget::new(cooldown_on_fail, RAM_DISTANCES, PREPARING_TO_RAM_SPEED, ram_targetable, RAM_PREPARE_TIME);
+    let prepare = PrepareRamNearestTarget::new(
+        cooldown_on_fail,
+        RAM_DISTANCES,
+        PREPARING_TO_RAM_SPEED,
+        ram_targetable,
+        RAM_PREPARE_TIME,
+    );
     let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![
         (0, timed(RamTarget::default(), (RAM_TIME_OUT, RAM_TIME_OUT))),
-        (1, timed(prepare, (PREPARE_RAM_TIME_OUT, PREPARE_RAM_TIME_OUT))),
+        (
+            1,
+            timed(prepare, (PREPARE_RAM_TIME_OUT, PREPARE_RAM_TIME_OUT)),
+        ),
     ];
     ActivityData::prioritized(Activity::Ram, behaviors).requiring(&RAM_REQUIREMENTS)
 }
-
 
 pub fn make_brain(packed: Vec<PackedMemory>, random: &mut LegacyRandom) -> Thinker {
     let sensors: Vec<Box<BoxedSensor>> = vec![

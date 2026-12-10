@@ -24,8 +24,14 @@ const ARMOR_GEAR: i16 = 1;
 const HOTBAR_SADDLE: i16 = 35;
 const HOTBAR_ARMOR: i16 = 36;
 const MAIN_SLOT: i16 = 2;
-const STOCK: &[&str] = &["item replace entity @s hotbar.6 with minecraft:saddle", "item replace entity @s hotbar.7 with minecraft:diamond_horse_armor"];
-const GEAR_LOOKS: &[&str] = &["data get entity @e[tag=tame,limit=1] equipment", "data get entity @e[tag=rider,limit=1] equipment"];
+const STOCK: &[&str] = &[
+    "item replace entity @s hotbar.6 with minecraft:saddle",
+    "item replace entity @s hotbar.7 with minecraft:diamond_horse_armor",
+];
+const GEAR_LOOKS: &[&str] = &[
+    "data get entity @e[tag=tame,limit=1] equipment",
+    "data get entity @e[tag=rider,limit=1] equipment",
+];
 
 const SETUP: &[&str] = &[
     "fill ~1 ~-1 ~-5 ~10 ~-1 ~5 minecraft:stone",
@@ -67,7 +73,10 @@ const LOOKS: &[&str] = &[
     "data get entity @e[tag=rider,limit=1] Tame",
     "data get entity @e[tag=grazer,limit=1] EatingHaystack",
 ];
-const SPLASH: &[&str] = &["execute at @s run setblock ~ ~-1 ~ minecraft:water", "execute at @s run setblock ~ ~-1 ~ minecraft:air"];
+const SPLASH: &[&str] = &[
+    "execute at @s run setblock ~ ~-1 ~ minecraft:water",
+    "execute at @s run setblock ~ ~-1 ~ minecraft:air",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_parties((vanilla, None), (ours, None), "horses", ranch)
@@ -95,49 +104,166 @@ fn ranch(party: &mut Party<'_>) {
 }
 
 fn feed_wild(party: &mut Party<'_>, horses: &[i32]) {
-    party.step_for(OPERATOR, "feeds a wild horse wheat", &[select(WHEAT), use_on(horses[0])], SETTLE);
-    party.step_for(OPERATOR, "feeds it wheat again", &[use_on(horses[0])], SETTLE);
-    party.step_for(OPERATOR, "offers it a stick", &[select(STICK), use_on(horses[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "feeds a wild horse wheat",
+        &[select(WHEAT), use_on(horses[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "feeds it wheat again",
+        &[use_on(horses[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "offers it a stick",
+        &[select(STICK), use_on(horses[0])],
+        SETTLE,
+    );
 }
 
 fn feed(party: &mut Party<'_>, horses: &[i32]) {
-    party.step_for(OPERATOR, "feeds the foal sugar", &[select(SUGAR), use_on(horses[2])], SETTLE);
-    party.step_for(OPERATOR, "feeds the tame horse a golden carrot", &[select(GOLDEN_CARROT), use_on(horses[1])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "feeds the foal sugar",
+        &[select(SUGAR), use_on(horses[2])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "feeds the tame horse a golden carrot",
+        &[select(GOLDEN_CARROT), use_on(horses[1])],
+        SETTLE,
+    );
 }
 
 fn ride(party: &mut Party<'_>, horses: &[i32]) {
-    party.step_for(OPERATOR, "saddles a tame horse", &[select(SADDLE), use_on(horses[3])], SETTLE);
-    party.step_for(OPERATOR, "puts armor on it", &[select(ARMOR), use_on(horses[3])], SETTLE);
-    party.step_for(OPERATOR, "mounts it", &[select(EMPTY), use_on(horses[3])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "saddles a tame horse",
+        &[select(SADDLE), use_on(horses[3])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "puts armor on it",
+        &[select(ARMOR), use_on(horses[3])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "mounts it",
+        &[select(EMPTY), use_on(horses[3])],
+        SETTLE,
+    );
     let jump = play::player_command_with(ANY_ENTITY, PlayerAction::StartRidingJump, JUMP_POWER);
     party.step_for(OPERATOR, "jumps with it", &[jump], SETTLE);
     commands(party, DISMOUNT, SETTLE);
-    party.step_for(OPERATOR, "mounts the wild horse", &[use_on(horses[0])], SETTLE);
-    party.step_for(OPERATOR, "jumps without a saddle", &[play::player_command_with(ANY_ENTITY, PlayerAction::StartRidingJump, JUMP_POWER)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "mounts the wild horse",
+        &[use_on(horses[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "jumps without a saddle",
+        &[play::player_command_with(
+            ANY_ENTITY,
+            PlayerAction::StartRidingJump,
+            JUMP_POWER,
+        )],
+        SETTLE,
+    );
     commands(party, DISMOUNT, SETTLE);
 }
 
 fn click(party: &mut Party<'_>, label: &str, (container, slot): (i32, i16), input: ClickInput) {
     let session = party.session(OPERATOR);
     session.transcript.container = container;
-    let packet = play::container_click(&ContainerClick { container, state_id: session.transcript.state_id, slot, button: 0, input, changed: Vec::new(), carried: None });
+    let packet = play::container_click(&ContainerClick {
+        container,
+        state_id: session.transcript.state_id,
+        slot,
+        button: 0,
+        input,
+        changed: Vec::new(),
+        carried: None,
+    });
     party.step_for(OPERATOR, label, &[packet], SETTLE);
 }
 
 fn stable_inventory(party: &mut Party<'_>, horses: &[i32]) {
     commands(party, STOCK, SETTLE);
-    party.step_for(OPERATOR, "opens the tame horse's inventory", &[sneak_on(horses[1])], SETTLE);
-    click(party, "shift-clicks the saddle on", (1, HOTBAR_SADDLE), ClickInput::QuickMove);
-    click(party, "picks up the armor", (1, HOTBAR_ARMOR), ClickInput::Pickup);
-    click(party, "puts the armor on", (1, ARMOR_GEAR), ClickInput::Pickup);
-    click(party, "shift-clicks the saddle off", (1, SADDLE_GEAR), ClickInput::QuickMove);
-    party.step_for(OPERATOR, "closes the inventory", &[play::container_close(1)], SETTLE);
-    party.step_for(OPERATOR, "mounts the saddled horse", &[use_on(horses[3])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "opens the tame horse's inventory",
+        &[sneak_on(horses[1])],
+        SETTLE,
+    );
+    click(
+        party,
+        "shift-clicks the saddle on",
+        (1, HOTBAR_SADDLE),
+        ClickInput::QuickMove,
+    );
+    click(
+        party,
+        "picks up the armor",
+        (1, HOTBAR_ARMOR),
+        ClickInput::Pickup,
+    );
+    click(
+        party,
+        "puts the armor on",
+        (1, ARMOR_GEAR),
+        ClickInput::Pickup,
+    );
+    click(
+        party,
+        "shift-clicks the saddle off",
+        (1, SADDLE_GEAR),
+        ClickInput::QuickMove,
+    );
+    party.step_for(
+        OPERATOR,
+        "closes the inventory",
+        &[play::container_close(1)],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "mounts the saddled horse",
+        &[use_on(horses[3])],
+        SETTLE,
+    );
     let open = play::player_command_with(ANY_ENTITY, PlayerAction::OpenInventory, 0);
-    party.step_for(OPERATOR, "opens the inventory while riding", &[open], SETTLE);
-    click(party, "takes the armor off", (2, ARMOR_GEAR), ClickInput::Pickup);
-    click(party, "drops it in the inventory", (2, MAIN_SLOT), ClickInput::Pickup);
-    party.step_for(OPERATOR, "closes it again", &[play::container_close(2)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "opens the inventory while riding",
+        &[open],
+        SETTLE,
+    );
+    click(
+        party,
+        "takes the armor off",
+        (2, ARMOR_GEAR),
+        ClickInput::Pickup,
+    );
+    click(
+        party,
+        "drops it in the inventory",
+        (2, MAIN_SLOT),
+        ClickInput::Pickup,
+    );
+    party.step_for(
+        OPERATOR,
+        "closes it again",
+        &[play::container_close(2)],
+        SETTLE,
+    );
     commands(party, SPLASH, SETTLE);
     commands(party, WEIGHTLESS, SETTLE);
     commands(party, DISMOUNT, SETTLE);

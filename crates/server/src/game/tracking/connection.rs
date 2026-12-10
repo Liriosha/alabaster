@@ -22,7 +22,12 @@ pub enum Connection {
 }
 
 impl Connection {
-    pub fn make(source: &WaypointSource, receiver: &WaypointReceiver, tuning: &Tracking, emblem: &dyn Fn() -> Option<Emblem>) -> Option<Connection> {
+    pub fn make(
+        source: &WaypointSource,
+        receiver: &WaypointReceiver,
+        tuning: &Tracking,
+        emblem: &dyn Fn() -> Option<Emblem>,
+    ) -> Option<Connection> {
         if source.first_tick || ignores(source, receiver) {
             return None;
         }
@@ -66,7 +71,12 @@ impl Connection {
         packet(UNTRACK, source.uuid, None, &WaypointShape::Empty, tuning)
     }
 
-    pub fn update(&mut self, source: &WaypointSource, receiver: &WaypointReceiver, tuning: &Tracking) -> Option<Vec<u8>> {
+    pub fn update(
+        &mut self,
+        source: &WaypointSource,
+        receiver: &WaypointReceiver,
+        tuning: &Tracking,
+    ) -> Option<Vec<u8>> {
         let (icon, shape) = match self {
             Connection::Block { icon, last } => {
                 let current = block_of(source.position);
@@ -97,7 +107,12 @@ impl Connection {
         Some(packet(UPDATE, source.uuid, Some(&icon), &shape, tuning))
     }
 
-    pub fn is_broken(&self, source: &WaypointSource, receiver: &WaypointReceiver, tuning: &Tracking) -> bool {
+    pub fn is_broken(
+        &self,
+        source: &WaypointSource,
+        receiver: &WaypointReceiver,
+        tuning: &Tracking,
+    ) -> bool {
         match *self {
             Connection::Block { last, .. } => {
                 manhattan(last, block_of(source.position)) > tuning.connection_reach
@@ -117,12 +132,21 @@ impl Connection {
     }
 }
 
-fn packet(operation: i32, uuid: u128, icon: Option<&Icon>, shape: &WaypointShape, tuning: &Tracking) -> Vec<u8> {
+fn packet(
+    operation: i32,
+    uuid: u128,
+    icon: Option<&Icon>,
+    shape: &WaypointShape,
+    tuning: &Tracking,
+) -> Vec<u8> {
     let icon = WaypointIcon {
-        style: icon.and_then(|icon| icon.style.as_deref()).unwrap_or(&tuning.waypoint_style),
+        style: icon
+            .and_then(|icon| icon.style.as_deref())
+            .unwrap_or(&tuning.waypoint_style),
         color: icon.and_then(|icon| icon.color),
     };
-    play::waypoint(operation, uuid, &icon, shape).expect("the waypoint style was checked at startup")
+    play::waypoint(operation, uuid, &icon, shape)
+        .expect("the waypoint style was checked at startup")
 }
 
 fn ignores(source: &WaypointSource, receiver: &WaypointReceiver) -> bool {
@@ -141,7 +165,9 @@ fn really_far(source: &WaypointSource, receiver: &WaypointReceiver, tuning: &Tra
 }
 
 fn chunk_visible(chunk: (i32, i32), receiver: &WaypointReceiver) -> bool {
-    receiver.view.is_some_and(|view| view.in_view_distance(chunk))
+    receiver
+        .view
+        .is_some_and(|view| view.in_view_distance(chunk))
 }
 
 fn distance(source: &WaypointSource, receiver: &WaypointReceiver) -> f32 {

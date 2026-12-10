@@ -20,7 +20,11 @@ const POI: &str = "poi";
 const BIOMES: &str = "minecraft:worldgen/biome";
 const POI_TYPES: &str = "minecraft:point_of_interest_type";
 const MAX_STRUCTURE_SEARCH_RADIUS: i32 = 100;
-const BIOME_SEARCH: BiomeSearch = BiomeSearch { radius: 6400, horizontal_step: 32, vertical_step: 64 };
+const BIOME_SEARCH: BiomeSearch = BiomeSearch {
+    radius: 6400,
+    horizontal_step: 32,
+    vertical_step: 64,
+};
 const POI_SEARCH_RADIUS: i32 = 256;
 
 pub const EXECUTORS: &[(&str, Executor)] = &[
@@ -44,7 +48,11 @@ fn printable(value: &ResourceOrTag) -> String {
 fn structure_holders(value: &ResourceOrTag) -> Vec<usize> {
     match value {
         ResourceOrTag::Resource(id) => structure_index(id).into_iter().collect(),
-        ResourceOrTag::Tag(tag) => structure_tag(tag).unwrap_or_default().into_iter().map(usize::from).collect(),
+        ResourceOrTag::Tag(tag) => structure_tag(tag)
+            .unwrap_or_default()
+            .into_iter()
+            .map(usize::from)
+            .collect(),
     }
 }
 
@@ -54,11 +62,32 @@ fn locate_structure(game: &mut Game, context: &Ctx) -> Result<i32, CommandError>
     let holders = structure_holders(value);
     let origin = source_block(context);
     let started = Moment::now();
-    let nearest = game.shared.world.levels[context.source.level].find_nearest_map_structure(&holders, origin, MAX_STRUCTURE_SEARCH_RADIUS, false);
+    let nearest = game.shared.world.levels[context.source.level].find_nearest_map_structure(
+        &holders,
+        origin,
+        MAX_STRUCTURE_SEARCH_RADIUS,
+        false,
+    );
     let elapsed = started.elapsed();
-    let (pos, structure) = nearest.ok_or_else(|| failure("commands.locate.structure.not_found", vec![string_tag(&name)]))?;
-    let found = Found { pos, name: structures()[structure].name };
-    Ok(show_result(game, context, value, origin, &found, ("commands.locate.structure.success", false), elapsed.as_millis()))
+    let (pos, structure) = nearest.ok_or_else(|| {
+        failure(
+            "commands.locate.structure.not_found",
+            vec![string_tag(&name)],
+        )
+    })?;
+    let found = Found {
+        pos,
+        name: structures()[structure].name,
+    };
+    Ok(show_result(
+        game,
+        context,
+        value,
+        origin,
+        &found,
+        ("commands.locate.structure.success", false),
+        elapsed.as_millis(),
+    ))
 }
 
 fn locate_biome(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -67,11 +96,31 @@ fn locate_biome(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let origin = source_block(context);
     let started = Moment::now();
     let level = &game.shared.world.levels[context.source.level];
-    let nearest = level.find_closest_biome_3d(|biome| value.contains(BIOMES, entries, biome), origin, &BIOME_SEARCH);
+    let nearest = level.find_closest_biome_3d(
+        |biome| value.contains(BIOMES, entries, biome),
+        origin,
+        &BIOME_SEARCH,
+    );
     let elapsed = started.elapsed();
-    let (pos, biome) = nearest.ok_or_else(|| failure("commands.locate.biome.not_found", vec![string_tag(&printable(value))]))?;
-    let found = Found { pos, name: entries[biome as usize] };
-    Ok(show_result(game, context, value, origin, &found, ("commands.locate.biome.success", true), elapsed.as_millis()))
+    let (pos, biome) = nearest.ok_or_else(|| {
+        failure(
+            "commands.locate.biome.not_found",
+            vec![string_tag(&printable(value))],
+        )
+    })?;
+    let found = Found {
+        pos,
+        name: entries[biome as usize],
+    };
+    Ok(show_result(
+        game,
+        context,
+        value,
+        origin,
+        &found,
+        ("commands.locate.biome.success", true),
+        elapsed.as_millis(),
+    ))
 }
 
 fn locate_poi(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -81,7 +130,11 @@ fn locate_poi(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let started = Moment::now();
     let level = &game.shared.world.levels[context.source.level];
     let allowed = |kind: u16| value.contains(POI_TYPES, entries, u32::from(kind));
-    let records = level.poi.borrow_mut().in_range(&allowed, origin, POI_SEARCH_RADIUS, Occupancy::Any);
+    let records =
+        level
+            .poi
+            .borrow_mut()
+            .in_range(&allowed, origin, POI_SEARCH_RADIUS, Occupancy::Any);
     let mut closest = None;
     for record in records {
         let distance = dist_sqr(record.pos, origin);
@@ -90,9 +143,25 @@ fn locate_poi(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         }
     }
     let elapsed = started.elapsed();
-    let (record, _) = closest.ok_or_else(|| failure("commands.locate.poi.not_found", vec![string_tag(&printable(value))]))?;
-    let found = Found { pos: record.pos, name: poi_types()[usize::from(record.kind)].name };
-    Ok(show_result(game, context, value, origin, &found, ("commands.locate.poi.success", false), elapsed.as_millis()))
+    let (record, _) = closest.ok_or_else(|| {
+        failure(
+            "commands.locate.poi.not_found",
+            vec![string_tag(&printable(value))],
+        )
+    })?;
+    let found = Found {
+        pos: record.pos,
+        name: poi_types()[usize::from(record.kind)].name,
+    };
+    Ok(show_result(
+        game,
+        context,
+        value,
+        origin,
+        &found,
+        ("commands.locate.poi.success", false),
+        elapsed.as_millis(),
+    ))
 }
 
 fn source_block(context: &Ctx) -> Pos {
@@ -100,7 +169,10 @@ fn source_block(context: &Ctx) -> Pos {
 }
 
 fn dist_sqr(a: Pos, b: Pos) -> f64 {
-    (0..3).map(|axis| f64::from(a[axis]) - f64::from(b[axis])).map(|delta| delta * delta).sum()
+    (0..3)
+        .map(|axis| f64::from(a[axis]) - f64::from(b[axis]))
+        .map(|delta| delta * delta)
+        .sum()
 }
 
 fn located_distance(origin: Pos, found: Pos, include_y: bool) -> i32 {
@@ -108,7 +180,9 @@ fn located_distance(origin: Pos, found: Pos, include_y: bool) -> i32 {
         return (dist_sqr(origin, found) as f32).sqrt().floor() as i32;
     }
     let [dx, dz] = [found[0] - origin[0], found[2] - origin[2]];
-    (dx.wrapping_mul(dx).wrapping_add(dz.wrapping_mul(dz)) as f32).sqrt().floor() as i32
+    (dx.wrapping_mul(dx).wrapping_add(dz.wrapping_mul(dz)) as f32)
+        .sqrt()
+        .floor() as i32
 }
 
 fn found_name(value: &ResourceOrTag, found: &Found) -> String {
@@ -118,19 +192,36 @@ fn found_name(value: &ResourceOrTag, found: &Found) -> String {
     }
 }
 
-fn show_result(game: &Game, context: &Ctx, value: &ResourceOrTag, origin: Pos, found: &Found, (key, include_y): (&str, bool), millis: u128) -> i32 {
+fn show_result(
+    game: &Game,
+    context: &Ctx,
+    value: &ResourceOrTag,
+    origin: Pos,
+    found: &Found,
+    (key, include_y): (&str, bool),
+    millis: u128,
+) -> i32 {
     let name = found_name(value, found);
     let [x, y, z] = found.pos;
     let distance = located_distance(origin, found.pos, include_y);
-    let shown_y = if include_y { y.to_string() } else { "~".to_owned() };
-    let coordinates = Text::translatable("chat.coordinates", vec![Tag::Int(x), string_tag(&shown_y), Tag::Int(z)]).into_tag();
+    let shown_y = if include_y {
+        y.to_string()
+    } else {
+        "~".to_owned()
+    };
+    let coordinates = Text::translatable(
+        "chat.coordinates",
+        vec![Tag::Int(x), string_tag(&shown_y), Tag::Int(z)],
+    )
+    .into_tag();
     let tooltip = Text::translatable("chat.coordinates.tooltip", Vec::new()).into_tag();
     let link = Text::translatable("chat.square_brackets", vec![coordinates])
         .color("green")
         .suggest_command(&format!("/tp @s {x} {shown_y} {z}"))
         .hover_text(tooltip)
         .into_tag();
-    let message = Text::translatable(key, vec![string_tag(&name), link, Tag::Int(distance)]).into_tag();
+    let message =
+        Text::translatable(key, vec![string_tag(&name), link, Tag::Int(distance)]).into_tag();
     game.send_success(&context.source, || message, false);
     log::info(&format!("Locating element {name} took {millis} ms"));
     distance

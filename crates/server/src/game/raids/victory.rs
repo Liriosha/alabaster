@@ -14,7 +14,10 @@ impl Game {
                 return None;
             }
             raid.status = Status::Victory;
-            Some((raid.heroes.iter().map(|hero| hero.0).collect::<Vec<u128>>(), raid.omen_level))
+            Some((
+                raid.heroes.iter().map(|hero| hero.0).collect::<Vec<u128>>(),
+                raid.omen_level,
+            ))
         });
         let Some((heroes, omen_level)) = won else {
             return;
@@ -23,10 +26,19 @@ impl Game {
             let Some(connection) = self.player_by_uuid(hero) else {
                 continue;
             };
-            if self.player(connection).is_none_or(|player| player.level_index() != level || player.is_spectator()) {
+            if self
+                .player(connection)
+                .is_none_or(|player| player.level_index() != level || player.is_spectator())
+            {
                 continue;
             }
-            let mut effect = EffectInstance::new(HERO_OF_THE_VILLAGE, HERO_DURATION, omen_level - 1, false, false);
+            let mut effect = EffectInstance::new(
+                HERO_OF_THE_VILLAGE,
+                HERO_DURATION,
+                omen_level - 1,
+                false,
+                false,
+            );
             effect.show_icon = true;
             let mut others = Vec::new();
             self.with_arena(connection, &mut others, |player, arena| {

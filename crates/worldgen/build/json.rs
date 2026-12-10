@@ -95,7 +95,10 @@ impl Parser<'_> {
     fn number(&mut self) -> Json {
         let start = self.at;
         while self.at < self.bytes.len()
-            && matches!(self.bytes[self.at], b'-' | b'+' | b'.' | b'e' | b'E' | b'0'..=b'9')
+            && matches!(
+                self.bytes[self.at],
+                b'-' | b'+' | b'.' | b'e' | b'E' | b'0'..=b'9'
+            )
         {
             self.at += 1;
         }
@@ -125,7 +128,9 @@ impl Parser<'_> {
                                 .expect("hex digits");
                             self.at += 4;
                             let code = u32::from_str_radix(hex, 16).expect("hex digits");
-                            out.push(char::from_u32(code).expect("worldgen JSON has no surrogates"));
+                            out.push(
+                                char::from_u32(code).expect("worldgen JSON has no surrogates"),
+                            );
                         }
                         other => out.push(other as char),
                     }

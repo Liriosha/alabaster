@@ -18,12 +18,12 @@ use calcite_protocol::play::{self, Position};
 use calcite_protocol::{Reader, login};
 
 use super::clock;
-use super::light_updates;
 use super::entity_moves::Places;
 use super::intention;
+use super::light_updates;
 use super::login::Target;
-use super::online::{Key, answer};
 use super::normalize::{Chunk, MessageSignature, hex};
+use super::online::{Key, answer};
 use super::raw::{Flags, Recording, Taken};
 use super::stepping::Stepping;
 use super::tape::records;
@@ -207,7 +207,9 @@ impl Transcript {
         }
         if let Some(rule) = note.strip_prefix(KEPT_INTERSECTIONS) {
             let [id, subscription, once] = rule.split(',').collect::<Vec<_>>()[..] else {
-                panic!("an intersection rule is an id, a subscription and whether each is kept once");
+                panic!(
+                    "an intersection rule is an id, a subscription and whether each is kept once"
+                );
             };
             self.keep_step_intersections(id, subscription, once == "once");
             return;
@@ -217,7 +219,10 @@ impl Transcript {
         }
         if self.attributes_last && note.starts_with("step ") {
             let start = self.current_step().map_or(0, |step| step + 1);
-            let (mut attributes, rest): (Vec<String>, Vec<String>) = self.packets.drain(start..).partition(|entry| entry.starts_with("update_attributes "));
+            let (mut attributes, rest): (Vec<String>, Vec<String>) = self
+                .packets
+                .drain(start..)
+                .partition(|entry| entry.starts_with("update_attributes "));
             attributes.sort();
             self.packets.extend(rest);
             self.packets.extend(attributes);
@@ -227,7 +232,10 @@ impl Transcript {
 
     fn sort_step_values(&mut self, prefixes: &[&str]) {
         let start = self.current_step().map_or(0, |step| step + 1);
-        let (mut values, rest): (Vec<String>, Vec<String>) = self.packets.drain(start..).partition(|entry| prefixes.iter().any(|prefix| entry.starts_with(prefix)));
+        let (mut values, rest): (Vec<String>, Vec<String>) = self
+            .packets
+            .drain(start..)
+            .partition(|entry| prefixes.iter().any(|prefix| entry.starts_with(prefix)));
         values.sort();
         self.packets.extend(rest);
         self.packets.extend(values);
@@ -246,12 +254,17 @@ impl Transcript {
     }
 
     fn current_step(&self) -> Option<usize> {
-        self.packets.iter().rposition(|entry| entry.starts_with("step "))
+        self.packets
+            .iter()
+            .rposition(|entry| entry.starts_with("step "))
     }
 
     fn fold_same_step_light(&mut self, mut reader: Reader) -> bool {
         reader.varint().expect("packet id");
-        let position = (reader.varint().expect("chunk x"), reader.varint().expect("chunk z"));
+        let position = (
+            reader.varint().expect("chunk x"),
+            reader.varint().expect("chunk z"),
+        );
         if self.chunk_steps.get(&position) != Some(&self.current_step()) {
             return false;
         }
@@ -275,7 +288,10 @@ impl Transcript {
     }
 
     pub fn raw_events(&self) -> Vec<Taken> {
-        self.raw.as_ref().expect("a taped transcript was recorded").events()
+        self.raw
+            .as_ref()
+            .expect("a taped transcript was recorded")
+            .events()
     }
 
     fn record(&mut self, event: Taken) {
@@ -308,7 +324,13 @@ impl Session {
         self.transcript.end_burst();
     }
 
-    pub fn awaiting(&mut self, label: &str, packets: &[Vec<u8>], awaited: Awaited, quiet: Duration) {
+    pub fn awaiting(
+        &mut self,
+        label: &str,
+        packets: &[Vec<u8>],
+        awaited: Awaited,
+        quiet: Duration,
+    ) {
         self.mark(label);
         if self.send_now(packets) {
             let quiet = self.scaled(quiet);
@@ -319,7 +341,11 @@ impl Session {
     fn exchange(&mut self, label: &str, packets: &[Vec<u8>], first: Duration, quiet: Duration) {
         self.mark(label);
         if self.send_now(packets) {
-            self.receive_in(label, &Window::new(self.scaled(first), self.scaled(quiet), 0), None);
+            self.receive_in(
+                label,
+                &Window::new(self.scaled(first), self.scaled(quiet), 0),
+                None,
+            );
         }
     }
 
@@ -331,7 +357,12 @@ impl Session {
         thread::sleep(self.scaled(wait));
     }
 
-    pub fn until_chunks_settle(&mut self, label: &str, packets: &[Vec<u8>], quiet: Duration) -> Duration {
+    pub fn until_chunks_settle(
+        &mut self,
+        label: &str,
+        packets: &[Vec<u8>],
+        quiet: Duration,
+    ) -> Duration {
         self.mark(label);
         let quiet = self.scaled(quiet);
         let sent = Instant::now();
@@ -340,7 +371,11 @@ impl Session {
             return Duration::ZERO;
         }
         while self.open && grown.elapsed() < quiet {
-            if let Event::Packet(packet) = self.client.next(quiet.saturating_sub(grown.elapsed())).expect("socket works") {
+            if let Event::Packet(packet) = self
+                .client
+                .next(quiet.saturating_sub(grown.elapsed()))
+                .expect("socket works")
+            {
                 let mut reader = Reader::new(&packet);
                 let id = reader.varint().expect("packet id");
                 play_packet(&mut self.client, id, &packet, reader, &mut self.transcript);
@@ -445,7 +480,11 @@ impl Session {
 
     pub fn awaited(&mut self, label: &str, first: Duration) {
         self.mark(label);
-        self.receive_in(label, &Window::new(self.scaled(first), self.scaled(STEP), 0), None);
+        self.receive_in(
+            label,
+            &Window::new(self.scaled(first), self.scaled(STEP), 0),
+            None,
+        );
     }
 
     pub fn listen(&mut self, label: &str, quiet: Duration) {
@@ -457,7 +496,13 @@ impl Session {
         self.receive_until(label, window, awaited, false);
     }
 
-    fn receive_until(&mut self, label: &str, window: &Window, mut awaited: Option<Awaited>, mut stepping: bool) {
+    fn receive_until(
+        &mut self,
+        label: &str,
+        window: &Window,
+        mut awaited: Option<Awaited>,
+        mut stepping: bool,
+    ) {
         if !self.open {
             if awaited.is_some() || stepping {
                 window.arrived();
@@ -474,7 +519,11 @@ impl Session {
                     return;
                 }
                 Wait::Overran => {
-                    self.transcript.note(if stepping { never_stepped(label) } else { window.overran(label) });
+                    self.transcript.note(if stepping {
+                        never_stepped(label)
+                    } else {
+                        window.overran(label)
+                    });
                     if awaited.is_some() || stepping {
                         window.arrived();
                     }
@@ -516,7 +565,11 @@ impl Session {
                 let at = window.started().elapsed();
                 gap = gap.max(at - last);
                 last = at;
-                if awaited.is_some_and(|done| self.transcript.packets[start..].iter().any(|entry| done(entry))) {
+                if awaited.is_some_and(|done| {
+                    self.transcript.packets[start..]
+                        .iter()
+                        .any(|entry| done(entry))
+                }) {
                     awaited = None;
                     window.arrived();
                 }
@@ -527,7 +580,11 @@ impl Session {
 
 fn timing(session: &str, label: &str, last: Duration, gap: Duration) {
     if env::var_os(TIMING_VARIABLE).is_some() {
-        eprintln!("timing	{session}	{label:?}	{}	{}", last.as_millis(), gap.as_millis());
+        eprintln!(
+            "timing	{session}	{label:?}	{}	{}",
+            last.as_millis(),
+            gap.as_millis()
+        );
     }
 }
 
@@ -558,17 +615,25 @@ pub fn join_deferred(target: Target, name: &str) -> Session {
 }
 
 pub fn join_scattered(target: Target, name: &str) -> Session {
-    join_with(target, name, Transcript {
-        scattered_drops: true,
-        ..Transcript::default()
-    })
+    join_with(
+        target,
+        name,
+        Transcript {
+            scattered_drops: true,
+            ..Transcript::default()
+        },
+    )
 }
 
 fn join_as(target: Target, name: &str, defer_confirmation: bool) -> Session {
-    join_with(target, name, Transcript {
-        defer_confirmation,
-        ..Transcript::default()
-    })
+    join_with(
+        target,
+        name,
+        Transcript {
+            defer_confirmation,
+            ..Transcript::default()
+        },
+    )
 }
 
 fn join_with((address, services): Target, name: &str, mut transcript: Transcript) -> Session {

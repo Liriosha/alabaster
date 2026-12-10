@@ -14,11 +14,18 @@ pub enum DeathNotice {
 }
 
 pub enum Effect {
-    Enchanted(&'static calcite_data::EntityEffect, i32, calcite_items::EquipmentSlot),
+    Enchanted(
+        &'static calcite_data::EntityEffect,
+        i32,
+        calcite_items::EquipmentSlot,
+    ),
     EventOf(i32, u8),
     DestroyBlock([i32; 3]),
     Roar,
-    Wield(calcite_items::EquipmentSlot, Option<calcite_items::ItemStack>),
+    Wield(
+        calcite_items::EquipmentSlot,
+        Option<calcite_items::ItemStack>,
+    ),
     SetBlock([i32; 3], calcite_data::BlockState, u32),
     CompostAtJobSite,
     EnsureOffers,
@@ -57,7 +64,10 @@ pub enum Effect {
     Cloud(Box<super::lingering::EffectCloud>),
     Experience(([f64; 3], [f64; 3]), i32),
     TeleportOwner([f64; 3]),
-    Splash(Box<super::projectile::Splash>, Option<super::members::Member>),
+    Splash(
+        Box<super::projectile::Splash>,
+        Option<super::members::Member>,
+    ),
     Breath(Box<super::flying::Breath>),
     Linger,
     Kill(Box<mob::MobKill>),
@@ -122,7 +132,11 @@ pub enum Effect {
     CrackEgg([i32; 3]),
     GatewayCooldown([i32; 3], [i32; 3]),
     Portaled(Box<crate::game::entity_portals::Portaled>),
-    GameEvent(calcite_data::GameEvent, [f64; 3], crate::world::game_events::Context),
+    GameEvent(
+        calcite_data::GameEvent,
+        [f64; 3],
+        crate::world::game_events::Context,
+    ),
     OwnerGameEvent(calcite_data::GameEvent, [f64; 3], Option<u128>),
     StruckDrop(calcite_items::ItemStack, [f64; 3]),
     FrameChanged([i32; 3]),
@@ -225,8 +239,20 @@ pub enum Effect {
 pub use calcite_data::particle_id;
 
 impl Effect {
-    pub fn particles(name: &str, position: [f64; 3], count: i32, spread: [f32; 3], speed: f32) -> Effect {
-        Effect::Particles(Box::new(calcite_protocol::play::SimpleParticles { particle: particle_id(name), position, spread, speed: [speed; 3], count }))
+    pub fn particles(
+        name: &str,
+        position: [f64; 3],
+        count: i32,
+        spread: [f32; 3],
+        speed: f32,
+    ) -> Effect {
+        Effect::Particles(Box::new(calcite_protocol::play::SimpleParticles {
+            particle: particle_id(name),
+            position,
+            spread,
+            speed: [speed; 3],
+            count,
+        }))
     }
 
     pub fn portaled_within(&self) -> bool {
@@ -244,7 +270,15 @@ pub struct HeldStep {
 impl HeldStep {
     pub fn effect(self, source: i32) -> Effect {
         match self.sound {
-            HeldSound::Registered(sound) => Effect::Sound(Footstep { sound: sound.into(), volume: self.volume, pitch: self.pitch, position: self.position }, source),
+            HeldSound::Registered(sound) => Effect::Sound(
+                Footstep {
+                    sound: sound.into(),
+                    volume: self.volume,
+                    pitch: self.pitch,
+                    position: self.position,
+                },
+                source,
+            ),
             HeldSound::Direct(..) => Effect::HeldSound(Box::new(self), source),
         }
     }
@@ -280,4 +314,3 @@ pub struct Onlookers {
     pub strays: Vec<PlayerGlimpse>,
     pub veils: Vec<super::mob::Veil>,
 }
-

@@ -24,7 +24,12 @@ pub struct DepartedCart {
 
 impl DepartedCart {
     pub fn new(level: usize, id: i32, position: [f64; 3], spawner: Box<Spawner>) -> DepartedCart {
-        DepartedCart { level, id, position, spawner }
+        DepartedCart {
+            level,
+            id,
+            position,
+            spawner,
+        }
     }
 
     fn is(&self, level: usize, id: i32) -> bool {
@@ -47,7 +52,11 @@ impl Game {
             SpawnerOwner::Block(pos) => self.shared.world.levels[level].spawner(pos),
             SpawnerOwner::Cart(id) => match self.entities[level].get(id) {
                 Some(entity) => minecart::state(entity)?.spawner.as_deref(),
-                None => self.departed_cart.as_ref().filter(|departed| departed.is(level, id)).map(|departed| &*departed.spawner),
+                None => self
+                    .departed_cart
+                    .as_ref()
+                    .filter(|departed| departed.is(level, id))
+                    .map(|departed| &*departed.spawner),
             },
         }
     }
@@ -55,14 +64,22 @@ impl Game {
     fn cart_spawner_mut(&mut self, level: usize, id: i32) -> Option<&mut Spawner> {
         match self.entities[level].get_mut(id) {
             Some(entity) => minecart::state_mut(entity)?.spawner.as_deref_mut(),
-            None => self.departed_cart.as_mut().filter(|departed| departed.is(level, id)).map(|departed| &mut *departed.spawner),
+            None => self
+                .departed_cart
+                .as_mut()
+                .filter(|departed| departed.is(level, id))
+                .map(|departed| &mut *departed.spawner),
         }
     }
 
     fn cart_position(&self, level: usize, id: i32) -> Option<[f64; 3]> {
         match self.entities[level].get(id) {
             Some(entity) => Some(entity.body.position),
-            None => self.departed_cart.as_ref().filter(|departed| departed.is(level, id)).map(|departed| departed.position),
+            None => self
+                .departed_cart
+                .as_ref()
+                .filter(|departed| departed.is(level, id))
+                .map(|departed| departed.position),
         }
     }
 
@@ -96,7 +113,10 @@ impl Game {
             return;
         };
         let pos = position.map(|axis| axis.floor() as i32);
-        let Some(range) = self.owned_spawner(level, SpawnerOwner::Cart(id)).map(Spawner::near_player_range) else {
+        let Some(range) = self
+            .owned_spawner(level, SpawnerOwner::Cart(id))
+            .map(Spawner::near_player_range)
+        else {
             return;
         };
         self.update_block_entity_rules(level);

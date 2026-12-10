@@ -24,7 +24,11 @@ const FLEE_THRESHOLD: f32 = 0.4;
 const FLEE_SCALE: f32 = 2.0;
 const BLOCK_CENTER: f64 = 0.5;
 
-const STARE: Gaze = Gaze { cone: STARE_CONE, adjust_for_distance: true, see_through: false };
+const STARE: Gaze = Gaze {
+    cone: STARE_CONE,
+    adjust_for_distance: true,
+    see_through: false,
+};
 
 impl MobCtx<'_> {
     fn blink(&mut self) -> Blink<'_> {
@@ -50,7 +54,12 @@ impl MobCtx<'_> {
         let Some(mind) = self.enderman.as_deref_mut() else {
             return;
         };
-        let writes = aim(mind, &mut self.me.living.attributes, tick_count, target.is_some());
+        let writes = aim(
+            mind,
+            &mut self.me.living.attributes,
+            tick_count,
+            target.is_some(),
+        );
         self.synched.extend(writes);
     }
 
@@ -58,7 +67,13 @@ impl MobCtx<'_> {
         if in_item_tag(player.head, GAZE_DISGUISE) {
             return false;
         }
-        is_looking_at_me(&self.me.world.levels[self.me.level], self.me.body.position, player, &STARE, &[self.me.eye_y()])
+        is_looking_at_me(
+            &self.me.world.levels[self.me.level],
+            self.me.body.position,
+            player,
+            &STARE,
+            &[self.me.eye_y()],
+        )
     }
 
     pub(in crate::game::entities::mob) fn enderman_custom_server_ai_step(&mut self) {
@@ -68,8 +83,15 @@ impl MobCtx<'_> {
         if !self.bright_outside() || self.tick_count < mind.target_change_time + CALM_TICKS {
             return;
         }
-        let brightness = magic_value_at(self.me.world, self.me.level, self.me.body.position, self.me.size.eye_height);
-        if brightness <= BRIGHT || !self.me.world.levels[self.me.level].can_see_sky(self.me.body.block_position()) {
+        let brightness = magic_value_at(
+            self.me.world,
+            self.me.level,
+            self.me.body.position,
+            self.me.size.eye_height,
+        );
+        if brightness <= BRIGHT
+            || !self.me.world.levels[self.me.level].can_see_sky(self.me.body.block_position())
+        {
             return;
         }
         if self.random.next_float() * FLEE_ROLL < (brightness - FLEE_THRESHOLD) * FLEE_SCALE {
@@ -89,11 +111,15 @@ impl EndermanView for MobCtx<'_> {
     }
 
     fn stared_at_by(&self, player: i32) -> bool {
-        self.players.iter().find(|seen| seen.glimpse.id == player).is_some_and(|seen| self.looked_at_by(seen))
+        self.players
+            .iter()
+            .find(|seen| seen.glimpse.id == player)
+            .is_some_and(|seen| self.looked_at_by(seen))
     }
 
     fn set_being_stared_at(&mut self) {
-        self.synched.push((STARED_AT, calcite_protocol::play::EntityValue::Bool(true)));
+        self.synched
+            .push((STARED_AT, calcite_protocol::play::EntityValue::Bool(true)));
     }
 
     fn passenger(&self) -> bool {
@@ -123,14 +149,28 @@ impl EndermanView for MobCtx<'_> {
         let state = level.block(block);
         let [x, _, z] = self.me.body.block_position();
         let row = f64::from(block[1]) + BLOCK_CENTER;
-        let from = [f64::from(x) + BLOCK_CENTER, row, f64::from(z) + BLOCK_CENTER];
-        let to = [f64::from(block[0]) + BLOCK_CENTER, row, f64::from(block[2]) + BLOCK_CENTER];
+        let from = [
+            f64::from(x) + BLOCK_CENTER,
+            row,
+            f64::from(z) + BLOCK_CENTER,
+        ];
+        let to = [
+            f64::from(block[0]) + BLOCK_CENTER,
+            row,
+            f64::from(block[2]) + BLOCK_CENTER,
+        ];
         let context = self.collision_context();
-        let reachable = level.clip_for(from, to, (ClipBlock::Outline, ClipFluid::None), &context).pos == block;
+        let reachable = level
+            .clip_for(from, to, (ClipBlock::Outline, ClipFluid::None), &context)
+            .pos
+            == block;
         if !has_tag(state, HOLDABLE) || !reachable {
             return;
         }
         self.strike(Effect::TakeCarried(block, state));
-        self.synched.push((CARRY_STATE, carried_value(Some(state.block().default_state()))));
+        self.synched.push((
+            CARRY_STATE,
+            carried_value(Some(state.block().default_state())),
+        ));
     }
 }

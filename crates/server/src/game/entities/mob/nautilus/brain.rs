@@ -1,11 +1,21 @@
 use calcite_ai::brain::behaviors::{
-    AnimalMakeLove, AnimalPanic, ChargeAttack, CountDownCooldownTicks, FollowTemptation, LookAtTargetSink, MoveToTargetSink, SetWalkTargetFromLookTarget,
-    StartAttacking, SwimStroll,
+    AnimalMakeLove, AnimalPanic, ChargeAttack, CountDownCooldownTicks, FollowTemptation,
+    LookAtTargetSink, MoveToTargetSink, SetWalkTargetFromLookTarget, StartAttacking, SwimStroll,
 };
-use calcite_ai::brain::keys::{ATTACK_TARGET_COOLDOWN, CHARGE_COOLDOWN_TICKS, TEMPTATION_COOLDOWN_TICKS};
-use calcite_ai::brain::mobs::nautilus::{CHARGE_DISTANCES, FIGHT_REQUIREMENTS, KNOCKBACK_FORCE, REMEMBERED, TIME_BETWEEN_ATTACKS, find_nearest_valid_attack_target};
-use calcite_ai::brain::sensors::{AdultSensor, HurtBySensor, NearestLivingEntitySensor, PlayerSensor, TemptingSensor};
-use calcite_ai::brain::{Activity, ActivityData, Brain, Fixed, GateBehavior, MemoryKind, MemoryStatus, OneShot, OrderPolicy, PackedMemory, RunningPolicy};
+use calcite_ai::brain::keys::{
+    ATTACK_TARGET_COOLDOWN, CHARGE_COOLDOWN_TICKS, TEMPTATION_COOLDOWN_TICKS,
+};
+use calcite_ai::brain::mobs::nautilus::{
+    CHARGE_DISTANCES, FIGHT_REQUIREMENTS, KNOCKBACK_FORCE, REMEMBERED, TIME_BETWEEN_ATTACKS,
+    find_nearest_valid_attack_target,
+};
+use calcite_ai::brain::sensors::{
+    AdultSensor, HurtBySensor, NearestLivingEntitySensor, PlayerSensor, TemptingSensor,
+};
+use calcite_ai::brain::{
+    Activity, ActivityData, Brain, Fixed, GateBehavior, MemoryKind, MemoryStatus, OneShot,
+    OrderPolicy, PackedMemory, RunningPolicy,
+};
 use calcite_random::LegacyRandom;
 
 use super::super::brain_build::{default_timed, timed, type_id};
@@ -32,10 +42,15 @@ const CHARGE_SPEED: f32 = 0.6;
 const ZOMBIE_CHARGE_SPEED: f32 = 0.5;
 const CHARGE_SOUND: &str = "minecraft:entity.nautilus.dash";
 const ZOMBIE_CHARGE_SOUND: &str = "minecraft:entity.zombie_nautilus.dash";
-const WALK_ABSENT: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
+const WALK_ABSENT: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
 
 fn tempt_close_enough(mob: &MobCtx) -> f64 {
-    if mob.baby { BABY_TEMPT_CLOSE_ENOUGH } else { ADULT_TEMPT_CLOSE_ENOUGH }
+    if mob.baby {
+        BABY_TEMPT_CLOSE_ENOUGH
+    } else {
+        ADULT_TEMPT_CLOSE_ENOUGH
+    }
 }
 
 fn attack_target(mob: &mut MobCtx) -> Option<i32> {
@@ -60,33 +75,83 @@ fn core(zombie: bool) -> ActivityData<MobBehavior> {
 fn idle(zombie: bool) -> ActivityData<MobBehavior> {
     let strolls: Vec<(Box<MobBehavior>, i32)> = vec![
         (Box::new(OneShot::new(SwimStroll::new(SWIM_SPEED))), 2),
-        (Box::new(OneShot::new(SetWalkTargetFromLookTarget::new(Fixed(LOOK_WALK_SPEED), LOOK_WALK_CLOSE_ENOUGH))), 3),
+        (
+            Box::new(OneShot::new(SetWalkTargetFromLookTarget::new(
+                Fixed(LOOK_WALK_SPEED),
+                LOOK_WALK_CLOSE_ENOUGH,
+            ))),
+            3,
+        ),
     ];
-    let tempted = if zombie { ZOMBIE_TEMPTED_SPEED } else { TEMPTED_SPEED };
+    let tempted = if zombie {
+        ZOMBIE_TEMPTED_SPEED
+    } else {
+        TEMPTED_SPEED
+    };
     let mut behaviors: Vec<(i32, Box<MobBehavior>)> = Vec::new();
     if !zombie {
-        behaviors.push((1, timed(AnimalMakeLove::with(type_id(NAUTILUS), LOVE_SPEED, LOVE_CLOSE_ENOUGH), (LOVE_DURATION, LOVE_DURATION))));
+        behaviors.push((
+            1,
+            timed(
+                AnimalMakeLove::with(type_id(NAUTILUS), LOVE_SPEED, LOVE_CLOSE_ENOUGH),
+                (LOVE_DURATION, LOVE_DURATION),
+            ),
+        ));
     }
     let offset = i32::from(zombie);
     behaviors.extend([
-        (2 - offset, default_timed(FollowTemptation::with(Fixed(tempted), tempt_close_enough, false))),
-        (3 - offset, Box::new(OneShot::new(StartAttacking::new(attack_target))) as Box<MobBehavior>),
-        (4 - offset, Box::new(GateBehavior::new(&WALK_ABSENT, &[], OrderPolicy::Ordered, RunningPolicy::TryAll, strolls))),
+        (
+            2 - offset,
+            default_timed(FollowTemptation::with(
+                Fixed(tempted),
+                tempt_close_enough,
+                false,
+            )),
+        ),
+        (
+            3 - offset,
+            Box::new(OneShot::new(StartAttacking::new(attack_target))) as Box<MobBehavior>,
+        ),
+        (
+            4 - offset,
+            Box::new(GateBehavior::new(
+                &WALK_ABSENT,
+                &[],
+                OrderPolicy::Ordered,
+                RunningPolicy::TryAll,
+                strolls,
+            )),
+        ),
     ]);
     ActivityData::prioritized(Activity::Idle, behaviors)
 }
 
 fn fight(zombie: bool) -> ActivityData<MobBehavior> {
-    let (speed, sound) = if zombie { (ZOMBIE_CHARGE_SPEED, ZOMBIE_CHARGE_SOUND) } else { (CHARGE_SPEED, CHARGE_SOUND) };
-    let charge = ChargeAttack::new(TIME_BETWEEN_ATTACKS, (speed, KNOCKBACK_FORCE), CHARGE_DISTANCES, sound);
+    let (speed, sound) = if zombie {
+        (ZOMBIE_CHARGE_SPEED, ZOMBIE_CHARGE_SOUND)
+    } else {
+        (CHARGE_SPEED, CHARGE_SOUND)
+    };
+    let charge = ChargeAttack::new(
+        TIME_BETWEEN_ATTACKS,
+        (speed, KNOCKBACK_FORCE),
+        CHARGE_DISTANCES,
+        sound,
+    );
     let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![(0, default_timed(charge))];
     ActivityData::prioritized(Activity::Fight, behaviors).requiring(&FIGHT_REQUIREMENTS)
 }
 
 pub fn make_brain(zombie: bool, packed: Vec<PackedMemory>, random: &mut LegacyRandom) -> Thinker {
-    let sensors: Vec<Box<BoxedSensor>> =
-        vec![Box::new(NearestLivingEntitySensor), Box::new(AdultSensor), Box::new(PlayerSensor), Box::new(HurtBySensor), Box::new(TemptingSensor)];
+    let sensors: Vec<Box<BoxedSensor>> = vec![
+        Box::new(NearestLivingEntitySensor),
+        Box::new(AdultSensor),
+        Box::new(PlayerSensor),
+        Box::new(HurtBySensor),
+        Box::new(TemptingSensor),
+    ];
     let activities = vec![core(zombie), idle(zombie), fight(zombie)];
-    let (brain, mind) = Brain::build_remembering::<MobCtx<'_>>(&REMEMBERED, sensors, activities, packed, random);
+    let (brain, mind) =
+        Brain::build_remembering::<MobCtx<'_>>(&REMEMBERED, sensors, activities, packed, random);
     Thinker { mind, brain }
 }

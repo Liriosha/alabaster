@@ -12,7 +12,11 @@ const MASKED: &str = "masked";
 const COOKING_TIMES: &str = "CookingTimes";
 const ID: &str = "id";
 const PROPERTIES: &str = "properties";
-const LEAF_PROPERTIES: [(&str, &str); 3] = [(DISTANCE, "7"), ("persistent", "false"), ("waterlogged", "false")];
+const LEAF_PROPERTIES: [(&str, &str); 3] = [
+    (DISTANCE, "7"),
+    ("persistent", "false"),
+    ("waterlogged", "false"),
+];
 const SECTION_BLOCKS: usize = 4096;
 const MIN_BITS: usize = 4;
 
@@ -25,17 +29,27 @@ pub fn mask(dir: &Path, areas: &[Area], leaves: bool) {
             if !areas.iter().any(|area| area.is_ticking(x, z)) {
                 continue;
             }
-            let Ok(Some(mut chunk)) = storage.read(x, z) else { continue };
+            let Ok(Some(mut chunk)) = storage.read(x, z) else {
+                continue;
+            };
             chunk.remove("block_ticks");
             if let Some(Tag::List(block_entities)) = chunk.get_mut("block_entities") {
-                block_entities.iter_mut().filter_map(compound).for_each(|block_entity| {
-                    block_entity.remove(COOKING_TIMES);
-                });
+                block_entities
+                    .iter_mut()
+                    .filter_map(compound)
+                    .for_each(|block_entity| {
+                        block_entity.remove(COOKING_TIMES);
+                    });
             }
             if leaves && let Some(Tag::List(sections)) = chunk.get_mut("sections") {
-                sections.iter_mut().filter_map(block_states).for_each(mask_leaf_distances);
+                sections
+                    .iter_mut()
+                    .filter_map(block_states)
+                    .for_each(mask_leaf_distances);
             }
-            storage.write(x, z, &chunk).expect("the chunk can be written");
+            storage
+                .write(x, z, &chunk)
+                .expect("the chunk can be written");
         }
     }
     storage.close().expect("the regions close");
@@ -59,9 +73,15 @@ fn block_states(section: &mut Tag) -> Option<&mut Compound> {
 }
 
 fn mask_leaf_distances(states: &mut Compound) {
-    let Some(palette) = states.list("palette") else { return };
+    let Some(palette) = states.list("palette") else {
+        return;
+    };
     let masked: Vec<Tag> = palette.iter().map(without_distance).collect();
-    if masked.iter().zip(palette).all(|(masked, entry)| masked.to_string() == entry.to_string()) {
+    if masked
+        .iter()
+        .zip(palette)
+        .all(|(masked, entry)| masked.to_string() == entry.to_string())
+    {
         return;
     }
     let names: Vec<String> = masked.iter().map(Tag::to_string).collect();
@@ -70,11 +90,14 @@ fn mask_leaf_distances(states: &mut Compound) {
     let mut seen: Vec<&str> = Vec::new();
     let mut packed = Vec::with_capacity(SECTION_BLOCKS);
     for index in indices {
-        let position = seen.iter().position(|name| *name == names[index]).unwrap_or_else(|| {
-            seen.push(&names[index]);
-            fresh.push(masked[index].copy());
-            fresh.len() - 1
-        });
+        let position = seen
+            .iter()
+            .position(|name| *name == names[index])
+            .unwrap_or_else(|| {
+                seen.push(&names[index]);
+                fresh.push(masked[index].copy());
+                fresh.len() - 1
+            });
         packed.push(position);
     }
     match fresh.len() {
@@ -91,7 +114,10 @@ fn mask_leaf_distances(states: &mut Compound) {
 fn without_distance(entry: &Tag) -> Tag {
     let (name, properties) = match entry {
         Tag::String(name) => (name.as_str(), None),
-        Tag::Compound(state) => match (state.string(ID).or_else(|| state.string("")), state.compound(PROPERTIES)) {
+        Tag::Compound(state) => match (
+            state.string(ID).or_else(|| state.string("")),
+            state.compound(PROPERTIES),
+        ) {
             (Some(name), properties) => (name, properties),
             _ => return entry.copy(),
         },
@@ -102,8 +128,13 @@ fn without_distance(entry: &Tag) -> Tag {
     }
     let mut masked = Compound::new();
     for (key, default) in LEAF_PROPERTIES {
-        let value = properties.and_then(|properties| properties.string(key)).unwrap_or(default);
-        masked.insert(key.to_owned(), Tag::String(if key == DISTANCE { MASKED } else { value }.to_owned()));
+        let value = properties
+            .and_then(|properties| properties.string(key))
+            .unwrap_or(default);
+        masked.insert(
+            key.to_owned(),
+            Tag::String(if key == DISTANCE { MASKED } else { value }.to_owned()),
+        );
     }
     let mut state = Compound::new();
     state.insert(ID.to_owned(), Tag::String(name.to_owned()));
@@ -116,11 +147,15 @@ fn bits(len: usize) -> usize {
 }
 
 fn unpack(data: Option<&[i64]>, len: usize) -> Vec<usize> {
-    let Some(data) = data else { return vec![0; SECTION_BLOCKS] };
+    let Some(data) = data else {
+        return vec![0; SECTION_BLOCKS];
+    };
     let bits = bits(len);
     let per_long = 64 / bits;
     let mask = (1u64 << bits) - 1;
-    (0..SECTION_BLOCKS).map(|index| ((data[index / per_long] as u64 >> (index % per_long * bits)) & mask) as usize).collect()
+    (0..SECTION_BLOCKS)
+        .map(|index| ((data[index / per_long] as u64 >> (index % per_long * bits)) & mask) as usize)
+        .collect()
 }
 
 fn pack(indices: &[usize], len: usize) -> Vec<i64> {

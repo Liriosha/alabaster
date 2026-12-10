@@ -74,14 +74,32 @@ const SHULKER: &[&str] = &[
     r#"summon minecraft:shulker 57.5 -60 34.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,DeathLootTable:"minecraft:empty",UUID:[I;9,9,9,8],Tags:["landing"]}"#,
 ];
 const SHULKER_REPORT: &str = r#"tellraw @s [{"nbt":"Pos","entity":"@e[nbt={UUID:[I;9,9,9,8]},limit=1]"},{"nbt":"AttachFace","entity":"@e[nbt={UUID:[I;9,9,9,8]},limit=1]"}]"#;
-const CART_POWER: &[&str] = &["setblock 63 -58 20 redstone_block", "setblock 63 -57 20 rail"];
+const CART_POWER: &[&str] = &[
+    "setblock 63 -58 20 redstone_block",
+    "setblock 63 -57 20 rail",
+];
 
-const CART_GONE: &[&str] = &["fill 62 -60 20 63 -57 20 air", "fill 52 -63 10 72 -61 30 dirt", "fill 52 -61 10 72 -61 30 grass_block"];
+const CART_GONE: &[&str] = &[
+    "fill 62 -60 20 63 -57 20 air",
+    "fill 52 -63 10 72 -61 30 dirt",
+    "fill 52 -61 10 72 -61 30 grass_block",
+];
 
-const POWER: &[&str] = &["setblock -1 -60 20 redstone_block", "setblock 6 -60 21 redstone_block", "setblock 11 -60 20 redstone_block", "setblock 17 -60 20 redstone_block", "setblock 36 -57 20 redstone_block"];
+const POWER: &[&str] = &[
+    "setblock -1 -60 20 redstone_block",
+    "setblock 6 -60 21 redstone_block",
+    "setblock 11 -60 20 redstone_block",
+    "setblock 17 -60 20 redstone_block",
+    "setblock 36 -57 20 redstone_block",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "pistons_entities", &[(OPERATOR, pistons)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "pistons_entities",
+        &[(OPERATOR, pistons)],
+    )
 }
 
 fn run(session: &mut Session, command: &str) {
@@ -91,7 +109,12 @@ fn run(session: &mut Session, command: &str) {
 fn report(session: &mut Session, count: usize) {
     for index in 1..=count {
         let entity = format!("@e[nbt={{UUID:[I;9,9,9,{index}]}},limit=1]");
-        run(session, &format!(r#"tellraw @s [{{"nbt":"Pos","entity":"{entity}"}},{{"nbt":"Motion","entity":"{entity}"}},{{"nbt":"OnGround","entity":"{entity}"}}]"#));
+        run(
+            session,
+            &format!(
+                r#"tellraw @s [{{"nbt":"Pos","entity":"{entity}"}},{{"nbt":"Motion","entity":"{entity}"}},{{"nbt":"OnGround","entity":"{entity}"}}]"#
+            ),
+        );
     }
 }
 
@@ -115,7 +138,10 @@ fn pistons(session: &mut Session) {
     run(session, "tp @s 30.5 -58 20.5 180 0");
     run(session, "setblock 29 -60 20 redstone_block");
     commands::step_ticks_on_sync(session, session.transcript.time_syncs + 1, PUSH_TICKS);
-    run(session, r#"tellraw @s [{"nbt":"Pos","entity":"@s"},{"nbt":"OnGround","entity":"@s"}]"#);
+    run(
+        session,
+        r#"tellraw @s [{"nbt":"Pos","entity":"@s"},{"nbt":"OnGround","entity":"@s"}]"#,
+    );
     run(session, "kill @e[tag=pushed]");
     run(session, "kill @e[type=item]");
     land_pushed_item(session);

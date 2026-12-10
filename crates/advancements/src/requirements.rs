@@ -4,7 +4,9 @@ use calcite_java::OpenHashMap;
 use calcite_java::json::JsonElement;
 
 pub fn requirements(input: &JsonElement) -> DataResult<'_, Vec<Vec<String>>> {
-    json::list(input, |group| json::list(group, |name| json::string(name).map(str::to_owned)))
+    json::list(input, |group| {
+        json::list(group, |name| json::string(name).map(str::to_owned))
+    })
 }
 
 pub fn names(groups: &[Vec<String>]) -> Vec<String> {
@@ -25,8 +27,16 @@ pub fn validate(groups: &[Vec<String>], expected: &[String]) -> Result<(), Strin
         }
     }
     let referenced = names(groups);
-    let missing: Vec<&str> = expected.iter().filter(|name| !referenced.contains(name)).map(String::as_str).collect();
-    let unknown: Vec<&str> = referenced.iter().filter(|name| !expected.contains(name)).map(String::as_str).collect();
+    let missing: Vec<&str> = expected
+        .iter()
+        .filter(|name| !referenced.contains(name))
+        .map(String::as_str)
+        .collect();
+    let unknown: Vec<&str> = referenced
+        .iter()
+        .filter(|name| !expected.contains(name))
+        .map(String::as_str)
+        .collect();
     if missing.is_empty() && unknown.is_empty() {
         return Ok(());
     }

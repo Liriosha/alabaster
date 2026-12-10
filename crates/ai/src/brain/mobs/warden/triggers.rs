@@ -1,18 +1,24 @@
 use calcite_random::RandomSource;
 
 use crate::brain::behavior::{Conditions, Task, Trigger};
-use crate::brain::keys::{DIG_COOLDOWN, DISTURBANCE_LOCATION, IS_SNIFFING, LOOK_TARGET, ROAR_TARGET, SNIFF_COOLDOWN};
+use crate::brain::keys::{
+    DIG_COOLDOWN, DISTURBANCE_LOCATION, IS_SNIFFING, LOOK_TARGET, ROAR_TARGET, SNIFF_COOLDOWN,
+};
 use crate::brain::kinds::MemoryKind;
 use crate::brain::memory::{EntityRef, MemoryStatus, PositionTracker};
 
 use super::{DIGGING_COOLDOWN, SNIFFING, WardenView};
 
 const SNIFF_COOLDOWN_TICKS: (i32, i32) = (100, 200);
-const DIG_COOLDOWN_CONDITIONS: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::DigCooldown, MemoryStatus::Registered)];
+const DIG_COOLDOWN_CONDITIONS: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::DigCooldown, MemoryStatus::Registered)];
 const ROAR_TARGET_CONDITIONS: [(MemoryKind, MemoryStatus); 3] = [
     (MemoryKind::RoarTarget, MemoryStatus::ValueAbsent),
     (MemoryKind::AttackTarget, MemoryStatus::ValueAbsent),
-    (MemoryKind::CantReachWalkTargetSince, MemoryStatus::Registered),
+    (
+        MemoryKind::CantReachWalkTargetSince,
+        MemoryStatus::Registered,
+    ),
 ];
 const LOOK_CONDITIONS: [(MemoryKind, MemoryStatus); 4] = [
     (MemoryKind::LookTarget, MemoryStatus::Registered),
@@ -37,7 +43,8 @@ impl<C: WardenView> Trigger<C> for DigCooldownSetter {
 
     fn run(&mut self, mob: &mut C, _time: i64) -> bool {
         if mob.memories().has(MemoryKind::DigCooldown) {
-            mob.memories_mut().set_with_expiry(DIG_COOLDOWN, (), DIGGING_COOLDOWN);
+            mob.memories_mut()
+                .set_with_expiry(DIG_COOLDOWN, (), DIGGING_COOLDOWN);
         }
         true
     }
@@ -51,11 +58,15 @@ impl<C: WardenView> Trigger<C> for SetRoarTarget {
     }
 
     fn run(&mut self, mob: &mut C, _time: i64) -> bool {
-        let Some(target) = mob.entity_angry_at().filter(|&target| mob.can_target(target)) else {
+        let Some(target) = mob
+            .entity_angry_at()
+            .filter(|&target| mob.can_target(target))
+        else {
             return false;
         };
         mob.memories_mut().set(ROAR_TARGET, EntityRef(target));
-        mob.memories_mut().erase(MemoryKind::CantReachWalkTargetSince);
+        mob.memories_mut()
+            .erase(MemoryKind::CantReachWalkTargetSince);
         true
     }
 }
@@ -73,7 +84,10 @@ impl SetWardenLookTarget {
                 self.last_seen = Some((id, block));
                 Some(block)
             }
-            None => self.last_seen.filter(|&(seen, _)| seen == id).map(|(_, block)| block),
+            None => self
+                .last_seen
+                .filter(|&(seen, _)| seen == id)
+                .map(|(_, block)| block),
         }
     }
 }
@@ -84,12 +98,16 @@ impl<C: WardenView> Trigger<C> for SetWardenLookTarget {
     }
 
     fn run(&mut self, mob: &mut C, _time: i64) -> bool {
-        let roaring_at = mob.memories().get_copy(ROAR_TARGET).and_then(|EntityRef(id)| self.roar_target_block(mob, id));
+        let roaring_at = mob
+            .memories()
+            .get_copy(ROAR_TARGET)
+            .and_then(|EntityRef(id)| self.roar_target_block(mob, id));
         let target = roaring_at.or_else(|| mob.memories().get_copy(DISTURBANCE_LOCATION));
         let Some(target) = target else {
             return false;
         };
-        mob.memories_mut().set(LOOK_TARGET, PositionTracker::Block(target));
+        mob.memories_mut()
+            .set(LOOK_TARGET, PositionTracker::Block(target));
         true
     }
 }
@@ -105,7 +123,8 @@ impl<C: WardenView> Trigger<C> for TryToSniff {
         mob.memories_mut().set(IS_SNIFFING, ());
         let (min, max) = SNIFF_COOLDOWN_TICKS;
         let cooldown = mob.level_random().next_int_bounded(max - min + 1) + min;
-        mob.memories_mut().set_with_expiry(SNIFF_COOLDOWN, (), i64::from(cooldown));
+        mob.memories_mut()
+            .set_with_expiry(SNIFF_COOLDOWN, (), i64::from(cooldown));
         mob.memories_mut().erase(MemoryKind::WalkTarget);
         mob.set_pose(SNIFFING);
         true

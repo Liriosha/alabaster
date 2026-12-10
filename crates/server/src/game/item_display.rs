@@ -24,26 +24,46 @@ pub fn hover_name(stack: &ItemStack) -> Tag {
 }
 
 pub fn item_name(stack: &ItemStack) -> Tag {
-    let plain = || stack.item_name().cloned().unwrap_or_else(|| Tag::String(String::new()));
+    let plain = || {
+        stack
+            .item_name()
+            .cloned()
+            .unwrap_or_else(|| Tag::String(String::new()))
+    };
     match calcite_data::item_interaction(stack.item).name {
         ItemNameRule::Default => plain(),
-        ItemNameRule::Air => stack.default_item_name().cloned().unwrap_or_else(|| Tag::String(String::new())),
-        ItemNameRule::Compass if stack.component(LODESTONE_TRACKER).is_some() => Text::translatable(LODESTONE_COMPASS_NAME, Vec::new()).into_tag(),
+        ItemNameRule::Air => stack
+            .default_item_name()
+            .cloned()
+            .unwrap_or_else(|| Tag::String(String::new())),
+        ItemNameRule::Compass if stack.component(LODESTONE_TRACKER).is_some() => {
+            Text::translatable(LODESTONE_COMPASS_NAME, Vec::new()).into_tag()
+        }
         ItemNameRule::Compass => plain(),
-        ItemNameRule::PlayerHead(description) => match stack.component(PROFILE).and_then(profile_name) {
-            Some(name) => Text::translatable(&format!("{description}.named"), vec![Tag::String(name.to_owned())]).into_tag(),
-            None => plain(),
-        },
+        ItemNameRule::PlayerHead(description) => {
+            match stack.component(PROFILE).and_then(profile_name) {
+                Some(name) => Text::translatable(
+                    &format!("{description}.named"),
+                    vec![Tag::String(name.to_owned())],
+                )
+                .into_tag(),
+                None => plain(),
+            }
+        }
         ItemNameRule::Potion(description) => match stack.potion_contents() {
             Some(potion) => {
-                let suffix = potion.custom_name.or_else(|| potion.potion.map(calcite_data::potion_name)).unwrap_or("empty");
+                let suffix = potion
+                    .custom_name
+                    .or_else(|| potion.potion.map(calcite_data::potion_name))
+                    .unwrap_or("empty");
                 Text::translatable(&format!("{description}.effect.{suffix}"), Vec::new()).into_tag()
             }
             None => plain(),
         },
         ItemNameRule::Shield(description) => match stack.component(BASE_COLOR) {
             Some(Value::Enum(color)) => {
-                let color = calcite_data::dye_name(usize::from(*color)).expect("a base color is a dye");
+                let color =
+                    calcite_data::dye_name(usize::from(*color)).expect("a base color is a dye");
                 Text::translatable(&format!("{description}.{color}"), Vec::new()).into_tag()
             }
             _ => plain(),

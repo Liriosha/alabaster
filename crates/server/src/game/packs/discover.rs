@@ -48,7 +48,10 @@ pub fn discover(folder: &Path, validator: &DirectoryValidator) -> BTreeMap<Strin
         }
     }
     if let Err(error) = discover_folder(folder, validator, &mut found) {
-        log::warn(&format!("Failed to list packs in {}\n{error}", folder.display()));
+        log::warn(&format!(
+            "Failed to list packs in {}\n{error}",
+            folder.display()
+        ));
     }
     found
 }
@@ -81,13 +84,28 @@ fn detect(content: &Path, validator: &DirectoryValidator) -> std::io::Result<Det
         if !issues.is_empty() {
             return Ok(Detected::Forbidden(issues));
         }
-        return Ok(if target.join(&PACKS.metadata_file).is_file() { Detected::Folder(target) } else { Detected::NotAPack });
+        return Ok(if target.join(&PACKS.metadata_file).is_file() {
+            Detected::Folder(target)
+        } else {
+            Detected::NotAPack
+        });
     }
-    let zipped = attributes.is_file() && target.file_name().is_some_and(|name| name.to_string_lossy().ends_with(ZIP_SUFFIX));
-    Ok(if zipped { Detected::Zip(target) } else { Detected::NotAPack })
+    let zipped = attributes.is_file()
+        && target
+            .file_name()
+            .is_some_and(|name| name.to_string_lossy().ends_with(ZIP_SUFFIX));
+    Ok(if zipped {
+        Detected::Zip(target)
+    } else {
+        Detected::NotAPack
+    })
 }
 
-fn discover_folder(folder: &Path, validator: &DirectoryValidator, found: &mut BTreeMap<String, Pack>) -> std::io::Result<()> {
+fn discover_folder(
+    folder: &Path,
+    validator: &DirectoryValidator,
+    found: &mut BTreeMap<String, Pack>,
+) -> std::io::Result<()> {
     fs::create_dir_all(folder)?;
     for entry in fs::read_dir(folder)? {
         let entry = entry?;
@@ -95,9 +113,19 @@ fn discover_folder(folder: &Path, validator: &DirectoryValidator, found: &mut BT
         let content = entry.path();
         let id = format!("{}{name}", PACKS.folder_prefix);
         match detect(&content, validator) {
-            Err(error) => log::warn(&format!("Failed to read properties of '{}', ignoring\n{}", content.display(), calcite_java::file_exception(&content, &error))),
-            Ok(Detected::Forbidden(issues)) => log::warn(&format!("Ignoring potential pack entry: {}", validation::message(&content, &issues))),
-            Ok(Detected::NotAPack) => log::info(&format!("Found non-pack entry '{}', ignoring", content.display())),
+            Err(error) => log::warn(&format!(
+                "Failed to read properties of '{}', ignoring\n{}",
+                content.display(),
+                calcite_java::file_exception(&content, &error)
+            )),
+            Ok(Detected::Forbidden(issues)) => log::warn(&format!(
+                "Ignoring potential pack entry: {}",
+                validation::message(&content, &issues)
+            )),
+            Ok(Detected::NotAPack) => log::info(&format!(
+                "Found non-pack entry '{}', ignoring",
+                content.display()
+            )),
             Ok(Detected::Folder(path)) => {
                 let metadata_path = path.join(&PACKS.metadata_file);
                 let text = match fs::read(&metadata_path) {
@@ -108,7 +136,10 @@ fn discover_folder(folder: &Path, validator: &DirectoryValidator, found: &mut BT
                     }
                 };
                 if let Some(metadata) = metadata::read(&id, Some(&text)) {
-                    let pack = world_pack(id, name, metadata, |overlays| Contents::Folder { root: path, overlays });
+                    let pack = world_pack(id, name, metadata, |overlays| Contents::Folder {
+                        root: path,
+                        overlays,
+                    });
                     found.insert(pack.id.clone(), pack);
                 }
             }
@@ -117,7 +148,10 @@ fn discover_folder(folder: &Path, validator: &DirectoryValidator, found: &mut BT
                     continue;
                 };
                 if let Some(metadata) = metadata::read(&id, text.as_deref()) {
-                    let pack = world_pack(id, name, metadata, |overlays| Contents::Zip { file: path, overlays });
+                    let pack = world_pack(id, name, metadata, |overlays| Contents::Zip {
+                        file: path,
+                        overlays,
+                    });
                     found.insert(pack.id.clone(), pack);
                 }
             }
@@ -126,7 +160,12 @@ fn discover_folder(folder: &Path, validator: &DirectoryValidator, found: &mut BT
     Ok(())
 }
 
-fn world_pack(id: String, name: String, metadata: Metadata, contents: impl FnOnce(Vec<String>) -> Contents) -> Pack {
+fn world_pack(
+    id: String,
+    name: String,
+    metadata: Metadata,
+    contents: impl FnOnce(Vec<String>) -> Contents,
+) -> Pack {
     Pack {
         id,
         title: Tag::String(name),

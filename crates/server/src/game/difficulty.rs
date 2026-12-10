@@ -20,7 +20,10 @@ impl Game {
             }
         }
         self.shared.set_difficulty(difficulty);
-        let packet = play::change_difficulty(self.shared.difficulty(), self.shared.world.data.difficulty_locked);
+        let packet = play::change_difficulty(
+            self.shared.difficulty(),
+            self.shared.world.data.difficulty_locked,
+        );
         for (id, _) in self.in_game() {
             send(&self.peers[&id].commands, packet.clone());
         }
@@ -28,7 +31,10 @@ impl Game {
 
     pub(in crate::game) fn request_difficulty(&mut self, id: ConnectionId, difficulty: u8) {
         if !self.is_game_master(id) {
-            let name = self.player(id).map(|player| player.profile.name.clone()).unwrap_or_default();
+            let name = self
+                .player(id)
+                .map(|player| player.profile.name.clone())
+                .unwrap_or_default();
             let key = DIFFICULTY_KEYS[usize::from(difficulty)];
             log::warn(&format!(
                 "Player {name} tried to change difficulty to translation{{key='options.difficulty.{key}', args=[]}} without required permissions"
@@ -52,6 +58,8 @@ impl Game {
     }
 
     pub(in crate::game) fn is_game_master(&self, id: ConnectionId) -> bool {
-        self.player(id).is_some_and(|player| self.shared.players.op_level(player.profile.id) >= GAME_MASTER_LEVEL)
+        self.player(id).is_some_and(|player| {
+            self.shared.players.op_level(player.profile.id) >= GAME_MASTER_LEVEL
+        })
     }
 }

@@ -63,7 +63,12 @@ impl Variants {
         fixed_step(self.voice(data, baby, Voice::Step))
     }
 
-    pub fn finalize_spawn(&self, data: &mut SynchedData, context: &SpawnContext, random: &mut impl RandomSource) {
+    pub fn finalize_spawn(
+        &self,
+        data: &mut SynchedData,
+        context: &SpawnContext,
+        random: &mut impl RandomSource,
+    ) {
         if let Some(variant) = select_variant(self.variant_registry, context, random) {
             set_key_in(data, self.variant, self.variant_registry, variant);
         }
@@ -112,5 +117,9 @@ impl Variants {
 }
 
 pub fn fixed_step(sound: Option<u32>) -> StepSound {
-    sound.map_or(StepSound::Silent, |sound| StepSound::Fixed { sound, volume: STEP_VOLUME, pitch: STEP_PITCH })
+    sound.map_or(StepSound::Silent, |sound| StepSound::Fixed {
+        sound,
+        volume: STEP_VOLUME,
+        pitch: STEP_PITCH,
+    })
 }

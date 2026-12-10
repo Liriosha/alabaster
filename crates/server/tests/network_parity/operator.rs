@@ -34,15 +34,30 @@ use super::weather::{LATE_WEATHER_COMMANDS, THUNDER_COMMANDS, WEATHER_COMMANDS};
 use super::world_border::WORLD_BORDER_COMMANDS;
 
 pub fn compare_world(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "world commands", &[(OPERATOR, world)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "world commands",
+        &[(OPERATOR, world)],
+    )
 }
 
 pub fn compare_paths(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "nbt path commands", &[(OPERATOR, paths)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "nbt path commands",
+        &[(OPERATOR, paths)],
+    )
 }
 
 pub fn compare_text(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "text commands", &[(OPERATOR, text)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "text commands",
+        &[(OPERATOR, text)],
+    )
 }
 
 pub fn compare_scores(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
@@ -50,7 +65,11 @@ pub fn compare_scores(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
         (vanilla, None),
         (ours, None),
         "score commands",
-        &[(OPERATOR, scores), (ASKER, join_teams), (OPERATOR, suggest_scores)],
+        &[
+            (OPERATOR, scores),
+            (ASKER, join_teams),
+            (OPERATOR, suggest_scores),
+        ],
     )
 }
 
@@ -58,7 +77,10 @@ fn world(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, TIME_COMMANDS);
     run(session, WEATHER_COMMANDS);
-    let thunder: Vec<Vec<u8>> = THUNDER_COMMANDS.iter().map(|command| play::chat_command(command)).collect();
+    let thunder: Vec<Vec<u8>> = THUNDER_COMMANDS
+        .iter()
+        .map(|command| play::chat_command(command))
+        .collect();
     session.step("thunder cleared in the same tick", &thunder, STEP);
     run(session, LATE_WEATHER_COMMANDS);
     run(session, EXPERIENCE_COMMANDS);

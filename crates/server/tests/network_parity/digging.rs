@@ -4,8 +4,8 @@ use calcite_data::Direction;
 use calcite_protocol::play::ItemAction;
 
 use super::interaction::{Sequence, select, single};
-use super::placing::ground;
 use super::party::{Party, compare_parties};
+use super::placing::ground;
 
 pub const MINER: &str = "Miner";
 pub const CREATOR: &str = "Creator";
@@ -37,7 +37,12 @@ pub fn compare_survival(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 pub fn compare_creative(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_parties((vanilla, None), (ours, None), "dig creative", break_instantly)
+    compare_parties(
+        (vanilla, None),
+        (ours, None),
+        "dig creative",
+        break_instantly,
+    )
 }
 
 fn dig_by_hand(party: &mut Party<'_>) {
@@ -45,32 +50,91 @@ fn dig_by_hand(party: &mut Party<'_>) {
     let onlooker = Sequence::default();
     party.join(MINER);
     party.join(ONLOOKER);
-    party.step(ONLOOKER, "places packed ice", &[onlooker.place_on_top(ground(2, -1)), onlooker.place_on_top(ground(2, 0))]);
+    party.step(
+        ONLOOKER,
+        "places packed ice",
+        &[
+            onlooker.place_on_top(ground(2, -1)),
+            onlooker.place_on_top(ground(2, 0)),
+        ],
+    );
     party.step(ONLOOKER, "takes obsidian", &[select(1)]);
-    party.step(ONLOOKER, "places obsidian", &[onlooker.place_on_top(ground(2, 1))]);
+    party.step(
+        ONLOOKER,
+        "places obsidian",
+        &[onlooker.place_on_top(ground(2, 1))],
+    );
     party.step(ONLOOKER, "takes stone", &[select(2)]);
-    party.step(ONLOOKER, "places stone", &[onlooker.place_on_top(ground(2, 2))]);
+    party.step(
+        ONLOOKER,
+        "places stone",
+        &[onlooker.place_on_top(ground(2, 2))],
+    );
     party.step(MINER, "insta-mines packed ice", &[miner.start(FIRST_ICE)]);
     party.step(MINER, "takes the slower pickaxe", &[select(SLOW_PICKAXE)]);
-    party.step(MINER, "finishes packed ice early", &[miner.start(SECOND_ICE), miner.stop(SECOND_ICE)]);
-    party.step(MINER, "gives up on obsidian", &[miner.start(OBSIDIAN), miner.abort(OBSIDIAN)]);
+    party.step(
+        MINER,
+        "finishes packed ice early",
+        &[miner.start(SECOND_ICE), miner.stop(SECOND_ICE)],
+    );
+    party.step(
+        MINER,
+        "gives up on obsidian",
+        &[miner.start(OBSIDIAN), miner.abort(OBSIDIAN)],
+    );
     party.step(MINER, "empties its hand", &[select(EMPTY_HAND)]);
-    party.step(MINER, "scratches stone", &[miner.start(STONE), miner.abort(STONE)]);
-    party.step(MINER, "aborts elsewhere", &[miner.start(STONE), miner.abort(OBSIDIAN)]);
-    party.step(MINER, "stops elsewhere", &[miner.start(STONE), miner.stop(OBSIDIAN), miner.abort(STONE)]);
-    party.step(MINER, "turns the dig", &[
-        miner.start(STONE),
-        miner.dig(ItemAction::ChangeDestroyDirection, STONE, Direction::North),
-        miner.abort(STONE),
-    ]);
+    party.step(
+        MINER,
+        "scratches stone",
+        &[miner.start(STONE), miner.abort(STONE)],
+    );
+    party.step(
+        MINER,
+        "aborts elsewhere",
+        &[miner.start(STONE), miner.abort(OBSIDIAN)],
+    );
+    party.step(
+        MINER,
+        "stops elsewhere",
+        &[miner.start(STONE), miner.stop(OBSIDIAN), miner.abort(STONE)],
+    );
+    party.step(
+        MINER,
+        "turns the dig",
+        &[
+            miner.start(STONE),
+            miner.dig(ItemAction::ChangeDestroyDirection, STONE, Direction::North),
+            miner.abort(STONE),
+        ],
+    );
     party.step(MINER, "digs air", &[miner.start(FIRST_ICE)]);
-    party.step(MINER, "reaches too far", &[miner.start(FAR), miner.abort(FAR)]);
+    party.step(
+        MINER,
+        "reaches too far",
+        &[miner.start(FAR), miner.abort(FAR)],
+    );
     party.step(MINER, "draws the sword", &[select(SWORD)]);
-    party.step(MINER, "slashes stone", &[miner.start(STONE), miner.abort(STONE)]);
+    party.step(
+        MINER,
+        "slashes stone",
+        &[miner.start(STONE), miner.abort(STONE)],
+    );
     party.step(MINER, "takes the shovel", &[select(SHOVEL)]);
-    party.step(MINER, "shovels obsidian", &[miner.start(OBSIDIAN), miner.abort(OBSIDIAN)]);
-    party.step(MINER, "swaps hands", &[single(ItemAction::SwapItemWithOffhand)]);
-    party.step(MINER, "swaps back", &[single(ItemAction::SwapItemWithOffhand)]);
+    party.step(
+        MINER,
+        "shovels obsidian",
+        &[miner.start(OBSIDIAN), miner.abort(OBSIDIAN)],
+    );
+    party.step(
+        MINER,
+        "swaps hands",
+        &[single(ItemAction::SwapItemWithOffhand)],
+    );
+    party.step(
+        MINER,
+        "swaps back",
+        &[single(ItemAction::SwapItemWithOffhand)],
+    );
     party.step(MINER, "takes the fast pickaxe", &[select(FAST_PICKAXE)]);
     party.leave(MINER);
 }
@@ -79,22 +143,57 @@ fn break_instantly(party: &mut Party<'_>) {
     let creator = Sequence::default();
     party.join(CREATOR);
     party.join(ONLOOKER);
-    party.step(CREATOR, "places stone", &[creator.place_on_top(ground(2, 4))]);
+    party.step(
+        CREATOR,
+        "places stone",
+        &[creator.place_on_top(ground(2, 4))],
+    );
     party.step(CREATOR, "takes fences", &[select(FENCES)]);
-    party.step(CREATOR, "places fences", &[creator.place_on_top(ground(3, 4)), creator.place_on_top(ground(4, 4))]);
+    party.step(
+        CREATOR,
+        "places fences",
+        &[
+            creator.place_on_top(ground(3, 4)),
+            creator.place_on_top(ground(4, 4)),
+        ],
+    );
     party.step(CREATOR, "takes a door", &[select(DOORS)]);
-    party.step(CREATOR, "places a door", &[creator.place_on_top(ground(1, 6))]);
+    party.step(
+        CREATOR,
+        "places a door",
+        &[creator.place_on_top(ground(1, 6))],
+    );
     party.step(CREATOR, "takes a bed", &[select(BEDS)]);
-    party.step(CREATOR, "places a bed", &[creator.place_on_top(ground(-1, 6))]);
+    party.step(
+        CREATOR,
+        "places a bed",
+        &[creator.place_on_top(ground(-1, 6))],
+    );
     party.step(CREATOR, "breaks stone", &[creator.start(CREATIVE_STONE)]);
     party.step(CREATOR, "draws a sword", &[select(CREATIVE_SWORD)]);
     party.step(CREATOR, "cannot break with it", &[creator.start(FENCE)]);
     party.step(CREATOR, "takes a trident", &[select(TRIDENT)]);
-    party.step(CREATOR, "cannot break with that either", &[creator.start(FENCE)]);
+    party.step(
+        CREATOR,
+        "cannot break with that either",
+        &[creator.start(FENCE)],
+    );
     party.step(CREATOR, "empties its hand", &[select(CREATIVE_HAND)]);
     party.step(CREATOR, "breaks a fence", &[creator.start(FENCE)]);
-    party.step(CREATOR, "breaks a door from the top", &[creator.start(DOOR_TOP)]);
-    party.step(CREATOR, "breaks a bed from the foot", &[creator.start(BED_FOOT)]);
-    party.step(CREATOR, "stops and aborts nothing", &[creator.stop(FENCE), creator.abort(FENCE)]);
+    party.step(
+        CREATOR,
+        "breaks a door from the top",
+        &[creator.start(DOOR_TOP)],
+    );
+    party.step(
+        CREATOR,
+        "breaks a bed from the foot",
+        &[creator.start(BED_FOOT)],
+    );
+    party.step(
+        CREATOR,
+        "stops and aborts nothing",
+        &[creator.stop(FENCE), creator.abort(FENCE)],
+    );
     party.leave(CREATOR);
 }

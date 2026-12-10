@@ -8,7 +8,10 @@ use super::chunk_io::Scanned;
 type ChunkPos = (i32, i32);
 
 const STORAGE_MISSES_LIMIT: usize = 131_072;
-const STARTS_PATHS: [&[&str]; 2] = [&["Level", "Structures", "Starts"], &["structures", "starts"]];
+const STARTS_PATHS: [&[&str]; 2] = [
+    &["Level", "Structures", "Starts"],
+    &["structures", "starts"],
+];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Presence {
@@ -53,16 +56,38 @@ impl StructureCheck {
         if !passes_restrictions {
             return Presence::NotPresent;
         }
-        let creatable = *self.feature_checks.entry(query.structure).or_default().entry(query.pos).or_insert_with(can_create);
-        if creatable { Presence::LoadNeeded } else { Presence::NotPresent }
+        let creatable = *self
+            .feature_checks
+            .entry(query.structure)
+            .or_default()
+            .entry(query.pos)
+            .or_insert_with(can_create);
+        if creatable {
+            Presence::LoadNeeded
+        } else {
+            Presence::NotPresent
+        }
     }
 
-    fn load_from_storage(&mut self, query: &StartQuery, scan: impl FnOnce() -> Scanned) -> Option<Presence> {
+    fn load_from_storage(
+        &mut self,
+        query: &StartQuery,
+        scan: impl FnOnce() -> Scanned,
+    ) -> Option<Presence> {
         let tag = match scan() {
             Ok(tag) => tag?,
             Err(error) => {
-                crate::log::warn_from(crate::log::IO_THREAD, &format!("Failed to bulk scan chunk [{}, {}]\n{error}", query.pos.0, query.pos.1));
-                crate::log::warn(&format!("Failed to read chunk [{}, {}]\n{error}", query.pos.0, query.pos.1));
+                crate::log::warn_from(
+                    crate::log::IO_THREAD,
+                    &format!(
+                        "Failed to bulk scan chunk [{}, {}]\n{error}",
+                        query.pos.0, query.pos.1
+                    ),
+                );
+                crate::log::warn(&format!(
+                    "Failed to read chunk [{}, {}]\n{error}",
+                    query.pos.0, query.pos.1
+                ));
                 return Some(Presence::LoadNeeded);
             }
         };
@@ -95,8 +120,13 @@ impl StructureCheck {
 }
 
 fn presence(known: &[(usize, i32)], query: &StartQuery) -> Presence {
-    match known.iter().find(|(structure, _)| *structure == query.structure) {
-        Some(&(_, references)) if !query.require_unreferenced || references == 0 => Presence::Present,
+    match known
+        .iter()
+        .find(|(structure, _)| *structure == query.structure)
+    {
+        Some(&(_, references)) if !query.require_unreferenced || references == 0 => {
+            Presence::Present
+        }
         _ => Presence::NotPresent,
     }
 }
@@ -113,19 +143,27 @@ pub fn stored_starts_fixed(chunk: &Compound, dimension: &str, generator: Option<
 }
 
 fn collect(from: &Compound, path: &[&str], into: &mut Compound) {
-    let Some((&last, parents)) = path.split_last() else { return };
+    let Some((&last, parents)) = path.split_last() else {
+        return;
+    };
     let mut source = from;
     for &key in parents {
-        let Some(child) = source.compound(key) else { return };
+        let Some(child) = source.compound(key) else {
+            return;
+        };
         source = child;
     }
-    let Some(found @ Tag::Compound(_)) = source.get(last) else { return };
+    let Some(found @ Tag::Compound(_)) = source.get(last) else {
+        return;
+    };
     let mut target = into;
     for &key in parents {
         if !matches!(target.get(key), Some(Tag::Compound(_))) {
             target.insert(key.to_owned(), Tag::Compound(Compound::new()));
         }
-        let Some(Tag::Compound(child)) = target.get_mut(key) else { return };
+        let Some(Tag::Compound(child)) = target.get_mut(key) else {
+            return;
+        };
         target = child;
     }
     target.insert(last.to_owned(), found.copy());
@@ -135,8 +173,15 @@ fn stored_starts(chunk: &Compound) -> Option<Vec<(usize, i32)>> {
     let starts = chunk.compound("structures")?.compound("starts")?;
     let mut known = Vec::new();
     for (key, tag) in starts.iter() {
-        let name = if key.contains(':') { key.to_owned() } else { format!("minecraft:{key}") };
-        let Some(structure) = structures().iter().position(|definition| definition.name == name) else {
+        let name = if key.contains(':') {
+            key.to_owned()
+        } else {
+            format!("minecraft:{key}")
+        };
+        let Some(structure) = structures()
+            .iter()
+            .position(|definition| definition.name == name)
+        else {
             continue;
         };
         let Tag::Compound(start) = tag else {

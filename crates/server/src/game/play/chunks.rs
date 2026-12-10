@@ -1,8 +1,6 @@
-
-use calcite_math::JavaFloat;
 use crate::outbox::Outbox;
+use calcite_math::JavaFloat;
 use calcite_protocol::play;
-
 
 use crate::config::Play;
 use crate::game::send;
@@ -41,7 +39,8 @@ impl View {
 
     fn overlaps(self, other: View) -> bool {
         let gap = self.reach() + other.reach();
-        (self.center.0 - other.center.0).abs() <= gap && (self.center.1 - other.center.1).abs() <= gap
+        (self.center.0 - other.center.0).abs() <= gap
+            && (self.center.1 - other.center.1).abs() <= gap
     }
 
     fn each(self) -> impl Iterator<Item = (i32, i32)> {
@@ -101,7 +100,9 @@ impl ChunkView {
                 let min_z = (old.center.1 - old.reach()).min(next.center.1 - next.reach());
                 let max_z = (old.center.1 + old.reach()).max(next.center.1 + next.reach());
                 let area = (min_x..=max_x).flat_map(|x| (min_z..=max_z).map(move |z| (x, z)));
-                let changed: Vec<_> = area.filter(|&chunk| old.contains(chunk) != next.contains(chunk)).collect();
+                let changed: Vec<_> = area
+                    .filter(|&chunk| old.contains(chunk) != next.contains(chunk))
+                    .collect();
                 changed.into_iter().partition(|&chunk| old.contains(chunk))
             }
             Some(old) => (old.each().collect(), next.each().collect()),
@@ -136,7 +137,11 @@ impl ChunkView {
     }
 
     pub fn tracked(&self) -> Vec<(i32, i32)> {
-        self.view.into_iter().flat_map(View::each).filter(|&chunk| !self.pending.contains(&chunk)).collect()
+        self.view
+            .into_iter()
+            .flat_map(View::each)
+            .filter(|&chunk| !self.pending.contains(&chunk))
+            .collect()
     }
 
     pub fn tracks(&self, chunk: (i32, i32)) -> bool {
@@ -168,7 +173,11 @@ impl ChunkView {
         batch.truncate(self.quota.floor() as usize);
         let packets: Vec<_> = batch
             .iter()
-            .filter_map(|&(x, z)| world.chunk_packet(level, x, z).map(|packet| ((x, z), packet)))
+            .filter_map(|&(x, z)| {
+                world
+                    .chunk_packet(level, x, z)
+                    .map(|packet| ((x, z), packet))
+            })
             .collect();
         for (position, _) in &packets {
             self.pending.remove(position);

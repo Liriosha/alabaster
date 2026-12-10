@@ -21,11 +21,19 @@ pub const ALL_THREADS: [&[&str]; 2] = [LOADING, &["[Server thread/"]];
 pub const MAIN_THREAD: [&[&str]; 1] = [LOADING];
 
 pub fn compare(vanilla: &Path, ours: &Path, groups: &[&[&str]]) -> Vec<String> {
-    compare_records(records(vanilla, Part::Startup), records(ours, Part::Startup), groups)
+    compare_records(
+        records(vanilla, Part::Startup),
+        records(ours, Part::Startup),
+        groups,
+    )
 }
 
 pub fn compare_after_ready(vanilla: &Path, ours: &Path, groups: &[&[&str]]) -> Vec<String> {
-    compare_records(records(vanilla, Part::Running), records(ours, Part::Running), groups)
+    compare_records(
+        records(vanilla, Part::Running),
+        records(ours, Part::Running),
+        groups,
+    )
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -38,7 +46,11 @@ fn compare_records(vanilla: Vec<String>, ours: Vec<String>, groups: &[&[&str]]) 
     let mut failures = Vec::new();
     for &group in groups {
         let pick = |records: &[String]| {
-            records.iter().filter(|record| group.iter().any(|thread| record.starts_with(thread))).cloned().collect::<Vec<_>>()
+            records
+                .iter()
+                .filter(|record| group.iter().any(|thread| record.starts_with(thread)))
+                .cloned()
+                .collect::<Vec<_>>()
         };
         let (left, right) = (pick(&vanilla), pick(&ours));
         if left != right {
@@ -64,16 +76,24 @@ fn records(dir: &Path, part: Part) -> Vec<String> {
                 }
                 records.clear();
             }
-            records.push(normalize(&line[TIME_PREFIX..]).replace(&*dir.to_string_lossy(), OWN_FOLDER));
-        } else if !line.starts_with(STACK_FRAME) && !line.starts_with(STACK_ELLIPSIS)
+            records
+                .push(normalize(&line[TIME_PREFIX..]).replace(&*dir.to_string_lossy(), OWN_FOLDER));
+        } else if !line.starts_with(STACK_FRAME)
+            && !line.starts_with(STACK_ELLIPSIS)
             && let Some(last) = records.last_mut()
         {
             last.push('\n');
             last.push_str(&line.replace(&*dir.to_string_lossy(), OWN_FOLDER));
         }
     }
-    records.retain(|record| !TIMING_DEPENDENT.iter().any(|skipped| record.contains(skipped)));
-    for run in records.chunk_by_mut(|left, right| left.contains(LEVEL_SAVE) && right.contains(LEVEL_SAVE)) {
+    records.retain(|record| {
+        !TIMING_DEPENDENT
+            .iter()
+            .any(|skipped| record.contains(skipped))
+    });
+    for run in
+        records.chunk_by_mut(|left, right| left.contains(LEVEL_SAVE) && right.contains(LEVEL_SAVE))
+    {
         run.sort_unstable();
     }
     records
@@ -81,7 +101,12 @@ fn records(dir: &Path, part: Part) -> Vec<String> {
 
 fn is_record(line: &str) -> bool {
     let bytes = line.as_bytes();
-    bytes.len() > TIME_PREFIX && bytes[0] == b'[' && bytes[3] == b':' && bytes[6] == b':' && bytes[9] == b']' && bytes[10] == b' '
+    bytes.len() > TIME_PREFIX
+        && bytes[0] == b'['
+        && bytes[3] == b':'
+        && bytes[6] == b':'
+        && bytes[9] == b']'
+        && bytes[10] == b' '
 }
 
 fn normalize(record: &str) -> String {
@@ -104,7 +129,10 @@ fn normalize(record: &str) -> String {
     }
     if let Some(start) = record.find(LOCAL_SERVICES) {
         let port = start + LOCAL_SERVICES.len();
-        let digits = record[port..].bytes().take_while(u8::is_ascii_digit).count();
+        let digits = record[port..]
+            .bytes()
+            .take_while(u8::is_ascii_digit)
+            .count();
         record.replace_range(port..port + digits, "<port>");
     }
     if let Some(start) = record.find(READY) {

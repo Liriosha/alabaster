@@ -25,7 +25,10 @@ impl<S: ?Sized> SensorSlot<S> {
         S: Sensor<C>,
     {
         let time_to_tick = i64::from(random.next_int_bounded(sensor.scan_rate()));
-        SensorSlot { time_to_tick, sensor }
+        SensorSlot {
+            time_to_tick,
+            sensor,
+        }
     }
 
     pub fn due<C: ?Sized>(&mut self) -> bool

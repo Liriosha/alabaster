@@ -77,7 +77,11 @@ impl Entities {
     pub(in crate::game) fn set_chunk_ticking(&mut self, chunk: (i32, i32), ticking: bool) {
         let mut changed = false;
         self.watching_access(chunk, |store| {
-            changed = if ticking { store.ticking_chunks.insert(chunk) } else { store.ticking_chunks.remove(&chunk) };
+            changed = if ticking {
+                store.ticking_chunks.insert(chunk)
+            } else {
+                store.ticking_chunks.remove(&chunk)
+            };
         });
         if !changed {
             return;

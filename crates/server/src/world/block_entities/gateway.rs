@@ -18,13 +18,17 @@ pub struct Gateway {
 }
 
 fn in_spawnable_bounds([x, y, z]: Pos) -> bool {
-    (-MAX_HEIGHT..MAX_HEIGHT).contains(&y) && (-MAX_HORIZONTAL..MAX_HORIZONTAL).contains(&x) && (-MAX_HORIZONTAL..MAX_HORIZONTAL).contains(&z)
+    (-MAX_HEIGHT..MAX_HEIGHT).contains(&y)
+        && (-MAX_HORIZONTAL..MAX_HORIZONTAL).contains(&x)
+        && (-MAX_HORIZONTAL..MAX_HORIZONTAL).contains(&z)
 }
 
 impl Gateway {
     pub fn load(&self, tag: &Compound) -> Gateway {
         let exit = match tag.get(EXIT) {
-            Some(Tag::IntArray(values)) => <[i32; 3]>::try_from(values.as_slice()).ok().filter(|exit| in_spawnable_bounds(*exit)),
+            Some(Tag::IntArray(values)) => <[i32; 3]>::try_from(values.as_slice())
+                .ok()
+                .filter(|exit| in_spawnable_bounds(*exit)),
             _ => None,
         };
         Gateway {

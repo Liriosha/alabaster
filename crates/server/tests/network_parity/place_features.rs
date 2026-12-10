@@ -3,9 +3,9 @@ use std::time::Duration;
 
 use super::commands::{run, suggest};
 use super::join::Session;
-use calcite_protocol::play;
 use super::players::OPERATOR;
 use super::scenario::compare_scenarios;
+use calcite_protocol::play;
 
 pub const GROUP: &str = "place-features";
 const LIGHT_SETTLES: Duration = Duration::from_secs(2);
@@ -78,8 +78,16 @@ const PLACES: &[&str] = &[
     "setblock 40 -50 20 air",
 ];
 const DRAIN: &str = "tick step 40";
-const RESAVE: &[&str] = &["setblock 54 -50 20 stone", "setblock 54 -50 20 air", "tick unfreeze"];
-const SUGGESTIONS: &[&str] = &["/place feature ", "/place feature minecraft:end_", "/place feature end_platform 1 2 "];
+const RESAVE: &[&str] = &[
+    "setblock 54 -50 20 stone",
+    "setblock 54 -50 20 air",
+    "tick unfreeze",
+];
+const SUGGESTIONS: &[&str] = &[
+    "/place feature ",
+    "/place feature minecraft:end_",
+    "/place feature end_platform 1 2 ",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, place)])

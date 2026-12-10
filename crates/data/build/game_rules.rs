@@ -5,7 +5,10 @@ use serde_json::Value;
 
 use crate::extractor::Extraction;
 
-pub const EXTRACTION: Extraction = Extraction { source: "build/GameRuleDefinitions.java", outputs: &["game_rules.json"] };
+pub const EXTRACTION: Extraction = Extraction {
+    source: "build/GameRuleDefinitions.java",
+    outputs: &["game_rules.json"],
+};
 
 pub fn generate(out_dir: &Path, out: &mut String) {
     let extracted = out_dir.join(EXTRACTION.outputs[0]);
@@ -23,12 +26,20 @@ pub fn generate(out_dir: &Path, out: &mut String) {
         };
         let bound = |key: &str| match &entry[key] {
             Value::Null => "None".to_owned(),
-            value => format!("Some({})", value.as_i64().and_then(|value| i32::try_from(value).ok()).unwrap_or_else(|| panic!("game rule {name} has a non-int {key}"))),
+            value => format!(
+                "Some({})",
+                value
+                    .as_i64()
+                    .and_then(|value| i32::try_from(value).ok())
+                    .unwrap_or_else(|| panic!("game rule {name} has a non-int {key}"))
+            ),
         };
         let kind = match entry["type"].as_str() {
             Some("bool") => format!(
                 "GameRuleKind::Bool {{ default: {} }}",
-                entry["default"].as_bool().expect("boolean rules default to a flag")
+                entry["default"]
+                    .as_bool()
+                    .expect("boolean rules default to a flag")
             ),
             Some("int") => format!(
                 "GameRuleKind::Int(IntRule {{ default: {}, min: {}, max: {} }})",
@@ -39,10 +50,16 @@ pub fn generate(out_dir: &Path, out: &mut String) {
             other => panic!("game rule {name} has an unknown type {other:?}"),
         };
         let enabled = entry["enabled"].as_bool().expect("enabled is a flag");
-        let features: Vec<&str> = entry["features"].as_array().expect("features are a list").iter().map(|feature| feature.as_str().expect("feature names are text")).collect();
+        let features: Vec<&str> = entry["features"]
+            .as_array()
+            .expect("features are a list")
+            .iter()
+            .map(|feature| feature.as_str().expect("feature names are text"))
+            .collect();
         write!(table, "GameRuleDefinition {{ name: {name:?}, kind: {kind}, enabled: {enabled}, features: &{features:?} }},")
             .expect("writing to a string");
-        write!(ids, "pub const {}: usize = {id};", name.to_uppercase()).expect("writing to a string");
+        write!(ids, "pub const {}: usize = {id};", name.to_uppercase())
+            .expect("writing to a string");
     }
     writeln!(
         out,

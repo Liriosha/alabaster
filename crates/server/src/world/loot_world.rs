@@ -20,7 +20,11 @@ struct Roster {
 }
 
 #[derive(Clone, Default)]
-pub struct ScoreMirror(Arc<Mutex<HeldScores>>, Arc<Mutex<HashMap<String, String>>>, Arc<Mutex<Roster>>);
+pub struct ScoreMirror(
+    Arc<Mutex<HeldScores>>,
+    Arc<Mutex<HashMap<String, String>>>,
+    Arc<Mutex<Roster>>,
+);
 
 pub fn damage_allowed(team: Option<(&str, bool)>, other: Option<&str>) -> bool {
     team.is_none_or(|(name, friendly_fire)| other != Some(name) || friendly_fire)
@@ -28,7 +32,9 @@ pub fn damage_allowed(team: Option<(&str, bool)>, other: Option<&str>) -> bool {
 
 impl ScoreMirror {
     fn roster(&self) -> MutexGuard<'_, Roster> {
-        self.2.lock().expect("no thread panics while it mirrors a roster")
+        self.2
+            .lock()
+            .expect("no thread panics while it mirrors a roster")
     }
 
     pub fn name_player(&self, uuid: u128, name: &str) {
@@ -55,16 +61,25 @@ impl ScoreMirror {
     pub fn teams_allow_damage(&self, source: u128, target: u128) -> bool {
         let team = self.entity_team(source);
         let other = self.entity_team(target);
-        let friendly_fire = team.as_ref().is_none_or(|team| !self.roster().truces.contains(team));
-        damage_allowed(team.as_deref().map(|team| (team, friendly_fire)), other.as_deref())
+        let friendly_fire = team
+            .as_ref()
+            .is_none_or(|team| !self.roster().truces.contains(team));
+        damage_allowed(
+            team.as_deref().map(|team| (team, friendly_fire)),
+            other.as_deref(),
+        )
     }
 
     fn scores(&self) -> MutexGuard<'_, HeldScores> {
-        self.0.lock().expect("no thread panics while it mirrors a score")
+        self.0
+            .lock()
+            .expect("no thread panics while it mirrors a score")
     }
 
     fn teams(&self) -> MutexGuard<'_, HashMap<String, String>> {
-        self.1.lock().expect("no thread panics while it mirrors a team")
+        self.1
+            .lock()
+            .expect("no thread panics while it mirrors a team")
     }
 
     pub fn team(&self, holder: &str) -> Option<String> {
@@ -78,7 +93,9 @@ impl ScoreMirror {
         }
         match self.roster().names.get(&uuid) {
             Some(name) => teams.get(name).cloned(),
-            None => teams.get(&calcite_java::uuid::uuid_to_string(uuid)).cloned(),
+            None => teams
+                .get(&calcite_java::uuid::uuid_to_string(uuid))
+                .cloned(),
         }
     }
 
@@ -92,7 +109,11 @@ impl ScoreMirror {
 
     pub fn score(&self, holder: &str, objective: &str) -> Option<i32> {
         let scores = self.scores();
-        scores.get(holder)?.iter().find(|(name, _)| name == objective).map(|(_, value)| *value)
+        scores
+            .get(holder)?
+            .iter()
+            .find(|(name, _)| name == objective)
+            .map(|(_, value)| *value)
     }
 
     pub fn set(&self, (holder, hash): (&str, i32), objective: &str, value: i32) {
@@ -142,7 +163,9 @@ impl SharedStorage {
     }
 
     pub fn lock(&self) -> MutexGuard<'_, CommandStorage> {
-        self.0.lock().expect("no thread panics while it reads command storage")
+        self.0
+            .lock()
+            .expect("no thread panics while it reads command storage")
     }
 
     pub fn load(&self, namespace: &str) {
@@ -150,7 +173,12 @@ impl SharedStorage {
         if storage.was_read(namespace) {
             return;
         }
-        let saved = read_saved(SERVER_THREAD, storage.folder(), namespace, COMMAND_STORAGE_FILE);
+        let saved = read_saved(
+            SERVER_THREAD,
+            storage.folder(),
+            namespace,
+            COMMAND_STORAGE_FILE,
+        );
         if let Some(problem) = storage.load(namespace, saved.as_ref()) {
             report_invalid(SERVER_THREAD, namespace, COMMAND_STORAGE_FILE, &problem);
         }
@@ -169,7 +197,9 @@ impl SharedStorage {
     }
 
     pub fn number(&self, access: &StoredNumber) -> Option<Tag> {
-        self.with_tag(&access.storage, |tag| crate::game::stored_number(tag, &access.path))
+        self.with_tag(&access.storage, |tag| {
+            crate::game::stored_number(tag, &access.path)
+        })
     }
 }
 

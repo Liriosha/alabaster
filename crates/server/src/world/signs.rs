@@ -32,17 +32,22 @@ impl Editors {
     }
 
     fn within_reach(&self, uuid: u128, pos: Pos) -> bool {
-        self.0.iter().find(|editor| editor.uuid == uuid).is_some_and(|editor| {
-            let reach = editor.reach + EDIT_BUFFER;
-            let distance: f64 = (0..3)
-                .map(|axis| {
-                    let (min, max) = (f64::from(pos[axis]), f64::from(pos[axis]) + 1.0);
-                    let outside = (min - editor.eye[axis]).max(editor.eye[axis] - max).max(0.0);
-                    outside * outside
-                })
-                .sum();
-            distance < reach * reach
-        })
+        self.0
+            .iter()
+            .find(|editor| editor.uuid == uuid)
+            .is_some_and(|editor| {
+                let reach = editor.reach + EDIT_BUFFER;
+                let distance: f64 = (0..3)
+                    .map(|axis| {
+                        let (min, max) = (f64::from(pos[axis]), f64::from(pos[axis]) + 1.0);
+                        let outside = (min - editor.eye[axis])
+                            .max(editor.eye[axis] - max)
+                            .max(0.0);
+                        outside * outside
+                    })
+                    .sum();
+                distance < reach * reach
+            })
     }
 }
 
@@ -118,14 +123,21 @@ pub fn slot_facing(state: BlockState, pos: Pos, position: [f64; 3]) -> TextSlot 
     let center = match facing(state).filter(|_| wall) {
         Some(facing) => {
             let [step_x, _, step_z] = facing.offset().map(f64::from);
-            [CENTER - WALL_SIGN_INSET * step_x, CENTER - WALL_SIGN_INSET * step_z]
+            [
+                CENTER - WALL_SIGN_INSET * step_x,
+                CENTER - WALL_SIGN_INSET * step_z,
+            ]
         }
         None => [CENTER, CENTER],
     };
     let dx = position[0] - (f64::from(pos[0]) + center[0]);
     let dz = position[2] - (f64::from(pos[2]) + center[1]);
     let player = rad_to_deg(atan2(dz, dx)) as f32 - QUARTER_TURN;
-    if wrap_degrees(player - sign_degrees(state)).abs() <= QUARTER_TURN { TextSlot::Front } else { TextSlot::Back }
+    if wrap_degrees(player - sign_degrees(state)).abs() <= QUARTER_TURN {
+        TextSlot::Front
+    } else {
+        TextSlot::Back
+    }
 }
 
 fn sign_degrees(state: BlockState) -> f32 {

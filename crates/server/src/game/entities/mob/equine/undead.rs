@@ -66,7 +66,9 @@ pub fn set_trap(mob: &mut MobState, armed: bool) {
     }
     equine.trap.armed = armed;
     if armed {
-        mob.selectors.goals.add_goal(TRAP_PRIORITY, Box::new(SkeletonTrapGoal));
+        mob.selectors
+            .goals
+            .add_goal(TRAP_PRIORITY, Box::new(SkeletonTrapGoal));
     } else {
         mob.selectors.goals.take_where(|goal| goal.springs_trap());
     }
@@ -137,7 +139,11 @@ pub fn swim_sound(entity: &mut Entity, volume: f32) -> Option<(u32, f32)> {
             }
         }
     };
-    let volume = if on_ground { GROUND_SWIM_VOLUME } else { AIR_SWIM_VOLUME.min(volume * SWIM_VOLUME_SCALE) };
+    let volume = if on_ground {
+        GROUND_SWIM_VOLUME
+    } else {
+        AIR_SWIM_VOLUME.min(volume * SWIM_VOLUME_SCALE)
+    };
     Some((sound_id(sound), volume))
 }
 
@@ -160,7 +166,11 @@ pub fn can_be_leashed(entity: &Entity, store: &Entities) -> bool {
 impl TrapView for MobCtx<'_> {
     fn alive_player_within(&self, range: f64) -> bool {
         let position = self.me.body.position;
-        self.players.iter().any(|player| !player.spectator && player.glimpse.alive && player.glimpse.distance_to_sqr(position) < range * range)
+        self.players.iter().any(|player| {
+            !player.spectator
+                && player.glimpse.alive
+                && player.glimpse.distance_to_sqr(position) < range * range
+        })
     }
 
     fn spring_trap(&mut self) {
@@ -173,6 +183,7 @@ impl TrapView for MobCtx<'_> {
             let x = self.random.triangle(0.0, PUSH_SPREAD);
             *push = [x, self.random.triangle(0.0, PUSH_SPREAD)];
         }
-        self.effects.push(Effect::SpringTrap(Box::new(TrapSpring { pushes })));
+        self.effects
+            .push(Effect::SpringTrap(Box::new(TrapSpring { pushes })));
     }
 }

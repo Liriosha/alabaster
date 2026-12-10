@@ -59,7 +59,11 @@ impl<L: FeatureLevel> Grower<'_, L> {
             return true;
         }
         let delta: [i32; 3] = std::array::from_fn(|axis| end[axis] - start[axis]);
-        let steps = delta.iter().map(|value| value.abs()).max().expect("three axes");
+        let steps = delta
+            .iter()
+            .map(|value| value.abs())
+            .max()
+            .expect("three axes");
         let step = delta.map(|value| value as f32 / steps as f32);
         for index in 0..=steps {
             let moved = step.map(|value| float_floor(0.5 + index as f32 * value));
@@ -75,17 +79,25 @@ impl<L: FeatureLevel> Grower<'_, L> {
     }
 }
 
-pub fn place<L: FeatureLevel>(tree: &mut Grower<L>, tree_height: i32, origin: [i32; 3]) -> Vec<Attachment> {
+pub fn place<L: FeatureLevel>(
+    tree: &mut Grower<L>,
+    tree_height: i32,
+    origin: [i32; 3],
+) -> Vec<Attachment> {
     let height = tree_height + 2;
     let trunk_height = floor(f64::from(height) * TRUNK_HEIGHT_SCALE);
     tree.place_below_trunk(offset(origin, 0, -1, 0));
     let trunk_top = origin[1] + trunk_height;
     let mut relative_y = height - 5;
-    let mut clusters = vec![Cluster { position: offset(origin, 0, relative_y, 0), branch_base: trunk_top }];
+    let mut clusters = vec![Cluster {
+        position: offset(origin, 0, relative_y, 0),
+        branch_base: trunk_top,
+    }];
     while relative_y >= 0 {
         let shape = tree_shape(height, relative_y);
         if shape >= 0.0 {
-            let radius = f64::from(shape) * (f64::from(tree.random.next_float()) + BRANCH_LENGTH_MAGIC);
+            let radius =
+                f64::from(shape) * (f64::from(tree.random.next_float()) + BRANCH_LENGTH_MAGIC);
             let angle = f64::from(tree.random.next_float() * 2.0) * std::f64::consts::PI;
             let x = radius * calcite_math::sin(angle) + 0.5;
             let z = radius * calcite_math::cos(angle) + 0.5;
@@ -93,11 +105,19 @@ pub fn place<L: FeatureLevel>(tree: &mut Grower<L>, tree_height: i32, origin: [i
             if tree.make_limb(check_start, offset(check_start, 0, LIMB_HEIGHT, 0), false) {
                 let dx = origin[0] - check_start[0];
                 let dz = origin[2] - check_start[2];
-                let branch_height = f64::from(check_start[1]) - f64::from(dx * dx + dz * dz).sqrt() * BRANCH_SLOPE;
-                let branch_top = if branch_height > f64::from(trunk_top) { trunk_top } else { branch_height as i32 };
+                let branch_height =
+                    f64::from(check_start[1]) - f64::from(dx * dx + dz * dz).sqrt() * BRANCH_SLOPE;
+                let branch_top = if branch_height > f64::from(trunk_top) {
+                    trunk_top
+                } else {
+                    branch_height as i32
+                };
                 let base = [origin[0], branch_top, origin[2]];
                 if tree.make_limb(base, check_start, false) {
-                    clusters.push(Cluster { position: check_start, branch_base: branch_top });
+                    clusters.push(Cluster {
+                        position: check_start,
+                        branch_base: branch_top,
+                    });
                 }
             }
         }

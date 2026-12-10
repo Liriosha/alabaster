@@ -4,8 +4,8 @@ use crate::crash_report::{TICKING_BLOCK_ENTITY, crash};
 use calcite_data::{CookingKind, CookingRecipe, CraftedStack, Direction, RecipeData, entry_id};
 use calcite_items::{ItemStack, item_tag, validated_template};
 
-use super::block_entities::type_name;
 use super::Level;
+use super::block_entities::type_name;
 use super::blocks::Pos;
 use super::fuel::Resolvable;
 
@@ -53,13 +53,17 @@ pub fn furnace_slots_for_face(face: Direction) -> &'static [usize] {
 pub fn furnace_can_place(items: &[Option<ItemStack>], slot: usize, stack: &ItemStack) -> bool {
     match slot {
         RESULT_SLOT => false,
-        FUEL_SLOT => is_fuel(stack) || is_bucket(stack) && !items[FUEL_SLOT].as_ref().is_some_and(is_bucket),
+        FUEL_SLOT => {
+            is_fuel(stack) || is_bucket(stack) && !items[FUEL_SLOT].as_ref().is_some_and(is_bucket)
+        }
         _ => true,
     }
 }
 
 pub fn furnace_can_take_through_face(slot: usize, stack: &ItemStack, face: Direction) -> bool {
-    face != Direction::Down || slot != FUEL_SLOT || item_tag(FUEL_BOTTOM_TAKEABLE).is_some_and(|items| items.contains(&stack.item))
+    face != Direction::Down
+        || slot != FUEL_SLOT
+        || item_tag(FUEL_BOTTOM_TAKEABLE).is_some_and(|items| items.contains(&stack.item))
 }
 
 pub fn cooking_recipe<'a>(data: &'a RecipeData, name: &str) -> Option<&'a CookingRecipe> {
@@ -70,15 +74,26 @@ pub fn matches(recipe: &CookingRecipe, item: u32) -> bool {
     recipe.input.contains(&item)
 }
 
-pub fn find_recipe<'a>(data: &'a RecipeData, kind: CookingKind, item: u32, hint: Option<&str>) -> Option<&'a CookingRecipe> {
-    if let Some(hinted) = hint.and_then(|hint| cooking_recipe(data, hint)).filter(|recipe| recipe.kind == kind && matches(recipe, item)) {
+pub fn find_recipe<'a>(
+    data: &'a RecipeData,
+    kind: CookingKind,
+    item: u32,
+    hint: Option<&str>,
+) -> Option<&'a CookingRecipe> {
+    if let Some(hinted) = hint
+        .and_then(|hint| cooking_recipe(data, hint))
+        .filter(|recipe| recipe.kind == kind && matches(recipe, item))
+    {
         return Some(hinted);
     }
-    data.cooking.iter().find(|recipe| recipe.kind == kind && matches(recipe, item))
+    data.cooking
+        .iter()
+        .find(|recipe| recipe.kind == kind && matches(recipe, item))
 }
 
 pub fn crafted(result: &CraftedStack) -> ItemStack {
-    ItemStack::from_wire_patch(result.item, result.count, &result.patch).expect("recipe results are valid patches")
+    ItemStack::from_wire_patch(result.item, result.count, &result.patch)
+        .expect("recipe results are valid patches")
 }
 
 pub fn created(result: &CraftedStack) -> Option<ItemStack> {
@@ -96,11 +111,29 @@ pub fn result_of(recipe: &CookingRecipe) -> ItemStack {
 
 impl Level {
     fn burn_duration(&mut self, fuel: &ItemStack, pos: Pos) -> i32 {
-        self.resolved_int(fuel, Resolvable { component: COOKING_FUEL, index: 0 }, |level| level.container_site(pos), NO_BURN_TIME).unwrap_or_else(|thrown| crash(TICKING_BLOCK_ENTITY, thrown.line()))
+        self.resolved_int(
+            fuel,
+            Resolvable {
+                component: COOKING_FUEL,
+                index: 0,
+            },
+            |level| level.container_site(pos),
+            NO_BURN_TIME,
+        )
+        .unwrap_or_else(|thrown| crash(TICKING_BLOCK_ENTITY, thrown.line()))
     }
 
     fn speed_multiplier(&mut self, fuel: &ItemStack, pos: Pos) -> f32 {
-        self.resolved_float(fuel, Resolvable { component: COOKING_FUEL, index: 1 }, |level| level.container_site(pos), NORMAL_SPEED).unwrap_or_else(|thrown| crash(TICKING_BLOCK_ENTITY, thrown.line()))
+        self.resolved_float(
+            fuel,
+            Resolvable {
+                component: COOKING_FUEL,
+                index: 1,
+            },
+            |level| level.container_site(pos),
+            NORMAL_SPEED,
+        )
+        .unwrap_or_else(|thrown| crash(TICKING_BLOCK_ENTITY, thrown.line()))
     }
 }
 

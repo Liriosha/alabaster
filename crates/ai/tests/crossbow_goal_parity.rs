@@ -3,8 +3,8 @@ use crate::support;
 use std::collections::{HashMap, HashSet};
 
 use calcite_ai::{
-    BodyRotationControl, CombatView, Controlled, Controls, Goal, Hops, ItemHands, RandomLookAroundGoal, RangedCrossbowAttackGoal, Selectors, Sensing,
-    server_ai_step,
+    BodyRotationControl, CombatView, Controlled, Controls, Goal, Hops, ItemHands,
+    RandomLookAroundGoal, RangedCrossbowAttackGoal, Selectors, Sensing, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -28,14 +28,24 @@ fn change(world: &mut World) {
             player.position = moved(player.position, script, 6.0);
         }
         3 => {
-            let target = if script.next_int_bounded(4) == 0 { None } else { Some(20 + script.next_int_bounded(2)) };
+            let target = if script.next_int_bounded(4) == 0 {
+                None
+            } else {
+                Some(20 + script.next_int_bounded(2))
+            };
             world.set_target(target);
         }
         4 => {
             let player = script.next_int_bounded(2) as usize;
             world.players[player].alive = script.next_int_bounded(4) != 0;
         }
-        5 => world.hunt.crossbow = if script.next_int_bounded(5) == 0 { 0 } else { 1 + script.next_int_bounded(2) },
+        5 => {
+            world.hunt.crossbow = if script.next_int_bounded(5) == 0 {
+                0
+            } else {
+                1 + script.next_int_bounded(2)
+            }
+        }
         6 => {
             if script.next_int_bounded(3) == 0 {
                 world.stop_using_item();
@@ -104,7 +114,12 @@ fn setup(seed: i64) -> World {
         placed: HashMap::new(),
         lava: false,
         in_lava: false,
-        hunt: Hunt { target: Some(20), crossbow: MAIN_HAND, follow_range: Some(16.0), ..Hunt::default() },
+        hunt: Hunt {
+            target: Some(20),
+            crossbow: MAIN_HAND,
+            follow_range: Some(16.0),
+            ..Hunt::default()
+        },
         thinking: Default::default(),
     }
 }
@@ -112,8 +127,12 @@ fn setup(seed: i64) -> World {
 fn ours(seed: i64) -> Vec<String> {
     let mut world = setup(seed);
     let mut selectors: Selectors<dyn Goal<World>> = Selectors::default();
-    selectors.goals.add_goal(3, Box::new(RangedCrossbowAttackGoal::new(1.0, 8.0)));
-    selectors.goals.add_goal(10, Box::new(RandomLookAroundGoal::default()));
+    selectors
+        .goals
+        .add_goal(3, Box::new(RangedCrossbowAttackGoal::new(1.0, 8.0)));
+    selectors
+        .goals
+        .add_goal(10, Box::new(RandomLookAroundGoal::default()));
     let mut body = BodyRotationControl::default();
     let mut lines = Vec::new();
     for tick in 0..TICKS {
@@ -129,7 +148,15 @@ fn ours(seed: i64) -> Vec<String> {
             world.body.position = moved(world.body.position, &mut world.script, 0.4);
         }
         body.tick(&mut world.body);
-        let running: String = (0..selectors.goals.len()).map(|index| if selectors.goals.is_running(index) { '1' } else { '0' }).collect();
+        let running: String = (0..selectors.goals.len())
+            .map(|index| {
+                if selectors.goals.is_running(index) {
+                    '1'
+                } else {
+                    '0'
+                }
+            })
+            .collect();
         let mob = &world.body;
         lines.push(format!(
             "{seed} {tick} {} {} {} {} {} {} {} {} {} {running} | {}",
@@ -154,10 +181,18 @@ fn crossbow_attack_matches_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/CrossbowGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/CrossbowGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     for wanted in ["release", "shoot", "charging false", "OFF_HAND"] {
-        assert!(ours.iter().any(|line| line.contains(wanted)), "nothing matched {wanted}");
+        assert!(
+            ours.iter().any(|line| line.contains(wanted)),
+            "nothing matched {wanted}"
+        );
     }
     compare_lines(&vanilla, &ours);
 }

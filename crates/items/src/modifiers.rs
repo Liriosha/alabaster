@@ -23,10 +23,14 @@ impl ItemStack {
         let Some(Value::Map(enchantments)) = self.component(ENCHANTMENTS) else {
             return false;
         };
-        enchantments.iter().any(|(enchantment, _)| match enchantment {
-            Value::Reference(enchantment) => enchantment_attributes(*enchantment).effect_kinds.contains(&kind),
-            _ => unreachable!("enchantments map ids to levels"),
-        })
+        enchantments
+            .iter()
+            .any(|(enchantment, _)| match enchantment {
+                Value::Reference(enchantment) => enchantment_attributes(*enchantment)
+                    .effect_kinds
+                    .contains(&kind),
+                _ => unreachable!("enchantments map ids to levels"),
+            })
     }
 
     pub fn is_broken(&self) -> bool {
@@ -89,7 +93,12 @@ impl ItemStack {
     pub fn enchantments_in(&self, slot: EquipmentSlot) -> Vec<(u32, i32)> {
         self.enchantments()
             .into_iter()
-            .filter(|(enchantment, _)| enchantment_attributes(*enchantment).slots.iter().any(|&group| group_matches(u16::from(group), slot)))
+            .filter(|(enchantment, _)| {
+                enchantment_attributes(*enchantment)
+                    .slots
+                    .iter()
+                    .any(|&group| group_matches(u16::from(group), slot))
+            })
             .collect()
     }
 
@@ -97,7 +106,8 @@ impl ItemStack {
         let mut found = self.component_modifiers(slot);
         if let Some(Value::Map(enchantments)) = self.component(ENCHANTMENTS) {
             for (enchantment, level) in enchantments {
-                let (Value::Reference(enchantment), Value::Int(level)) = (enchantment, level) else {
+                let (Value::Reference(enchantment), Value::Int(level)) = (enchantment, level)
+                else {
                     unreachable!("enchantments map ids to levels");
                 };
                 let data = enchantment_attributes(*enchantment);

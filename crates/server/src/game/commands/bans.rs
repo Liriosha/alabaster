@@ -27,10 +27,18 @@ pub const EXECUTORS: &[(&str, Executor)] = &[
     ("pardon targets", pardon),
     ("pardon-ip target", pardon_ip),
 ];
-pub const SUGGESTERS: &[(&str, Suggester)] = &[("pardon targets", suggest_banned), ("pardon-ip target", suggest_banned_ips)];
+pub const SUGGESTERS: &[(&str, Suggester)] = &[
+    ("pardon targets", suggest_banned),
+    ("pardon-ip target", suggest_banned_ips),
+];
 
 fn suggest_banned(game: &Game, _: &Ctx, builder: Builder) -> Suggestions<Message> {
-    let names = game.shared.players.user_bans().into_iter().map(|(name, _)| name);
+    let names = game
+        .shared
+        .players
+        .user_bans()
+        .into_iter()
+        .map(|(name, _)| name);
     matching(names, builder)
 }
 
@@ -56,7 +64,12 @@ fn ban_ip_default(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
 
 fn ban_ip_with_reason(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let reason = game.resolve_message(message(context, "reason"), &context.source)?;
-    ban_ip_or_name(game, &context.source, string(context, "target"), Some(plain_text(&reason)))
+    ban_ip_or_name(
+        game,
+        &context.source,
+        string(context, "target"),
+        Some(plain_text(&reason)),
+    )
 }
 
 fn list_all(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -67,11 +80,19 @@ fn list_all(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
 }
 
 fn list_ips(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
-    Ok(show_list(game, &context.source, &game.shared.players.ip_bans()))
+    Ok(show_list(
+        game,
+        &context.source,
+        &game.shared.players.ip_bans(),
+    ))
 }
 
 fn list_players(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
-    Ok(show_list(game, &context.source, &game.shared.players.user_bans()))
+    Ok(show_list(
+        game,
+        &context.source,
+        &game.shared.players.user_bans(),
+    ))
 }
 
 fn pardon(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -85,7 +106,13 @@ fn pardon(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         count += 1;
         game.send_success(
             &context.source,
-            || Text::translatable("commands.pardon.success", vec![Tag::String(target.name.clone())]).into_tag(),
+            || {
+                Text::translatable(
+                    "commands.pardon.success",
+                    vec![Tag::String(target.name.clone())],
+                )
+                .into_tag()
+            },
             true,
         );
     }
@@ -106,7 +133,13 @@ fn pardon_ip(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     game.shared.players.pardon_ip(ip);
     game.send_success(
         &context.source,
-        || Text::translatable("commands.pardonip.success", vec![Tag::String(ip.to_owned())]).into_tag(),
+        || {
+            Text::translatable(
+                "commands.pardonip.success",
+                vec![Tag::String(ip.to_owned())],
+            )
+            .into_tag()
+        },
         true,
     );
     Ok(1)
@@ -130,8 +163,11 @@ fn ban_players(
         game.send_success(
             source,
             || {
-                Text::translatable("commands.ban.success", vec![Tag::String(target.name.clone()), reason_message])
-                    .into_tag()
+                Text::translatable(
+                    "commands.ban.success",
+                    vec![Tag::String(target.name.clone()), reason_message],
+                )
+                .into_tag()
             },
             true,
         );
@@ -163,7 +199,12 @@ fn ban_ip_or_name(
     }
 }
 
-fn ban_ip(game: &mut Game, source: &CommandSource, ip: &str, reason: Option<String>) -> Result<i32, CommandError> {
+fn ban_ip(
+    game: &mut Game,
+    source: &CommandSource,
+    ip: &str,
+    reason: Option<String>,
+) -> Result<i32, CommandError> {
     if game.shared.players.is_ip_banned(ip) {
         return Err(failure("commands.banip.failed", Vec::new()));
     }
@@ -177,7 +218,13 @@ fn ban_ip(game: &mut Game, source: &CommandSource, ip: &str, reason: Option<Stri
     game.shared.players.ban_ip(ip, details);
     game.send_success(
         source,
-        || Text::translatable("commands.banip.success", vec![Tag::String(ip.to_owned()), reason_message]).into_tag(),
+        || {
+            Text::translatable(
+                "commands.banip.success",
+                vec![Tag::String(ip.to_owned()), reason_message],
+            )
+            .into_tag()
+        },
         true,
     );
     let count = i32::try_from(players.len()).unwrap_or(i32::MAX);
@@ -204,7 +251,11 @@ fn ban_ip(game: &mut Game, source: &CommandSource, ip: &str, reason: Option<Stri
 fn show_list(game: &Game, source: &CommandSource, entries: &[(&str, &BanDetails)]) -> i32 {
     let count = i32::try_from(entries.len()).unwrap_or(i32::MAX);
     if entries.is_empty() {
-        game.send_success(source, || Text::translatable("commands.banlist.none", Vec::new()).into_tag(), false);
+        game.send_success(
+            source,
+            || Text::translatable("commands.banlist.none", Vec::new()).into_tag(),
+            false,
+        );
         return count;
     }
     game.send_success(
@@ -232,7 +283,8 @@ fn show_list(game: &Game, source: &CommandSource, entries: &[(&str, &BanDetails)
 fn reason_message(details: &BanDetails) -> Tag {
     match &details.reason {
         Some(reason) => Tag::String(reason.clone()),
-        None => Text::translatable("multiplayer.disconnect.banned.reason.default", Vec::new()).into_tag(),
+        None => Text::translatable("multiplayer.disconnect.banned.reason.default", Vec::new())
+            .into_tag(),
     }
 }
 

@@ -9,7 +9,12 @@ use crate::state;
 
 const LOOT_TABLE: &str = "minecraft:chests/spawn_bonus_chest";
 const UPDATE_CLIENTS: u32 = 2;
-const HORIZONTAL: [Direction; 4] = [Direction::North, Direction::East, Direction::South, Direction::West];
+const HORIZONTAL: [Direction; 4] = [
+    Direction::North,
+    Direction::East,
+    Direction::South,
+    Direction::West,
+];
 static EMPTY_CONTEXT: CollisionContext = CollisionContext::Empty { fluids: false };
 
 fn has_no_collision<L: LevelReader>(level: &L, pos: [i32; 3]) -> bool {
@@ -27,7 +32,11 @@ pub fn place<L: FeatureLevel>(level: &mut L, random: &mut L::Random, [x, _, z]: 
     let zs = shuffled_column(z & !15, random);
     for &column_x in &xs {
         for &column_z in &zs {
-            let chest = [column_x, level.height(HeightmapKind::MotionBlockingNoLeaves, column_x, column_z), column_z];
+            let chest = [
+                column_x,
+                level.height(HeightmapKind::MotionBlockingNoLeaves, column_x, column_z),
+                column_z,
+            ];
             if level.is_empty_block(chest) || has_no_collision(level, chest) {
                 place_chest(level, random, chest);
                 return true;

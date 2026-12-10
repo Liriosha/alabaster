@@ -8,14 +8,14 @@ use super::super::entities::{StoreHost, load_tree, mob};
 use super::super::shared::Shared;
 use super::super::text::Text;
 use super::arguments::{identifier, nbt, position};
-use super::message::{CommandError, failure};
 use super::message::Message;
+use super::message::{CommandError, failure};
 use super::source::Sources;
 use super::suggestions::{Builder, Suggester, filter_resources, tooltip};
 use super::target::Target;
 use super::{Ctx, Executor};
-use calcite_brigadier::Suggestions;
 use crate::log;
+use calcite_brigadier::Suggestions;
 
 const ENTITY: &str = "entity";
 const POS: &str = "pos";
@@ -42,41 +42,78 @@ pub const EXECUTORS: &[(&str, Executor)] = &[
     }),
 ];
 
-pub const SUGGESTERS: &[(&str, Suggester)] = &[("summon entity", suggest_summonable), ("execute summon entity", suggest_summonable)];
+pub const SUGGESTERS: &[(&str, Suggester)] = &[
+    ("summon entity", suggest_summonable),
+    ("execute summon entity", suggest_summonable),
+];
 
 fn suggest_summonable(_: &Game, _: &Ctx, mut builder: Builder) -> Suggestions<Message> {
     let contents = builder.remaining_lower().to_owned();
     let summonable = entity_types().iter().filter(|definition| definition.summon);
     let mut accept = |name: &str| {
-        let description = entity_types().iter().find(|definition| definition.name == name).map_or("", |definition| definition.description);
+        let description = entity_types()
+            .iter()
+            .find(|definition| definition.name == name)
+            .map_or("", |definition| definition.description);
         builder.suggest_with(name, tooltip(description));
     };
-    filter_resources(summonable.map(|definition| definition.name), &contents, &mut accept);
+    filter_resources(
+        summonable.map(|definition| definition.name),
+        &contents,
+        &mut accept,
+    );
     builder.build()
 }
 
 pub fn summon_and_redirect(game: &mut Game, context: &Ctx) -> Result<Sources, CommandError> {
     let (target, _) = create_entity(game, context, context.source.position, None, true, false)?;
-    Ok(game.view(target).map(|view| context.source.with_entity(target, view, &game.shared)).into_iter().collect())
+    Ok(game
+        .view(target)
+        .map(|view| context.source.with_entity(target, view, &game.shared))
+        .into_iter()
+        .collect())
 }
 
-fn summon(game: &mut Game, context: &Ctx, at: [f64; 3], tag: Option<&Compound>, finalize: bool) -> Result<i32, CommandError> {
+fn summon(
+    game: &mut Game,
+    context: &Ctx,
+    at: [f64; 3],
+    tag: Option<&Compound>,
+    finalize: bool,
+) -> Result<i32, CommandError> {
     let named = game.shows_success(&context.source, true);
     let (_, shown) = create_entity(game, context, at, tag, finalize, named)?;
     game.send_success(
         &context.source,
-        || Text::translatable("commands.summon.success", vec![shown.unwrap_or(Tag::String(String::new()))]).into_tag(),
+        || {
+            Text::translatable(
+                "commands.summon.success",
+                vec![shown.unwrap_or(Tag::String(String::new()))],
+            )
+            .into_tag()
+        },
         true,
     );
     Ok(1)
 }
 
-fn create_entity(game: &mut Game, context: &Ctx, at: [f64; 3], tag: Option<&Compound>, finalize: bool, named: bool) -> Result<(Target, Option<Tag>), CommandError> {
+fn create_entity(
+    game: &mut Game,
+    context: &Ctx,
+    at: [f64; 3],
+    tag: Option<&Compound>,
+    finalize: bool,
+    named: bool,
+) -> Result<(Target, Option<Tag>), CommandError> {
     let name = identifier(context, ENTITY);
-    let kind = entity_type_id(name).expect("the resource argument only accepts registered entity types");
+    let kind =
+        entity_type_id(name).expect("the resource argument only accepts registered entity types");
     let definition = &entity_types()[kind];
     if !definition.summon {
-        return Err(failure("entity.not_summonable", vec![Tag::String(name.to_owned())]));
+        return Err(failure(
+            "entity.not_summonable",
+            vec![Tag::String(name.to_owned())],
+        ));
     }
     let [x, y, z] = at.map(floor);
     let horizontal = |value: i32| (-HORIZONTAL_LIMIT..HORIZONTAL_LIMIT).contains(&value);
@@ -95,24 +132,42 @@ fn create_entity(game: &mut Game, context: &Ctx, at: [f64; 3], tag: Option<&Comp
     let level = context.source.level;
     let mut jockey = None;
     if finalize {
-        let Shared { world, entity_ids, .. } = &mut game.shared;
-        let mut host = StoreHost { store: &game.entities[level], ids: entity_ids, jockey: None };
-        mob::finalize_spawn(&mut tree[0], world, level, mob::SpawnReason::Command, &mut host);
+        let Shared {
+            world, entity_ids, ..
+        } = &mut game.shared;
+        let mut host = StoreHost {
+            store: &game.entities[level],
+            ids: entity_ids,
+            jockey: None,
+        };
+        mob::finalize_spawn(
+            &mut tree[0],
+            world,
+            level,
+            mob::SpawnReason::Command,
+            &mut host,
+        );
         jockey = host.jockey;
         game.play_copper_spawn_sound(level, &tree[0]);
     }
-    if tree.iter().any(|entity| game.entities[level].has_uuid(entity.uuid)) {
+    if tree
+        .iter()
+        .any(|entity| game.entities[level].has_uuid(entity.uuid))
+    {
         return Err(failure("commands.summon.failed.uuid", Vec::new()));
     }
     if let Some(rider) = game.seat_jockey(level, &mut tree[0], jockey) {
         tree.push(rider);
     }
     let id = tree[0].id;
-    let shown = named.then(|| tree[0].display_name(game.scoreboard.team_of(&uuid_to_string(tree[0].uuid))));
+    let shown =
+        named.then(|| tree[0].display_name(game.scoreboard.team_of(&uuid_to_string(tree[0].uuid))));
     for entity in tree {
         if entity.removed {
             let name = entity.definition().name;
-            log::warn(&format!("Tried to add entity {name} but it was marked as removed already"));
+            log::warn(&format!(
+                "Tried to add entity {name} but it was marked as removed already"
+            ));
         } else {
             game.spawn_entity(level, entity);
         }

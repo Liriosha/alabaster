@@ -12,7 +12,17 @@ impl Subject for Entity {
     fn take_cart_steps(&mut self) -> Option<Vec<CartStep>> {
         let cart = super::minecart::state_mut(self)?;
         let steps = std::mem::take(&mut cart.lerp_steps);
-        Some(steps.into_iter().map(|step| CartStep { position: step.position, movement: step.movement, rotation: [pack_degrees(step.y_rot), pack_degrees(step.x_rot)], weight: step.weight }).collect())
+        Some(
+            steps
+                .into_iter()
+                .map(|step| CartStep {
+                    position: step.position,
+                    movement: step.movement,
+                    rotation: [pack_degrees(step.y_rot), pack_degrees(step.x_rot)],
+                    weight: step.weight,
+                })
+                .collect(),
+        )
     }
 
     fn take_sync_velocity(&mut self) -> bool {
@@ -58,7 +68,13 @@ impl Subject for Entity {
 
     fn pairing_extras(&self) -> Vec<Vec<u8>> {
         match &self.behavior {
-            Behavior::Mob(mob) => mob.living.attributes.syncable(self.id).into_iter().chain(mob.equipment.pairing(self.id)).collect(),
+            Behavior::Mob(mob) => mob
+                .living
+                .attributes
+                .syncable(self.id)
+                .into_iter()
+                .chain(mob.equipment.pairing(self.id))
+                .collect(),
             _ => Vec::new(),
         }
     }
@@ -66,7 +82,29 @@ impl Subject for Entity {
     fn collisions(&self) -> Option<[bool; 2]> {
         match self.behavior {
             Behavior::Item(_) => Some(self.body.collisions()),
-            Behavior::Orb(_) | Behavior::Falling(_) | Behavior::Tnt(_) | Behavior::Mob(_) | Behavior::Projectile(_) | Behavior::Arrow(_) | Behavior::Cloud(_) | Behavior::Hook(_) | Behavior::Lightning(_) | Behavior::Knot(_) | Behavior::Crystal | Behavior::Frame(_) | Behavior::Painting(_) | Behavior::Boat(_) | Behavior::Minecart(_) | Behavior::Eye(_) | Behavior::Cushion(_) | Behavior::Marker | Behavior::Limb(_) | Behavior::Interaction(_) | Behavior::Display(_) | Behavior::Fangs(_) | Behavior::ItemSpawner(_) => None,
+            Behavior::Orb(_)
+            | Behavior::Falling(_)
+            | Behavior::Tnt(_)
+            | Behavior::Mob(_)
+            | Behavior::Projectile(_)
+            | Behavior::Arrow(_)
+            | Behavior::Cloud(_)
+            | Behavior::Hook(_)
+            | Behavior::Lightning(_)
+            | Behavior::Knot(_)
+            | Behavior::Crystal
+            | Behavior::Frame(_)
+            | Behavior::Painting(_)
+            | Behavior::Boat(_)
+            | Behavior::Minecart(_)
+            | Behavior::Eye(_)
+            | Behavior::Cushion(_)
+            | Behavior::Marker
+            | Behavior::Limb(_)
+            | Behavior::Interaction(_)
+            | Behavior::Display(_)
+            | Behavior::Fangs(_)
+            | Behavior::ItemSpawner(_) => None,
         }
     }
 
@@ -75,12 +113,34 @@ impl Subject for Entity {
             Behavior::Falling(falling) => falling.requires_precise_position(),
             Behavior::Tnt(tnt) => tnt.requires_precise_position(),
             Behavior::Mob(_) => super::mob::happy_ghast_precise(self),
-            Behavior::Item(_) | Behavior::Orb(_) |Behavior::Projectile(_) | Behavior::Arrow(_) | Behavior::Cloud(_) | Behavior::Hook(_) | Behavior::Lightning(_) | Behavior::Knot(_) | Behavior::Crystal | Behavior::Frame(_) | Behavior::Painting(_) | Behavior::Boat(_) | Behavior::Minecart(_) | Behavior::Eye(_) | Behavior::Cushion(_) | Behavior::Marker | Behavior::Limb(_) | Behavior::Interaction(_) | Behavior::Display(_) | Behavior::Fangs(_) | Behavior::ItemSpawner(_) => false,
+            Behavior::Item(_)
+            | Behavior::Orb(_)
+            | Behavior::Projectile(_)
+            | Behavior::Arrow(_)
+            | Behavior::Cloud(_)
+            | Behavior::Hook(_)
+            | Behavior::Lightning(_)
+            | Behavior::Knot(_)
+            | Behavior::Crystal
+            | Behavior::Frame(_)
+            | Behavior::Painting(_)
+            | Behavior::Boat(_)
+            | Behavior::Minecart(_)
+            | Behavior::Eye(_)
+            | Behavior::Cushion(_)
+            | Behavior::Marker
+            | Behavior::Limb(_)
+            | Behavior::Interaction(_)
+            | Behavior::Display(_)
+            | Behavior::Fangs(_)
+            | Behavior::ItemSpawner(_) => false,
         }
     }
 
     fn spawn_position(&self) -> Option<[f64; 3]> {
-        super::knot_pos(self).or_else(|| super::hanging::hanging(self).map(|hanging| hanging.pos)).map(|pos| pos.map(f64::from))
+        super::knot_pos(self)
+            .or_else(|| super::hanging::hanging(self).map(|hanging| hanging.pos))
+            .map(|pos| pos.map(f64::from))
     }
 
     fn add_entity_data(&self) -> i32 {
@@ -89,7 +149,23 @@ impl Subject for Entity {
             Behavior::Projectile(_) | Behavior::Arrow(_) => 0,
             Behavior::Hook(hook) => hook.owner_id,
             Behavior::Mob(_) => i32::from(super::mob::warden_emerging(self)),
-            Behavior::Item(_) | Behavior::Orb(_) | Behavior::Tnt(_) | Behavior::Cloud(_) | Behavior::Lightning(_) | Behavior::Knot(_) | Behavior::Crystal | Behavior::Boat(_) | Behavior::Minecart(_) | Behavior::Eye(_) | Behavior::Cushion(_) | Behavior::Marker | Behavior::Limb(_) | Behavior::Interaction(_) | Behavior::Display(_) | Behavior::Fangs(_) | Behavior::ItemSpawner(_) => 0,
+            Behavior::Item(_)
+            | Behavior::Orb(_)
+            | Behavior::Tnt(_)
+            | Behavior::Cloud(_)
+            | Behavior::Lightning(_)
+            | Behavior::Knot(_)
+            | Behavior::Crystal
+            | Behavior::Boat(_)
+            | Behavior::Minecart(_)
+            | Behavior::Eye(_)
+            | Behavior::Cushion(_)
+            | Behavior::Marker
+            | Behavior::Limb(_)
+            | Behavior::Interaction(_)
+            | Behavior::Display(_)
+            | Behavior::Fangs(_)
+            | Behavior::ItemSpawner(_) => 0,
             Behavior::Frame(frame) => frame.hanging.direction as i32,
             Behavior::Painting(painting) => painting.hanging.direction as i32,
         }

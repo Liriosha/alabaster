@@ -11,17 +11,20 @@ use std::process::Command;
 use std::sync::Arc;
 use std::time::Duration;
 
-use eframe::egui::{self, ColorImage, Frame, IconData, Margin, TextureHandle, TextureOptions, ViewportBuilder, ViewportCommand};
+use eframe::egui::{
+    self, ColorImage, Frame, IconData, Margin, TextureHandle, TextureOptions, ViewportBuilder,
+    ViewportCommand,
+};
 
+use super::Link;
+use super::settings::GuiSettings;
+use crate::messages::{Event, EventSender};
 use console::Console;
 use header::Action;
 use players::Players;
 use preferences::Store;
-use super::settings::GuiSettings;
 use stats::Stats;
 use theme::Theme;
-use super::Link;
-use crate::messages::{Event, EventSender};
 
 const MARK_TEXTURE: &str = "mark";
 
@@ -32,8 +35,17 @@ pub fn run(settings: GuiSettings, link: Arc<Link>, events: EventSender) {
         .with_title(settings.title.clone())
         .with_inner_size([settings.width, settings.height])
         .with_min_inner_size([settings.min_width, settings.min_height])
-        .with_icon(Arc::new(IconData { rgba: rgba.clone(), width: pixels, height: pixels }));
-    let options = eframe::NativeOptions { viewport, centered: true, event_loop_builder: Some(Box::new(any_thread)), ..Default::default() };
+        .with_icon(Arc::new(IconData {
+            rgba: rgba.clone(),
+            width: pixels,
+            height: pixels,
+        }));
+    let options = eframe::NativeOptions {
+        viewport,
+        centered: true,
+        event_loop_builder: Some(Box::new(any_thread)),
+        ..Default::default()
+    };
     let title = settings.title.clone();
     let result = eframe::run_native(
         &title,
@@ -43,12 +55,23 @@ pub fn run(settings: GuiSettings, link: Arc<Link>, events: EventSender) {
             let theme = Theme::new(&settings.colours, &settings.layout, &settings.icons);
             theme.install(context, &settings);
             let side = pixels as usize;
-            let mark = context.load_texture(MARK_TEXTURE, ColorImage::from_rgba_unmultiplied([side, side], &rgba), TextureOptions::LINEAR);
+            let mark = context.load_texture(
+                MARK_TEXTURE,
+                ColorImage::from_rgba_unmultiplied([side, side], &rgba),
+                TextureOptions::LINEAR,
+            );
             let preferences = Store::load(&settings);
             context.set_zoom_factor(preferences.current().zoom);
             let repainted = context.clone();
             link.repaint_with(move || repainted.request_repaint());
-            Ok(Box::new(Window::new(settings, theme, mark, preferences, link, events)))
+            Ok(Box::new(Window::new(
+                settings,
+                theme,
+                mark,
+                preferences,
+                link,
+                events,
+            )))
         }),
     );
     if let Err(error) = result {
@@ -86,10 +109,29 @@ struct Window {
 }
 
 impl Window {
-    fn new(settings: GuiSettings, theme: Theme, mark: TextureHandle, preferences: Store, link: Arc<Link>, events: EventSender) -> Window {
+    fn new(
+        settings: GuiSettings,
+        theme: Theme,
+        mark: TextureHandle,
+        preferences: Store,
+        link: Arc<Link>,
+        events: EventSender,
+    ) -> Window {
         let stats = Stats::new(&settings.stats);
         let console = Console::new(settings.log_lines, settings.command_history);
-        Window { settings, theme, mark, preferences, link, events, stats, players: Players::default(), console, closing: false, copied: false }
+        Window {
+            settings,
+            theme,
+            mark,
+            preferences,
+            link,
+            events,
+            stats,
+            players: Players::default(),
+            console,
+            closing: false,
+            copied: false,
+        }
     }
 
     fn stop(&mut self, context: &egui::Context) {
@@ -108,9 +150,12 @@ impl Window {
         } else {
             &self.settings.folder_opener_unix
         };
-        let opened = std::env::current_dir().and_then(|folder| Command::new(opener).arg(folder).spawn());
+        let opened =
+            std::env::current_dir().and_then(|folder| Command::new(opener).arg(folder).spawn());
         if let Err(error) = opened {
-            crate::log::warn(&format!("Couldn't open the server folder with {opener}: {error}"));
+            crate::log::warn(&format!(
+                "Couldn't open the server folder with {opener}: {error}"
+            ));
         }
     }
 }
@@ -131,30 +176,67 @@ impl eframe::App for Window {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let layout = self.theme.layout.clone();
         let context = ui.ctx().clone();
-        let state = header::State { mark: &self.mark, address: self.link.address(), closing: self.closing, confirm: self.preferences.current().confirm };
+        let state = header::State {
+            mark: &self.mark,
+            address: self.link.address(),
+            closing: self.closing,
+            confirm: self.preferences.current().confirm,
+        };
         let mut action = None;
-        let header = Frame::NONE.fill(self.theme.card).inner_margin(Margin::symmetric(layout.padding, 0));
-        egui::Panel::top("header").exact_size(layout.header_height).show_separator_line(false).frame(header).show(ui, |ui| {
-            action = header::show(ui, &self.theme, &self.settings.texts, &state, &mut self.copied);
-        });
+        let header = Frame::NONE
+            .fill(self.theme.card)
+            .inner_margin(Margin::symmetric(layout.padding, 0));
+        egui::Panel::top("header")
+            .exact_size(layout.header_height)
+            .show_separator_line(false)
+            .frame(header)
+            .show(ui, |ui| {
+                action = header::show(
+                    ui,
+                    &self.theme,
+                    &self.settings.texts,
+                    &state,
+                    &mut self.copied,
+                );
+            });
         match action {
             Some(Action::Settings) => self.preferences.toggle(),
             Some(Action::Folder) => self.open_folder(),
             Some(Action::Stop) => self.stop(&context),
             None => {}
         }
-        let side = Frame::NONE.fill(self.theme.ground).inner_margin(Margin { left: layout.gap, right: 0, top: layout.gap, bottom: layout.gap });
-        let entries = self.link.players();
-        egui::Panel::left("side").resizable(false).exact_size(layout.side_width).show_separator_line(false).frame(side).show(ui, |ui| {
-            self.stats.show(ui, &self.theme, &self.settings.texts);
-            self.players.show(ui, &self.theme, &self.settings, self.preferences.current(), &entries, &self.events);
+        let side = Frame::NONE.fill(self.theme.ground).inner_margin(Margin {
+            left: layout.gap,
+            right: 0,
+            top: layout.gap,
+            bottom: layout.gap,
         });
-        let main = Frame::NONE.fill(self.theme.ground).inner_margin(Margin::same(layout.gap));
+        let entries = self.link.players();
+        egui::Panel::left("side")
+            .resizable(false)
+            .exact_size(layout.side_width)
+            .show_separator_line(false)
+            .frame(side)
+            .show(ui, |ui| {
+                self.stats.show(ui, &self.theme, &self.settings.texts);
+                self.players.show(
+                    ui,
+                    &self.theme,
+                    &self.settings,
+                    self.preferences.current(),
+                    &entries,
+                    &self.events,
+                );
+            });
+        let main = Frame::NONE
+            .fill(self.theme.ground)
+            .inner_margin(Margin::same(layout.gap));
         egui::CentralPanel::default().frame(main).show(ui, |ui| {
             self.theme.card().show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.set_height(ui.available_height());
-                self.console.show(ui, &self.theme, &self.settings, &self.link, &self.events);
+                self.console
+                    .show(ui, &self.theme, &self.settings, &self.link, &self.events);
             });
         });
         if self.preferences.show(&context, &self.theme, &self.settings) {

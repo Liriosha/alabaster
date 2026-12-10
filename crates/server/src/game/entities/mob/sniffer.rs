@@ -45,8 +45,12 @@ pub struct Sniffer {
 pub fn constructed(mob: &mut MobState) {
     mob.navigation.path.set_can_float(true);
     mob.navigation.malus.set(PathType::Water, BLOCKED_MALUS);
-    mob.navigation.malus.set(PathType::OnTopOfPowderSnow, BLOCKED_MALUS);
-    mob.navigation.malus.set(PathType::DamageCautious, BLOCKED_MALUS);
+    mob.navigation
+        .malus
+        .set(PathType::OnTopOfPowderSnow, BLOCKED_MALUS);
+    mob.navigation
+        .malus
+        .set(PathType::DamageCautious, BLOCKED_MALUS);
     mob.navigation.restored_water_malus = Some(BLOCKED_MALUS);
 }
 
@@ -70,7 +74,11 @@ pub fn state_value(state: i32) -> EntityValue {
 }
 
 fn scaled(size: Dimensions, scale: f32) -> Dimensions {
-    Dimensions { width: size.width * scale, height: size.height * scale, eye_height: size.eye_height * scale }
+    Dimensions {
+        width: size.width * scale,
+        height: size.height * scale,
+        eye_height: size.eye_height * scale,
+    }
 }
 
 pub fn digging(data: &SynchedData) -> bool {
@@ -84,7 +92,11 @@ pub fn dimensions(adult: Dimensions, baby: bool, data: &SynchedData) -> Dimensio
 pub fn dimensions_in(adult: Dimensions, baby: bool, state: i32) -> Dimensions {
     let scale = if baby { BABY_SCALE } else { 1.0 };
     if state == DIGGING {
-        let digging = Dimensions { width: adult.width, height: adult.height - DIGGING_HEIGHT_OFFSET, eye_height: DIGGING_EYE_HEIGHT };
+        let digging = Dimensions {
+            width: adult.width,
+            height: adult.height - DIGGING_HEIGHT_OFFSET,
+            eye_height: DIGGING_EYE_HEIGHT,
+        };
         return scaled(digging, scale);
     }
     scaled(adult, scale)
@@ -114,7 +126,11 @@ pub fn voice(data: &SynchedData, voice: Voice) -> Option<u32> {
 }
 
 pub fn step_sound() -> StepSound {
-    StepSound::Fixed { sound: sound_id(STEP_SOUND), volume: STEP_VOLUME, pitch: PITCH }
+    StepSound::Fixed {
+        sound: sound_id(STEP_SOUND),
+        volume: STEP_VOLUME,
+        pitch: PITCH,
+    }
 }
 
 pub fn eat_sound() -> u32 {
@@ -126,7 +142,12 @@ pub fn egg() -> ItemStack {
 }
 
 pub fn plop(position: [f64; 3], pitch: f32) -> Footstep {
-    Footstep { sound: sound_id(EGG_PLOP_SOUND).into(), volume: VOLUME, pitch, position }
+    Footstep {
+        sound: sound_id(EGG_PLOP_SOUND).into(),
+        volume: VOLUME,
+        pitch,
+        position,
+    }
 }
 
 pub fn can_mate_in(state: i32) -> bool {

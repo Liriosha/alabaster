@@ -30,9 +30,15 @@ impl IntRule {
         if self.admits(value) {
             return Ok(value);
         }
-        let lower = self.min.map_or_else(|| "(-\u{221e}".to_owned(), |min| format!("[{min}"));
-        let upper = self.max.map_or_else(|| "+\u{221e})".to_owned(), |max| format!("{max}]"));
-        Err(format!("Value must be within range {lower}..{upper}: {value}"))
+        let lower = self
+            .min
+            .map_or_else(|| "(-\u{221e}".to_owned(), |min| format!("[{min}"));
+        let upper = self
+            .max
+            .map_or_else(|| "+\u{221e})".to_owned(), |max| format!("{max}]"));
+        Err(format!(
+            "Value must be within range {lower}..{upper}: {value}"
+        ))
     }
 }
 
@@ -46,7 +52,9 @@ pub struct GameRuleDefinition {
 
 impl GameRuleDefinition {
     pub fn available_with(&self, features: &[&str]) -> bool {
-        self.features.iter().all(|feature| features.contains(feature))
+        self.features
+            .iter()
+            .all(|feature| features.contains(feature))
     }
 }
 

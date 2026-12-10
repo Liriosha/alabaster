@@ -16,7 +16,13 @@ const CALM_CONDITIONS: [(MemoryKind, MemoryStatus); 3] = [
     (MemoryKind::HurtByEntity, MemoryStatus::Registered),
     (MemoryKind::NearestHostile, MemoryStatus::Registered),
 ];
-const PANIC_ERASED: [MemoryKind; 5] = [MemoryKind::Path, MemoryKind::WalkTarget, MemoryKind::LookTarget, MemoryKind::BreedTarget, MemoryKind::InteractionTarget];
+const PANIC_ERASED: [MemoryKind; 5] = [
+    MemoryKind::Path,
+    MemoryKind::WalkTarget,
+    MemoryKind::LookTarget,
+    MemoryKind::BreedTarget,
+    MemoryKind::InteractionTarget,
+];
 
 fn scared<C: BrainMob>(mob: &C) -> bool {
     mob.memories().has(MemoryKind::HurtBy) || mob.memories().has(MemoryKind::NearestHostile)
@@ -42,7 +48,8 @@ impl<C: GolemSummonerView> Task<C> for VillagerPanicTrigger {
                 mob.memories_mut().erase(kind);
             }
         }
-        mob.mind_mut().set_active_activity_if_possible(Activity::Panic);
+        mob.mind_mut()
+            .set_active_activity_if_possible(Activity::Panic);
     }
 
     fn tick(&mut self, mob: &mut C, time: i64) {
@@ -64,8 +71,18 @@ impl<C: BrainMob> Trigger<C> for VillagerCalmDown {
             .memories()
             .get_copy(HURT_BY_ENTITY)
             .and_then(|EntityRef(id)| mob.living(id))
-            .is_some_and(|attacker| mob.position().iter().zip(attacker.glimpse.position).map(|(a, b)| (a - b) * (a - b)).sum::<f64>() <= SAFE_DISTANCE_SQR);
-        if !mob.memories().has(MemoryKind::HurtBy) && !mob.memories().has(MemoryKind::NearestHostile) && !near_attacker {
+            .is_some_and(|attacker| {
+                mob.position()
+                    .iter()
+                    .zip(attacker.glimpse.position)
+                    .map(|(a, b)| (a - b) * (a - b))
+                    .sum::<f64>()
+                    <= SAFE_DISTANCE_SQR
+            });
+        if !mob.memories().has(MemoryKind::HurtBy)
+            && !mob.memories().has(MemoryKind::NearestHostile)
+            && !near_attacker
+        {
             mob.memories_mut().erase(MemoryKind::HurtBy);
             mob.memories_mut().erase(MemoryKind::HurtByEntity);
             mob.update_activity_from_schedule();

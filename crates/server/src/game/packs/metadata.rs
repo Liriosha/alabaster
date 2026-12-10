@@ -6,7 +6,9 @@ use calcite_nbt::Tag;
 
 use super::super::component::{Decoding, decode, encode};
 use super::features::{Features, hash_set_order};
-use super::format::{Declared, PackFormat, Range, compatible, contains, int, int_range, pack_format};
+use super::format::{
+    Declared, PackFormat, Range, compatible, contains, int, int_range, pack_format,
+};
 use crate::log;
 
 const PARSE_EXCEPTION: &str = "com.google.gson.JsonParseException";
@@ -35,7 +37,10 @@ pub fn read(id: &str, text: Option<&str>) -> Option<Metadata> {
             None
         }
         Err(exception) => {
-            log::warn(&format!("Failed to read pack {id} metadata\n{}", caused(&exception)));
+            log::warn(&format!(
+                "Failed to read pack {id} metadata\n{}",
+                caused(&exception)
+            ));
             None
         }
     }
@@ -78,7 +83,10 @@ fn parse(text: &str) -> Result<Option<Metadata>, Vec<String>> {
     let root = match parse_object(text) {
         Ok(root) => root,
         Err(exception) => {
-            log::warn(&format!("Error reading pack metadata, attempting fallback type\n{}", caused(&exception)));
+            log::warn(&format!(
+                "Error reading pack metadata, attempting fallback type\n{}",
+                caused(&exception)
+            ));
             return Err(exception);
         }
     };
@@ -112,7 +120,9 @@ fn parse(text: &str) -> Result<Option<Metadata>, Vec<String>> {
 }
 
 pub fn section<'a>(root: &'a Members, name: &str) -> Option<&'a JsonElement> {
-    root.iter().find(|(key, _)| key == name).map(|(_, value)| value)
+    root.iter()
+        .find(|(key, _)| key == name)
+        .map(|(_, value)| value)
 }
 
 fn object(value: &JsonElement) -> Result<&Members, String> {
@@ -126,19 +136,36 @@ fn joined(errors: Vec<String>) -> String {
 fn pack_section(section: &JsonElement) -> Result<(Tag, Range), String> {
     let description = description(section);
     let range = object(section).and_then(|fields| {
-        declared(fields, ("min_format", "max_format", Some("pack_format"), "supported_formats"))
-            .and_then(|declared| declared.validate(true, false, "Pack", "supported_formats"))
+        declared(
+            fields,
+            (
+                "min_format",
+                "max_format",
+                Some("pack_format"),
+                "supported_formats",
+            ),
+        )
+        .and_then(|declared| declared.validate(true, false, "Pack", "supported_formats"))
     });
     match (description, range) {
         (Ok(description), Ok(range)) => Ok((description, range)),
-        (description, range) => Err(joined([description.err(), range.err()].into_iter().flatten().collect())),
+        (description, range) => Err(joined(
+            [description.err(), range.err()]
+                .into_iter()
+                .flatten()
+                .collect(),
+        )),
     }
 }
 
 fn description(section: &JsonElement) -> Result<Tag, String> {
     let fields = object(section)?;
-    let value = json::get(fields, "description")
-        .ok_or_else(|| format!("No key description in MapLike[{}]", json::object_text(fields)))?;
+    let value = json::get(fields, "description").ok_or_else(|| {
+        format!(
+            "No key description in MapLike[{}]",
+            json::object_text(fields)
+        )
+    })?;
     let decoding = Decoding::new();
     let component = decode_json(value, |tag| decode(&decoding, tag).into_result())?;
     Ok(encode(&component))
@@ -146,9 +173,18 @@ fn description(section: &JsonElement) -> Result<Tag, String> {
 
 fn declared(fields: &Members, names: (&str, &str, Option<&str>, &str)) -> Result<Declared, String> {
     let mut errors = Vec::new();
-    let min = optional(&mut errors, json::get(fields, names.0).map(|value| pack_format(value, 0)));
-    let max = optional(&mut errors, json::get(fields, names.1).map(|value| pack_format(value, i32::MAX)));
-    let format = optional(&mut errors, names.2.and_then(|name| json::get(fields, name)).map(int));
+    let min = optional(
+        &mut errors,
+        json::get(fields, names.0).map(|value| pack_format(value, 0)),
+    );
+    let max = optional(
+        &mut errors,
+        json::get(fields, names.1).map(|value| pack_format(value, i32::MAX)),
+    );
+    let format = optional(
+        &mut errors,
+        names.2.and_then(|name| json::get(fields, name)).map(int),
+    );
     let supported = optional(&mut errors, json::get(fields, names.3).map(int_range));
     if !errors.is_empty() {
         return Err(joined(errors));
@@ -173,36 +209,61 @@ fn optional<T>(errors: &mut Vec<String>, result: Option<Result<T, String>>) -> O
 
 fn features(section: &JsonElement) -> Result<Features, String> {
     let fields = object(section)?;
-    let enabled = json::get(fields, "enabled").ok_or_else(|| format!("No key enabled in MapLike[{section}]"))?;
-    let list = enabled.elements().ok_or_else(|| format!("Not a json array: {enabled}"))?;
+    let enabled = json::get(fields, "enabled")
+        .ok_or_else(|| format!("No key enabled in MapLike[{section}]"))?;
+    let list = enabled
+        .elements()
+        .ok_or_else(|| format!("Not a json array: {enabled}"))?;
     let mut names = Vec::with_capacity(list.len());
     for value in list {
-        let text = value.as_str().ok_or_else(|| format!("Not a string: {value}"))?;
-        names.push(identifier::parse(text).ok_or_else(|| format!("Not a valid resource location: {text}"))?);
+        let text = value
+            .as_str()
+            .ok_or_else(|| format!("Not a string: {value}"))?;
+        names.push(
+            identifier::parse(text)
+                .ok_or_else(|| format!("Not a valid resource location: {text}"))?,
+        );
     }
     let (features, unknown) = Features::from_names(names.iter().map(String::as_str));
     if unknown.is_empty() {
         return Ok(features);
     }
     let unknown: Vec<&str> = unknown.iter().map(String::as_str).collect();
-    Err(format!("Unknown feature ids: [{}]", hash_set_order(&unknown).join(", ")))
+    Err(format!(
+        "Unknown feature ids: [{}]",
+        hash_set_order(&unknown).join(", ")
+    ))
 }
 
 fn overlays(section: &JsonElement) -> Result<Vec<String>, String> {
     let fields = object(section)?;
-    let entries = json::get(fields, "entries").ok_or_else(|| format!("No key entries in MapLike[{section}]"))?;
-    let list = entries.elements().ok_or_else(|| format!("Not a json array: {entries}"))?;
+    let entries = json::get(fields, "entries")
+        .ok_or_else(|| format!("No key entries in MapLike[{section}]"))?;
+    let list = entries
+        .elements()
+        .ok_or_else(|| format!("Not a json array: {entries}"))?;
     let mut parsed = Vec::with_capacity(list.len());
     for entry in list {
         let fields = object(entry)?;
         let directory = json::get(fields, "directory")
             .ok_or_else(|| format!("No key directory in MapLike[{entry}]"))
-            .and_then(|value| value.as_str().ok_or_else(|| format!("Not a string: {value}")))
+            .and_then(|value| {
+                value
+                    .as_str()
+                    .ok_or_else(|| format!("Not a string: {value}"))
+            })
             .and_then(valid_directory);
         let declared = declared(fields, ("min_format", "max_format", None, "formats"));
         match (declared, directory) {
             (Ok(declared), Ok(directory)) => parsed.push((declared, directory.to_owned())),
-            (declared, directory) => return Err(joined([declared.err(), directory.err()].into_iter().flatten().collect())),
+            (declared, directory) => {
+                return Err(joined(
+                    [declared.err(), directory.err()]
+                        .into_iter()
+                        .flatten()
+                        .collect(),
+                ));
+            }
         }
     }
     let min_version = parsed

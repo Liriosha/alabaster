@@ -19,7 +19,11 @@ const NAMED_STATUE: [i32; 3] = [-2, -60, 2];
 const EXPOSED_STATUE: [i32; 3] = [-2, -60, -1];
 const CARRYING_TICKS: u64 = 140;
 
-const PLACE: &[&str] = &["gamerule random_tick_speed 0", "gamerule mob_drops false", "tp @s 0.5 -60 0.5 -90 0"];
+const PLACE: &[&str] = &[
+    "gamerule random_tick_speed 0",
+    "gamerule mob_drops false",
+    "tp @s 0.5 -60 0.5 -90 0",
+];
 const GOLEMS: &[&str] = &[
     r#"summon copper_golem 2.5 -60 -1.5 {NoAI:1b,attributes:[{id:"minecraft:movement_speed",base:0.20000000298023224d}],UUID:[I;7,23,1,1],Rotation:[0f,0f],weather_state:"exposed",next_weather_age:1000000L,Tags:["waxer"]}"#,
     r#"summon copper_golem 2.5 -60 0.5 {NoAI:1b,attributes:[{id:"minecraft:movement_speed",base:0.20000000298023224d}],UUID:[I;7,23,1,2],Rotation:[0f,0f],weather_state:"oxidized",next_weather_age:1000000L,Tags:["scraped"]}"#,
@@ -28,7 +32,10 @@ const GOLEMS: &[&str] = &[
     r#"summon copper_golem 0.5 -60 3.5 {NoAI:1b,attributes:[{id:"minecraft:movement_speed",base:0.20000000298023224d}],UUID:[I;7,23,1,5],Rotation:[0f,0f],next_weather_age:1000000L,Tags:["holder"],equipment:{mainhand:{id:"minecraft:copper_ingot",count:3}}}"#,
 ];
 const HONEYCOMB: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:honeycomb 2"];
-const WAXED: &[&str] = &["data get entity @e[tag=waxer,limit=1] next_weather_age", "data get entity @s SelectedItem"];
+const WAXED: &[&str] = &[
+    "data get entity @e[tag=waxer,limit=1] next_weather_age",
+    "data get entity @s SelectedItem",
+];
 const AXE: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:iron_axe"];
 const SCRAPED: &[&str] = &[
     "data get entity @e[tag=waxer,limit=1] weather_state",
@@ -58,7 +65,9 @@ const STATUES: &[&str] = &[
     "execute if block -3 -60 2 minecraft:comparator[powered=true]",
     "item replace entity @s weapon.mainhand with minecraft:iron_axe",
 ];
-const POLISHED: &[&str] = &["execute if block -2 -60 -1 minecraft:copper_golem_statue[facing=north,copper_golem_pose=standing]"];
+const POLISHED: &[&str] = &[
+    "execute if block -2 -60 -1 minecraft:copper_golem_statue[facing=north,copper_golem_pose=standing]",
+];
 const RELEASED: &[&str] = &[
     "execute if block -2 -60 2 minecraft:air",
     "execute as @e[type=copper_golem,name=Bob] run data merge entity @s {NoAI:1b,next_weather_age:-2L}",
@@ -200,31 +209,81 @@ fn tend(party: &mut Party<'_>) {
         panic!("five copper golems were summoned");
     };
     commands(party, HONEYCOMB, SETTLE);
-    party.step_for(OPERATOR, "waxes the exposed golem", &[use_on(waxer)], SETTLE);
-    party.step_for(OPERATOR, "waxes the waxed golem again", &[use_on(waxer)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "waxes the exposed golem",
+        &[use_on(waxer)],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "waxes the waxed golem again",
+        &[use_on(waxer)],
+        SETTLE,
+    );
     commands(party, WAXED, SETTLE);
     commands(party, AXE, SETTLE);
     party.step_for(OPERATOR, "scrapes the wax off", &[use_on(waxer)], SETTLE);
-    party.step_for(OPERATOR, "scrapes the exposed golem clean", &[use_on(waxer)], SETTLE);
-    party.step_for(OPERATOR, "scrapes the clean golem", &[use_on(waxer)], SETTLE);
-    party.step_for(OPERATOR, "scrapes the oxidized golem", &[use_on(scraped)], SETTLE);
-    party.step_for(OPERATOR, "scrapes the fresh golem", &[use_on(fresh)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "scrapes the exposed golem clean",
+        &[use_on(waxer)],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "scrapes the clean golem",
+        &[use_on(waxer)],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "scrapes the oxidized golem",
+        &[use_on(scraped)],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "scrapes the fresh golem",
+        &[use_on(fresh)],
+        SETTLE,
+    );
     commands(party, SCRAPED, SETTLE);
     commands(party, SHEARS, SETTLE);
-    party.step_for(OPERATOR, "shears the antenna flower", &[use_on(flowered)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "shears the antenna flower",
+        &[use_on(flowered)],
+        SETTLE,
+    );
     party.step_for(OPERATOR, "shears the bare golem", &[use_on(fresh)], SETTLE);
     commands(party, SHORN, SETTLE);
     commands(party, EMPTY_HAND, SETTLE);
     party.step_for(OPERATOR, "takes the held ingots", &[use_on(holder)], SETTLE);
-    party.step_for(OPERATOR, "reaches for an empty hand", &[use_on(fresh)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "reaches for an empty hand",
+        &[use_on(fresh)],
+        SETTLE,
+    );
     commands(party, TAKEN, SETTLE);
 }
 
 fn statues(party: &mut Party<'_>) {
     commands(party, STATUES, SETTLE);
     let operator = Sequence::default();
-    party.step_for(OPERATOR, "scrapes the exposed statue", &[operator.click(MAIN_HAND, EXPOSED_STATUE, Direction::Up, MIDDLE)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "scrapes the exposed statue",
+        &[operator.click(MAIN_HAND, EXPOSED_STATUE, Direction::Up, MIDDLE)],
+        SETTLE,
+    );
     commands(party, POLISHED, SETTLE);
-    party.step_for(OPERATOR, "wakes the named statue", &[operator.click(MAIN_HAND, NAMED_STATUE, Direction::Up, MIDDLE)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "wakes the named statue",
+        &[operator.click(MAIN_HAND, NAMED_STATUE, Direction::Up, MIDDLE)],
+        SETTLE,
+    );
     commands(party, RELEASED, SETTLE);
 }

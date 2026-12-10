@@ -22,7 +22,10 @@ const LANDING: [&str; 2] = [
 ];
 const TO_LANDING: &str = "execute in minecraft:the_end run tp Stoker -92.5 80 57.5 90 0";
 const IN_VOID_GATEWAY: [f64; 3] = [-93.5, 80.0, 57.5];
-const GATEWAYS_LEFT: [&str; 2] = ["execute in minecraft:the_end run setblock -94 80 57 air", "execute in minecraft:the_end run setblock -1098 85 661 air"];
+const GATEWAYS_LEFT: [&str; 2] = [
+    "execute in minecraft:the_end run setblock -94 80 57 air",
+    "execute in minecraft:the_end run setblock -1098 85 661 air",
+];
 const ARRIVAL: Duration = Duration::from_secs(3);
 
 pub fn travel(party: &mut Party<'_>) {
@@ -30,9 +33,24 @@ pub fn travel(party: &mut Party<'_>) {
         command(party, OPERATOR, &[line]);
     }
     command(party, OPERATOR, &[TO_GATEWAYS]);
-    party.step_for(STOKER, "steps into an exact gateway", &moving(Some(IN_EXACT_GATEWAY), None, true), COOLDOWN_PASS);
-    party.step_for(STOKER, "walks up to a gateway", &moving(Some(BESIDE_GATEWAY), None, true), COOLDOWN_PASS);
-    party.step_for(STOKER, "steps into the gateway", &moving(Some(IN_GATEWAY), None, true), COOLDOWN_PASS);
+    party.step_for(
+        STOKER,
+        "steps into an exact gateway",
+        &moving(Some(IN_EXACT_GATEWAY), None, true),
+        COOLDOWN_PASS,
+    );
+    party.step_for(
+        STOKER,
+        "walks up to a gateway",
+        &moving(Some(BESIDE_GATEWAY), None, true),
+        COOLDOWN_PASS,
+    );
+    party.step_for(
+        STOKER,
+        "steps into the gateway",
+        &moving(Some(IN_GATEWAY), None, true),
+        COOLDOWN_PASS,
+    );
     for line in GATEWAYS_GONE {
         command(party, OPERATOR, &[line]);
     }
@@ -43,7 +61,12 @@ pub fn to_new_island(party: &mut Party<'_>) {
     command(party, OPERATOR, &[TO_LANDING]);
     party.step_for(STOKER, "arrives on a platform in the void", &[], ARRIVAL);
     command(party, OPERATOR, &[LANDING[1]]);
-    party.step_for(STOKER, "steps into it and lands on a new island", &moving(Some(IN_VOID_GATEWAY), None, true), ARRIVAL);
+    party.step_for(
+        STOKER,
+        "steps into it and lands on a new island",
+        &moving(Some(IN_VOID_GATEWAY), None, true),
+        ARRIVAL,
+    );
     for line in GATEWAYS_LEFT {
         command(party, OPERATOR, &[line]);
     }

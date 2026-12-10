@@ -36,7 +36,10 @@ impl BrainView for MobCtx<'_> {
     }
 
     fn update_sensor_ranges(&mut self) {
-        self.me.world.sensor_range.set(calcite_ai::CombatView::follow_range(self));
+        self.me
+            .world
+            .sensor_range
+            .set(calcite_ai::CombatView::follow_range(self));
     }
 
     fn scheduled_activity(&self, schedule: Schedule) -> Activity {
@@ -78,6 +81,4 @@ impl MobCtx<'_> {
             animal.custom_server_ai_step();
         }
     }
-
-
 }

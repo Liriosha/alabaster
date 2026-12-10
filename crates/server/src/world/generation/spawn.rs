@@ -51,7 +51,10 @@ impl Level {
             let in_region = (chunk.0 - pos.0).abs() <= 1 && (chunk.1 - pos.1).abs() <= 1;
             match chunk == pos {
                 true => center.biome(block),
-                false => in_region.then(|| level.stored_biome(chunk, block)).flatten().unwrap_or_else(|| noise.uncached_biome(level.worldgen_level(), block)),
+                false => in_region
+                    .then(|| level.stored_biome(chunk, block))
+                    .flatten()
+                    .unwrap_or_else(|| noise.uncached_biome(level.worldgen_level(), block)),
             }
         };
         let spawn = OriginalSpawn {

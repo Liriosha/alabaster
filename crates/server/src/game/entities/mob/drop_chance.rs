@@ -10,13 +10,29 @@ pub fn equipment_drop_chance(source: &DamageSource, place: &Place, chance: f32) 
         return chance;
     };
     let level = &place.world.levels[place.level];
-    let mut own = attacker.drop_random.as_ref().map(|random| random.lock().expect("a drop random is never poisoned"));
+    let mut own = attacker
+        .drop_random
+        .as_ref()
+        .map(|random| random.lock().expect("a drop random is never poisoned"));
     let mut filter = Checks {
-        loot: |json: &'static str, enchantment_level: i32| damage_holds(level, json, (&culprit_facts(attacker), attacker.position), source, enchantment_level),
+        loot: |json: &'static str, enchantment_level: i32| {
+            damage_holds(
+                level,
+                json,
+                (&culprit_facts(attacker), attacker.position),
+                source,
+                enchantment_level,
+            )
+        },
         draw: |draw| match own.as_deref_mut() {
             Some(random) => draw_from(random, draw),
             None => level.random.draw_shared(|random| draw_from(random, draw)),
         },
     };
-    crate::game::enchanted::equipment_drop_chance(&attacker.worn_enchantments, &damage_scene(Some(attacker.kind), source), &mut filter, chance)
+    crate::game::enchanted::equipment_drop_chance(
+        &attacker.worn_enchantments,
+        &damage_scene(Some(attacker.kind), source),
+        &mut filter,
+        chance,
+    )
 }

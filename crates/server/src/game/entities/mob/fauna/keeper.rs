@@ -34,11 +34,17 @@ pub struct Perch {
 }
 
 pub fn retaliates(last_damage: Option<(usize, i64)>, game_time: i64) -> bool {
-    last_damage.is_some_and(|(kind, time)| game_time - time <= RETALIATION_TICKS && !damage_types()[kind].is(NO_WOLF_RETALIATION))
+    last_damage.is_some_and(|(kind, time)| {
+        game_time - time <= RETALIATION_TICKS && !damage_types()[kind].is(NO_WOLF_RETALIATION)
+    })
 }
 
 fn id_of(uuid: u128, keepers: &[Keeper], store: &Entities) -> Option<i32> {
-    keepers.iter().find(|keeper| keeper.uuid == uuid).map(|keeper| keeper.id).or_else(|| store.entity_with_uuid(uuid))
+    keepers
+        .iter()
+        .find(|keeper| keeper.uuid == uuid)
+        .map(|keeper| keeper.id)
+        .or_else(|| store.entity_with_uuid(uuid))
 }
 
 pub struct Sight<'a> {
@@ -50,13 +56,18 @@ pub struct Sight<'a> {
 }
 
 fn player_owner(keeper: &Keeper, sight: &Sight) -> Option<Owner> {
-    let player = sight.players.iter().find(|player| player.glimpse.id == keeper.id)?;
+    let player = sight
+        .players
+        .iter()
+        .find(|player| player.glimpse.id == keeper.id)?;
     Some(Owner {
         glimpse: player.glimpse,
         same_level: true,
         spectator: player.spectator,
         retaliates: retaliates(keeper.last_damage, sight.game_time),
-        hurt_by: keeper.hurt_by.and_then(|uuid| id_of(uuid, sight.keepers, sight.store)),
+        hurt_by: keeper
+            .hurt_by
+            .and_then(|uuid| id_of(uuid, sight.keepers, sight.store)),
         hurt_by_time: keeper.hurt_by_time,
         hurt: keeper.hurt,
         hurt_time: keeper.hurt_time,
@@ -72,7 +83,11 @@ fn mob_owner(uuid: u128, sight: &Sight) -> Option<Owner> {
         same_level: true,
         spectator: false,
         retaliates: retaliates(mob.combat.last_damage, sight.game_time),
-        hurt_by: hurt_by.and_then(|hurt_by| hurt_by.id.or_else(|| id_of(hurt_by.uuid, sight.keepers, sight.store))),
+        hurt_by: hurt_by.and_then(|hurt_by| {
+            hurt_by
+                .id
+                .or_else(|| id_of(hurt_by.uuid, sight.keepers, sight.store))
+        }),
         hurt_by_time: hurt_by.map_or(0, |hurt_by| hurt_by.time),
         hurt: mob.combat.hurt_mob.map(|(id, _)| id),
         hurt_time: mob.combat.hurt_mob.map_or(0, |(_, stamp)| stamp),
@@ -92,5 +107,14 @@ pub fn resolve(uuid: u128, sight: &Sight) -> Option<Owner> {
 
 fn stray_owner(uuid: u128, sight: &Sight) -> Option<Owner> {
     let stray = sight.strays.iter().find(|stray| stray.uuid == uuid)?;
-    Some(Owner { glimpse: stray.glimpse, same_level: false, spectator: stray.spectator, retaliates: false, hurt_by: None, hurt_by_time: 0, hurt: None, hurt_time: 0 })
+    Some(Owner {
+        glimpse: stray.glimpse,
+        same_level: false,
+        spectator: stray.spectator,
+        retaliates: false,
+        hurt_by: None,
+        hurt_by_time: 0,
+        hurt: None,
+        hurt_time: 0,
+    })
 }

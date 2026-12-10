@@ -42,9 +42,14 @@ struct Coefficients {
 impl Coefficients {
     fn compute(mode: UpscaleMode, alpha: f32) -> Coefficients {
         match mode {
-            UpscaleMode::NearestNeighbor => Coefficients { len: 1, values: [1.0, 0.0, 0.0, 0.0] },
+            UpscaleMode::NearestNeighbor => Coefficients {
+                len: 1,
+                values: [1.0, 0.0, 0.0, 0.0],
+            },
             UpscaleMode::InterpolateLinear => linear(alpha),
-            UpscaleMode::InterpolateCosine => linear(-(cos(f64::from(std::f32::consts::PI * alpha)) - 1.0) / 2.0),
+            UpscaleMode::InterpolateCosine => {
+                linear(-(cos(f64::from(std::f32::consts::PI * alpha)) - 1.0) / 2.0)
+            }
             UpscaleMode::InterpolateCubic => {
                 let (square, cube) = (alpha * alpha, alpha * alpha * alpha);
                 Coefficients {
@@ -78,27 +83,43 @@ impl Coefficients {
         match self.len {
             1 => samples[start],
             2 => c1 * samples[start] + c2 * samples[start + stride],
-            _ => c1 * samples[start] + c2 * samples[start + stride] + c3 * samples[start + 2 * stride] + c4 * samples[start + 3 * stride],
+            _ => {
+                c1 * samples[start]
+                    + c2 * samples[start + stride]
+                    + c3 * samples[start + 2 * stride]
+                    + c4 * samples[start + 3 * stride]
+            }
         }
     }
 
     fn modify_range(&self, input: Interval) -> Interval {
         self.values[..self.len]
             .iter()
-            .fold(Interval::exact(0.0), |sum, coefficient| sum + Interval::exact(*coefficient) * input)
+            .fold(Interval::exact(0.0), |sum, coefficient| {
+                sum + Interval::exact(*coefficient) * input
+            })
     }
 }
 
 fn linear(alpha: f32) -> Coefficients {
-    Coefficients { len: 2, values: [1.0 - alpha, alpha, 0.0, 0.0] }
+    Coefficients {
+        len: 2,
+        values: [1.0 - alpha, alpha, 0.0, 0.0],
+    }
 }
 
 fn table(cell_size: i32, mode: UpscaleMode) -> Box<[Coefficients]> {
-    (0..cell_size).map(|index| Coefficients::compute(mode, index as f32 / cell_size as f32)).collect()
+    (0..cell_size)
+        .map(|index| Coefficients::compute(mode, index as f32 / cell_size as f32))
+        .collect()
 }
 
 pub(crate) fn modify_range(input: Interval, axis: UpscaleAxis) -> Interval {
-    Interval::encapsulating(table(axis.cell_size, axis.mode).iter().map(|coefficients| coefficients.modify_range(input)))
+    Interval::encapsulating(
+        table(axis.cell_size, axis.mode)
+            .iter()
+            .map(|coefficients| coefficients.modify_range(input)),
+    )
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -113,7 +134,12 @@ struct AxisPlan {
     cell_size: i32,
 }
 
-fn plan_upsample(axis: UpscaleAxis, output_min_block: i32, output_size: i32, output_step: i32) -> Option<AxisPlan> {
+fn plan_upsample(
+    axis: UpscaleAxis,
+    output_min_block: i32,
+    output_size: i32,
+    output_step: i32,
+) -> Option<AxisPlan> {
     let cell = axis.cell_size;
     let step = if output_size == 1 { cell } else { output_step };
     let output_max_block = output_min_block.wrapping_add((output_size - 1).wrapping_mul(step));
@@ -214,7 +240,14 @@ impl Upscaler {
         self.tables[1][y as usize].multiply(&samples_z, 0, 1)
     }
 
-    fn upscale_volume(&self, [x, y, z]: &[AxisPlan; 3], out: &mut [f32], volume: &Volume, cells: &[f32], cell_volume: &Volume) {
+    fn upscale_volume(
+        &self,
+        [x, y, z]: &[AxisPlan; 3],
+        out: &mut [f32],
+        volume: &Volume,
+        cells: &[f32],
+        cell_volume: &Volume,
+    ) {
         let counts = self.counts.map(|count| count as i32);
         let (stride_x, stride_z) = (self.stride_x(), self.stride_z());
         let mut scratch = Scratch {
@@ -233,12 +266,20 @@ impl Upscaler {
                         let sample_z = (cell_z + offset_z).min(cell_volume.size_z - 1);
                         for offset_y in 0..counts[1] {
                             let sample_y = offset_y.min(cell_volume.size_y - 1);
-                            let index = offset_x as usize * stride_x + offset_y as usize + offset_z as usize * stride_z;
-                            scratch.samples[index] = cells[cell_volume.index(sample_x, sample_y, sample_z)];
+                            let index = offset_x as usize * stride_x
+                                + offset_y as usize
+                                + offset_z as usize * stride_z;
+                            scratch.samples[index] =
+                                cells[cell_volume.index(sample_x, sample_y, sample_z)];
                         }
                     }
                 }
-                self.fill_cell(out, volume, [output_x, y.min_cell_output, output_z], &mut scratch);
+                self.fill_cell(
+                    out,
+                    volume,
+                    [output_x, y.min_cell_output, output_z],
+                    &mut scratch,
+                );
                 for cell_y in 1..y.cell_output_count {
                     let output_y = y.min_cell_output + cell_y * cell_y_size;
                     let new_offset_y = counts[1] - 1;
@@ -247,9 +288,13 @@ impl Upscaler {
                         let sample_x = (cell_x + offset_x).min(cell_volume.size_x - 1);
                         for offset_z in 0..counts[2] {
                             let sample_z = (cell_z + offset_z).min(cell_volume.size_z - 1);
-                            let column = offset_x as usize * stride_x + offset_z as usize * stride_z;
-                            scratch.samples.copy_within(column + 1..column + counts[1] as usize, column);
-                            scratch.samples[column + new_offset_y as usize] = cells[cell_volume.index(sample_x, new_sample_y, sample_z)];
+                            let column =
+                                offset_x as usize * stride_x + offset_z as usize * stride_z;
+                            scratch
+                                .samples
+                                .copy_within(column + 1..column + counts[1] as usize, column);
+                            scratch.samples[column + new_offset_y as usize] =
+                                cells[cell_volume.index(sample_x, new_sample_y, sample_z)];
                         }
                     }
                     self.fill_cell(out, volume, [output_x, output_y, output_z], &mut scratch);
@@ -258,11 +303,27 @@ impl Upscaler {
         }
     }
 
-    fn fill_cell(&self, out: &mut [f32], volume: &Volume, [output_x, output_y, output_z]: [i32; 3], scratch: &mut Scratch) {
+    fn fill_cell(
+        &self,
+        out: &mut [f32],
+        volume: &Volume,
+        [output_x, output_y, output_z]: [i32; 3],
+        scratch: &mut Scratch,
+    ) {
         let [cell_x, cell_y, cell_z] = self.axes.map(|axis| axis.cell_size);
         let first = |cell: i32, output: i32| if cell == 1 { 0 } else { 0.max(-output) };
-        let last = |cell: i32, output: i32, size: i32| if cell == 1 { 0 } else { cell.min(size - output) - 1 };
-        let [x0, y0, z0] = [first(cell_x, output_x), first(cell_y, output_y), first(cell_z, output_z)];
+        let last = |cell: i32, output: i32, size: i32| {
+            if cell == 1 {
+                0
+            } else {
+                cell.min(size - output) - 1
+            }
+        };
+        let [x0, y0, z0] = [
+            first(cell_x, output_x),
+            first(cell_y, output_y),
+            first(cell_z, output_z),
+        ];
         let x1 = last(cell_x, output_x, volume.size_x);
         let ranges = Ranges {
             y: [y0, last(cell_y, output_y, volume.size_y)],
@@ -280,9 +341,18 @@ impl Upscaler {
         }
     }
 
-    fn fill_cell_zy(&self, out: &mut [f32], scratch: &mut Scratch, ranges: &Ranges, mut index: usize, stride: usize) {
+    fn fill_cell_zy(
+        &self,
+        out: &mut [f32],
+        scratch: &mut Scratch,
+        ranges: &Ranges,
+        mut index: usize,
+        stride: usize,
+    ) {
         let [z0, z1] = ranges.z;
-        if self.axes[2].mode == UpscaleMode::InterpolateLinear && self.axes[1].mode == UpscaleMode::NearestNeighbor {
+        if self.axes[2].mode == UpscaleMode::InterpolateLinear
+            && self.axes[1].mode == UpscaleMode::NearestNeighbor
+        {
             let (v0, v1) = (scratch.x[0], scratch.x[1]);
             let step = (v1 - v0) * self.inverse_z;
             for z in z0..=z1 {
@@ -330,18 +400,38 @@ impl Upscaler {
 }
 
 impl Program {
-    pub(crate) fn sample_upscaled(&self, ctx: &mut SamplerContext, input: NodeId, upscaler: &Upscaler, [x, y, z]: [i32; 3]) -> f32 {
+    pub(crate) fn sample_upscaled(
+        &self,
+        ctx: &mut SamplerContext,
+        input: NodeId,
+        upscaler: &Upscaler,
+        [x, y, z]: [i32; 3],
+    ) -> f32 {
         let axes = upscaler.axes;
-        let in_cell = [x.rem_euclid(axes[0].cell_size), y.rem_euclid(axes[1].cell_size), z.rem_euclid(axes[2].cell_size)];
-        if in_cell.iter().zip(axes).all(|(offset, axis)| *offset == 0 && axis.mode.exact_on_vertex()) {
+        let in_cell = [
+            x.rem_euclid(axes[0].cell_size),
+            y.rem_euclid(axes[1].cell_size),
+            z.rem_euclid(axes[2].cell_size),
+        ];
+        if in_cell
+            .iter()
+            .zip(axes)
+            .all(|(offset, axis)| *offset == 0 && axis.mode.exact_on_vertex())
+        {
             return self.sample(ctx, input, x, y, z);
         }
         let min = |block: i32, offset: i32, axis: UpscaleAxis| {
-            block.wrapping_sub(offset).wrapping_sub(axis.mode.samples_before().wrapping_mul(axis.cell_size))
+            block
+                .wrapping_sub(offset)
+                .wrapping_sub(axis.mode.samples_before().wrapping_mul(axis.cell_size))
         };
         let volume = Volume::stepped(
             axes.map(|axis| axis.mode.sample_count()),
-            [min(x, in_cell[0], axes[0]), min(y, in_cell[1], axes[1]), min(z, in_cell[2], axes[2])],
+            [
+                min(x, in_cell[0], axes[0]),
+                min(y, in_cell[1], axes[1]),
+                min(z, in_cell[2], axes[2]),
+            ],
             axes.map(|axis| axis.cell_size),
         );
         let mut cells = ctx.take(volume.len());
@@ -351,7 +441,14 @@ impl Program {
         value
     }
 
-    pub(crate) fn upscaled_volume(&self, ctx: &mut SamplerContext, input: NodeId, upscaler: &Upscaler, out: &mut [f32], volume: &Volume) {
+    pub(crate) fn upscaled_volume(
+        &self,
+        ctx: &mut SamplerContext,
+        input: NodeId,
+        upscaler: &Upscaler,
+        out: &mut [f32],
+        volume: &Volume,
+    ) {
         let [x, y, z] = upscaler.axes;
         let plans = [
             plan_upsample(x, volume.min_x, volume.size_x, volume.step_x),
@@ -380,7 +477,8 @@ impl Program {
         for x in 0..volume.size_x {
             for z in 0..volume.size_z {
                 for y in 0..volume.size_y {
-                    out[volume.index(x, y, z)] = values[blocks.index(x * volume.step_x, y * volume.step_y, z * volume.step_z)];
+                    out[volume.index(x, y, z)] = values
+                        [blocks.index(x * volume.step_x, y * volume.step_y, z * volume.step_z)];
                 }
             }
         }
@@ -406,7 +504,10 @@ impl Program {
         );
         let mut cells = ctx.take(cell_volume.len());
         self.sample_volume(ctx, input, &mut cells, &cell_volume);
-        let wanted = plans.map(|plan| UpscaleAxis { mode: plan.mode, cell_size: plan.cell_size });
+        let wanted = plans.map(|plan| UpscaleAxis {
+            mode: plan.mode,
+            cell_size: plan.cell_size,
+        });
         if wanted == upscaler.axes {
             upscaler.upscale_volume(plans, out, volume, &cells, &cell_volume);
         } else {
@@ -415,12 +516,31 @@ impl Program {
         ctx.give(cells);
     }
 
-    pub(crate) fn sample_nearest(&self, ctx: &mut SamplerContext, input: NodeId, cells: [i32; 3], [x, y, z]: [i32; 3]) -> f32 {
+    pub(crate) fn sample_nearest(
+        &self,
+        ctx: &mut SamplerContext,
+        input: NodeId,
+        cells: [i32; 3],
+        [x, y, z]: [i32; 3],
+    ) -> f32 {
         let snap = |block: i32, cell: i32| block.div_euclid(cell).wrapping_mul(cell);
-        self.sample(ctx, input, snap(x, cells[0]), snap(y, cells[1]), snap(z, cells[2]))
+        self.sample(
+            ctx,
+            input,
+            snap(x, cells[0]),
+            snap(y, cells[1]),
+            snap(z, cells[2]),
+        )
     }
 
-    pub(crate) fn nearest_volume(&self, ctx: &mut SamplerContext, input: NodeId, cells: [i32; 3], out: &mut [f32], volume: &Volume) {
+    pub(crate) fn nearest_volume(
+        &self,
+        ctx: &mut SamplerContext,
+        input: NodeId,
+        cells: [i32; 3],
+        out: &mut [f32],
+        volume: &Volume,
+    ) {
         if volume.fits_on_grid(cells) {
             return self.sample_volume(ctx, input, out, volume);
         }

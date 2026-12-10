@@ -17,10 +17,17 @@ pub enum Aquifer {
 }
 
 impl Aquifer {
-    pub fn new(state: &RandomState, ctx: &mut SamplerContext, picker: FluidPicker, volume: &Volume) -> Aquifer {
+    pub fn new(
+        state: &RandomState,
+        ctx: &mut SamplerContext,
+        picker: FluidPicker,
+        volume: &Volume,
+    ) -> Aquifer {
         match state.aquifers() {
             None => Aquifer::Disabled(picker),
-            Some(&functions) => Aquifer::NoiseBased(Box::new(NoiseBasedAquifer::new(state, ctx, functions, picker, volume))),
+            Some(&functions) => Aquifer::NoiseBased(Box::new(NoiseBasedAquifer::new(
+                state, ctx, functions, picker, volume,
+            ))),
         }
     }
 
@@ -35,7 +42,9 @@ impl Aquifer {
         match self {
             Aquifer::Disabled(_) if density > 0.0 => None,
             Aquifer::Disabled(picker) => Some(picker.compute_fluid(x, y, z).at(y)),
-            Aquifer::NoiseBased(aquifer) => aquifer.compute_substance(&mut Samplers { state, ctx }, [x, y, z], density),
+            Aquifer::NoiseBased(aquifer) => {
+                aquifer.compute_substance(&mut Samplers { state, ctx }, [x, y, z], density)
+            }
         }
     }
 
@@ -57,4 +66,3 @@ impl Samplers<'_, '_, '_> {
         self.state.sample(self.ctx, function, x, y, z)
     }
 }
-

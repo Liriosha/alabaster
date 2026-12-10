@@ -56,7 +56,12 @@ impl GradientNoise {
         let d001 = grad_dot(self.permute(xy00.wrapping_add(z1)), rx, ry, rz - 1.0);
         let d101 = grad_dot(self.permute(xy10.wrapping_add(z1)), rx - 1.0, ry, rz - 1.0);
         let d011 = grad_dot(self.permute(xy01.wrapping_add(z1)), rx, ry - 1.0, rz - 1.0);
-        let d111 = grad_dot(self.permute(xy11.wrapping_add(z1)), rx - 1.0, ry - 1.0, rz - 1.0);
+        let d111 = grad_dot(
+            self.permute(xy11.wrapping_add(z1)),
+            rx - 1.0,
+            ry - 1.0,
+            rz - 1.0,
+        );
         lerp3(
             smoothstep(rx),
             smoothstep(original_relative_y),

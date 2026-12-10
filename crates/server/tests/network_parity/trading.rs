@@ -36,17 +36,35 @@ const BABY: &str = "summon villager 2.5 -60 -1.5 {NoAI:1b,Age:-24000,Rotation:[9
 const JOBLESS: &str = "summon villager 0.5 -60 2.5 {NoAI:1b,Rotation:[180f,0f]}";
 
 fn villager_type() -> i32 {
-    registry(ENTITY_TYPES).and_then(|types| types.id_of(VILLAGER)).expect("vanilla has villagers") as i32
+    registry(ENTITY_TYPES)
+        .and_then(|types| types.id_of(VILLAGER))
+        .expect("vanilla has villagers") as i32
 }
 
 fn summon(session: &mut Session, command: &str) -> i32 {
-    session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+    session.step(
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+        SETTLE,
+    );
     let kind = villager_type();
-    session.transcript.spawned.iter().rev().find(|(_, spawned)| *spawned == kind).map(|(id, _)| *id).expect("a villager was summoned")
+    session
+        .transcript
+        .spawned
+        .iter()
+        .rev()
+        .find(|(_, spawned)| *spawned == kind)
+        .map(|(id, _)| *id)
+        .expect("a villager was summoned")
 }
 
 fn talk(session: &mut Session, label: &str, villager: i32) {
-    let request = InteractRequest { entity: villager, hand: 0, location: [0.0, 1.0, 0.0], secondary: false };
+    let request = InteractRequest {
+        entity: villager,
+        hand: 0,
+        location: [0.0, 1.0, 0.0],
+        secondary: false,
+    };
     session.step(label, &[play::interact(&request)], STEP);
 }
 
@@ -71,17 +89,32 @@ fn market(session: &mut Session) {
     talk(session, "opens the armorer's trades", armorer);
     select(session, "picks the first trade", 0);
     select(session, "picks a trade out of range", 40);
-    container_clicks(session, &[click("shifts the payment out", 0, 0, QuickMove, &[], "")]);
+    container_clicks(
+        session,
+        &[click("shifts the payment out", 0, 0, QuickMove, &[], "")],
+    );
     close(session, "closes the armorer's trades");
     let farmer = summon(session, FARMER);
     talk(session, "opens the farmer's trades", farmer);
     select(session, "picks the bread", 0);
-    container_clicks(session, &[click("takes the bread", 2, 0, Pickup, &[], ""), click("puts it away", 20, 0, Pickup, &[], "")]);
+    container_clicks(
+        session,
+        &[
+            click("takes the bread", 2, 0, Pickup, &[], ""),
+            click("puts it away", 20, 0, Pickup, &[], ""),
+        ],
+    );
     run(session, CALM);
     select(session, "picks the coal trade", 1);
-    container_clicks(session, &[click("shifts the emeralds out", 2, 0, QuickMove, &[], "")]);
+    container_clicks(
+        session,
+        &[click("shifts the emeralds out", 2, 0, QuickMove, &[], "")],
+    );
     select(session, "picks the bread again", 0);
-    container_clicks(session, &[click("shifts the last bread out", 2, 0, QuickMove, &[], "")]);
+    container_clicks(
+        session,
+        &[click("shifts the last bread out", 2, 0, QuickMove, &[], "")],
+    );
     close(session, "closes the farmer's trades");
     talk(session, "opens the farmer's trades again", farmer);
     close(session, "closes them again");
@@ -94,5 +127,10 @@ fn market(session: &mut Session) {
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "trading", &[(OPERATOR, market)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "trading",
+        &[(OPERATOR, market)],
+    )
 }

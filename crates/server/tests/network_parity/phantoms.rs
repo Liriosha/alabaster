@@ -8,7 +8,11 @@ pub const GROUP: &str = "phantoms";
 
 const SETTLE: Duration = Duration::from_millis(1000);
 const DYING: Duration = Duration::from_millis(3000);
-const NIGHT: &[&str] = &["difficulty normal", "gamerule advance_time false", "time set midnight"];
+const NIGHT: &[&str] = &[
+    "difficulty normal",
+    "gamerule advance_time false",
+    "time set midnight",
+];
 const SAVED: &[&str] = &[
     "summon phantom ~8 ~2 ~ {NoAI:1b,UUID:[I;7,14,1,1],Tags:[\"small\",\"kept\"]}",
     "summon phantom ~8 ~2 ~8 {NoAI:1b,Silent:1b,UUID:[I;7,14,1,2],size:3,anchor_pos:[I;1,70,3],Tags:[\"big\",\"kept\"]}",
@@ -50,7 +54,11 @@ const HURT: &[&str] = &[
     "damage @e[tag=big,limit=1] 5 minecraft:generic",
     "data get entity @e[tag=small,limit=1] Health",
 ];
-const CLEANUP: &[&str] = &["kill @e[tag=small]", "kill @e[tag=big]", "kill @e[tag=huge]"];
+const CLEANUP: &[&str] = &[
+    "kill @e[tag=small]",
+    "kill @e[tag=big]",
+    "kill @e[tag=huge]",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_parties((vanilla, None), (ours, None), GROUP, flock)

@@ -17,7 +17,10 @@ impl Default for DataLayer {
 
 impl DataLayer {
     pub fn filled(value: u8) -> DataLayer {
-        DataLayer { data: None, default: value }
+        DataLayer {
+            data: None,
+            default: value,
+        }
     }
 
     pub fn from_bytes(bytes: [u8; LAYER_BYTES]) -> DataLayer {
@@ -25,12 +28,16 @@ impl DataLayer {
     }
 
     pub fn from_shared(bytes: Arc<[u8; LAYER_BYTES]>) -> DataLayer {
-        DataLayer { data: Some(bytes), default: 0 }
+        DataLayer {
+            data: Some(bytes),
+            default: 0,
+        }
     }
 
     pub fn shared(&self) -> Arc<[u8; LAYER_BYTES]> {
-        static FILLED: LazyLock<[Arc<[u8; LAYER_BYTES]>; 16]> =
-            LazyLock::new(|| std::array::from_fn(|value| Arc::new([(value as u8) * 17; LAYER_BYTES])));
+        static FILLED: LazyLock<[Arc<[u8; LAYER_BYTES]>; 16]> = LazyLock::new(|| {
+            std::array::from_fn(|value| Arc::new([(value as u8) * 17; LAYER_BYTES]))
+        });
         match &self.data {
             Some(data) => Arc::clone(data),
             None => Arc::clone(&FILLED[usize::from(self.default & 15)]),
@@ -74,7 +81,10 @@ impl DataLayer {
 
     pub fn data_mut(&mut self) -> &mut [u8; LAYER_BYTES] {
         let default = self.default;
-        Arc::make_mut(self.data.get_or_insert_with(|| Arc::new([default | default << 4; LAYER_BYTES])))
+        Arc::make_mut(
+            self.data
+                .get_or_insert_with(|| Arc::new([default | default << 4; LAYER_BYTES])),
+        )
     }
 
     pub fn to_bytes(&self) -> [u8; LAYER_BYTES] {

@@ -20,8 +20,12 @@ const EMPTY_SLOT: i16 = 2;
 const OUTSIDE_HOTBAR: i16 = 9;
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    let scenarios: [(&str, Script); 4] =
-        [(SNEAKER, sneak), (SPRINTER, sprint), (HATLESS, hide_hat), (HOLDER, hold)];
+    let scenarios: [(&str, Script); 4] = [
+        (SNEAKER, sneak),
+        (SPRINTER, sprint),
+        (HATLESS, hide_hat),
+        (HOLDER, hold),
+    ];
     compare_scenarios((vanilla, None), (ours, None), "stance", &scenarios)
 }
 
@@ -30,15 +34,39 @@ fn command(action: PlayerAction) -> Vec<u8> {
 }
 
 fn sneak(session: &mut Session) {
-    session.step("shift down", &[play::player_input(true), play::client_tick_end()], STEP);
-    session.step("try to glide", &[command(PlayerAction::StartFallFlying)], STEP);
-    session.step("shift up", &[play::player_input(false), play::client_tick_end()], STEP);
+    session.step(
+        "shift down",
+        &[play::player_input(true), play::client_tick_end()],
+        STEP,
+    );
+    session.step(
+        "try to glide",
+        &[command(PlayerAction::StartFallFlying)],
+        STEP,
+    );
+    session.step(
+        "shift up",
+        &[play::player_input(false), play::client_tick_end()],
+        STEP,
+    );
 }
 
 fn sprint(session: &mut Session) {
-    session.step("start sprinting", &[command(PlayerAction::StartSprinting)], STEP);
-    session.step("start again", &[command(PlayerAction::StartSprinting)], STEP);
-    session.step("stop sprinting", &[command(PlayerAction::StopSprinting)], STEP);
+    session.step(
+        "start sprinting",
+        &[command(PlayerAction::StartSprinting)],
+        STEP,
+    );
+    session.step(
+        "start again",
+        &[command(PlayerAction::StartSprinting)],
+        STEP,
+    );
+    session.step(
+        "stop sprinting",
+        &[command(PlayerAction::StopSprinting)],
+        STEP,
+    );
     session.step("fly unasked", &[play::player_abilities_request(true)], STEP);
 }
 
@@ -53,6 +81,10 @@ fn hide_hat(session: &mut Session) {
 
 fn hold(session: &mut Session) {
     session.step("hold sword", &[play::set_carried_item(SWORD_SLOT)], STEP);
-    session.step("outside hotbar", &[play::set_carried_item(OUTSIDE_HOTBAR)], STEP);
+    session.step(
+        "outside hotbar",
+        &[play::set_carried_item(OUTSIDE_HOTBAR)],
+        STEP,
+    );
     session.step("empty hand", &[play::set_carried_item(EMPTY_SLOT)], STEP);
 }

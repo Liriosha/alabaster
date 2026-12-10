@@ -22,7 +22,10 @@ impl Region {
     }
 
     pub fn area(&self) -> i64 {
-        self.length().iter().map(|&length| i64::from(length) + 1).product()
+        self.length()
+            .iter()
+            .map(|&length| i64::from(length) + 1)
+            .product()
     }
 
     pub fn intersects(&self, other: &Region) -> bool {
@@ -35,7 +38,9 @@ impl Region {
 
     pub fn positions(self) -> impl Iterator<Item = Pos> {
         let Region { min, max } = self;
-        (min[2]..=max[2]).flat_map(move |z| (min[1]..=max[1]).flat_map(move |y| (min[0]..=max[0]).map(move |x| [x, y, z])))
+        (min[2]..=max[2]).flat_map(move |z| {
+            (min[1]..=max[1]).flat_map(move |y| (min[0]..=max[0]).map(move |x| [x, y, z]))
+        })
     }
 }
 

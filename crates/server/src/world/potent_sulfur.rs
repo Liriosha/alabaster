@@ -5,8 +5,8 @@ use calcite_physics::CollisionContext;
 use calcite_random::{PositionalRandomFactory, RandomSource, XoroshiroRandom};
 
 use super::Level;
-use super::blocks::{Pos, UPDATE_ALL, named, sound_event};
 use super::block_entities::{Data, NO_COUNTDOWN};
+use super::blocks::{Pos, UPDATE_ALL, named, sound_event};
 use super::game_events::Context;
 use super::interaction::{Effect, value, with};
 
@@ -66,7 +66,16 @@ impl Level {
             _ => return,
         };
         self.block_event(pos, state.block(), 0, 0);
-        self.play_sound(sound_event(if continuous { CONTINUOUS_START } else { ERUPTION_START }), pos, 1.0, 1.0);
+        self.play_sound(
+            sound_event(if continuous {
+                CONTINUOUS_START
+            } else {
+                ERUPTION_START
+            }),
+            pos,
+            1.0,
+            1.0,
+        );
         self.block_game_event(BLOCK_ACTIVATE, pos, Context::of(None, Some(state)));
     }
 
@@ -94,7 +103,11 @@ impl Level {
         let water_blocks = source[1] - pos[1] - 1;
         let above = Direction::Up.relative(pos);
         let height = self.unobstructed_height(above, water_blocks);
-        self.queue_effect(Effect::Geyser(Geyser::Launch(GeyserLaunch { min: above, height, water_blocks })));
+        self.queue_effect(Effect::Geyser(Geyser::Launch(GeyserLaunch {
+            min: above,
+            height,
+            water_blocks,
+        })));
     }
 
     fn geyser_countdown(&mut self, state: BlockState, pos: Pos) {
@@ -138,17 +151,24 @@ impl Level {
 
     fn geyser_random(&self, pos: Pos) -> XoroshiroRandom {
         let [x, y, z] = pos;
-        XoroshiroRandom::new(self.world_seed ^ GEYSER_SALT).fork_positional().at(x, y, z)
+        XoroshiroRandom::new(self.world_seed ^ GEYSER_SALT)
+            .fork_positional()
+            .at(x, y, z)
     }
 
     pub fn gas_source(&self, origin: Pos) -> Option<Pos> {
-        let context = CollisionContext::Position { y: f64::from(origin[1]) };
+        let context = CollisionContext::Position {
+            y: f64::from(origin[1]),
+        };
         let mut pos = Direction::Up.relative(origin);
         while pos[1] <= origin[1] + MAX_WATER_ABOVE + 1 {
             let state = self.block(pos);
             let water_source = state.fluid().is_water_source();
-            if !water_source || state.block() != *WATER_BLOCK && !self.geyser_passable(state, pos, &context) {
-                return (state.is_air() || self.geyser_passable(state, pos, &context)).then_some(pos);
+            if !water_source
+                || state.block() != *WATER_BLOCK && !self.geyser_passable(state, pos, &context)
+            {
+                return (state.is_air() || self.geyser_passable(state, pos, &context))
+                    .then_some(pos);
             }
             pos = Direction::Up.relative(pos);
         }
@@ -157,7 +177,9 @@ impl Level {
 
     fn unobstructed_height(&self, pos: Pos, water_blocks: i32) -> i32 {
         let height = GEYSER_HEIGHT_PER_WATER * water_blocks;
-        let context = CollisionContext::Position { y: f64::from(pos[1] - 1) };
+        let context = CollisionContext::Position {
+            y: f64::from(pos[1] - 1),
+        };
         (0..height)
             .find(|offset| {
                 let at = [pos[0], pos[1] + offset, pos[2]];
@@ -167,6 +189,8 @@ impl Level {
     }
 
     pub fn geyser_passable(&self, state: BlockState, pos: Pos, context: &CollisionContext) -> bool {
-        state.is_air() || state.block() == *WATER_BLOCK || context.collision_shape(state, self, pos).is_empty()
+        state.is_air()
+            || state.block() == *WATER_BLOCK
+            || context.collision_shape(state, self, pos).is_empty()
     }
 }

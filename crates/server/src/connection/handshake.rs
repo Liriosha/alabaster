@@ -42,7 +42,8 @@ impl Connection<'_> {
         if allowed.is_empty() {
             return true;
         }
-        query_property(&intention.host, KEY_ID).is_ok_and(|id| id.is_some_and(|id| allowed.contains(&id)))
+        query_property(&intention.host, KEY_ID)
+            .is_ok_and(|id| id.is_some_and(|id| allowed.contains(&id)))
     }
 
     fn begin(&mut self, intention: &Intention) -> Flow {

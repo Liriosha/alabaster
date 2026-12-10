@@ -66,7 +66,11 @@ fn no_players() -> CommandError {
     failure("argument.entity.notfound.player", Vec::new())
 }
 
-fn with_player<T>(game: &mut Game, id: ConnectionId, change: impl FnOnce(&mut PlayListener) -> T) -> Option<T> {
+fn with_player<T>(
+    game: &mut Game,
+    id: ConnectionId,
+    change: impl FnOnce(&mut PlayListener) -> T,
+) -> Option<T> {
     match &mut game.peers.get_mut(&id)?.listener {
         Listener::Play(player) => Some(change(player)),
         _ => None,
@@ -108,14 +112,27 @@ fn set(game: &mut Game, context: &Ctx, kind: Kind) -> Result<i32, CommandError> 
         }
     }
     if changed.is_empty() {
-        return Err(failure("commands.experience.set.points.invalid", Vec::new()));
+        return Err(failure(
+            "commands.experience.set.points.invalid",
+            Vec::new(),
+        ));
     }
     Ok(report(game, context, "set", kind, amount, &changed))
 }
 
-fn report(game: &Game, context: &Ctx, action: &str, kind: Kind, amount: i32, players: &[ConnectionId]) -> i32 {
+fn report(
+    game: &Game,
+    context: &Ctx,
+    action: &str,
+    kind: Kind,
+    amount: i32,
+    players: &[ConnectionId],
+) -> i32 {
     let message = |form: &str, subject: Tag| {
-        let key = format!("commands.experience.{action}.{}.success.{form}", kind.name());
+        let key = format!(
+            "commands.experience.{action}.{}.success.{form}",
+            kind.name()
+        );
         Text::translatable(&key, vec![Tag::Int(amount), subject]).into_tag()
     };
     game.send_tracked(
@@ -138,6 +155,10 @@ fn query(game: &mut Game, context: &Ctx, kind: Kind) -> Result<i32, CommandError
     };
     let arguments = vec![player.display_name(&game.scoreboard), Tag::Int(result)];
     let key = format!("commands.experience.query.{}", kind.name());
-    game.send_success(&context.source, || Text::translatable(&key, arguments).into_tag(), false);
+    game.send_success(
+        &context.source,
+        || Text::translatable(&key, arguments).into_tag(),
+        false,
+    );
     Ok(result)
 }

@@ -1,6 +1,8 @@
 use calcite_items::{Stored, component_map_error, decode_component};
 use calcite_nbt::{Compound, Tag};
-use calcite_world::load_problems::{decoded, keyed_ints, numeric, registry_entry, resource_key, slotted_items, typed};
+use calcite_world::load_problems::{
+    decoded, keyed_ints, numeric, registry_entry, resource_key, slotted_items, typed,
+};
 
 use super::Family;
 use super::components::id;
@@ -25,7 +27,12 @@ const FRONT_TEXT: &str = "minecraft:sign_text_front";
 const BACK_TEXT: &str = "minecraft:sign_text_back";
 
 const CONTAINER: &[Read] = &[Read::Lock, Read::Name(CUSTOM_NAME), Read::LootItems];
-const HOPPER: &[Read] = &[Read::Lock, Read::Name(CUSTOM_NAME), Read::LootItems, Read::Number("TransferCooldown")];
+const HOPPER: &[Read] = &[
+    Read::Lock,
+    Read::Name(CUSTOM_NAME),
+    Read::LootItems,
+    Read::Number("TransferCooldown"),
+];
 const CRAFTER: &[Read] = &[
     Read::Lock,
     Read::Name(CUSTOM_NAME),
@@ -55,12 +62,24 @@ const BREWING: &[Read] = &[
     Read::Number("total_fuel"),
     Read::Number("speed_multiplier"),
 ];
-const BEACON: &[Read] = &[Read::Effect("primary_effect"), Read::Effect("secondary_effect"), Read::Name(CUSTOM_NAME), Read::Lock];
-const BANNER: &[Read] = &[Read::Name(CUSTOM_NAME), Read::Component("patterns", "minecraft:banner_patterns")];
+const BEACON: &[Read] = &[
+    Read::Effect("primary_effect"),
+    Read::Effect("secondary_effect"),
+    Read::Name(CUSTOM_NAME),
+    Read::Lock,
+];
+const BANNER: &[Read] = &[
+    Read::Name(CUSTOM_NAME),
+    Read::Component("patterns", "minecraft:banner_patterns"),
+];
 const NAMED: &[Read] = &[Read::Name(CUSTOM_NAME)];
 const BOOKSHELF: &[Read] = &[Read::Items, Read::Number("last_interacted_slot")];
 const SHELF: &[Read] = &[Read::Items, Read::Number("align_items_to_bottom")];
-const CAMPFIRE: &[Read] = &[Read::Items, Read::Ints("CookingTimes"), Read::Ints("CookingTotalTimes")];
+const CAMPFIRE: &[Read] = &[
+    Read::Items,
+    Read::Ints("CookingTimes"),
+    Read::Ints("CookingTotalTimes"),
+];
 const COMPARATOR: &[Read] = &[Read::Number("OutputSignal")];
 const SIGN: &[Read] = &[
     Read::Number("allow_op_features"),
@@ -73,7 +92,10 @@ const SKULL: &[Read] = &[
     Read::Decoded("note_block_sound", resource_key),
     Read::Name("custom_name"),
 ];
-const JUKEBOX: &[Read] = &[Read::Decoded("RecordItem", record_item), Read::Number("ticks_since_song_started")];
+const JUKEBOX: &[Read] = &[
+    Read::Decoded("RecordItem", record_item),
+    Read::Number("ticks_since_song_started"),
+];
 const SPAWNER: &[Read] = &[
     Read::Number("Delay"),
     Read::Number("MinSpawnDelay"),
@@ -114,17 +136,36 @@ pub fn load_problems(family: Family, tag: &Compound) -> Vec<String> {
     if matches!(family, Family::TrialSpawner) {
         problems.extend(super::trial_spawner::config_problem(tag));
     }
-    decoded(tag, "components", |map| component_map_error(&Stored, map).map_or(Ok(()), Err), &mut problems);
+    decoded(
+        tag,
+        "components",
+        |map| component_map_error(&Stored, map).map_or(Ok(()), Err),
+        &mut problems,
+    );
     problems
 }
 
 fn report(read: &Read, tag: &Compound, problems: &mut Vec<String>) {
     match read {
         Read::Lock => {
-            decoded(tag, "lock", |lock| component("minecraft:lock", lock), problems);
+            decoded(
+                tag,
+                "lock",
+                |lock| component("minecraft:lock", lock),
+                problems,
+            );
         }
         Read::Name(field) => {
-            decoded(tag, field, |name| component::decode(&Decoding::new(), name).into_result().map(drop), problems);
+            decoded(
+                tag,
+                field,
+                |name| {
+                    component::decode(&Decoding::new(), name)
+                        .into_result()
+                        .map(drop)
+                },
+                problems,
+            );
         }
         Read::Items => {
             slotted_items(tag, "Items", problems);
@@ -141,10 +182,20 @@ fn report(read: &Read, tag: &Compound, problems: &mut Vec<String>) {
             typed(tag, name, "INT[]", problems);
         }
         Read::Effect(name) => {
-            decoded(tag, name, |effect| registry_entry(effect, MOB_EFFECTS), problems);
+            decoded(
+                tag,
+                name,
+                |effect| registry_entry(effect, MOB_EFFECTS),
+                problems,
+            );
         }
         Read::Component(name, component_name) => {
-            decoded(tag, name, |value| component(component_name, value), problems);
+            decoded(
+                tag,
+                name,
+                |value| component(component_name, value),
+                problems,
+            );
         }
         Read::Decoded(name, decode) => {
             decoded(tag, name, decode, problems);
@@ -157,5 +208,7 @@ fn record_item(tag: &Tag) -> Result<(), String> {
 }
 
 fn component(name: &str, tag: &Tag) -> Result<(), String> {
-    decode_component(&Stored, id(name), tag).into_result().map(drop)
+    decode_component(&Stored, id(name), tag)
+        .into_result()
+        .map(drop)
 }

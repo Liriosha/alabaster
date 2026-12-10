@@ -3,14 +3,19 @@ use calcite_pathfinding::{PathTypeCache, PathWorld};
 
 pub fn parse_state(text: &str) -> BlockState {
     let (name, properties) = match text.split_once('[') {
-        Some((name, rest)) => (name, rest.strip_suffix(']').expect("block properties end with ]")),
+        Some((name, rest)) => (
+            name,
+            rest.strip_suffix(']').expect("block properties end with ]"),
+        ),
         None => (text, ""),
     };
     let block = Block::from_name(name).unwrap_or_else(|| panic!("unknown block {name}"));
     let mut state = block.default_state();
     for pair in properties.split(',').filter(|pair| !pair.is_empty()) {
         let (key, value) = pair.split_once('=').expect("a block property is key=value");
-        state = state.with_named(key, value).unwrap_or_else(|| panic!("{name} has no {key}={value}"));
+        state = state
+            .with_named(key, value)
+            .unwrap_or_else(|| panic!("{name} has no {key}={value}"));
     }
     state
 }
@@ -81,7 +86,11 @@ pub struct Region<'a> {
 
 impl<'a> Region<'a> {
     pub fn around(level: &'a Layout, center: [i32; 3], radius: i32) -> Region<'a> {
-        Region::between(level, center.map(|value| value - radius), center.map(|value| value + radius))
+        Region::between(
+            level,
+            center.map(|value| value - radius),
+            center.map(|value| value + radius),
+        )
     }
 
     pub fn between(level: &'a Layout, from: [i32; 3], to: [i32; 3]) -> Region<'a> {
@@ -96,7 +105,11 @@ impl<'a> Region<'a> {
 impl PathWorld for Region<'_> {
     fn block_state(&self, x: i32, y: i32, z: i32) -> BlockState {
         let (chunk_x, chunk_z) = (x >> 4, z >> 4);
-        if chunk_x < self.min_chunk[0] || chunk_x > self.max_chunk[0] || chunk_z < self.min_chunk[1] || chunk_z > self.max_chunk[1] {
+        if chunk_x < self.min_chunk[0]
+            || chunk_x > self.max_chunk[0]
+            || chunk_z < self.min_chunk[1]
+            || chunk_z > self.max_chunk[1]
+        {
             return BlockState::AIR;
         }
         self.level.layout(x, y, z)

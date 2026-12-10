@@ -11,7 +11,11 @@ impl Game {
             return;
         };
         let game_time = self.shared.world.levels[level].game_time();
-        let kin: Vec<i32> = self.entities[level].search(area).into_iter().filter(|&other| other != id).collect();
+        let kin: Vec<i32> = self.entities[level]
+            .search(area)
+            .into_iter()
+            .filter(|&other| other != id)
+            .collect();
         for other in kin {
             if let Some(entity) = self.entities[level].get_mut(other)
                 && entity.kind == kind
@@ -23,7 +27,9 @@ impl Game {
     }
 
     pub(super) fn cat_hisses(&mut self, level: usize, cat: i32) {
-        if let Some(Effect::Sound(sound, source)) = self.entities[level].get_mut(cat).and_then(mob::hiss) {
+        if let Some(Effect::Sound(sound, source)) =
+            self.entities[level].get_mut(cat).and_then(mob::hiss)
+        {
             self.play_footstep(level, &sound, source, None);
         }
     }
@@ -32,7 +38,10 @@ impl Game {
         let Some(connection) = self.player_by_profile(owner) else {
             return;
         };
-        if self.player(connection).is_some_and(|player| player.accepts_system_chat()) {
+        if self
+            .player(connection)
+            .is_some_and(|player| player.accepts_system_chat())
+        {
             self.send_system_chat(connection, &crate::game::SystemChat::new(message, false));
         }
     }

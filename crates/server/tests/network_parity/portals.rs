@@ -47,7 +47,8 @@ const IN_PORTAL: [f64; 3] = [-3.5, -59.0, 1.5];
 const NETHER_ARRIVAL: [f64; 3] = [11.5, 34.0, 4.0];
 const BESIDE_NETHER_PORTAL: [f64; 3] = [12.5, 34.0, 4.0];
 const COOLDOWN_PASS: Duration = Duration::from_secs(1);
-const KNOWN_BIOME: &str = "advancement grant Stoker only minecraft:nether/explore_nether minecraft:nether_wastes";
+const KNOWN_BIOME: &str =
+    "advancement grant Stoker only minecraft:nether/explore_nether minecraft:nether_wastes";
 const FLINT: i16 = 0;
 const CHARGE: i16 = 1;
 const SIDE_MIDDLE: [f32; 3] = [0.5, 0.5, 1.0];
@@ -84,21 +85,69 @@ fn play(party: &mut Party<'_>) {
 
 fn light(party: &mut Party<'_>) {
     let stoker = Sequence::default();
-    party.step(STOKER, "lights a frame across its facing", &[select(FLINT), stoker.place_on_top([0, -60, 4])]);
-    party.step(STOKER, "lights a frame along its facing", &[stoker.place_on_top([4, -60, 0])]);
-    party.step(STOKER, "lights a frame from its post", &[stoker.click(MAIN_HAND, [-4, -57, -1], Direction::South, SIDE_MIDDLE)]);
-    party.step(STOKER, "lights fire in a frame without a top", &[stoker.place_on_top([0, -60, -4])]);
-    party.step(STOKER, "throws a fire charge into a frame on soul sand", &[select(CHARGE), stoker.place_on_top([3, -60, 7])]);
-    party.step(STOKER, "lights an already lit frame", &[select(FLINT), stoker.place_on_top([1, -60, 4])]);
+    party.step(
+        STOKER,
+        "lights a frame across its facing",
+        &[select(FLINT), stoker.place_on_top([0, -60, 4])],
+    );
+    party.step(
+        STOKER,
+        "lights a frame along its facing",
+        &[stoker.place_on_top([4, -60, 0])],
+    );
+    party.step(
+        STOKER,
+        "lights a frame from its post",
+        &[stoker.click(MAIN_HAND, [-4, -57, -1], Direction::South, SIDE_MIDDLE)],
+    );
+    party.step(
+        STOKER,
+        "lights fire in a frame without a top",
+        &[stoker.place_on_top([0, -60, -4])],
+    );
+    party.step(
+        STOKER,
+        "throws a fire charge into a frame on soul sand",
+        &[select(CHARGE), stoker.place_on_top([3, -60, 7])],
+    );
+    party.step(
+        STOKER,
+        "lights an already lit frame",
+        &[select(FLINT), stoker.place_on_top([1, -60, 4])],
+    );
     command(party, OPERATOR, &["setblock 2 -58 4 air"]);
     command(party, OPERATOR, &["setblock 4 -56 1 stone"]);
     command(party, OPERATOR, &["setblock 0 -59 -4 air"]);
-    party.step_for(OPERATOR, "waits out the fire's pending tick", &[], FIRE_TICKS_PASS);
+    party.step_for(
+        OPERATOR,
+        "waits out the fire's pending tick",
+        &[],
+        FIRE_TICKS_PASS,
+    );
 }
 
 fn travel(party: &mut Party<'_>) {
-    party.step(STOKER, "walks up to the tall portal", &moving(Some(BESIDE_PORTAL), None, true));
-    party.step_for(STOKER, "steps into the portal", &moving(Some(IN_PORTAL), None, true), ARRIVAL);
-    party.step_for(STOKER, "steps out of the Nether portal", &moving(Some(BESIDE_NETHER_PORTAL), None, true), COOLDOWN_PASS);
-    party.step_for(STOKER, "steps back into the Nether portal", &moving(Some(NETHER_ARRIVAL), None, true), ARRIVAL);
+    party.step(
+        STOKER,
+        "walks up to the tall portal",
+        &moving(Some(BESIDE_PORTAL), None, true),
+    );
+    party.step_for(
+        STOKER,
+        "steps into the portal",
+        &moving(Some(IN_PORTAL), None, true),
+        ARRIVAL,
+    );
+    party.step_for(
+        STOKER,
+        "steps out of the Nether portal",
+        &moving(Some(BESIDE_NETHER_PORTAL), None, true),
+        COOLDOWN_PASS,
+    );
+    party.step_for(
+        STOKER,
+        "steps back into the Nether portal",
+        &moving(Some(NETHER_ARRIVAL), None, true),
+        ARRIVAL,
+    );
 }

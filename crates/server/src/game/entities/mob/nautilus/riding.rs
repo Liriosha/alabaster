@@ -1,8 +1,8 @@
-use calcite_math::JavaFloat;
 use calcite_ai::PlayerGlimpse;
 use calcite_data::effect_ids::BREATH_OF_THE_NAUTILUS;
 use calcite_data::entity_data_ids::ABSTRACT_NAUTILUS_DASH;
 use calcite_java::mth;
+use calcite_math::JavaFloat;
 use calcite_protocol::play::EntityValue;
 use calcite_random::RandomSource;
 
@@ -15,11 +15,11 @@ use super::super::{mob_mut, state};
 use super::{is_nautilus, nautilus, nautilus_mut, saddle_sound, under_water};
 use crate::game::entities::data::SILENT;
 use crate::game::entities::entity::Entity;
-use crate::world::containers::MountFacts;
 use crate::game::entities::game_event;
 use crate::game::entities::tick::Effect;
 use crate::game::play::EffectInstance;
 use crate::world::Level;
+use crate::world::containers::MountFacts;
 
 pub const BREATH: usize = BREATH_OF_THE_NAUTILUS;
 const ENTITY_ACTION: &str = "minecraft:entity_action";
@@ -62,7 +62,9 @@ pub fn mount_facts(entity: &Entity) -> Option<MountFacts> {
 }
 
 pub fn opens_inventory(entity: &Entity, player: i32) -> bool {
-    is_nautilus(entity) && (entity.passengers.is_empty() || entity.passengers.contains(&player)) && is_tame(&entity.data)
+    is_nautilus(entity)
+        && (entity.passengers.is_empty() || entity.passengers.contains(&player))
+        && is_tame(&entity.data)
 }
 
 pub fn ride_tried(entity: &mut Entity) {
@@ -104,7 +106,9 @@ fn set_dashing(entity: &mut Entity, dash: bool) {
     if dashing(entity) == dash {
         return;
     }
-    entity.data.set(ABSTRACT_NAUTILUS_DASH, EntityValue::Bool(dash));
+    entity
+        .data
+        .set(ABSTRACT_NAUTILUS_DASH, EntityValue::Bool(dash));
     let first_tick = entity.first_tick;
     if let Some(nautilus) = nautilus_mut(entity).filter(|_| !first_tick)
         && nautilus.dash_cooldown == 0
@@ -114,14 +118,22 @@ fn set_dashing(entity: &mut Entity, dash: bool) {
 }
 
 fn voiced(entity: &mut Entity, sound: u32, effects: &mut Vec<Effect>) {
-    let Entity { data, behavior, random, body, .. } = entity;
+    let Entity {
+        data,
+        behavior,
+        random,
+        body,
+        ..
+    } = entity;
     let voicing = mob_mut(behavior).voicing();
     effects.extend(sound_effect(data, random, body.position, sound, &voicing));
 }
 
 pub fn handle_start_jump(entity: &mut Entity, amount: i32) -> Vec<Effect> {
     let mut effects = Vec::new();
-    let Some(sound) = nautilus(entity).map(|nautilus| nautilus.dash_sound(under_water(entity), false)) else {
+    let Some(sound) =
+        nautilus(entity).map(|nautilus| nautilus.dash_sound(under_water(entity), false))
+    else {
         return effects;
     };
     if !is_saddled(entity) || amount <= 0 {
@@ -133,12 +145,24 @@ pub fn handle_start_jump(entity: &mut Entity, amount: i32) -> Vec<Effect> {
     effects
 }
 
-pub fn tick_end(entity: &mut Entity, players: &[PlayerGlimpse], level: &Level, effects: &mut Vec<Effect>) {
+pub fn tick_end(
+    entity: &mut Entity,
+    players: &[PlayerGlimpse],
+    level: &Level,
+    effects: &mut Vec<Effect>,
+) {
     if !is_nautilus(entity) {
         return;
     }
-    if let Some(&rider) = entity.passengers.first().filter(|&&rider| players.iter().any(|player| player.glimpse.id == rider)) {
-        effects.push(Effect::Breathe(rider, level.game_time() % BREATH_REFRESH == 0));
+    if let Some(&rider) = entity
+        .passengers
+        .first()
+        .filter(|&&rider| players.iter().any(|player| player.glimpse.id == rider))
+    {
+        effects.push(Effect::Breathe(
+            rider,
+            level.game_time() % BREATH_REFRESH == 0,
+        ));
     }
     let cooldown = nautilus(entity).map_or(0, |nautilus| nautilus.dash_cooldown);
     if dashing(entity) && cooldown < DASH_HELD_UNTIL {
@@ -160,7 +184,8 @@ pub fn tick_end(entity: &mut Entity, players: &[PlayerGlimpse], level: &Level, e
 fn bubbles(entity: &mut Entity) {
     let [x, y, z] = entity.body.delta;
     let speed = (x * x + y * y + z * z).sqrt();
-    let probability = (speed * BUBBLE_PROBABILITY_MULTIPLIER).java_clamp(f64::from(BUBBLE_PROBABILITY_MIN), BUBBLE_PROBABILITY_MAX);
+    let probability = (speed * BUBBLE_PROBABILITY_MULTIPLIER)
+        .java_clamp(f64::from(BUBBLE_PROBABILITY_MIN), BUBBLE_PROBABILITY_MAX);
     if f64::from(entity.random.next_float()) < probability {
         entity.random.next_double();
         entity.random.next_float();

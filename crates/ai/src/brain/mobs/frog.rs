@@ -1,13 +1,18 @@
+use crate::brain::Activity;
 use crate::brain::behavior::{BrainView, Conditions, Task, draw_duration};
-use crate::brain::behaviors::{DefaultLanding, JumperView, LandingSpot, ShoreView, is_breeding, look_at_entity};
-use crate::brain::keys::{ATTACK_TARGET, LONG_JUMP_COOLDOWN_TICKS, NEAREST_ATTACKABLE, UNREACHABLE_TONGUE_TARGETS, WALK_TARGET};
+use crate::brain::behaviors::{
+    DefaultLanding, JumperView, LandingSpot, ShoreView, is_breeding, look_at_entity,
+};
+use crate::brain::keys::{
+    ATTACK_TARGET, LONG_JUMP_COOLDOWN_TICKS, NEAREST_ATTACKABLE, UNREACHABLE_TONGUE_TARGETS,
+    WALK_TARGET,
+};
 use crate::brain::kinds::MemoryKind;
 use crate::brain::memory::{EntityRef, Memories, MemoryStatus, PositionTracker, Uuids, WalkTarget};
 use crate::brain::sensor::Sensor;
 use crate::brain::sensors::attackable;
 use crate::brain::vec::{block_of, normalize, scale};
 use crate::brain::view::{BrainMob, Living, visible_closest};
-use crate::brain::Activity;
 use crate::controls::Controlled;
 use crate::mob::MobView;
 
@@ -37,26 +42,34 @@ const TONGUE_ANIMATION_DURATION: i32 = 10;
 const UNREACHABLE_COOLDOWN: i64 = 100;
 const MAX_UNREACHABLE_TARGETS: usize = 5;
 const TARGET_DETECTION_DISTANCE: f64 = 10.0;
-const NO_WALK: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
+const NO_WALK: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
 const TONGUE_ENTRY: [(MemoryKind, MemoryStatus); 4] = [
     (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent),
     (MemoryKind::LookTarget, MemoryStatus::Registered),
     (MemoryKind::AttackTarget, MemoryStatus::ValuePresent),
     (MemoryKind::IsPanicking, MemoryStatus::ValueAbsent),
 ];
-pub const IDLE_REQUIREMENTS: [(MemoryKind, MemoryStatus); 2] =
-    [(MemoryKind::LongJumpMidJump, MemoryStatus::ValueAbsent), (MemoryKind::IsInWater, MemoryStatus::ValueAbsent)];
-pub const SWIM_REQUIREMENTS: [(MemoryKind, MemoryStatus); 2] =
-    [(MemoryKind::LongJumpMidJump, MemoryStatus::ValueAbsent), (MemoryKind::IsInWater, MemoryStatus::ValuePresent)];
-pub const LAY_SPAWN_REQUIREMENTS: [(MemoryKind, MemoryStatus); 2] =
-    [(MemoryKind::LongJumpMidJump, MemoryStatus::ValueAbsent), (MemoryKind::IsPregnant, MemoryStatus::ValuePresent)];
+pub const IDLE_REQUIREMENTS: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::LongJumpMidJump, MemoryStatus::ValueAbsent),
+    (MemoryKind::IsInWater, MemoryStatus::ValueAbsent),
+];
+pub const SWIM_REQUIREMENTS: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::LongJumpMidJump, MemoryStatus::ValueAbsent),
+    (MemoryKind::IsInWater, MemoryStatus::ValuePresent),
+];
+pub const LAY_SPAWN_REQUIREMENTS: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::LongJumpMidJump, MemoryStatus::ValueAbsent),
+    (MemoryKind::IsPregnant, MemoryStatus::ValuePresent),
+];
 pub const LONG_JUMP_REQUIREMENTS: [(MemoryKind, MemoryStatus); 4] = [
     (MemoryKind::TemptingPlayer, MemoryStatus::ValueAbsent),
     (MemoryKind::BreedTarget, MemoryStatus::ValueAbsent),
     (MemoryKind::LongJumpCoolingDown, MemoryStatus::ValueAbsent),
     (MemoryKind::IsInWater, MemoryStatus::ValueAbsent),
 ];
-pub const TONGUE_REQUIREMENTS: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::AttackTarget, MemoryStatus::ValuePresent)];
+pub const TONGUE_REQUIREMENTS: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::AttackTarget, MemoryStatus::ValuePresent)];
 pub const TONGUE_ERASED: [MemoryKind; 1] = [MemoryKind::AttackTarget];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -94,7 +107,13 @@ pub fn init_memories(memories: &mut Memories, random: &mut impl calcite_random::
 }
 
 pub fn update_activity<C: BrainView>(mob: &mut C) {
-    mob.mind_mut().set_active_activity_to_first_valid(&[Activity::Tongue, Activity::LaySpawn, Activity::LongJump, Activity::Swim, Activity::Idle]);
+    mob.mind_mut().set_active_activity_to_first_valid(&[
+        Activity::Tongue,
+        Activity::LaySpawn,
+        Activity::LongJump,
+        Activity::Swim,
+        Activity::Idle,
+    ]);
 }
 
 pub fn can_attack<C: BrainView>(mob: &C) -> bool {
@@ -102,7 +121,9 @@ pub fn can_attack<C: BrainView>(mob: &C) -> bool {
 }
 
 pub fn nearest_attackable<C: BrainView>(mob: &mut C) -> Option<i32> {
-    mob.memories().get_copy(NEAREST_ATTACKABLE).map(|EntityRef(id)| id)
+    mob.memories()
+        .get_copy(NEAREST_ATTACKABLE)
+        .map(|EntityRef(id)| id)
 }
 
 #[derive(Default)]
@@ -156,23 +177,38 @@ pub struct ShootTongue {
 }
 
 fn attack_target<C: BrainView>(mob: &C) -> i32 {
-    let EntityRef(target) = mob.memories().get_copy(ATTACK_TARGET).expect("the tongue runs with an attack target");
+    let EntityRef(target) = mob
+        .memories()
+        .get_copy(ATTACK_TARGET)
+        .expect("the tongue runs with an attack target");
     target
 }
 
 fn walk_to<C: BrainMob>(mob: &mut C, position: [f64; 3]) {
-    let walk = WalkTarget { target: PositionTracker::Block(block_of(position)), speed: TONGUE_WALK_SPEED, close_enough: 0 };
+    let walk = WalkTarget {
+        target: PositionTracker::Block(block_of(position)),
+        speed: TONGUE_WALK_SPEED,
+        close_enough: 0,
+    };
     mob.memories_mut().set(WALK_TARGET, walk);
 }
 
 fn distance_to(a: [f64; 3], b: [f64; 3]) -> f32 {
-    let [xd, yd, zd] = [(a[0] - b[0]) as f32, (a[1] - b[1]) as f32, (a[2] - b[2]) as f32];
+    let [xd, yd, zd] = [
+        (a[0] - b[0]) as f32,
+        (a[1] - b[1]) as f32,
+        (a[2] - b[2]) as f32,
+    ];
     (xd * xd + yd * yd + zd * zd).sqrt()
 }
 
 impl ShootTongue {
     fn add_unreachable_target<C: FrogView>(mob: &mut C, target: i32) {
-        let mut unreachable = mob.memories().get(UNREACHABLE_TONGUE_TARGETS).cloned().unwrap_or_default();
+        let mut unreachable = mob
+            .memories()
+            .get(UNREACHABLE_TONGUE_TARGETS)
+            .cloned()
+            .unwrap_or_default();
         let Some(uuid) = mob.uuid_of(target) else {
             return;
         };
@@ -183,7 +219,11 @@ impl ShootTongue {
         if should_add {
             unreachable.0.push(uuid);
         }
-        mob.memories_mut().set_with_expiry(UNREACHABLE_TONGUE_TARGETS, unreachable, UNREACHABLE_COOLDOWN);
+        mob.memories_mut().set_with_expiry(
+            UNREACHABLE_TONGUE_TARGETS,
+            unreachable,
+            UNREACHABLE_COOLDOWN,
+        );
     }
 
     fn move_to_target<C: FrogView>(&mut self, mob: &mut C, target: &Living) {
@@ -191,8 +231,15 @@ impl ShootTongue {
         if distance_to(target.glimpse.position, own) < EATING_DISTANCE {
             mob.play_frog_sound(FrogSound::Tongue);
             mob.set_pose(USING_TONGUE_POSE);
-            let toward = [own[0] - target.glimpse.position[0], own[1] - target.glimpse.position[1], own[2] - target.glimpse.position[2]];
-            mob.pull(target.id(), scale(normalize(toward), EATING_MOVEMENT_FACTOR));
+            let toward = [
+                own[0] - target.glimpse.position[0],
+                own[1] - target.glimpse.position[1],
+                own[2] - target.glimpse.position[2],
+            ];
+            mob.pull(
+                target.id(),
+                scale(normalize(toward), EATING_MOVEMENT_FACTOR),
+            );
             self.eat_animation_timer = 0;
             self.state = TongueState::CatchAnimation;
         } else if self.calculate_path_counter <= 0 {
@@ -211,7 +258,9 @@ impl<C: FrogView> Task<C> for ShootTongue {
 
     fn check_extra_start_conditions(&mut self, mob: &mut C) -> bool {
         let target = attack_target(mob);
-        let reachable = mob.tongue_path_distance(target).is_some_and(|distance| distance < EATING_DISTANCE);
+        let reachable = mob
+            .tongue_path_distance(target)
+            .is_some_and(|distance| distance < EATING_DISTANCE);
         if !reachable {
             mob.memories_mut().erase(MemoryKind::AttackTarget);
             ShootTongue::add_unreachable_target(mob, target);
@@ -220,7 +269,9 @@ impl<C: FrogView> Task<C> for ShootTongue {
     }
 
     fn can_still_use(&mut self, mob: &mut C, _time: i64) -> bool {
-        mob.memories().has(MemoryKind::AttackTarget) && self.state != TongueState::Done && !mob.memories().has(MemoryKind::IsPanicking)
+        mob.memories().has(MemoryKind::AttackTarget)
+            && self.state != TongueState::Done
+            && !mob.memories().has(MemoryKind::IsPanicking)
     }
 
     fn start(&mut self, mob: &mut C, _time: i64) {
@@ -278,26 +329,45 @@ impl FrogAttackablesSensor {
         let Some(combatant) = mob.combatant(living.id()) else {
             return false;
         };
-        if !attackable(mob, &combatant) || !mob.can_eat(living.id()) || FrogAttackablesSensor::unreachable(mob, living.id()) {
+        if !attackable(mob, &combatant)
+            || !mob.can_eat(living.id())
+            || FrogAttackablesSensor::unreachable(mob, living.id())
+        {
             return false;
         }
-        living.glimpse.distance_to_sqr(mob.body().position()) < TARGET_DETECTION_DISTANCE * TARGET_DETECTION_DISTANCE
+        living.glimpse.distance_to_sqr(mob.body().position())
+            < TARGET_DETECTION_DISTANCE * TARGET_DETECTION_DISTANCE
     }
 
     fn unreachable<C: FrogView>(mob: &C, id: i32) -> bool {
-        let unreachable = mob.memories().get(UNREACHABLE_TONGUE_TARGETS).map_or(&[][..], |Uuids(uuids)| uuids.as_slice());
-        mob.uuid_of(id).is_some_and(|uuid| unreachable.contains(&uuid))
+        let unreachable = mob
+            .memories()
+            .get(UNREACHABLE_TONGUE_TARGETS)
+            .map_or(&[][..], |Uuids(uuids)| uuids.as_slice());
+        mob.uuid_of(id)
+            .is_some_and(|uuid| unreachable.contains(&uuid))
     }
 }
 
 impl<C: FrogView> Sensor<C> for FrogAttackablesSensor {
     fn requires(&self) -> Vec<MemoryKind> {
-        vec![MemoryKind::NearestAttackable, MemoryKind::VisibleMobs, MemoryKind::UnreachableTongueTargets]
+        vec![
+            MemoryKind::NearestAttackable,
+            MemoryKind::VisibleMobs,
+            MemoryKind::UnreachableTongueTargets,
+        ]
     }
 
     fn sense(&mut self, mob: &mut C) {
-        let nearest = if mob.memories().has(MemoryKind::VisibleMobs) { visible_closest(mob, FrogAttackablesSensor::matching) } else { None };
-        mob.memories_mut().set_or_erase(NEAREST_ATTACKABLE, nearest.map(|living| EntityRef(living.id())));
+        let nearest = if mob.memories().has(MemoryKind::VisibleMobs) {
+            visible_closest(mob, FrogAttackablesSensor::matching)
+        } else {
+            None
+        };
+        mob.memories_mut().set_or_erase(
+            NEAREST_ATTACKABLE,
+            nearest.map(|living| EntityRef(living.id())),
+        );
     }
 }
 

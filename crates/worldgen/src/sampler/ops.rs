@@ -82,12 +82,19 @@ impl GradientNode {
                 let clamped = coordinate.clamp(self.from.min(self.to), self.from.max(self.to));
                 self.from_value + clamped.wrapping_sub(self.from) as f32 * self.factor
             }
-            Tiling::Repeat => self.from_value + floor_mod(coordinate.wrapping_sub(self.from), span) as f32 * self.factor,
+            Tiling::Repeat => {
+                self.from_value
+                    + floor_mod(coordinate.wrapping_sub(self.from), span) as f32 * self.factor
+            }
             Tiling::MirroredRepeat => {
                 let relative = coordinate.wrapping_sub(self.from);
                 let tile = floor_div(relative, span);
                 let local = relative.wrapping_sub(tile.wrapping_mul(span));
-                let steps = if tile & 1 == 0 { local } else { span.wrapping_sub(local) };
+                let steps = if tile & 1 == 0 {
+                    local
+                } else {
+                    span.wrapping_sub(local)
+                };
                 self.from_value + steps as f32 * self.factor
             }
         }
@@ -96,7 +103,11 @@ impl GradientNode {
 
 fn floor_div(value: i32, divisor: i32) -> i32 {
     let quotient = value.wrapping_div(divisor);
-    if value.wrapping_rem(divisor) != 0 && (value ^ divisor) < 0 { quotient - 1 } else { quotient }
+    if value.wrapping_rem(divisor) != 0 && (value ^ divisor) < 0 {
+        quotient - 1
+    } else {
+        quotient
+    }
 }
 
 fn floor_mod(value: i32, divisor: i32) -> i32 {

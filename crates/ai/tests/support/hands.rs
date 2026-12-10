@@ -27,6 +27,10 @@ impl ItemHands for World {
     }
 
     fn ticks_using_item(&self) -> i32 {
-        if self.hunt.using { self.hunt.using_ticks } else { 0 }
+        if self.hunt.using {
+            self.hunt.using_ticks
+        } else {
+            0
+        }
     }
 }

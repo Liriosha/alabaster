@@ -8,13 +8,13 @@ use std::process;
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
+use calcite_bot::{Ending, Exchange};
+use calcite_data::VERSION_ID;
 use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use calcite_bot::{Ending, Exchange};
-use calcite_data::VERSION_ID;
 
 use super::join::Transcript;
 use super::raw::{Taken, replay};
@@ -130,26 +130,42 @@ impl Taped for String {
 }
 
 pub fn records(address: SocketAddr) -> bool {
-    PLAYING.lock().expect("no tape user panicked").iter().any(|(at, tape)| *at == address && !tape.replaying)
+    PLAYING
+        .lock()
+        .expect("no tape user panicked")
+        .iter()
+        .any(|(at, tape)| *at == address && !tape.replaying)
 }
 
 pub fn on_vanilla<T: Taped>(address: SocketAddr, label: &str, live: impl FnOnce() -> T) -> T {
     let playing = PLAYING.lock().expect("no tape user panicked");
-    let Some(tape) = playing.iter().find(|(at, _)| *at == address).map(|(_, tape)| Arc::clone(tape)) else {
+    let Some(tape) = playing
+        .iter()
+        .find(|(at, _)| *at == address)
+        .map(|(_, tape)| Arc::clone(tape))
+    else {
         drop(playing);
         return live();
     };
     drop(playing);
     let entry = tape.entry(label);
     if tape.replaying {
-        let file = fs::File::open(&entry).unwrap_or_else(|error| panic!("the tape has {}: {error}", entry.display()));
-        return T::restore(serde_json::from_reader(GzDecoder::new(BufReader::new(file))).expect("tapes hold what was stored"));
+        let file = fs::File::open(&entry)
+            .unwrap_or_else(|error| panic!("the tape has {}: {error}", entry.display()));
+        return T::restore(
+            serde_json::from_reader(GzDecoder::new(BufReader::new(file)))
+                .expect("tapes hold what was stored"),
+        );
     }
     let value = live();
     let file = fs::File::create(&entry).expect("the tape is writable");
     let mut encoder = GzEncoder::new(BufWriter::new(file), Compression::fast());
     serde_json::to_writer(&mut encoder, &value.store()).expect("taped values serialize");
-    encoder.finish().expect("the tape is writable").flush().expect("the tape is writable");
+    encoder
+        .finish()
+        .expect("the tape is writable")
+        .flush()
+        .expect("the tape is writable");
     value
 }
 
@@ -159,7 +175,9 @@ impl Tape {
     }
 
     pub fn ready(group: &str) -> bool {
-        Tape::wanted_for(group) && env::var(VANILLA_VARIABLE).unwrap_or_default() != RECORD && keyed_dir(group).join(COMPLETE).is_file()
+        Tape::wanted_for(group)
+            && env::var(VANILLA_VARIABLE).unwrap_or_default() != RECORD
+            && keyed_dir(group).join(COMPLETE).is_file()
     }
 
     fn wanted_for(group: &str) -> bool {
@@ -198,12 +216,18 @@ impl Tape {
 
     pub fn play(self, vanilla: SocketAddr) -> Arc<Tape> {
         let tape = Arc::new(self);
-        PLAYING.lock().expect("no tape user panicked").push((vanilla, Arc::clone(&tape)));
+        PLAYING
+            .lock()
+            .expect("no tape user panicked")
+            .push((vanilla, Arc::clone(&tape)));
         tape
     }
 
     pub fn stop(vanilla: SocketAddr) {
-        PLAYING.lock().expect("no tape user panicked").retain(|(at, _)| *at != vanilla);
+        PLAYING
+            .lock()
+            .expect("no tape user panicked")
+            .retain(|(at, _)| *at != vanilla);
     }
 
     pub fn complete(&self) {
@@ -215,11 +239,16 @@ impl Tape {
     }
 
     fn entry(&self, label: &str) -> PathBuf {
-        let name: String = label.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
+        let name: String = label
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+            .collect();
         let mut counters = self.counters.lock().expect("no tape user panicked");
         let count = counters.entry(name.clone()).or_insert(0);
         *count += 1;
-        self.dir.join(ENTRIES).join(format!("{name}-{count}.json.gz"))
+        self.dir
+            .join(ENTRIES)
+            .join(format!("{name}-{count}.json.gz"))
     }
 }
 
@@ -229,7 +258,10 @@ impl Drop for Tape {
             if self.dir.exists()
                 && let Err(error) = fs::remove_dir_all(&self.dir)
             {
-                eprintln!("the unfinished recording {} can't be removed: {error}", self.dir.display());
+                eprintln!(
+                    "the unfinished recording {} can't be removed: {error}",
+                    self.dir.display()
+                );
             }
             unlock(&self.target.with_extension(LOCK));
         }
@@ -238,8 +270,15 @@ impl Drop for Tape {
 
 fn mark_used(keyed: &Path) {
     let marker = keyed.join(COMPLETE);
-    if let Err(error) = fs::File::options().write(true).open(&marker).and_then(|file| file.set_modified(SystemTime::now())) {
-        eprintln!("the tape marker {} can't be touched: {error}", marker.display());
+    if let Err(error) = fs::File::options()
+        .write(true)
+        .open(&marker)
+        .and_then(|file| file.set_modified(SystemTime::now()))
+    {
+        eprintln!(
+            "the tape marker {} can't be touched: {error}",
+            marker.display()
+        );
     }
 }
 
@@ -258,17 +297,27 @@ pub fn shelf() -> PathBuf {
 
 pub fn keyed_dir(group: &str) -> PathBuf {
     static KEYS: Mutex<BTreeMap<String, u64>> = Mutex::new(BTreeMap::new());
-    let key = *KEYS.lock().expect("no tape user panicked").entry(group.to_owned()).or_insert_with(|| group_key(group));
+    let key = *KEYS
+        .lock()
+        .expect("no tape user panicked")
+        .entry(group.to_owned())
+        .or_insert_with(|| group_key(group));
     shelf().join(group).join(format!("{key:016x}"))
 }
 
 fn lock(keyed: &Path) -> bool {
-    fs::create_dir_all(keyed.parent().expect("a tape sits in its group folder")).expect("the tape shelf can be created");
+    fs::create_dir_all(keyed.parent().expect("a tape sits in its group folder"))
+        .expect("the tape shelf can be created");
     let lock = keyed.with_extension(LOCK);
     for _ in 0..2 {
-        match fs::OpenOptions::new().write(true).create_new(true).open(&lock) {
+        match fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&lock)
+        {
             Ok(mut file) => {
-                file.write_all(process::id().to_string().as_bytes()).expect("the lock is writable");
+                file.write_all(process::id().to_string().as_bytes())
+                    .expect("the lock is writable");
                 return true;
             }
             Err(error) if error.kind() == ErrorKind::AlreadyExists => {

@@ -11,7 +11,9 @@ fn resolve_slot(stack: &ItemStack, taken: &[EquipmentSlot]) -> Option<EquipmentS
     if stack.is_empty() {
         return None;
     }
-    let slot = stack.equippable().map_or(EquipmentSlot::MainHand, |equippable| equippable.slot);
+    let slot = stack
+        .equippable()
+        .map_or(EquipmentSlot::MainHand, |equippable| equippable.slot);
     (!taken.contains(&slot)).then_some(slot)
 }
 
@@ -23,8 +25,19 @@ impl Game {
         let Some(table) = loot_table(&equipment.table) else {
             return;
         };
-        let params = EntityParams { this: loot_facts(entity, &self.shared.world.levels[level]), texts: entity.loot_texts.clone(), ..EntityParams::default() };
-        let rolled = crate::uncaught::uncaught(self.roll_entity_table(level, &table, 0, entity.body.position, None, &params));
+        let params = EntityParams {
+            this: loot_facts(entity, &self.shared.world.levels[level]),
+            texts: entity.loot_texts.clone(),
+            ..EntityParams::default()
+        };
+        let rolled = crate::uncaught::uncaught(self.roll_entity_table(
+            level,
+            &table,
+            0,
+            entity.body.position,
+            None,
+            &params,
+        ));
         let mut taken = Vec::new();
         for stack in rolled {
             let Some(slot) = resolve_slot(&stack, &taken) else {

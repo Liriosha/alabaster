@@ -21,15 +21,33 @@ static CONSENT: OnceLock<Consent> = OnceLock::new();
 
 pub fn load(eula: &Path, files: &Files) {
     let bytes = fs::read(eula).unwrap_or_default();
-    let values = java_properties::parse(&java_properties::decode_latin1(&bytes)).unwrap_or_default();
-    let answer = |key: &str| values.get(key).map(|value| value.trim().eq_ignore_ascii_case("true"));
+    let values =
+        java_properties::parse(&java_properties::decode_latin1(&bytes)).unwrap_or_default();
+    let answer = |key: &str| {
+        values
+            .get(key)
+            .map(|value| value.trim().eq_ignore_ascii_case("true"))
+    };
     let usage_stats = answer(USAGE_STATS);
     let crash_reports = answer(CRASH_REPORTS);
     if usage_stats.is_none() || crash_reports.is_none() {
-        let separator = if bytes.last().is_some_and(|byte| *byte != b'\n') { "\n" } else { "" };
-        ask(eula, files, separator, usage_stats.is_none(), crash_reports.is_none());
+        let separator = if bytes.last().is_some_and(|byte| *byte != b'\n') {
+            "\n"
+        } else {
+            ""
+        };
+        ask(
+            eula,
+            files,
+            separator,
+            usage_stats.is_none(),
+            crash_reports.is_none(),
+        );
     }
-    CONSENT.get_or_init(|| Consent { usage_stats: usage_stats.unwrap_or(false), crash_reports: crash_reports.unwrap_or(false) });
+    CONSENT.get_or_init(|| Consent {
+        usage_stats: usage_stats.unwrap_or(false),
+        crash_reports: crash_reports.unwrap_or(false),
+    });
 }
 
 pub fn usage_stats() -> bool {
@@ -50,9 +68,19 @@ fn ask(eula: &Path, files: &Files, separator: &str, usage_stats: bool, crash_rep
             lines.push_str(&format!("{key}=false\n"));
         }
     }
-    let written = OpenOptions::new().append(true).open(eula).and_then(|mut file| file.write_all(lines.as_bytes()));
+    let written = OpenOptions::new()
+        .append(true)
+        .open(eula)
+        .and_then(|mut file| file.write_all(lines.as_bytes()));
     match written {
         Ok(()) => log::info_from(MAIN_THREAD, &files.consent_notice),
-        Err(error) => log::warn_from(MAIN_THREAD, &format!("Failed to save {}\n{}", eula.display(), calcite_java::file_exception(eula, &error))),
+        Err(error) => log::warn_from(
+            MAIN_THREAD,
+            &format!(
+                "Failed to save {}\n{}",
+                eula.display(),
+                calcite_java::file_exception(eula, &error)
+            ),
+        ),
     }
 }

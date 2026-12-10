@@ -8,7 +8,9 @@ pub struct BlockPosKey(pub Pos);
 impl JavaHash for BlockPosKey {
     fn java_hash(&self) -> i32 {
         let [x, y, z] = self.0;
-        y.wrapping_add(z.wrapping_mul(31)).wrapping_mul(31).wrapping_add(x)
+        y.wrapping_add(z.wrapping_mul(31))
+            .wrapping_mul(31)
+            .wrapping_add(x)
     }
 }
 
@@ -44,7 +46,10 @@ impl BlockEntities {
 
     pub fn in_save_order(&self) -> Vec<&BlockEntity> {
         let entities: Vec<&BlockEntity> = self.map.values().collect();
-        let hashes: Vec<i32> = entities.iter().map(|entity| BlockPosKey(entity.pos).java_hash()).collect();
+        let hashes: Vec<i32> = entities
+            .iter()
+            .map(|entity| BlockPosKey(entity.pos).java_hash())
+            .collect();
         let capacity = grown_capacity(new_set_capacity(), entities.len());
         hash_map_order_in(&hashes, capacity)
             .into_iter()

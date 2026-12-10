@@ -26,15 +26,24 @@ pub struct Footprint {
 }
 
 impl Footprint {
-    pub const NONE: Footprint = Footprint { x: [CELL_EDGE as i8 + 1, -1], z: [CELL_EDGE as i8 + 1, -1] };
+    pub const NONE: Footprint = Footprint {
+        x: [CELL_EDGE as i8 + 1, -1],
+        z: [CELL_EDGE as i8 + 1, -1],
+    };
 
     pub fn of(area: &Aabb, section: i64) -> Footprint {
         let (section_x, section_z) = chunk_of_key(section);
-        Footprint { x: span(area.min[0], area.max[0], section_x), z: span(area.min[2], area.max[2], section_z) }
+        Footprint {
+            x: span(area.min[0], area.max[0], section_x),
+            z: span(area.min[2], area.max[2], section_z),
+        }
     }
 
     pub fn holds(&self, other: &Footprint) -> bool {
-        self.x[0] <= other.x[0] && other.x[1] <= self.x[1] && self.z[0] <= other.z[0] && other.z[1] <= self.z[1]
+        self.x[0] <= other.x[0]
+            && other.x[1] <= self.x[1]
+            && self.z[0] <= other.z[0]
+            && other.z[1] <= self.z[1]
     }
 
     fn mask(&self) -> u16 {
@@ -58,7 +67,14 @@ fn span(low: f64, high: f64, section: i32) -> [i8; 2] {
 }
 
 impl Entities {
-    pub(super) fn each_candidate(&self, (section, group): (i64, u32), (ids, slots): (&[i32], &[u32]), index: &RefCell<Option<CellIndex>>, area: &Aabb, mut see: impl FnMut(usize)) {
+    pub(super) fn each_candidate(
+        &self,
+        (section, group): (i64, u32),
+        (ids, slots): (&[i32], &[u32]),
+        index: &RefCell<Option<CellIndex>>,
+        area: &Aabb,
+        mut see: impl FnMut(usize),
+    ) {
         if ids.len() < INDEXED_MEMBERS {
             (0..ids.len()).for_each(see);
             return;
@@ -86,7 +102,11 @@ impl Entities {
 
     fn build_cells(&self, section: i64, ids: &[i32], slots: &[u32]) -> CellIndex {
         let words = ids.len().div_ceil(WORD_BITS);
-        let mut index = CellIndex { words, cells: vec![0; CELLS * words], always: vec![0; words] };
+        let mut index = CellIndex {
+            words,
+            cells: vec![0; CELLS * words],
+            always: vec![0; words],
+        };
         for (position, (&id, &slot)) in ids.iter().zip(slots).enumerate() {
             let (word, bit) = (position / WORD_BITS, 1 << (position % WORD_BITS));
             if slot == NO_SLOT {

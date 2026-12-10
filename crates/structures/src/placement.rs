@@ -16,16 +16,29 @@ pub fn is_structure_chunk(state: &StructureState, set: usize, x: i32, z: i32) ->
         && passes_exclusion(state, placement, x, z)
 }
 
-fn is_placement_chunk(state: &StructureState, set: usize, placement: &PlacementDef, x: i32, z: i32) -> bool {
+fn is_placement_chunk(
+    state: &StructureState,
+    set: usize,
+    placement: &PlacementDef,
+    x: i32,
+    z: i32,
+) -> bool {
     match placement.kind {
-        PlacementKind::RandomSpread { .. } => potential_chunk(placement, state.seed(), x, z) == [x, z],
+        PlacementKind::RandomSpread { .. } => {
+            potential_chunk(placement, state.seed(), x, z) == [x, z]
+        }
         PlacementKind::ConcentricRings { .. } => state.is_ring_chunk(set, x, z),
         PlacementKind::DimensionOrigin => state.origin() == [x, z],
     }
 }
 
 pub fn potential_chunk(placement: &PlacementDef, seed: i64, x: i32, z: i32) -> [i32; 2] {
-    let PlacementKind::RandomSpread { spacing, separation, triangular } = placement.kind else {
+    let PlacementKind::RandomSpread {
+        spacing,
+        separation,
+        triangular,
+    } = placement.kind
+    else {
         panic!("only random spread placements have potential chunks");
     };
     let grid_x = x.div_euclid(spacing);

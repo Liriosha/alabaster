@@ -30,9 +30,9 @@ mod sulfur_goals;
 mod sulfur_hurt;
 mod sulfur_interact;
 mod sulfur_knockback;
-mod sulfur_push;
 mod sulfur_life;
 mod sulfur_locations;
+mod sulfur_push;
 mod sulfur_swallow;
 mod vex;
 mod vex_view;
@@ -52,62 +52,109 @@ use calcite_items::ItemStack;
 
 use super::interact::{Interacted, Interactor};
 use super::voice::Voice;
-use crate::game::entities::entity::Entity;
-use crate::game::entities::tick::Effect;
-use crate::world::interaction::SOUND_SOURCE_BLOCKS;
 use super::{MobKind, MobState};
 use crate::game::entities::data::SynchedData;
+use crate::game::entities::entity::Entity;
+use crate::game::entities::tick::Effect;
 use crate::game::play::body::StepSound;
-use cube::Cube;
+use crate::world::interaction::SOUND_SOURCE_BLOCKS;
 pub use archer::{Shot, shoot_arrow};
-pub use breeze::{Breeze, immune_to as breeze_immune_to, HEAD_ROT_SPEED as BREEZE_HEAD_ROT_SPEED, MAX_HEAD_Y_ROT as BREEZE_MAX_HEAD_Y_ROT, LAND_SOUND as BREEZE_LAND_SOUND, is_breeze, lands_loudly as breeze_lands_loudly};
+pub use bogged::mark_sheared;
+pub use breeze::{
+    Breeze, HEAD_ROT_SPEED as BREEZE_HEAD_ROT_SPEED, LAND_SOUND as BREEZE_LAND_SOUND,
+    MAX_HEAD_Y_ROT as BREEZE_MAX_HEAD_Y_ROT, immune_to as breeze_immune_to, is_breeze,
+    lands_loudly as breeze_lands_loudly,
+};
 pub use breeze_brain::make_brain as make_breeze_brain;
 pub use breeze_view::after_brain as after_breeze_brain;
 pub use creaking::{Creaking, home as creaking_home, is_creaking, load_home as load_creaking_home};
 pub use creaking_brain::make_brain as make_creaking_brain;
 pub use creaking_life::{
-    CreakingAct, ai_step_start as creaking_ai_step_start, attack_sound as creaking_attack_sound, death_effects as creaking_death_effects, frozen as creaking_frozen,
-    heart_bound as creaking_heart_bound, hurt as creaking_hurt, placed_by_heart as creaking_placed_by_heart, stuck_in as creaking_stuck_in, tear_down as creaking_tear_down, tick_death as creaking_tick_death,
+    CreakingAct, ai_step_start as creaking_ai_step_start, attack_sound as creaking_attack_sound,
+    death_effects as creaking_death_effects, frozen as creaking_frozen,
+    heart_bound as creaking_heart_bound, hurt as creaking_hurt,
+    placed_by_heart as creaking_placed_by_heart, stuck_in as creaking_stuck_in,
+    tear_down as creaking_tear_down, tick_death as creaking_tick_death,
     tick_start as creaking_tick_start,
 };
 pub use creaking_view::after_brain as after_creaking_brain;
 pub use creeper::Creeper;
-pub use bogged::mark_sheared;
 pub use creeper_life::{charge, dropped_skulls, drops_skulls, fell};
+use cube::Cube;
 pub use cube_life::{
-    after_merge as cube_after_merge, attack_damage as cube_attack_damage, attack_sound as cube_attack_sound, before_merge as cube_before_merge, cube_size, deals_damage as cube_deals_damage, finalize_cube, is_cube,
-    jump_from_ground as cube_jump_from_ground, jump_in_lava as cube_jump_in_lava, land as cube_land, place_split, seat as cube_seat, set_size as set_cube_size, size_sulfur_spawn, split as split_cube,
+    after_merge as cube_after_merge, attack_damage as cube_attack_damage,
+    attack_sound as cube_attack_sound, before_merge as cube_before_merge, cube_size,
+    deals_damage as cube_deals_damage, finalize_cube, is_cube,
+    jump_from_ground as cube_jump_from_ground, jump_in_lava as cube_jump_in_lava,
+    land as cube_land, place_split, seat as cube_seat, set_size as set_cube_size,
+    size_sulfur_spawn, split as split_cube,
 };
 pub use enderman::{
-    Enderman, EndermanMind, aim_entity as aim_enderman, carried as carried_block, carries_block, drop_carried, is_enderman, set_carried as set_carried_block,
+    Enderman, EndermanMind, aim_entity as aim_enderman, carried as carried_block, carries_block,
+    drop_carried, is_enderman, set_carried as set_carried_block,
 };
 pub use enderman_life::hurt as enderman_hurt;
 pub use endermite::Endermite;
+pub use life::{ai_step, climbing, finalize_skeleton, finalize_spider, tick_end, tick_start};
 pub use phantom::{Phantom, finalize as finalize_phantom, flapping as phantom_flapping, travel};
 pub use silverfish::Silverfish;
-pub use life::{ai_step, climbing, finalize_skeleton, finalize_spider, tick_end, tick_start};
-pub use skeleton::{Breed as SkeletonBreed, Skeleton, never_freezes, reassess_weapon_goal, settle_bow_interval, settle_weapon_goal};
+pub use skeleton::{
+    Breed as SkeletonBreed, Skeleton, never_freezes, reassess_weapon_goal, settle_bow_interval,
+    settle_weapon_goal,
+};
 pub use spider::Spider;
+pub use sulfur::set_from_bucket as set_sulfur_from_bucket;
+pub use sulfur_fuse::{
+    can_explode as sulfur_can_explode, invulnerable_to_piercing_weapon, prime as prime_sulfur,
+    tick_start as sulfur_tick_start,
+};
+pub use sulfur_hurt::hurt as sulfur_hurt;
+pub use sulfur_knockback::knock_back as sulfur_knock_back;
+pub use sulfur_life::{
+    float_in_fluid as sulfur_float_in_fluid, follow_age as follow_sulfur_age,
+    follow_body as follow_sulfur_body, is_sulfur, is_sulfur_cube, persists as sulfur_persists,
+    sulfur_of_mut, swallowed as sulfur_swallowed,
+};
+pub use sulfur_locations::{
+    body_changed as sulfur_body_changed, changed_block as sulfur_changed_block,
+};
+pub use sulfur_push::{
+    Pusher as SulfurPusher, contact_damages as sulfur_contact_damages,
+    push_by_player as sulfur_push_by_player,
+};
+pub use sulfur_swallow::{
+    apply_content as apply_sulfur_content, can_hold as sulfur_can_hold,
+    content_component as sulfur_content_component, equip as sulfur_equip,
+    pick_up as sulfur_pick_up,
+};
+pub use vex::{
+    Vex, bind as bind_vex, finalize as finalize_vex, is_vex, owner as vex_owner,
+    tick_end as vex_tick_end, tick_start as vex_tick_start,
+};
 pub use warden::{
-    BLOCKING_DISABLE_SECONDS as WARDEN_BLOCKING_DISABLE_SECONDS, SOUND_VOLUME as WARDEN_SOUND_VOLUME, VIBRATION_RADIUS as WARDEN_VIBRATION_RADIUS, Warden,
+    BLOCKING_DISABLE_SECONDS as WARDEN_BLOCKING_DISABLE_SECONDS,
+    SOUND_VOLUME as WARDEN_SOUND_VOLUME, VIBRATION_RADIUS as WARDEN_VIBRATION_RADIUS, Warden,
     emerging as warden_emerging, finalize as finalize_warden, hidden as warden_hidden, is_warden,
     shielded_from as warden_shielded_from, struck as warden_struck,
 };
 pub use warden_brain::make_brain as make_warden_brain;
-pub use warden_hearing::{hear as warden_hear, tick_start as warden_tick_start, touched as warden_touched};
+pub use warden_hearing::{
+    hear as warden_hear, tick_start as warden_tick_start, touched as warden_touched,
+};
 pub use warden_view::{WardenAct, after_brain as after_warden_brain};
-pub use warden_wrath::{Surroundings as WardenSurroundings, attack_target_of as warden_attack_target, wrath_of as warden_wrath_of};
-pub use wither::{Wither, boss_bar, boss_bar_added, boss_bar_name, renamed_boss_bar, is_wither, make_invulnerable, refresh_boss_name, constructed as constructed_wither};
-pub use wither_life::{Aim, SkullShot, WitherBreak, ai_step_end as wither_ai_step_end, ai_step_start as wither_ai_step_start, drop_nether_star, killed_by_wither, normalize as normalize_direction, refuses_hurt as wither_refuses_hurt};
-pub use sulfur_swallow::{apply_content as apply_sulfur_content, can_hold as sulfur_can_hold, content_component as sulfur_content_component, equip as sulfur_equip, pick_up as sulfur_pick_up};
-pub use sulfur_fuse::{can_explode as sulfur_can_explode, invulnerable_to_piercing_weapon, prime as prime_sulfur, tick_start as sulfur_tick_start};
-pub use sulfur::set_from_bucket as set_sulfur_from_bucket;
-pub use sulfur_hurt::hurt as sulfur_hurt;
-pub use sulfur_knockback::knock_back as sulfur_knock_back;
-pub use sulfur_push::{Pusher as SulfurPusher, contact_damages as sulfur_contact_damages, push_by_player as sulfur_push_by_player};
-pub use sulfur_locations::{body_changed as sulfur_body_changed, changed_block as sulfur_changed_block};
-pub use sulfur_life::{follow_age as follow_sulfur_age, follow_body as follow_sulfur_body, float_in_fluid as sulfur_float_in_fluid, is_sulfur, is_sulfur_cube, persists as sulfur_persists, sulfur_of_mut, swallowed as sulfur_swallowed};
-pub use vex::{Vex, bind as bind_vex, finalize as finalize_vex, is_vex, owner as vex_owner, tick_end as vex_tick_end, tick_start as vex_tick_start};
+pub use warden_wrath::{
+    Surroundings as WardenSurroundings, attack_target_of as warden_attack_target,
+    wrath_of as warden_wrath_of,
+};
+pub use wither::{
+    Wither, boss_bar, boss_bar_added, boss_bar_name, constructed as constructed_wither, is_wither,
+    make_invulnerable, refresh_boss_name, renamed_boss_bar,
+};
+pub use wither_life::{
+    Aim, SkullShot, WitherBreak, ai_step_end as wither_ai_step_end,
+    ai_step_start as wither_ai_step_start, drop_nether_star, killed_by_wither,
+    normalize as normalize_direction, refuses_hurt as wither_refuses_hurt,
+};
 
 pub fn interact(entity: &mut Entity, player: &Interactor) -> Option<Interacted> {
     if sulfur_life::is_sulfur_cube(entity) {
@@ -116,7 +163,8 @@ pub fn interact(entity: &mut Entity, player: &Interactor) -> Option<Interacted> 
     creeper_life::ignite_with(entity, player).or_else(|| bogged::shear_with(entity, player))
 }
 
-static SULFUR_CUBE_KIND: std::sync::LazyLock<Option<usize>> = std::sync::LazyLock::new(|| calcite_data::entity_type_id(cube::SULFUR_CUBE));
+static SULFUR_CUBE_KIND: std::sync::LazyLock<Option<usize>> =
+    std::sync::LazyLock::new(|| calcite_data::entity_type_id(cube::SULFUR_CUBE));
 
 pub fn fluid_jump_threshold(kind: usize, size: crate::physics::Dimensions) -> f64 {
     if breeze::is_breeze_kind(kind) {
@@ -132,7 +180,8 @@ pub fn sheared_by_dispenser(entity: &mut Entity, tool: &ItemStack) -> Option<Vec
     if sulfur_life::is_sulfur_cube(entity) {
         return sulfur_interact::sheared_by_dispenser(entity);
     }
-    bogged::ready_for_shearing(entity).then(|| bogged::shear_effects(entity, SOUND_SOURCE_BLOCKS, tool))
+    bogged::ready_for_shearing(entity)
+        .then(|| bogged::shear_effects(entity, SOUND_SOURCE_BLOCKS, tool))
 }
 
 pub enum Hostile {
@@ -163,7 +212,9 @@ impl Hostile {
             spider::SPIDER => Some(Hostile::Spider(Spider { cave: false })),
             spider::CAVE_SPIDER => Some(Hostile::Spider(Spider { cave: true })),
             giant::GIANT => Some(Hostile::Giant),
-            cube::SLIME | cube::MAGMA_CUBE | cube::SULFUR_CUBE => Cube::create(name).map(Hostile::Cube),
+            cube::SLIME | cube::MAGMA_CUBE | cube::SULFUR_CUBE => {
+                Cube::create(name).map(Hostile::Cube)
+            }
             vex::VEX => Some(Hostile::Vex(Vex::default())),
             phantom::PHANTOM => Some(Hostile::Phantom(Phantom::default())),
             wither::WITHER => Some(Hostile::Wither(Box::default())),
@@ -205,12 +256,21 @@ impl Hostile {
             Hostile::Breeze(_) => breeze::EXPERIENCE,
             Hostile::Warden(_) => warden::EXPERIENCE,
             Hostile::Creaking(_) | Hostile::Dragon(_) => 0,
-            Hostile::Enderman(_) | Hostile::Creeper(_) | Hostile::Silverfish(_) | Hostile::Spider(_) | Hostile::Skeleton(_) | Hostile::Giant => super::monster::EXPERIENCE,
+            Hostile::Enderman(_)
+            | Hostile::Creeper(_)
+            | Hostile::Silverfish(_)
+            | Hostile::Spider(_)
+            | Hostile::Skeleton(_)
+            | Hostile::Giant => super::monster::EXPERIENCE,
             Hostile::Cube(cube) => cube.size(),
         }
     }
 
-    pub fn experience_roll(&self, baby: bool, random: &mut impl calcite_random::RandomSource) -> Option<i32> {
+    pub fn experience_roll(
+        &self,
+        baby: bool,
+        random: &mut impl calcite_random::RandomSource,
+    ) -> Option<i32> {
         match self {
             Hostile::Cube(cube) => cube.sulfur().map(|_| sulfur::experience(baby, random)),
             _ => None,
@@ -236,7 +296,10 @@ impl Hostile {
     }
 
     pub fn monster(&self) -> bool {
-        !matches!(self, Hostile::Cube(_) | Hostile::Phantom(_) | Hostile::Dragon(_))
+        !matches!(
+            self,
+            Hostile::Cube(_) | Hostile::Phantom(_) | Hostile::Dragon(_)
+        )
     }
 
     pub fn sound_volume(&self) -> Option<f32> {
@@ -247,7 +310,11 @@ impl Hostile {
         }
     }
 
-    pub fn dimensions(&self, adult: crate::physics::Dimensions, data: &SynchedData) -> Option<crate::physics::Dimensions> {
+    pub fn dimensions(
+        &self,
+        adult: crate::physics::Dimensions,
+        data: &SynchedData,
+    ) -> Option<crate::physics::Dimensions> {
         match self {
             Hostile::Cube(cube) => Some(cube.dimensions(adult)),
             Hostile::Phantom(_) => Some(phantom::dimensions(adult, data)),
@@ -286,22 +353,57 @@ impl Hostile {
             Hostile::Skeleton(skeleton) => skeleton.step_sound(),
             Hostile::Warden(_) => warden::step_sound(),
             Hostile::Creaking(_) => creaking::step_sound(),
-            Hostile::Enderman(_) | Hostile::Endermite(_) | Hostile::Creeper(_) | Hostile::Silverfish(_) | Hostile::Giant | Hostile::Cube(_) | Hostile::Vex(_) | Hostile::Phantom(_) | Hostile::Wither(_) | Hostile::Breeze(_) | Hostile::Dragon(_) => StepSound::Block,
+            Hostile::Enderman(_)
+            | Hostile::Endermite(_)
+            | Hostile::Creeper(_)
+            | Hostile::Silverfish(_)
+            | Hostile::Giant
+            | Hostile::Cube(_)
+            | Hostile::Vex(_)
+            | Hostile::Phantom(_)
+            | Hostile::Wither(_)
+            | Hostile::Breeze(_)
+            | Hostile::Dragon(_) => StepSound::Block,
         }
     }
 
     pub fn hit_effect(&self, difficulty: u8) -> Option<(usize, i32)> {
         match self {
-            Hostile::Spider(spider) => spider.poison_ticks(difficulty).map(|ticks| (calcite_data::effect_ids::POISON, ticks)),
+            Hostile::Spider(spider) => spider
+                .poison_ticks(difficulty)
+                .map(|ticks| (calcite_data::effect_ids::POISON, ticks)),
             Hostile::Skeleton(skeleton) => skeleton.hit_effect(),
-            Hostile::Enderman(_) | Hostile::Endermite(_) | Hostile::Creeper(_) | Hostile::Silverfish(_) | Hostile::Giant | Hostile::Cube(_) | Hostile::Vex(_) | Hostile::Phantom(_) | Hostile::Wither(_) | Hostile::Breeze(_) | Hostile::Warden(_) | Hostile::Creaking(_) | Hostile::Dragon(_) => None,
+            Hostile::Enderman(_)
+            | Hostile::Endermite(_)
+            | Hostile::Creeper(_)
+            | Hostile::Silverfish(_)
+            | Hostile::Giant
+            | Hostile::Cube(_)
+            | Hostile::Vex(_)
+            | Hostile::Phantom(_)
+            | Hostile::Wither(_)
+            | Hostile::Breeze(_)
+            | Hostile::Warden(_)
+            | Hostile::Creaking(_)
+            | Hostile::Dragon(_) => None,
         }
     }
 
     pub fn quiet_steps(&self) -> bool {
         match self {
             Hostile::Endermite(_) | Hostile::Silverfish(_) | Hostile::Breeze(_) => true,
-            Hostile::Enderman(_) | Hostile::Creeper(_) | Hostile::Spider(_) | Hostile::Skeleton(_) | Hostile::Giant | Hostile::Cube(_) | Hostile::Vex(_) | Hostile::Phantom(_) | Hostile::Wither(_) | Hostile::Warden(_) | Hostile::Creaking(_) | Hostile::Dragon(_) => false,
+            Hostile::Enderman(_)
+            | Hostile::Creeper(_)
+            | Hostile::Spider(_)
+            | Hostile::Skeleton(_)
+            | Hostile::Giant
+            | Hostile::Cube(_)
+            | Hostile::Vex(_)
+            | Hostile::Phantom(_)
+            | Hostile::Wither(_)
+            | Hostile::Warden(_)
+            | Hostile::Creaking(_)
+            | Hostile::Dragon(_) => false,
         }
     }
 
@@ -315,9 +417,13 @@ impl Hostile {
             Hostile::Warden(_) => warden::walk_target_value,
             Hostile::Creaking(_) => creaking::walk_target_value,
             Hostile::Dragon(_) => |_, _| 0.0,
-            Hostile::Endermite(_) | Hostile::Creeper(_) | Hostile::Spider(_) | Hostile::Skeleton(_) | Hostile::Vex(_) | Hostile::Wither(_) | Hostile::Breeze(_) => {
-                super::monster::walk_target_value
-            }
+            Hostile::Endermite(_)
+            | Hostile::Creeper(_)
+            | Hostile::Spider(_)
+            | Hostile::Skeleton(_)
+            | Hostile::Vex(_)
+            | Hostile::Wither(_)
+            | Hostile::Breeze(_) => super::monster::walk_target_value,
         }
     }
 
@@ -368,7 +474,12 @@ impl Hostile {
         }
     }
 
-    pub fn load(&mut self, tag: &Compound, data: &mut SynchedData, attributes: &mut crate::game::play::attributes::Attributes) {
+    pub fn load(
+        &mut self,
+        tag: &Compound,
+        data: &mut SynchedData,
+        attributes: &mut crate::game::play::attributes::Attributes,
+    ) {
         match self {
             Hostile::Enderman(enderman) => enderman.load(tag, data),
             Hostile::Endermite(endermite) => endermite.load(tag),
@@ -380,11 +491,20 @@ impl Hostile {
             Hostile::Warden(warden) => warden.load(tag, data),
             Hostile::Wither(wither) => wither.load(tag, data),
             Hostile::Dragon(dragon) => dragon.load(tag, data),
-            Hostile::Silverfish(_) | Hostile::Spider(_) | Hostile::Giant | Hostile::Breeze(_) | Hostile::Creaking(_) => {}
+            Hostile::Silverfish(_)
+            | Hostile::Spider(_)
+            | Hostile::Giant
+            | Hostile::Breeze(_)
+            | Hostile::Creaking(_) => {}
         }
     }
 
-    pub fn load_size(&mut self, tag: &Compound, data: &mut SynchedData, attributes: &mut crate::game::play::attributes::Attributes) {
+    pub fn load_size(
+        &mut self,
+        tag: &Compound,
+        data: &mut SynchedData,
+        attributes: &mut crate::game::play::attributes::Attributes,
+    ) {
         if let Hostile::Cube(cube) = self {
             cube.load_size(tag, data, attributes);
         }
@@ -418,4 +538,3 @@ pub fn register_goals(mob: &mut MobState) {
     }
     reassess_weapon_goal(mob);
 }
-

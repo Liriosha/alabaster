@@ -8,7 +8,10 @@ use crate::definition::{ElementDef, JigsawStructureDef, NameId, PoolId, Projecti
 use crate::generate::Stub;
 use crate::geometry::{BoundingBox, Rotation, step_y};
 use crate::jigsaw::aliases::Aliases;
-use crate::jigsaw::elements::{Jigsaw, bounding_box, ground_level_delta, max_size, pool, random_template, shuffled_jigsaws, shuffled_order, shuffled_templates};
+use crate::jigsaw::elements::{
+    Jigsaw, bounding_box, ground_level_delta, max_size, pool, random_template, shuffled_jigsaws,
+    shuffled_order, shuffled_templates,
+};
 use crate::jigsaw::free::FreeSpace;
 use crate::jigsaw::{JigsawPiece, Junction, projection};
 use crate::kind::PieceKind;
@@ -66,7 +69,11 @@ impl Queue {
     }
 
     fn next(&mut self) -> Option<State> {
-        let (&priority, queue) = self.queues.iter_mut().rev().find(|(_, queue)| !queue.is_empty())?;
+        let (&priority, queue) = self
+            .queues
+            .iter_mut()
+            .rev()
+            .find(|(_, queue)| !queue.is_empty())?;
         let state = queue.pop_front();
         if self.queues[&priority].is_empty() {
             self.queues.remove(&priority);
@@ -82,7 +89,14 @@ fn jigsaw(piece: &Piece) -> &JigsawPiece {
     }
 }
 
-fn pool_piece(element: &'static ElementDef, position: [i32; 3], ground_level_delta: i32, rotation: Rotation, bb: BoundingBox, apply_waterlogging: bool) -> Piece {
+fn pool_piece(
+    element: &'static ElementDef,
+    position: [i32; 3],
+    ground_level_delta: i32,
+    rotation: Rotation,
+    bb: BoundingBox,
+    apply_waterlogging: bool,
+) -> Piece {
     let mut piece = Piece::new(PieceKind::Jigsaw, 0, bb);
     piece.data = PieceData::Jigsaw(Box::new(JigsawPiece {
         element,
@@ -137,7 +151,12 @@ impl Placer<'_, '_> {
         let source_bb = self.pieces[source].bb;
         let source_box_y = source_bb.min_y;
         let mut source_free: Option<usize> = None;
-        let source_jigsaws = shuffled_jigsaws(source_element, source_position, source_rotation, self.random);
+        let source_jigsaws = shuffled_jigsaws(
+            source_element,
+            source_position,
+            source_rotation,
+            self.random,
+        );
         let mut order = Vec::new();
         'jigsaws: for source_jigsaw in source_jigsaws {
             let direction = source_jigsaw.front;
@@ -146,13 +165,21 @@ impl Placer<'_, '_> {
             let source_local_y = source_pos[1] - source_box_y;
             let mut base_height = UNSET_HEIGHT;
             let pool_id = self.aliases.lookup(source_jigsaw.pool);
-            let Some(target_pool) = pool(pool_id).filter(|found| !found.templates.is_empty() || pool_id == empty_pool()) else {
-                self.logs.push(Logged::Warn(format!("Empty or non-existent pool: {}", names::name(pool_id))));
+            let Some(target_pool) = pool(pool_id)
+                .filter(|found| !found.templates.is_empty() || pool_id == empty_pool())
+            else {
+                self.logs.push(Logged::Warn(format!(
+                    "Empty or non-existent pool: {}",
+                    names::name(pool_id)
+                )));
                 continue;
             };
             let fallback = pool(target_pool.fallback).expect("fallbacks are defined pools");
             if fallback.templates.is_empty() && target_pool.fallback != empty_pool() {
-                self.logs.push(Logged::Warn(format!("Empty or non-existent fallback pool: {}", names::name(target_pool.fallback))));
+                self.logs.push(Logged::Warn(format!(
+                    "Empty or non-existent fallback pool: {}",
+                    names::name(target_pool.fallback)
+                )));
                 continue;
             }
             let children_free = if source_bb.is_inside(target_pos) {
@@ -174,20 +201,31 @@ impl Placer<'_, '_> {
                     break;
                 }
                 for target_rotation in Rotation::shuffled(self.random) {
-                    let target_jigsaws = shuffled_order(target_element, [0; 3], target_rotation, self.random, &mut order);
+                    let target_jigsaws = shuffled_order(
+                        target_element,
+                        [0; 3],
+                        target_rotation,
+                        self.random,
+                        &mut order,
+                    );
                     let hack_box = bounding_box(target_element, [0; 3], target_rotation);
-                    let expand_to = if self.expansion_hack && hack_box.y_span() <= EXPANSION_HACK_MAX_HEIGHT {
-                        self.expand_to(&target_jigsaws, &hack_box)
-                    } else {
-                        0
-                    };
+                    let expand_to =
+                        if self.expansion_hack && hack_box.y_span() <= EXPANSION_HACK_MAX_HEIGHT {
+                            self.expand_to(&target_jigsaws, &hack_box)
+                        } else {
+                            0
+                        };
                     for &index in &order {
                         let target_jigsaw = &target_jigsaws[usize::from(index)];
                         if !source_jigsaw.can_attach(target_jigsaw) {
                             continue;
                         }
                         let target_local = target_jigsaw.pos;
-                        let raw_position = [target_pos[0] - target_local[0], target_pos[1] - target_local[1], target_pos[2] - target_local[2]];
+                        let raw_position = [
+                            target_pos[0] - target_local[0],
+                            target_pos[1] - target_local[1],
+                            target_pos[2] - target_local[2],
+                        ];
                         let raw_bb = bounding_box(target_element, raw_position, target_rotation);
                         let raw_y = raw_bb.min_y;
                         let target_projection = projection(target_element);
@@ -198,16 +236,25 @@ impl Placer<'_, '_> {
                             source_box_y + delta_y
                         } else {
                             if base_height == UNSET_HEIGHT {
-                                base_height = self.dimension.base_height(source_pos[0], source_pos[2], HeightmapKind::WorldSurfaceWg);
+                                base_height = self.dimension.base_height(
+                                    source_pos[0],
+                                    source_pos[2],
+                                    HeightmapKind::WorldSurfaceWg,
+                                );
                             }
                             base_height - target_local_y
                         };
                         let y_offset = target_box_y - raw_y;
                         let mut target_bb = raw_bb.moved(0, y_offset, 0);
-                        let target_position = [raw_position[0], raw_position[1] + y_offset, raw_position[2]];
+                        let target_position =
+                            [raw_position[0], raw_position[1] + y_offset, raw_position[2]];
                         if expand_to > 0 {
                             let size = (expand_to + 1).max(target_bb.max_y - target_bb.min_y);
-                            let top = BoundingBox::at([target_bb.min_x, target_bb.min_y + size, target_bb.min_z]);
+                            let top = BoundingBox::at([
+                                target_bb.min_x,
+                                target_bb.min_y + size,
+                                target_bb.min_z,
+                            ]);
                             target_bb.encapsulate(&top);
                         }
                         if !self.free[children_free].fits(&target_bb) {
@@ -233,14 +280,19 @@ impl Placer<'_, '_> {
                             target_box_y + target_local_y
                         } else {
                             if base_height == UNSET_HEIGHT {
-                                base_height = self.dimension.base_height(source_pos[0], source_pos[2], HeightmapKind::WorldSurfaceWg);
+                                base_height = self.dimension.base_height(
+                                    source_pos[0],
+                                    source_pos[2],
+                                    HeightmapKind::WorldSurfaceWg,
+                                );
                             }
                             base_height + delta_y / 2
                         };
                         if let PieceData::Jigsaw(source_data) = &mut self.pieces[source].data {
                             source_data.junctions.push(Junction {
                                 source_x: target_pos[0],
-                                source_ground_y: junction_y - source_local_y + source_ground_level_delta,
+                                source_ground_y: junction_y - source_local_y
+                                    + source_ground_level_delta,
                                 source_z: target_pos[2],
                                 delta_y,
                                 dest_projection: target_projection,
@@ -249,7 +301,8 @@ impl Placer<'_, '_> {
                         if let PieceData::Jigsaw(target_data) = &mut target_piece.data {
                             target_data.junctions.push(Junction {
                                 source_x: source_pos[0],
-                                source_ground_y: junction_y - target_local_y + target_ground_level_delta,
+                                source_ground_y: junction_y - target_local_y
+                                    + target_ground_level_delta,
                                 source_z: source_pos[2],
                                 delta_y: -delta_y,
                                 dest_projection: source_projection,
@@ -257,7 +310,11 @@ impl Placer<'_, '_> {
                         }
                         self.pieces.push(target_piece);
                         if depth < self.max_depth {
-                            let state = State { piece: self.pieces.len() - 1, free: children_free, depth: depth + 1 };
+                            let state = State {
+                                piece: self.pieces.len() - 1,
+                                free: children_free,
+                                depth: depth + 1,
+                            };
                             self.queue.add(state, placement_priority);
                         }
                         continue 'jigsaws;
@@ -275,37 +332,69 @@ fn too_close_to_limits(dimension: &Dimension, padding: Option<[i32; 2]>, bb: &Bo
     bb.min_y < dimension.min_y + bottom || bb.max_y > dimension.max_y() - top
 }
 
-pub fn add_pieces<'g>(ctx: &mut Context, def: JigsawStart, position: [i32; 3], aliases: Aliases) -> Result<Stub<'g>, Unplaced> {
+pub fn add_pieces<'g>(
+    ctx: &mut Context,
+    def: JigsawStart,
+    position: [i32; 3],
+    aliases: Aliases,
+) -> Result<Stub<'g>, Unplaced> {
     let center_rotation = Rotation::random(&mut ctx.random);
     let start_pool = aliases.lookup(def.start_pool);
-    let center_pool = pool(start_pool).or_else(|| pool(def.start_pool)).expect("the start pool is defined");
+    let center_pool = pool(start_pool)
+        .or_else(|| pool(def.start_pool))
+        .expect("the start pool is defined");
     let center_element = random_template(center_pool, &mut ctx.random);
     if matches!(center_element, ElementDef::Empty) {
         return Err(Unplaced::Nothing);
     }
     let anchored = match def.start_jigsaw_name {
         Some(name) => {
-            let jigsaws = shuffled_jigsaws(center_element, position, center_rotation, &mut ctx.random);
+            let jigsaws =
+                shuffled_jigsaws(center_element, position, center_rotation, &mut ctx.random);
             let Some(anchor) = jigsaws.iter().find(|jigsaw| jigsaw.name == Some(name)) else {
-                ctx.logs.push(Logged::Error(format!("No starting jigsaw {} found in start pool {}", names::name(name), names::name(def.start_pool))));
+                ctx.logs.push(Logged::Error(format!(
+                    "No starting jigsaw {} found in start pool {}",
+                    names::name(name),
+                    names::name(def.start_pool)
+                )));
                 return Err(Unplaced::NoStartJigsaw);
             };
             anchor.pos
         }
         None => position,
     };
-    let local_anchor = [anchored[0] - position[0], anchored[1] - position[1], anchored[2] - position[2]];
-    let adjusted = [position[0] - local_anchor[0], position[1] - local_anchor[1], position[2] - local_anchor[2]];
+    let local_anchor = [
+        anchored[0] - position[0],
+        anchored[1] - position[1],
+        anchored[2] - position[2],
+    ];
+    let adjusted = [
+        position[0] - local_anchor[0],
+        position[1] - local_anchor[1],
+        position[2] - local_anchor[2],
+    ];
     let center_delta = ground_level_delta(center_element);
     let bb = bounding_box(center_element, adjusted, center_rotation);
-    let mut center = pool_piece(center_element, adjusted, center_delta, center_rotation, bb, def.apply_waterlogging);
+    let mut center = pool_piece(
+        center_element,
+        adjusted,
+        center_delta,
+        center_rotation,
+        bb,
+        def.apply_waterlogging,
+    );
     let center_x = (bb.max_x + bb.min_x) / 2;
     let center_z = (bb.max_z + bb.min_z) / 2;
     let dimension = ctx.dimension;
     let bottom_y = match def.project_start_to_heightmap {
         None => adjusted[1],
         Some(kind) => {
-            if !ctx.could_structure_exist_in_column(center_x, center_z, dimension.min_y, dimension.max_y()) {
+            if !ctx.could_structure_exist_in_column(
+                center_x,
+                center_z,
+                dimension.min_y,
+                dimension.max_y(),
+            ) {
                 return Err(Unplaced::Nothing);
             }
             position[1] + dimension.base_height(center_x, center_z, kind)
@@ -326,7 +415,11 @@ pub fn add_pieces<'g>(ctx: &mut Context, def: JigsawStart, position: [i32; 3], a
         let padding = def.dimension_padding.unwrap_or([0, 0]);
         let dimension = ctx.dimension;
         let mut free = FreeSpace::new(
-            [center_x - horizontal, (center_y - vertical).max(dimension.min_y + padding[0]), center_z - horizontal],
+            [
+                center_x - horizontal,
+                (center_y - vertical).max(dimension.min_y + padding[0]),
+                center_z - horizontal,
+            ],
             [
                 center_x + horizontal + 1,
                 (center_y + vertical + 1).min(dimension.max_y() + 1 - padding[1]),
@@ -344,7 +437,9 @@ pub fn add_pieces<'g>(ctx: &mut Context, def: JigsawStart, position: [i32; 3], a
             apply_waterlogging: def.apply_waterlogging,
             pieces: std::mem::take(&mut pieces),
             free: vec![free],
-            queue: Queue { queues: BTreeMap::new() },
+            queue: Queue {
+                queues: BTreeMap::new(),
+            },
         };
         placer.try_placing_children(0, 0, 0);
         while let Some(state) = placer.queue.next() {

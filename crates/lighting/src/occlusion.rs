@@ -9,19 +9,30 @@ pub fn has_different_light_properties(old: BlockState, new: BlockState) -> bool 
         return false;
     }
     let (old, new) = (old.light(), new.light());
-    new.dampening() != old.dampening() || new.emission() != old.emission() || new.uses_shape() || old.uses_shape()
+    new.dampening() != old.dampening()
+        || new.emission() != old.emission()
+        || new.uses_shape()
+        || old.uses_shape()
 }
 
 pub fn light_dampening_into(from: BlockState, to: BlockState, direction: Direction) -> u8 {
     let (from, to) = (from.light(), to.light());
-    if shape_occludes(from, to, direction) { FULLY_OCCLUDED } else { to.dampening() }
+    if shape_occludes(from, to, direction) {
+        FULLY_OCCLUDED
+    } else {
+        to.dampening()
+    }
 }
 
 pub(crate) fn opacity(state: LightProperties) -> u8 {
     state.dampening().max(1)
 }
 
-pub(crate) fn shape_occludes(from: LightProperties, to: LightProperties, direction: Direction) -> bool {
+pub(crate) fn shape_occludes(
+    from: LightProperties,
+    to: LightProperties,
+    direction: Direction,
+) -> bool {
     if from.shape() == 0 && to.shape() == 0 {
         return false;
     }

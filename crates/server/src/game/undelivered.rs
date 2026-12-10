@@ -1,5 +1,5 @@
 use calcite_nbt::Tag;
-use calcite_protocol::{EncodeError, fits_any_frame, play, plain_text};
+use calcite_protocol::{EncodeError, fits_any_frame, plain_text, play};
 
 use super::text::Text;
 use crate::messages::{Command, Fallback};
@@ -15,11 +15,23 @@ struct Delivery {
 }
 
 impl Delivery {
-    fn new(packet: Result<Vec<u8>, EncodeError>, fallback: impl FnOnce() -> Option<Vec<u8>>) -> Delivery {
+    fn new(
+        packet: Result<Vec<u8>, EncodeError>,
+        fallback: impl FnOnce() -> Option<Vec<u8>>,
+    ) -> Delivery {
         match packet {
-            Ok(packet) if fits_any_frame(packet.len()) => Delivery { packet: Some(packet), fallback: None },
-            Ok(packet) => Delivery { packet: Some(packet), fallback: fallback() },
-            Err(_) => Delivery { packet: None, fallback: fallback() },
+            Ok(packet) if fits_any_frame(packet.len()) => Delivery {
+                packet: Some(packet),
+                fallback: None,
+            },
+            Ok(packet) => Delivery {
+                packet: Some(packet),
+                fallback: fallback(),
+            },
+            Err(_) => Delivery {
+                packet: None,
+                fallback: fallback(),
+            },
         }
     }
 
@@ -27,7 +39,13 @@ impl Delivery {
         let fallback = self.fallback.clone().filter(|_| accepts_fallback);
         match (&self.packet, fallback) {
             (Some(packet), None) => Command::Send(packet.clone()),
-            (Some(packet), Some(fallback)) => Command::SendOr(packet.clone(), Fallback { name, packet: fallback }),
+            (Some(packet), Some(fallback)) => Command::SendOr(
+                packet.clone(),
+                Fallback {
+                    name,
+                    packet: fallback,
+                },
+            ),
             (None, fallback) => Command::Skip(name, fallback),
         }
     }
@@ -38,11 +56,18 @@ pub struct SystemChat(Delivery);
 
 impl SystemChat {
     pub fn new(message: &Tag, overlay: bool) -> SystemChat {
-        SystemChat(Delivery::new(play::checked_system_chat(message, overlay), || {
-            let contents = Text::literal(&truncated(message)).color("yellow").into_tag();
-            let explanation = Text::translatable("multiplayer.message_not_delivered", vec![contents]).color("red");
-            Some(play::system_chat(&explanation.into_tag(), false))
-        }))
+        SystemChat(Delivery::new(
+            play::checked_system_chat(message, overlay),
+            || {
+                let contents = Text::literal(&truncated(message))
+                    .color("yellow")
+                    .into_tag();
+                let explanation =
+                    Text::translatable("multiplayer.message_not_delivered", vec![contents])
+                        .color("red");
+                Some(play::system_chat(&explanation.into_tag(), false))
+            },
+        ))
     }
 
     pub fn command(&self, accepts_chat: bool) -> Command {
@@ -52,9 +77,14 @@ impl SystemChat {
 
 pub fn combat_kill(entity_id: i32, message: &Tag, display_name: Tag) -> Command {
     let delivery = Delivery::new(play::player_combat_kill(entity_id, message), || {
-        let contents = Text::literal(&truncated(message)).color("yellow").into_tag();
-        let explanation = Text::translatable("death.attack.message_too_long", vec![contents]).into_tag();
-        let fake = Text::translatable("death.attack.even_more_magic", vec![display_name]).hover_text(explanation).into_tag();
+        let contents = Text::literal(&truncated(message))
+            .color("yellow")
+            .into_tag();
+        let explanation =
+            Text::translatable("death.attack.message_too_long", vec![contents]).into_tag();
+        let fake = Text::translatable("death.attack.even_more_magic", vec![display_name])
+            .hover_text(explanation)
+            .into_tag();
         play::player_combat_kill(entity_id, &fake).ok()
     });
     delivery.command(COMBAT_KILL, true)

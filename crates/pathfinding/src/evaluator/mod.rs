@@ -193,7 +193,10 @@ impl NodeEvaluator {
         let id = search.get_node(x, y, z);
         let mut out = [0; 32];
         let count = search.neighbors(&mut out, id);
-        let found = out[..count].iter().map(|&neighbor| search.eval.nodes[neighbor]).collect();
+        let found = out[..count]
+            .iter()
+            .map(|&neighbor| search.eval.nodes[neighbor])
+            .collect();
         self.done(mob);
         found
     }
@@ -249,7 +252,11 @@ impl<'a, W: PathWorld> Search<'a, W> {
     }
 
     pub fn target(&mut self, [x, y, z]: [i32; 3]) -> [i32; 3] {
-        let y = if self.is_amphibious() { floor(f64::from(y) + 0.5) } else { y };
+        let y = if self.is_amphibious() {
+            floor(f64::from(y) + 0.5)
+        } else {
+            y
+        };
         self.eval.nodes.get_or_create(x, y, z);
         [x, y, z]
     }
@@ -259,12 +266,17 @@ impl<'a, W: PathWorld> Search<'a, W> {
             EvaluatorKind::Walk | EvaluatorKind::CreakingHome => self.walk_neighbors(out, current),
             EvaluatorKind::Swim { .. } => self.swim_neighbors(out, current),
             EvaluatorKind::Fly => self.fly_neighbors(out, current),
-            EvaluatorKind::Amphibious { .. } | EvaluatorKind::Frog => self.amphibious_neighbors(out, current),
+            EvaluatorKind::Amphibious { .. } | EvaluatorKind::Frog => {
+                self.amphibious_neighbors(out, current)
+            }
         }
     }
 
     fn is_amphibious(&self) -> bool {
-        matches!(self.eval.kind, EvaluatorKind::Amphibious { .. } | EvaluatorKind::Frog)
+        matches!(
+            self.eval.kind,
+            EvaluatorKind::Amphibious { .. } | EvaluatorKind::Frog
+        )
     }
 
     fn node(&self, id: u32) -> &Node {
@@ -309,11 +321,21 @@ impl<'a, W: PathWorld> Search<'a, W> {
 
     fn static_floor_level(&self, x: i32, y: i32, z: i32) -> f64 {
         let below = y - 1;
-        f64::from(below) + self.blocks.collision_top(self.block(x, below, z), &PathView(self.world), [x, below, z]).unwrap_or(0.0)
+        f64::from(below)
+            + self
+                .blocks
+                .collision_top(
+                    self.block(x, below, z),
+                    &PathView(self.world),
+                    [x, below, z],
+                )
+                .unwrap_or(0.0)
     }
 
     fn floor_level(&self, x: i32, y: i32, z: i32) -> f64 {
-        if (self.eval.can_float || self.is_amphibious()) && self.blocks.has_floatable_fluid(self.block(x, y, z)) {
+        if (self.eval.can_float || self.is_amphibious())
+            && self.blocks.has_floatable_fluid(self.block(x, y, z))
+        {
             f64::from(y) + 0.5
         } else {
             self.static_floor_level(x, y, z)
@@ -321,11 +343,20 @@ impl<'a, W: PathWorld> Search<'a, W> {
     }
 
     fn has_collisions(&mut self, area: &Aabb) -> bool {
-        let key = [area.min[0], area.min[1], area.min[2], area.max[0], area.max[1], area.max[2]].map(f64::to_bits);
+        let key = [
+            area.min[0],
+            area.min[1],
+            area.min[2],
+            area.max[0],
+            area.max[1],
+            area.max[2],
+        ]
+        .map(f64::to_bits);
         if let Some(collides) = self.eval.collisions.get(key) {
             return collides;
         }
-        let collides = has_block_collision(self.world, &self.mob.collision, area) || self.world.border_blocks(self.mob.body.position, area);
+        let collides = has_block_collision(self.world, &self.mob.collision, area)
+            || self.world.border_blocks(self.mob.body.position, area);
         self.eval.collisions.insert(key, collides);
         collides
     }

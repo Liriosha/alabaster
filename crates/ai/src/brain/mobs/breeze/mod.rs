@@ -35,8 +35,10 @@ pub const IDLE_DURATION: (i32, i32) = (20, 100);
 pub const SWIM_CHANCE: f32 = 0.8;
 pub const LOOK_DURATION: (i32, i32) = (45, 90);
 pub const TICKS_TO_REMEMBER_SEEN_TARGET: i32 = 100;
-pub const FIGHT_REQUIREMENTS: [(MemoryKind, MemoryStatus); 2] =
-    [(MemoryKind::AttackTarget, MemoryStatus::ValuePresent), (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
+pub const FIGHT_REQUIREMENTS: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::AttackTarget, MemoryStatus::ValuePresent),
+    (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent),
+];
 const BEHIND_SPREAD: f32 = 90.0;
 const HALF_TURN: f32 = 180.0;
 const BEHIND_DISTANCE: (f32, f32) = (4.0, 8.0);
@@ -77,20 +79,28 @@ pub trait BreezeView: JumperView {
 }
 
 pub fn update_activity<C: BrainView>(mob: &mut C) {
-    mob.mind_mut().set_active_activity_to_first_valid(&[Activity::Fight, Activity::Idle]);
+    mob.mind_mut()
+        .set_active_activity_to_first_valid(&[Activity::Fight, Activity::Idle]);
 }
 
 pub fn attack_target<C: BrainView>(mob: &C) -> Option<i32> {
-    mob.memories().get_copy(ATTACK_TARGET).map(|EntityRef(id)| id)
+    mob.memories()
+        .get_copy(ATTACK_TARGET)
+        .map(|EntityRef(id)| id)
 }
 
 pub fn hurt_by_living<C: BrainMob>(mob: &mut C) -> Option<i32> {
-    let attacker = mob.memories().get_copy(crate::brain::keys::HURT_BY)?.attacker?;
+    let attacker = mob
+        .memories()
+        .get_copy(crate::brain::keys::HURT_BY)?
+        .attacker?;
     mob.living(attacker).map(|living| living.id())
 }
 
 pub fn nearest_attackable<C: BrainView>(mob: &mut C) -> Option<i32> {
-    mob.memories().get_copy(NEAREST_ATTACKABLE).map(|EntityRef(id)| id)
+    mob.memories()
+        .get_copy(NEAREST_ATTACKABLE)
+        .map(|EntityRef(id)| id)
 }
 
 fn distance_sqr(a: [f64; 3], b: [f64; 3]) -> f64 {
@@ -132,9 +142,17 @@ impl<C: BrainMob> Sensor<C> for BreezeAttackEntitySensor {
 
     fn sense(&mut self, mob: &mut C) {
         Sensor::<C>::sense(&mut NearestLivingEntitySensor, mob);
-        let nearby = mob.memories().get(NEAREST_LIVING_ENTITIES).map(|living| living.0.clone()).unwrap_or_default();
-        let found = nearby.into_iter().find(|&id| mob.combatant(id).is_some_and(|target| !target.creative_or_spectator && attackable(mob, &target)));
-        mob.memories_mut().set_or_erase(NEAREST_ATTACKABLE, found.map(EntityRef));
+        let nearby = mob
+            .memories()
+            .get(NEAREST_LIVING_ENTITIES)
+            .map(|living| living.0.clone())
+            .unwrap_or_default();
+        let found = nearby.into_iter().find(|&id| {
+            mob.combatant(id)
+                .is_some_and(|target| !target.creative_or_spectator && attackable(mob, &target))
+        });
+        mob.memories_mut()
+            .set_or_erase(NEAREST_ATTACKABLE, found.map(EntityRef));
     }
 }
 
@@ -145,13 +163,19 @@ pub struct UnattackableForTicks {
 
 impl UnattackableForTicks {
     pub fn new(ticks: i32) -> UnattackableForTicks {
-        UnattackableForTicks { ticks, positives_left: Cell::new(0) }
+        UnattackableForTicks {
+            ticks,
+            positives_left: Cell::new(0),
+        }
     }
 }
 
 impl<C: BrainMob> ByTargetMut<C, bool> for UnattackableForTicks {
     fn of_mut(&self, mob: &mut C, target: i32) -> bool {
-        if mob.combatant(target).is_some_and(|combatant| attackable(mob, &combatant)) {
+        if mob
+            .combatant(target)
+            .is_some_and(|combatant| attackable(mob, &combatant))
+        {
             self.positives_left.set(self.ticks);
             return false;
         }

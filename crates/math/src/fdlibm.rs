@@ -47,13 +47,21 @@ pub fn atan2(y: f64, x: f64) -> f64 {
         };
     }
     if ix as u32 | lx == 0 {
-        return if hy < 0 { -PI_O_2 - TINY } else { PI_O_2 + TINY };
+        return if hy < 0 {
+            -PI_O_2 - TINY
+        } else {
+            PI_O_2 + TINY
+        };
     }
     if ix == 0x7ff0_0000 {
         return infinite_x(m, iy == 0x7ff0_0000);
     }
     if iy == 0x7ff0_0000 {
-        return if hy < 0 { -PI_O_2 - TINY } else { PI_O_2 + TINY };
+        return if hy < 0 {
+            -PI_O_2 - TINY
+        } else {
+            PI_O_2 + TINY
+        };
     }
     let k = (iy - ix) >> 20;
     let z = if k > 60 {
@@ -93,10 +101,18 @@ pub fn log1p(x: f64) -> f64 {
     let mut c = 0.0;
     if hx < 0x3fda_827a {
         if ax >= 0x3ff0_0000 {
-            return if x == -1.0 { f64::NEG_INFINITY } else { f64::NAN };
+            return if x == -1.0 {
+                f64::NEG_INFINITY
+            } else {
+                f64::NAN
+            };
         }
         if ax < 0x3e20_0000 {
-            return if TWO54 + x > 0.0 && ax < 0x3c90_0000 { x } else { x - x * x * 0.5 };
+            return if TWO54 + x > 0.0 && ax < 0x3c90_0000 {
+                x
+            } else {
+                x - x * x * 0.5
+            };
         }
         if hx > 0 || hx <= 0xbfd2_bec3_u32 as i32 {
             k = 0;
@@ -135,13 +151,26 @@ pub fn log1p(x: f64) -> f64 {
     let hfsq = 0.5 * f * f;
     if hu == 0 {
         if f == 0.0 {
-            return if k == 0 { 0.0 } else { dk * LN2_HI + (c + dk * LN2_LO) };
+            return if k == 0 {
+                0.0
+            } else {
+                dk * LN2_HI + (c + dk * LN2_LO)
+            };
         }
         let r = hfsq * (1.0 - TWO_THIRDS * f);
-        return if k == 0 { f - r } else { dk * LN2_HI - ((r - (dk * LN2_LO + c)) - f) };
+        return if k == 0 {
+            f - r
+        } else {
+            dk * LN2_HI - ((r - (dk * LN2_LO + c)) - f)
+        };
     }
     let s = f / (2.0 + f);
     let z = s * s;
-    let r = z * (LP[0] + z * (LP[1] + z * (LP[2] + z * (LP[3] + z * (LP[4] + z * (LP[5] + z * LP[6]))))));
-    if k == 0 { f - (hfsq - s * (hfsq + r)) } else { dk * LN2_HI - ((hfsq - (s * (hfsq + r) + (dk * LN2_LO + c))) - f) }
+    let r = z
+        * (LP[0] + z * (LP[1] + z * (LP[2] + z * (LP[3] + z * (LP[4] + z * (LP[5] + z * LP[6]))))));
+    if k == 0 {
+        f - (hfsq - s * (hfsq + r))
+    } else {
+        dk * LN2_HI - ((hfsq - (s * (hfsq + r) + (dk * LN2_LO + c))) - f)
+    }
 }

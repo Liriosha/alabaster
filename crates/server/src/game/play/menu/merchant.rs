@@ -4,15 +4,16 @@ use calcite_nbt::Tag;
 use calcite_protocol::play::{self, MerchantProgress, Sound};
 use calcite_random::RandomSource;
 
-
-use super::super::{Arena, PlayListener};
 use super::super::advancements::Broadcast;
 use super::super::chatting::Followup;
 use super::super::scores::Scores;
-use crate::game::Shared;
+use super::super::{Arena, PlayListener};
 use super::layout::Kind;
 use super::{Acting, present};
-use crate::game::entities::mob::trading::{roll_offers, should_level_up, trade_set_for, update_special_prices};
+use crate::game::Shared;
+use crate::game::entities::mob::trading::{
+    roll_offers, should_level_up, trade_set_for, update_special_prices,
+};
 use crate::game::send;
 use crate::game::sounds::PlacedSound;
 use crate::world::containers::Trader;
@@ -40,12 +41,19 @@ pub(super) struct MerchantState {
     hint: i32,
 }
 
-fn recipe_for(offers: &[MerchantOffer], buy_a: Option<&ItemStack>, buy_b: Option<&ItemStack>, hint: i32) -> Option<usize> {
+fn recipe_for(
+    offers: &[MerchantOffer],
+    buy_a: Option<&ItemStack>,
+    buy_b: Option<&ItemStack>,
+    hint: i32,
+) -> Option<usize> {
     if hint > 0 && (hint as usize) < offers.len() {
         let index = hint as usize;
         return offers[index].satisfied_by(buy_a, buy_b).then_some(index);
     }
-    offers.iter().position(|offer| offer.satisfied_by(buy_a, buy_b))
+    offers
+        .iter()
+        .position(|offer| offer.satisfied_by(buy_a, buy_b))
 }
 
 fn shrink(stack: &mut Option<ItemStack>, count: i32) {
@@ -55,7 +63,11 @@ fn shrink(stack: &mut Option<ItemStack>, count: i32) {
     *stack = present(stack.take());
 }
 
-fn take(offer: &MerchantOffer, buy_a: &mut Option<ItemStack>, buy_b: &mut Option<ItemStack>) -> bool {
+fn take(
+    offer: &MerchantOffer,
+    buy_a: &mut Option<ItemStack>,
+    buy_b: &mut Option<ItemStack>,
+) -> bool {
     if !offer.satisfied_by(buy_a.as_ref(), buy_b.as_ref()) {
         return false;
     }
@@ -69,22 +81,45 @@ fn take(offer: &MerchantOffer, buy_a: &mut Option<ItemStack>, buy_b: &mut Option
 pub fn offers_packet(container: i32, trader: &Trader) -> Vec<u8> {
     let mut offers = Vec::new();
     write_offers(&trader.offers, &mut offers);
-    let progress = MerchantProgress { level: trader.level, xp: trader.xp, show_progress: trader.levels_up, can_restock: trader.levels_up };
+    let progress = MerchantProgress {
+        level: trader.level,
+        xp: trader.xp,
+        show_progress: trader.levels_up,
+        can_restock: trader.levels_up,
+    };
     play::merchant_offers(container, &offers, &progress)
 }
 
 impl PlayListener {
-    pub fn open_merchant_menu(&mut self, villager: i32, title: &Tag, commands: &Outbox, shared: &mut Shared, scores: &mut Scores, followups: &mut Vec<Followup>) {
+    pub fn open_merchant_menu(
+        &mut self,
+        villager: i32,
+        title: &Tag,
+        commands: &Outbox,
+        shared: &mut Shared,
+        scores: &mut Scores,
+        followups: &mut Vec<Followup>,
+    ) {
         let mut acting = Acting::new(commands, false, shared, scores, self.level);
         self.open_menu(Kind::Merchant(villager), title, &mut acting);
         let container = self.menus.active().id;
-        if let Some(trader) = acting.world_level().trader(villager).filter(|trader| !trader.offers.is_empty()) {
+        if let Some(trader) = acting
+            .world_level()
+            .trader(villager)
+            .filter(|trader| !trader.offers.is_empty())
+        {
             send(acting.commands, offers_packet(container, trader));
         }
         acting.finish(followups);
     }
 
-    pub fn merchant_repriced(&mut self, commands: &Outbox, shared: &mut Shared, scores: &mut Scores, followups: &mut Vec<Followup>) {
+    pub fn merchant_repriced(
+        &mut self,
+        commands: &Outbox,
+        shared: &mut Shared,
+        scores: &mut Scores,
+        followups: &mut Vec<Followup>,
+    ) {
         let Some(id) = self.open_merchant_id() else {
             return;
         };
@@ -102,7 +137,8 @@ impl PlayListener {
     }
 
     pub fn hero_amplifier(&self) -> Option<i32> {
-        self.effects.amplifier(calcite_data::effect_ids::HERO_OF_THE_VILLAGE)
+        self.effects
+            .amplifier(calcite_data::effect_ids::HERO_OF_THE_VILLAGE)
     }
 
     pub fn open_merchant_id(&self) -> Option<i32> {
@@ -123,10 +159,17 @@ impl PlayListener {
         &mut self.menus.active_mut().contents.merchant
     }
 
-    pub(super) fn merchant_still_valid(&self, acting_level: &crate::world::Level, eye: [f64; 3], id: i32) -> bool {
-        acting_level
-            .trader(id)
-            .is_some_and(|trader| trader.trading == Some(self.entity_id()) && trader.alive && self.within_interaction_range(&trader.bounds, eye, STILL_VALID_RANGE))
+    pub(super) fn merchant_still_valid(
+        &self,
+        acting_level: &crate::world::Level,
+        eye: [f64; 3],
+        id: i32,
+    ) -> bool {
+        acting_level.trader(id).is_some_and(|trader| {
+            trader.trading == Some(self.entity_id())
+                && trader.alive
+                && self.within_interaction_range(&trader.bounds, eye, STILL_VALID_RANGE)
+        })
     }
 
     pub(super) fn merchant_changed(&mut self, acting: &mut Acting) {
@@ -178,7 +221,11 @@ impl PlayListener {
             return;
         }
         trader.ambient_sound_time = -interval;
-        let sound = if valid { trader.voice.yes } else { trader.voice.no };
+        let sound = if valid {
+            trader.voice.yes
+        } else {
+            trader.voice.no
+        };
         self.trader_sound(id, sound, acting);
     }
 
@@ -186,28 +233,56 @@ impl PlayListener {
         let Some(trader) = acting.world_level_mut().trader_mut(id) else {
             return;
         };
-        let base = if trader.voice.baby { BABY_PITCH } else { ADULT_PITCH };
+        let base = if trader.voice.baby {
+            BABY_PITCH
+        } else {
+            ADULT_PITCH
+        };
         let pitch = (trader.random.next_float() - trader.random.next_float()) * PITCH_SPREAD + base;
         if trader.voice.silent {
             return;
         }
-        let (position, volume, source) = (trader.position, trader.voice.volume, trader.voice.source);
+        let (position, volume, source) =
+            (trader.position, trader.voice.volume, trader.voice.source);
         let seed = acting.world_level().sound_seeds.borrow_mut().next_long();
-        let sound = Sound { source, position, volume, pitch, seed };
+        let sound = Sound {
+            source,
+            position,
+            volume,
+            pitch,
+            seed,
+        };
         let packet = play::sound(event as i32, &sound);
-        let placed = PlacedSound { range: None, level: self.level_index(), position, volume, packet };
+        let placed = PlacedSound {
+            range: None,
+            level: self.level_index(),
+            position,
+            volume,
+            packet,
+        };
         send(acting.commands, placed.packet.clone());
         acting.others.push(Broadcast::Sound(placed));
     }
 
     pub(super) fn merchant_may_pickup(&self, acting: &Acting) -> bool {
-        let (Some(id), Some(index)) = (self.merchant(), self.menus.active().contents.merchant.active) else {
+        let (Some(id), Some(index)) = (
+            self.merchant(),
+            self.menus.active().contents.merchant.active,
+        ) else {
             return false;
         };
         let contents = &self.menus.active().contents;
-        let (buy_a, buy_b) = (contents.craft[PAYMENT_A].as_ref(), contents.craft[PAYMENT_B].as_ref());
-        let offer = acting.world_level().trader(id).and_then(|trader| trader.offers.get(index));
-        offer.is_some_and(|offer| offer.satisfied_by(buy_a, buy_b) || offer.satisfied_by(buy_b, buy_a))
+        let (buy_a, buy_b) = (
+            contents.craft[PAYMENT_A].as_ref(),
+            contents.craft[PAYMENT_B].as_ref(),
+        );
+        let offer = acting
+            .world_level()
+            .trader(id)
+            .and_then(|trader| trader.offers.get(index));
+        offer.is_some_and(|offer| {
+            offer.satisfied_by(buy_a, buy_b) || offer.satisfied_by(buy_b, buy_a)
+        })
     }
 
     pub(super) fn take_trade(&mut self, taken: &ItemStack, acting: &mut Acting) {
@@ -218,11 +293,19 @@ impl PlayListener {
         let Some(index) = self.merchant_state().active else {
             return;
         };
-        let Some(offer) = acting.world_level().trader(id).and_then(|trader| trader.offers.get(index)).cloned() else {
+        let Some(offer) = acting
+            .world_level()
+            .trader(id)
+            .and_then(|trader| trader.offers.get(index))
+            .cloned()
+        else {
             return;
         };
         let contents = &mut self.menus.active_mut().contents;
-        let (mut buy_a, mut buy_b) = (contents.craft[PAYMENT_A].clone(), contents.craft[PAYMENT_B].clone());
+        let (mut buy_a, mut buy_b) = (
+            contents.craft[PAYMENT_A].clone(),
+            contents.craft[PAYMENT_B].clone(),
+        );
         if take(&offer, &mut buy_a, &mut buy_b) || take(&offer, &mut buy_b, &mut buy_a) {
             let contents = &mut self.menus.active_mut().contents;
             (contents.craft[PAYMENT_A], contents.craft[PAYMENT_B]) = (buy_a, buy_b);
@@ -253,7 +336,11 @@ impl PlayListener {
             }
             let merchant = trader.facts.this.clone();
             acting.world_level_mut().lend_trader(id, trader);
-            let mut arena = Arena { commands: acting.commands, shared: acting.shared, scores: acting.scores };
+            let mut arena = Arena {
+                commands: acting.commands,
+                shared: acting.shared,
+                scores: acting.scores,
+            };
             self.trigger_villager_trade(&result, merchant, &mut arena);
             return;
         }
@@ -274,10 +361,17 @@ impl PlayListener {
         if repriced && offered {
             self.merchant_changed(acting);
             if let Some(trader) = acting.world_level().trader(id) {
-                send(acting.commands, offers_packet(self.menus.active().id, trader));
+                send(
+                    acting.commands,
+                    offers_packet(self.menus.active().id, trader),
+                );
             }
         }
-        let mut arena = Arena { commands: acting.commands, shared: acting.shared, scores: acting.scores };
+        let mut arena = Arena {
+            commands: acting.commands,
+            shared: acting.shared,
+            scores: acting.scores,
+        };
         self.trigger_villager_trade(&result, villager, &mut arena);
     }
 
@@ -288,19 +382,35 @@ impl PlayListener {
             return false;
         };
         let level = self.level_index();
-        let made = roll_offers(&set, &trader.facts, trader.position, &mut acting.shared.world, level);
+        let made = roll_offers(
+            &set,
+            &trader.facts,
+            trader.position,
+            &mut acting.shared.world,
+            level,
+        );
         trader.offers.extend(made);
         update_special_prices(&mut trader.offers, trader.reputation, trader.hero);
         true
     }
 
-    pub(super) fn quick_move_merchant(&mut self, index: usize, acting: &mut Acting) -> Option<ItemStack> {
+    pub(super) fn quick_move_merchant(
+        &mut self,
+        index: usize,
+        acting: &mut Acting,
+    ) -> Option<ItemStack> {
         let clicked = self.menu_item(acting, index)?.clone();
         let mut stack = clicked.clone();
         let moved = match index {
-            RESULT => self.move_item_stack_to(&mut stack, INVENTORY_START, INVENTORY_END, true, acting),
-            PAYMENT_A | PAYMENT_B => self.move_item_stack_to(&mut stack, INVENTORY_START, INVENTORY_END, false, acting),
-            INVENTORY_START..HOTBAR_START => self.move_item_stack_to(&mut stack, HOTBAR_START, INVENTORY_END, false, acting),
+            RESULT => {
+                self.move_item_stack_to(&mut stack, INVENTORY_START, INVENTORY_END, true, acting)
+            }
+            PAYMENT_A | PAYMENT_B => {
+                self.move_item_stack_to(&mut stack, INVENTORY_START, INVENTORY_END, false, acting)
+            }
+            INVENTORY_START..HOTBAR_START => {
+                self.move_item_stack_to(&mut stack, HOTBAR_START, INVENTORY_END, false, acting)
+            }
             _ => self.move_item_stack_to(&mut stack, INVENTORY_START, HOTBAR_START, false, acting),
         };
         if !moved {
@@ -339,7 +449,10 @@ impl PlayListener {
         let Some(id) = self.merchant() else {
             return;
         };
-        let Some(offer) = usize::try_from(index).ok().and_then(|index| acting.world_level().trader(id)?.offers.get(index).cloned()) else {
+        let Some(offer) = usize::try_from(index)
+            .ok()
+            .and_then(|index| acting.world_level().trader(id)?.offers.get(index).cloned())
+        else {
             return;
         };
         for payment in [PAYMENT_A, PAYMENT_B] {
@@ -364,18 +477,29 @@ impl PlayListener {
 
     fn move_to_payment(&mut self, payment: usize, cost: &ItemCost, acting: &mut Acting) {
         for slot in INVENTORY_START..INVENTORY_END {
-            let Some(held) = self.menu_item(acting, slot).filter(|held| cost.test(held)).cloned() else {
+            let Some(held) = self
+                .menu_item(acting, slot)
+                .filter(|held| cost.test(held))
+                .cloned()
+            else {
                 continue;
             };
             let current = self.menus.active().contents.craft[payment].clone();
-            if current.as_ref().is_some_and(|current| !current.same_item_same_components(&held)) {
+            if current
+                .as_ref()
+                .is_some_and(|current| !current.same_item_same_components(&held))
+            {
                 continue;
             }
             let max = held.max_stack_size();
             let current_count = current.as_ref().map_or(0, |current| current.count);
             let moving = (max - current_count).min(held.count);
             let payment_stack = held.copy_with_count(current_count + moving);
-            self.put_menu_item(slot, Some(held.copy_with_count(held.count - moving)), acting);
+            self.put_menu_item(
+                slot,
+                Some(held.copy_with_count(held.count - moving)),
+                acting,
+            );
             let full = payment_stack.count >= max;
             self.menus.active_mut().contents.craft[payment] = present(Some(payment_stack));
             self.merchant_changed(acting);

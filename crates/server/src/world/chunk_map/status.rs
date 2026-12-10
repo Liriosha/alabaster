@@ -55,9 +55,14 @@ impl ChunkStatus {
     }
 
     pub fn check_registry() -> Result<(), String> {
-        let registry = calcite_data::registry(CHUNK_STATUSES).ok_or("there is no chunk status registry")?;
+        let registry =
+            calcite_data::registry(CHUNK_STATUSES).ok_or("there is no chunk status registry")?;
         if registry.entries.len() != ChunkStatus::ALL.len() {
-            return Err(format!("vanilla has {} chunk statuses, we know {}", registry.entries.len(), ChunkStatus::ALL.len()));
+            return Err(format!(
+                "vanilla has {} chunk statuses, we know {}",
+                registry.entries.len(),
+                ChunkStatus::ALL.len()
+            ));
         }
         Ok(())
     }
@@ -71,11 +76,17 @@ impl Dependencies {
     }
 
     pub fn radius_of(&self, status: ChunkStatus) -> i32 {
-        self.0.iter().rposition(|&needed| needed >= status).map_or(0, |radius| radius as i32)
+        self.0
+            .iter()
+            .rposition(|&needed| needed >= status)
+            .map_or(0, |radius| radius as i32)
     }
 
     pub fn at(&self, distance: i32) -> Option<ChunkStatus> {
-        usize::try_from(distance).ok().and_then(|distance| self.0.get(distance)).copied()
+        usize::try_from(distance)
+            .ok()
+            .and_then(|distance| self.0.get(distance))
+            .copied()
     }
 }
 
@@ -89,7 +100,10 @@ pub struct Step {
 pub struct Pyramid(Vec<Step>);
 
 impl Pyramid {
-    pub fn build(requirements: &BTreeMap<ChunkStatus, Vec<Requirement>>, write_radii: &BTreeMap<ChunkStatus, u8>) -> Pyramid {
+    pub fn build(
+        requirements: &BTreeMap<ChunkStatus, Vec<Requirement>>,
+        write_radii: &BTreeMap<ChunkStatus, u8>,
+    ) -> Pyramid {
         let mut steps: Vec<Step> = Vec::with_capacity(ChunkStatus::ALL.len());
         for status in ChunkStatus::ALL {
             let mut direct = match steps.last() {
@@ -113,7 +127,9 @@ impl Pyramid {
                 target: status,
                 direct: Dependencies(direct),
                 accumulated: Dependencies(accumulated),
-                write_radius: write_radii.get(&status).map_or(0, |&radius| i32::from(radius)),
+                write_radius: write_radii
+                    .get(&status)
+                    .map_or(0, |&radius| i32::from(radius)),
             });
         }
         Pyramid(steps)
@@ -125,7 +141,10 @@ impl Pyramid {
 }
 
 fn accumulate(direct: &[ChunkStatus], parent: &Step) -> Vec<ChunkStatus> {
-    let parent_radius = direct.iter().rposition(|&needed| needed >= parent.target).unwrap_or(0);
+    let parent_radius = direct
+        .iter()
+        .rposition(|&needed| needed >= parent.target)
+        .unwrap_or(0);
     let inherited = &parent.accumulated.0;
     let length = max(parent_radius + inherited.len(), direct.len());
     (0..length)

@@ -15,8 +15,14 @@ const CRAMMING_DAMAGE: f32 = 6.0;
 
 impl PlayListener {
     pub fn pushable(&self, shared: &Shared) -> bool {
-        let place = Place { world: &shared.world, level: self.level, size: self.dimensions(shared) };
-        self.is_alive() && !self.is_spectator() && !self.movement.body.gripping(&place, self.bearing().grip())
+        let place = Place {
+            world: &shared.world,
+            level: self.level,
+            size: self.dimensions(shared),
+        };
+        self.is_alive()
+            && !self.is_spectator()
+            && !self.movement.body.gripping(&place, self.bearing().grip())
     }
 
     pub fn set_colliders(&mut self, colliders: Vec<crate::physics::Aabb>) {
@@ -39,14 +45,18 @@ impl PlayListener {
             position: self.position(),
             area: self.bounding_box(shared),
             width: self.dimensions(shared).width,
-            root: self.vehicle().map_or(id, |vehicle| store.root_vehicle(vehicle)),
+            root: self
+                .vehicle()
+                .map_or(id, |vehicle| store.root_vehicle(vehicle)),
             no_physics: self.is_spectator(),
             vehicle: false,
             passenger: self.vehicle().is_some(),
             pushable: self.pushable(shared),
             spectator: self.is_spectator(),
             living: true,
-            receiver: Receiver::Living { sleeping: self.is_sleeping() },
+            receiver: Receiver::Living {
+                sleeping: self.is_sleeping(),
+            },
             team: team_name(board, || self.profile_name().to_owned()),
         }
     }
@@ -58,8 +68,17 @@ impl PlayListener {
         }
         let pushed = {
             let board = &*arena.scores.board;
-            let crowd = Crowd { store: reach.entities, players: reach.pushees, board, world: &shared.world, level: self.level };
-            crowd.pushable_by(&self.pushee(shared, board, reach.entities).pusher(), &self.bounding_box(shared))
+            let crowd = Crowd {
+                store: reach.entities,
+                players: reach.pushees,
+                board,
+                world: &shared.world,
+                level: self.level,
+            };
+            crowd.pushable_by(
+                &self.pushee(shared, board, reach.entities).pusher(),
+                &self.bounding_box(shared),
+            )
         };
         if pushed.is_empty() {
             return;
@@ -68,7 +87,10 @@ impl PlayListener {
             self.hurt(&DamageSource::of(CRAMMING.get()), CRAMMING_DAMAGE, arena);
         }
         let pusher = self.pushee(shared, arena.scores.board, reach.entities);
-        let Shoves { on_targets, on_pusher: on_self } = shoves(&pusher, &pushed);
+        let Shoves {
+            on_targets,
+            on_pusher: on_self,
+        } = shoves(&pusher, &pushed);
         for (target, impulse) in on_targets {
             match reach.entities.get_mut(target) {
                 Some(entity) => entity.push(impulse),

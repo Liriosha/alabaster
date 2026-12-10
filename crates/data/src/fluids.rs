@@ -1,4 +1,6 @@
-use crate::generated::{BLOCK_FLUID_RULES, BUCKETS, EMPTY_BUCKET, FLUID_LEGACY_BLOCKS, FLUID_RULES, STATE_FLUIDS};
+use crate::generated::{
+    BLOCK_FLUID_RULES, BUCKETS, EMPTY_BUCKET, FLUID_LEGACY_BLOCKS, FLUID_RULES, STATE_FLUIDS,
+};
 use crate::tag_flags;
 use crate::{Block, BlockState};
 
@@ -74,7 +76,10 @@ impl FluidType {
     pub const EMPTY: FluidType = FluidType(0);
 
     pub fn from_id(id: u32) -> Option<FluidType> {
-        u8::try_from(id).ok().filter(|&id| usize::from(id) < FLUID_RULES.len()).map(FluidType)
+        u8::try_from(id)
+            .ok()
+            .filter(|&id| usize::from(id) < FLUID_RULES.len())
+            .map(FluidType)
     }
 
     pub fn id(self) -> u32 {
@@ -206,7 +211,8 @@ impl FluidState {
 
     pub fn legacy_block(self) -> BlockState {
         let slot = usize::from(self.amount) * 2 + usize::from(self.source);
-        BlockState::from_id(FLUID_LEGACY_BLOCKS[usize::from(self.kind.0)][slot]).unwrap_or(BlockState::AIR)
+        BlockState::from_id(FLUID_LEGACY_BLOCKS[usize::from(self.kind.0)][slot])
+            .unwrap_or(BlockState::AIR)
     }
 }
 
@@ -265,7 +271,10 @@ impl Block {
 }
 
 pub fn bucket(item: u32) -> Option<Bucket> {
-    BUCKETS.iter().find(|(id, _)| *id == item).map(|(_, bucket)| *bucket)
+    BUCKETS
+        .iter()
+        .find(|(id, _)| *id == item)
+        .map(|(_, bucket)| *bucket)
 }
 
 pub fn empty_bucket() -> u32 {

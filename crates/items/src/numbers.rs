@@ -35,7 +35,6 @@ pub fn byte(tag: &Tag) -> Option<i8> {
     }
 }
 
-
 pub fn double(tag: &Tag) -> Option<f64> {
     Some(match *tag {
         Tag::Byte(value) => f64::from(value),
@@ -47,8 +46,6 @@ pub fn double(tag: &Tag) -> Option<f64> {
         _ => return None,
     })
 }
-
-
 
 pub fn in_range(value: f32, range: &FloatRange) -> bool {
     let above = java_compare(value, range.min);

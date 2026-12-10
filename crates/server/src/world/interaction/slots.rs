@@ -8,7 +8,14 @@ fn section(relative: f32, sections: i32) -> i32 {
     ((pixel / size).floor() as i32).max(0).min(sections - 1)
 }
 
-pub fn selectable_slot(facing: Direction, pos: Pos, face: Direction, location: [f64; 3], rows: i32, columns: i32) -> Option<usize> {
+pub fn selectable_slot(
+    facing: Direction,
+    pos: Pos,
+    face: Direction,
+    location: [f64; 3],
+    rows: i32,
+    columns: i32,
+) -> Option<usize> {
     if facing != face {
         return None;
     }

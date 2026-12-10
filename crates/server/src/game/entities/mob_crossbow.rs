@@ -4,17 +4,17 @@ use calcite_protocol::play::Sound;
 use calcite_random::RandomSource;
 
 use super::arrow::{ArrowKind, Pickup, set_pierce_level};
-use super::projectile::rocket::{new_rocket, shot_at_angle};
 use super::mob_shots::aim_uncertainty;
+use super::projectile::rocket::{new_rocket, shot_at_angle};
 use super::projectile::{Spread, shoot};
 use super::{Behavior, Entity, create_entity, default_stack, mob};
 use crate::game::Game;
 use crate::game::enchanted::{item_scene, weapon_value};
 use crate::game::enchanted_conditions::{mob_value, tool_checks};
-use crate::world::Level;
 use crate::game::play::body::{Footstep, view_vector};
-use crate::game::sounds::{PlacedSound, holder_packet};
 use crate::game::play::item_use::{charging_sounds, is_arrow, is_rocket, rotated, shot_pitch};
+use crate::game::sounds::{PlacedSound, holder_packet};
+use crate::world::Level;
 
 const CROSSBOW: &str = "minecraft:crossbow";
 const ARROW: &str = "minecraft:arrow";
@@ -44,7 +44,11 @@ pub fn is_crossbow(stack: Option<&ItemStack>) -> bool {
 }
 
 pub fn crossbow_slot(equipment: &mob::MobEquipment) -> EquipmentSlot {
-    if is_crossbow(equipment.get(EquipmentSlot::MainHand)) { EquipmentSlot::MainHand } else { EquipmentSlot::OffHand }
+    if is_crossbow(equipment.get(EquipmentSlot::MainHand)) {
+        EquipmentSlot::MainHand
+    } else {
+        EquipmentSlot::OffHand
+    }
 }
 
 fn supported(stack: &ItemStack) -> bool {
@@ -63,7 +67,8 @@ fn held_ammo(equipment: &mob::MobEquipment) -> Option<(Option<EquipmentSlot>, It
 fn draw(entity: &mut Entity, weapon: &ItemStack, place: &Level) -> Option<Vec<ItemStack>> {
     let (ammo_slot, mut ammo) = held_ammo(&mob::state(entity)?.equipment)?;
     let original = ammo.clone();
-    let count = (mob_value(entity, place, (weapon, "minecraft:projectile_count"), 1.0) as i32).max(0);
+    let count =
+        (mob_value(entity, place, (weapon, "minecraft:projectile_count"), 1.0) as i32).max(0);
     let Behavior::Mob(state) = &mut entity.behavior else {
         return None;
     };
@@ -71,7 +76,17 @@ fn draw(entity: &mut Entity, weapon: &ItemStack, place: &Level) -> Option<Vec<It
     let mut drawn = Vec::new();
     for index in 0..count {
         let source = if index == 0 { &ammo } else { &original };
-        let used = if index > 0 { 0 } else { weapon_value(weapon, "minecraft:ammo_use", &item_scene(source.item), &mut tool_checks(place, source), 1.0) as i32 };
+        let used = if index > 0 {
+            0
+        } else {
+            weapon_value(
+                weapon,
+                "minecraft:ammo_use",
+                &item_scene(source.item),
+                &mut tool_checks(place, source),
+                1.0,
+            ) as i32
+        };
         if used > source.count {
             continue;
         }
@@ -127,7 +142,14 @@ fn sin_cos(angle: f32) -> (f32, f32) {
     if b < 0.0 {
         b += tau;
     }
-    (sin, if b >= std::f64::consts::PI as f32 { -cos } else { cos })
+    (
+        sin,
+        if b >= std::f64::consts::PI as f32 {
+            -cos
+        } else {
+            cos
+        },
+    )
 }
 
 fn cross([ax, ay, az]: [f32; 3], [bx, by, bz]: [f32; 3]) -> [f32; 3] {
@@ -157,7 +179,13 @@ struct Bolt {
 }
 
 impl Game {
-    pub(in crate::game) fn mob_charge_crossbow(&mut self, level: usize, id: i32, slot: EquipmentSlot, (percent, position): (f32, [f64; 3])) {
+    pub(in crate::game) fn mob_charge_crossbow(
+        &mut self,
+        level: usize,
+        id: i32,
+        slot: EquipmentSlot,
+        (percent, position): (f32, [f64; 3]),
+    ) {
         let Some((held, source)) = self.entities[level].get(id).and_then(|entity| {
             let state = mob::state(entity)?;
             Some((state.equipment.get(slot)?.clone(), state.sound_source()))
@@ -173,10 +201,16 @@ impl Game {
         charging.start_played |= start;
         let mid = percent >= MID_PERCENT && !charging.mid_played;
         charging.mid_played |= mid;
-        for sound in [sounds.start.filter(|_| start), sounds.mid.filter(|_| mid)].into_iter().flatten() {
+        for sound in [sounds.start.filter(|_| start), sounds.mid.filter(|_| mid)]
+            .into_iter()
+            .flatten()
+        {
             self.play_charging_sound(level, sound, PLAYERS, position, (CHARGE_VOLUME, 1.0));
         }
-        if percent < 1.0 || !held.charged_projectiles().is_empty() || !self.load_mob_crossbow(level, id, slot) {
+        if percent < 1.0
+            || !held.charged_projectiles().is_empty()
+            || !self.load_mob_crossbow(level, id, slot)
+        {
             return;
         }
         if let Some(sound) = sounds.end {
@@ -186,10 +220,38 @@ impl Game {
         }
     }
 
-    fn play_charging_sound(&self, level: usize, sound: SoundHolder, source: i32, position: [f64; 3], (volume, pitch): (f32, f32)) {
-        let seed = self.shared.world.levels[level].sound_seeds.borrow_mut().next_long();
-        let (packet, range) = holder_packet(sound, &Sound { source, position, volume, pitch, seed });
-        self.send_sound(&PlacedSound { range, level, position, volume, packet }, None);
+    fn play_charging_sound(
+        &self,
+        level: usize,
+        sound: SoundHolder,
+        source: i32,
+        position: [f64; 3],
+        (volume, pitch): (f32, f32),
+    ) {
+        let seed = self.shared.world.levels[level]
+            .sound_seeds
+            .borrow_mut()
+            .next_long();
+        let (packet, range) = holder_packet(
+            sound,
+            &Sound {
+                source,
+                position,
+                volume,
+                pitch,
+                seed,
+            },
+        );
+        self.send_sound(
+            &PlacedSound {
+                range,
+                level,
+                position,
+                volume,
+                packet,
+            },
+            None,
+        );
     }
 
     fn load_mob_crossbow(&mut self, level: usize, id: i32, slot: EquipmentSlot) -> bool {
@@ -197,7 +259,9 @@ impl Game {
         let Some(entity) = self.entities[level].get_mut(id) else {
             return false;
         };
-        let Some(mut held) = mob::state(entity).and_then(|state| state.equipment.get(slot).cloned()) else {
+        let Some(mut held) =
+            mob::state(entity).and_then(|state| state.equipment.get(slot).cloned())
+        else {
             return false;
         };
         let drawn = draw(entity, &held, place).unwrap_or_default();
@@ -224,7 +288,12 @@ impl Game {
                 break;
             };
             let slot = crossbow_slot(&state.equipment);
-            let Some(weapon) = state.equipment.get(slot).filter(|weapon| is_crossbow(Some(weapon))).cloned() else {
+            let Some(weapon) = state
+                .equipment
+                .get(slot)
+                .filter(|weapon| is_crossbow(Some(weapon)))
+                .cloned()
+            else {
                 break;
             };
             if let Some(projectile) = self.mob_bolt(level, &mut entity, (&weapon, &bolt), target) {
@@ -235,10 +304,19 @@ impl Game {
                 };
                 entity = shooter;
             }
-            let wear = if is_rocket(&bolt.projectile) { ROCKET_WEAR } else { ARROW_WEAR };
+            let wear = if is_rocket(&bolt.projectile) {
+                ROCKET_WEAR
+            } else {
+                ARROW_WEAR
+            };
             let place = &self.shared.world.levels[level];
-            place.random.draw_shared(|random| mob::hurt_and_break(&mut entity, (slot, wear), (place, random), &mut effects));
-            if mob::state(&entity).and_then(|state| state.equipment.get(slot)).is_none() {
+            place.random.draw_shared(|random| {
+                mob::hurt_and_break(&mut entity, (slot, wear), (place, random), &mut effects)
+            });
+            if mob::state(&entity)
+                .and_then(|state| state.equipment.get(slot))
+                .is_none()
+            {
                 break;
             }
         }
@@ -252,7 +330,12 @@ impl Game {
             return Vec::new();
         };
         let slot = crossbow_slot(&state.equipment);
-        let Some(mut weapon) = state.equipment.get(slot).filter(|weapon| is_crossbow(Some(weapon))).cloned() else {
+        let Some(mut weapon) = state
+            .equipment
+            .get(slot)
+            .filter(|weapon| is_crossbow(Some(weapon)))
+            .cloned()
+        else {
             return Vec::new();
         };
         let projectiles = weapon.charged_projectiles();
@@ -260,30 +343,55 @@ impl Game {
             return Vec::new();
         }
         weapon.set_charged_projectiles(&[]);
-        let spread = mob_value(entity, place, (&weapon, "minecraft:projectile_spread"), 0.0).max(0.0);
+        let spread =
+            mob_value(entity, place, (&weapon, "minecraft:projectile_spread"), 0.0).max(0.0);
         let Behavior::Mob(state) = &mut entity.behavior else {
             return Vec::new();
         };
         state.equipment.set(slot, Some(weapon));
         let mut angles = Spread::new(projectiles.len(), spread);
         let mut bolts = Vec::new();
-        for (index, projectile) in projectiles.into_iter().enumerate().filter(|(_, projectile)| !projectile.is_empty()) {
+        for (index, projectile) in projectiles
+            .into_iter()
+            .enumerate()
+            .filter(|(_, projectile)| !projectile.is_empty())
+        {
             let angle = angles.next_angle(index);
-            bolts.push(Bolt { projectile, index, angle });
+            bolts.push(Bolt {
+                projectile,
+                index,
+                angle,
+            });
         }
         bolts
     }
 
-    fn mob_bolt(&mut self, level: usize, shooter: &mut Entity, (weapon, bolt): (&ItemStack, &Bolt), target: Option<i32>) -> Option<Entity> {
+    fn mob_bolt(
+        &mut self,
+        level: usize,
+        shooter: &mut Entity,
+        (weapon, bolt): (&ItemStack, &Bolt),
+        target: Option<i32>,
+    ) -> Option<Entity> {
         let [x, y, z] = shooter.body.position;
         let eye_y = y + f64::from(shooter.size().eye_height);
         let owner = (shooter.uuid, shooter.id);
         let mut projectile = if is_rocket(&bolt.projectile) {
-            let mut rocket = new_rocket(self.shared.next_entity_id(), [x, eye_y - f64::from(ROCKET_DROP), z], &bolt.projectile, Some(owner))?;
+            let mut rocket = new_rocket(
+                self.shared.next_entity_id(),
+                [x, eye_y - f64::from(ROCKET_DROP), z],
+                &bolt.projectile,
+                Some(owner),
+            )?;
             shot_at_angle(&mut rocket);
             rocket
         } else {
-            mob_arrow(self.shared.next_entity_id(), [x, eye_y - f64::from(ARROW_DROP), z], (weapon, &bolt.projectile, &self.shared.world.levels[level]), owner)?
+            mob_arrow(
+                self.shared.next_entity_id(),
+                [x, eye_y - f64::from(ARROW_DROP), z],
+                (weapon, &bolt.projectile, &self.shared.world.levels[level]),
+                owner,
+            )?
         };
         let [y_rot, x_rot] = shooter.body.rotation;
         let up = view_vector(x_rot - UP_TILT, y_rot);
@@ -291,30 +399,53 @@ impl Game {
             Some(([tx, ty, tz], height)) => {
                 let (xd, zd) = (tx - x, tz - z);
                 let distance = (xd * xd + zd * zd).sqrt();
-                let yd = ty + f64::from(height) * TARGET_HEIGHT_SHARE - projectile.body.position[1] + distance * f64::from(LIFT_PER_DISTANCE);
+                let yd = ty + f64::from(height) * TARGET_HEIGHT_SHARE - projectile.body.position[1]
+                    + distance * f64::from(LIFT_PER_DISTANCE);
                 shot_vector(up, [xd, yd, zd], bolt.angle)
             }
             None => rotated(view_vector(x_rot, y_rot), up, bolt.angle),
         };
-        shoot(&mut projectile, direction.map(f64::from), MOB_POWER, aim_uncertainty(self.shared.difficulty()));
+        shoot(
+            &mut projectile,
+            direction.map(f64::from),
+            MOB_POWER,
+            aim_uncertainty(self.shared.difficulty()),
+        );
         let pitch = shot_pitch(bolt.index, &mut shooter.random);
         if let Some(state) = mob::state(shooter)
             && !shooter.data.boolean(super::data::SILENT)
         {
-            let step = Footstep { sound: mob::sound_id(SHOOT_SOUND).into(), volume: 1.0, pitch, position: shooter.body.position };
+            let step = Footstep {
+                sound: mob::sound_id(SHOOT_SOUND).into(),
+                volume: 1.0,
+                pitch,
+                position: shooter.body.position,
+            };
             self.play_footstep(level, &step, state.sound_source(), None);
         }
         Some(projectile)
     }
 }
 
-fn mob_arrow(id: i32, position: [f64; 3], (weapon, projectile, place): (&ItemStack, &ItemStack, &Level), (uuid, shooter): (u128, i32)) -> Option<Entity> {
+fn mob_arrow(
+    id: i32,
+    position: [f64; 3],
+    (weapon, projectile, place): (&ItemStack, &ItemStack, &Level),
+    (uuid, shooter): (u128, i32),
+) -> Option<Entity> {
     let kind = ArrowKind::of_item(projectile.item).unwrap_or(ArrowKind::Arrow);
     let mut entity = create_entity(kind.entity(), id)?;
     entity.body.position = position;
     let item = projectile.clone();
     let intangible = item.component(INTANGIBLE).is_some();
-    let pierce = (weapon_value(weapon, PIERCING, &item_scene(projectile.item), &mut tool_checks(place, projectile), 0.0) as i32).max(0);
+    let pierce = (weapon_value(
+        weapon,
+        PIERCING,
+        &item_scene(projectile.item),
+        &mut tool_checks(place, projectile),
+        0.0,
+    ) as i32)
+        .max(0);
     let Entity { data, behavior, .. } = &mut entity;
     if let Behavior::Arrow(state) = behavior {
         state.set_item(data, &item);

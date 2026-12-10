@@ -1,13 +1,13 @@
 mod breath;
 mod bucket;
+mod dolphin;
+mod dolphin_goals;
+mod dolphin_view;
 mod fish;
 mod fish_spawn;
 mod fish_variants;
 mod fish_view;
 mod pufferfish;
-mod dolphin;
-mod dolphin_goals;
-mod dolphin_view;
 mod squid;
 mod tadpole;
 mod view;
@@ -20,23 +20,28 @@ use calcite_random::LegacyRandom;
 use super::ageable::Ageable;
 use super::voice::{Voice, sound_id};
 use super::{MobKind, MobState};
-use crate::game::entities::data::SynchedData;
 use crate::game::entities::Entities;
+use crate::game::entities::data::SynchedData;
 use crate::game::entities::entity::{Behavior, Entity};
 use crate::game::entities::tick::Effect;
 use crate::game::play::body::{Body, Physique, Place, StepSound};
 use crate::physics::Dimensions;
 pub use breath::handle_air_supply;
-pub use dolphin::{Dolphin, MAX_AIR as DOLPHIN_MAX_AIR, MAX_HEAD_ROT as DOLPHIN_MAX_HEAD_ROT};
-pub use dolphin_view::{Thrown, after_think, attack_sound, dolphin_interact, dolphin_pick_up, probe_treasure, tick_end};
-pub use squid::Squid;
 pub use bucket::{bucket_pickup, load_bucket_data};
+pub use dolphin::{Dolphin, MAX_AIR as DOLPHIN_MAX_AIR, MAX_HEAD_ROT as DOLPHIN_MAX_HEAD_ROT};
+pub use dolphin_view::{
+    Thrown, after_think, attack_sound, dolphin_interact, dolphin_pick_up, probe_treasure, tick_end,
+};
 pub use fish::{Fish, FishKind, flop as fish_flop};
 pub use fish_spawn::{add_follower, finalize_fish};
-pub use pufferfish::{is_pufferfish, puff_state, scale as pufferfish_scale, tick_start};
 pub use fish_variants::{implicit_components as fish_components, salmon_scale};
-pub use tadpole::{after_brain as tadpole_after_brain, grown_on_load, grows_on_load, interact as tadpole_interact, make_brain as tadpole_brain};
 pub use fish_view::{Schooling, fish_of, school, school_tick, schooled};
+pub use pufferfish::{is_pufferfish, puff_state, scale as pufferfish_scale, tick_start};
+pub use squid::Squid;
+pub use tadpole::{
+    after_brain as tadpole_after_brain, grown_on_load, grows_on_load, interact as tadpole_interact,
+    make_brain as tadpole_brain,
+};
 
 pub const AMBIENT_INTERVAL: i32 = 120;
 const DOLPHIN_VOLUME: f32 = 1.0;
@@ -244,16 +249,38 @@ pub fn register_goals(mob: &mut MobState) {
 }
 
 fn split(entity: &mut Entity) -> (Parts<'_>, &mut MobState) {
-    let Entity { id, body, data, random, behavior, .. } = entity;
+    let Entity {
+        id,
+        body,
+        data,
+        random,
+        behavior,
+        ..
+    } = entity;
     let Behavior::Mob(mob) = behavior else {
         unreachable!("only mobs swim as water mobs");
     };
-    (Parts { id: *id, body, data, random }, mob)
+    (
+        Parts {
+            id: *id,
+            body,
+            data,
+            random,
+        },
+        mob,
+    )
 }
 
-pub fn travel(entity: &mut Entity, around: (&Entities, &[PlayerGlimpse]), place: &Place, physique: &Physique, (input, speed): ([f32; 3], f32)) -> bool {
+pub fn travel(
+    entity: &mut Entity,
+    around: (&Entities, &[PlayerGlimpse]),
+    place: &Place,
+    physique: &Physique,
+    (input, speed): ([f32; 3], f32),
+) -> bool {
     let in_water = entity.in_water();
-    let targeting = in_water && super::hostility::checked_target(entity, around, place.world.difficulty).is_some();
+    let targeting = in_water
+        && super::hostility::checked_target(entity, around, place.world.difficulty).is_some();
     let (parts, mob) = split(entity);
     match &mob.kind {
         MobKind::Aquatic(Aquatic::Squid(_)) => {
@@ -277,7 +304,12 @@ pub fn travel(entity: &mut Entity, around: (&Entities, &[PlayerGlimpse]), place:
     }
 }
 
-pub fn ai_step(entity: &mut Entity, store: &crate::game::entities::Entities, physique: &Physique, effects: &mut Vec<Effect>) {
+pub fn ai_step(
+    entity: &mut Entity,
+    store: &crate::game::entities::Entities,
+    physique: &Physique,
+    effects: &mut Vec<Effect>,
+) {
     if super::state(entity).is_some_and(|mob| is_tadpole(&mob.kind)) {
         tadpole::ai_step(entity, effects);
         return;
@@ -302,7 +334,13 @@ pub fn hurt(entity: &mut Entity, effects: &mut Vec<Effect>) -> bool {
     let (parts, mob) = split(entity);
     let voice = mob.voicing();
     match &mob.kind {
-        MobKind::Aquatic(Aquatic::Squid(squid)) => squid.hurt(parts, &voice, mob.combat.hurt_by_mob.is_some(), mob.living.y_body_rot_o, effects),
+        MobKind::Aquatic(Aquatic::Squid(squid)) => squid.hurt(
+            parts,
+            &voice,
+            mob.combat.hurt_by_mob.is_some(),
+            mob.living.y_body_rot_o,
+            effects,
+        ),
         _ => true,
     }
 }

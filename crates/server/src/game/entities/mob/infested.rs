@@ -21,18 +21,36 @@ pub fn hurt(entity: &mut Entity, effects: &mut Vec<Effect>) {
         return;
     }
     let height = f64::from(entity.size().height);
-    let launched = launches(&mut entity.random, entity.body.position, height, entity.body.rotation);
-    effects.extend(launched.into_iter().map(|(center, motion)| Effect::Infested(center, motion)));
+    let launched = launches(
+        &mut entity.random,
+        entity.body.position,
+        height,
+        entity.body.rotation,
+    );
+    effects.extend(
+        launched
+            .into_iter()
+            .map(|(center, motion)| Effect::Infested(center, motion)),
+    );
 }
 
-pub fn launches(random: &mut LegacyRandom, [x, y, z]: [f64; 3], height: f64, [yaw, pitch]: [f32; 2]) -> Vec<Launch> {
+pub fn launches(
+    random: &mut LegacyRandom,
+    [x, y, z]: [f64; 3],
+    height: f64,
+    [yaw, pitch]: [f32; 2],
+) -> Vec<Launch> {
     if random.next_float() > SPAWN_CHANCE {
         return Vec::new();
     }
     let count = random.next_int_bounded(MOST - FEWEST + 1) + FEWEST;
     let center = [x, y + height / 2.0, z];
     let [look_x, look_y, look_z] = view_vector(pitch, yaw).map(|axis| axis as f32);
-    let launch = [look_x * LAUNCH, look_y * LAUNCH * LAUNCH_LIFT, look_z * LAUNCH];
+    let launch = [
+        look_x * LAUNCH,
+        look_y * LAUNCH * LAUNCH_LIFT,
+        look_z * LAUNCH,
+    ];
     (0..count)
         .map(|_| {
             let angle = random.next_float() * (SPREAD_HIGH - SPREAD_LOW) + SPREAD_LOW;

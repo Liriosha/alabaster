@@ -3,12 +3,12 @@ use calcite_items::{Stored, Value, component_id, decode_component, decode_partic
 use calcite_nbt::{Compound, Tag};
 
 use super::cloud::{self, CloudState};
+use super::create_entity;
 use super::entity::{Behavior, Entity};
+use super::flying::Breath;
 use super::members::Member;
 use super::mob::can_be_affected;
 use super::projectile::Splash;
-use super::create_entity;
-use super::flying::Breath;
 use crate::game::Game;
 use crate::game::commands::Target;
 use crate::game::play::EffectInstance;
@@ -61,19 +61,40 @@ fn cloud_mut(entity: &mut Entity) -> &mut CloudState {
 impl Game {
     fn living_owner(&self, owner: u128) -> bool {
         self.in_game().any(|(_, player)| player.uuid() == owner)
-            || self.entities.iter().any(|store| store.entity_with_uuid(owner).and_then(|id| store.get(id)).is_some_and(|entity| matches!(entity.behavior, Behavior::Mob(_))))
+            || self.entities.iter().any(|store| {
+                store
+                    .entity_with_uuid(owner)
+                    .and_then(|id| store.get(id))
+                    .is_some_and(|entity| matches!(entity.behavior, Behavior::Mob(_)))
+            })
     }
 
-    pub(super) fn spawn_cloud(&mut self, level: usize, potion: i32, splash: &Splash, (owner, struck): (Option<u128>, Option<Member>)) {
+    pub(super) fn spawn_cloud(
+        &mut self,
+        level: usize,
+        potion: i32,
+        splash: &Splash,
+        (owner, struck): (Option<u128>, Option<Member>),
+    ) {
         let struck_at = match struck {
-            Some(Member::Player(connection)) => self.player(connection).map(|player| player.position()),
-            Some(Member::Entity(id)) => self.entities[level].get(id).map(|entity| entity.body.position),
+            Some(Member::Player(connection)) => {
+                self.player(connection).map(|player| player.position())
+            }
+            Some(Member::Entity(id)) => self.entities[level]
+                .get(id)
+                .map(|entity| entity.body.position),
             None => None,
         };
-        let Some(position) = struck_at.or_else(|| self.entities[level].get(potion).map(|entity| entity.body.position)) else {
+        let Some(position) = struck_at.or_else(|| {
+            self.entities[level]
+                .get(potion)
+                .map(|entity| entity.body.position)
+        }) else {
             return;
         };
-        let Some(mut entity) = entity_type_id(AREA_EFFECT_CLOUD).and_then(|kind| create_entity(kind, self.shared.next_entity_id())) else {
+        let Some(mut entity) = entity_type_id(AREA_EFFECT_CLOUD)
+            .and_then(|kind| create_entity(kind, self.shared.next_entity_id()))
+        else {
             return;
         };
         entity.body.position = position;
@@ -97,7 +118,9 @@ impl Game {
     }
 
     pub(in crate::game) fn spawn_effect_cloud(&mut self, level: usize, cloud: &EffectCloud) {
-        let Some(mut entity) = entity_type_id(AREA_EFFECT_CLOUD).and_then(|kind| create_entity(kind, self.shared.next_entity_id())) else {
+        let Some(mut entity) = entity_type_id(AREA_EFFECT_CLOUD)
+            .and_then(|kind| create_entity(kind, self.shared.next_entity_id()))
+        else {
             return;
         };
         entity.body.position = cloud.position;
@@ -118,8 +141,14 @@ impl Game {
     }
 
     pub(in crate::game) fn spawn_breath(&mut self, level: usize, breath: &Breath) {
-        let near = self.living_near(level, &breath.reach).into_iter().map(|living| living.position).find(|position| distance_squared(breath.at, *position) < BREATH_REACH_SQUARED);
-        let Some(mut entity) = entity_type_id(AREA_EFFECT_CLOUD).and_then(|kind| create_entity(kind, self.shared.next_entity_id())) else {
+        let near = self
+            .living_near(level, &breath.reach)
+            .into_iter()
+            .map(|living| living.position)
+            .find(|position| distance_squared(breath.at, *position) < BREATH_REACH_SQUARED);
+        let Some(mut entity) = entity_type_id(AREA_EFFECT_CLOUD)
+            .and_then(|kind| create_entity(kind, self.shared.next_entity_id()))
+        else {
             return;
         };
         entity.body.position = near.unwrap_or(breath.at);
@@ -138,8 +167,14 @@ impl Game {
         self.spawn_entity(level, entity);
     }
 
-    pub(in crate::game) fn spawn_dragon_flame(&mut self, level: usize, position: [f64; 3], owner: u128) -> Option<i32> {
-        let mut entity = entity_type_id(AREA_EFFECT_CLOUD).and_then(|kind| create_entity(kind, self.shared.next_entity_id()))?;
+    pub(in crate::game) fn spawn_dragon_flame(
+        &mut self,
+        level: usize,
+        position: [f64; 3],
+        owner: u128,
+    ) -> Option<i32> {
+        let mut entity = entity_type_id(AREA_EFFECT_CLOUD)
+            .and_then(|kind| create_entity(kind, self.shared.next_entity_id()))?;
         entity.body.position = position;
         let id = entity.id;
         let Entity { data, behavior, .. } = &mut entity;
@@ -151,7 +186,10 @@ impl Game {
         state.duration = FLAME_DURATION;
         state.set_custom_particle(data, Some(dragon_breath()));
         state.duration_scale = FLAME_DURATION_SCALE;
-        state.add_effect(data, &EffectInstance::new(calcite_data::effect_ids::INSTANT_DAMAGE, 0, 0, false, true));
+        state.add_effect(
+            data,
+            &EffectInstance::new(calcite_data::effect_ids::INSTANT_DAMAGE, 0, 0, false, true),
+        );
         self.spawn_entity(level, entity);
         Some(id)
     }
@@ -167,35 +205,64 @@ impl Game {
             cloud.victims.clear();
             return None;
         }
-        Some(Dose { effects, owner: cloud.owner, radius, center, tick_count })
+        Some(Dose {
+            effects,
+            owner: cloud.owner,
+            radius,
+            center,
+            tick_count,
+        })
     }
 
     pub(in crate::game) fn linger(&mut self, level: usize, id: i32) {
         let Some(mut dose) = self.dose(level, id) else {
             return;
         };
-        let Some(area) = self.entities[level].get(id).map(|entity| entity.bounding_box()) else {
+        let Some(area) = self.entities[level]
+            .get(id)
+            .map(|entity| entity.bounding_box())
+        else {
             return;
         };
         for target in self.splashed(level, &area) {
-            let known = self.entities[level].get_mut(id).is_some_and(|entity| cloud_mut(entity).victims.iter().any(|(member, _)| *member == target.member));
-            if known || !dose.effects.iter().any(|effect| can_be_affected(target.kind, effect.effect)) {
+            let known = self.entities[level].get_mut(id).is_some_and(|entity| {
+                cloud_mut(entity)
+                    .victims
+                    .iter()
+                    .any(|(member, _)| *member == target.member)
+            });
+            if known
+                || !dose
+                    .effects
+                    .iter()
+                    .any(|effect| can_be_affected(target.kind, effect.effect))
+            {
                 continue;
             }
-            let [dx, dz] = [target.position[0] - dose.center[0], target.position[2] - dose.center[2]];
+            let [dx, dz] = [
+                target.position[0] - dose.center[0],
+                target.position[2] - dose.center[2],
+            ];
             if dx * dx + dz * dz > f64::from(dose.radius * dose.radius) {
                 continue;
             }
             if let Some(entity) = self.entities[level].get_mut(id) {
                 let cloud = cloud_mut(entity);
-                cloud.victims.push((target.member, dose.tick_count + cloud.reapplication_delay));
+                cloud
+                    .victims
+                    .push((target.member, dose.tick_count + cloud.reapplication_delay));
             }
             let source = self.effect_damage(level, id, dose.owner, None);
             for effect in &dose.effects {
                 if mob_effects()[effect.effect].instantaneous {
                     self.apply_instant(level, target.member, effect, CLOUD_SCALE, &source);
                 } else {
-                    self.add_member_effect(level, target.member, effect.clone(), Some(Target::Entity(level, id)));
+                    self.add_member_effect(
+                        level,
+                        target.member,
+                        effect.clone(),
+                        Some(Target::Entity(level, id)),
+                    );
                 }
             }
             if !self.used_cloud(level, id, &mut dose) {
@@ -209,7 +276,10 @@ impl Game {
         let Some(entity) = self.entities[level].get_mut(id) else {
             return false;
         };
-        let (radius_on_use, duration_on_use) = (cloud_mut(entity).radius_on_use, cloud_mut(entity).duration_on_use);
+        let (radius_on_use, duration_on_use) = (
+            cloud_mut(entity).radius_on_use,
+            cloud_mut(entity).duration_on_use,
+        );
         if radius_on_use != 0.0 {
             if !cloud::shrink(entity, radius_on_use) {
                 return false;
@@ -228,14 +298,20 @@ impl Game {
 }
 
 fn distance_squared(from: [f64; 3], to: [f64; 3]) -> f64 {
-    [0, 1, 2].map(|axis| to[axis] - from[axis]).iter().map(|offset| offset * offset).sum()
+    [0, 1, 2]
+        .map(|axis| to[axis] - from[axis])
+        .iter()
+        .map(|offset| offset * offset)
+        .sum()
 }
 
 fn dragon_breath() -> (u32, Value) {
     let kind = calcite_data::particle_id(DRAGON_BREATH) as u32;
     let mut options = Compound::new();
     options.insert("power".to_owned(), Tag::Float(BREATH_POWER));
-    let options = decode_particle(&Stored, kind, &Tag::Compound(options)).into_result().expect("a power is dragon breath's options");
+    let options = decode_particle(&Stored, kind, &Tag::Compound(options))
+        .into_result()
+        .expect("a power is dragon breath's options");
     (kind, options)
 }
 
@@ -245,7 +321,12 @@ fn breath_potion() -> Value {
     effect.insert("amplifier".to_owned(), Tag::Byte(BREATH_AMPLIFIER));
     effect.insert("duration".to_owned(), Tag::Int(BREATH_EFFECT_DURATION));
     let mut contents = Compound::new();
-    contents.insert("custom_effects".to_owned(), Tag::List(vec![Tag::Compound(effect)]));
+    contents.insert(
+        "custom_effects".to_owned(),
+        Tag::List(vec![Tag::Compound(effect)]),
+    );
     let id = component_id(POTION_CONTENTS).expect("vanilla has potion contents");
-    decode_component(&Stored, id, &Tag::Compound(contents)).into_result().expect("one instant damage effect is potion contents")
+    decode_component(&Stored, id, &Tag::Compound(contents))
+        .into_result()
+        .expect("one instant damage effect is potion contents")
 }

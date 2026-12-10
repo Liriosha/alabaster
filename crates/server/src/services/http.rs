@@ -32,7 +32,12 @@ const EXCEPTIONS: &str = "com.mojang.authlib.exceptions";
 const UNAUTHORIZED: u16 = 401;
 const GSON_SYNTAX: &str = "com.google.gson.JsonSyntaxException";
 const END_OF_FILE: &str = "Unexpected end of file from server";
-const HANGUPS: [ErrorKind; 4] = [ErrorKind::UnexpectedEof, ErrorKind::ConnectionReset, ErrorKind::ConnectionAborted, ErrorKind::BrokenPipe];
+const HANGUPS: [ErrorKind; 4] = [
+    ErrorKind::UnexpectedEof,
+    ErrorKind::ConnectionReset,
+    ErrorKind::ConnectionAborted,
+    ErrorKind::BrokenPipe,
+];
 
 pub enum Failure {
     Unavailable(String),
@@ -56,7 +61,9 @@ impl Failure {
             Failure::Unavailable(_) => true,
             Failure::Json(_) => false,
             Failure::Http { status, response } => {
-                let error = response.as_ref().and_then(|response| response.error.as_deref());
+                let error = response
+                    .as_ref()
+                    .and_then(|response| response.error.as_deref());
                 let named = error.is_some_and(|error| {
                     NOT_UNAVAILABLE_ERRORS
                         .iter()
@@ -68,7 +75,12 @@ impl Failure {
     }
 
     pub fn authentication_exception(&self) -> String {
-        let caused = |kind: &str, message: &str| format!("{EXCEPTIONS}.{kind}: {message}\nCaused by: {}", self.exception());
+        let caused = |kind: &str, message: &str| {
+            format!(
+                "{EXCEPTIONS}.{kind}: {message}\nCaused by: {}",
+                self.exception()
+            )
+        };
         match self {
             Failure::Unavailable(_) => format!("{EXCEPTIONS}.AuthenticationUnavailableException"),
             Failure::Json(_) => caused("AuthenticationException", &self.exception()),
@@ -80,7 +92,11 @@ impl Failure {
                     .and_then(|response| filled(&response.error_message))
                     .or_else(|| error.clone())
                     .unwrap_or_else(|| format!("Status: {status}"));
-                let named = |known: &str| error.as_deref().is_some_and(|error| error.eq_ignore_ascii_case(known));
+                let named = |known: &str| {
+                    error
+                        .as_deref()
+                        .is_some_and(|error| error.eq_ignore_ascii_case(known))
+                };
                 if named(NOT_UNAVAILABLE_ERRORS[0]) {
                     format!("{EXCEPTIONS}.InvalidCredentialsException: {message}")
                 } else if named(NOT_UNAVAILABLE_ERRORS[1]) {
@@ -107,7 +123,9 @@ impl Failure {
             }
             Failure::Http { status, response } => format!(
                 "{HTTP_EXCEPTION}[type=HTTP_ERROR, status={status}, response={}]",
-                response.as_ref().map_or_else(|| "null".to_owned(), ErrorResponse::java_string)
+                response
+                    .as_ref()
+                    .map_or_else(|| "null".to_owned(), ErrorResponse::java_string)
             ),
         }
     }
@@ -127,7 +145,11 @@ pub fn agent(connect_timeout: Duration, read_timeout: Duration) -> Agent {
         .timeout_recv_body(Some(read_timeout))
         .tls_config(tls)
         .build();
-    Agent::with_parts(config, DefaultConnector::new(), JavaAddressChoice::default())
+    Agent::with_parts(
+        config,
+        DefaultConnector::new(),
+        JavaAddressChoice::default(),
+    )
 }
 
 #[derive(Debug, Default)]
@@ -136,10 +158,19 @@ struct JavaAddressChoice {
 }
 
 impl Resolver for JavaAddressChoice {
-    fn resolve(&self, uri: &Uri, config: &Config, timeout: NextTimeout) -> Result<ResolvedSocketAddrs, ureq::Error> {
+    fn resolve(
+        &self,
+        uri: &Uri,
+        config: &Config,
+        timeout: NextTimeout,
+    ) -> Result<ResolvedSocketAddrs, ureq::Error> {
         let resolved = self.resolver.resolve(uri, config, timeout)?;
         let mut chosen = self.empty();
-        if let Some(&address) = resolved.iter().find(|address| address.is_ipv4()).or_else(|| resolved.first()) {
+        if let Some(&address) = resolved
+            .iter()
+            .find(|address| address.is_ipv4())
+            .or_else(|| resolved.first())
+        {
             chosen.push(address);
         }
         Ok(chosen)
@@ -153,7 +184,9 @@ pub struct Http {
 
 impl Http {
     pub fn new(connect_timeout: Duration, read_timeout: Duration) -> Http {
-        Http { agent: agent(connect_timeout, read_timeout) }
+        Http {
+            agent: agent(connect_timeout, read_timeout),
+        }
     }
 
     pub fn get(&self, url: &str) -> Result<Option<String>, Failure> {
@@ -165,7 +198,11 @@ impl Http {
     }
 
     pub fn post(&self, url: &str, body: &str) -> Result<Option<String>, Failure> {
-        let sent = self.agent.post(url).header("Content-Type", JSON_BODY).send(body);
+        let sent = self
+            .agent
+            .post(url)
+            .header("Content-Type", JSON_BODY)
+            .send(body);
         answer(url, sent.map_err(|error| unread(url, &error))?)
     }
 }
@@ -181,16 +218,31 @@ fn hung_up(error: &ureq::Error) -> bool {
 fn unread(url: &str, error: &ureq::Error) -> Failure {
     let (class, message) = match error {
         _ if hung_up(error) => ("java.net.SocketException", END_OF_FILE.to_owned()),
-        ureq::Error::Io(error) if error.kind() == ErrorKind::ConnectionRefused => ("java.net.ConnectException", "Connection refused".to_owned()),
-        ureq::Error::ConnectionFailed => ("java.net.ConnectException", "Connection refused".to_owned()),
-        ureq::Error::Timeout(ureq::Timeout::Connect) => ("java.net.SocketTimeoutException", "Connect timed out".to_owned()),
-        ureq::Error::Timeout(_) => ("java.net.SocketTimeoutException", "Read timed out".to_owned()),
+        ureq::Error::Io(error) if error.kind() == ErrorKind::ConnectionRefused => {
+            ("java.net.ConnectException", "Connection refused".to_owned())
+        }
+        ureq::Error::ConnectionFailed => {
+            ("java.net.ConnectException", "Connection refused".to_owned())
+        }
+        ureq::Error::Timeout(ureq::Timeout::Connect) => (
+            "java.net.SocketTimeoutException",
+            "Connect timed out".to_owned(),
+        ),
+        ureq::Error::Timeout(_) => (
+            "java.net.SocketTimeoutException",
+            "Read timed out".to_owned(),
+        ),
         other => ("java.io.IOException", other.to_string()),
     };
-    Failure::Unavailable(format!("Failed to read from {url} due to {message}\nCaused by: {class}: {message}"))
+    Failure::Unavailable(format!(
+        "Failed to read from {url} due to {message}\nCaused by: {class}: {message}"
+    ))
 }
 
-fn answer(url: &str, mut response: ureq::http::Response<ureq::Body>) -> Result<Option<String>, Failure> {
+fn answer(
+    url: &str,
+    mut response: ureq::http::Response<ureq::Body>,
+) -> Result<Option<String>, Failure> {
     let unavailable = |error: ureq::Error| unread(url, &error);
     let status = response.status().as_u16();
     if status == NOT_MODIFIED {
@@ -243,7 +295,9 @@ impl ErrorResponse {
                 Ok(answer) => answer,
                 Err(error) => {
                     let cause = duplicate_key(&error).ok_or_else(malformed)?;
-                    return Err(Failure::Json(format!("Failed to read value {body}\nCaused by: {GSON_SYNTAX}: {cause}")));
+                    return Err(Failure::Json(format!(
+                        "Failed to read value {body}\nCaused by: {GSON_SYNTAX}: {cause}"
+                    )));
                 }
             },
             Some(_) => return Err(malformed()),
@@ -263,7 +317,9 @@ impl ErrorResponse {
             shown(&self.path),
             shown(&self.error),
             shown(&self.error_message),
-            self.details.as_ref().map_or_else(|| "null".to_owned(), Ordered::java_string)
+            self.details
+                .as_ref()
+                .map_or_else(|| "null".to_owned(), Ordered::java_string)
         )
     }
 }
@@ -280,5 +336,7 @@ pub fn standing_in_for<T>(thread_name: String, work: impl FnOnce() -> T) -> T {
 }
 
 pub fn current_thread() -> String {
-    STANDING_IN.with_borrow(Clone::clone).unwrap_or_else(|| thread::current().name().unwrap_or("main").to_owned())
+    STANDING_IN
+        .with_borrow(Clone::clone)
+        .unwrap_or_else(|| thread::current().name().unwrap_or("main").to_owned())
 }

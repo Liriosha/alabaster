@@ -46,12 +46,22 @@ impl Game {
     fn trap_circumstances(&self, level: usize, position: [f64; 3]) -> Circumstances<'static> {
         let world = &self.shared.world;
         let block = position.map(|value| value.floor() as i32);
-        let hazard = mob::Hazard { difficulty: world.difficulty, effective: world.effective_difficulty(level, block) };
-        Circumstances { biome: world.levels[level].biome_id(block), reason: SpawnReason::Triggered, hazard, spot: mob::Spot::default() }
+        let hazard = mob::Hazard {
+            difficulty: world.difficulty,
+            effective: world.effective_difficulty(level, block),
+        };
+        Circumstances {
+            biome: world.levels[level].biome_id(block),
+            reason: SpawnReason::Triggered,
+            hazard,
+            spot: mob::Spot::default(),
+        }
     }
 
     fn flash_trap(&mut self, level: usize, position: [f64; 3]) {
-        let Some(mut bolt) = entity_type_id(LIGHTNING_BOLT).and_then(|kind| create_entity(kind, self.shared.next_entity_id())) else {
+        let Some(mut bolt) = entity_type_id(LIGHTNING_BOLT)
+            .and_then(|kind| create_entity(kind, self.shared.next_entity_id()))
+        else {
             return;
         };
         bolt.snap_to(position);
@@ -61,25 +71,54 @@ impl Game {
         self.spawn_entity(level, bolt);
     }
 
-    fn trap_horse(&mut self, level: usize, spawn: &Circumstances, position: [f64; 3]) -> Option<Entity> {
-        let mut horse = create_entity(entity_type_id(SKELETON_HORSE)?, self.shared.next_entity_id())?;
-        mob::finalize_spawn_in(&mut horse, spawn, &mut self.shared.world.levels[level].random, &mut None, &mut NoHost);
+    fn trap_horse(
+        &mut self,
+        level: usize,
+        spawn: &Circumstances,
+        position: [f64; 3],
+    ) -> Option<Entity> {
+        let mut horse = create_entity(
+            entity_type_id(SKELETON_HORSE)?,
+            self.shared.next_entity_id(),
+        )?;
+        mob::finalize_spawn_in(
+            &mut horse,
+            spawn,
+            &mut self.shared.world.levels[level].random,
+            &mut None,
+            &mut NoHost,
+        );
         horse.snap_to(position);
         horse.invulnerable_time = INVULNERABLE_TICKS;
         mob::equine::tame_adult(&mut horse);
         Some(horse)
     }
 
-    fn trap_skeleton(&mut self, level: usize, spawn: &Circumstances, position: [f64; 3]) -> Option<Entity> {
+    fn trap_skeleton(
+        &mut self,
+        level: usize,
+        spawn: &Circumstances,
+        position: [f64; 3],
+    ) -> Option<Entity> {
         let mut skeleton = create_entity(entity_type_id(SKELETON)?, self.shared.next_entity_id())?;
-        mob::finalize_spawn_in(&mut skeleton, spawn, &mut self.shared.world.levels[level].random, &mut None, &mut NoHost);
+        mob::finalize_spawn_in(
+            &mut skeleton,
+            spawn,
+            &mut self.shared.world.levels[level].random,
+            &mut None,
+            &mut NoHost,
+        );
         skeleton.snap_to(position);
         skeleton.invulnerable_time = INVULNERABLE_TICKS;
-        let Entity { behavior, random, .. } = &mut skeleton;
+        let Entity {
+            behavior, random, ..
+        } = &mut skeleton;
         let state = mob::mob_mut(behavior);
         state.persistence_required = true;
         if state.equipment.get(EquipmentSlot::Head).is_none() {
-            state.equipment.set(EquipmentSlot::Head, default_stack(IRON_HELMET));
+            state
+                .equipment
+                .set(EquipmentSlot::Head, default_stack(IRON_HELMET));
         }
         for slot in ENCHANTED_SLOTS {
             let Some(mut stack) = state.equipment.get(slot).cloned() else {

@@ -10,8 +10,8 @@ mod warp;
 
 pub(crate) use spline::MAX_COORDINATES;
 
-pub(crate) use point::{leaky_relu, squeeze};
 pub(crate) use ops::{GradientNode, MapOp, ZipOp, round};
+pub(crate) use point::{leaky_relu, squeeze};
 pub(crate) use upscale::{Upscaler, modify_range};
 
 use crate::context::Field;
@@ -200,17 +200,24 @@ impl Program {
             | Node::Max(left, right, _)
             | Node::LerpConstFirst(left, _, right)
             | Node::LerpConstSecond(left, right, _) => maskable(left) || maskable(right),
-            Node::Lerp(alpha, first, second) => maskable(alpha) || maskable(first) || maskable(second),
+            Node::Lerp(alpha, first, second) => {
+                maskable(alpha) || maskable(first) || maskable(second)
+            }
             Node::RangeChoice {
                 input,
                 in_range,
                 out_of_range,
                 ..
             } => maskable(input) || maskable(in_range) || maskable(out_of_range),
-            Node::IntervalSelect { input, functions, .. } => maskable(input) || functions.iter().any(maskable),
-            Node::IntervalSelectSingle { input, below, above, .. } => {
-                maskable(input) || maskable(below) || maskable(above)
-            }
+            Node::IntervalSelect {
+                input, functions, ..
+            } => maskable(input) || functions.iter().any(maskable),
+            Node::IntervalSelectSingle {
+                input,
+                below,
+                above,
+                ..
+            } => maskable(input) || maskable(below) || maskable(above),
             _ => false,
         }
     }
@@ -228,7 +235,9 @@ impl Program {
             | Node::EndIslands
             | Node::Distance(..)
             | Node::Gradient(_) => true,
-            Node::ShiftedXz { shift_x, shift_z, .. } => pure(shift_x) && pure(shift_z),
+            Node::ShiftedXz {
+                shift_x, shift_z, ..
+            } => pure(shift_x) && pure(shift_z),
             Node::ShiftedXyz { shift, .. } => shift.iter().all(pure),
             Node::Abs(input)
             | Node::Square(input)
@@ -261,8 +270,15 @@ impl Program {
                 out_of_range,
                 ..
             } => pure(input) && pure(in_range) && pure(out_of_range),
-            Node::IntervalSelect { input, functions, .. } => pure(input) && functions.iter().all(pure),
-            Node::IntervalSelectSingle { input, below, above, .. } => pure(input) && pure(below) && pure(above),
+            Node::IntervalSelect {
+                input, functions, ..
+            } => pure(input) && functions.iter().all(pure),
+            Node::IntervalSelectSingle {
+                input,
+                below,
+                above,
+                ..
+            } => pure(input) && pure(below) && pure(above),
             Node::External(..)
             | Node::Cache { .. }
             | Node::BlendDensity(_)

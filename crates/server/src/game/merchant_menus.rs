@@ -1,5 +1,7 @@
 use calcite_data::effect_ids::REGENERATION;
-use calcite_data::entity_data_ids::{ABSTRACT_VILLAGER_DATA_UNHAPPY_COUNTER, VILLAGER_DATA_VILLAGER_DATA};
+use calcite_data::entity_data_ids::{
+    ABSTRACT_VILLAGER_DATA_UNHAPPY_COUNTER, VILLAGER_DATA_VILLAGER_DATA,
+};
 use calcite_protocol::play::EntityValue;
 
 use super::entities::mob::trading::{hero_modifier, update_special_prices};
@@ -10,7 +12,7 @@ use super::play::{EffectInstance, Scores};
 use super::{Game, Listener};
 use crate::game::entities::SILENT;
 use crate::messages::ConnectionId;
-use crate::world::containers::{TradesDone, Trader, TraderVoice};
+use crate::world::containers::{Trader, TraderVoice, TradesDone};
 
 const UNHAPPY_TICKS: i32 = 40;
 const YES: &str = "minecraft:entity.villager.yes";
@@ -34,22 +36,36 @@ struct Career {
 }
 
 impl Game {
-    pub(super) fn villager_interact(&mut self, level: usize, id: i32, interactor: &Interactor, origin: ConnectionId) -> Option<Interacted> {
+    pub(super) fn villager_interact(
+        &mut self,
+        level: usize,
+        id: i32,
+        interactor: &Interactor,
+        origin: ConnectionId,
+    ) -> Option<Interacted> {
         let entity = self.entities[level].get(id)?;
         if trader_of(entity).is_some() {
             return self.wanderer_interact(level, id, interactor, origin);
         }
         let villager = mob::villager_of(entity)?;
-        let busy = villager.trading_player.is_some() || mob::sleeping_pos_of(&entity.data).is_some();
+        let busy =
+            villager.trading_player.is_some() || mob::sleeping_pos_of(&entity.data).is_some();
         if !mob::interactive(entity) || busy {
             return Some(Interacted::pass());
         }
         if mob::state(entity)?.baby() {
             self.set_unhappy(level, id);
-            return Some(Interacted { swing: Some(Swing::Predicted), held: Held::Kept, effects: Vec::new() });
+            return Some(Interacted {
+                swing: Some(Swing::Predicted),
+                held: Held::Kept,
+                effects: Vec::new(),
+            });
         }
         self.ensure_villager_offers(level, id);
-        let no_offers = self.entities[level].get(id).and_then(mob::villager_of).is_none_or(|villager| villager.offers.as_ref().is_none_or(Vec::is_empty));
+        let no_offers = self.entities[level]
+            .get(id)
+            .and_then(mob::villager_of)
+            .is_none_or(|villager| villager.offers.as_ref().is_none_or(Vec::is_empty));
         if interactor.main_hand {
             if no_offers {
                 self.set_unhappy(level, id);
@@ -57,13 +73,27 @@ impl Game {
             self.award_player_stat(origin, TALKED);
         }
         if no_offers {
-            return Some(Interacted { swing: Some(Swing::Silent), held: Held::Kept, effects: Vec::new() });
+            return Some(Interacted {
+                swing: Some(Swing::Silent),
+                held: Held::Kept,
+                effects: Vec::new(),
+            });
         }
         self.start_trading(level, id, origin);
-        Some(Interacted { swing: Some(Swing::Predicted), held: Held::Kept, effects: Vec::new() })
+        Some(Interacted {
+            swing: Some(Swing::Predicted),
+            held: Held::Kept,
+            effects: Vec::new(),
+        })
     }
 
-    fn wanderer_interact(&mut self, level: usize, id: i32, interactor: &Interactor, origin: ConnectionId) -> Option<Interacted> {
+    fn wanderer_interact(
+        &mut self,
+        level: usize,
+        id: i32,
+        interactor: &Interactor,
+        origin: ConnectionId,
+    ) -> Option<Interacted> {
         let entity = self.entities[level].get(id)?;
         let trading = trader_of(entity)?.trading_player.is_some();
         if !mob::interactive(entity) || trading || mob::state(entity)?.baby() {
@@ -73,12 +103,23 @@ impl Game {
             self.award_player_stat(origin, TALKED);
         }
         self.ensure_wanderer_offers(level, id);
-        let no_offers = self.entities[level].get(id).and_then(trader_of).is_none_or(|trader| trader.offers.as_ref().is_none_or(Vec::is_empty));
+        let no_offers = self.entities[level]
+            .get(id)
+            .and_then(trader_of)
+            .is_none_or(|trader| trader.offers.as_ref().is_none_or(Vec::is_empty));
         if no_offers {
-            return Some(Interacted { swing: Some(Swing::Silent), held: Held::Kept, effects: Vec::new() });
+            return Some(Interacted {
+                swing: Some(Swing::Silent),
+                held: Held::Kept,
+                effects: Vec::new(),
+            });
         }
         self.start_trading(level, id, origin);
-        Some(Interacted { swing: Some(Swing::Server), held: Held::Kept, effects: Vec::new() })
+        Some(Interacted {
+            swing: Some(Swing::Server),
+            held: Held::Kept,
+            effects: Vec::new(),
+        })
     }
 
     fn award_player_stat(&mut self, origin: ConnectionId, stat: &str) {
@@ -86,7 +127,10 @@ impl Game {
         if let Some(peer) = self.peers.get_mut(&origin)
             && let Listener::Play(player) = &mut peer.listener
         {
-            let mut scores = Scores { board: &mut self.scoreboard, to_others: &mut others };
+            let mut scores = Scores {
+                board: &mut self.scoreboard,
+                to_others: &mut others,
+            };
             player.award_custom_stat(stat, &peer.commands, &mut scores);
         }
         self.broadcast_from(origin, &others);
@@ -96,7 +140,10 @@ impl Game {
         let Some(entity) = self.entities[level].get_mut(id) else {
             return;
         };
-        entity.data.set(ABSTRACT_VILLAGER_DATA_UNHAPPY_COUNTER, EntityValue::Int(UNHAPPY_TICKS));
+        entity.data.set(
+            ABSTRACT_VILLAGER_DATA_UNHAPPY_COUNTER,
+            EntityValue::Int(UNHAPPY_TICKS),
+        );
         let position = entity.body.position;
         let sound = mob::sound_id(NO);
         let Some(mob) = mob::state(entity) else {
@@ -104,7 +151,9 @@ impl Game {
         };
         let voicing = mob.voicing();
         let crate::game::entities::Entity { data, random, .. } = entity;
-        let effects: Vec<Effect> = mob::sound_effect(data, random, position, sound, &voicing).into_iter().collect();
+        let effects: Vec<Effect> = mob::sound_effect(data, random, position, sound, &voicing)
+            .into_iter()
+            .collect();
         self.apply_entity_effects(level, id, position, effects);
     }
 
@@ -112,12 +161,19 @@ impl Game {
         let Some(player) = self.player(origin) else {
             return;
         };
-        let (player_id, uuid, hero) = (player.entity_id(), player.profile.id, hero_modifier(player.hero_amplifier()));
+        let (player_id, uuid, hero) = (
+            player.entity_id(),
+            player.profile.id,
+            hero_modifier(player.hero_amplifier()),
+        );
         let title = {
             let Some(entity) = self.entities[level].get(id) else {
                 return;
             };
-            entity.display_name(self.scoreboard.team_of(&calcite_java::uuid::uuid_to_string(entity.uuid)))
+            entity.display_name(
+                self.scoreboard
+                    .team_of(&calcite_java::uuid::uuid_to_string(entity.uuid)),
+            )
         };
         let Some(entity) = self.entities[level].get_mut(id) else {
             return;
@@ -141,8 +197,18 @@ impl Game {
         if let Some(peer) = self.peers.get_mut(&origin)
             && let Listener::Play(player) = &mut peer.listener
         {
-            let mut scores = Scores { board: &mut self.scoreboard, to_others: &mut others };
-            player.open_merchant_menu(id, &title, &peer.commands, &mut self.shared, &mut scores, &mut followups);
+            let mut scores = Scores {
+                board: &mut self.scoreboard,
+                to_others: &mut others,
+            };
+            player.open_merchant_menu(
+                id,
+                &title,
+                &peer.commands,
+                &mut self.shared,
+                &mut scores,
+                &mut followups,
+            );
         }
         self.broadcast_from(origin, &others);
         for followup in followups {
@@ -159,12 +225,32 @@ impl Game {
             (Some(villager), _) => {
                 let data = VillagerData::of(&entity.data, VILLAGER_DATA_VILLAGER_DATA);
                 let reputation = villager.gossips.reputation(player.profile.id, |_| true);
-                Career { offers: villager.offers.clone(), xp: villager.xp, level: data.level, profession: data.profession, trading: villager.trading_player, reputation, levels_up: true }
+                Career {
+                    offers: villager.offers.clone(),
+                    xp: villager.xp,
+                    level: data.level,
+                    profession: data.profession,
+                    trading: villager.trading_player,
+                    reputation,
+                    levels_up: true,
+                }
             }
-            (None, Some(trader)) => Career { offers: trader.offers.clone(), xp: 0, level: WANDERER_LEVEL, profession: 0, trading: trader.trading_player, reputation: 0, levels_up: false },
+            (None, Some(trader)) => Career {
+                offers: trader.offers.clone(),
+                xp: 0,
+                level: WANDERER_LEVEL,
+                profession: 0,
+                trading: trader.trading_player,
+                reputation: 0,
+                levels_up: false,
+            },
             (None, None) => return None,
         };
-        let (yes, no) = if career.levels_up { (YES, NO) } else { (WANDERER_YES, WANDERER_NO) };
+        let (yes, no) = if career.levels_up {
+            (YES, NO)
+        } else {
+            (WANDERER_YES, WANDERER_NO)
+        };
         let voicing = mob.voicing();
         let voice = TraderVoice {
             silent: entity.data.boolean(SILENT),
@@ -196,7 +282,9 @@ impl Game {
     }
 
     pub(super) fn refresh_viewed_trader(&mut self, origin: ConnectionId) -> Option<(usize, i32)> {
-        let (level, id) = self.player(origin).and_then(|player| Some((player.level_index(), player.open_merchant_id()?)))?;
+        let (level, id) = self
+            .player(origin)
+            .and_then(|player| Some((player.level_index(), player.open_merchant_id()?)))?;
         let trader = self.trader_for(level, id, origin)?;
         self.shared.world.levels[level].lend_trader(id, trader);
         Some((level, id))
@@ -217,8 +305,22 @@ impl Game {
         self.return_trader(level, id, trader, (uuid, still_open));
     }
 
-    fn return_trader(&mut self, level: usize, id: i32, trader: Trader, (uuid, still_open): (u128, bool)) {
-        let Trader { offers, xp, level: villager_level, ambient_sound_time, random, done, .. } = trader;
+    fn return_trader(
+        &mut self,
+        level: usize,
+        id: i32,
+        trader: Trader,
+        (uuid, still_open): (u128, bool),
+    ) {
+        let Trader {
+            offers,
+            xp,
+            level: villager_level,
+            ambient_sound_time,
+            random,
+            done,
+            ..
+        } = trader;
         let Some(entity) = self.entities[level].get_mut(id) else {
             return;
         };
@@ -252,14 +354,29 @@ impl Game {
         let position = entity.body.position;
         let mut effects = Vec::new();
         for _ in 0..done.levels_gained {
-            mob::add_effect(entity, EffectInstance::new(REGENERATION, REGENERATION_TICKS, 0, false, true), &mut effects);
+            mob::add_effect(
+                entity,
+                EffectInstance::new(REGENERATION, REGENERATION_TICKS, 0, false, true),
+                &mut effects,
+            );
         }
         self.apply_entity_effects(level, id, position, effects);
-        let kind = calcite_data::entity_type_id(EXPERIENCE_ORB).expect("vanilla has experience orbs");
+        let kind =
+            calcite_data::entity_type_id(EXPERIENCE_ORB).expect("vanilla has experience orbs");
         for value in done.orbs {
             let [x, y, z] = position;
-            let mut spawned = orb::awarded(self.shared.next_entity_id(), kind, [x, y + ORB_LIFT, z], [0.0; 3], value);
-            orb::unstick_orb(&mut spawned, &self.shared.world.levels[level], &self.entities[level]);
+            let mut spawned = orb::awarded(
+                self.shared.next_entity_id(),
+                kind,
+                [x, y + ORB_LIFT, z],
+                [0.0; 3],
+                value,
+            );
+            orb::unstick_orb(
+                &mut spawned,
+                &self.shared.world.levels[level],
+                &self.entities[level],
+            );
             self.spawn_entity(level, spawned);
         }
     }
@@ -275,25 +392,48 @@ impl Game {
         Some((player.level_index(), player.open_merchant_id()?))
     }
 
-    pub(in crate::game) fn reprice_villager(&mut self, level: usize, id: i32, source: Option<u128>) {
-        let reprice = self.entities[level].get(id).and_then(mob::villager_of).and_then(|villager| villager.repricing(source, false));
+    pub(in crate::game) fn reprice_villager(
+        &mut self,
+        level: usize,
+        id: i32,
+        source: Option<u128>,
+    ) {
+        let reprice = self.entities[level]
+            .get(id)
+            .and_then(mob::villager_of)
+            .and_then(|villager| villager.repricing(source, false));
         if let Some(reprice) = reprice {
             self.reprice_for_trader(level, id, reprice);
         }
     }
 
-    pub(in crate::game) fn reprice_for_trader(&mut self, level: usize, id: i32, reprice: mob::Reprice) {
-        let mob::Reprice { trader, source, offers } = reprice;
+    pub(in crate::game) fn reprice_for_trader(
+        &mut self,
+        level: usize,
+        id: i32,
+        reprice: mob::Reprice,
+    ) {
+        let mob::Reprice {
+            trader,
+            source,
+            offers,
+        } = reprice;
         let Some(origin) = self.entities[level].player_connection(trader) else {
             return;
         };
-        let Some((uuid, hero)) = self.player(origin).map(|player| (player.profile.id, hero_modifier(player.hero_amplifier()))) else {
+        let Some((uuid, hero)) = self
+            .player(origin)
+            .map(|player| (player.profile.id, hero_modifier(player.hero_amplifier())))
+        else {
             return;
         };
         if source.is_some_and(|source| source != uuid) {
             return;
         }
-        let Some(villager) = self.entities[level].get_mut(id).and_then(mob::villager_of_mut) else {
+        let Some(villager) = self.entities[level]
+            .get_mut(id)
+            .and_then(mob::villager_of_mut)
+        else {
             return;
         };
         let current = offers.map(|snapshot| villager.offers.replace(snapshot));
@@ -301,7 +441,10 @@ impl Game {
         let Some(current) = current else {
             return;
         };
-        let Some(villager) = self.entities[level].get_mut(id).and_then(mob::villager_of_mut) else {
+        let Some(villager) = self.entities[level]
+            .get_mut(id)
+            .and_then(mob::villager_of_mut)
+        else {
             return;
         };
         villager.offers = current;
@@ -311,14 +454,27 @@ impl Game {
         }
     }
 
-    fn send_special_prices(&mut self, level: usize, id: i32, origin: ConnectionId, uuid: u128, hero: f64) {
-        let generated = self.entities[level].get(id).and_then(mob::villager_of).is_some_and(|villager| villager.offers.is_none());
+    fn send_special_prices(
+        &mut self,
+        level: usize,
+        id: i32,
+        origin: ConnectionId,
+        uuid: u128,
+        hero: f64,
+    ) {
+        let generated = self.entities[level]
+            .get(id)
+            .and_then(mob::villager_of)
+            .is_some_and(|villager| villager.offers.is_none());
         if generated {
             self.ensure_villager_offers(level, id);
         }
         let passes = if generated { 2 } else { 1 };
         for _ in 0..passes {
-            let Some(villager) = self.entities[level].get_mut(id).and_then(mob::villager_of_mut) else {
+            let Some(villager) = self.entities[level]
+                .get_mut(id)
+                .and_then(mob::villager_of_mut)
+            else {
                 return;
             };
             let reputation = villager.gossips.reputation(uuid, |_| true);
@@ -340,8 +496,16 @@ impl Game {
         if let Some(peer) = self.peers.get_mut(&origin)
             && let Listener::Play(listener) = &mut peer.listener
         {
-            let mut scores = Scores { board: &mut self.scoreboard, to_others: &mut others };
-            listener.merchant_repriced(&peer.commands, &mut self.shared, &mut scores, &mut followups);
+            let mut scores = Scores {
+                board: &mut self.scoreboard,
+                to_others: &mut others,
+            };
+            listener.merchant_repriced(
+                &peer.commands,
+                &mut self.shared,
+                &mut scores,
+                &mut followups,
+            );
         }
         self.broadcast_from(origin, &others);
         for followup in followups {

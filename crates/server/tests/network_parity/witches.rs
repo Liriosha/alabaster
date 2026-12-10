@@ -16,7 +16,8 @@ const ARENA: &[&str] = &[
     "tick freeze",
     "fill 22 -60 -4 31 -56 4 minecraft:glass hollow",
 ];
-const SOAKED: &str = "summon snow_golem 26.5 -59 -1.5 {NoAI:1b,UUID:[I;7,7,3,1],Rotation:[0f,0f],Tags:[\"soaked\"]}";
+const SOAKED: &str =
+    "summon snow_golem 26.5 -59 -1.5 {NoAI:1b,UUID:[I;7,7,3,1],Rotation:[0f,0f],Tags:[\"soaked\"]}";
 const BURNING: &str = "summon pig 26.5 -59 1.5 {NoAI:1b,Silent:1b,UUID:[I;7,7,3,2],Fire:300s,Rotation:[0f,0f],Tags:[\"burning\"]}";
 const FIRST_TICKS: u64 = 3;
 const WATER: &str = r#"summon splash_potion 26.5 -57.5 0.5 {Item:{id:"minecraft:splash_potion",components:{"minecraft:potion_contents":{potion:"minecraft:water"}}}}"#;
@@ -50,7 +51,12 @@ const HURTS: &[&str] = &[
 const CLEAR: &[&str] = &["kill @e[type=!player]"];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "witches", &[(OPERATOR, soak), (OPERATOR, douse), (OPERATOR, witches)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "witches",
+        &[(OPERATOR, soak), (OPERATOR, douse), (OPERATOR, witches)],
+    )
 }
 
 fn soak(session: &mut Session) {

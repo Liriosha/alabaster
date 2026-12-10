@@ -41,13 +41,22 @@ unsafe fn first_difference(left: *const u8, right: *const u8, length: usize) -> 
         }
         if length >= 8 {
             let start = length - 8;
-            return word_difference(read_u64(left), read_u64(right))
-                .or_else(|| word_difference(read_u64(left.add(start)), read_u64(right.add(start))).map(|index| start + index));
+            return word_difference(read_u64(left), read_u64(right)).or_else(|| {
+                word_difference(read_u64(left.add(start)), read_u64(right.add(start)))
+                    .map(|index| start + index)
+            });
         }
         if length >= 4 {
             let start = length - 4;
-            return word_difference(u64::from(read_u32(left)), u64::from(read_u32(right)))
-                .or_else(|| word_difference(u64::from(read_u32(left.add(start))), u64::from(read_u32(right.add(start)))).map(|index| start + index));
+            return word_difference(u64::from(read_u32(left)), u64::from(read_u32(right))).or_else(
+                || {
+                    word_difference(
+                        u64::from(read_u32(left.add(start))),
+                        u64::from(read_u32(right.add(start))),
+                    )
+                    .map(|index| start + index)
+                },
+            );
         }
         for index in [0, 1, 2] {
             if index >= length {

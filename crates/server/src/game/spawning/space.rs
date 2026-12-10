@@ -40,7 +40,13 @@ impl SpawnView for Level {
     }
 
     fn face_sturdy_up(&self, pos: [i32; 3]) -> bool {
-        LevelReader::face_sturdy(self, Level::block(self, pos), pos, Direction::Up, SupportType::Full)
+        LevelReader::face_sturdy(
+            self,
+            Level::block(self, pos),
+            pos,
+            Direction::Up,
+            SupportType::Full,
+        )
     }
 
     fn redstone_conductor(&self, pos: [i32; 3]) -> bool {
@@ -76,7 +82,8 @@ impl SpawnView for Level {
     }
 
     fn surface_slime_chance(&self, pos: [i32; 3]) -> f32 {
-        self.block_attribute(calcite_data::env_ids::SURFACE_SLIME_SPAWN_CHANCE, pos).float()
+        self.block_attribute(calcite_data::env_ids::SURFACE_SLIME_SPAWN_CHANCE, pos)
+            .float()
     }
 
     fn seed(&self) -> i64 {

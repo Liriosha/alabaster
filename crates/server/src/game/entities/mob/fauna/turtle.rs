@@ -1,4 +1,7 @@
-use calcite_ai::{LookAtPlayerGoal, TemptGoal, TurtleBreedGoal, TurtleGoHomeGoal, TurtleGoToWaterGoal, TurtleLayEggGoal, TurtlePanicGoal, TurtleRandomStrollGoal, TurtleTravelGoal};
+use calcite_ai::{
+    LookAtPlayerGoal, TemptGoal, TurtleBreedGoal, TurtleGoHomeGoal, TurtleGoToWaterGoal,
+    TurtleLayEggGoal, TurtlePanicGoal, TurtleRandomStrollGoal, TurtleTravelGoal,
+};
 use calcite_data::entity_data_ids::{TURTLE_HAS_EGG, TURTLE_LAYING_EGG};
 use calcite_nbt::{Compound, Tag};
 use calcite_pathfinding::{NavigationKind, PathType};
@@ -80,19 +83,30 @@ pub fn laying_egg(data: &SynchedData) -> bool {
 
 pub fn register_goals(mob: &mut MobState) {
     mob.navigation = Navigation::of(NavigationKind::Turtle, &mob.living);
-    for (path_type, malus) in [(PathType::Water, 0.0), (PathType::DoorIronClosed, -1.0), (PathType::DoorWoodClosed, -1.0), (PathType::DoorOpen, -1.0)] {
+    for (path_type, malus) in [
+        (PathType::Water, 0.0),
+        (PathType::DoorIronClosed, -1.0),
+        (PathType::DoorWoodClosed, -1.0),
+        (PathType::DoorOpen, -1.0),
+    ] {
         mob.navigation.malus.set(path_type, malus);
     }
     let goals = &mut mob.selectors.goals;
     goals.add_goal(0, Box::new(TurtlePanicGoal::new(PANIC_SPEED)));
     goals.add_goal(1, Box::new(TurtleBreedGoal::new(BREED_SPEED)));
     goals.add_goal(1, Box::new(TurtleLayEggGoal::new(LAY_SPEED)));
-    goals.add_goal(2, Box::new(TemptGoal::new(TEMPT_SPEED, Box::new(is_food), false)));
+    goals.add_goal(
+        2,
+        Box::new(TemptGoal::new(TEMPT_SPEED, Box::new(is_food), false)),
+    );
     goals.add_goal(3, Box::new(TurtleGoToWaterGoal::new(WATER_SPEED)));
     goals.add_goal(4, Box::new(TurtleGoHomeGoal::new(HOME_SPEED)));
     goals.add_goal(7, Box::new(TurtleTravelGoal::new(TRAVEL_SPEED)));
     goals.add_goal(8, Box::new(LookAtPlayerGoal::new(LOOK_DISTANCE)));
-    goals.add_goal(9, Box::new(TurtleRandomStrollGoal::new(STROLL_SPEED, STROLL_INTERVAL)));
+    goals.add_goal(
+        9,
+        Box::new(TurtleRandomStrollGoal::new(STROLL_SPEED, STROLL_INTERVAL)),
+    );
 }
 
 pub fn voice(baby: bool, voice: Voice) -> Option<u32> {
@@ -111,8 +125,16 @@ pub fn ambient_voice(baby: bool, in_water: bool, on_ground: bool) -> Option<u32>
 }
 
 pub fn step_sound(baby: bool) -> StepSound {
-    let name = if baby { "minecraft:entity.turtle.shamble_baby" } else { "minecraft:entity.turtle.shamble" };
-    StepSound::Fixed { sound: sound_id(name), volume: STEP_VOLUME, pitch: 1.0 }
+    let name = if baby {
+        "minecraft:entity.turtle.shamble_baby"
+    } else {
+        "minecraft:entity.turtle.shamble"
+    };
+    StepSound::Fixed {
+        sound: sound_id(name),
+        volume: STEP_VOLUME,
+        pitch: 1.0,
+    }
 }
 
 pub fn is_sand(level: &dyn SpawnView, block: [i32; 3]) -> bool {
@@ -135,7 +157,11 @@ pub fn spawn_walk_target_value(level: &dyn SpawnView, block: [i32; 3]) -> f32 {
 }
 
 fn closer_to_center_than([x, y, z]: [i32; 3], [px, py, pz]: [f64; 3], distance: f64) -> bool {
-    let [dx, dy, dz] = [f64::from(x) + 0.5 - px, f64::from(y) + 0.5 - py, f64::from(z) + 0.5 - pz];
+    let [dx, dy, dz] = [
+        f64::from(x) + 0.5 - px,
+        f64::from(y) + 0.5 - py,
+        f64::from(z) + 0.5 - pz,
+    ];
     dx * dx + dy * dy + dz * dz < distance * distance
 }
 
@@ -146,7 +172,10 @@ impl TurtleState {
 
     pub fn after_water_move(&self, body: &mut Body, targeting: bool) {
         body.delta = body.delta.map(|axis| axis * WATER_SPEED_KEPT);
-        if !targeting && (!self.going_home || !closer_to_center_than(self.home, body.position, HOME_SINK_DISTANCE)) {
+        if !targeting
+            && (!self.going_home
+                || !closer_to_center_than(self.home, body.position, HOME_SINK_DISTANCE))
+        {
             body.delta[1] -= IDLE_SINK;
         }
     }

@@ -41,7 +41,10 @@ const SPARED_CHECKS: &[&str] = &[
     r#"setblock 5 -60 1 dispenser[facing=east]{Items:[{Slot:0b,id:"minecraft:flint_and_steel",count:1,components:{"minecraft:enchantments":{"enchanttest:sparing":1}}}]}"#,
     "setblock 5 -60 0 redstone_block",
 ];
-const DISPENSED_CHECKS: &[&str] = &["execute if block 6 -60 1 candle[lit=true]", "data get block 5 -60 1 Items"];
+const DISPENSED_CHECKS: &[&str] = &[
+    "execute if block 6 -60 1 candle[lit=true]",
+    "data get block 5 -60 1 Items",
+];
 
 const ENCHANT_COMMANDS: &[&str] = &[
     "give @s minecraft:diamond_sword",
@@ -60,16 +63,27 @@ pub fn compare(pair: &mut Pair) -> Vec<String> {
     let (vanilla, ours) = pair.addresses();
     let declined = configuration::select_known_packs_reply(&[]).expect("short");
     let scenarios = [
-        Scenario { reaches_registries: true, ..Scenario::new("custom enchantments", vec![hello(JOINER)]) },
+        Scenario {
+            reaches_registries: true,
+            ..Scenario::new("custom enchantments", vec![hello(JOINER)])
+        },
         Scenario {
             reply_packs: false,
             reaches_registries: true,
             configuration: vec![Send::Packet(declined)],
-            ..Scenario::new("custom enchantments without the known packs", vec![hello(JOINER)])
+            ..Scenario::new(
+                "custom enchantments without the known packs",
+                vec![hello(JOINER)],
+            )
         },
     ];
     let mut failures = login::compare_scenarios(&scenarios, (vanilla, None), (ours, None));
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "custom enchantments", &[(OPERATOR, enchanted)]));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "custom enchantments",
+        &[(OPERATOR, enchanted)],
+    ));
     failures
 }
 
@@ -77,12 +91,28 @@ fn enchanted(session: &mut Session) {
     run(session, ENCHANT_COMMANDS);
     run(session, WHISTLE_COMMANDS);
     let hand = Sequence::default();
-    session.step("loads a crossbow whose charging sounds are direct", &[hand.use_item(MAIN_HAND, DOWN)], CHARGE);
-    session.step("lets go of the loaded crossbow", &[single(ItemAction::ReleaseUseItem)], SETTLE);
+    session.step(
+        "loads a crossbow whose charging sounds are direct",
+        &[hand.use_item(MAIN_HAND, DOWN)],
+        CHARGE,
+    );
+    session.step(
+        "lets go of the loaded crossbow",
+        &[single(ItemAction::ReleaseUseItem)],
+        SETTLE,
+    );
     session.transcript.confirm_teleports = true;
     run(session, SPARING_COMMANDS);
-    session.step("lights a candle with a flint and steel whose wear a loot requirement spares", &[hand.place_on_top(SPARED_CANDLE)], SETTLE);
+    session.step(
+        "lights a candle with a flint and steel whose wear a loot requirement spares",
+        &[hand.place_on_top(SPARED_CANDLE)],
+        SETTLE,
+    );
     run(session, SPARED_CHECKS);
-    session.step("lets a powered dispenser light a candle with its spared flint and steel", &[play::client_tick_end()], SETTLE);
+    session.step(
+        "lets a powered dispenser light a candle with its spared flint and steel",
+        &[play::client_tick_end()],
+        SETTLE,
+    );
     run(session, DISPENSED_CHECKS);
 }

@@ -27,19 +27,42 @@ impl Level {
     }
 }
 
-pub fn use_campfire(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, effects: &mut Vec<Effect>) -> BlockUse {
-    let campfire = matches!(level.block_entity(pos).map(|entity| &entity.data), Some(Data::Campfire(_)));
-    if let Some(food) = hand.held.filter(|stack| campfire && recipes().property_set(CAMPFIRE_INPUT).binary_search(&stack.item).is_ok()) {
+pub fn use_campfire(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    hand: &Hand,
+    effects: &mut Vec<Effect>,
+) -> BlockUse {
+    let campfire = matches!(
+        level.block_entity(pos).map(|entity| &entity.data),
+        Some(Data::Campfire(_))
+    );
+    if let Some(food) = hand.held.filter(|stack| {
+        campfire
+            && recipes()
+                .property_set(CAMPFIRE_INPUT)
+                .binary_search(&stack.item)
+                .is_ok()
+    }) {
         if !level.place_food(pos, food, hand.source) {
             return BlockUse::Consumed;
         }
         level.drain_events(effects);
-        return BlockUse::Used(Outcome { stat: Some(INTERACT_WITH_CAMPFIRE), consumes_held: true, server_swing: true, ..Outcome::default() });
+        return BlockUse::Used(Outcome {
+            stat: Some(INTERACT_WITH_CAMPFIRE),
+            consumes_held: true,
+            server_swing: true,
+            ..Outcome::default()
+        });
     }
     if !hand.holds_tagged(DOUSES_CAMPFIRES) || !is_true(state, LIT) {
         return BlockUse::TryEmptyHand;
     }
     level.douse_campfire(pos, state, hand.source);
     level.drain_events(effects);
-    BlockUse::Used(Outcome { wears: SHOVEL_WEAR, ..Outcome::default() })
+    BlockUse::Used(Outcome {
+        wears: SHOVEL_WEAR,
+        ..Outcome::default()
+    })
 }

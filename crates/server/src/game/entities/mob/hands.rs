@@ -16,7 +16,12 @@ pub fn hand_slot(hand: Hand) -> EquipmentSlot {
 
 impl MobCtx<'_> {
     pub(super) fn living_flags(&self) -> u8 {
-        match self.synched.iter().rev().find(|(slot, _)| *slot == FLAGS_SLOT) {
+        match self
+            .synched
+            .iter()
+            .rev()
+            .find(|(slot, _)| *slot == FLAGS_SLOT)
+        {
             Some((_, EntityValue::Byte(flags))) => *flags,
             _ => flags(self.data),
         }
@@ -48,7 +53,12 @@ impl ItemHands for MobCtx<'_> {
         let mut flags = self.living_flags();
         let slot = hand_slot(hand);
         let stack = self.item_in(slot).cloned();
-        if let Some(started) = start_using(&mut self.me.living.using, &mut flags, (self.id, stack.as_ref()), slot) {
+        if let Some(started) = start_using(
+            &mut self.me.living.using,
+            &mut flags,
+            (self.id, stack.as_ref()),
+            slot,
+        ) {
             self.effects.push(Effect::ToTrackers(started.packet));
             self.synched.push((FLAGS_SLOT, EntityValue::Byte(flags)));
             if started.vibrates {

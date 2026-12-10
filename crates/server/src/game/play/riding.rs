@@ -2,21 +2,20 @@ use crate::outbox::Outbox;
 use calcite_data::{entity_is, entity_type_id, entity_types};
 use calcite_protocol::play;
 
-
 use calcite_protocol::play::Sound;
 use calcite_random::RandomSource;
 
 use super::PlayListener;
 use super::body::Footstep;
-use super::sight::Signal;
 use super::pose::Pose;
 use super::relative::Relatives;
 use super::scores::Scores;
+use super::sight::Signal;
 use super::stats::Custom;
 use crate::game::entities::mob::happy_ghast_goggles_on_leaving;
 use crate::game::entities::{Alighting, Dismounted, Entities, turned};
-use crate::game::sounds::{NEUTRAL, range};
 use crate::game::mounting::{alight, dismount};
+use crate::game::sounds::{NEUTRAL, range};
 use crate::game::{Shared, send};
 use crate::physics::Dimensions;
 
@@ -52,14 +51,20 @@ impl PlayListener {
         self.vehicle = Some(boarding.vehicle);
         self.movement.body.set_position(boarding.seat);
         let position = self.movement.body.position;
-        self.movement.teleport(commands, position, [0.0; 2], Relatives::ROTATION);
+        self.movement
+            .teleport(commands, position, [0.0; 2], Relatives::ROTATION);
         for packet in boarding.effects {
             send(commands, packet.clone());
         }
         send(commands, boarding.passengers.clone());
     }
 
-    pub fn alight(&mut self, effects: &[i32], passengers: Vec<u8>, commands: &Outbox) -> Option<i32> {
+    pub fn alight(
+        &mut self,
+        effects: &[i32],
+        passengers: Vec<u8>,
+        commands: &Outbox,
+    ) -> Option<i32> {
         let vehicle = self.vehicle.take()?;
         self.movement.set_vehicle_movement(None);
         for effect in effects {
@@ -69,9 +74,15 @@ impl PlayListener {
         Some(vehicle)
     }
 
-    pub fn alighting<'a>(&self, shared: &Shared, poses: &'a mut Vec<(Pose, Dimensions)>) -> Alighting<'a, Pose> {
+    pub fn alighting<'a>(
+        &self,
+        shared: &Shared,
+        poses: &'a mut Vec<(Pose, Dimensions)>,
+    ) -> Alighting<'a, Pose> {
         let scale = self.attributes.scale();
-        poses.extend(DISMOUNT_POSES.map(|pose| (pose, pose.dimensions(&shared.settings.play.poses, scale))));
+        poses.extend(
+            DISMOUNT_POSES.map(|pose| (pose, pose.dimensions(&shared.settings.play.poses, scale))),
+        );
         Alighting {
             position: self.movement.body.position,
             yaw: self.movement.body.rotation[0],
@@ -83,18 +94,35 @@ impl PlayListener {
     }
 
     pub fn leave_for_teleport(&mut self, shared: &Shared, commands: &Outbox) {
-        let Some(leaving) = self.store_facts.leaving.take().filter(|leaving| self.vehicle == Some(leaving.vehicle)) else {
+        let Some(leaving) = self
+            .store_facts
+            .leaving
+            .take()
+            .filter(|leaving| self.vehicle == Some(leaving.vehicle))
+        else {
             return;
         };
         self.sound_goggles(leaving.goggles.as_ref(), shared, commands);
-        self.vibrate_on(calcite_data::GameEvent::named(ENTITY_DISMOUNT), leaving.vehicle_at, None);
-        if self.alight(&leaving.effects, leaving.passengers, commands).is_some() {
+        self.vibrate_on(
+            calcite_data::GameEvent::named(ENTITY_DISMOUNT),
+            leaving.vehicle_at,
+            None,
+        );
+        if self
+            .alight(&leaving.effects, leaving.passengers, commands)
+            .is_some()
+        {
             self.dismount_to(&leaving.dismounted, commands);
             self.signal(Signal::LeftVehicle(leaving.vehicle));
         }
     }
 
-    pub fn leave_vehicle_in_tick(&mut self, store: &mut Entities, shared: &Shared, commands: &Outbox) {
+    pub fn leave_vehicle_in_tick(
+        &mut self,
+        store: &mut Entities,
+        shared: &Shared,
+        commands: &Outbox,
+    ) {
         let goggles = self.goggles_on_leaving(store);
         self.sound_goggles(goggles.as_ref(), shared, commands);
         if let Some(vehicle) = dismount(store, shared, self, commands) {
@@ -111,19 +139,43 @@ impl PlayListener {
         let Some(step) = goggles else {
             return;
         };
-        let seed = shared.world.levels[self.level_index()].sound_seeds.borrow_mut().next_long();
-        let sound = Sound { source: NEUTRAL, position: step.position, volume: step.volume, pitch: step.pitch, seed };
+        let seed = shared.world.levels[self.level_index()]
+            .sound_seeds
+            .borrow_mut()
+            .next_long();
+        let sound = Sound {
+            source: NEUTRAL,
+            position: step.position,
+            volume: step.volume,
+            pitch: step.pitch,
+            seed,
+        };
         let (packet, fixed) = crate::game::sounds::event_packet(step.sound, &sound);
         send(commands, packet.clone());
-        self.signal(Signal::Nearby { position: step.position, range: f64::from(fixed.unwrap_or_else(|| range(step.volume))), packet });
+        self.signal(Signal::Nearby {
+            position: step.position,
+            range: f64::from(fixed.unwrap_or_else(|| range(step.volume))),
+            packet,
+        });
     }
 
-    pub fn stop_riding_removed(&mut self, store: &mut Entities, shared: &Shared, commands: &Outbox) {
+    pub fn stop_riding_removed(
+        &mut self,
+        store: &mut Entities,
+        shared: &Shared,
+        commands: &Outbox,
+    ) {
         let goggles = self.goggles_on_leaving(store);
         self.sound_goggles(goggles.as_ref(), shared, commands);
         if let Some(vehicle) = alight(store, self, commands) {
             let position = self.movement.body.position;
-            self.dismount_to(&Dismounted { position, pose: None }, commands);
+            self.dismount_to(
+                &Dismounted {
+                    position,
+                    pose: None,
+                },
+                commands,
+            );
             self.signal(Signal::LeftVehicle(vehicle));
         }
     }
@@ -137,14 +189,18 @@ impl PlayListener {
             self.set_pose(pose);
         }
         let relatives = Relatives::DELTA.union(Relatives::ROTATION);
-        self.movement.teleport(commands, dismounted.position, [0.0; 2], relatives);
+        self.movement
+            .teleport(commands, dismounted.position, [0.0; 2], relatives);
     }
 
     pub fn vehicle_hold(&self) -> [f64; 3] {
         let player = entity_type_id(PLAYER).expect("the player is an entity type");
         let scale = f64::from(self.attributes.scale());
         let [x, y, z] = entity_types()[player].vehicle[0];
-        turned([x * scale, y * scale, z * scale], self.movement.body.rotation[0])
+        turned(
+            [x * scale, y * scale, z * scale],
+            self.movement.body.rotation[0],
+        )
     }
 
     pub fn turn_in_vehicle(&mut self, y_rot: f32) {
@@ -167,7 +223,14 @@ impl PlayListener {
         self.movement.body.delta = [0.0; 3];
     }
 
-    pub fn finish_ride_tick(&mut self, seat: Option<[f64; 3]>, start: [f64; 3], vehicle_type: Option<usize>, commands: &Outbox, scores: &mut Scores) {
+    pub fn finish_ride_tick(
+        &mut self,
+        seat: Option<[f64; 3]>,
+        start: [f64; 3],
+        vehicle_type: Option<usize>,
+        commands: &Outbox,
+        scores: &mut Scores,
+    ) {
         if let Some(seat) = seat {
             self.movement.body.set_position(seat);
         }
@@ -175,11 +238,15 @@ impl PlayListener {
         if self.vehicle.is_none() {
             return;
         }
-        let moved: [f64; 3] = std::array::from_fn(|axis| self.movement.body.position[axis] - start[axis]);
+        let moved: [f64; 3] =
+            std::array::from_fn(|axis| self.movement.body.position[axis] - start[axis]);
         if moved == [0.0; 3] {
             return;
         }
-        let distance = ((moved[0] * moved[0] + moved[1] * moved[1] + moved[2] * moved[2]).sqrt() as f32 * CENTIMETERS).round() as i32;
+        let distance = ((moved[0] * moved[0] + moved[1] * moved[1] + moved[2] * moved[2]).sqrt()
+            as f32
+            * CENTIMETERS)
+            .round() as i32;
         if let Some(stat) = vehicle_type.and_then(riding_stat) {
             self.award_stat(stat, distance, commands, scores);
         }
@@ -187,7 +254,15 @@ impl PlayListener {
 }
 
 fn riding_stat(vehicle_type: usize) -> Option<Custom> {
-    [(ABSTRACT_MINECART, Custom::MinecartOneCm), (ABSTRACT_BOAT, Custom::BoatOneCm), (PIG, Custom::PigOneCm), (ABSTRACT_HORSE, Custom::HorseOneCm), (STRIDER, Custom::StriderOneCm), (HAPPY_GHAST, Custom::HappyGhastOneCm), (ABSTRACT_NAUTILUS, Custom::NautilusOneCm)]
-        .into_iter()
-        .find_map(|(class, stat)| entity_is(vehicle_type, class).then_some(stat))
+    [
+        (ABSTRACT_MINECART, Custom::MinecartOneCm),
+        (ABSTRACT_BOAT, Custom::BoatOneCm),
+        (PIG, Custom::PigOneCm),
+        (ABSTRACT_HORSE, Custom::HorseOneCm),
+        (STRIDER, Custom::StriderOneCm),
+        (HAPPY_GHAST, Custom::HappyGhastOneCm),
+        (ABSTRACT_NAUTILUS, Custom::NautilusOneCm),
+    ]
+    .into_iter()
+    .find_map(|(class, stat)| entity_is(vehicle_type, class).then_some(stat))
 }

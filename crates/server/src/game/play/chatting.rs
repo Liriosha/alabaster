@@ -3,33 +3,34 @@ use std::sync::Arc;
 
 use calcite_nbt::Tag;
 use calcite_protocol::play::{
-    self, ChatMessage, ChatSession, FilterMask, InteractRequest, MoveVehicle, PackedSignature, PlayerChat, SignedCommand, UseItemOnRequest, UseItemRequest,
-    key_payload,
+    self, ChatMessage, ChatSession, FilterMask, InteractRequest, MoveVehicle, PackedSignature,
+    PlayerChat, SignedCommand, UseItemOnRequest, UseItemRequest, key_payload,
 };
 use calcite_protocol::{Component, plain_text};
 
-
 use super::advancements::Broadcast;
-use super::menu::Outgoing;
 use super::chat::{compound, text};
 use super::chat_session::{Body, ChainProblem, MessageChain, expired, same_key};
 use super::last_seen::{LastSeenValidator, SignatureBytes, SignatureCache};
+use super::menu::Outgoing;
 use super::throttler::Throttler;
 use super::{HIDDEN_CHAT, PlayListener, accepts_system_chat};
 use crate::game::chat::{ChatTypeBinding, PlayerChatMessage, epoch_millis};
 use crate::game::filtering::Awaited;
-use crate::text_filter::FilteredText;
 use crate::game::{Shared, send, translatable};
 use crate::log;
 use crate::messages::ConnectionId;
+use crate::text_filter::FilteredText;
 
 const FULL_CHAT: i32 = 0;
 const MAX_TRACKED_MESSAGES: usize = 4096;
 const SECTION_SIGN: u16 = 167;
 const DELETE: u16 = 127;
 const SPACE: u16 = 32;
-const VALIDATION_EXCEPTION: &str = "net.minecraft.network.chat.LastSeenMessagesValidator$ValidationException";
-const PROFILE_KEY_EXCEPTION: &str = "net.minecraft.world.entity.player.ProfilePublicKey$ValidationException";
+const VALIDATION_EXCEPTION: &str =
+    "net.minecraft.network.chat.LastSeenMessagesValidator$ValidationException";
+const PROFILE_KEY_EXCEPTION: &str =
+    "net.minecraft.world.entity.player.ProfilePublicKey$ValidationException";
 
 pub enum Followup {
     Packet(Vec<u8>),
@@ -40,41 +41,90 @@ pub enum Followup {
     Announce(Vec<Broadcast>),
     Replay(Vec<Outgoing>),
     MountGear(Vec<super::menu::GearChange>),
-    UseItemOn { request: UseItemOnRequest, now: u64 },
-    UseItem { request: UseItemRequest, now: u64 },
+    UseItemOn {
+        request: UseItemOnRequest,
+        now: u64,
+    },
+    UseItem {
+        request: UseItemRequest,
+        now: u64,
+    },
     PickBlock([i32; 3], bool),
-    Respawn { now: u64 },
+    Respawn {
+        now: u64,
+    },
     Attack(i32),
     Interact(InteractRequest),
-    MoveVehicle { request: MoveVehicle, now: u64 },
+    MoveVehicle {
+        request: MoveVehicle,
+        now: u64,
+    },
     Paddle([bool; 2]),
     Spectate(i32),
     TeleportToEntity(u128),
-    Reel { hook: i32, slot: calcite_items::EquipmentSlot },
-    BottleBreath { cloud: i32, used: calcite_items::ItemStack },
-    EditCommandCart { entity: i32, command: String, track_output: bool },
+    Reel {
+        hook: i32,
+        slot: calcite_items::EquipmentSlot,
+    },
+    BottleBreath {
+        cloud: i32,
+        used: calcite_items::ItemStack,
+    },
+    EditCommandCart {
+        entity: i32,
+        command: String,
+        track_output: bool,
+    },
     EditStructureBlock(Box<calcite_protocol::play::StructureBlockEdit>),
     TestInstanceAction(Box<calcite_protocol::play::TestInstanceAction>),
     ChangeGameMode(u8),
     ChangeDifficulty(u8),
     LockDifficulty(bool),
-    BlockEntityTagQuery { transaction: i32, pos: [i32; 3] },
-    EntityTagQuery { transaction: i32, entity: i32 },
+    BlockEntityTagQuery {
+        transaction: i32,
+        pos: [i32; 3],
+    },
+    EntityTagQuery {
+        transaction: i32,
+        entity: i32,
+    },
     SetGameRules(Vec<(String, String)>),
-    EditBook { slot: usize, pages: Vec<FilteredText>, title: Option<FilteredText> },
+    EditBook {
+        slot: usize,
+        pages: Vec<FilteredText>,
+        title: Option<FilteredText>,
+    },
     Chained,
     InitializeChat(ChatSession),
-    Filter { texts: Vec<String>, awaited: Awaited },
-    PickEntity { id: i32, include_data: bool },
+    Filter {
+        texts: Vec<String>,
+        awaited: Awaited,
+    },
+    PickEntity {
+        id: i32,
+        include_data: bool,
+    },
     EditJigsaw(Box<calcite_protocol::play::JigsawEdit>),
     GenerateJigsaw(calcite_protocol::play::JigsawGenerate),
-    EditTestBlock { pos: [i32; 3], mode: u8, message: String },
+    EditTestBlock {
+        pos: [i32; 3],
+        mode: u8,
+        message: String,
+    },
     DigStart(super::digging::DigStart),
 }
 
 impl Followup {
     pub fn is_server_task(&self) -> bool {
-        matches!(self, Followup::Chat(_) | Followup::Command(_) | Followup::SignedCommand(_) | Followup::Suggestions | Followup::EditBook { .. } | Followup::Chained)
+        matches!(
+            self,
+            Followup::Chat(_)
+                | Followup::Command(_)
+                | Followup::SignedCommand(_)
+                | Followup::Suggestions
+                | Followup::EditBook { .. }
+                | Followup::Chained
+        )
     }
 }
 
@@ -136,7 +186,9 @@ impl Chatting {
     }
 
     pub fn session(&self) -> Option<&ChatSession> {
-        self.shown.as_ref().filter(|session| !expired(session, epoch_millis()))
+        self.shown
+            .as_ref()
+            .filter(|session| !expired(session, epoch_millis()))
     }
 }
 
@@ -152,14 +204,19 @@ impl PlayListener {
         let last_seen = match self.chatting.last_seen.apply_update(&message.last_seen) {
             Ok(last_seen) => last_seen,
             Err(problem) => {
-                return Some(self.validation_failed("Failed to validate message acknowledgements", &problem));
+                return Some(
+                    self.validation_failed("Failed to validate message acknowledgements", &problem),
+                );
             }
         };
         if illegal(&message.message) {
             return Some(translatable("multiplayer.disconnect.illegal_characters"));
         }
         if self.information.chat_visibility == HIDDEN_CHAT {
-            send(commands, play::system_chat(&red("chat.disabled.options"), false));
+            send(
+                commands,
+                play::system_chat(&red("chat.disabled.options"), false),
+            );
             return None;
         }
         self.last_action = now;
@@ -177,7 +234,12 @@ impl PlayListener {
         None
     }
 
-    pub fn chat_command(&mut self, command: String, now: u64, followups: &mut Vec<Followup>) -> Option<Component> {
+    pub fn chat_command(
+        &mut self,
+        command: String,
+        now: u64,
+        followups: &mut Vec<Followup>,
+    ) -> Option<Component> {
         if illegal(&command) {
             return Some(translatable("multiplayer.disconnect.illegal_characters"));
         }
@@ -195,7 +257,9 @@ impl PlayListener {
         let last_seen = match self.chatting.last_seen.apply_update(&command.last_seen) {
             Ok(last_seen) => last_seen,
             Err(problem) => {
-                return Some(self.validation_failed("Failed to validate message acknowledgements", &problem));
+                return Some(
+                    self.validation_failed("Failed to validate message acknowledgements", &problem),
+                );
             }
         };
         if illegal(&command.command) {
@@ -227,7 +291,10 @@ impl PlayListener {
             if shared.services.enforces_secure_profile(&shared.properties) {
                 return Err(ChainProblem::MissingProfileKey);
             }
-            return Ok(PlayerChatMessage::unsigned(self.profile.id, body.content.to_owned()));
+            return Ok(PlayerChatMessage::unsigned(
+                self.profile.id,
+                body.content.to_owned(),
+            ));
         };
         let index = signing
             .chain
@@ -276,13 +343,19 @@ impl PlayListener {
 
     pub fn chat_ack(&mut self, offset: i32) -> Option<Component> {
         let problem = self.chatting.last_seen.apply_offset(offset).err()?;
-        Some(self.validation_failed("Failed to validate message acknowledgement offset", &problem))
+        Some(self.validation_failed(
+            "Failed to validate message acknowledgement offset",
+            &problem,
+        ))
     }
 
     fn validation_failed(&self, what: &str, problem: &str) -> Component {
         log::error_from(
             &log::network_thread(self.chatting.connection),
-            &format!("{what} from {}\n{VALIDATION_EXCEPTION}: {problem}", self.profile.name),
+            &format!(
+                "{what} from {}\n{VALIDATION_EXCEPTION}: {problem}",
+                self.profile.name
+            ),
         );
         translatable("multiplayer.disconnect.chat_validation_failed")
     }
@@ -343,10 +416,17 @@ impl PlayListener {
             return None;
         }
         if chat.is_system() {
-            send(commands, play::disguised_chat(&chat.decorated_content(), &binding.packet()));
+            send(
+                commands,
+                play::disguised_chat(&chat.decorated_content(), &binding.packet()),
+            );
             return None;
         }
-        let filter_mask = if filtered { &chat.filter_mask } else { &FilterMask::PassThrough };
+        let filter_mask = if filtered {
+            &chat.filter_mask
+        } else {
+            &FilterMask::PassThrough
+        };
         if filter_mask.is_fully_filtered() {
             return None;
         }

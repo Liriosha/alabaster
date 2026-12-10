@@ -1,4 +1,7 @@
-use super::{BeeView, base_can_use, beehive, closer_than, hive_valid, pathfind_randomly_towards, too_far, wants_to_enter_hive};
+use super::{
+    BeeView, base_can_use, beehive, closer_than, hive_valid, pathfind_randomly_towards, too_far,
+    wants_to_enter_hive,
+};
 use crate::controls::Controlled;
 use crate::flags::{Flag, Flags};
 use crate::mob::MobView;
@@ -18,7 +21,11 @@ const LOCATE_COOLDOWN: i32 = 200;
 
 fn closer_to_center_than<C: MobView>(mob: &C, [x, y, z]: [i32; 3], distance: f64) -> bool {
     let [px, py, pz] = mob.body().position();
-    let [dx, dy, dz] = [f64::from(x) + 0.5 - px, f64::from(y) + 0.5 - py, f64::from(z) + 0.5 - pz];
+    let [dx, dy, dz] = [
+        f64::from(x) + 0.5 - px,
+        f64::from(y) + 0.5 - py,
+        f64::from(z) + 0.5 - pz,
+    ];
     dx * dx + dy * dy + dz * dz < distance * distance
 }
 
@@ -72,7 +79,11 @@ impl BeeGoToHiveGoal {
         let Some(hive) = mob.bee().hive_pos else {
             return false;
         };
-        !too_far(mob, hive) && mob.home().is_none() && wants_to_enter_hive(mob) && !reached_target(mob, hive) && mob.is_beehive(hive)
+        !too_far(mob, hive)
+            && mob.home().is_none()
+            && wants_to_enter_hive(mob)
+            && !reached_target(mob, hive)
+            && mob.is_beehive(hive)
     }
 
     fn drop_and_blacklist_hive<C: BeeView>(mob: &mut C) {
@@ -87,7 +98,11 @@ impl BeeGoToHiveGoal {
     }
 
     fn pathfind_directly_towards<C: BeeView>(mob: &mut C, hive: [i32; 3]) -> bool {
-        let close_enough = if closer_than(mob, hive, CLOSE_ENOUGH_DISTANCE) { 1 } else { 2 };
+        let close_enough = if closer_than(mob, hive, CLOSE_ENOUGH_DISTANCE) {
+            1
+        } else {
+            2
+        };
         mob.set_max_visited_nodes_multiplier(DIRECT_PATH_NODES);
         mob.move_to_block(hive, close_enough, DIRECT_SPEED);
         mob.path_glance().is_some_and(|path| path.can_reach)
@@ -111,7 +126,10 @@ impl BeeGoToHiveGoal {
 }
 
 fn reached_target<C: BeeView>(mob: &C, hive: [i32; 3]) -> bool {
-    closer_than(mob, hive, REACHED_DISTANCE) || mob.path_glance().is_some_and(|path| path.target == hive && path.can_reach && path.done)
+    closer_than(mob, hive, REACHED_DISTANCE)
+        || mob
+            .path_glance()
+            .is_some_and(|path| path.target == hive && path.can_reach && path.done)
 }
 
 impl<C: BeeView> Goal<C> for BeeGoToHiveGoal {
@@ -168,7 +186,9 @@ impl<C: BeeView> Goal<C> for BeeLocateHiveGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        base_can_use(mob, |mob| mob.bee().hive_cooldown == 0 && mob.bee().hive_pos.is_none() && wants_to_enter_hive(mob))
+        base_can_use(mob, |mob| {
+            mob.bee().hive_cooldown == 0 && mob.bee().hive_pos.is_none() && wants_to_enter_hive(mob)
+        })
     }
 
     fn can_continue_to_use(&mut self, _mob: &mut C) -> bool {
@@ -178,14 +198,25 @@ impl<C: BeeView> Goal<C> for BeeLocateHiveGoal {
     fn start(&mut self, mob: &mut C) {
         mob.bee_mut().hive_cooldown = LOCATE_COOLDOWN;
         let here = mob.body().block_position();
-        let distance = |pos: &[i32; 3]| (0..3).map(|axis| f64::from(pos[axis] - here[axis]).powi(2)).sum::<f64>();
-        let mut hives: Vec<[i32; 3]> = mob.bee_homes(HIVE_SEARCH_DISTANCE).into_iter().filter(|pos| mob.hive_at(*pos).is_some_and(|hive| !hive.full)).collect();
+        let distance = |pos: &[i32; 3]| {
+            (0..3)
+                .map(|axis| f64::from(pos[axis] - here[axis]).powi(2))
+                .sum::<f64>()
+        };
+        let mut hives: Vec<[i32; 3]> = mob
+            .bee_homes(HIVE_SEARCH_DISTANCE)
+            .into_iter()
+            .filter(|pos| mob.hive_at(*pos).is_some_and(|hive| !hive.full))
+            .collect();
         hives.sort_by(|a, b| distance(a).total_cmp(&distance(b)));
         let Some(&nearest) = hives.first() else {
             return;
         };
         let bee = mob.bee_mut();
-        if let Some(free) = hives.iter().find(|pos| !bee.blacklisted_hives.contains(pos)) {
+        if let Some(free) = hives
+            .iter()
+            .find(|pos| !bee.blacklisted_hives.contains(pos))
+        {
             bee.hive_pos = Some(*free);
             return;
         }
@@ -200,7 +231,9 @@ pub struct ValidateHiveGoal {
 
 impl Default for ValidateHiveGoal {
     fn default() -> ValidateHiveGoal {
-        ValidateHiveGoal { last_validate_tick: -1 }
+        ValidateHiveGoal {
+            last_validate_tick: -1,
+        }
     }
 }
 
@@ -210,7 +243,9 @@ impl<C: BeeView> Goal<C> for ValidateHiveGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        base_can_use(mob, |mob| mob.game_time() > self.last_validate_tick + i64::from(mob.bee().validate_hive_cooldown))
+        base_can_use(mob, |mob| {
+            mob.game_time() > self.last_validate_tick + i64::from(mob.bee().validate_hive_cooldown)
+        })
     }
 
     fn can_continue_to_use(&mut self, _mob: &mut C) -> bool {

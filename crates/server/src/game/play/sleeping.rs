@@ -4,7 +4,6 @@ use calcite_data::{BedBehavior, BedRule, BlockState};
 use calcite_protocol::play;
 use calcite_worldgen::feature::LevelReader;
 
-
 use super::block_item::Used;
 use super::chat::{compound, text};
 use super::combat::Arena;
@@ -62,7 +61,10 @@ pub fn rest_area([x, y, z]: Pos) -> Aabb {
 }
 
 fn overlay(commands: &Outbox, key: &str) {
-    send(commands, play::system_chat(&compound(vec![("translate", text(key))]), true));
+    send(
+        commands,
+        play::system_chat(&compound(vec![("translate", text(key))]), true),
+    );
 }
 
 impl PlayListener {
@@ -88,7 +90,11 @@ impl PlayListener {
         if partner.block() != state.block() || is_head(partner) == is_head(state) {
             return Used::Consume;
         }
-        let (state, pos) = if is_head(state) { (state, pos) } else { (partner, bed_facing(state).relative(pos)) };
+        let (state, pos) = if is_head(state) {
+            (state, pos)
+        } else {
+            (partner, bed_facing(state).relative(pos))
+        };
         let Some(kind) = bed_kind(state) else {
             return Used::Consume;
         };
@@ -124,13 +130,22 @@ impl PlayListener {
             return Used::Success { to_self: true };
         }
         if is_occupied(state) {
-            match nearby.bed_villagers.iter().find(|(_, area)| area.intersects(&Aabb::of_block(pos))) {
+            match nearby
+                .bed_villagers
+                .iter()
+                .find(|(_, area)| area.intersects(&Aabb::of_block(pos)))
+            {
                 Some(&(villager, _)) => nearby.kicked = Some(villager),
                 None => overlay(commands, OCCUPIED),
             }
             return Used::Success { to_self: true };
         }
-        let bed = Bed { state, pos, kind, behavior };
+        let bed = Bed {
+            state,
+            pos,
+            kind,
+            behavior,
+        };
         if let Err(Some(message)) = self.try_sleep(&bed, nearby, commands, shared, scores) {
             overlay(commands, message);
         }
@@ -163,9 +178,14 @@ impl PlayListener {
         }
         if can_set_spawn {
             let spawn = respawn_data(level.name.clone(), pos, self.rotation());
-            let moved = self.respawn_config().is_none_or(|config| config.dimension != spawn.dimension || config.position != pos);
+            let moved = self
+                .respawn_config()
+                .is_none_or(|config| config.dimension != spawn.dimension || config.position != pos);
             if moved && self.accepts_system_chat() {
-                send(commands, play::system_chat(&compound(vec![("translate", text(SPAWN_SET))]), false));
+                send(
+                    commands,
+                    play::system_chat(&compound(vec![("translate", text(SPAWN_SET))]), false),
+                );
             }
             self.set_respawn(&spawn, false);
         }
@@ -173,10 +193,19 @@ impl PlayListener {
             return Err(bed.behavior.error_message);
         }
         let area = rest_area(pos);
-        if self.game_mode != CREATIVE && nearby.monsters.iter().any(|monster| monster.intersects(&area)) {
+        if self.game_mode != CREATIVE
+            && nearby
+                .monsters
+                .iter()
+                .any(|monster| monster.intersects(&area))
+        {
             return Err(Some(NOT_SAFE));
         }
-        let rest = BedRest { pos, kind: bed.kind, sets_spawn: can_set_spawn };
+        let rest = BedRest {
+            pos,
+            kind: bed.kind,
+            sets_spawn: can_set_spawn,
+        };
         let level = &shared.world.levels[self.level];
         if self.vehicle().is_some() && level.sleep_height(level.block(pos), pos).is_some() {
             nearby.bed_rest = Some(rest);
@@ -186,7 +215,14 @@ impl PlayListener {
         Ok(())
     }
 
-    pub fn fall_asleep(&mut self, rest: BedRest, dormitory: &mut Dormitory, commands: &Outbox, shared: &mut Shared, scores: &mut Scores) {
+    pub fn fall_asleep(
+        &mut self,
+        rest: BedRest,
+        dormitory: &mut Dormitory,
+        commands: &Outbox,
+        shared: &mut Shared,
+        scores: &mut Scores,
+    ) {
         if self.start_sleeping(rest.pos, commands, shared, scores) {
             self.timers.sleep_timer = 0;
             let stat = match rest.kind {
@@ -195,7 +231,11 @@ impl PlayListener {
             };
             self.award_named_stat(CUSTOM_STAT, stat, 1, commands, scores);
             if rest.sets_spawn {
-                self.trigger_slept_in_bed(&mut Arena { commands, shared, scores });
+                self.trigger_slept_in_bed(&mut Arena {
+                    commands,
+                    shared,
+                    scores,
+                });
             }
         }
         if !can_sleep_through_nights(&shared.world.rules) {
@@ -213,13 +253,23 @@ impl PlayListener {
             && (pz - (f64::from(z) + 0.5)).abs() <= REACH_HORIZONTAL
     }
 
-    fn start_sleeping(&mut self, pos: Pos, commands: &Outbox, shared: &mut Shared, scores: &mut Scores) -> bool {
+    fn start_sleeping(
+        &mut self,
+        pos: Pos,
+        commands: &Outbox,
+        shared: &mut Shared,
+        scores: &mut Scores,
+    ) -> bool {
         let level = &mut shared.world.levels[self.level];
         let Some(height) = level.sleep_height(level.block(pos), pos) else {
             return false;
         };
         let [x, y, z] = pos;
-        let position = [f64::from(x) + 0.5, f64::from(y) + height + BED_HEIGHT_ADJUSTMENT, f64::from(z) + 0.5];
+        let position = [
+            f64::from(x) + 0.5,
+            f64::from(y) + height + BED_HEIGHT_ADJUSTMENT,
+            f64::from(z) + 0.5,
+        ];
         self.movement.body.set_position(position);
         level.set_bed_occupied(pos, true);
         let mut effects = Vec::new();
@@ -254,7 +304,13 @@ impl PlayListener {
         {
             let gone = level.bed_behavior(kind, pos).destroy_on_leave;
             let size = self.standing_size(shared);
-            let arrival = rise_from_bed(&shared.world, self.level, (pos, gone), (bed_facing(state), self.rotation()[0]), size);
+            let arrival = rise_from_bed(
+                &shared.world,
+                self.level,
+                (pos, gone),
+                (bed_facing(state), self.rotation()[0]),
+                size,
+            );
             self.movement.body.set_position(arrival.position);
             self.movement.body.rotation = [arrival.yaw, arrival.pitch];
         }
@@ -289,7 +345,14 @@ impl PlayListener {
             self.apply_effects(commands, effects);
             if !risen {
                 let size = self.standing_size(shared);
-                let arrival = leave_bed(&mut shared.world, self.level, pos, forward, self.rotation()[0], size);
+                let arrival = leave_bed(
+                    &mut shared.world,
+                    self.level,
+                    pos,
+                    forward,
+                    self.rotation()[0],
+                    size,
+                );
                 self.movement.body.set_position(arrival.position);
                 self.movement.body.rotation = [arrival.yaw, arrival.pitch];
             }
@@ -309,7 +372,12 @@ impl PlayListener {
         }
     }
 
-    pub(super) fn tick_bed(&mut self, dormitory: Option<&mut Dormitory>, commands: &Outbox, shared: &mut Shared) {
+    pub(super) fn tick_bed(
+        &mut self,
+        dormitory: Option<&mut Dormitory>,
+        commands: &Outbox,
+        shared: &mut Shared,
+    ) {
         if self.entity_data.sleeping_pos().is_none() {
             return;
         }
@@ -317,7 +385,9 @@ impl PlayListener {
         let feet = self.movement.body.block_position();
         let inside = level.block(feet);
         let dark = level.is_dark_outside();
-        if bed_kind(inside).is_some_and(|kind| !level.bed_behavior(kind, feet).can_sleep.holds(dark)) {
+        if bed_kind(inside)
+            .is_some_and(|kind| !level.bed_behavior(kind, feet).can_sleep.holds(dark))
+        {
             self.stop_sleep_in_bed(false, dormitory, commands, shared);
         }
     }
@@ -327,6 +397,9 @@ impl PlayListener {
             return false;
         };
         let level = &shared.world.levels[self.level];
-        !self.is_alive() || self.is_removed() || self.is_spectator() || level.sleep_height(level.block(bed), bed).is_none()
+        !self.is_alive()
+            || self.is_removed()
+            || self.is_spectator()
+            || level.sleep_height(level.block(bed), bed).is_none()
     }
 }

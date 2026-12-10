@@ -1,6 +1,6 @@
+use crate::{IntExpr, ScoreHolder, StoredNumber};
 use calcite_codec::json::{self, Members};
 use calcite_codec::{DataResult, Either, Fields, either};
-use crate::{IntExpr, ScoreHolder, StoredNumber};
 use calcite_java::json::JsonElement;
 
 use super::conditions::entity_target;
@@ -16,13 +16,20 @@ pub fn score<'a>(members: &'a Members, references: &References) -> DataResult<'a
     let holder = fields.take(json::field(members, "target", score_holder));
     let objective = fields.take(json::field(members, "score", json::string));
     let fallback = defaulted(members, "fallback", references, &mut fields);
-    fields.finish(|| Some(IntExpr::Score { holder: holder?, objective: owned_str(objective?), fallback: fallback? }))
+    fields.finish(|| {
+        Some(IntExpr::Score {
+            holder: holder?,
+            objective: owned_str(objective?),
+            fallback: fallback?,
+        })
+    })
 }
 
 fn score_holder(input: &JsonElement) -> DataResult<'_, ScoreHolder> {
     let typed = || {
         dispatch(SCORE_PROVIDER_TYPES, input, |kind, members| match kind {
-            "minecraft:fixed" => json::field(members, "name", json::string).map(|name| ScoreHolder::Fixed(owned_str(name))),
+            "minecraft:fixed" => json::field(members, "name", json::string)
+                .map(|name| ScoreHolder::Fixed(owned_str(name))),
             _ => json::field(members, "target", entity_target).map(ScoreHolder::Context),
         })
     };
@@ -32,12 +39,25 @@ fn score_holder(input: &JsonElement) -> DataResult<'_, ScoreHolder> {
     })
 }
 
-pub fn storage<'a, T: Number>(members: &'a Members, references: &References) -> DataResult<'a, (StoredNumber, T)> {
+pub fn storage<'a, T: Number>(
+    members: &'a Members,
+    references: &References,
+) -> DataResult<'a, (StoredNumber, T)> {
     let mut fields = Fields::new();
     let storage = fields.take(json::field(members, "storage", identifier));
-    let path = fields.take(json::field(members, "path", |path| nbt_path(path, references)));
+    let path = fields.take(json::field(members, "path", |path| {
+        nbt_path(path, references)
+    }));
     let fallback = defaulted(members, "fallback", references, &mut fields);
-    fields.finish(|| Some((StoredNumber { storage: owned_str(&storage?), path: owned_str(path?) }, fallback?)))
+    fields.finish(|| {
+        Some((
+            StoredNumber {
+                storage: owned_str(&storage?),
+                path: owned_str(path?),
+            },
+            fallback?,
+        ))
+    })
 }
 
 pub fn nbt_path<'a>(input: &'a JsonElement, references: &References) -> DataResult<'a, &'a str> {

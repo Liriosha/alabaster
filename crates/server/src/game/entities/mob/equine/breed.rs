@@ -1,8 +1,14 @@
 use super::super::voice::{Voice, sound_id};
-use super::{CAMEL, CAMEL_HUSK, DONKEY, HORSE, LLAMA, MULE, SKELETON_HORSE, TRADER_LLAMA, ZOMBIE_HORSE};
+use super::{
+    CAMEL, CAMEL_HUSK, DONKEY, HORSE, LLAMA, MULE, SKELETON_HORSE, TRADER_LLAMA, ZOMBIE_HORSE,
+};
 use crate::physics::Dimensions;
 
-const HORSE_BABY_DIMENSIONS: Dimensions = Dimensions { width: 0.977_539_06, height: 1.12, eye_height: 1.064 };
+const HORSE_BABY_DIMENSIONS: Dimensions = Dimensions {
+    width: 0.977_539_06,
+    height: 1.12,
+    eye_height: 1.064,
+};
 const CHESTED_BABY_SCALE: f32 = 0.5;
 const CHESTED_COLUMNS: usize = 5;
 const UNDEAD_BABY_SCALE: f32 = 0.7;
@@ -21,7 +27,11 @@ const ZOMBIE_HORSE_FOOD: &str = "minecraft:zombie_horse_food";
 const LLAMA_FOOD: &str = "minecraft:llama_food";
 const CAMEL_FOOD: &str = "minecraft:camel_food";
 const CAMEL_HUSK_FOOD: &str = "minecraft:camel_husk_food";
-const CAMEL_BABY_DIMENSIONS: Dimensions = Dimensions { width: 0.95, height: 1.4, eye_height: 1.38 };
+const CAMEL_BABY_DIMENSIONS: Dimensions = Dimensions {
+    width: 0.95,
+    height: 1.4,
+    eye_height: 1.38,
+};
 const HORSE_JUMP: &str = "minecraft:entity.horse.jump";
 const SKELETON_JUMP_WATER: &str = "minecraft:entity.skeleton_horse.jump_water";
 
@@ -109,8 +119,19 @@ impl Breed {
 
     fn sound(self, baby: bool, name: &str) -> u32 {
         match self {
-            Breed::Horse => aged(baby, &format!("minecraft:entity.horse.{name}"), &format!("minecraft:entity.baby_horse.{name}")),
-            Breed::Donkey | Breed::Mule | Breed::Skeleton | Breed::Zombie | Breed::Llama | Breed::TraderLlama | Breed::Camel | Breed::CamelHusk => self.own_sound(name),
+            Breed::Horse => aged(
+                baby,
+                &format!("minecraft:entity.horse.{name}"),
+                &format!("minecraft:entity.baby_horse.{name}"),
+            ),
+            Breed::Donkey
+            | Breed::Mule
+            | Breed::Skeleton
+            | Breed::Zombie
+            | Breed::Llama
+            | Breed::TraderLlama
+            | Breed::Camel
+            | Breed::CamelHusk => self.own_sound(name),
         }
     }
 
@@ -137,7 +158,12 @@ impl Breed {
         match self {
             Breed::Horse | Breed::Donkey | Breed::Mule => self.own_sound("jump"),
             Breed::Skeleton if in_water => sound_id(SKELETON_JUMP_WATER),
-            Breed::Skeleton | Breed::Zombie | Breed::Llama | Breed::TraderLlama | Breed::Camel | Breed::CamelHusk => sound_id(HORSE_JUMP),
+            Breed::Skeleton
+            | Breed::Zombie
+            | Breed::Llama
+            | Breed::TraderLlama
+            | Breed::Camel
+            | Breed::CamelHusk => sound_id(HORSE_JUMP),
         }
     }
 
@@ -174,7 +200,11 @@ impl Breed {
     }
 
     pub fn max_temper(self) -> i32 {
-        if self.llama() { super::llama::MAX_TEMPER } else { super::steed::MAX_TEMPER }
+        if self.llama() {
+            super::llama::MAX_TEMPER
+        } else {
+            super::steed::MAX_TEMPER
+        }
     }
 
     pub fn mob_controllable(self) -> bool {
@@ -192,36 +222,72 @@ impl Breed {
     }
 
     pub fn carries_chests(self) -> bool {
-        matches!(self, Breed::Donkey | Breed::Mule | Breed::Llama | Breed::TraderLlama)
+        matches!(
+            self,
+            Breed::Donkey | Breed::Mule | Breed::Llama | Breed::TraderLlama
+        )
     }
 
     pub fn chest_columns(self, strength: i32) -> usize {
-        if self.llama() { strength.max(0) as usize } else { CHESTED_COLUMNS }
+        if self.llama() {
+            strength.max(0) as usize
+        } else {
+            CHESTED_COLUMNS
+        }
     }
 
     pub fn uses_every_slot(self) -> bool {
-        !matches!(self, Breed::Donkey | Breed::Mule | Breed::Camel | Breed::CamelHusk)
+        !matches!(
+            self,
+            Breed::Donkey | Breed::Mule | Breed::Camel | Breed::CamelHusk
+        )
     }
 
     pub fn step_sound(self, baby: bool) -> &'static str {
-        if baby { "minecraft:entity.baby_horse.step" } else { "minecraft:entity.horse.step" }
+        if baby {
+            "minecraft:entity.baby_horse.step"
+        } else {
+            "minecraft:entity.horse.step"
+        }
     }
 
     pub fn breath_sound(self, baby: bool) -> Option<&'static str> {
-        (self == Breed::Horse).then_some(if baby { "minecraft:entity.baby_horse.breathe" } else { "minecraft:entity.horse.breathe" })
+        (self == Breed::Horse).then_some(if baby {
+            "minecraft:entity.baby_horse.breathe"
+        } else {
+            "minecraft:entity.horse.breathe"
+        })
     }
 
     pub fn land_sound(self, baby: bool) -> &'static str {
-        if baby { "minecraft:entity.baby_horse.land" } else { "minecraft:entity.horse.land" }
+        if baby {
+            "minecraft:entity.baby_horse.land"
+        } else {
+            "minecraft:entity.horse.land"
+        }
     }
 
     pub fn baby_seat(self) -> [f64; 3] {
         let (y, z, scale) = match self {
             Breed::Horse => (TALL_HEIGHT - HORSE_BABY_SEAT_DROP, 0.0, HORSE_BABY_SCALE),
-            Breed::Donkey => (DONKEY_HEIGHT + CHESTED_BABY_SEAT_RISE, CHESTED_BABY_SEAT_BACK, CHESTED_BABY_SCALE),
-            Breed::Mule => (TALL_HEIGHT + CHESTED_BABY_SEAT_RISE, CHESTED_BABY_SEAT_BACK, CHESTED_BABY_SCALE),
-            Breed::Skeleton | Breed::Zombie => (TALL_HEIGHT - UNDEAD_BABY_SEAT_DROP, 0.0, UNDEAD_BABY_SCALE),
-            Breed::Llama | Breed::TraderLlama => (LLAMA_HEIGHT - LLAMA_BABY_SEAT_DROP, LLAMA_BABY_SEAT_BACK, CHESTED_BABY_SCALE),
+            Breed::Donkey => (
+                DONKEY_HEIGHT + CHESTED_BABY_SEAT_RISE,
+                CHESTED_BABY_SEAT_BACK,
+                CHESTED_BABY_SCALE,
+            ),
+            Breed::Mule => (
+                TALL_HEIGHT + CHESTED_BABY_SEAT_RISE,
+                CHESTED_BABY_SEAT_BACK,
+                CHESTED_BABY_SCALE,
+            ),
+            Breed::Skeleton | Breed::Zombie => {
+                (TALL_HEIGHT - UNDEAD_BABY_SEAT_DROP, 0.0, UNDEAD_BABY_SCALE)
+            }
+            Breed::Llama | Breed::TraderLlama => (
+                LLAMA_HEIGHT - LLAMA_BABY_SEAT_DROP,
+                LLAMA_BABY_SEAT_BACK,
+                CHESTED_BABY_SCALE,
+            ),
             Breed::Camel | Breed::CamelHusk => unreachable!("a camel seats its riders itself"),
         };
         let scale = f64::from(scale);
@@ -244,13 +310,18 @@ impl Breed {
     }
 
     pub fn mixes_stats(self) -> bool {
-        matches!(self, Breed::Horse | Breed::Donkey | Breed::Llama | Breed::TraderLlama)
+        matches!(
+            self,
+            Breed::Horse | Breed::Donkey | Breed::Llama | Breed::TraderLlama
+        )
     }
 
     pub fn baby_dimensions(self, adult: Dimensions) -> Dimensions {
         match self {
             Breed::Horse => HORSE_BABY_DIMENSIONS,
-            Breed::Donkey | Breed::Mule | Breed::Llama | Breed::TraderLlama => adult.scaled(CHESTED_BABY_SCALE),
+            Breed::Donkey | Breed::Mule | Breed::Llama | Breed::TraderLlama => {
+                adult.scaled(CHESTED_BABY_SCALE)
+            }
             Breed::Skeleton | Breed::Zombie => adult.scaled(UNDEAD_BABY_SCALE),
             Breed::Camel | Breed::CamelHusk => CAMEL_BABY_DIMENSIONS,
         }

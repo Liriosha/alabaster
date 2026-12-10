@@ -17,10 +17,34 @@ static DISPATCHED: Schema = Schema::Dispatch(Dispatch {
     key: "type",
     kinds: Kinds::Registry("minecraft:float_provider_type"),
     cases: &[
-        case("minecraft:constant", &Schema::Record(&[required("value", &FLOAT)])),
-        case("minecraft:uniform", &Schema::Record(&[required("min_inclusive", &FLOAT), required("max_exclusive", &FLOAT)])),
-        case("minecraft:clamped_normal", &Schema::Record(&[required("mean", &FLOAT), required("deviation", &FLOAT), required("min", &FLOAT), required("max", &FLOAT)])),
-        case("minecraft:trapezoid", &Schema::Record(&[required("min", &FLOAT), required("max", &FLOAT), required("plateau", &FLOAT)])),
+        case(
+            "minecraft:constant",
+            &Schema::Record(&[required("value", &FLOAT)]),
+        ),
+        case(
+            "minecraft:uniform",
+            &Schema::Record(&[
+                required("min_inclusive", &FLOAT),
+                required("max_exclusive", &FLOAT),
+            ]),
+        ),
+        case(
+            "minecraft:clamped_normal",
+            &Schema::Record(&[
+                required("mean", &FLOAT),
+                required("deviation", &FLOAT),
+                required("min", &FLOAT),
+                required("max", &FLOAT),
+            ]),
+        ),
+        case(
+            "minecraft:trapezoid",
+            &Schema::Record(&[
+                required("min", &FLOAT),
+                required("max", &FLOAT),
+                required("plateau", &FLOAT),
+            ]),
+        ),
     ],
 });
 
@@ -31,12 +55,21 @@ pub struct FloatProvider {
 
 impl FloatProvider {
     pub const fn within(min: f32, max: f32) -> FloatProvider {
-        FloatProvider { min: Some(min), max: Some(max) }
+        FloatProvider {
+            min: Some(min),
+            max: Some(max),
+        }
     }
 }
 
-pub static FLOAT_PROVIDER: Schema = Schema::Custom(&FloatProvider { min: None, max: None });
-pub const NON_NEGATIVE_FLOAT_PROVIDER: Schema = Schema::Custom(&FloatProvider { min: Some(0.0), max: None });
+pub static FLOAT_PROVIDER: Schema = Schema::Custom(&FloatProvider {
+    min: None,
+    max: None,
+});
+pub const NON_NEGATIVE_FLOAT_PROVIDER: Schema = Schema::Custom(&FloatProvider {
+    min: Some(0.0),
+    max: None,
+});
 
 pub fn bounds(value: &Value) -> (f32, f32) {
     let (kind, body) = value.case();
@@ -52,10 +85,26 @@ fn checked<'a>(value: Value) -> DataResult<'a, Value> {
     let float = |index: usize| body.at(index).float();
     let shown = |index: usize| float_to_string(float(index));
     let message = match kind {
-        UNIFORM if float(1) <= float(0) => Some(format!("Max must be larger than min, min: {}, max: {}", shown(0), shown(1))),
-        CLAMPED_NORMAL if float(3) < float(2) => Some(format!("Max must be larger than min: [{}, {}]", shown(2), shown(3))),
-        TRAPEZOID if float(1) < float(0) => Some(format!("Max must be larger than min: [{}, {}]", shown(0), shown(1))),
-        TRAPEZOID if float(2) > float(1) - float(0) => Some(format!("Plateau can at most be the full span: [{}, {}]", shown(0), shown(1))),
+        UNIFORM if float(1) <= float(0) => Some(format!(
+            "Max must be larger than min, min: {}, max: {}",
+            shown(0),
+            shown(1)
+        )),
+        CLAMPED_NORMAL if float(3) < float(2) => Some(format!(
+            "Max must be larger than min: [{}, {}]",
+            shown(2),
+            shown(3)
+        )),
+        TRAPEZOID if float(1) < float(0) => Some(format!(
+            "Max must be larger than min: [{}, {}]",
+            shown(0),
+            shown(1)
+        )),
+        TRAPEZOID if float(2) > float(1) - float(0) => Some(format!(
+            "Plateau can at most be the full span: [{}, {}]",
+            shown(0),
+            shown(1)
+        )),
         _ => None,
     };
     match message {
@@ -69,10 +118,14 @@ impl FloatProvider {
         let (low, high) = bounds(&value);
         let range = format!("[{}-{}]", float_to_string(low), float_to_string(high));
         if let Some(min) = self.min.filter(|min| low < *min) {
-            return DataResult::error(move || format!("Value provider too low: {} {range}", float_to_string(min)));
+            return DataResult::error(move || {
+                format!("Value provider too low: {} {range}", float_to_string(min))
+            });
         }
         if let Some(max) = self.max.filter(|max| high > *max) {
-            return DataResult::error(move || format!("Value provider too high: {} {range}", float_to_string(max)));
+            return DataResult::error(move || {
+                format!("Value provider too high: {} {range}", float_to_string(max))
+            });
         }
         DataResult::Success(value)
     }
@@ -80,9 +133,16 @@ impl FloatProvider {
 
 impl Custom for FloatProvider {
     fn decode<'a>(&self, decoding: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
-        let constant = json::float(input).map(|value| Value::Case(CONSTANT, Box::new(Value::Record(vec![Some(Value::Float(value))]))));
+        let constant = json::float(input).map(|value| {
+            Value::Case(
+                CONSTANT,
+                Box::new(Value::Record(vec![Some(Value::Float(value))])),
+            )
+        });
         let dispatched = || decode(decoding, &DISPATCHED, input).flat_map(checked);
-        either(constant, dispatched).map(Either::unwrap).flat_map(|value| self.in_range(value))
+        either(constant, dispatched)
+            .map(Either::unwrap)
+            .flat_map(|value| self.in_range(value))
     }
 
     fn encode(&self, value: &Value) -> Tag {

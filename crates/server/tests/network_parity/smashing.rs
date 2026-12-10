@@ -13,7 +13,14 @@ const RECHARGE: Duration = Duration::from_millis(2500);
 const DYING: Duration = Duration::from_millis(3500);
 const GROUND: f64 = -60.0;
 const START: [f64; 2] = [0.5, 0.5];
-const SETUP: &[&str] = &["gamemode survival", "difficulty easy", "gamerule advance_time false", "time set midnight", "gamerule mob_drops false", "gamerule natural_health_regeneration false"];
+const SETUP: &[&str] = &[
+    "gamemode survival",
+    "difficulty easy",
+    "gamerule advance_time false",
+    "time set midnight",
+    "gamerule mob_drops false",
+    "gamerule natural_health_regeneration false",
+];
 const TARGETS: &[&str] = &[
     r#"summon zombie 2 -60 0 {NoAI:1b,Silent:1b,PersistenceRequired:1b,attributes:[{id:"minecraft:max_health",base:200d}],Health:200f}"#,
     "summon pig 3 -60 2 {NoAI:1b,Silent:1b}",
@@ -21,12 +28,30 @@ const TARGETS: &[&str] = &[
 ];
 const CLEANUP: &[&str] = &["kill @e[type=!player]"];
 const MACES: &[(&str, f64)] = &[
-    ("item replace entity @s weapon.mainhand with minecraft:mace", 1.0),
-    ("item replace entity @s weapon.mainhand with minecraft:mace", 4.0),
-    ("item replace entity @s weapon.mainhand with minecraft:mace", 7.0),
-    (r#"item replace entity @s weapon.mainhand with minecraft:mace[enchantments={"minecraft:density":5}]"#, 4.0),
-    (r#"item replace entity @s weapon.mainhand with minecraft:mace[enchantments={"minecraft:breach":4}]"#, 4.0),
-    (r#"item replace entity @s weapon.mainhand with minecraft:mace[enchantments={"minecraft:wind_burst":3}]"#, 4.0),
+    (
+        "item replace entity @s weapon.mainhand with minecraft:mace",
+        1.0,
+    ),
+    (
+        "item replace entity @s weapon.mainhand with minecraft:mace",
+        4.0,
+    ),
+    (
+        "item replace entity @s weapon.mainhand with minecraft:mace",
+        7.0,
+    ),
+    (
+        r#"item replace entity @s weapon.mainhand with minecraft:mace[enchantments={"minecraft:density":5}]"#,
+        4.0,
+    ),
+    (
+        r#"item replace entity @s weapon.mainhand with minecraft:mace[enchantments={"minecraft:breach":4}]"#,
+        4.0,
+    ),
+    (
+        r#"item replace entity @s weapon.mainhand with minecraft:mace[enchantments={"minecraft:wind_burst":3}]"#,
+        4.0,
+    ),
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
@@ -34,7 +59,12 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn moved([x, z]: [f64; 2], y: f64, on_ground: bool) -> Vec<Vec<u8>> {
-    let movement = MovePlayer { position: Some([x, y, z]), rotation: None, on_ground, horizontal_collision: false };
+    let movement = MovePlayer {
+        position: Some([x, y, z]),
+        rotation: None,
+        on_ground,
+        horizontal_collision: false,
+    };
     vec![play::move_player(&movement), play::client_tick_end()]
 }
 
@@ -43,12 +73,24 @@ fn smash(party: &mut Party<'_>) {
     commands(party, SETUP, SETTLE);
     for (mace, height) in MACES {
         let victims = commands(party, TARGETS, SETTLE);
-        commands(party, &[&format!("summon wolf 1 -60 2 {{NoAI:1b,Silent:1b,UUID:[I;7,7,7,2],Owner:{}}}", uuid_array(OPERATOR))], SETTLE);
+        commands(
+            party,
+            &[&format!(
+                "summon wolf 1 -60 2 {{NoAI:1b,Silent:1b,UUID:[I;7,7,7,2],Owner:{}}}",
+                uuid_array(OPERATOR)
+            )],
+            SETTLE,
+        );
         commands(party, &[mace], RECHARGE);
         let mut packets = moved(START, GROUND + height + 0.5, false);
         packets.extend(moved(START, GROUND + 0.5, false));
         packets.extend([play::attack(victims[0]), punch()]);
-        party.step_for(OPERATOR, &format!("smashes from {height}"), &packets, RECHARGE);
+        party.step_for(
+            OPERATOR,
+            &format!("smashes from {height}"),
+            &packets,
+            RECHARGE,
+        );
         let mut landing = moved(START, GROUND, true);
         landing.push(play::client_tick_end());
         party.step_for(OPERATOR, "lands", &landing, RECHARGE);

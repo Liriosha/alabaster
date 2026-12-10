@@ -30,14 +30,33 @@ const FROZEN: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "dying-order", &[(OPERATOR, dying)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "dying-order",
+        &[(OPERATOR, dying)],
+    )
 }
 
 fn dying(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     commands::run(session, SETUP);
-    session.step("/kill @e[type=cow]", &[calcite_protocol::play::chat_command("kill @e[type=cow]")], DYING);
-    session.step("/kill @e[type=pig]", &[calcite_protocol::play::chat_command("kill @e[type=pig]")], DYING);
+    session.step(
+        "/kill @e[type=cow]",
+        &[calcite_protocol::play::chat_command("kill @e[type=cow]")],
+        DYING,
+    );
+    session.step(
+        "/kill @e[type=pig]",
+        &[calcite_protocol::play::chat_command("kill @e[type=pig]")],
+        DYING,
+    );
     commands::run(session, FROZEN);
-    session.step("/kill @e[type=!player]", &[calcite_protocol::play::chat_command("kill @e[type=!player]")], DYING);
+    session.step(
+        "/kill @e[type=!player]",
+        &[calcite_protocol::play::chat_command(
+            "kill @e[type=!player]",
+        )],
+        DYING,
+    );
 }

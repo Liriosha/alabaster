@@ -41,11 +41,21 @@ pub struct Cursor {
 
 impl Cursor {
     pub fn new(position: [i32; 3], charge: i32) -> Cursor {
-        Cursor { position, charge, update_delay: 0, decay_delay: 1, facings: None }
+        Cursor {
+            position,
+            charge,
+            update_delay: 0,
+            decay_delay: 1,
+            facings: None,
+        }
     }
 
     pub(super) fn is_unreasonable(&self, origin: [i32; 3]) -> bool {
-        (0..3).map(|axis| (self.position[axis] - origin[axis]).abs()).max().expect("three axes") > super::spreader::MAX_CURSOR_DISTANCE
+        (0..3)
+            .map(|axis| (self.position[axis] - origin[axis]).abs())
+            .max()
+            .expect("three axes")
+            > super::spreader::MAX_CURSOR_DISTANCE
     }
 
     pub(super) fn merge_with(&mut self, other: &mut Cursor) {
@@ -54,11 +64,23 @@ impl Cursor {
         self.update_delay = self.update_delay.min(other.update_delay);
     }
 
-    fn should_update<L: SculkLevel>(&self, level: &L, origin: [i32; 3], config: &SculkConfig) -> bool {
+    fn should_update<L: SculkLevel>(
+        &self,
+        level: &L,
+        origin: [i32; 3],
+        config: &SculkConfig,
+    ) -> bool {
         self.charge > 0 && (config.world_generation || level.should_tick_blocks_at(origin))
     }
 
-    pub(super) fn update<L: SculkLevel>(&mut self, level: &mut L, random: &mut L::Random, origin: [i32; 3], spread_veins: bool, config: &SculkConfig) {
+    pub(super) fn update<L: SculkLevel>(
+        &mut self,
+        level: &mut L,
+        random: &mut L::Random,
+        origin: [i32; 3],
+        spread_veins: bool,
+        config: &SculkConfig,
+    ) {
         if !self.should_update(level, origin, config) {
             return;
         }
@@ -68,7 +90,17 @@ impl Cursor {
         }
         let mut state = LevelReader::block(level, self.position);
         let mut kind = Behaviour::of(state);
-        if spread_veins && spread_vein(level, random, kind, self.position, state, self.facings, config) {
+        if spread_veins
+            && spread_vein(
+                level,
+                random,
+                kind,
+                self.position,
+                state,
+                self.facings,
+                config,
+            )
+        {
             if kind.can_change_state_on_spread() {
                 state = LevelReader::block(level, self.position);
                 kind = Behaviour::of(state);
@@ -101,7 +133,13 @@ impl Cursor {
     }
 }
 
-fn movement<L: SculkLevel>(level: &L, position: [i32; 3], random: &mut L::Random, origin: [i32; 3], config: &SculkConfig) -> Option<[i32; 3]> {
+fn movement<L: SculkLevel>(
+    level: &L,
+    position: [i32; 3],
+    random: &mut L::Random,
+    origin: [i32; 3],
+    config: &SculkConfig,
+) -> Option<[i32; 3]> {
     let mut offsets = NON_CORNER_NEIGHBOURS;
     shuffle(&mut offsets, random);
     let mut target = position;
@@ -123,7 +161,9 @@ fn movement<L: SculkLevel>(level: &L, position: [i32; 3], random: &mut L::Random
 }
 
 fn can_move_to(origin: [i32; 3], target: [i32; 3], config: &SculkConfig) -> bool {
-    !config.world_generation || (origin[0] - target[0]).pow(2) + (origin[2] - target[2]).pow(2) <= MAX_WORLDGEN_SPREAD_SQUARED
+    !config.world_generation
+        || (origin[0] - target[0]).pow(2) + (origin[2] - target[2]).pow(2)
+            <= MAX_WORLDGEN_SPREAD_SQUARED
 }
 
 fn unobstructed<L: LevelReader>(level: &L, from: [i32; 3], to: [i32; 3]) -> bool {
@@ -131,12 +171,29 @@ fn unobstructed<L: LevelReader>(level: &L, from: [i32; 3], to: [i32; 3]) -> bool
     if delta.iter().map(|value| value.abs()).sum::<i32>() == 1 {
         return true;
     }
-    let x = if delta[0] < 0 { Direction::West } else { Direction::East };
-    let y = if delta[1] < 0 { Direction::Down } else { Direction::Up };
-    let z = if delta[2] < 0 { Direction::North } else { Direction::South };
+    let x = if delta[0] < 0 {
+        Direction::West
+    } else {
+        Direction::East
+    };
+    let y = if delta[1] < 0 {
+        Direction::Down
+    } else {
+        Direction::Up
+    };
+    let z = if delta[2] < 0 {
+        Direction::North
+    } else {
+        Direction::South
+    };
     let open = |direction: Direction| {
         let test = direction.relative(from);
-        !level.face_sturdy(level.block(test), test, direction.opposite(), SupportType::Full)
+        !level.face_sturdy(
+            level.block(test),
+            test,
+            direction.opposite(),
+            SupportType::Full,
+        )
     };
     if delta[0] == 0 {
         open(y) || open(z)
@@ -149,7 +206,10 @@ fn unobstructed<L: LevelReader>(level: &L, from: [i32; 3], to: [i32; 3]) -> bool
 
 fn substrate_access<L: LevelReader>(level: &L, state: BlockState, position: [i32; 3]) -> bool {
     state.block() == known().vein
-        && Direction::ALL
-            .iter()
-            .any(|direction| flag(state, direction.name()) && known().replaceable.contains(level.block(direction.relative(position)).block()))
+        && Direction::ALL.iter().any(|direction| {
+            flag(state, direction.name())
+                && known()
+                    .replaceable
+                    .contains(level.block(direction.relative(position)).block())
+        })
 }

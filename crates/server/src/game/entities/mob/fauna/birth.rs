@@ -19,22 +19,43 @@ pub fn breed_sound(kind: usize, random: &mut LegacyRandom) -> Option<&'static st
     }
 }
 
-pub fn finalize(entity: &mut Entity, spawn: &Circumstances, random: &mut impl RandomSource, group: &mut Option<SpawnGroup>) {
+pub fn finalize(
+    entity: &mut Entity,
+    spawn: &Circumstances,
+    random: &mut impl RandomSource,
+    group: &mut Option<SpawnGroup>,
+) {
     let block = entity.body.block_position();
     match &mut mob_mut(&mut entity.behavior).kind {
         MobKind::Fauna(Fauna::Wolf(_)) => return finalize_wolf(entity, spawn, random, group),
         MobKind::Fauna(Fauna::Cat(_)) => return finalize_cat(entity, spawn, random, group),
-        MobKind::Fauna(Fauna::Fox(_)) => return super::fox_life::finalize(entity, spawn, random, group),
-        MobKind::Fauna(Fauna::Panda(_)) => super::panda_life::finalize(entity, spawn, random, group),
+        MobKind::Fauna(Fauna::Fox(_)) => {
+            return super::fox_life::finalize(entity, spawn, random, group);
+        }
+        MobKind::Fauna(Fauna::Panda(_)) => {
+            super::panda_life::finalize(entity, spawn, random, group)
+        }
         MobKind::Fauna(Fauna::Ocelot(_)) => {
-            group.get_or_insert(SpawnGroup::Ageable { size: 0, babies: true, baby_chance: ocelot::BABY_CHANCE });
+            group.get_or_insert(SpawnGroup::Ageable {
+                size: 0,
+                babies: true,
+                baby_chance: ocelot::BABY_CHANCE,
+            });
         }
         MobKind::Fauna(Fauna::PolarBear(_)) => {
-            group.get_or_insert(SpawnGroup::Ageable { size: 0, babies: true, baby_chance: polar_bear::BABY_CHANCE });
+            group.get_or_insert(SpawnGroup::Ageable {
+                size: 0,
+                babies: true,
+                baby_chance: polar_bear::BABY_CHANCE,
+            });
         }
         MobKind::Fauna(Fauna::Parrot(_)) => {
             parrot::pick_variant(&mut entity.data, random);
-            group.get_or_insert(SpawnGroup::Ageable { size: 0, babies: false, baby_chance: BABY_CHANCE });
+            group.get_or_insert(SpawnGroup::Ageable {
+                size: 0,
+                babies: false,
+                baby_chance: BABY_CHANCE,
+            });
         }
         MobKind::Fauna(Fauna::Turtle(turtle)) => turtle.state.home = block,
         _ => {}
@@ -43,7 +64,12 @@ pub fn finalize(entity: &mut Entity, spawn: &Circumstances, random: &mut impl Ra
     finalize_mob(entity, random);
 }
 
-fn finalize_cat(entity: &mut Entity, spawn: &Circumstances, random: &mut impl RandomSource, group: &mut Option<SpawnGroup>) {
+fn finalize_cat(
+    entity: &mut Entity,
+    spawn: &Circumstances,
+    random: &mut impl RandomSource,
+    group: &mut Option<SpawnGroup>,
+) {
     age_in_group(entity, random, group);
     finalize_mob(entity, random);
     let variants = &cat::VARIANTS;
@@ -55,12 +81,19 @@ fn finalize_cat(entity: &mut Entity, spawn: &Circumstances, random: &mut impl Ra
     }
 }
 
-fn finalize_wolf(entity: &mut Entity, spawn: &Circumstances, random: &mut impl RandomSource, group: &mut Option<SpawnGroup>) {
+fn finalize_wolf(
+    entity: &mut Entity,
+    spawn: &Circumstances,
+    random: &mut impl RandomSource,
+    group: &mut Option<SpawnGroup>,
+) {
     let variants = &wolf::VARIANTS;
     match group {
         Some(SpawnGroup::Pack { variant, .. }) => variants.set_variant(&mut entity.data, variant),
         _ => {
-            if let Some(variant) = select_variant(variants.variant_registry, &spawn.context(), random) {
+            if let Some(variant) =
+                select_variant(variants.variant_registry, &spawn.context(), random)
+            {
                 variants.set_variant(&mut entity.data, variant);
                 *group = Some(SpawnGroup::Pack { variant, size: 0 });
             }
@@ -73,23 +106,47 @@ fn finalize_wolf(entity: &mut Entity, spawn: &Circumstances, random: &mut impl R
     finalize_mob(entity, random);
 }
 
-fn age_in_group(entity: &mut Entity, random: &mut impl RandomSource, group: &mut Option<SpawnGroup>) {
+fn age_in_group(
+    entity: &mut Entity,
+    random: &mut impl RandomSource,
+    group: &mut Option<SpawnGroup>,
+) {
     let Some(ageable) = mob_mut(&mut entity.behavior).kind.ageable_mut() else {
         return;
     };
-    match group.get_or_insert(SpawnGroup::Ageable { size: 0, babies: true, baby_chance: BABY_CHANCE }) {
+    match group.get_or_insert(SpawnGroup::Ageable {
+        size: 0,
+        babies: true,
+        baby_chance: BABY_CHANCE,
+    }) {
         SpawnGroup::Pack { size, .. } => *size += 1,
-        SpawnGroup::Ageable { size, babies, baby_chance } => {
+        SpawnGroup::Ageable {
+            size,
+            babies,
+            baby_chance,
+        } => {
             if *babies && *size > 0 && random.next_float() <= *baby_chance {
                 ageable.set_age(&mut entity.data, BABY_START_AGE);
             }
             *size += 1;
         }
-        SpawnGroup::Zombie { .. } | SpawnGroup::Spider { .. } | SpawnGroup::School { .. } | SpawnGroup::Herd { .. } | SpawnGroup::Llamas { .. } | SpawnGroup::Rabbits { .. } | SpawnGroup::Axolotl { .. } => {}
+        SpawnGroup::Zombie { .. }
+        | SpawnGroup::Spider { .. }
+        | SpawnGroup::School { .. }
+        | SpawnGroup::Herd { .. }
+        | SpawnGroup::Llamas { .. }
+        | SpawnGroup::Rabbits { .. }
+        | SpawnGroup::Axolotl { .. } => {}
     }
 }
 
-pub fn pass_on(child: &mut Entity, mother: &Entity, father: &Entity, sound: Option<&'static str>, random: &mut LegacyRandom) {
+pub fn pass_on(
+    child: &mut Entity,
+    mother: &Entity,
+    father: &Entity,
+    sound: Option<&'static str>,
+    random: &mut LegacyRandom,
+) {
     match state(child).map(|mob| &mob.kind) {
         Some(MobKind::Fauna(Fauna::Wolf(_))) => pass_on_wolf(child, mother, father, sound, random),
         Some(MobKind::Fauna(Fauna::Cat(_))) => pass_on_cat(child, mother, father, random),
@@ -103,15 +160,31 @@ fn pass_on_cat(child: &mut Entity, mother: &Entity, father: &Entity, random: &mu
     }
     set_owner(&mut child.data, pet::owner(&mother.data));
     cat::set_tame(child, true);
-    let (first, second) = (cat::collar_color(&mother.data) as usize, cat::collar_color(&father.data) as usize);
+    let (first, second) = (
+        cat::collar_color(&mother.data) as usize,
+        cat::collar_color(&father.data) as usize,
+    );
     cat::set_collar_color(&mut child.data, mixed_dye(first, second, random) as i32);
 }
 
-fn pass_on_wolf(child: &mut Entity, mother: &Entity, father: &Entity, sound: Option<&'static str>, random: &mut LegacyRandom) {
+fn pass_on_wolf(
+    child: &mut Entity,
+    mother: &Entity,
+    father: &Entity,
+    sound: Option<&'static str>,
+    random: &mut LegacyRandom,
+) {
     if pet::is_tame(&mother.data) {
         set_owner(&mut child.data, pet::owner(&mother.data));
-        wolf::set_tame(&mut child.data, &mut mob_mut(&mut child.behavior).living, true);
-        let (first, second) = (wolf::collar_color(&mother.data) as usize, wolf::collar_color(&father.data) as usize);
+        wolf::set_tame(
+            &mut child.data,
+            &mut mob_mut(&mut child.behavior).living,
+            true,
+        );
+        let (first, second) = (
+            wolf::collar_color(&mother.data) as usize,
+            wolf::collar_color(&father.data) as usize,
+        );
         wolf::set_collar_color(&mut child.data, mixed_dye(first, second, random) as i32);
     }
     if let Some(sound) = sound {

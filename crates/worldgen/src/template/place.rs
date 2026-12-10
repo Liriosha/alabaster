@@ -42,22 +42,37 @@ pub struct Target<'w, L: TemplateLevel> {
 
 impl PlaceSettings<'_> {
     pub fn is_inside(&self, pos: [i32; 3]) -> bool {
-        self.bounding_box.is_none_or(|bounding_box| bounding_box.is_inside(pos))
+        self.bounding_box
+            .is_none_or(|bounding_box| bounding_box.is_inside(pos))
     }
 }
 
-pub fn process_blocks<L: LevelReader, R: RandomSource>(context: &mut Context<L, R>, settings: &PlaceSettings, palette: usize) -> Vec<Processed> {
+pub fn process_blocks<L: LevelReader, R: RandomSource>(
+    context: &mut Context<L, R>,
+    settings: &PlaceSettings,
+    palette: usize,
+) -> Vec<Processed> {
     let template = context.template;
-    let only_in_chunk = !settings.processors.iter().any(|processor| processor.evaluates_entire_piece());
+    let only_in_chunk = !settings
+        .processors
+        .iter()
+        .any(|processor| processor.evaluates_entire_piece());
     let mut processed = Vec::new();
     let mut originals = Vec::new();
     for info in template.blocks(palette) {
-        let pos = offset(transform(info.pos, settings.mirror, settings.rotation, settings.pivot), context.position);
+        let pos = offset(
+            transform(info.pos, settings.mirror, settings.rotation, settings.pivot),
+            context.position,
+        );
         if only_in_chunk && !settings.is_inside(pos) {
             continue;
         }
         let tag = info.tag.map_or(TagRef::None, TagRef::Template);
-        let mut current = Some(Processed { pos, state: info.state, tag });
+        let mut current = Some(Processed {
+            pos,
+            state: info.state,
+            tag,
+        });
         for processor in &settings.processors {
             let Some(each) = current else {
                 break;
@@ -75,7 +90,10 @@ pub fn process_blocks<L: LevelReader, R: RandomSource>(context: &mut Context<L, 
     processed
 }
 
-fn settings_random<'r, R>(settings: &'r mut SettingsRandom<'_, R>, placement: &'r mut R) -> Option<&'r mut R> {
+fn settings_random<'r, R>(
+    settings: &'r mut SettingsRandom<'_, R>,
+    placement: &'r mut R,
+) -> Option<&'r mut R> {
     match settings {
         SettingsRandom::Positional => None,
         SettingsRandom::Placement => Some(placement),
@@ -83,26 +101,50 @@ fn settings_random<'r, R>(settings: &'r mut SettingsRandom<'_, R>, placement: &'
     }
 }
 
-fn pick_palette<R: RandomSource>(template: &Template, position: [i32; 3], random: Option<&mut R>) -> usize {
+fn pick_palette<R: RandomSource>(
+    template: &Template,
+    position: [i32; 3],
+    random: Option<&mut R>,
+) -> usize {
     match random {
         Some(random) => random.next_int_bounded(template.palette_count() as i32) as usize,
         None => random_palette(template.palette_count(), position),
     }
 }
 
-pub fn place_in_world<L: TemplateLevel>(id: TemplateId, position: [i32; 3], reference: [i32; 3], settings: &PlaceSettings, target: &mut Target<L>, flags: u32) -> bool {
+pub fn place_in_world<L: TemplateLevel>(
+    id: TemplateId,
+    position: [i32; 3],
+    reference: [i32; 3],
+    settings: &PlaceSettings,
+    target: &mut Target<L>,
+    flags: u32,
+) -> bool {
     let template = template(id);
     let template = &*template;
     if template.palette_count() == 0 {
         return false;
     }
-    let Target { level, random, settings_random: own, spawning } = target;
+    let Target {
+        level,
+        random,
+        settings_random: own,
+        spawning,
+    } = target;
     let palette = pick_palette(template, position, settings_random(own, random));
     let has_entities = !settings.ignore_entities && !template.entities.is_empty();
-    if template.block_count(palette) == 0 && !has_entities || template.size.iter().any(|&size| size < 1) {
+    if template.block_count(palette) == 0 && !has_entities
+        || template.size.iter().any(|&size| size < 1)
+    {
         return false;
     }
-    let mut context = Context { level: &**level, template, position, reference, random: settings_random(own, random) };
+    let mut context = Context {
+        level: &**level,
+        template,
+        position,
+        reference,
+        random: settings_random(own, random),
+    };
     let processed = process_blocks(&mut context, settings, palette);
     let mut fluids = Fluids::new(settings.apply_waterlogging);
     let mut placed = Vec::new();
@@ -119,7 +161,10 @@ pub fn place_in_world<L: TemplateLevel>(id: TemplateId, position: [i32; 3], refe
         if !level.set_block(random, info.pos, state, flags) {
             continue;
         }
-        placed.push(Placed { pos: info.pos, has_tag });
+        placed.push(Placed {
+            pos: info.pos,
+            has_tag,
+        });
         if let Some(tag) = info.tag.into_owned(template) {
             level.load_block_entity(info.pos, state, tag, &mut || random.next_long());
         }
@@ -128,7 +173,13 @@ pub fn place_in_world<L: TemplateLevel>(id: TemplateId, position: [i32; 3], refe
     fluids.fill(&mut **level, random);
     update_placed(&mut **level, random, &placed, settings.known_shape, flags);
     if !settings.ignore_entities {
-        entities::place(template, position, settings, (&mut **level, &mut **random), spawning.as_mut());
+        entities::place(
+            template,
+            position,
+            settings,
+            (&mut **level, &mut **random),
+            spawning.as_mut(),
+        );
     }
     true
 }

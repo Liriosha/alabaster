@@ -46,7 +46,9 @@ pub fn start(stream: TcpStream, address: SocketAddr, hub: &Arc<Hub>) {
     let index = hub.next_loop();
     let id = hub.next_connection_id();
     let shared = Arc::clone(hub);
-    let spawned = thread::Builder::new().name(hub.loop_name(index)).spawn(move || serve(stream, address, id, &shared));
+    let spawned = thread::Builder::new()
+        .name(hub.loop_name(index))
+        .spawn(move || serve(stream, address, id, &shared));
     if let Ok(handle) = spawned {
         hub.keep_thread(handle);
     }
@@ -56,8 +58,19 @@ fn serve(stream: TcpStream, address: SocketAddr, id: u32, hub: &Arc<Hub>) {
     let shown = log::loggable_address(address, true);
     log_connection(id, &format!("Management connection opened for {shown}"));
     let outbox = hub.register(id);
-    if stream.set_nonblocking(false).and_then(|()| stream.set_read_timeout(Some(POLL))).and_then(|()| stream.set_nodelay(true)).is_ok() {
-        let mut session = Session { id, hub, outbox, pending: Vec::new(), upgraded: false };
+    if stream
+        .set_nonblocking(false)
+        .and_then(|()| stream.set_read_timeout(Some(POLL)))
+        .and_then(|()| stream.set_nodelay(true))
+        .is_ok()
+    {
+        let mut session = Session {
+            id,
+            hub,
+            outbox,
+            pending: Vec::new(),
+            upgraded: false,
+        };
         match hub.tls.clone() {
             Some(config) => {
                 if let Some(secured) = super::tls::accept(config, stream, &hub.running) {
@@ -72,7 +85,10 @@ fn serve(stream: TcpStream, address: SocketAddr, id: u32, hub: &Arc<Hub>) {
 }
 
 pub fn log_connection(id: u32, message: &str) {
-    log::info_from(&current_thread(), &format!("RPC Connection #{id}: {message}"));
+    log::info_from(
+        &current_thread(),
+        &format!("RPC Connection #{id}: {message}"),
+    );
 }
 
 struct Session<'a> {
@@ -92,7 +108,11 @@ impl Session<'_> {
     fn run(&mut self, mut socket: impl Socket) {
         let mut decoder = Decoder::default();
         while self.hub.running.load(Ordering::Relaxed) {
-            let step = if self.upgraded { self.read_frames(&mut socket, &mut decoder) } else { self.read_http(&mut socket) };
+            let step = if self.upgraded {
+                self.read_frames(&mut socket, &mut decoder)
+            } else {
+                self.read_http(&mut socket)
+            };
             match step {
                 Ok(Step::Continue) => {}
                 Ok(Step::Close) | Err(_) => break,
@@ -183,7 +203,13 @@ impl Session<'_> {
         match frame {
             Frame::Text(bytes) => {
                 let text = String::from_utf8_lossy(&bytes).into_owned();
-                match handle_text(&text, &Dispatcher { hub: self.hub, client: self.id }) {
+                match handle_text(
+                    &text,
+                    &Dispatcher {
+                        hub: self.hub,
+                        client: self.id,
+                    },
+                ) {
                     Reply::Send(reply) => socket.write_all(&frames::text(&reply))?,
                     Reply::Fail(exception) => {
                         tail_warning(&exception);
@@ -224,12 +250,21 @@ impl Dispatch for Dispatcher<'_> {
         self.hub.is_started()
     }
 
-    fn run(&self, method: &'static Method, param: Option<JsonElement>) -> Result<JsonElement, Failure> {
+    fn run(
+        &self,
+        method: &'static Method,
+        param: Option<JsonElement>,
+    ) -> Result<JsonElement, Failure> {
         let Some(events) = self.hub.events() else {
             return Err(Failure::Internal(None));
         };
         let (reply, answered) = mpsc::channel();
-        let request = ManagementRequest { client: self.client, method, param, reply };
+        let request = ManagementRequest {
+            client: self.client,
+            method,
+            param,
+            reply,
+        };
         if events.send(Event::Management(request)).is_err() {
             return Err(Failure::Internal(None));
         }

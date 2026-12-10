@@ -12,8 +12,14 @@ use crate::world::chunk_map::FullStatus;
 
 type ChunkPos = (i32, i32);
 
-const STORAGE_SOURCE: (&str, &str) = ("net.minecraft.world.level.chunk.storage.EntityStorage", ".Entities");
-const WORLDGEN_SOURCE: (&str, &str) = ("net.minecraft.world.level.chunk.status.ChunkStatusTasks", "");
+const STORAGE_SOURCE: (&str, &str) = (
+    "net.minecraft.world.level.chunk.storage.EntityStorage",
+    ".Entities",
+);
+const WORLDGEN_SOURCE: (&str, &str) = (
+    "net.minecraft.world.level.chunk.status.ChunkStatusTasks",
+    "",
+);
 
 #[derive(Default)]
 pub struct Residence {
@@ -49,7 +55,11 @@ impl Entities {
             .by_chunk()
             .filter(|(each, _)| *each == chunk)
             .flat_map(|(_, ids)| ids.iter().copied())
-            .filter(|&id| self.get(id).is_some_and(|entity| !entity.removed && entity.vehicle.is_none() && !self.carries_one_player(id)))
+            .filter(|&id| {
+                self.get(id).is_some_and(|entity| {
+                    !entity.removed && entity.vehicle.is_none() && !self.carries_one_player(id)
+                })
+            })
             .collect()
     }
 
@@ -69,8 +79,12 @@ impl Entities {
     }
 
     fn chunks_to_save(&self) -> BTreeSet<ChunkPos> {
-        let mut chunks: BTreeSet<ChunkPos> =
-            self.sections.by_chunk().filter(|(_, ids)| ids.iter().any(|id| !self.has_player(*id))).map(|(chunk, _)| chunk).collect();
+        let mut chunks: BTreeSet<ChunkPos> = self
+            .sections
+            .by_chunk()
+            .filter(|(_, ids)| ids.iter().any(|id| !self.has_player(*id)))
+            .map(|(chunk, _)| chunk)
+            .collect();
         chunks.extend(self.residence.loaded.iter().copied());
         chunks
     }
@@ -79,21 +93,39 @@ impl Entities {
 fn chunk_tag((x, z): ChunkPos, entities: Vec<Compound>) -> Compound {
     let mut tag = Compound::new();
     tag.insert("DataVersion".to_owned(), Tag::Int(DATA_VERSION));
-    tag.insert("Entities".to_owned(), Tag::List(entities.into_iter().map(Tag::Compound).collect()));
+    tag.insert(
+        "Entities".to_owned(),
+        Tag::List(entities.into_iter().map(Tag::Compound).collect()),
+    );
     tag.insert("Position".to_owned(), Tag::IntArray(vec![x, z]));
     tag.into_java_order()
 }
 
 impl Game {
     pub(in crate::game) fn add_loaded_entities(&mut self, loaded: Vec<LoadedEntities>) {
-        for LoadedEntities { level, chunk, stored, entities } in loaded {
+        for LoadedEntities {
+            level,
+            chunk,
+            stored,
+            entities,
+        } in loaded
+        {
             let mut entities = self.deserialize_entities(chunk, STORAGE_SOURCE, entities);
             self.settle_loaded_batch(level, &mut entities);
-            self.entities[level].residence.inbox.push(Arrived { chunk, stored, entities });
+            self.entities[level].residence.inbox.push(Arrived {
+                chunk,
+                stored,
+                entities,
+            });
         }
     }
 
-    fn deserialize_entities(&mut self, (x, z): ChunkPos, (logger, list): (&str, &str), tags: Vec<Compound>) -> Vec<Entity> {
+    fn deserialize_entities(
+        &mut self,
+        (x, z): ChunkPos,
+        (logger, list): (&str, &str),
+        tags: Vec<Compound>,
+    ) -> Vec<Entity> {
         let mut entities = Vec::new();
         let mut problems = Problems::new(&format!("chunk@[{x}, {z}]"));
         for (index, tag) in tags.into_iter().enumerate() {
@@ -111,7 +143,12 @@ impl Game {
 
     pub(in crate::game) fn process_pending_loads(&mut self, level: usize) {
         let inbox = std::mem::take(&mut self.entities[level].residence.inbox);
-        for Arrived { chunk, stored, entities } in inbox {
+        for Arrived {
+            chunk,
+            stored,
+            entities,
+        } in inbox
+        {
             let residence = &mut self.entities[level].residence;
             residence.pending.remove(&chunk);
             residence.loaded.insert(chunk);
@@ -147,7 +184,11 @@ impl Game {
         let residence = &mut self.entities[level].residence;
         residence.pending.insert(chunk);
         if residence.empty.contains(&chunk) {
-            residence.inbox.push(Arrived { chunk, stored: false, entities: Vec::new() });
+            residence.inbox.push(Arrived {
+                chunk,
+                stored: false,
+                entities: Vec::new(),
+            });
         } else {
             self.shared.world.read_entities(level, chunk);
         }
@@ -164,7 +205,11 @@ impl Game {
             if loaded && self.entities[level].residence.empty.insert(chunk) {
                 self.shared.world.save_entities(level, chunk, None);
             }
-            return if unload { Stored::Unloaded } else { Stored::Kept };
+            return if unload {
+                Stored::Unloaded
+            } else {
+                Stored::Kept
+            };
         }
         if !loaded {
             self.request_entity_load(level, chunk);
@@ -172,11 +217,16 @@ impl Game {
         }
         let mut problems = Problems::new(&format!("chunk@[{}, {}]", chunk.0, chunk.1));
         for entity in roots.iter().filter_map(|&id| store.get(id)) {
-            problems.within(entity.described(&self.shared.world.data.level_name), |problems| report_save(entity, problems));
+            problems.within(
+                entity.described(&self.shared.world.data.level_name),
+                |problems| report_save(entity, problems),
+            );
         }
         report_problems(STORAGE_SOURCE.0, &problems);
         let saved: Vec<Compound> = roots.iter().filter_map(|&id| store.save_root(id)).collect();
-        self.shared.world.save_entities(level, chunk, Some(chunk_tag(chunk, saved)));
+        self.shared
+            .world
+            .save_entities(level, chunk, Some(chunk_tag(chunk, saved)));
         self.entities[level].residence.empty.remove(&chunk);
         if !unload {
             return Stored::Kept;
@@ -231,14 +281,23 @@ impl Game {
         }
     }
 
-    pub(in crate::game) fn wait_for_entities(&mut self, level: usize, (x, z): ChunkPos, radius: i32) {
+    pub(in crate::game) fn wait_for_entities(
+        &mut self,
+        level: usize,
+        (x, z): ChunkPos,
+        radius: i32,
+    ) {
         loop {
             self.process_pending_loads(level);
             self.run_chunk_reports();
             let chunk_map = &self.shared.world.levels[level].chunk_map;
             let loaded = &self.entities[level].residence.loaded;
-            let waiting = (x - radius..=x + radius).flat_map(|x| (z - radius..=z + radius).map(move |z| (x, z)));
-            if waiting.filter(|chunk| chunk_map.awaits_entities(*chunk)).all(|chunk| loaded.contains(&chunk)) {
+            let waiting = (x - radius..=x + radius)
+                .flat_map(|x| (z - radius..=z + radius).map(move |z| (x, z)));
+            if waiting
+                .filter(|chunk| chunk_map.awaits_entities(*chunk))
+                .all(|chunk| loaded.contains(&chunk))
+            {
                 return;
             }
             let arrived = self.shared.world.wait_for_entities();
@@ -252,9 +311,16 @@ impl Game {
         self.process_pending_loads(level);
         self.add_worldgen_entities(level);
         self.note_entity_visibility(level);
-        let unloading: Vec<ChunkPos> = self.entities[level].residence.unloading.iter().copied().collect();
+        let unloading: Vec<ChunkPos> = self.entities[level]
+            .residence
+            .unloading
+            .iter()
+            .copied()
+            .collect();
         for chunk in unloading {
-            let hidden = !self.shared.world.levels[level].chunk_map.entities_shown(chunk);
+            let hidden = !self.shared.world.levels[level]
+                .chunk_map
+                .entities_shown(chunk);
             if !hidden || self.unload_chunk(level, chunk) {
                 self.entities[level].residence.unloading.remove(&chunk);
             }
@@ -271,7 +337,10 @@ impl Game {
             for (level, chunks) in left.iter_mut().enumerate() {
                 self.process_pending_loads(level);
                 let pending = std::mem::take(chunks);
-                *chunks = pending.into_iter().filter(|&chunk| !self.save_chunk(level, chunk)).collect();
+                *chunks = pending
+                    .into_iter()
+                    .filter(|&chunk| !self.save_chunk(level, chunk))
+                    .collect();
             }
             if left.iter().all(BTreeSet::is_empty) {
                 return;
@@ -291,7 +360,10 @@ impl Game {
     }
 
     fn save_chunk(&mut self, level: usize, chunk: ChunkPos) -> bool {
-        if self.shared.world.levels[level].chunk_map.entities_shown(chunk) {
+        if self.shared.world.levels[level]
+            .chunk_map
+            .entities_shown(chunk)
+        {
             return self.store_chunk(level, chunk, false) != Stored::Waiting;
         }
         let unloaded = self.unload_chunk(level, chunk);

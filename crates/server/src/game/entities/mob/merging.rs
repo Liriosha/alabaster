@@ -10,7 +10,11 @@ pub struct MergeMarks {
 }
 
 pub fn before_merge(entity: &Entity) -> MergeMarks {
-    MergeMarks { cube: cube_before_merge(entity), still_timeout: happy_ghast_life::still_timeout(entity), was_baby: super::state(entity).is_some_and(super::MobState::baby) }
+    MergeMarks {
+        cube: cube_before_merge(entity),
+        still_timeout: happy_ghast_life::still_timeout(entity),
+        was_baby: super::state(entity).is_some_and(super::MobState::baby),
+    }
 }
 
 pub fn after_merge(entity: &mut Entity, marks: MergeMarks, effects: &mut Vec<Effect>) {

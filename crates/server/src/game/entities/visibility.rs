@@ -21,15 +21,26 @@ impl Entities {
 
     pub fn accessible_section(&self, section: i64) -> bool {
         let chunk = chunk_of_key(section);
-        self.visibility.accessible.as_ref().is_none_or(|accessible| accessible.contains(&chunk)) || self.ticking_chunks.contains(&chunk)
+        self.visibility
+            .accessible
+            .as_ref()
+            .is_none_or(|accessible| accessible.contains(&chunk))
+            || self.ticking_chunks.contains(&chunk)
     }
 
     pub fn accessible(&self, id: i32) -> bool {
-        self.players.contains_key(&id) || self.members.get(&id).is_some_and(|entity| self.accessible_section(entity.section))
+        self.players.contains_key(&id)
+            || self
+                .members
+                .get(&id)
+                .is_some_and(|entity| self.accessible_section(entity.section))
     }
 
     pub fn visible(&self, id: i32) -> Option<&Entity> {
-        self.members.get(&id).map(|entity| &**entity).filter(|entity| self.accessible_section(entity.section))
+        self.members
+            .get(&id)
+            .map(|entity| &**entity)
+            .filter(|entity| self.accessible_section(entity.section))
     }
 
     pub(super) fn note_section_change(&mut self, id: i32, from: i64, to: i64) {
@@ -55,7 +66,12 @@ impl Entities {
     }
 
     pub(super) fn watching_access(&mut self, chunk: ChunkPos, change: impl FnOnce(&mut Entities)) {
-        let ids: Vec<i32> = self.sections.in_chunk(chunk).into_iter().filter(|id| !self.players.contains_key(id)).collect();
+        let ids: Vec<i32> = self
+            .sections
+            .in_chunk(chunk)
+            .into_iter()
+            .filter(|id| !self.players.contains_key(id))
+            .collect();
         let before: Vec<bool> = ids.iter().map(|&id| self.accessible(id)).collect();
         change(self);
         for (id, was) in ids.into_iter().zip(before) {
@@ -67,7 +83,12 @@ impl Entities {
 }
 
 impl Game {
-    pub(in crate::game) fn chunk_accessibility(&mut self, level: usize, chunk: ChunkPos, shown: bool) {
+    pub(in crate::game) fn chunk_accessibility(
+        &mut self,
+        level: usize,
+        chunk: ChunkPos,
+        shown: bool,
+    ) {
         self.entities[level].set_chunk_accessible(chunk, shown);
         self.apply_tracking_changes(level);
     }

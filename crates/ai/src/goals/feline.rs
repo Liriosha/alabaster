@@ -27,16 +27,24 @@ pub struct ShyTemptGoal {
 
 impl ShyTemptGoal {
     pub fn cat(tempt: TemptGoal) -> ShyTemptGoal {
-        ShyTemptGoal { tempt, shyness: Shyness::Cat { selected: None } }
+        ShyTemptGoal {
+            tempt,
+            shyness: Shyness::Cat { selected: None },
+        }
     }
 
     pub fn ocelot(tempt: TemptGoal) -> ShyTemptGoal {
-        ShyTemptGoal { tempt, shyness: Shyness::Ocelot }
+        ShyTemptGoal {
+            tempt,
+            shyness: Shyness::Ocelot,
+        }
     }
 
     fn scares<C: FelineView>(&self, mob: &C) -> bool {
         match self.shyness {
-            Shyness::Cat { selected } => !(selected.is_some() && selected == self.tempt.player()) && self.tempt.can_scare(),
+            Shyness::Cat { selected } => {
+                !(selected.is_some() && selected == self.tempt.player()) && self.tempt.can_scare()
+            }
             Shyness::Ocelot => self.tempt.can_scare() && mob.wary(),
         }
     }
@@ -85,9 +93,18 @@ impl<C: FelineView> Goal<C> for ShyTemptGoal {
         Goal::<C>::tick(&mut self.tempt, mob);
         let player = self.tempt.player();
         if let Shyness::Cat { selected } = &mut self.shyness {
-            if selected.is_none() && mob.random().next_int_bounded(reduced_tick_delay(SELECT_ODDS)) == 0 {
+            if selected.is_none()
+                && mob
+                    .random()
+                    .next_int_bounded(reduced_tick_delay(SELECT_ODDS))
+                    == 0
+            {
                 *selected = player;
-            } else if mob.random().next_int_bounded(reduced_tick_delay(DESELECT_ODDS)) == 0 {
+            } else if mob
+                .random()
+                .next_int_bounded(reduced_tick_delay(DESELECT_ODDS))
+                == 0
+            {
                 *selected = None;
             }
         }
@@ -100,16 +117,47 @@ pub struct ShyAvoidGoal {
 }
 
 impl ShyAvoidGoal {
-    pub fn cat(max_dist: f32, walk_speed_modifier: f64, sprint_speed_modifier: f64) -> ShyAvoidGoal {
-        ShyAvoidGoal::players("CatAvoidEntityGoal", max_dist, walk_speed_modifier, sprint_speed_modifier)
+    pub fn cat(
+        max_dist: f32,
+        walk_speed_modifier: f64,
+        sprint_speed_modifier: f64,
+    ) -> ShyAvoidGoal {
+        ShyAvoidGoal::players(
+            "CatAvoidEntityGoal",
+            max_dist,
+            walk_speed_modifier,
+            sprint_speed_modifier,
+        )
     }
 
-    pub fn ocelot(max_dist: f32, walk_speed_modifier: f64, sprint_speed_modifier: f64) -> ShyAvoidGoal {
-        ShyAvoidGoal::players("OcelotAvoidEntityGoal", max_dist, walk_speed_modifier, sprint_speed_modifier)
+    pub fn ocelot(
+        max_dist: f32,
+        walk_speed_modifier: f64,
+        sprint_speed_modifier: f64,
+    ) -> ShyAvoidGoal {
+        ShyAvoidGoal::players(
+            "OcelotAvoidEntityGoal",
+            max_dist,
+            walk_speed_modifier,
+            sprint_speed_modifier,
+        )
     }
 
-    fn players(name: &'static str, max_dist: f32, walk_speed_modifier: f64, sprint_speed_modifier: f64) -> ShyAvoidGoal {
-        ShyAvoidGoal { avoid: AvoidEntityGoal::new(Threats::Players, max_dist, walk_speed_modifier, sprint_speed_modifier), name }
+    fn players(
+        name: &'static str,
+        max_dist: f32,
+        walk_speed_modifier: f64,
+        sprint_speed_modifier: f64,
+    ) -> ShyAvoidGoal {
+        ShyAvoidGoal {
+            avoid: AvoidEntityGoal::new(
+                Threats::Players,
+                max_dist,
+                walk_speed_modifier,
+                sprint_speed_modifier,
+            ),
+            name,
+        }
     }
 }
 

@@ -15,7 +15,14 @@ impl Game {
         let keepers = self.player_keepers(level);
         let strays = self.player_strays(level);
         let world = &self.shared.world;
-        let temperament = Temperament { store: &self.entities[level], players: &players, keepers: &keepers, strays: &strays, game_time: world.levels[level].game_time(), difficulty: world.difficulty };
+        let temperament = Temperament {
+            store: &self.entities[level],
+            players: &players,
+            keepers: &keepers,
+            strays: &strays,
+            game_time: world.levels[level].game_time(),
+            difficulty: world.difficulty,
+        };
         mob::settle_loaded_anger(entity, &temperament);
     }
 
@@ -33,7 +40,12 @@ impl Game {
         self.entities[level].restore(entity);
     }
 
-    pub(in crate::game) fn forgive_dead_player(&mut self, level: usize, connection: ConnectionId, block: [i32; 3]) {
+    pub(in crate::game) fn forgive_dead_player(
+        &mut self,
+        level: usize,
+        connection: ConnectionId,
+        block: [i32; 3],
+    ) {
         let Some(player) = self.player(connection).map(|player| player.uuid()) else {
             return;
         };

@@ -85,7 +85,11 @@ const CALMED: &[&str] = &[
     "data merge entity @e[tag=jouster,limit=1] {angry_at:[I;0,0,0,9],anger_end_time:-1L}",
     "data merge entity @e[tag=shadow,limit=1] {angry_at:[I;0,0,0,9],anger_end_time:-1L}",
 ];
-const GRUDGES_GONE: &[&str] = &["kill @e[type=!player]", "tick unfreeze", "scoreboard objectives remove grudge"];
+const GRUDGES_GONE: &[&str] = &[
+    "kill @e[type=!player]",
+    "tick unfreeze",
+    "scoreboard objectives remove grudge",
+];
 
 const FAR_SETUP: &[&str] = &[
     "gamerule random_tick_speed 0",
@@ -109,9 +113,17 @@ const FAR_TARGETS: &[&str] = &[
     "attribute @e[tag=far_stalker,limit=1] minecraft:movement_speed get",
 ];
 const STOW: &[&str] = &["tp @s 0.5 -60 300.5 0 0"];
-const STOWED: &[&str] = &["execute unless entity @e[tag=far_piglin]", "execute if entity @e[tag=far_victim]"];
+const STOWED: &[&str] = &[
+    "execute unless entity @e[tag=far_piglin]",
+    "execute if entity @e[tag=far_victim]",
+];
 const FETCH: &[&str] = &["forceload add -4 3 3 6"];
-const FETCHED: &[&str] = &["execute if entity @e[tag=far_piglin]", "execute if entity @e[tag=near_piglin]", "execute if entity @e[tag=far_stalker]", "execute if entity @e[tag=near_victim]"];
+const FETCHED: &[&str] = &[
+    "execute if entity @e[tag=far_piglin]",
+    "execute if entity @e[tag=near_piglin]",
+    "execute if entity @e[tag=far_stalker]",
+    "execute if entity @e[tag=near_victim]",
+];
 const FAR_GONE: &[&str] = &["kill @e[type=!player]"];
 const FAR_RELEASE: &[&str] = &["forceload remove all"];
 
@@ -142,7 +154,11 @@ const FORGIVEN: &[&str] = &[
     "execute as @e[tag=distant] on target run data get entity @s UUID",
     "attribute @e[type=enderman,limit=1] minecraft:movement_speed get",
 ];
-const FORGIVING_GONE: &[&str] = &["kill @e[type=!player]", "gamerule natural_health_regeneration true", HOME];
+const FORGIVING_GONE: &[&str] = &[
+    "kill @e[type=!player]",
+    "gamerule natural_health_regeneration true",
+    HOME,
+];
 const FORGIVING_RELEASE: &[&str] = &["forceload remove -16 -16 15 47"];
 
 const ACROSS_SETUP: &[&str] = &[
@@ -160,12 +176,18 @@ const ACROSS_TARGETS: &[&str] = &[
     "execute as @e[tag=exile] on target run data get entity @s UUID",
     "data get entity @e[tag=exile,limit=1] angry_at",
 ];
-const ACROSS_GONE: &[&str] = &["kill @e[tag=exile]", "execute in minecraft:overworld run tp @s 0.5 -60 -6.5 0 0", "tick unfreeze"];
+const ACROSS_GONE: &[&str] = &[
+    "kill @e[tag=exile]",
+    "execute in minecraft:overworld run tp @s 0.5 -60 -6.5 0 0",
+    "tick unfreeze",
+];
 const ACROSS_RELEASE: &[&str] = &["forceload remove 0 -4", "gamemode creative"];
 
 fn exile() -> String {
     let operator = uuid_array(OPERATOR);
-    format!(r#"execute in minecraft:overworld run summon wolf 0.5 -60 -3.5 {{NoAI:1b,NoGravity:1b,Silent:1b,PersistenceRequired:1b,UUID:[I;9,9,4,1],Rotation:[0f,0f],angry_at:{operator},anger_end_time:2000000000L,Tags:["exile"]}}"#)
+    format!(
+        r#"execute in minecraft:overworld run summon wolf 0.5 -60 -3.5 {{NoAI:1b,NoGravity:1b,Silent:1b,PersistenceRequired:1b,UUID:[I;9,9,4,1],Rotation:[0f,0f],angry_at:{operator},anger_end_time:2000000000L,Tags:["exile"]}}"#
+    )
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
@@ -173,7 +195,12 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
         (vanilla, None),
         (ours, None),
         GROUP,
-        &[(OPERATOR, summoned), (OPERATOR, reloaded), (OPERATOR, forgiven), (OPERATOR, across)],
+        &[
+            (OPERATOR, summoned),
+            (OPERATOR, reloaded),
+            (OPERATOR, forgiven),
+            (OPERATOR, across),
+        ],
     )
 }
 
@@ -233,7 +260,11 @@ fn forgiven(session: &mut Session) {
 fn across(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     commands::run(session, ACROSS_SETUP);
-    session.step(&format!("/{TO_END}"), &[play::chat_command(TO_END)], UNLOADING);
+    session.step(
+        &format!("/{TO_END}"),
+        &[play::chat_command(TO_END)],
+        UNLOADING,
+    );
     commands::run(session, &[exile().as_str()]);
     commands::run(session, ACROSS_TARGETS);
     session.transcript.hide_system_chat = true;

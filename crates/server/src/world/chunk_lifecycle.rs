@@ -7,9 +7,9 @@ use super::chunk_map::{ChunkStatus, KINDS, RULES, Step};
 use super::generation::OriginalMobs;
 use calcite_nbt::Compound;
 
+use super::chunk_link::ChunkLink;
 use super::loader::load_entities;
 use super::proto::Proto;
-use super::chunk_link::ChunkLink;
 use super::workers::{Background, Crashes};
 use super::{Level, LoadedEntities, Slot, World};
 
@@ -30,7 +30,12 @@ impl World {
 
     fn keep_entity_read(&mut self, EntityRead { level, pos, nbt }: EntityRead) {
         let entities = load_entities(nbt, pos.0, pos.1, &self.levels[level].reporter);
-        self.loaded_entities.push(LoadedEntities { level, chunk: pos, stored: entities.is_some(), entities: entities.unwrap_or_default() });
+        self.loaded_entities.push(LoadedEntities {
+            level,
+            chunk: pos,
+            stored: entities.is_some(),
+            entities: entities.unwrap_or_default(),
+        });
     }
 
     pub fn poll_background(&mut self) -> Option<Vec<LoadedEntities>> {
@@ -82,7 +87,14 @@ impl World {
         let mobs = self.original_mobs();
         let seed = self.seed;
         for (index, level) in self.levels.iter_mut().enumerate() {
-            level.attach(ChunkLink::new(index, self.workers.sender(), io.clone(), self.workers.results(), mobs, seed));
+            level.attach(ChunkLink::new(
+                index,
+                self.workers.sender(),
+                io.clone(),
+                self.workers.results(),
+                mobs,
+                seed,
+            ));
         }
     }
 
@@ -109,7 +121,9 @@ impl World {
     pub fn tick_chunk_map(&mut self, index: usize, purge: bool) {
         let level = &mut self.levels[index];
         for pos in level.chunk_reads.take() {
-            level.chunk_map.add_ticket(pos, KINDS.unknown, RULES.levels.full);
+            level
+                .chunk_map
+                .add_ticket(pos, KINDS.unknown, RULES.levels.full);
         }
         if purge {
             level.chunk_map.purge_tickets();
@@ -200,12 +214,21 @@ impl Level {
         job
     }
 
-    fn proto_job(&mut self, level: usize, pos: (i32, i32), proto: Proto, game_time: i64) -> Option<SaveJob> {
+    fn proto_job(
+        &mut self,
+        level: usize,
+        pos: (i32, i32),
+        proto: Proto,
+        game_time: i64,
+    ) -> Option<SaveJob> {
         if !proto.unsaved {
             return None;
         }
         let full = proto.status == ChunkStatus::Full;
-        if !full && (self.saving.existing_chunk_full(pos) || proto.status == ChunkStatus::Empty && !self.structures.has_valid_start(pos)) {
+        if !full
+            && (self.saving.existing_chunk_full(pos)
+                || proto.status == ChunkStatus::Empty && !self.structures.has_valid_start(pos))
+        {
             return None;
         }
         self.saving.mark_stored(pos, full);

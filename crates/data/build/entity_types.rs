@@ -5,7 +5,10 @@ use serde_json::Value;
 
 use crate::extractor::Extraction;
 
-pub const EXTRACTION: Extraction = Extraction { source: "build/EntityTypeDefinitions.java", outputs: &["entity_types.json"] };
+pub const EXTRACTION: Extraction = Extraction {
+    source: "build/EntityTypeDefinitions.java",
+    outputs: &["entity_types.json"],
+};
 
 pub fn generate(out_dir: &Path, out: &mut String) {
     let extracted = out_dir.join(EXTRACTION.outputs[0]);
@@ -18,10 +21,19 @@ pub fn generate(out_dir: &Path, out: &mut String) {
             .unwrap_or_else(|| panic!("entity type {entry} lacks {key}"));
         format!("f32::from_bits({}u32)", bits as u32)
     };
-    let flag = |entry: &Value, key: &str| entry[key].as_bool().unwrap_or_else(|| panic!("entity type {entry} lacks {key}"));
+    let flag = |entry: &Value, key: &str| {
+        entry[key]
+            .as_bool()
+            .unwrap_or_else(|| panic!("entity type {entry} lacks {key}"))
+    };
     let points = |entry: &Value, key: &str| -> String {
-        let list = entry[key].as_array().unwrap_or_else(|| panic!("entity type {entry} lacks {key}"));
-        assert!(!list.is_empty(), "entity type {entry} has a fallback {key} point");
+        let list = entry[key]
+            .as_array()
+            .unwrap_or_else(|| panic!("entity type {entry} lacks {key}"));
+        assert!(
+            !list.is_empty(),
+            "entity type {entry} has a fallback {key} point"
+        );
         let rendered: Vec<String> = list
             .iter()
             .map(|point| {
@@ -30,7 +42,10 @@ pub fn generate(out_dir: &Path, out: &mut String) {
                     .expect("a point is a list")
                     .iter()
                     .map(|bits| {
-                        let bits: i64 = bits.as_str().and_then(|bits| bits.parse().ok()).expect("double bits are text");
+                        let bits: i64 = bits
+                            .as_str()
+                            .and_then(|bits| bits.parse().ok())
+                            .expect("double bits are text");
                         format!("f64::from_bits({:#x})", bits as u64)
                     })
                     .collect();
@@ -39,7 +54,11 @@ pub fn generate(out_dir: &Path, out: &mut String) {
             .collect();
         format!("&[{}]", rendered.join(","))
     };
-    let number = |entry: &Value, key: &str| entry[key].as_i64().unwrap_or_else(|| panic!("entity type {entry} lacks {key}"));
+    let number = |entry: &Value, key: &str| {
+        entry[key]
+            .as_i64()
+            .unwrap_or_else(|| panic!("entity type {entry} lacks {key}"))
+    };
     let mut table = String::new();
     for entry in &types {
         write!(
@@ -78,6 +97,10 @@ pub fn generate(out_dir: &Path, out: &mut String) {
         )
         .expect("writing to a string");
     }
-    writeln!(out, "pub static ENTITY_TYPES: [EntityTypeDefinition; {}] = [{table}];", types.len())
-        .expect("writing to a string");
+    writeln!(
+        out,
+        "pub static ENTITY_TYPES: [EntityTypeDefinition; {}] = [{table}];",
+        types.len()
+    )
+    .expect("writing to a string");
 }

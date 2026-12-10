@@ -44,7 +44,8 @@ impl Area {
 
     fn chunks(&self) -> impl Iterator<Item = i64> {
         let (min, max) = (self.min, self.max);
-        (min[0] >> 4..=max[0] >> 4).flat_map(move |x| (min[2] >> 4..=max[2] >> 4).map(move |z| chunk_key(x, z)))
+        (min[0] >> 4..=max[0] >> 4)
+            .flat_map(move |x| (min[2] >> 4..=max[2] >> 4).map(move |z| chunk_key(x, z)))
     }
 }
 
@@ -90,12 +91,15 @@ impl LevelTicks {
     }
 
     pub fn has_scheduled(&self, kind: u32, pos: Pos) -> bool {
-        self.containers.get(&chunk_of(pos)).is_some_and(|ticks| ticks.has_scheduled(kind, pos))
+        self.containers
+            .get(&chunk_of(pos))
+            .is_some_and(|ticks| ticks.has_scheduled(kind, pos))
     }
 
     pub fn will_tick_this_tick(&mut self, kind: u32, pos: Pos) -> bool {
         if self.this_tick_keys.is_empty() {
-            self.this_tick_keys.extend(self.this_tick.iter().map(ScheduledTick::key));
+            self.this_tick_keys
+                .extend(self.this_tick.iter().map(ScheduledTick::key));
         }
         self.this_tick_keys.contains(&(kind, pos))
     }
@@ -106,14 +110,20 @@ impl LevelTicks {
 
     pub fn unpack_chunk(&mut self, x: i32, z: i32, game_time: i64) {
         let chunk = chunk_key(x, z);
-        if let Some(head) = self.containers.get_mut(&chunk).and_then(|ticks| ticks.unpack(game_time)) {
+        if let Some(head) = self
+            .containers
+            .get_mut(&chunk)
+            .and_then(|ticks| ticks.unpack(game_time))
+        {
             self.next_trigger.insert(LongKey(chunk), head.trigger);
         }
     }
 
     pub fn schedule(&mut self, tick: ScheduledTick) -> bool {
         let chunk = chunk_of(tick.pos);
-        let Some(ticks) = self.containers.get_mut(&chunk) else { return false };
+        let Some(ticks) = self.containers.get_mut(&chunk) else {
+            return false;
+        };
         if !ticks.schedule(tick) {
             return false;
         }
@@ -130,7 +140,9 @@ impl LevelTicks {
             if *trigger > now {
                 return true;
             }
-            let Some(head) = containers.get(&chunk).and_then(ChunkTicks::peek) else { return false };
+            let Some(head) = containers.get(&chunk).and_then(ChunkTicks::peek) else {
+                return false;
+            };
             if head.trigger > now {
                 *trigger = head.trigger;
                 return true;
@@ -143,20 +155,28 @@ impl LevelTicks {
         });
         self.take_due(now, limit);
         for left in self.due.as_slice() {
-            self.next_trigger.insert(LongKey(left.chunk), left.head.trigger);
+            self.next_trigger
+                .insert(LongKey(left.chunk), left.head.trigger);
         }
         self.due.clear();
     }
 
     fn take_due(&mut self, now: i64, limit: usize) {
         while self.this_tick.len() < limit {
-            let Some(Due { chunk, .. }) = self.due.poll() else { break };
+            let Some(Due { chunk, .. }) = self.due.poll() else {
+                break;
+            };
             let rival = self.due.peek().map(|other| other.head);
-            let ticks = self.containers.get_mut(&chunk).expect("a due chunk is loaded");
+            let ticks = self
+                .containers
+                .get_mut(&chunk)
+                .expect("a due chunk is loaded");
             self.this_tick.extend(ticks.poll());
             while self.this_tick.len() < limit {
                 let Some(next) = ticks.peek() else { break };
-                if next.trigger > now || rival.is_some_and(|rival| next.same_tick_order(&rival).is_gt()) {
+                if next.trigger > now
+                    || rival.is_some_and(|rival| next.same_tick_order(&rival).is_gt())
+                {
                     break;
                 }
                 self.this_tick.extend(ticks.poll());
@@ -187,14 +207,25 @@ impl LevelTicks {
 
     pub fn area_ticks(&self, min: Pos, max: Pos) -> Vec<ScheduledTick> {
         let area = Area { min, max };
-        let queued = area.chunks().filter_map(|chunk| self.containers.get(&chunk)).flat_map(ChunkTicks::queued);
-        self.ran.iter().chain(&self.this_tick).chain(queued).copied().filter(|tick| area.contains(tick.pos)).collect()
+        let queued = area
+            .chunks()
+            .filter_map(|chunk| self.containers.get(&chunk))
+            .flat_map(ChunkTicks::queued);
+        self.ran
+            .iter()
+            .chain(&self.this_tick)
+            .chain(queued)
+            .copied()
+            .filter(|tick| area.contains(tick.pos))
+            .collect()
     }
 
     pub fn clear_area(&mut self, min: Pos, max: Pos) {
         let area = Area { min, max };
         for chunk in area.chunks() {
-            let Some(ticks) = self.containers.get_mut(&chunk) else { continue };
+            let Some(ticks) = self.containers.get_mut(&chunk) else {
+                continue;
+            };
             let before = ticks.peek();
             ticks.remove_if(|pos| area.contains(pos));
             let after = ticks.peek();
@@ -211,12 +242,22 @@ impl LevelTicks {
     }
 
     pub fn schedule_copies(&mut self, ticks: Vec<ScheduledTick>, offset: Pos) {
-        let Some(lowest) = ticks.iter().map(|tick| tick.sub_tick).min() else { return };
-        let highest = ticks.iter().map(|tick| tick.sub_tick).max().unwrap_or(lowest);
+        let Some(lowest) = ticks.iter().map(|tick| tick.sub_tick).min() else {
+            return;
+        };
+        let highest = ticks
+            .iter()
+            .map(|tick| tick.sub_tick)
+            .max()
+            .unwrap_or(lowest);
         for tick in ticks {
             self.schedule(ScheduledTick {
                 pos: [0, 1, 2].map(|axis| tick.pos[axis].wrapping_add(offset[axis])),
-                sub_tick: tick.sub_tick.wrapping_sub(lowest).wrapping_add(highest).wrapping_add(1),
+                sub_tick: tick
+                    .sub_tick
+                    .wrapping_sub(lowest)
+                    .wrapping_add(highest)
+                    .wrapping_add(1),
                 ..tick
             });
         }

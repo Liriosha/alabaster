@@ -11,7 +11,11 @@ const SHOULDERS: [&str; 2] = ["ShoulderEntityLeft", "ShoulderEntityRight"];
 const SET_FLAGS: [&str; 4] = ["CustomNameVisible", "Silent", "Glowing", "HasVisualFire"];
 
 pub fn clean(mut kept: Compound) -> Compound {
-    let name = kept.remove(CUSTOM_NAME).and_then(|name| component::decode(&Decoding::new(), &name).into_result().ok());
+    let name = kept.remove(CUSTOM_NAME).and_then(|name| {
+        component::decode(&Decoding::new(), &name)
+            .into_result()
+            .ok()
+    });
     if let Some(name) = name {
         kept.insert(CUSTOM_NAME.to_owned(), component::encode(&name));
     }
@@ -25,7 +29,10 @@ pub fn clean(mut kept: Compound) -> Compound {
     if !matches!(kept.get(CUSTOM_DATA), Some(Tag::Compound(data)) if !data.is_empty()) {
         kept.remove(CUSTOM_DATA);
     }
-    if let Some(respawn) = kept.remove(RESPAWN).and_then(|respawn| respawn_again(&respawn)) {
+    if let Some(respawn) = kept
+        .remove(RESPAWN)
+        .and_then(|respawn| respawn_again(&respawn))
+    {
         kept.insert(RESPAWN.to_owned(), Tag::Compound(respawn));
     }
     for shoulder in SHOULDERS {

@@ -10,12 +10,14 @@ use super::super::functions::{CommandFunction, Instantiated, Instantiation};
 use super::super::text::Text;
 use super::arguments::{function_argument, integer, nbt, nbt_path};
 use super::data::only;
-use super::execution::{Accumulator, Action, Callback, ChainModifiers, Control, Escape, Failure, Sink, Step};
+use super::execution::{
+    Accumulator, Action, Callback, ChainModifiers, Control, Escape, Failure, Sink, Step,
+};
 use super::list::format_list;
 use super::message::{CommandError, Message, failure};
 use super::source::{Source, Sources};
 use super::suggestions::{Builder, Suggester, suggest_resources};
-use super::{Chain, CustomExecutor, Ctx};
+use super::{Chain, Ctx, CustomExecutor};
 
 const NAME: &str = "name";
 const ARGUMENTS: &str = "arguments";
@@ -41,7 +43,10 @@ pub fn executors() -> Vec<(String, CustomExecutor)> {
     ];
     for holder in ["block", "entity", "storage"] {
         list.push((format!("function name with {holder} {SOURCE}"), run_data));
-        list.push((format!("function name with {holder} {SOURCE} path"), run_data_path));
+        list.push((
+            format!("function name with {holder} {SOURCE} path"),
+            run_data_path,
+        ));
     }
     list
 }
@@ -54,55 +59,112 @@ pub fn suggest_functions(game: &Game, _: &Ctx, mut builder: Builder) -> Suggesti
 }
 
 impl Game {
-    pub(in crate::game) fn function_collection<'c>(&self, context: &'c Ctx, name: &str) -> Result<(&'c str, SmallVec<[Rc<CommandFunction>; 1]>), CommandError> {
+    pub(in crate::game) fn function_collection<'c>(
+        &self,
+        context: &'c Ctx,
+        name: &str,
+    ) -> Result<(&'c str, SmallVec<[Rc<CommandFunction>; 1]>), CommandError> {
         let (tag, id, cache) = function_argument(context, name);
         let library = &self.functions.library;
         if tag {
-            let functions = library.find_tag(id).ok_or_else(|| failure("arguments.function.tag.unknown", vec![Tag::String(id.to_owned())]))?;
+            let functions = library.find_tag(id).ok_or_else(|| {
+                failure(
+                    "arguments.function.tag.unknown",
+                    vec![Tag::String(id.to_owned())],
+                )
+            })?;
             return Ok((id, functions.iter().cloned().collect()));
         }
         match library.function_cached(id, cache) {
             Some(function) => Ok((id, smallvec::smallvec![function])),
-            None => Err(failure("arguments.function.unknown", vec![Tag::String(id.to_owned())])),
+            None => Err(failure(
+                "arguments.function.unknown",
+                vec![Tag::String(id.to_owned())],
+            )),
         }
     }
 }
 
-fn run_plain(game: &mut Game, control: &mut Control, sender: &Source, chain: &Rc<Chain>, modifiers: ChainModifiers) -> Result<(), Failure> {
+fn run_plain(
+    game: &mut Game,
+    control: &mut Control,
+    sender: &Source,
+    chain: &Rc<Chain>,
+    modifiers: ChainModifiers,
+) -> Result<(), Failure> {
     run_function(game, control, sender, chain, modifiers, |_, _, _| Ok(None))
 }
 
-fn run_compound(game: &mut Game, control: &mut Control, sender: &Source, chain: &Rc<Chain>, modifiers: ChainModifiers) -> Result<(), Failure> {
-    run_function(game, control, sender, chain, modifiers, |_, context, functions| match nbt(context, ARGUMENTS) {
-        Tag::Compound(arguments) => Ok(Some(instantiate_all(functions, arguments))),
-        _ => unreachable!("compound arguments hold compounds"),
-    })
-}
-
-fn run_data(game: &mut Game, control: &mut Control, sender: &Source, chain: &Rc<Chain>, modifiers: ChainModifiers) -> Result<(), Failure> {
-    run_function(game, control, sender, chain, modifiers, |game, context, functions| {
-        let accessor = game.accessor(context, SOURCE)?;
-        game.load_data(&accessor);
-        match &*game.data(&accessor) {
-            Tag::Compound(data) => Ok(Some(instantiate_all(functions, data))),
-            _ => unreachable!("data holders hold compounds"),
-        }
-    })
-}
-
-fn run_data_path(game: &mut Game, control: &mut Control, sender: &Source, chain: &Rc<Chain>, modifiers: ChainModifiers) -> Result<(), Failure> {
-    run_function(game, control, sender, chain, modifiers, |game, context, functions| {
-        let accessor = game.accessor(context, SOURCE)?;
-        game.load_data(&accessor);
-        let path = nbt_path(context, PATH);
-        game.read_path_unordered(&accessor, path, |found| match &*only(found)? {
+fn run_compound(
+    game: &mut Game,
+    control: &mut Control,
+    sender: &Source,
+    chain: &Rc<Chain>,
+    modifiers: ChainModifiers,
+) -> Result<(), Failure> {
+    run_function(
+        game,
+        control,
+        sender,
+        chain,
+        modifiers,
+        |_, context, functions| match nbt(context, ARGUMENTS) {
             Tag::Compound(arguments) => Ok(Some(instantiate_all(functions, arguments))),
-            other => Err(failure(
-                "commands.function.error.argument_not_compound",
-                vec![Tag::String(other.type_name().to_owned())],
-            )),
-        })
-    })
+            _ => unreachable!("compound arguments hold compounds"),
+        },
+    )
+}
+
+fn run_data(
+    game: &mut Game,
+    control: &mut Control,
+    sender: &Source,
+    chain: &Rc<Chain>,
+    modifiers: ChainModifiers,
+) -> Result<(), Failure> {
+    run_function(
+        game,
+        control,
+        sender,
+        chain,
+        modifiers,
+        |game, context, functions| {
+            let accessor = game.accessor(context, SOURCE)?;
+            game.load_data(&accessor);
+            match &*game.data(&accessor) {
+                Tag::Compound(data) => Ok(Some(instantiate_all(functions, data))),
+                _ => unreachable!("data holders hold compounds"),
+            }
+        },
+    )
+}
+
+fn run_data_path(
+    game: &mut Game,
+    control: &mut Control,
+    sender: &Source,
+    chain: &Rc<Chain>,
+    modifiers: ChainModifiers,
+) -> Result<(), Failure> {
+    run_function(
+        game,
+        control,
+        sender,
+        chain,
+        modifiers,
+        |game, context, functions| {
+            let accessor = game.accessor(context, SOURCE)?;
+            game.load_data(&accessor);
+            let path = nbt_path(context, PATH);
+            game.read_path_unordered(&accessor, path, |found| match &*only(found)? {
+                Tag::Compound(arguments) => Ok(Some(instantiate_all(functions, arguments))),
+                other => Err(failure(
+                    "commands.function.error.argument_not_compound",
+                    vec![Tag::String(other.type_name().to_owned())],
+                )),
+            })
+        },
+    )
 }
 
 fn run_function(
@@ -111,20 +173,39 @@ fn run_function(
     sender: &Source,
     chain: &Rc<Chain>,
     modifiers: ChainModifiers,
-    instances: impl FnOnce(&mut Game, &Ctx, &[Rc<CommandFunction>]) -> Result<Option<Instances>, CommandError>,
+    instances: impl FnOnce(
+        &mut Game,
+        &Ctx,
+        &[Rc<CommandFunction>],
+    ) -> Result<Option<Instances>, CommandError>,
 ) -> Result<(), Failure> {
     let context = chain.executable.copy_for(Rc::clone(sender));
     let (id, functions) = game.function_collection(&context, NAME)?;
     if functions.is_empty() {
-        return Err(failure("commands.function.scheduled.no_functions", vec![Tag::String(id.to_owned())]).into());
+        return Err(failure(
+            "commands.function.scheduled.no_functions",
+            vec![Tag::String(id.to_owned())],
+        )
+        .into());
     }
     let mut prepared = instances(game, &context, &functions)?.map(IntoIterator::into_iter);
     let common = sender.for_functions();
     let message = || match functions.as_slice() {
-        [only] => Text::translatable("commands.function.scheduled.single", vec![Tag::String(only.id.to_string())]).into_tag(),
+        [only] => Text::translatable(
+            "commands.function.scheduled.single",
+            vec![Tag::String(only.id.to_string())],
+        )
+        .into_tag(),
         _ => {
-            let names = functions.iter().map(|function| Tag::String(function.id.to_string())).collect();
-            Text::translatable("commands.function.scheduled.multiple", vec![format_list(names)]).into_tag()
+            let names = functions
+                .iter()
+                .map(|function| Tag::String(function.id.to_string()))
+                .collect();
+            Text::translatable(
+                "commands.function.scheduled.multiple",
+                vec![format_list(names)],
+            )
+            .into_tag()
         }
     };
     game.send_success(sender, message, true);
@@ -132,7 +213,13 @@ fn run_function(
         let output = sender.callback.chain(&control.frame().result);
         for function in &functions {
             let collector = decorate(sender, &function.id, &output);
-            queue_call(control, next_instance(&mut prepared, function)?, &common, collector, true);
+            queue_call(
+                control,
+                next_instance(&mut prepared, function)?,
+                &common,
+                collector,
+                true,
+            );
         }
         control.queue(Action::Fallthrough);
         return Ok(());
@@ -141,7 +228,13 @@ fn run_function(
     if functions.len() == 1 || original.is_empty() {
         for function in &functions {
             let collector = decorate(sender, &function.id, &original);
-            queue_call(control, next_instance(&mut prepared, function)?, &common, collector, false);
+            queue_call(
+                control,
+                next_instance(&mut prepared, function)?,
+                &common,
+                collector,
+                false,
+            );
         }
         return Ok(());
     }
@@ -149,7 +242,13 @@ fn run_function(
     let partial = Callback::of(Sink::Accumulate(Rc::clone(&accumulator)));
     for function in &functions {
         let collector = decorate(sender, &function.id, &partial);
-        queue_call(control, next_instance(&mut prepared, function)?, &common, collector, false);
+        queue_call(
+            control,
+            next_instance(&mut prepared, function)?,
+            &common,
+            collector,
+            false,
+        );
     }
     control.queue(Action::Accumulated {
         accumulator,
@@ -184,14 +283,25 @@ fn instantiate_all(functions: &[Rc<CommandFunction>], arguments: &Compound) -> I
     instances
 }
 
-fn next_instance(prepared: &mut Option<smallvec::IntoIter<[Result<Rc<Instantiated>, Failure>; 1]>>, function: &CommandFunction) -> Result<Rc<Instantiated>, Failure> {
+fn next_instance(
+    prepared: &mut Option<smallvec::IntoIter<[Result<Rc<Instantiated>, Failure>; 1]>>,
+    function: &CommandFunction,
+) -> Result<Rc<Instantiated>, Failure> {
     match prepared {
-        Some(instances) => instances.next().expect("functions after a failed instantiation are never queued"),
+        Some(instances) => instances
+            .next()
+            .expect("functions after a failed instantiation are never queued"),
         None => instantiate(function, None, CALL_FAILURE),
     }
 }
 
-fn queue_call(control: &mut Control, function: Rc<Instantiated>, source: &Source, callback: Callback, returns_parent: bool) {
+fn queue_call(
+    control: &mut Control,
+    function: Rc<Instantiated>,
+    source: &Source,
+    callback: Callback,
+    returns_parent: bool,
+) {
     control.queue(Action::Call {
         function,
         callback,
@@ -200,11 +310,25 @@ fn queue_call(control: &mut Control, function: Rc<Instantiated>, source: &Source
     });
 }
 
-fn instantiate(function: &CommandFunction, arguments: Option<&Compound>, key: &'static str) -> Result<Rc<Instantiated>, Failure> {
-    function.instantiate(arguments).map_err(|Instantiation(reason)| failure(key, vec![Tag::String(function.id.to_string()), reason]).into())
+fn instantiate(
+    function: &CommandFunction,
+    arguments: Option<&Compound>,
+    key: &'static str,
+) -> Result<Rc<Instantiated>, Failure> {
+    function
+        .instantiate(arguments)
+        .map_err(|Instantiation(reason)| {
+            failure(key, vec![Tag::String(function.id.to_string()), reason]).into()
+        })
 }
 
-fn return_value(game: &mut Game, control: &mut Control, sender: &Source, chain: &Rc<Chain>, _: ChainModifiers) -> Result<(), Failure> {
+fn return_value(
+    game: &mut Game,
+    control: &mut Control,
+    sender: &Source,
+    chain: &Rc<Chain>,
+    _: ChainModifiers,
+) -> Result<(), Failure> {
     let value = integer(&chain.executable, VALUE);
     game.report_result(&sender.callback, true, value)?;
     game.report_result(&control.frame().result, true, value)?;
@@ -212,7 +336,13 @@ fn return_value(game: &mut Game, control: &mut Control, sender: &Source, chain: 
     Ok(())
 }
 
-fn return_fail(game: &mut Game, control: &mut Control, sender: &Source, _: &Rc<Chain>, _: ChainModifiers) -> Result<(), Failure> {
+fn return_fail(
+    game: &mut Game,
+    control: &mut Control,
+    sender: &Source,
+    _: &Rc<Chain>,
+    _: ChainModifiers,
+) -> Result<(), Failure> {
     game.report_result(&sender.callback, false, 0)?;
     game.report_result(&control.frame().result, false, 0)?;
     control.discard_frame();
@@ -236,7 +366,11 @@ pub fn return_run(_: &mut Game, control: &mut Control, mut step: Step) -> Result
     Ok(())
 }
 
-pub fn if_function<const PASSES_NONZERO: bool>(game: &mut Game, control: &mut Control, step: Step) -> Result<(), Escape> {
+pub fn if_function<const PASSES_NONZERO: bool>(
+    game: &mut Game,
+    control: &mut Control,
+    step: Step,
+) -> Result<(), Escape> {
     let context = step.chain.modifiers[step.stage].copy_for(Rc::clone(&step.original));
     let functions = match game.function_collection(&context, NAME) {
         Ok((_, functions)) => functions,
@@ -250,7 +384,11 @@ pub fn if_function<const PASSES_NONZERO: bool>(game: &mut Game, control: &mut Co
     }
     let mut instantiated = Vec::with_capacity(functions.len());
     for function in &functions {
-        match instantiate(function, None, "commands.execute.function.instantiationFailure") {
+        match instantiate(
+            function,
+            None,
+            "commands.execute.function.instantiationFailure",
+        ) {
             Ok(function) => instantiated.push(function),
             Err(Failure::Syntax(error)) => {
                 game.handle_error(&step.original, error, step.modifiers.forked);
@@ -274,6 +412,9 @@ pub fn if_function<const PASSES_NONZERO: bool>(game: &mut Game, control: &mut Co
         });
     }
     let modifiers = step.modifiers;
-    control.queue(Action::Filtered(step.next(modifiers, Sources::new()), passed));
+    control.queue(Action::Filtered(
+        step.next(modifiers, Sources::new()),
+        passed,
+    ));
     Ok(())
 }

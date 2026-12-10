@@ -1,13 +1,18 @@
 use calcite_data::{Block, Direction};
-use calcite_java::mth::{DEG_TO_RAD, floor, sin, cos};
 use calcite_items::ItemStack;
+use calcite_java::mth::{DEG_TO_RAD, cos, floor, sin};
 use calcite_protocol::play::BlockHit;
 
 use super::super::Level;
 use super::super::blocks::Pos;
 use super::{NotPorted, can_be_replaced};
 
-const HORIZONTAL_BY_DATA: [Direction; 4] = [Direction::South, Direction::West, Direction::North, Direction::East];
+const HORIZONTAL_BY_DATA: [Direction; 4] = [
+    Direction::South,
+    Direction::West,
+    Direction::North,
+    Direction::East,
+];
 const QUARTER_TURN: f32 = 90.0;
 const DIRECTIONAL_CURSOR: [f32; 3] = [0.5, 0.0, 0.5];
 
@@ -34,9 +39,21 @@ impl Looking {
         let z_yaw = if z_pos { yaw_cos } else { -yaw_cos };
         let x_mag = x_yaw * pitch_cos;
         let z_mag = z_yaw * pitch_cos;
-        let axis_x = if x_pos { Direction::East } else { Direction::West };
-        let axis_y = if y_pos { Direction::Up } else { Direction::Down };
-        let axis_z = if z_pos { Direction::South } else { Direction::North };
+        let axis_x = if x_pos {
+            Direction::East
+        } else {
+            Direction::West
+        };
+        let axis_y = if y_pos {
+            Direction::Up
+        } else {
+            Direction::Down
+        };
+        let axis_z = if z_pos {
+            Direction::South
+        } else {
+            Direction::North
+        };
         if x_yaw > z_yaw {
             if y_mag > x_mag {
                 ordered(axis_y, axis_x, axis_z)
@@ -56,7 +73,14 @@ impl Looking {
 }
 
 fn ordered(first: Direction, second: Direction, third: Direction) -> [Direction; 6] {
-    [first, second, third, third.opposite(), second.opposite(), first.opposite()]
+    [
+        first,
+        second,
+        third,
+        third.opposite(),
+        second.opposite(),
+        first.opposite(),
+    ]
 }
 
 pub struct PlaceContext {
@@ -70,14 +94,36 @@ pub struct PlaceContext {
 }
 
 impl PlaceContext {
-    pub fn directional(pos: Pos, facing: Direction, stack: &ItemStack, clicked: Direction) -> PlaceContext {
-        let horizontal = if facing.is_horizontal() { facing } else { Direction::North };
-        let index = HORIZONTAL_BY_DATA.iter().position(|direction| *direction == horizontal).unwrap_or(0);
+    pub fn directional(
+        pos: Pos,
+        facing: Direction,
+        stack: &ItemStack,
+        clicked: Direction,
+    ) -> PlaceContext {
+        let horizontal = if facing.is_horizontal() {
+            facing
+        } else {
+            Direction::North
+        };
+        let index = HORIZONTAL_BY_DATA
+            .iter()
+            .position(|direction| *direction == horizontal)
+            .unwrap_or(0);
         let yaw = index as f32 * QUARTER_TURN;
         PlaceContext {
-            hit: BlockHit { pos, direction: clicked, cursor: DIRECTIONAL_CURSOR, inside: false, world_border: false },
+            hit: BlockHit {
+                pos,
+                direction: clicked,
+                cursor: DIRECTIONAL_CURSOR,
+                inside: false,
+                world_border: false,
+            },
             stack: stack.clone(),
-            looking: Looking { yaw, head_yaw: yaw, pitch: 0.0 },
+            looking: Looking {
+                yaw,
+                head_yaw: yaw,
+                pitch: 0.0,
+            },
             secondary: false,
             game_master: false,
             age: None,
@@ -105,10 +151,21 @@ impl PlaceContext {
         Ok(context)
     }
 
-    pub fn at(&self, level: &Level, pos: Pos, direction: Direction) -> Result<PlaceContext, NotPorted> {
+    pub fn at(
+        &self,
+        level: &Level,
+        pos: Pos,
+        direction: Direction,
+    ) -> Result<PlaceContext, NotPorted> {
         let step = direction.offset();
         let cursor = [0, 1, 2].map(|axis| 0.5 + step[axis] as f32 * 0.5);
-        let hit = BlockHit { pos, direction, cursor, inside: false, world_border: false };
+        let hit = BlockHit {
+            pos,
+            direction,
+            cursor,
+            inside: false,
+            world_border: false,
+        };
         let mut context = PlaceContext::new(level, hit, &self.stack, self.looking, self.secondary)?;
         context.game_master = self.game_master;
         Ok(context)
@@ -171,7 +228,9 @@ impl PlaceContext {
             return directions;
         }
         let opposite = self.face().opposite();
-        if let Some(index) = directions.iter().position(|direction| *direction == opposite)
+        if let Some(index) = directions
+            .iter()
+            .position(|direction| *direction == opposite)
             && index > 0
         {
             directions[..=index].rotate_right(1);

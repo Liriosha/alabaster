@@ -37,8 +37,12 @@ impl FallLocation {
             "minecraft:ladder" => FallLocation::Ladder,
             _ if state.is_in_tag(TRAPDOORS) => FallLocation::Ladder,
             "minecraft:vine" => FallLocation::Vines,
-            "minecraft:weeping_vines" | "minecraft:weeping_vines_plant" => FallLocation::WeepingVines,
-            "minecraft:twisting_vines" | "minecraft:twisting_vines_plant" => FallLocation::TwistingVines,
+            "minecraft:weeping_vines" | "minecraft:weeping_vines_plant" => {
+                FallLocation::WeepingVines
+            }
+            "minecraft:twisting_vines" | "minecraft:twisting_vines_plant" => {
+                FallLocation::TwistingVines
+            }
             "minecraft:scaffolding" => FallLocation::Scaffolding,
             _ => FallLocation::OtherClimbable,
         }
@@ -92,7 +96,13 @@ pub struct Victim<'a> {
 }
 
 impl CombatTracker {
-    pub fn record_damage(&mut self, source: &DamageSource, damage: f32, fall: Fall, victim: &Victim) -> Vec<CombatChange> {
+    pub fn record_damage(
+        &mut self,
+        source: &DamageSource,
+        damage: f32,
+        fall: Fall,
+        victim: &Victim,
+    ) -> Vec<CombatChange> {
         let mut changes = self.recheck_status(victim);
         self.entries.push(CombatEntry {
             source: source.clone(),
@@ -112,7 +122,11 @@ impl CombatTracker {
     }
 
     pub fn recheck_status(&mut self, victim: &Victim) -> Vec<CombatChange> {
-        let reset = if self.in_combat { COMBAT_RESET_TICKS } else { DAMAGE_RESET_TICKS };
+        let reset = if self.in_combat {
+            COMBAT_RESET_TICKS
+        } else {
+            DAMAGE_RESET_TICKS
+        };
         let expired = victim.age.wrapping_sub(self.last_damage_time) as i32 > reset as i32;
         if !self.taking_damage || victim.alive && !expired {
             return Vec::new();
@@ -139,12 +153,15 @@ impl CombatTracker {
 
     pub fn death_message(&self, victim: &Victim) -> Tag {
         let Some(killing) = self.entries.last() else {
-            return Text::translatable("death.attack.generic", vec![victim.name.clone()]).into_tag();
+            return Text::translatable("death.attack.generic", vec![victim.name.clone()])
+                .into_tag();
         };
         let source = &killing.source;
         let data = source.data();
         match (data.death_message, self.most_significant_fall()) {
-            (DeathMessageType::FallVariants, Some(knock_off)) => fall_message(knock_off, source.causing.as_ref(), victim),
+            (DeathMessageType::FallVariants, Some(knock_off)) => {
+                fall_message(knock_off, source.causing.as_ref(), victim)
+            }
             (DeathMessageType::IntentionalGameDesign, _) => {
                 let key = format!("death.attack.{}", data.message_id);
                 let link = Text::translatable(&format!("{key}.link"), Vec::new()).into_tag();
@@ -152,7 +169,11 @@ impl CombatTracker {
                     .open_url(BUG_LINK)
                     .hover_text(Text::literal(BUG_ID).into_tag())
                     .into_tag();
-                Text::translatable(&format!("{key}.message"), vec![victim.name.clone(), bracketed]).into_tag()
+                Text::translatable(
+                    &format!("{key}.message"),
+                    vec![victim.name.clone(), bracketed],
+                )
+                .into_tag()
             }
             _ => localized_death_message(source, victim),
         }
@@ -160,7 +181,11 @@ impl CombatTracker {
 
     pub fn attacker_uuids(&self) -> Vec<u128> {
         let mut uuids: Vec<u128> = Vec::new();
-        for uuid in self.entries.iter().filter_map(|entry| entry.source.causing.as_ref().map(|causing| causing.uuid)) {
+        for uuid in self
+            .entries
+            .iter()
+            .filter_map(|entry| entry.source.causing.as_ref().map(|causing| causing.uuid))
+        {
             if !uuids.contains(&uuid) {
                 uuids.push(uuid);
             }
@@ -169,7 +194,11 @@ impl CombatTracker {
     }
 
     pub fn refresh_attackers(&mut self, current: &[Culprit]) {
-        for causing in self.entries.iter_mut().filter_map(|entry| entry.source.causing.as_mut()) {
+        for causing in self
+            .entries
+            .iter_mut()
+            .filter_map(|entry| entry.source.causing.as_mut())
+        {
             if let Some(found) = current.iter().find(|found| found.uuid == causing.uuid) {
                 causing.name = found.name.clone();
                 causing.held_name = found.held_name.clone();
@@ -184,11 +213,20 @@ impl CombatTracker {
         for (index, entry) in self.entries.iter().enumerate() {
             let fake = entry.source.is(ALWAYS_MOST_SIGNIFICANT_FALL);
             let fall_distance = if fake { f32::MAX } else { entry.fall_distance };
-            if (entry.source.is(IS_FALL) || fake) && fall_distance > 0.0 && (result.is_none() || fall_distance > best_fall) {
-                result = Some(if index > 0 { &self.entries[index - 1] } else { entry });
+            if (entry.source.is(IS_FALL) || fake)
+                && fall_distance > 0.0
+                && (result.is_none() || fall_distance > best_fall)
+            {
+                result = Some(if index > 0 {
+                    &self.entries[index - 1]
+                } else {
+                    entry
+                });
                 best_fall = fall_distance;
             }
-            if entry.fall_location.is_some() && alternative.is_none_or(|best| entry.damage > best.damage) {
+            if entry.fall_location.is_some()
+                && alternative.is_none_or(|best| entry.damage > best.damage)
+            {
                 alternative = Some(entry);
             }
         }
@@ -201,8 +239,14 @@ impl CombatTracker {
 
 fn with_item(key: &str, victim: &Victim, attacker: &Culprit) -> Tag {
     match &attacker.held_name {
-        Some(item) => Text::translatable(&format!("{key}.item"), vec![victim.name.clone(), attacker.name.clone(), item.clone()]).into_tag(),
-        None => Text::translatable(key, vec![victim.name.clone(), attacker.name.clone()]).into_tag(),
+        Some(item) => Text::translatable(
+            &format!("{key}.item"),
+            vec![victim.name.clone(), attacker.name.clone(), item.clone()],
+        )
+        .into_tag(),
+        None => {
+            Text::translatable(key, vec![victim.name.clone(), attacker.name.clone()]).into_tag()
+        }
     }
 }
 
@@ -210,7 +254,11 @@ fn fall_message(knock_off: &CombatEntry, killer: Option<&Culprit>, victim: &Vict
     let source = &knock_off.source;
     if source.is(IS_FALL) || source.is(ALWAYS_MOST_SIGNIFICANT_FALL) {
         let location = knock_off.fall_location.map_or("generic", FallLocation::id);
-        return Text::translatable(&format!("death.fell.accident.{location}"), vec![victim.name.clone()]).into_tag();
+        return Text::translatable(
+            &format!("death.fell.accident.{location}"),
+            vec![victim.name.clone()],
+        )
+        .into_tag();
     }
     if let Some(attacker) = &source.causing
         && killer.is_none_or(|killer| killer.name != attacker.name)
@@ -227,14 +275,26 @@ pub fn localized_death_message(source: &DamageSource, victim: &Victim) -> Tag {
     let key = format!("death.attack.{}", source.data().message_id);
     match source.causing.as_ref().or(source.direct.as_ref()) {
         None => match victim.kill_credit {
-            Some(credit) => Text::translatable(&format!("{key}.player"), vec![victim.name.clone(), credit.name.clone()]).into_tag(),
+            Some(credit) => Text::translatable(
+                &format!("{key}.player"),
+                vec![victim.name.clone(), credit.name.clone()],
+            )
+            .into_tag(),
             None => Text::translatable(&key, vec![victim.name.clone()]).into_tag(),
         },
         Some(named) => {
-            let held = source.causing.as_ref().and_then(|causing| causing.held_name.clone());
+            let held = source
+                .causing
+                .as_ref()
+                .and_then(|causing| causing.held_name.clone());
             match held {
-                Some(item) => Text::translatable(&format!("{key}.item"), vec![victim.name.clone(), named.name.clone(), item]).into_tag(),
-                None => Text::translatable(&key, vec![victim.name.clone(), named.name.clone()]).into_tag(),
+                Some(item) => Text::translatable(
+                    &format!("{key}.item"),
+                    vec![victim.name.clone(), named.name.clone(), item],
+                )
+                .into_tag(),
+                None => Text::translatable(&key, vec![victim.name.clone(), named.name.clone()])
+                    .into_tag(),
             }
         }
     }

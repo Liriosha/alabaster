@@ -1,5 +1,6 @@
 use calcite_ai::{
-    AvoidEntityGoal, FloatGoal, LookAtMobGoal, LookAtPlayerGoal, LookAtTradingPlayerGoal, MoveTowardsRestrictionGoal, PanicGoal, RandomStrollGoal, Threats, TradeWithPlayerGoal,
+    AvoidEntityGoal, FloatGoal, LookAtMobGoal, LookAtPlayerGoal, LookAtTradingPlayerGoal,
+    MoveTowardsRestrictionGoal, PanicGoal, RandomStrollGoal, Threats, TradeWithPlayerGoal,
     UseItemGoal, WanderToPositionGoal,
 };
 use calcite_items::{ItemStack, MerchantOffer};
@@ -15,7 +16,11 @@ use crate::game::entities::data::{INVISIBLE_FLAG, SynchedData};
 use crate::game::entities::entity::{Behavior, Entity};
 
 pub const WANDERING_TRADER: &str = "minecraft:wandering_trader";
-pub const TRADE_SETS: [&str; 3] = ["minecraft:wandering_trader/buying", "minecraft:wandering_trader/uncommon", "minecraft:wandering_trader/common"];
+pub const TRADE_SETS: [&str; 3] = [
+    "minecraft:wandering_trader/buying",
+    "minecraft:wandering_trader/uncommon",
+    "minecraft:wandering_trader/common",
+];
 const INVENTORY_SIZE: usize = 8;
 const POTION: &str = "minecraft:potion";
 const INVISIBILITY: &str = "minecraft:invisibility";
@@ -77,7 +82,8 @@ impl WanderingTrader {
 
     pub fn load(&mut self, tag: &Compound, data: &mut SynchedData) {
         self.offers = tag.get("Offers").and_then(calcite_items::decode_offers);
-        self.inventory.load(tag.list("Inventory").unwrap_or_default());
+        self.inventory
+            .load(tag.list("Inventory").unwrap_or_default());
         self.despawn_delay = tag.int("DespawnDelay").unwrap_or(0);
         self.wander_target = match tag.int_array("wander_target") {
             Some(&[x, y, z]) => Some([x, y, z]),
@@ -98,7 +104,9 @@ impl WanderingTrader {
 
 pub fn voice(trader: &WanderingTrader, voice: Voice) -> Option<u32> {
     let name = match voice {
-        Voice::Ambient if trader.trading_player.is_some() => "minecraft:entity.wandering_trader.trade",
+        Voice::Ambient if trader.trading_player.is_some() => {
+            "minecraft:entity.wandering_trader.trade"
+        }
         Voice::Ambient => "minecraft:entity.wandering_trader.ambient",
         Voice::Hurt => "minecraft:entity.wandering_trader.hurt",
         Voice::Death => "minecraft:entity.wandering_trader.death",
@@ -108,7 +116,11 @@ pub fn voice(trader: &WanderingTrader, voice: Voice) -> Option<u32> {
 }
 
 pub fn consume_sound(stack: &ItemStack) -> u32 {
-    sound_id(if held_is(stack, MILK_BUCKET) { DRINK_MILK } else { DRINK_POTION })
+    sound_id(if held_is(stack, MILK_BUCKET) {
+        DRINK_MILK
+    } else {
+        DRINK_POTION
+    })
 }
 
 pub fn trader_of(entity: &Entity) -> Option<&WanderingTrader> {
@@ -144,17 +156,48 @@ pub fn register_goals(mob: &mut MobState) {
     let invisibility = super::raider::potion_stack(POTION, INVISIBILITY);
     let goals = &mut mob.selectors.goals;
     goals.add_goal(0, Box::new(FloatGoal::new()));
-    goals.add_goal(0, Box::new(UseItemGoal::new(invisibility, Some(sound_id(DISAPPEARED)), hides)));
-    goals.add_goal(0, Box::new(UseItemGoal::new(stack_of(MILK_BUCKET), Some(sound_id(REAPPEARED)), shows)));
+    goals.add_goal(
+        0,
+        Box::new(UseItemGoal::new(
+            invisibility,
+            Some(sound_id(DISAPPEARED)),
+            hides,
+        )),
+    );
+    goals.add_goal(
+        0,
+        Box::new(UseItemGoal::new(
+            stack_of(MILK_BUCKET),
+            Some(sound_id(REAPPEARED)),
+            shows,
+        )),
+    );
     goals.add_goal(1, Box::new(TradeWithPlayerGoal));
     for (threat, distance) in THREATS {
-        goals.add_goal(1, Box::new(AvoidEntityGoal::new(threat, distance, AVOID_SPEED, AVOID_SPEED)));
+        goals.add_goal(
+            1,
+            Box::new(AvoidEntityGoal::new(
+                threat,
+                distance,
+                AVOID_SPEED,
+                AVOID_SPEED,
+            )),
+        );
     }
     goals.add_goal(1, Box::new(PanicGoal::new(PANIC_SPEED)));
     goals.add_goal(1, Box::new(LookAtTradingPlayerGoal::default()));
-    goals.add_goal(2, Box::new(WanderToPositionGoal::new(WANDER_STOP_DISTANCE, WALK_SPEED)));
+    goals.add_goal(
+        2,
+        Box::new(WanderToPositionGoal::new(WANDER_STOP_DISTANCE, WALK_SPEED)),
+    );
     goals.add_goal(4, Box::new(MoveTowardsRestrictionGoal::new(WALK_SPEED)));
     goals.add_goal(8, Box::new(RandomStrollGoal::water_avoiding(WALK_SPEED)));
-    goals.add_goal(9, Box::new(LookAtPlayerGoal::interact(INTERACT_DISTANCE, INTERACT_PROBABILITY)));
+    goals.add_goal(
+        9,
+        Box::new(LookAtPlayerGoal::interact(
+            INTERACT_DISTANCE,
+            INTERACT_PROBABILITY,
+        )),
+    );
     goals.add_goal(10, Box::new(LookAtMobGoal::new(LOOK_DISTANCE)));
 }

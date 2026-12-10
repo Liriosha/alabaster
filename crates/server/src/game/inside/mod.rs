@@ -3,19 +3,19 @@ mod census;
 mod collector;
 mod outcomes;
 
-use calcite_data::{BlockState, FluidType};
 use calcite_data::damage_type_ids::{IN_FIRE, LAVA};
 use calcite_data::game_rule_ids::PLAYERS_NETHER_PORTAL_DEFAULT_DELAY;
+use calcite_data::{BlockState, FluidType};
 use calcite_physics::CollisionContext;
 
 use self::collector::{Action, Collector, Deferred, InsideEffect};
 use crate::game::freezing::frozen_for;
-use crate::game::play::{DamageSource, EffectInstance};
 use crate::game::play::body::{Body, Footstep, Place};
+use crate::game::play::{DamageSource, EffectInstance};
 use crate::physics::{Intersection, Movement, Walker};
 use crate::world::World;
-use crate::world::portal_kind::resets_player_fall;
 use crate::world::game_events::Source;
+use crate::world::portal_kind::resets_player_fall;
 
 const LEGACY_OFFSET: f32 = 0.2;
 const FIRE_IGNITE_TICKS: i32 = 160;
@@ -187,11 +187,26 @@ pub struct Survey {
     fall: Option<f64>,
 }
 
-pub fn survey(body: &Body, around: &Surroundings, movements: &[Movement], every_block: bool, accumulate: bool) -> Survey {
+pub fn survey(
+    body: &Body,
+    around: &Surroundings,
+    movements: &[Movement],
+    every_block: bool,
+    accumulate: bool,
+) -> Survey {
     let effect_pos = body.on_pos_below(&around.place, LEGACY_OFFSET);
     let effect_state = around.world.block_state(around.level, effect_pos);
-    let fall = accumulate.then(|| movements.iter().fold(0.0, |y, movement| y + (movement.to[1] - movement.from[1])));
-    let walker = Walker { world: around.world, level: around.level, size: around.place.size, context: around.context };
+    let fall = accumulate.then(|| {
+        movements
+            .iter()
+            .fold(0.0, |y, movement| y + (movement.to[1] - movement.from[1]))
+    });
+    let walker = Walker {
+        world: around.world,
+        level: around.level,
+        size: around.place.size,
+        context: around.context,
+    };
     let intersections = match walker.quiet_chunk(movements) {
         Some(chunk) if !every_block => {
             around.world.levels[around.level].touch_chunk(chunk);
@@ -199,7 +214,12 @@ pub fn survey(body: &Body, around: &Surroundings, movements: &[Movement], every_
         }
         _ => walker.intersections(movements),
     };
-    Survey { effect_pos, effect_state, intersections, fall }
+    Survey {
+        effect_pos,
+        effect_state,
+        intersections,
+        fall,
+    }
 }
 
 pub fn apply_block_effects(insider: &mut impl Insider, around: &Surroundings, survey: Survey) {
@@ -242,7 +262,12 @@ pub fn inside_block(insider: &mut impl Insider, around: &Surroundings, at: &Inte
     blocks::entity_inside(insider, around, at, &mut Collector::default());
 }
 
-fn inside(insider: &mut impl Insider, around: &Surroundings, at: &Intersection, collector: &mut Collector) {
+fn inside(
+    insider: &mut impl Insider,
+    around: &Surroundings,
+    at: &Intersection,
+    collector: &mut Collector,
+) {
     if at.block {
         collector.advance_step(at.step);
         blocks::entity_inside(insider, around, at, collector);
@@ -252,7 +277,12 @@ fn inside(insider: &mut impl Insider, around: &Surroundings, at: &Intersection, 
         if at.centered {
             insider.body_mut().reset_fall();
         }
-        if insider.player() && resets_player_fall(at.state, around.world.rules.int(PLAYERS_NETHER_PORTAL_DEFAULT_DELAY) == 0) {
+        if insider.player()
+            && resets_player_fall(
+                at.state,
+                around.world.rules.int(PLAYERS_NETHER_PORTAL_DEFAULT_DELAY) == 0,
+            )
+        {
             insider.body_mut().reset_fall();
         }
     }
@@ -291,7 +321,10 @@ fn apply(insider: &mut impl Insider, around: &Surroundings, action: Action) {
         }
         Action::Deferred(Deferred::LavaHurt) => lava_hurt(insider),
         Action::Deferred(Deferred::DestroyPowderSnow(pos)) => {
-            if insider.on_fire() && (around.mob_griefing || insider.player()) && insider.may_interact(pos) {
+            if insider.on_fire()
+                && (around.mob_griefing || insider.player())
+                && insider.may_interact(pos)
+            {
                 insider.outcome(Outcome::DestroyBlock(pos));
             }
         }
@@ -342,7 +375,10 @@ fn lava_hurt(insider: &mut impl Insider) {
     if insider.fire_immune() {
         return;
     }
-    if insider.hurt(&DamageSource::of(LAVA.get()), LAVA_DAMAGE) && insider.lava_hurt_sound() && !insider.silent() {
+    if insider.hurt(&DamageSource::of(LAVA.get()), LAVA_DAMAGE)
+        && insider.lava_hurt_sound()
+        && !insider.silent()
+    {
         let pitch = BURN_PITCH + insider.next_float() * BURN_SPREAD;
         let sound = Footstep {
             sound: crate::game::sounds::sound_id(BURN_SOUND).into(),
@@ -363,7 +399,8 @@ fn extinguish_sound(insider: &mut impl Insider) {
     if insider.silent() {
         return;
     }
-    let pitch = EXTINGUISH_PITCH + (insider.next_float() - insider.next_float()) * EXTINGUISH_SPREAD;
+    let pitch =
+        EXTINGUISH_PITCH + (insider.next_float() - insider.next_float()) * EXTINGUISH_SPREAD;
     let sound = Footstep {
         sound: crate::game::sounds::sound_id(EXTINGUISH_SOUND).into(),
         volume: EXTINGUISH_VOLUME,

@@ -1,6 +1,6 @@
 use calcite_data::attribute_ids::{
-    AIR_DRAG_MODIFIER, BOUNCINESS, FRICTION_MODIFIER, GRAVITY, JUMP_STRENGTH, MOVEMENT_EFFICIENCY, MOVEMENT_SPEED, STEP_HEIGHT,
-    WATER_MOVEMENT_EFFICIENCY,
+    AIR_DRAG_MODIFIER, BOUNCINESS, FRICTION_MODIFIER, GRAVITY, JUMP_STRENGTH, MOVEMENT_EFFICIENCY,
+    MOVEMENT_SPEED, STEP_HEIGHT, WATER_MOVEMENT_EFFICIENCY,
 };
 use calcite_data::effect_ids::{DOLPHINS_GRACE, JUMP_BOOST, LEVITATION, SLOW_FALLING};
 
@@ -39,7 +39,9 @@ impl Afflicted {
             levitation: effects.amplifier(LEVITATION),
             slow_falling: effects.has(SLOW_FALLING),
             dolphins_grace: effects.has(DOLPHINS_GRACE),
-            jump_boost: effects.amplifier(JUMP_BOOST).map_or(0.0, |amplifier| JUMP_BOOST_PER_LEVEL * (amplifier as f32 + 1.0)),
+            jump_boost: effects.amplifier(JUMP_BOOST).map_or(0.0, |amplifier| {
+                JUMP_BOOST_PER_LEVEL * (amplifier as f32 + 1.0)
+            }),
         }
     }
 }
@@ -53,7 +55,12 @@ pub struct Bearing {
 
 impl Bearing {
     pub fn grip(&self) -> Grip {
-        Grip { climbing: None, flying: self.flying, spectator: self.spectator, fall_flying: self.fall_flying }
+        Grip {
+            climbing: None,
+            flying: self.flying,
+            spectator: self.spectator,
+            fall_flying: self.fall_flying,
+        }
     }
 }
 
@@ -67,7 +74,12 @@ pub struct Grip {
 
 impl Grip {
     pub fn living(climbing: Option<bool>) -> Grip {
-        Grip { climbing, flying: false, spectator: false, fall_flying: false }
+        Grip {
+            climbing,
+            flying: false,
+            spectator: false,
+            fall_flying: false,
+        }
     }
 }
 
@@ -131,7 +143,13 @@ pub struct Physique {
 }
 
 impl Physique {
-    pub fn of(attributes: &Attributes, data: &EntityData, bearing: &Bearing, immersion: Immersion, afflicted: Afflicted) -> Physique {
+    pub fn of(
+        attributes: &Attributes,
+        data: &EntityData,
+        bearing: &Bearing,
+        immersion: Immersion,
+        afflicted: Afflicted,
+    ) -> Physique {
         Physique {
             fall: FallRule::Landing,
             max_up_step: attributes.value(STEP_HEIGHT) as f32,
@@ -224,11 +242,19 @@ impl Physique {
     }
 
     pub fn immersed(self, immersion: Immersion, afflicted: Afflicted) -> Physique {
-        Physique { immersion, afflicted, ..self }
+        Physique {
+            immersion,
+            afflicted,
+            ..self
+        }
     }
 
     pub fn remote(self) -> Physique {
-        Physique { authoritative: false, simulates: false, ..self }
+        Physique {
+            authoritative: false,
+            simulates: false,
+            ..self
+        }
     }
 
     pub fn inert(gravity: f64, no_physics: bool, movement_offset: f32) -> Physique {
@@ -290,7 +316,10 @@ impl Physique {
     }
 
     pub fn stepless(self) -> Physique {
-        Physique { max_up_step: 0.0, ..self }
+        Physique {
+            max_up_step: 0.0,
+            ..self
+        }
     }
 
     pub fn dragged(self, air_drag: f32) -> Physique {
@@ -302,27 +331,45 @@ impl Physique {
     }
 
     pub fn ignoring_falls(self) -> Physique {
-        Physique { fall: FallRule::Ignored, ..self }
+        Physique {
+            fall: FallRule::Ignored,
+            ..self
+        }
     }
 
     pub fn resetting_falls(self) -> Physique {
-        Physique { fall: FallRule::Reset, ..self }
+        Physique {
+            fall: FallRule::Reset,
+            ..self
+        }
     }
 
     pub fn discarding_friction(self, discard_friction: bool) -> Physique {
-        Physique { discard_friction, ..self }
+        Physique {
+            discard_friction,
+            ..self
+        }
     }
 
     pub fn standing_on_lava(self) -> Physique {
-        Physique { stands_on_lava: true, ..self }
+        Physique {
+            stands_on_lava: true,
+            ..self
+        }
     }
 
     pub fn rail_bound(self) -> Physique {
-        Physique { rail_bound: true, ..self }
+        Physique {
+            rail_bound: true,
+            ..self
+        }
     }
 
     pub fn slowed_in_water(self, water_slow_down: f32) -> Physique {
-        Physique { water_slow_down, ..self }
+        Physique {
+            water_slow_down,
+            ..self
+        }
     }
 
     pub fn passing_through(self, no_physics: bool) -> Physique {
@@ -334,7 +381,10 @@ impl Physique {
     }
 
     pub fn beating(self, wing_beat: super::steps::WingBeat) -> Physique {
-        Physique { wing_beat: Some(wing_beat), ..self }
+        Physique {
+            wing_beat: Some(wing_beat),
+            ..self
+        }
     }
 
     pub fn crouched(self, crouching: bool) -> Physique {
@@ -357,19 +407,33 @@ impl Physique {
     }
 
     pub fn falling_like_boat(self, passenger: bool) -> Physique {
-        Physique { fall: FallRule::Boat { passenger }, ..self }
+        Physique {
+            fall: FallRule::Boat { passenger },
+            ..self
+        }
     }
 
     pub fn grip(&self) -> Grip {
-        Grip { climbing: self.climbing, flying: self.flying, spectator: self.spectator, fall_flying: self.fall_flying }
+        Grip {
+            climbing: self.climbing,
+            flying: self.flying,
+            spectator: self.spectator,
+            fall_flying: self.fall_flying,
+        }
     }
 
     pub fn colliding(self, collider: Collider) -> Physique {
-        Physique { collider: Some(collider), ..self }
+        Physique {
+            collider: Some(collider),
+            ..self
+        }
     }
 
     pub fn gliding_by_flag(self, fall_flying: bool) -> Physique {
-        Physique { fall_flying, ..self }
+        Physique {
+            fall_flying,
+            ..self
+        }
     }
 
     pub fn jumping_by_flag(self, jumping: bool) -> Physique {
@@ -377,7 +441,10 @@ impl Physique {
     }
 
     pub fn after_powder_snow(self, was_in_powder_snow: bool) -> Physique {
-        Physique { was_in_powder_snow, ..self }
+        Physique {
+            was_in_powder_snow,
+            ..self
+        }
     }
 
     pub fn climbing_by_rule(self, climbing: Option<bool>) -> Physique {

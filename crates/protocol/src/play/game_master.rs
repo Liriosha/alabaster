@@ -52,7 +52,11 @@ pub struct StructureBlockEdit {
 
 fn read_enum(reader: &mut Reader, count: i32) -> Result<i32, DecodeError> {
     let ordinal = reader.varint()?;
-    if (0..count).contains(&ordinal) { Ok(ordinal) } else { Err(DecodeError::BadEnum) }
+    if (0..count).contains(&ordinal) {
+        Ok(ordinal)
+    } else {
+        Err(DecodeError::BadEnum)
+    }
 }
 
 fn read_clamped(reader: &mut Reader, min: i8, max: i8) -> Result<[i32; 3], DecodeError> {
@@ -97,37 +101,51 @@ pub(super) fn read_set_structure_block(reader: &mut Reader) -> Result<Serverboun
     let rotation = reader.varint()?.rem_euclid(ROTATIONS);
     let data = reader.utf(METADATA_CHARS)?;
     let raw_integrity = reader.f32()?;
-    let integrity = if raw_integrity < 0.0 { 0.0 } else { raw_integrity.min(1.0) };
+    let integrity = if raw_integrity < 0.0 {
+        0.0
+    } else {
+        raw_integrity.min(1.0)
+    };
     let seed = reader.varlong()?;
     let flags = reader.u8()?;
-    Ok(Serverbound::SetStructureBlock(Box::new(StructureBlockEdit {
-        pos,
-        update,
-        mode,
-        name,
-        offset,
-        size,
-        mirror,
-        rotation,
-        data,
-        integrity,
-        seed,
-        ignore_entities: flags & IGNORE_ENTITIES != 0,
-        strict: flags & STRICT != 0,
-        show_air: flags & SHOW_AIR != 0,
-        show_bounding_box: flags & SHOW_BOUNDING_BOX != 0,
-    })))
+    Ok(Serverbound::SetStructureBlock(Box::new(
+        StructureBlockEdit {
+            pos,
+            update,
+            mode,
+            name,
+            offset,
+            size,
+            mirror,
+            rotation,
+            data,
+            integrity,
+            seed,
+            ignore_entities: flags & IGNORE_ENTITIES != 0,
+            strict: flags & STRICT != 0,
+            show_air: flags & SHOW_AIR != 0,
+            show_bounding_box: flags & SHOW_BOUNDING_BOX != 0,
+        },
+    )))
 }
 
 fn flags(bits: &[(bool, u8)]) -> u8 {
-    bits.iter().filter(|(set, _)| *set).fold(0, |flags, (_, bit)| flags | bit)
+    bits.iter()
+        .filter(|(set, _)| *set)
+        .fold(0, |flags, (_, bit)| flags | bit)
 }
 
 pub fn set_command_block(edit: &CommandBlockEdit) -> Vec<u8> {
-    let flags = flags(&[(edit.track_output, TRACK_OUTPUT), (edit.conditional, CONDITIONAL), (edit.automatic, AUTOMATIC)]);
+    let flags = flags(&[
+        (edit.track_output, TRACK_OUTPUT),
+        (edit.conditional, CONDITIONAL),
+        (edit.automatic, AUTOMATIC),
+    ]);
     let mut packet = PacketWriter::new(serverbound::SET_COMMAND_BLOCK);
     packet.i64(pack_position(edit.pos));
-    packet.utf(&edit.command, MAX_STRING).expect("a command fits");
+    packet
+        .utf(&edit.command, MAX_STRING)
+        .expect("a command fits");
     packet.varint(edit.mode).u8(flags).finish()
 }
 
@@ -146,14 +164,23 @@ pub fn set_structure_block(edit: &StructureBlockEdit) -> Vec<u8> {
         (edit.strict, STRICT),
     ]);
     let mut packet = PacketWriter::new(serverbound::SET_STRUCTURE_BLOCK);
-    packet.i64(pack_position(edit.pos)).varint(edit.update).varint(edit.mode);
+    packet
+        .i64(pack_position(edit.pos))
+        .varint(edit.update)
+        .varint(edit.mode);
     packet.utf(&edit.name, MAX_STRING).expect("a name fits");
     for value in edit.offset.into_iter().chain(edit.size) {
         packet.u8(value as u8);
     }
     packet.varint(edit.mirror).varint(edit.rotation);
-    packet.utf(&edit.data, METADATA_CHARS).expect("metadata fits");
-    packet.f32(edit.integrity).varlong(edit.seed).u8(flags).finish()
+    packet
+        .utf(&edit.data, METADATA_CHARS)
+        .expect("metadata fits");
+    packet
+        .f32(edit.integrity)
+        .varlong(edit.seed)
+        .u8(flags)
+        .finish()
 }
 
 const TEST_BLOCK_MODES: i32 = 4;
@@ -191,12 +218,24 @@ pub(super) fn read_set_jigsaw_block(reader: &mut Reader) -> Result<Serverbound, 
 }
 
 pub(super) fn read_jigsaw_generate(reader: &mut Reader) -> Result<Serverbound, DecodeError> {
-    Ok(Serverbound::JigsawGenerate(JigsawGenerate { pos: unpack_block_position(reader.i64()?), levels: reader.varint()?, keep_jigsaws: reader.bool()? }))
+    Ok(Serverbound::JigsawGenerate(JigsawGenerate {
+        pos: unpack_block_position(reader.i64()?),
+        levels: reader.varint()?,
+        keep_jigsaws: reader.bool()?,
+    }))
 }
 
 pub(super) fn read_set_test_block(reader: &mut Reader) -> Result<Serverbound, DecodeError> {
     let pos = unpack_block_position(reader.i64()?);
     let mode = reader.varint()?;
-    let mode = if (0..TEST_BLOCK_MODES).contains(&mode) { mode as u8 } else { 0 };
-    Ok(Serverbound::SetTestBlock { pos, mode, message: reader.utf(MAX_STRING)? })
+    let mode = if (0..TEST_BLOCK_MODES).contains(&mode) {
+        mode as u8
+    } else {
+        0
+    };
+    Ok(Serverbound::SetTestBlock {
+        pos,
+        mode,
+        message: reader.utf(MAX_STRING)?,
+    })
 }

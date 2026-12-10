@@ -1,11 +1,11 @@
 use calcite_random::RandomSource;
 
+use crate::brain::Activity;
 use crate::brain::behavior::{BrainView, Conditions, Task, Trigger};
 use crate::brain::behaviors::{AnimalPanic, MoveToTargetSink};
 use crate::brain::kinds::MemoryKind;
 use crate::brain::memory::MemoryStatus;
 use crate::brain::view::{BrainMob, DamageTag};
-use crate::brain::Activity;
 use crate::controls::Controlled;
 
 pub const PANIC_SPEED: f32 = 2.0;
@@ -16,9 +16,15 @@ const DANGER_THRESHOLD: i64 = 75;
 const PEEK_EVENT_MIN: i32 = 100;
 const PEEK_EVENT_MAX: i32 = 400;
 const NO_CONDITIONS: [(MemoryKind, MemoryStatus); 0] = [];
-const DANGER_ABSENT: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::DangerDetectedRecently, MemoryStatus::ValueAbsent)];
+const DANGER_ABSENT: [(MemoryKind, MemoryStatus); 1] = [(
+    MemoryKind::DangerDetectedRecently,
+    MemoryStatus::ValueAbsent,
+)];
 pub const PANIC_REQUIREMENTS: [(MemoryKind, MemoryStatus); 2] = [
-    (MemoryKind::DangerDetectedRecently, MemoryStatus::ValuePresent),
+    (
+        MemoryKind::DangerDetectedRecently,
+        MemoryStatus::ValuePresent,
+    ),
     (MemoryKind::IsPanicking, MemoryStatus::ValueAbsent),
 ];
 
@@ -32,7 +38,12 @@ pub enum ArmadilloState {
 }
 
 impl ArmadilloState {
-    pub const ALL: [ArmadilloState; 4] = [ArmadilloState::Idle, ArmadilloState::Rolling, ArmadilloState::Scared, ArmadilloState::Unrolling];
+    pub const ALL: [ArmadilloState; 4] = [
+        ArmadilloState::Idle,
+        ArmadilloState::Rolling,
+        ArmadilloState::Scared,
+        ArmadilloState::Unrolling,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -48,11 +59,16 @@ impl ArmadilloState {
     }
 
     pub fn by_id(id: i32) -> ArmadilloState {
-        usize::try_from(id).ok().and_then(|index| ArmadilloState::ALL.get(index).copied()).unwrap_or(ArmadilloState::Idle)
+        usize::try_from(id)
+            .ok()
+            .and_then(|index| ArmadilloState::ALL.get(index).copied())
+            .unwrap_or(ArmadilloState::Idle)
     }
 
     pub fn named(name: &str) -> Option<ArmadilloState> {
-        ArmadilloState::ALL.into_iter().find(|state| state.name() == name)
+        ArmadilloState::ALL
+            .into_iter()
+            .find(|state| state.name() == name)
     }
 
     pub fn threatened(self) -> bool {
@@ -107,11 +123,13 @@ pub fn scared<C: ArmadilloView>(mob: &C) -> bool {
 }
 
 fn should_switch_to_scared_state<C: ArmadilloView>(mob: &C) -> bool {
-    mob.armadillo_state() == ArmadilloState::Rolling && mob.in_state_ticks() > ArmadilloState::Rolling.animation_duration()
+    mob.armadillo_state() == ArmadilloState::Rolling
+        && mob.in_state_ticks() > ArmadilloState::Rolling.animation_duration()
 }
 
 pub fn update_activity<C: BrainView>(mob: &mut C) {
-    mob.mind_mut().set_active_activity_to_first_valid(&[Activity::Panic, Activity::Idle]);
+    mob.mind_mut()
+        .set_active_activity_to_first_valid(&[Activity::Panic, Activity::Idle]);
 }
 
 pub struct RollingOut;
@@ -137,13 +155,18 @@ pub struct ArmadilloBallUp {
 }
 
 fn pick_next_peek_timer<C: ArmadilloView>(mob: &mut C) -> i32 {
-    ArmadilloState::Scared.animation_duration() as i32 + mob.random().next_int_between_inclusive(PEEK_EVENT_MIN, PEEK_EVENT_MAX)
+    ArmadilloState::Scared.animation_duration() as i32
+        + mob
+            .random()
+            .next_int_between_inclusive(PEEK_EVENT_MIN, PEEK_EVENT_MAX)
 }
 
 impl ArmadilloBallUp {
     fn watch_danger<C: ArmadilloView>(&mut self, mob: &mut C) {
         let state = mob.armadillo_state();
-        let danger = mob.memories().time_until_expiry(MemoryKind::DangerDetectedRecently);
+        let danger = mob
+            .memories()
+            .time_until_expiry(MemoryKind::DangerDetectedRecently);
         let around = danger > DANGER_THRESHOLD;
         if around != self.danger_was_around {
             self.next_peek_timer = pick_next_peek_timer(mob);
@@ -207,7 +230,10 @@ pub struct ArmadilloPanic(AnimalPanic);
 
 impl Default for ArmadilloPanic {
     fn default() -> ArmadilloPanic {
-        ArmadilloPanic(AnimalPanic::caused_by(PANIC_SPEED, DamageTag::PanicEnvironmentalCauses))
+        ArmadilloPanic(AnimalPanic::caused_by(
+            PANIC_SPEED,
+            DamageTag::PanicEnvironmentalCauses,
+        ))
     }
 }
 

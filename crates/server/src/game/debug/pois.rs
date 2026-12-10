@@ -1,7 +1,6 @@
 use crate::outbox::Outbox;
 use calcite_protocol::play;
 
-
 use super::chunk_values::{Subscribers, Tracker};
 use crate::game::spawning::is_village;
 use crate::messages::Command;
@@ -20,7 +19,11 @@ fn chunk_of(pos: [i32; 3]) -> (i32, i32) {
 
 fn poi_value(level: &Level, pos: [i32; 3]) -> Option<Vec<u8>> {
     let record = level.poi.borrow_mut().record_at(pos)?;
-    Some(play::debug_poi(pos, i32::from(record.kind), record.free_tickets))
+    Some(play::debug_poi(
+        pos,
+        i32::from(record.kind),
+        record.free_tickets,
+    ))
 }
 
 fn village_sections(level: &Level, pos: [i32; 3]) -> Vec<([i32; 3], Option<Vec<u8>>)> {
@@ -29,7 +32,8 @@ fn village_sections(level: &Level, pos: [i32; 3]) -> Vec<([i32; 3], Option<Vec<u
     for dz in -1..=1 {
         for dx in -1..=1 {
             for dy in -1..=1 {
-                let center = [x + dx, y + dy, z + dz].map(|section| (section << 4) + SECTION_CENTER);
+                let center =
+                    [x + dx, y + dy, z + dz].map(|section| (section << 4) + SECTION_CENTER);
                 sections.push((center, is_village(level, center).then(Vec::new)));
             }
         }
@@ -39,7 +43,10 @@ fn village_sections(level: &Level, pos: [i32; 3]) -> Vec<([i32; 3], Option<Vec<u
 
 impl PoiValues {
     pub(super) fn new(pois: i32, sections: i32) -> PoiValues {
-        PoiValues { pois: Subscribers::new(pois), sections: Subscribers::new(sections) }
+        PoiValues {
+            pois: Subscribers::new(pois),
+            sections: Subscribers::new(sections),
+        }
     }
 
     pub(super) fn watched(&self) -> bool {
@@ -51,23 +58,51 @@ impl PoiValues {
         self.sections.keep_present(present);
     }
 
-    pub(super) fn send_initial(&self, level: &Level, uuid: u128, chunk: (i32, i32), commands: &Outbox) {
-        self.send_chunk(level, chunk, commands, self.pois.is_subscribed(uuid), self.sections.is_subscribed(uuid));
+    pub(super) fn send_initial(
+        &self,
+        level: &Level,
+        uuid: u128,
+        chunk: (i32, i32),
+        commands: &Outbox,
+    ) {
+        self.send_chunk(
+            level,
+            chunk,
+            commands,
+            self.pois.is_subscribed(uuid),
+            self.sections.is_subscribed(uuid),
+        );
     }
 
-    pub(super) fn send_chunk(&self, level: &Level, chunk: (i32, i32), commands: &Outbox, pois: bool, sections: bool) {
+    pub(super) fn send_chunk(
+        &self,
+        level: &Level,
+        chunk: (i32, i32),
+        commands: &Outbox,
+        pois: bool,
+        sections: bool,
+    ) {
         if !pois && !sections {
             return;
         }
         let records = level.poi.borrow_mut().in_chunk(chunk.0, chunk.1);
         for record in records {
             if pois {
-                let value = play::debug_poi(record.pos, i32::from(record.kind), record.free_tickets);
-                let _ = commands.send(Command::Send(play::debug_block_value(record.pos, self.pois.subscription(), Some(&value))));
+                let value =
+                    play::debug_poi(record.pos, i32::from(record.kind), record.free_tickets);
+                let _ = commands.send(Command::Send(play::debug_block_value(
+                    record.pos,
+                    self.pois.subscription(),
+                    Some(&value),
+                )));
             }
             if sections {
                 for (center, value) in village_sections(level, record.pos) {
-                    let _ = commands.send(Command::Send(play::debug_block_value(center, self.sections.subscription(), value.as_deref())));
+                    let _ = commands.send(Command::Send(play::debug_block_value(
+                        center,
+                        self.sections.subscription(),
+                        value.as_deref(),
+                    )));
                 }
             }
         }
@@ -79,12 +114,25 @@ impl PoiValues {
                 PoiEvent::Added(pos) | PoiEvent::Removed(pos) => (pos, true),
                 PoiEvent::Updated(pos) => (pos, false),
             };
-            let value = if matches!(event, PoiEvent::Removed(_)) { None } else { poi_value(level, pos) };
-            self.pois.send_to_tracking(chunk_of(pos), &play::debug_block_value(pos, self.pois.subscription(), value.as_deref()), trackers);
+            let value = if matches!(event, PoiEvent::Removed(_)) {
+                None
+            } else {
+                poi_value(level, pos)
+            };
+            self.pois.send_to_tracking(
+                chunk_of(pos),
+                &play::debug_block_value(pos, self.pois.subscription(), value.as_deref()),
+                trackers,
+            );
             if changes_sections && self.sections.has_any() {
                 for (center, value) in village_sections(level, pos) {
-                    let packet = play::debug_block_value(center, self.sections.subscription(), value.as_deref());
-                    self.sections.send_to_tracking(chunk_of(center), &packet, trackers);
+                    let packet = play::debug_block_value(
+                        center,
+                        self.sections.subscription(),
+                        value.as_deref(),
+                    );
+                    self.sections
+                        .send_to_tracking(chunk_of(center), &packet, trackers);
                 }
             }
         }

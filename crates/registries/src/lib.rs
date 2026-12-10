@@ -2,18 +2,18 @@ mod catalog;
 pub mod codecs;
 mod decode;
 mod encode;
+mod fast_archetypes;
 mod fast_dimensions;
 mod fast_dispensing;
-mod hash;
-mod fast_archetypes;
-mod fast_environment;
 mod fast_enchantments;
+mod fast_environment;
 mod fast_items;
 mod fast_providers;
 mod fast_sounds;
 mod fast_timelines;
 mod fast_transformers;
 mod fast_variants;
+mod hash;
 mod inline;
 mod install;
 mod load;
@@ -29,10 +29,16 @@ pub use catalog::{RegistryData, WORLD_REGISTRIES};
 pub use decode::{Named, TextDecoder};
 pub use encode::encode;
 pub use fast_dispensing::parse_dispense_behaviors;
-pub use fast_providers::{EnchantmentProvider, EnchantmentSet, enchantment_provider};
 pub use fast_environment::{decode_attribute, decode_attribute_value};
-pub use inline::{decode_inline, decode_installed, decode_installed_partial, decode_installed_tag, decode_referencing, hash_inline};
-pub use install::{elements, install, installed, install_vanilla, level_stems, raw_entries, registry, trial_spawner_config, vanilla_registries};
+pub use fast_providers::{EnchantmentProvider, EnchantmentSet, enchantment_provider};
+pub use inline::{
+    decode_inline, decode_installed, decode_installed_partial, decode_installed_tag,
+    decode_referencing, hash_inline,
+};
+pub use install::{
+    elements, install, install_vanilla, installed, level_stems, raw_entries, registry,
+    trial_spawner_config, vanilla_registries,
+};
 pub use load::{Entry, LoadError, LoadedRegistry, identifier_order, load};
 pub use source::{File, KnownPack, Source};
 pub use sync::{PackedRegistry, pack_registries};

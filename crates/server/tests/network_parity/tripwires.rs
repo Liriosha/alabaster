@@ -7,7 +7,11 @@ use super::scenario::compare_scenarios;
 
 const RECHECK_TICKS: u64 = 20;
 const RESAVED: &[&str] = &["75 -60 8"];
-const SETUP: &[&str] = &["gamerule random_tick_speed 0", "gamerule block_drops false", "tick freeze"];
+const SETUP: &[&str] = &[
+    "gamerule random_tick_speed 0",
+    "gamerule block_drops false",
+    "tick freeze",
+];
 
 const WIRES: &[&str] = &[
     "setblock 63 -60 14 stone",
@@ -26,7 +30,12 @@ const WIRES: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "tripwires", &[(OPERATOR, string)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "tripwires",
+        &[(OPERATOR, string)],
+    )
 }
 
 fn string(session: &mut Session) {

@@ -3,7 +3,6 @@ use calcite_data::BlockState;
 use calcite_items::{EquipmentSlot, ItemStack};
 use calcite_loot::EntityParams;
 
-
 use super::PlayListener;
 use super::scores::Scores;
 use crate::game::Shared;
@@ -28,7 +27,10 @@ impl PlayListener {
         if value(state, STATE) != Some(ACTIVE) || !shared.world.levels[self.level].has_vault(pos) {
             return BlockUse::TryEmptyHand;
         }
-        let opener = EntityParams { luck: self.luck(), ..self.loot_user(shared) };
+        let opener = EntityParams {
+            luck: self.luck(),
+            ..self.loot_user(shared)
+        };
         let level = &mut shared.world.levels[self.level];
         let consumed = level.try_insert_vault_key(pos, self.profile.id, &stack, &opener);
         let mut effects = Vec::new();
@@ -39,6 +41,9 @@ impl PlayListener {
             self.inventory.set_item_by_slot(slot, Some(stack));
         }
         self.apply_effects(commands, effects);
-        BlockUse::Used(Outcome { server_swing: true, ..Outcome::default() })
+        BlockUse::Used(Outcome {
+            server_swing: true,
+            ..Outcome::default()
+        })
     }
 }

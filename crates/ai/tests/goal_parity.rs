@@ -106,7 +106,10 @@ fn ours(seed: i64) -> Vec<String> {
         if script.random.next_int_bounded(25) == 0 {
             let flag = Flag::ALL[script.random.next_int_bounded(4) as usize];
             let enabled = script.random.next_boolean();
-            script.lines.push(format!("{tick} control {} {enabled}", FLAG_NAMES[flag as usize]));
+            script.lines.push(format!(
+                "{tick} control {} {enabled}",
+                FLAG_NAMES[flag as usize]
+            ));
             selector.set_control_flag(flag, enabled);
         }
         if tick % 2 == 0 {

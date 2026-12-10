@@ -30,7 +30,11 @@ pub fn bed_facing(state: BlockState) -> Direction {
 }
 
 pub fn neighbour_direction(state: BlockState) -> Direction {
-    if is_head(state) { bed_facing(state).opposite() } else { bed_facing(state) }
+    if is_head(state) {
+        bed_facing(state).opposite()
+    } else {
+        bed_facing(state)
+    }
 }
 
 impl Level {

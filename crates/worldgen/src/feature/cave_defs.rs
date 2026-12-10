@@ -1,4 +1,6 @@
-use crate::feature::defs::{BlockId, BlockSet, FloatDef, IntDef, PlacedId, PredicateDef, ProviderDef};
+use crate::feature::defs::{
+    BlockId, BlockSet, FloatDef, IntDef, PlacedId, PredicateDef, ProviderDef,
+};
 
 pub struct SpeleothemDef {
     pub base: BlockId,

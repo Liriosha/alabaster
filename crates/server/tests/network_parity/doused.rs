@@ -32,7 +32,11 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn step(session: &mut Session, command: &str) {
-    session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+    session.step(
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+        SETTLE,
+    );
 }
 
 fn douse(session: &mut Session) {
@@ -40,12 +44,30 @@ fn douse(session: &mut Session) {
     for command in SCENE {
         step(session, command);
     }
-    let stand = MovePlayer { position: Some(STAND), rotation: None, on_ground: true, horizontal_collision: false };
-    session.step("stands in the fire", &[play::move_player(&stand), play::client_tick_end()], SETTLE);
+    let stand = MovePlayer {
+        position: Some(STAND),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    };
+    session.step(
+        "stands in the fire",
+        &[play::move_player(&stand), play::client_tick_end()],
+        SETTLE,
+    );
     session.step("burns", &[play::client_tick_end()], SETTLE);
     step(session, STEP_OUT);
-    let beside = MovePlayer { position: Some(BESIDE), rotation: None, on_ground: true, horizontal_collision: false };
-    session.step("steps out of the fire, still burning", &[play::move_player(&beside), play::client_tick_end()], SETTLE);
+    let beside = MovePlayer {
+        position: Some(BESIDE),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    };
+    session.step(
+        "steps out of the fire, still burning",
+        &[play::move_player(&beside), play::client_tick_end()],
+        SETTLE,
+    );
     step(session, DOUSE);
     step(session, STEPS);
     run(session, LOOKS);

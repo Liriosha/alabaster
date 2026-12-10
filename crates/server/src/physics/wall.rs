@@ -23,7 +23,11 @@ pub fn in_wall(world: &World, level: usize, eye: [f64; 3], width: f32) -> bool {
                 let state = world.block_state(level, pos);
                 !state.is_air()
                     && world.levels[level].suffocating(state, pos)
-                    && join_is_not_empty(&collision_shape(state, &view, pos, &EMPTY).moved_to_block(pos), eye_box.get_or_init(|| create(min, max)), BooleanOp::AND)
+                    && join_is_not_empty(
+                        &collision_shape(state, &view, pos, &EMPTY).moved_to_block(pos),
+                        eye_box.get_or_init(|| create(min, max)),
+                        BooleanOp::AND,
+                    )
             })
         })
     })

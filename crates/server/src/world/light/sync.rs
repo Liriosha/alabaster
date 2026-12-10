@@ -73,5 +73,7 @@ impl Level {
 }
 
 fn store(slot: &mut Option<Arc<[u8; LAYER_BYTES]>>, layer: Option<&DataLayer>) {
-    *slot = layer.filter(|layer| !layer.is_empty()).map(DataLayer::shared);
+    *slot = layer
+        .filter(|layer| !layer.is_empty())
+        .map(DataLayer::shared);
 }

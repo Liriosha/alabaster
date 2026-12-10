@@ -65,10 +65,17 @@ impl Level {
     }
 
     pub(in crate::world) fn command_block_signal(&self, pos: Pos) -> i32 {
-        self.command_block(pos).map_or(0, |command| command.base.success_count)
+        self.command_block(pos)
+            .map_or(0, |command| command.base.success_count)
     }
 
-    pub(in crate::world) fn command_block_placed(&mut self, pos: Pos, state: BlockState, has_data: bool, feedback: bool) {
+    pub(in crate::world) fn command_block_placed(
+        &mut self,
+        pos: Pos,
+        state: BlockState,
+        has_data: bool,
+        feedback: bool,
+    ) {
         if self.command_block(pos).is_none() {
             return;
         }
@@ -91,7 +98,10 @@ impl Level {
 
     pub(in crate::world) fn command_block_loaded(&mut self, pos: Pos) {
         let state = self.block(pos);
-        let Some(command) = self.command_block_mut(pos).filter(|command| command.switched_on) else {
+        let Some(command) = self
+            .command_block_mut(pos)
+            .filter(|command| command.switched_on)
+        else {
             return;
         };
         command.switched_on = false;
@@ -131,7 +141,10 @@ impl Level {
         let state = self.block(pos);
         let met = if is_command_block(state) && is_true(state, CONDITIONAL) {
             let behind = facing(state).map(|direction| direction.opposite().relative(pos));
-            behind.filter(|behind| is_command_block(self.block(*behind))).and_then(|behind| self.command_block(behind)).is_some_and(|command| command.base.success_count > 0)
+            behind
+                .filter(|behind| is_command_block(self.block(*behind)))
+                .and_then(|behind| self.command_block(behind))
+                .is_some_and(|command| command.base.success_count > 0)
         } else {
             true
         };

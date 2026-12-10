@@ -36,7 +36,15 @@ pub struct Bite {
 
 impl FangsState {
     pub fn new() -> (FangsState, SynchedData) {
-        (FangsState { warmup: 0, sent_spike: false, life: LIFE, owner: None }, SynchedData::base())
+        (
+            FangsState {
+                warmup: 0,
+                sent_spike: false,
+                life: LIFE,
+                owner: None,
+            },
+            SynchedData::base(),
+        )
     }
 
     pub fn load(&mut self, input: &mut Input) {
@@ -70,7 +78,10 @@ pub fn tick(entity: &mut Entity, world: &World, level: usize) -> Vec<Effect> {
         return effects;
     }
     if fangs.warmup == BITE_AT {
-        effects.push(Effect::FangBite(Box::new(Bite { area, owner: fangs.owner })));
+        effects.push(Effect::FangBite(Box::new(Bite {
+            area,
+            owner: fangs.owner,
+        })));
     }
     if !fangs.sent_spike {
         effects.push(Effect::EventOf(id, SPIKE_EVENT));
@@ -89,22 +100,37 @@ impl Game {
         match member {
             Member::Player(connection) => self
                 .player(connection)
-                .filter(|player| player.is_alive() && !player.is_spectator() && player.bounding_box(&self.shared).intersects(area))
+                .filter(|player| {
+                    player.is_alive()
+                        && !player.is_spectator()
+                        && player.bounding_box(&self.shared).intersects(area)
+                })
                 .map(|player| player.uuid()),
             Member::Entity(id) => self.entities[level]
                 .get(id)
-                .filter(|entity| mob::state(entity).is_some() && !entity.invulnerable && mob::health(&entity.data) > 0.0 && entity.bounding_box().intersects(area))
+                .filter(|entity| {
+                    mob::state(entity).is_some()
+                        && !entity.invulnerable
+                        && mob::health(&entity.data) > 0.0
+                        && entity.bounding_box().intersects(area)
+                })
                 .map(|entity| entity.uuid),
         }
     }
 
     pub(super) fn fang_bite(&mut self, level: usize, fangs: i32, bite: &Bite) {
         let members = self.entities[level].members_near(&bite.area);
-        let owner = bite.owner.and_then(|uuid| match self.projectile_owner(level, uuid) {
-            Owner::Player(connection) => Some((uuid, self.player(connection)?.level_index(), Member::Player(connection))),
-            Owner::Living(owner_level, id) => Some((uuid, owner_level, Member::Entity(id))),
-            Owner::Other | Owner::Gone => None,
-        });
+        let owner = bite
+            .owner
+            .and_then(|uuid| match self.projectile_owner(level, uuid) {
+                Owner::Player(connection) => Some((
+                    uuid,
+                    self.player(connection)?.level_index(),
+                    Member::Player(connection),
+                )),
+                Owner::Living(owner_level, id) => Some((uuid, owner_level, Member::Entity(id))),
+                Owner::Other | Owner::Gone => None,
+            });
         for member in members {
             let Some(uuid) = self.living_member(level, member, &bite.area) else {
                 continue;
@@ -118,11 +144,22 @@ impl Game {
                     if self.allied_across((owner_level, caster), (level, member)) {
                         continue;
                     }
-                    let direct = self.entities[level].get(fangs).and_then(|entity| self.culprit_of(level, entity.uuid));
-                    let (Some(direct), Some(causing)) = (direct, self.culprit_of(owner_level, owner_uuid)) else {
+                    let direct = self.entities[level]
+                        .get(fangs)
+                        .and_then(|entity| self.culprit_of(level, entity.uuid));
+                    let (Some(direct), Some(causing)) =
+                        (direct, self.culprit_of(owner_level, owner_uuid))
+                    else {
                         continue;
                     };
-                    DamageSource { kind: INDIRECT_MAGIC.get(), causing: Some(causing), direct: Some(direct), position: None, projectile_motion: None, burning_arrow: None }
+                    DamageSource {
+                        kind: INDIRECT_MAGIC.get(),
+                        causing: Some(causing),
+                        direct: Some(direct),
+                        position: None,
+                        projectile_motion: None,
+                        burning_arrow: None,
+                    }
                 }
             };
             if self.hurt_member(level, member, &source, BITE_DAMAGE) && owner.is_some() {

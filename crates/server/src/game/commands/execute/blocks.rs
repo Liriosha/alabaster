@@ -3,15 +3,15 @@ use std::rc::Rc;
 use calcite_data::BlockState;
 use calcite_nbt::Tag;
 
+use super::super::Ctx;
 use super::super::arguments::block_predicate;
 use super::super::blocks::{Region, loaded_block_pos, offset, region_too_large};
 use super::super::message::{CommandError, failure};
 use super::super::source::Sources;
-use super::super::Ctx;
 use super::conditions::{Condition, Conditions, FAIL, FAIL_COUNT, PASS, PASS_COUNT, POS};
 use crate::game::Game;
-use crate::world::block_entities;
 use crate::game::text::Text;
+use crate::world::block_entities;
 
 const BLOCK: &str = "block";
 const START: &str = "start";
@@ -28,7 +28,9 @@ impl Condition for BlockMatches {
     fn count(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         let level = context.source.level;
         let pos = loaded_block_pos(game, context, level, POS)?;
-        Ok(i32::from(block_predicate(context, BLOCK).test(&game.shared.world.levels[level], pos)))
+        Ok(i32::from(
+            block_predicate(context, BLOCK).test(&game.shared.world.levels[level], pos),
+        ))
     }
 }
 
@@ -40,13 +42,25 @@ pub fn add(conditions: &mut Conditions) {
 
 fn add_regions<const SKIP_AIR: bool>(conditions: &mut Conditions, mode: &str) {
     let path = format!("blocks start end destination {mode}");
-    conditions.executors.push((format!("execute if {path}"), check_if::<SKIP_AIR>));
-    conditions.executors.push((format!("execute unless {path}"), check_unless::<SKIP_AIR>));
-    conditions.modifiers.push((format!("execute if {path}"), keep::<SKIP_AIR, true>));
-    conditions.modifiers.push((format!("execute unless {path}"), keep::<SKIP_AIR, false>));
+    conditions
+        .executors
+        .push((format!("execute if {path}"), check_if::<SKIP_AIR>));
+    conditions
+        .executors
+        .push((format!("execute unless {path}"), check_unless::<SKIP_AIR>));
+    conditions
+        .modifiers
+        .push((format!("execute if {path}"), keep::<SKIP_AIR, true>));
+    conditions
+        .modifiers
+        .push((format!("execute unless {path}"), keep::<SKIP_AIR, false>));
 }
 
-fn check_regions(game: &mut Game, context: &Ctx, skip_air: bool) -> Result<Option<i32>, CommandError> {
+fn check_regions(
+    game: &mut Game,
+    context: &Ctx,
+    skip_air: bool,
+) -> Result<Option<i32>, CommandError> {
     let level_index = context.source.level;
     let start = loaded_block_pos(game, context, level_index, START)?;
     let end = loaded_block_pos(game, context, level_index, END)?;
@@ -101,11 +115,22 @@ fn check_unless<const SKIP_AIR: bool>(game: &mut Game, context: &Ctx) -> Result<
     if let Some(count) = check_regions(game, context, SKIP_AIR)? {
         return Err(failure(FAIL_COUNT, vec![Tag::Int(count)]));
     }
-    game.send_success(&context.source, || Text::translatable(PASS, Vec::new()).into_tag(), false);
+    game.send_success(
+        &context.source,
+        || Text::translatable(PASS, Vec::new()).into_tag(),
+        false,
+    );
     Ok(1)
 }
 
-fn keep<const SKIP_AIR: bool, const EXPECTED: bool>(game: &mut Game, context: &Ctx) -> Result<Sources, CommandError> {
+fn keep<const SKIP_AIR: bool, const EXPECTED: bool>(
+    game: &mut Game,
+    context: &Ctx,
+) -> Result<Sources, CommandError> {
     let passed = check_regions(game, context, SKIP_AIR)?.is_some();
-    Ok(if passed == EXPECTED { smallvec::smallvec![Rc::clone(&context.source)] } else { Sources::new() })
+    Ok(if passed == EXPECTED {
+        smallvec::smallvec![Rc::clone(&context.source)]
+    } else {
+        Sources::new()
+    })
 }

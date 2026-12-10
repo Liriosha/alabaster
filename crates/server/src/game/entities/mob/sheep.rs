@@ -1,6 +1,6 @@
 use calcite_ai::{
-    BreedGoal, EatBlockGoal, FloatGoal, FollowParentGoal, LookAtPlayerGoal, PanicGoal, RandomLookAroundGoal, RandomStrollGoal,
-    TemptGoal,
+    BreedGoal, EatBlockGoal, FloatGoal, FollowParentGoal, LookAtPlayerGoal, PanicGoal,
+    RandomLookAroundGoal, RandomStrollGoal, TemptGoal,
 };
 use calcite_data::entity_data_ids::SHEEP_DATA_WOOL_ID;
 use calcite_data::tags;
@@ -67,9 +67,27 @@ const BROWN: usize = 12;
 const BLACK: usize = 15;
 const COMMON_WEIGHT: i32 = 499;
 const PINK_WEIGHT: i32 = 1;
-const TEMPERATE: [(Shade, i32); 5] = [(Shade::Single(BLACK), 5), (Shade::Single(GRAY), 5), (Shade::Single(LIGHT_GRAY), 5), (Shade::Single(BROWN), 3), (Shade::Common(WHITE), 82)];
-const WARM: [(Shade, i32); 5] = [(Shade::Single(GRAY), 5), (Shade::Single(LIGHT_GRAY), 5), (Shade::Single(WHITE), 5), (Shade::Single(BLACK), 3), (Shade::Common(BROWN), 82)];
-const COLD: [(Shade, i32); 5] = [(Shade::Single(LIGHT_GRAY), 5), (Shade::Single(GRAY), 5), (Shade::Single(WHITE), 5), (Shade::Single(BROWN), 3), (Shade::Common(BLACK), 82)];
+const TEMPERATE: [(Shade, i32); 5] = [
+    (Shade::Single(BLACK), 5),
+    (Shade::Single(GRAY), 5),
+    (Shade::Single(LIGHT_GRAY), 5),
+    (Shade::Single(BROWN), 3),
+    (Shade::Common(WHITE), 82),
+];
+const WARM: [(Shade, i32); 5] = [
+    (Shade::Single(GRAY), 5),
+    (Shade::Single(LIGHT_GRAY), 5),
+    (Shade::Single(WHITE), 5),
+    (Shade::Single(BLACK), 3),
+    (Shade::Common(BROWN), 82),
+];
+const COLD: [(Shade, i32); 5] = [
+    (Shade::Single(LIGHT_GRAY), 5),
+    (Shade::Single(GRAY), 5),
+    (Shade::Single(WHITE), 5),
+    (Shade::Single(BROWN), 3),
+    (Shade::Common(BLACK), 82),
+];
 
 #[derive(Clone, Copy)]
 enum Shade {
@@ -88,7 +106,10 @@ pub fn register_goals(mob: &mut MobState) {
     mob.navigation.path.set_can_float(true);
     goals.add_goal(1, Box::new(PanicGoal::new(PANIC_SPEED)));
     goals.add_goal(2, Box::new(BreedGoal::new(BREED_SPEED)));
-    goals.add_goal(3, Box::new(TemptGoal::new(TEMPT_SPEED, Box::new(is_food), false)));
+    goals.add_goal(
+        3,
+        Box::new(TemptGoal::new(TEMPT_SPEED, Box::new(is_food), false)),
+    );
     goals.add_goal(4, Box::new(FollowParentGoal::new(FOLLOW_SPEED)));
     goals.add_goal(5, Box::new(EatBlockGoal::default()));
     goals.add_goal(6, Box::new(RandomStrollGoal::water_avoiding(STROLL_SPEED)));
@@ -113,7 +134,10 @@ pub fn color(data: &SynchedData) -> usize {
 
 pub fn set_color(data: &mut SynchedData, color: usize) {
     let current = wool(data);
-    data.set(SHEEP_DATA_WOOL_ID, EntityValue::Byte(current & !COLOR_MASK | color as u8 & COLOR_MASK));
+    data.set(
+        SHEEP_DATA_WOOL_ID,
+        EntityValue::Byte(current & !COLOR_MASK | color as u8 & COLOR_MASK),
+    );
 }
 
 pub fn sheared(data: &SynchedData) -> bool {
@@ -122,7 +146,11 @@ pub fn sheared(data: &SynchedData) -> bool {
 
 pub fn set_sheared(data: &mut SynchedData, value: bool) {
     let current = wool(data);
-    let wool = if value { current | SHEARED_BIT } else { current & !SHEARED_BIT };
+    let wool = if value {
+        current | SHEARED_BIT
+    } else {
+        current & !SHEARED_BIT
+    };
     data.set(SHEEP_DATA_WOOL_ID, EntityValue::Byte(wool));
 }
 
@@ -137,7 +165,11 @@ pub fn voice(voice: Voice) -> Option<u32> {
 }
 
 pub fn step_sound() -> StepSound {
-    StepSound::Fixed { sound: sound_id(STEP), volume: STEP_VOLUME, pitch: STEP_PITCH }
+    StepSound::Fixed {
+        sound: sound_id(STEP),
+        volume: STEP_VOLUME,
+        pitch: STEP_PITCH,
+    }
 }
 
 pub fn save(data: &SynchedData, put: &mut impl FnMut(&str, Tag)) {
@@ -148,7 +180,9 @@ pub fn save(data: &SynchedData, put: &mut impl FnMut(&str, Tag)) {
 pub fn load(tag: &Compound, data: &mut SynchedData) {
     set_sheared(data, tag.boolean(SHEARED).unwrap_or(false));
     let saved = tag.int(COLOR).map(|color| color as i8);
-    let color = saved.filter(|color| (0..=COLOR_MASK as i8).contains(color)).map_or(WHITE, |color| color as usize);
+    let color = saved
+        .filter(|color| (0..=COLOR_MASK as i8).contains(color))
+        .map_or(WHITE, |color| color as usize);
     set_color(data, color);
 }
 
@@ -165,12 +199,22 @@ fn pick(shades: &[(Shade, i32)], random: &mut impl RandomSource) -> usize {
     }
     match chosen {
         Shade::Single(color) => color,
-        Shade::Common(color) => pick(&[(Shade::Single(color), COMMON_WEIGHT), (Shade::Single(PINK), PINK_WEIGHT)], random),
+        Shade::Common(color) => pick(
+            &[
+                (Shade::Single(color), COMMON_WEIGHT),
+                (Shade::Single(PINK), PINK_WEIGHT),
+            ],
+            random,
+        ),
     }
 }
 
 pub(super) fn in_biome_tag(tag: &str, biome: Option<u32>) -> bool {
-    biome.is_some_and(|biome| tags().get(BIOME_REGISTRY, tag).is_some_and(|members| members.contains(&biome)))
+    biome.is_some_and(|biome| {
+        tags()
+            .get(BIOME_REGISTRY, tag)
+            .is_some_and(|members| members.contains(&biome))
+    })
 }
 
 pub fn finalize_spawn(data: &mut SynchedData, biome: Option<u32>, random: &mut impl RandomSource) {
@@ -192,7 +236,12 @@ pub fn ate(animal: &mut Animal, data: &mut SynchedData) {
 }
 
 fn use_sound(name: &str, position: [f64; 3]) -> Footstep {
-    Footstep { sound: sound_id(name).into(), volume: USE_VOLUME, pitch: USE_PITCH, position }
+    Footstep {
+        sound: sound_id(name).into(),
+        volume: USE_VOLUME,
+        pitch: USE_PITCH,
+        position,
+    }
 }
 
 pub fn shear(entity: &Entity, baby: bool, player: &Interactor) -> Option<Interacted> {
@@ -200,18 +249,34 @@ pub fn shear(entity: &Entity, baby: bool, player: &Interactor) -> Option<Interac
         return None;
     }
     if sheared(&entity.data) || baby {
-        return Some(Interacted { swing: Some(Swing::Silent), held: Held::Kept, effects: Vec::new() });
+        return Some(Interacted {
+            swing: Some(Swing::Silent),
+            held: Held::Kept,
+            effects: Vec::new(),
+        });
     }
     Some(Interacted {
         swing: Some(Swing::Server),
         held: Held::Worn,
-        effects: shear_effects(entity, PLAYERS, player.held).into_iter().chain([sheared_by(entity, player)]).collect(),
+        effects: shear_effects(entity, PLAYERS, player.held)
+            .into_iter()
+            .chain([sheared_by(entity, player)])
+            .collect(),
     })
 }
 
 pub fn shear_effects(entity: &Entity, source: i32, tool: &ItemStack) -> Vec<Effect> {
-    let heard = Heard { sound: use_sound(SHEAR_SOUND, entity.body.position), source, entity: true, except: None };
-    let shearing = Shearing { table: SHEARING_TABLE, tool: tool.clone(), shorn: Shorn::Lifted };
+    let heard = Heard {
+        sound: use_sound(SHEAR_SOUND, entity.body.position),
+        source,
+        entity: true,
+        except: None,
+    };
+    let shearing = Shearing {
+        table: SHEARING_TABLE,
+        tool: tool.clone(),
+        shorn: Shorn::Lifted,
+    };
     vec![Effect::Heard(heard), Effect::Shear(Box::new(shearing))]
 }
 
@@ -220,11 +285,19 @@ pub fn dye(entity: &mut Entity, player: &Interactor) -> Option<Interacted> {
         return None;
     }
     let Some(dye) = dye_of(player.held).filter(|dye| *dye != color(&entity.data)) else {
-        return Some(Interacted { swing: Some(Swing::Silent), held: Held::Kept, effects: Vec::new() });
+        return Some(Interacted {
+            swing: Some(Swing::Silent),
+            held: Held::Kept,
+            effects: Vec::new(),
+        });
     };
     let sound = dye_use(entity, Some(player.uuid));
     set_color(&mut entity.data, dye);
-    Some(Interacted { swing: Some(Swing::Predicted), held: Held::Consumed, effects: vec![sound] })
+    Some(Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Consumed,
+        effects: vec![sound],
+    })
 }
 
 fn dye_of(stack: &ItemStack) -> Option<usize> {
@@ -263,5 +336,6 @@ pub fn mixed_color(mother: &SynchedData, father: &SynchedData, random: &mut Lega
 }
 
 pub fn mixed_dye(first: usize, second: usize, random: &mut LegacyRandom) -> usize {
-    mix_in_recipes(first, second).unwrap_or_else(|| if random.next_boolean() { first } else { second })
+    mix_in_recipes(first, second)
+        .unwrap_or_else(|| if random.next_boolean() { first } else { second })
 }

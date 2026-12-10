@@ -2,16 +2,17 @@ use crate::outbox::Outbox;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
-use calcite_data::{BlockState, Direction, DropStrategy, TransformData, TransformParticle, block_transformer};
+use calcite_data::{
+    BlockState, Direction, DropStrategy, TransformData, TransformParticle, block_transformer,
+};
+use calcite_items::{EquipmentSlot, ItemStack};
 use calcite_java::json::parse_strict;
+use calcite_loot::{Loot, LootTable, loot_table};
+use calcite_protocol::play::BlockHit;
 use calcite_registries::codecs::state_providers::BLOCK_STATE_PROVIDER;
 use calcite_registries::decode_installed;
 use calcite_worldgen::feature::defs::ProviderDef;
 use calcite_worldgen::tables::features::Providers;
-use calcite_loot::{Loot, LootTable, loot_table};
-use calcite_items::{EquipmentSlot, ItemStack};
-use calcite_protocol::play::BlockHit;
-
 
 use super::PlayListener;
 use super::block_item::Used;
@@ -55,11 +56,23 @@ fn decoded(json: &str) -> Option<ProviderDef> {
 }
 
 fn provider_of(data: &'static TransformData) -> Option<&'static ProviderDef> {
-    let mut known = PROVIDERS.get_or_init(Mutex::default).lock().expect("decoding a provider never panics");
-    *known.entry(std::ptr::from_ref(data) as usize).or_insert_with(|| decoded(data.block_state_provider).map(|decoded| &*Box::leak(Box::new(decoded))))
+    let mut known = PROVIDERS
+        .get_or_init(Mutex::default)
+        .lock()
+        .expect("decoding a provider never panics");
+    *known
+        .entry(std::ptr::from_ref(data) as usize)
+        .or_insert_with(|| {
+            decoded(data.block_state_provider).map(|decoded| &*Box::leak(Box::new(decoded)))
+        })
 }
 
-pub fn optional_state(data: &'static TransformData, level: &mut Level, pos: Pos, obstacles: &[Aabb]) -> Option<BlockState> {
+pub fn optional_state(
+    data: &'static TransformData,
+    level: &mut Level,
+    pos: Pos,
+    obstacles: &[Aabb],
+) -> Option<BlockState> {
     let provider = provider_of(data)?;
     let mut random = level.random.clone();
     let state = provider.optional_state(&Obstructed { level, obstacles }, &mut random, pos);
@@ -83,7 +96,12 @@ pub fn chest_partner(state: BlockState, pos: Pos) -> Option<Pos> {
 }
 
 pub fn wax_event(kind: i32, pos: Pos) -> Effect {
-    Effect::Event { kind, pos, data: 0, from_actor: true }
+    Effect::Event {
+        kind,
+        pos,
+        data: 0,
+        from_actor: true,
+    }
 }
 
 impl PlayListener {
@@ -97,7 +115,15 @@ impl PlayListener {
         scores: &mut Scores,
     ) -> Used {
         match stack.block_transformer() {
-            Some(transformer) => self.transform_block(transformer, stack, hit, (slot, obstacles), commands, shared, scores),
+            Some(transformer) => self.transform_block(
+                transformer,
+                stack,
+                hit,
+                (slot, obstacles),
+                commands,
+                shared,
+                scores,
+            ),
             None => Used::Pass,
         }
     }
@@ -129,26 +155,53 @@ impl PlayListener {
                 continue;
             };
             let mut effects = Vec::new();
-            let updated = if data.update_from_neighbors { level.update_from_neighbour_shapes_ticking(state, pos) } else { state };
+            let updated = if data.update_from_neighbors {
+                level.update_from_neighbour_shapes_ticking(state, pos)
+            } else {
+                state
+            };
             self.item_used_on_block(pos, stack, commands, shared, scores.board);
             let old = shared.world.levels[self.level].block(pos);
             if let Some(table) = data.loot.and_then(loot_table) {
-                let face = (data.drop_strategy == DropStrategy::ClickedFace).then_some(hit.direction);
+                let face =
+                    (data.drop_strategy == DropStrategy::ClickedFace).then_some(hit.direction);
                 let user = self.loot_user(shared);
-                let drop = InteractDrop { table, state: old, pos, face, tool: stack.clone(), user };
+                let drop = InteractDrop {
+                    table,
+                    state: old,
+                    pos,
+                    face,
+                    tool: stack.clone(),
+                    user,
+                };
                 for entity in interact_drops(shared, self.level, &drop) {
                     self.spawn_dropped(entity, commands);
                 }
             }
             if stack.is_stackable() {
-                stack.consume(i32::from(data.consume_on_use), self.has_infinite_materials());
+                stack.consume(
+                    i32::from(data.consume_on_use),
+                    self.has_infinite_materials(),
+                );
             } else {
-                self.hurt_and_break(stack, data.item_damage_per_use, slot, &mut Wear { shared, commands, scores });
+                self.hurt_and_break(
+                    stack,
+                    data.item_damage_per_use,
+                    slot,
+                    &mut Wear {
+                        shared,
+                        commands,
+                        scores,
+                    },
+                );
             }
             let level = &mut shared.world.levels[self.level];
             level.set_block(pos, updated, UPDATE_ALL_IMMEDIATE);
             level.drain_events(&mut effects);
-            effects.extend(data.sound.map(|sound| level.sound_effect(sound, pos, 1.0, 1.0)));
+            effects.extend(
+                data.sound
+                    .map(|sound| level.sound_effect(sound, pos, 1.0, 1.0)),
+            );
             let particle = particle_event(data.particle);
             effects.extend(particle.map(|kind| wax_event(kind, pos)));
             let source = Some(self.vibration_source());

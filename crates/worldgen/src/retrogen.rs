@@ -29,13 +29,18 @@ impl Retrogen {
 
     pub fn has_bedrock_hole(&self, x: i32, z: i32) -> bool {
         let bit = ((z & 15) * 16 + (x & 15)) as usize;
-        self.missing_bedrock.get(bit / 64).is_some_and(|word| word >> (bit % 64) & 1 != 0)
+        self.missing_bedrock
+            .get(bit / 64)
+            .is_some_and(|word| word >> (bit % 64) & 1 != 0)
     }
 }
 
 fn retained(biome: Biome) -> bool {
     static RETAINED: OnceLock<LiveIds> = OnceLock::new();
-    RETAINED.get_or_init(|| LiveIds::load(BIOME_REGISTRY, RETAINED_BIOMES)).ids().contains(&u32::from(biome))
+    RETAINED
+        .get_or_init(|| LiveIds::load(BIOME_REGISTRY, RETAINED_BIOMES))
+        .ids()
+        .contains(&u32::from(biome))
 }
 
 pub fn retrogen_biome(old: Option<&ChunkBiomes>, [x, _, z]: [i32; 3], noise_biome: Biome) -> Biome {
@@ -46,7 +51,9 @@ pub fn retrogen_biome(old: Option<&ChunkBiomes>, [x, _, z]: [i32; 3], noise_biom
 }
 
 fn state(name: &str) -> BlockState {
-    Block::from_name(name).unwrap_or_else(|| panic!("{name} is a block")).default_state()
+    Block::from_name(name)
+        .unwrap_or_else(|| panic!("{name} is a block"))
+        .default_state()
 }
 
 pub fn replace_old_bedrock(chunk: &mut ProtoChunk) {
@@ -100,11 +107,19 @@ impl ProtoChunk {
     }
 
     pub fn generation_min_y(&self) -> i32 {
-        if self.is_upgrading() { UPGRADE_MIN_Y } else { self.min_y() }
+        if self.is_upgrading() {
+            UPGRADE_MIN_Y
+        } else {
+            self.min_y()
+        }
     }
 
     pub fn generation_height(&self) -> i32 {
-        if self.is_upgrading() { UPGRADE_HEIGHT } else { self.height() }
+        if self.is_upgrading() {
+            UPGRADE_HEIGHT
+        } else {
+            self.height()
+        }
     }
 
     pub fn generation_max_y(&self) -> i32 {

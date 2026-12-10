@@ -53,7 +53,13 @@ impl SquidMotion {
         x * x + y * y + z * z > MOVING
     }
 
-    pub fn step(&mut self, random: &mut LegacyRandom, around: &Surroundings, delta: &mut [f64; 3], y_body_rot: &mut f32) -> Stroke {
+    pub fn step(
+        &mut self,
+        random: &mut LegacyRandom,
+        around: &Surroundings,
+        delta: &mut [f64; 3],
+        y_body_rot: &mut f32,
+    ) -> Stroke {
         self.x_body_rot_o = self.x_body_rot;
         self.tentacle_movement += self.tentacle_speed;
         let mut pulsed = false;
@@ -71,7 +77,10 @@ impl SquidMotion {
             };
             *delta = [0.0, rise * f64::from(around.air_drag), 0.0];
             self.x_body_rot += (SINK_PITCH - self.x_body_rot) * SINK_SHARE;
-            return Stroke { pulsed, y_rot: None };
+            return Stroke {
+                pulsed,
+                y_rot: None,
+            };
         }
         if self.tentacle_movement < HALF_TURN {
             let phase = self.tentacle_movement / HALF_TURN;
@@ -84,7 +93,11 @@ impl SquidMotion {
         let [x, y, z] = *delta;
         let horizontal = (x * x + z * z).sqrt();
         *y_body_rot += (-(mth::atan2(x, z) as f32) * mth::RAD_TO_DEG - *y_body_rot) * TURN_SHARE;
-        self.x_body_rot += (-(mth::atan2(horizontal, y) as f32) * mth::RAD_TO_DEG - self.x_body_rot) * TURN_SHARE;
-        Stroke { pulsed, y_rot: Some(*y_body_rot) }
+        self.x_body_rot +=
+            (-(mth::atan2(horizontal, y) as f32) * mth::RAD_TO_DEG - self.x_body_rot) * TURN_SHARE;
+        Stroke {
+            pulsed,
+            y_rot: Some(*y_body_rot),
+        }
     }
 }

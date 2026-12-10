@@ -7,15 +7,15 @@ use super::functions::{SCHEDULED_FILE, TimerQueue};
 use super::packs::Packs;
 use super::scoreboard::{SCOREBOARD_FILE, Scoreboard, ScoreboardFile};
 use super::{Game, send, translatable};
-use calcite_protocol::play;
 use crate::log;
-use crate::nbt_strings;
-use crate::messages::Command;
 use crate::log::SERVER_THREAD;
-use crate::world::saved_reads::{MINECRAFT, load_saved, read_saved};
-use crate::world::{ChunkSave, World};
+use crate::messages::Command;
+use crate::nbt_strings;
 use crate::world::chunk_map::TICKETS_FILE;
 use crate::world::dragon_fight::SAVED_FIGHT;
+use crate::world::saved_reads::{MINECRAFT, load_saved, read_saved};
+use crate::world::{ChunkSave, World};
+use calcite_protocol::play;
 
 pub(super) const SAVED_DATA_FOLDER: &str = "data";
 const ADMIN_LEVEL: u8 = 3;
@@ -36,14 +36,26 @@ impl Unstarted<'_> {
         let mut results = Vec::new();
         let stored_scoreboard = read_saved(SERVER_THREAD, &folder, MINECRAFT, SCOREBOARD_FILE);
         let mut file = ScoreboardFile::load(stored_scoreboard.as_ref(), &mut scoreboard);
-        results.push(("scoreboard.dat", file.save_if_dirty(&folder, &mut scoreboard)));
-        results.push(("custom_boss_events.dat", load_saved(SERVER_THREAD, &folder, BOSS_BARS_FILE, BossBars::load).save_if_dirty(&folder)));
+        results.push((
+            "scoreboard.dat",
+            file.save_if_dirty(&folder, &mut scoreboard),
+        ));
+        results.push((
+            "custom_boss_events.dat",
+            load_saved(SERVER_THREAD, &folder, BOSS_BARS_FILE, BossBars::load)
+                .save_if_dirty(&folder),
+        ));
         let mut scheduled = load_saved(SERVER_THREAD, &folder, SCHEDULED_FILE, TimerQueue::load);
         results.push(("scheduled_events.dat", scheduled.save_if_dirty(&folder)));
         let played = (self.game_type, self.world.data.saved_difficulty);
-        let level = self.packs.level_save(None, played, self.demo && self.world.created);
+        let level = self
+            .packs
+            .level_save(None, played, self.demo && self.world.created);
         if let Err(error) = self.world.data.save(&self.world.dir, &level) {
-            log::error(&format!("Failed to save level {}\n{error}", self.world.dir.display()));
+            log::error(&format!(
+                "Failed to save level {}\n{error}",
+                self.world.dir.display()
+            ));
         }
         results.extend(server_data(self.world, &folder));
         report(results);
@@ -52,11 +64,19 @@ impl Unstarted<'_> {
 
 fn server_data(world: &mut World, folder: &std::path::Path) -> Vec<Saved> {
     vec![
-        ("world_gen_settings.dat", world.take_encoded_settings().map_or(Ok(()), |settings| settings.save(folder))),
+        (
+            "world_gen_settings.dat",
+            world
+                .take_encoded_settings()
+                .map_or(Ok(()), |settings| settings.save(folder)),
+        ),
         ("game_rules.dat", world.rules.save_if_dirty(folder)),
         ("world_clocks.dat", world.clocks.save_if_dirty(folder)),
         ("weather.dat", world.weather.save_if_dirty(folder)),
-        ("random_sequences.dat", world.random_sequences.lock().save_if_dirty(folder)),
+        (
+            "random_sequences.dat",
+            world.random_sequences.lock().save_if_dirty(folder),
+        ),
     ]
 }
 
@@ -99,19 +119,27 @@ impl Game {
     fn log_level_saves(&self) {
         let world = &self.shared.world;
         for level in &world.levels {
-            log::info(&format!("Saving chunks for level 'ServerLevel[{}]'/{}", world.data.level_name, level.name));
+            log::info(&format!(
+                "Saving chunks for level 'ServerLevel[{}]'/{}",
+                world.data.level_name, level.name
+            ));
         }
     }
 
     pub(super) fn save_saved_data(&mut self, levels: bool) {
         let folder = self.shared.world.dir.join(SAVED_DATA_FOLDER);
         let now = self.shared.millis(Moment::now()) as i64;
-        let scoreboard = self.scoreboard_file.save_if_dirty(&folder, &mut self.scoreboard);
+        let scoreboard = self
+            .scoreboard_file
+            .save_if_dirty(&folder, &mut self.scoreboard);
         let boss_bars = self.boss_bars.save_if_dirty(&folder);
         let scheduled = self.scheduled.save_if_dirty(&folder);
         let trader = self.save_trader_data(&folder);
         if let Err(error) = self.save_level() {
-            log::error(&format!("Failed to save level {}\n{error}", self.shared.world.dir.display()));
+            log::error(&format!(
+                "Failed to save level {}\n{error}",
+                self.shared.world.dir.display()
+            ));
         }
         let world = &mut self.shared.world;
         let mut results = vec![
@@ -121,9 +149,15 @@ impl Game {
             ("wandering_trader.dat", trader),
         ];
         results.extend(server_data(world, &folder));
-        results.push(("stopwatches.dat", world.stopwatches.save_if_dirty(&folder, now)));
+        results.push((
+            "stopwatches.dat",
+            world.stopwatches.save_if_dirty(&folder, now),
+        ));
         for saved in world.loot.storage.lock().save_if_dirty() {
-            results.push(("command_storage.dat", saved.map(|oversized| nbt_strings::report_from_io(&oversized))));
+            results.push((
+                "command_storage.dat",
+                saved.map(|oversized| nbt_strings::report_from_io(&oversized)),
+            ));
         }
         world.maps.lock().save_if_dirty();
         for level in world.levels.iter_mut().filter(|_| levels) {
@@ -131,10 +165,16 @@ impl Game {
             results.push(("world_border.dat", level.border.save_if_dirty(&folder)));
             results.push(("raids.dat", level.raids.save_if_dirty(&folder)));
             if let Some(fight) = level.save_dragon_fight() {
-                results.push(("ender_dragon_fight.dat", write_saved_data(&folder, SAVED_FIGHT, fight)));
+                results.push((
+                    "ender_dragon_fight.dat",
+                    write_saved_data(&folder, SAVED_FIGHT, fight),
+                ));
             }
             if let Some(tickets) = level.chunk_map.saved_tickets() {
-                results.push(("chunk_tickets.dat", write_saved_data(&folder, TICKETS_FILE, tickets)));
+                results.push((
+                    "chunk_tickets.dat",
+                    write_saved_data(&folder, TICKETS_FILE, tickets),
+                ));
             }
         }
         report(results);
@@ -150,9 +190,14 @@ impl Game {
     }
 
     fn save_level(&self) -> std::io::Result<()> {
-        let played = (self.shared.settings.default_game_mode, self.shared.difficulty());
+        let played = (
+            self.shared.settings.default_game_mode,
+            self.shared.difficulty(),
+        );
         let default_packs = self.shared.settings.demo && self.shared.world.created;
-        let save = self.packs.level_save(Some(&self.shared.settings.brand), played, default_packs);
+        let save = self
+            .packs
+            .level_save(Some(&self.shared.settings.brand), played, default_packs);
         self.shared.world.data.save(&self.shared.world.dir, &save)
     }
 
@@ -177,7 +222,10 @@ impl Game {
     }
 
     fn warn_on_low_disk_space(&mut self) {
-        self.shared.world.reporter.warn_on_low_disk_space(log::SERVER_THREAD);
+        self.shared
+            .world
+            .reporter
+            .warn_on_low_disk_space(log::SERVER_THREAD);
         self.send_low_disk_warnings();
     }
 

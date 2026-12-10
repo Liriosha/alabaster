@@ -48,7 +48,11 @@ impl Anger {
     }
 
     pub fn load(&mut self, tag: &Compound, data: &mut SynchedData, slot: u8) {
-        set_end_time(data, slot, tag.long(ANGER_END_TIME).unwrap_or(NO_ANGER_END_TIME));
+        set_end_time(
+            data,
+            slot,
+            tag.long(ANGER_END_TIME).unwrap_or(NO_ANGER_END_TIME),
+        );
         self.read_unsettled(tag);
     }
 
@@ -65,7 +69,11 @@ impl Anger {
     }
 
     fn read_unsettled(&mut self, tag: &Compound) {
-        let anger_time = if tag.long(ANGER_END_TIME).is_some() { None } else { tag.int(ANGER_TIME).map(i64::from) };
+        let anger_time = if tag.long(ANGER_END_TIME).is_some() {
+            None
+        } else {
+            tag.int(ANGER_TIME).map(i64::from)
+        };
         self.unsettled = Some(Unsettled { anger_time });
         self.target = uuid_of(tag.get(ANGRY_AT));
     }

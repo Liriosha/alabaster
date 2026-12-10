@@ -2,7 +2,9 @@ use calcite_ai::brain::keys::TRANSPORT_ITEMS_COOLDOWN_TICKS;
 use calcite_ai::brain::mobs::copper_golem::{GolemState, SPAWN_COOLDOWN};
 use calcite_data::attribute_ids::FOLLOW_RANGE;
 use calcite_data::data_serializers;
-use calcite_data::entity_data_ids::{COPPER_GOLEM_COPPER_GOLEM_STATE, COPPER_GOLEM_DATA_WEATHER_STATE};
+use calcite_data::entity_data_ids::{
+    COPPER_GOLEM_COPPER_GOLEM_STATE, COPPER_GOLEM_DATA_WEATHER_STATE,
+};
 use calcite_nbt::{Compound, Tag};
 use calcite_pathfinding::PathType;
 use calcite_protocol::play::EntityValue;
@@ -46,7 +48,11 @@ pub struct CopperGolem {
 
 impl Default for CopperGolem {
     fn default() -> CopperGolem {
-        CopperGolem { next_weathering_tick: UNSET_WEATHERING, opened_chest: None, last_lightning_bolt: None }
+        CopperGolem {
+            next_weathering_tick: UNSET_WEATHERING,
+            opened_chest: None,
+            last_lightning_bolt: None,
+        }
     }
 }
 
@@ -88,7 +94,10 @@ pub fn weather_state(data: &SynchedData) -> usize {
 }
 
 pub fn weather_value(weather: usize) -> EntityValue {
-    EntityValue::Id(i32::from(data_serializers::WEATHERING_COPPER_STATE), weather as i32)
+    EntityValue::Id(
+        i32::from(data_serializers::WEATHERING_COPPER_STATE),
+        weather as i32,
+    )
 }
 
 pub fn set_weather_state(data: &mut SynchedData, weather: usize) {
@@ -100,7 +109,13 @@ pub fn force_weather_state(data: &mut SynchedData, weather: usize) {
 }
 
 pub fn state_value(golem_state: GolemState) -> (u8, EntityValue) {
-    (COPPER_GOLEM_COPPER_GOLEM_STATE, EntityValue::Id(i32::from(data_serializers::COPPER_GOLEM_STATE), golem_state.id()))
+    (
+        COPPER_GOLEM_COPPER_GOLEM_STATE,
+        EntityValue::Id(
+            i32::from(data_serializers::COPPER_GOLEM_STATE),
+            golem_state.id(),
+        ),
+    )
 }
 
 pub fn set_golem_state(data: &mut SynchedData, golem_state: GolemState) {
@@ -133,31 +148,50 @@ pub fn copper_golem_mut(entity: &mut Entity) -> Option<&mut CopperGolem> {
 pub enum CopperAct {
     Open(Vec<Pos>),
     Close(Pos),
-    Transfer { writes: Vec<(Pos, usize, Option<ItemStack>)>, changed: Vec<Pos> },
+    Transfer {
+        writes: Vec<(Pos, usize, Option<ItemStack>)>,
+        changed: Vec<Pos>,
+    },
     Weather,
 }
 
 pub fn connected_chest(state: BlockState, pos: Pos) -> Option<Pos> {
-    let paired = state.block().use_rule() == UseRule::Chest && value(state, CHEST_TYPE).is_some_and(|kind| kind != SINGLE);
-    chest_connection(state).filter(|_| paired).map(|direction| direction.relative(pos))
+    let paired = state.block().use_rule() == UseRule::Chest
+        && value(state, CHEST_TYPE).is_some_and(|kind| kind != SINGLE);
+    chest_connection(state)
+        .filter(|_| paired)
+        .map(|direction| direction.relative(pos))
 }
 
 pub fn opened_positions(level: &Level, pos: Pos) -> Vec<Pos> {
-    std::iter::once(pos).chain(connected_chest(level.block(pos), pos)).collect()
+    std::iter::once(pos)
+        .chain(connected_chest(level.block(pos), pos))
+        .collect()
 }
 
 pub fn container_user(entity: &Entity, level: &Level) -> Option<ContainerUser> {
     let opened = copper_golem(entity)?.opened_chest?;
-    Some(ContainerUser { kind: UserKind::Mob, bounds: entity.bounding_box(), range: CONTAINER_RANGE, opened: opened_positions(level, opened) })
+    Some(ContainerUser {
+        kind: UserKind::Mob,
+        bounds: entity.bounding_box(),
+        range: CONTAINER_RANGE,
+        opened: opened_positions(level, opened),
+    })
 }
 
 pub fn constructed(mob: &mut MobState) {
     let follow_range = mob.living.attributes.value(FOLLOW_RANGE);
-    mob.navigation.path.set_required_path_length_for(REQUIRED_PATH_LENGTH, follow_range);
+    mob.navigation
+        .path
+        .set_required_path_length_for(REQUIRED_PATH_LENGTH, follow_range);
     mob.navigation.path.set_can_open_doors(true);
     mob.persistence_required = true;
-    mob.navigation.malus.set(PathType::FireInNeighbor, FIRE_NEIGHBOR_MALUS);
-    mob.navigation.malus.set(PathType::DamagingInNeighbor, FIRE_NEIGHBOR_MALUS);
+    mob.navigation
+        .malus
+        .set(PathType::FireInNeighbor, FIRE_NEIGHBOR_MALUS);
+    mob.navigation
+        .malus
+        .set(PathType::DamagingInNeighbor, FIRE_NEIGHBOR_MALUS);
     mob.navigation.malus.set(PathType::Fire, FIRE_MALUS);
 }
 
@@ -165,7 +199,10 @@ pub fn constructed_with_random(mob: &mut MobState, random: &mut LegacyRandom) {
     let (min, max) = SPAWN_COOLDOWN;
     let cooldown = random.next_int_in_range(min, max);
     if let Some(thinker) = mob.thinker.as_deref_mut() {
-        thinker.mind.memories.set(TRANSPORT_ITEMS_COOLDOWN_TICKS, cooldown);
+        thinker
+            .mind
+            .memories
+            .set(TRANSPORT_ITEMS_COOLDOWN_TICKS, cooldown);
     }
 }
 
@@ -180,17 +217,27 @@ impl CopperGolem {
     }
 
     pub fn step_sound(data: &SynchedData) -> StepSound {
-        StepSound::Fixed { sound: sound_id(oxidation_sounds(weather_state(data)).step), volume: 1.0, pitch: 1.0 }
+        StepSound::Fixed {
+            sound: sound_id(oxidation_sounds(weather_state(data)).step),
+            volume: 1.0,
+            pitch: 1.0,
+        }
     }
 
     pub fn save(&self, data: &SynchedData, put: &mut impl FnMut(&str, Tag)) {
         put(NEXT_WEATHER_KEY, Tag::Long(self.next_weathering_tick));
-        put(WEATHER_STATE_KEY, Tag::String(WEATHER_STATES[weather_state(data)].to_owned()));
+        put(
+            WEATHER_STATE_KEY,
+            Tag::String(WEATHER_STATES[weather_state(data)].to_owned()),
+        );
     }
 
     pub fn load(&mut self, tag: &Compound, data: &mut SynchedData) {
         self.next_weathering_tick = tag.long(NEXT_WEATHER_KEY).unwrap_or(UNSET_WEATHERING);
-        let weather = tag.string(WEATHER_STATE_KEY).and_then(|name| WEATHER_STATES.iter().position(|state| *state == name)).unwrap_or(UNAFFECTED);
+        let weather = tag
+            .string(WEATHER_STATE_KEY)
+            .and_then(|name| WEATHER_STATES.iter().position(|state| *state == name))
+            .unwrap_or(UNAFFECTED);
         set_weather_state(data, weather);
     }
 }

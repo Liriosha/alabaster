@@ -66,7 +66,9 @@ impl BlockState {
     }
 
     pub fn dangerous_to_players(self) -> bool {
-        self.rule_flag(DANGEROUS) || self.tag_flag(tag_flags::FIRE) || self.tag_flag(tag_flags::CAMPFIRES) && self.rule_flag(LIT)
+        self.rule_flag(DANGEROUS)
+            || self.tag_flag(tag_flags::FIRE)
+            || self.tag_flag(tag_flags::CAMPFIRES) && self.rule_flag(LIT)
     }
 
     pub fn is_open_trapdoor(self) -> bool {

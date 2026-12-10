@@ -87,9 +87,17 @@ pub fn enter_hive(entity: &mut Entity) -> Option<Effect> {
     }
     let nectar = flag(&entity.data, FLAG_HAS_NECTAR);
     let entity_data = typed_entity_data(&without_ignored_tags(saved?))?;
-    let min_ticks = if nectar { MIN_OCCUPATION_TICKS_NECTAR } else { MIN_OCCUPATION_TICKS_NECTARLESS };
+    let min_ticks = if nectar {
+        MIN_OCCUPATION_TICKS_NECTAR
+    } else {
+        MIN_OCCUPATION_TICKS_NECTARLESS
+    };
     let occupant = occupant(entity_data, 0, min_ticks);
-    Some(Effect::EnterHive(Box::new(BeeEntering { hive, occupant, flower })))
+    Some(Effect::EnterHive(Box::new(BeeEntering {
+        hive,
+        occupant,
+        flower,
+    })))
 }
 
 fn save_unleashed(entity: &mut Entity) -> Option<Compound> {
@@ -126,7 +134,10 @@ pub fn leave_hive(entity: &mut Entity, leaving: &Leaving, random: &mut impl Rand
         }
     }
     bee.animal.in_love = (bee.animal.in_love - leaving.ticks_in_hive).max(0);
-    if leaving.flower.is_some() && bee.mind.saved_flower_pos.is_none() && random.next_float() < FLOWER_CHANCE {
+    if leaving.flower.is_some()
+        && bee.mind.saved_flower_pos.is_none()
+        && random.next_float() < FLOWER_CHANCE
+    {
         bee.mind.saved_flower_pos = leaving.flower;
     }
     if leaving.honey_delivered {

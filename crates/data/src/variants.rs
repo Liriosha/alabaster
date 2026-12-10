@@ -36,11 +36,16 @@ pub fn install_variants(variants: Variants) {
 }
 
 fn variants() -> &'static Variants {
-    VARIANTS.get().expect("the world registries are loaded before variants are read")
+    VARIANTS
+        .get()
+        .expect("the world registries are loaded before variants are read")
 }
 
 pub fn variant_spawns(registry: &str) -> impl Iterator<Item = &'static VariantSpawn> {
-    variants().spawns.iter().filter(move |variant| variant.registry == registry)
+    variants()
+        .spawns
+        .iter()
+        .filter(move |variant| variant.registry == registry)
 }
 
 pub fn all_variant_spawns() -> impl Iterator<Item = &'static VariantSpawn> {
@@ -56,9 +61,14 @@ pub struct SoundVariant {
 }
 
 pub fn variant_sound(registry: &str, key: &str, baby: bool, sound: &str) -> Option<&'static str> {
-    let variant = variants().sounds.iter().find(|variant| variant.registry == registry && variant.key == key)?;
+    let variant = variants()
+        .sounds
+        .iter()
+        .find(|variant| variant.registry == registry && variant.key == key)?;
     let set = variant.baby.filter(|_| baby).unwrap_or(variant.adult);
-    set.iter().find(|(name, _)| *name == sound).map(|(_, event)| *event)
+    set.iter()
+        .find(|(name, _)| *name == sound)
+        .map(|(_, event)| *event)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

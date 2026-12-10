@@ -1,9 +1,12 @@
 use calcite_ai::brain::behaviors::SpeedEffects;
-use calcite_ai::brain::{BrainBody, BrainMob, Category, Seer, targetable, DamageTag, Hurt, Living, ManhattanBox, MemoryKind, MemoryValue};
+use calcite_ai::brain::{
+    BrainBody, BrainMob, Category, DamageTag, Hurt, Living, ManhattanBox, MemoryKind, MemoryValue,
+    Seer, targetable,
+};
 use calcite_ai::{CombatView, Glimpse, PlayerGlimpse};
 use calcite_data::damage_tags::{PANIC_CAUSES, PANIC_ENVIRONMENTAL_CAUSES};
-use calcite_data::effect_ids::{SLOWNESS, SPEED};
 use calcite_data::damage_types;
+use calcite_data::effect_ids::{SLOWNESS, SPEED};
 use calcite_data::game_rule_ids::FORGIVE_DEAD_PLAYERS;
 use calcite_java::mth;
 
@@ -48,7 +51,11 @@ pub fn player_living(player: &PlayerGlimpse) -> Living {
         seen_by_anyone: player.seen_by_anyone,
         visibility: player.visibility,
         spectator: player.spectator,
-        eye_height: if eye_height > 0.0 { eye_height } else { PLAYER_EYE_HEIGHT_FALLBACK },
+        eye_height: if eye_height > 0.0 {
+            eye_height
+        } else {
+            PLAYER_EYE_HEIGHT_FALLBACK
+        },
         baby: false,
         panicking: false,
     }
@@ -71,7 +78,11 @@ pub fn mob_living(entity: &Entity, viewer: Option<usize>) -> Option<Living> {
 }
 
 fn is_water(ctx: &MobCtx, block: [i32; 3]) -> bool {
-    ctx.me.world.block_state(ctx.me.level, block).fluid().is_water()
+    ctx.me
+        .world
+        .block_state(ctx.me.level, block)
+        .fluid()
+        .is_water()
 }
 
 impl MobCtx<'_> {
@@ -104,7 +115,12 @@ impl Seer for MobCtx<'_> {
     }
 
     fn remember_for(&mut self, other: i32, kind: MemoryKind, value: Option<MemoryValue>) {
-        self.effects.push(Effect::Remember(Box::new(Remembered { other, kind, value, time_to_live: None })));
+        self.effects.push(Effect::Remember(Box::new(Remembered {
+            other,
+            kind,
+            value,
+            time_to_live: None,
+        })));
     }
 
     fn living(&self, id: i32) -> Option<Living> {
@@ -123,7 +139,10 @@ impl Seer for MobCtx<'_> {
         }
         match self.store.get(id) {
             Some(entity) => state(entity).map(|_| entity.body.position),
-            None => self.store.departed(id).map(|living| living.glimpse.position),
+            None => self
+                .store
+                .departed(id)
+                .map(|living| living.glimpse.position),
         }
     }
 
@@ -140,7 +159,10 @@ impl Seer for MobCtx<'_> {
     fn has_passenger(&self, id: i32) -> bool {
         match self.player(id) {
             Some(player) => player.vehicle == Some(self.id),
-            None => self.store.get(id).is_some_and(|entity| entity.vehicle == Some(self.id)),
+            None => self
+                .store
+                .get(id)
+                .is_some_and(|entity| entity.vehicle == Some(self.id)),
         }
     }
 
@@ -165,13 +187,25 @@ impl BrainMob for MobCtx<'_> {
     fn panic_water(&self) -> Option<[i32; 3]> {
         let origin = self.me.body.position.map(|axis| axis.floor() as i32);
         let state = self.me.world.block_state(self.me.level, origin);
-        if !calcite_physics::block_collision_shape(state, &self.me.world.levels[self.me.level], origin).is_empty() {
+        if !calcite_physics::block_collision_shape(
+            state,
+            &self.me.world.levels[self.me.level],
+            origin,
+        )
+        .is_empty()
+        {
             return None;
         }
         let wide = mth::ceil(self.me.size.width) == WIDE_MOB;
-        ManhattanBox::new(origin, WATER_REACH_XZ, WATER_REACH_Y, WATER_REACH_XZ).find(|&[x, y, z]| {
-            is_water(self, [x, y, z]) && (!wide || is_water(self, [x, y, z + 1]) && is_water(self, [x + 1, y, z]) && is_water(self, [x + 1, y, z + 1]))
-        })
+        ManhattanBox::new(origin, WATER_REACH_XZ, WATER_REACH_Y, WATER_REACH_XZ).find(
+            |&[x, y, z]| {
+                is_water(self, [x, y, z])
+                    && (!wide
+                        || is_water(self, [x, y, z + 1])
+                            && is_water(self, [x + 1, y, z])
+                            && is_water(self, [x + 1, y, z + 1]))
+            },
+        )
     }
 
     fn tempting(&self, item: u32) -> bool {
@@ -212,26 +246,38 @@ impl BrainMob for MobCtx<'_> {
             .search_with_players(&area)
             .into_iter()
             .filter(|&id| match self.player(id) {
-                Some(player) => player.glimpse.alive && MobCtx::body_box(&player.glimpse).intersects(&area),
-                None => self.store.get(id).is_some_and(|entity| state(entity).is_some() && glimpsed_alive(entity)),
+                Some(player) => {
+                    player.glimpse.alive && MobCtx::body_box(&player.glimpse).intersects(&area)
+                }
+                None => self
+                    .store
+                    .get(id)
+                    .is_some_and(|entity| state(entity).is_some() && glimpsed_alive(entity)),
             })
             .collect()
     }
 
     fn last_damage(&self) -> Option<Hurt> {
         let (damage_type, attacker) = self.recent_hurt?;
-        Some(Hurt { damage_type: damage_type as u32, attacker })
+        Some(Hurt {
+            damage_type: damage_type as u32,
+            attacker,
+        })
     }
 
     fn path_to_block(&mut self, target: [i32; 3], accuracy: i32) -> Option<bool> {
-        let created = self.navigate(|path, view, cache, walker| path.create_path_to(view, Some(cache), walker, target, accuracy));
+        let created = self.navigate(|path, view, cache, walker| {
+            path.create_path_to(view, Some(cache), walker, target, accuracy)
+        });
         let reaches = created.as_ref().map(|path| path.can_reach());
         self.navigation.created = created;
         reaches
     }
 
     fn path_to_point(&mut self, target: [f64; 3], accuracy: i32) -> Option<bool> {
-        let created = self.navigate(|path, view, cache, walker| path.create_path_to_point(view, Some(cache), walker, target, accuracy));
+        let created = self.navigate(|path, view, cache, walker| {
+            path.create_path_to_point(view, Some(cache), walker, target, accuracy)
+        });
         let reaches = created.as_ref().map(|path| path.can_reach());
         self.navigation.created = created;
         reaches
@@ -242,11 +288,17 @@ impl BrainMob for MobCtx<'_> {
     }
 
     fn path_id(&self) -> Option<u64> {
-        self.navigation.path.path().map(calcite_pathfinding::Path::id)
+        self.navigation
+            .path
+            .path()
+            .map(calcite_pathfinding::Path::id)
     }
 
     fn found_path_id(&self) -> Option<u64> {
-        self.navigation.created.as_ref().map(calcite_pathfinding::Path::id)
+        self.navigation
+            .created
+            .as_ref()
+            .map(calcite_pathfinding::Path::id)
     }
 
     fn remember_path(&mut self, id: Option<u64>) {
@@ -258,7 +310,12 @@ impl BrainMob for MobCtx<'_> {
     }
 
     fn fluid_at(&self, block: [i32; 3]) -> bool {
-        !self.me.world.block_state(self.me.level, block).fluid().is_empty()
+        !self
+            .me
+            .world
+            .block_state(self.me.level, block)
+            .fluid()
+            .is_empty()
     }
 }
 
@@ -277,7 +334,13 @@ pub fn kind_tempts(kind: &MobKind) -> fn(u32) -> bool {
 
 impl SpeedEffects for MobCtx<'_> {
     fn effect_levels(&self) -> (i32, i32) {
-        let level = |effect| self.me.living.effects.amplifier(effect).map_or(0, |amplifier| amplifier + 1);
+        let level = |effect| {
+            self.me
+                .living
+                .effects
+                .amplifier(effect)
+                .map_or(0, |amplifier| amplifier + 1)
+        };
         (level(SPEED), level(SLOWNESS))
     }
 }

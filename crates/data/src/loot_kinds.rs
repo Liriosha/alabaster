@@ -5,8 +5,17 @@ use calcite_random::RandomSource;
 pub enum FloatProvider {
     Constant(f32),
     Uniform(f32, f32),
-    ClampedNormal { mean: f32, deviation: f32, min: f32, max: f32 },
-    Trapezoid { min: f32, max: f32, plateau: f32 },
+    ClampedNormal {
+        mean: f32,
+        deviation: f32,
+        min: f32,
+        max: f32,
+    },
+    Trapezoid {
+        min: f32,
+        max: f32,
+        plateau: f32,
+    },
 }
 
 impl FloatProvider {
@@ -14,7 +23,12 @@ impl FloatProvider {
         match self {
             FloatProvider::Constant(value) => value,
             FloatProvider::Uniform(min, max) => random.next_float() * (max - min) + min,
-            FloatProvider::ClampedNormal { mean, deviation, min, max } => (mean + random.next_gaussian() as f32 * deviation).java_clamp(min, max),
+            FloatProvider::ClampedNormal {
+                mean,
+                deviation,
+                min,
+                max,
+            } => (mean + random.next_gaussian() as f32 * deviation).java_clamp(min, max),
             FloatProvider::Trapezoid { min, max, plateau } => {
                 let range = max - min;
                 let plateau_start = (range - plateau) / 2.0;

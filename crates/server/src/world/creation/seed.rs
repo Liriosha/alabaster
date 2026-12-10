@@ -9,7 +9,11 @@ fn parse_seed(text: &str) -> Option<i64> {
     if trimmed.is_empty() {
         return None;
     }
-    Some(trimmed.parse().unwrap_or_else(|_| i64::from(string_hash(trimmed))))
+    Some(
+        trimmed
+            .parse()
+            .unwrap_or_else(|_| i64::from(string_hash(trimmed))),
+    )
 }
 
 pub fn random_seed() -> i64 {

@@ -34,7 +34,10 @@ pub fn insert(packets: &mut Vec<String>, id: i32, packet: &[u8], mut reader: Rea
     let shown = if light {
         let prefix = format!("{BLOCK_CHANGE}{} {} {LIGHT}", chunk.0, chunk.1);
         let mut sections = light_updates::sections(reader);
-        if let Some(entry) = packets[run..].iter_mut().find(|entry| order_of(entry) == (chunk, true)) {
+        if let Some(entry) = packets[run..]
+            .iter_mut()
+            .find(|entry| order_of(entry) == (chunk, true))
+        {
             let mut merged = light_updates::parse(&entry[prefix.len()..]);
             merged.append(&mut sections);
             *entry = format!("{prefix}{}", light_updates::show(&merged));
@@ -67,15 +70,29 @@ pub fn blocks(id: i32, packet: &[u8], mut reader: Reader) -> Vec<String> {
     let packed = reader.i64().expect("block or section position");
     if id == play_out::BLOCK_UPDATE {
         let state = reader.varint().expect("block state");
-        return vec![block(packed >> 38, (packed << 52) >> 52, (packed << 26) >> 38, state as i64)];
+        return vec![block(
+            packed >> 38,
+            (packed << 52) >> 52,
+            (packed << 26) >> 38,
+            state as i64,
+        )];
     }
-    let (x, y, z) = (packed >> 42 << 4, (packed << 44) >> 44 << 4, (packed << 22) >> 42 << 4);
+    let (x, y, z) = (
+        packed >> 42 << 4,
+        (packed << 44) >> 44 << 4,
+        (packed << 22) >> 42 << 4,
+    );
     let count = reader.varint().expect("change count");
     (0..count)
         .map(|_| {
             let change = varlong(&mut reader);
             let position = change & SECTION_POSITION_MASK;
-            block(x + (position >> 8 & 15), y + (position & 15), z + (position >> 4 & 15), change >> SECTION_POSITION_BITS)
+            block(
+                x + (position >> 8 & 15),
+                y + (position & 15),
+                z + (position >> 4 & 15),
+                change >> SECTION_POSITION_BITS,
+            )
         })
         .collect()
 }

@@ -4,10 +4,10 @@ use crate::crash_report::{TICKING_BLOCK_ENTITY, crash};
 use calcite_data::{BrewingRecipe, Direction, RecipeData, StackTest, recipes};
 use calcite_items::{ItemStack, item_tag};
 
-use super::block_entities::INGREDIENT_SLOT;
-use super::cooking::item_id;
 use super::Level;
+use super::block_entities::INGREDIENT_SLOT;
 use super::blocks::Pos;
+use super::cooking::item_id;
 use super::fuel::Resolvable;
 
 const BREWING_FUEL: &str = "minecraft:brewing_fuel";
@@ -28,11 +28,17 @@ pub fn is_brewing_fuel(stack: &ItemStack) -> bool {
 }
 
 pub fn is_reagent(stack: &ItemStack) -> bool {
-    recipes().property_set(BREWING_REAGENTS).binary_search(&stack.item).is_ok()
+    recipes()
+        .property_set(BREWING_REAGENTS)
+        .binary_search(&stack.item)
+        .is_ok()
 }
 
 pub fn is_potion_input(stack: &ItemStack) -> bool {
-    recipes().property_set(BREWING_INPUTS).binary_search(&stack.item).is_ok()
+    recipes()
+        .property_set(BREWING_INPUTS)
+        .binary_search(&stack.item)
+        .is_ok()
         || item_tag(POTION_INPUTS).is_some_and(|items| items.contains(&stack.item))
 }
 
@@ -65,25 +71,51 @@ fn accepts(items: &[u32], test: Option<&StackTest>, stack: &ItemStack) -> bool {
 }
 
 fn matches(recipe: &BrewingRecipe, input: &ItemStack, reagent: &ItemStack) -> bool {
-    accepts(&recipe.input, recipe.input_test.as_ref(), input) && accepts(&recipe.reagent, recipe.reagent_test.as_ref(), reagent)
+    accepts(&recipe.input, recipe.input_test.as_ref(), input)
+        && accepts(&recipe.reagent, recipe.reagent_test.as_ref(), reagent)
 }
 
-fn find_recipe<'a>(data: &'a RecipeData, input: &ItemStack, reagent: &ItemStack, hint: Option<&str>) -> Option<&'a BrewingRecipe> {
+fn find_recipe<'a>(
+    data: &'a RecipeData,
+    input: &ItemStack,
+    reagent: &ItemStack,
+    hint: Option<&str>,
+) -> Option<&'a BrewingRecipe> {
     let recipes = &data.brewing;
     let hint = hint.and_then(|hint| data.id_of(hint));
     let hinted = hint.and_then(|hint| recipes.iter().find(|recipe| recipe.recipe == hint));
     if let Some(recipe) = hinted.filter(|recipe| matches(recipe, input, reagent)) {
         return Some(recipe);
     }
-    recipes.iter().find(|recipe| matches(recipe, input, reagent))
+    recipes
+        .iter()
+        .find(|recipe| matches(recipe, input, reagent))
 }
 
 impl Level {
     fn fuel_uses(&mut self, fuel: &ItemStack, pos: Pos) -> i32 {
-        self.resolved_int(fuel, Resolvable { component: BREWING_FUEL, index: 0 }, |level| level.container_site(pos), NO_USES).unwrap_or_else(|thrown| crash(TICKING_BLOCK_ENTITY, thrown.line()))
+        self.resolved_int(
+            fuel,
+            Resolvable {
+                component: BREWING_FUEL,
+                index: 0,
+            },
+            |level| level.container_site(pos),
+            NO_USES,
+        )
+        .unwrap_or_else(|thrown| crash(TICKING_BLOCK_ENTITY, thrown.line()))
     }
 
     fn fuel_speed(&mut self, fuel: &ItemStack, pos: Pos) -> f32 {
-        self.resolved_float(fuel, Resolvable { component: BREWING_FUEL, index: 1 }, |level| level.container_site(pos), NORMAL_SPEED).unwrap_or_else(|thrown| crash(TICKING_BLOCK_ENTITY, thrown.line()))
+        self.resolved_float(
+            fuel,
+            Resolvable {
+                component: BREWING_FUEL,
+                index: 1,
+            },
+            |level| level.container_site(pos),
+            NORMAL_SPEED,
+        )
+        .unwrap_or_else(|thrown| crash(TICKING_BLOCK_ENTITY, thrown.line()))
     }
 }

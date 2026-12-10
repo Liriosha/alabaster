@@ -20,7 +20,9 @@ impl Level {
     }
 
     pub(in crate::world) fn ice_random_tick(&mut self, state: BlockState, pos: Pos) {
-        if self.brightness(LightLayer::Block, pos) > ICE_MELT_LIGHT - i32::from(state.light().dampening()) {
+        if self.brightness(LightLayer::Block, pos)
+            > ICE_MELT_LIGHT - i32::from(state.light().dampening())
+        {
             self.melt_ice(state, pos);
         }
     }
@@ -31,7 +33,10 @@ impl Level {
             self.remove_block(pos);
             return;
         }
-        let melted = state.block().melts_into().expect("an ice block melts into a state");
+        let melted = state
+            .block()
+            .melts_into()
+            .expect("an ice block melts into a state");
         self.set_block(pos, melted, UPDATE_ALL);
         self.neighbor_changed_at(pos, melted.block(), None);
     }

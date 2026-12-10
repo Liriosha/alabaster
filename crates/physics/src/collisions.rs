@@ -80,7 +80,8 @@ impl<G: CollisionGetter> Iterator for BlockCollisions<'_, G> {
             let pos = [0, 1, 2].map(|axis| self.origin[axis] + local[axis] as i32);
             let chunk = self.chunk(pos[0], pos[2]);
             let shapes = chunk.map_or(SectionShapes::Air, |chunk| chunk.section_shapes(pos[1]));
-            let border_row = (1..3).any(|axis| local[axis] == 0 || local[axis] == self.size[axis] - 1);
+            let border_row =
+                (1..3).any(|axis| local[axis] == 0 || local[axis] == self.size[axis] - 1);
             if shapes == SectionShapes::Air || shapes == SectionShapes::Plain && border_row {
                 self.skip_to_chunk_end(pos[0]);
                 continue;
@@ -96,7 +97,9 @@ impl<G: CollisionGetter> Iterator for BlockCollisions<'_, G> {
                 continue;
             };
             let state = chunk.block_state(pos);
-            if kind == FACE && !state.has_large_collision_shape() || kind == EDGE && state.block() != tuning().moving_piston {
+            if kind == FACE && !state.has_large_collision_shape()
+                || kind == EDGE && state.block() != tuning().moving_piston
+            {
                 continue;
             }
             if collision_always_empty(state) {
@@ -105,7 +108,10 @@ impl<G: CollisionGetter> Iterator for BlockCollisions<'_, G> {
             let shape = self.context.collision_shape(state, &self.getter, pos);
             if shape.is_block() {
                 let corner = pos.map(f64::from);
-                if self.entity.area().intersects(&Aabb { min: corner, max: corner.map(|value| value + 1.0) }) {
+                if self.entity.area().intersects(&Aabb {
+                    min: corner,
+                    max: corner.map(|value| value + 1.0),
+                }) {
                     return Some((pos, shape.moved_to_block(pos)));
                 }
                 continue;
@@ -119,17 +125,28 @@ impl<G: CollisionGetter> Iterator for BlockCollisions<'_, G> {
     }
 }
 
-pub fn no_block_collision<G: CollisionGetter>(getter: G, context: &CollisionContext, area: Aabb) -> bool {
+pub fn no_block_collision<G: CollisionGetter>(
+    getter: G,
+    context: &CollisionContext,
+    area: Aabb,
+) -> bool {
     BlockCollisions::new(getter, context, area).next().is_none()
 }
 
-pub fn find_supporting_block<G: CollisionGetter>(getter: G, context: &CollisionContext, area: Aabb, position: [f64; 3]) -> Option<[i32; 3]> {
+pub fn find_supporting_block<G: CollisionGetter>(
+    getter: G,
+    context: &CollisionContext,
+    area: Aabb,
+    position: [f64; 3],
+) -> Option<[i32; 3]> {
     let mut best: Option<[i32; 3]> = None;
     let mut best_distance = f64::MAX;
     for (block, _) in BlockCollisions::new(getter, context, area) {
         let center = block.map(|value| f64::from(value) + CENTER);
         let distance = distance_squared(center, position);
-        if distance < best_distance || distance == best_distance && best.is_none_or(|current| compare(current, block) < 0) {
+        if distance < best_distance
+            || distance == best_distance && best.is_none_or(|current| compare(current, block) < 0)
+        {
             best = Some(block);
             best_distance = distance;
         }

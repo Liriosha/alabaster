@@ -1,4 +1,3 @@
-use calcite_math::JavaFloat;
 use crate::brain::behavior::{Conditions, Task};
 use crate::brain::keys::{ATTACK_TARGET, CHARGE_COOLDOWN_TICKS};
 use crate::brain::kinds::MemoryKind;
@@ -7,9 +6,12 @@ use crate::brain::vec::{length_sqr, normalize, scale, subtract};
 use crate::brain::view::{BrainBody, BrainMob, Living};
 use crate::controls::Controlled;
 use crate::goals::look_at_rotation;
+use calcite_math::JavaFloat;
 
-const ENTRY: [(MemoryKind, MemoryStatus); 2] =
-    [(MemoryKind::ChargeCooldownTicks, MemoryStatus::ValueAbsent), (MemoryKind::AttackTarget, MemoryStatus::ValuePresent)];
+const ENTRY: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::ChargeCooldownTicks, MemoryStatus::ValueAbsent),
+    (MemoryKind::AttackTarget, MemoryStatus::ValuePresent),
+];
 const LOOK_SPEED: f32 = 360.0;
 const MIN_SPEED_FACTOR: f32 = 0.2;
 const MAX_SPEED_FACTOR: f32 = 2.0;
@@ -43,8 +45,22 @@ pub struct ChargeAttack {
 }
 
 impl ChargeAttack {
-    pub fn new(time_between_attacks: i32, (speed, knockback_force): (f32, f32), (max_charge_distance, max_target_detection_distance): (f64, f64), sound: &'static str) -> ChargeAttack {
-        ChargeAttack { time_between_attacks, speed, knockback_force, max_charge_distance, max_target_detection_distance, sound, velocity: [0.0; 3], start_position: [0.0; 3] }
+    pub fn new(
+        time_between_attacks: i32,
+        (speed, knockback_force): (f32, f32),
+        (max_charge_distance, max_target_detection_distance): (f64, f64),
+        sound: &'static str,
+    ) -> ChargeAttack {
+        ChargeAttack {
+            time_between_attacks,
+            speed,
+            knockback_force,
+            max_charge_distance,
+            max_target_detection_distance,
+            sound,
+            velocity: [0.0; 3],
+            start_position: [0.0; 3],
+        }
     }
 
     fn target<C: ChargeView>(mob: &C) -> Option<Living> {
@@ -55,12 +71,15 @@ impl ChargeAttack {
     fn knockback<C: ChargeView>(&self, mob: &C) -> f32 {
         let (speed, slowness) = mob.effect_levels();
         let boost = EFFECT_SPEED_STEP * (speed - slowness) as f32;
-        let factor = (self.speed * mob.body().movement_speed() as f32).java_clamp(MIN_SPEED_FACTOR, MAX_SPEED_FACTOR) + boost;
+        let factor = (self.speed * mob.body().movement_speed() as f32)
+            .java_clamp(MIN_SPEED_FACTOR, MAX_SPEED_FACTOR)
+            + boost;
         factor * self.knockback_force
     }
 
     fn finish<C: ChargeView>(&self, mob: &mut C) {
-        mob.memories_mut().set(CHARGE_COOLDOWN_TICKS, self.time_between_attacks);
+        mob.memories_mut()
+            .set(CHARGE_COOLDOWN_TICKS, self.time_between_attacks);
         mob.memories_mut().erase(MemoryKind::AttackTarget);
     }
 }
@@ -82,10 +101,14 @@ impl<C: ChargeView> Task<C> for ChargeAttack {
             return false;
         }
         let position = BrainBody::position(mob);
-        if length_sqr(subtract(position, self.start_position)) >= self.max_charge_distance * self.max_charge_distance {
+        if length_sqr(subtract(position, self.start_position))
+            >= self.max_charge_distance * self.max_charge_distance
+        {
             return false;
         }
-        if length_sqr(subtract(target.glimpse.position, position)) >= self.max_target_detection_distance * self.max_target_detection_distance {
+        if length_sqr(subtract(target.glimpse.position, position))
+            >= self.max_target_detection_distance * self.max_target_detection_distance
+        {
             return false;
         }
         mob.line_of_sight(&target.glimpse) && !mob.memories().has(MemoryKind::ChargeCooldownTicks)
@@ -106,7 +129,13 @@ impl<C: ChargeView> Task<C> for ChargeAttack {
             return;
         };
         let body = mob.parts().0;
-        let [y_rot, x_rot] = look_at_rotation(body.position(), body.eye_y(), &target.glimpse, [body.y_rot(), body.x_rot()], LOOK_SPEED);
+        let [y_rot, x_rot] = look_at_rotation(
+            body.position(),
+            body.eye_y(),
+            &target.glimpse,
+            [body.y_rot(), body.x_rot()],
+            LOOK_SPEED,
+        );
         body.set_x_rot(x_rot);
         body.set_y_rot(y_rot);
         mob.set_delta_movement(self.velocity);

@@ -3,10 +3,10 @@ use std::io::Write;
 use std::path::Path;
 use std::thread;
 
-use flate2::Compression;
-use flate2::write::GzEncoder;
 use calcite_nbt::{Tag, write_named};
 use calcite_parity::scratch_dir;
+use flate2::Compression;
+use flate2::write::GzEncoder;
 
 use super::{BASE_PROPERTIES, Slot, compound, launch, startup};
 
@@ -17,7 +17,10 @@ const STRUCTURE_SET: &str = r#"{"structures":[{"structure":"minecraft:igloo","we
 const FILES: [(&str, &str); 3] = [
     ("pack.mcmeta", PACK_META),
     ("data/crash/dimension/hive.json", DIMENSION),
-    ("data/crash/worldgen/structure_set/igloo.json", STRUCTURE_SET),
+    (
+        "data/crash/worldgen/structure_set/igloo.json",
+        STRUCTURE_SET,
+    ),
 ];
 const IGLOO_TOP: &str = "data/minecraft/structure/igloo/top.nbt";
 const FORCELOAD: &str = "execute in crash:hive run forceload add 56 8\n";
@@ -29,20 +32,39 @@ fn ints(values: [i32; 3]) -> Tag {
 
 fn igloo_top() -> Vec<u8> {
     let bee = compound(vec![
-        ("entity_data", Tag::Compound(compound(vec![("id", Tag::String("minecraft:bee".to_owned()))]))),
+        (
+            "entity_data",
+            Tag::Compound(compound(vec![(
+                "id",
+                Tag::String("minecraft:bee".to_owned()),
+            )])),
+        ),
         ("ticks_in_hive", Tag::Int(0)),
         ("min_ticks_in_hive", Tag::Int(0)),
     ]);
-    let hive = compound(vec![("id", Tag::String("minecraft:beehive".to_owned())), ("bees", Tag::List(vec![Tag::Compound(bee)]))]);
+    let hive = compound(vec![
+        ("id", Tag::String("minecraft:beehive".to_owned())),
+        ("bees", Tag::List(vec![Tag::Compound(bee)])),
+    ]);
     let name = |block: &str| Tag::Compound(compound(vec![("id", Tag::String(block.to_owned()))]));
     let blocks = vec![
-        Tag::Compound(compound(vec![("pos", ints([0, 0, 0])), ("state", Tag::Int(0)), ("nbt", Tag::Compound(hive))])),
-        Tag::Compound(compound(vec![("pos", ints([0, 1, 0])), ("state", Tag::Int(1))])),
+        Tag::Compound(compound(vec![
+            ("pos", ints([0, 0, 0])),
+            ("state", Tag::Int(0)),
+            ("nbt", Tag::Compound(hive)),
+        ])),
+        Tag::Compound(compound(vec![
+            ("pos", ints([0, 1, 0])),
+            ("state", Tag::Int(1)),
+        ])),
     ];
     let template = compound(vec![
         ("DataVersion", Tag::Int(calcite_world::DATA_VERSION)),
         ("size", ints([1, 2, 1])),
-        ("palette", Tag::List(vec![name("minecraft:bee_nest"), name("minecraft:fire")])),
+        (
+            "palette",
+            Tag::List(vec![name("minecraft:bee_nest"), name("minecraft:fire")]),
+        ),
         ("blocks", Tag::List(blocks)),
         ("entities", Tag::List(Vec::new())),
     ]);
@@ -57,7 +79,8 @@ fn with_hive_dimension(dir: &Path) {
     let pack = dir.join(PACK);
     let write = |path: &str, bytes: &[u8]| {
         let file = pack.join(path);
-        fs::create_dir_all(file.parent().expect("pack files live in folders")).expect("the scratch dir is writable");
+        fs::create_dir_all(file.parent().expect("pack files live in folders"))
+            .expect("the scratch dir is writable");
         fs::write(file, bytes).expect("the scratch dir is writable");
     };
     for (path, text) in FILES {
@@ -69,15 +92,42 @@ fn with_hive_dimension(dir: &Path) {
 #[test]
 fn hive_under_fire_crashes_generation() {
     let _slot = Slot::take();
-    let dirs = [scratch_dir("creation-hive-crash-vanilla"), scratch_dir("creation-hive-crash-ours")];
+    let dirs = [
+        scratch_dir("creation-hive-crash-vanilla"),
+        scratch_dir("creation-hive-crash-ours"),
+    ];
     for dir in &dirs {
-        launch::prepare(dir, &format!("{BASE_PROPERTIES}level-type=flat\nlevel-seed=3\n"));
+        launch::prepare(
+            dir,
+            &format!("{BASE_PROPERTIES}level-type=flat\nlevel-seed=3\n"),
+        );
         with_hive_dimension(dir);
     }
     thread::scope(|scope| {
-        scope.spawn(|| launch::start_and_type(launch::vanilla(&dirs[0], &["nogui"]), &dirs[0], "vanilla", true, FORCELOAD));
-        scope.spawn(|| launch::start_and_type(launch::ours(&dirs[1], &["nogui"]), &dirs[1], "our server", true, FORCELOAD));
+        scope.spawn(|| {
+            launch::start_and_type(
+                launch::vanilla(&dirs[0], &["nogui"]),
+                &dirs[0],
+                "vanilla",
+                true,
+                FORCELOAD,
+            )
+        });
+        scope.spawn(|| {
+            launch::start_and_type(
+                launch::ours(&dirs[1], &["nogui"]),
+                &dirs[1],
+                "our server",
+                true,
+                FORCELOAD,
+            )
+        });
     });
     let failures = startup::compare_after_ready(&dirs[0], &dirs[1], &THREADS);
-    assert!(failures.is_empty(), "hive-crash: {} differences\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "hive-crash: {} differences\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }

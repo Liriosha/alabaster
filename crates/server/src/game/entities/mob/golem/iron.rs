@@ -68,16 +68,26 @@ pub fn player_created(data: &SynchedData) -> bool {
 
 pub fn set_player_created(data: &mut SynchedData, value: bool) {
     let flags = data.byte(IRON_GOLEM_DATA_FLAGS_ID);
-    let flags = if value { flags | PLAYER_CREATED } else { flags & !PLAYER_CREATED };
+    let flags = if value {
+        flags | PLAYER_CREATED
+    } else {
+        flags & !PLAYER_CREATED
+    };
     data.set(IRON_GOLEM_DATA_FLAGS_ID, EntityValue::Byte(flags));
 }
 
 pub fn crackiness(fraction: f32) -> usize {
-    CRACKS.iter().rposition(|&threshold| fraction < threshold).map_or(0, |level| level + 1)
+    CRACKS
+        .iter()
+        .rposition(|&threshold| fraction < threshold)
+        .map_or(0, |level| level + 1)
 }
 
 pub fn iron_golem(entity: &Entity) -> bool {
-    matches!(state(entity).map(|mob| &mob.kind), Some(MobKind::Golem(Golem::Iron(_))))
+    matches!(
+        state(entity).map(|mob| &mob.kind),
+        Some(MobKind::Golem(Golem::Iron(_)))
+    )
 }
 
 pub fn repair_with(entity: &mut Entity, player: &Interactor) -> Option<Interacted> {
@@ -93,8 +103,20 @@ pub fn repair_with(entity: &mut Entity, player: &Interactor) -> Option<Interacte
     let pitch = 1.0 + (random.next_float() - random.next_float()) * REPAIR_PITCH_SPREAD;
     let mut effects = Vec::new();
     if !entity.data.boolean(SILENT) {
-        let step = Footstep { sound: sound_id(REPAIR_SOUND).into(), volume: 1.0, pitch, position: entity.body.position };
-        effects.push(Effect::Sound(step, mob_mut(&mut entity.behavior).sound_source()));
+        let step = Footstep {
+            sound: sound_id(REPAIR_SOUND).into(),
+            volume: 1.0,
+            pitch,
+            position: entity.body.position,
+        };
+        effects.push(Effect::Sound(
+            step,
+            mob_mut(&mut entity.behavior).sound_source(),
+        ));
     }
-    Some(Interacted { swing: Some(Swing::Predicted), held: Held::Consumed, effects })
+    Some(Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Consumed,
+        effects,
+    })
 }

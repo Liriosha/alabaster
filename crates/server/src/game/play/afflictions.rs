@@ -9,12 +9,13 @@ use super::advancements::Broadcast;
 use super::combat::{Arena, DamageSource};
 use super::effects::EffectInstance;
 use super::sight::Signal;
+use crate::game::effect_rules::{
+    UPDATE_INTERVAL, add_modifiers, harm_amount, heal_amount, heals, instant_harm_amount,
+    instant_heal_amount, remove_modifiers, should_apply, started_absorption, tick_time,
+    update_packet,
+};
 use crate::game::entities::mob::can_be_affected;
 use crate::game::entities::player_kind;
-use crate::game::effect_rules::{
-    UPDATE_INTERVAL, add_modifiers, harm_amount, heal_amount, heals, instant_harm_amount, instant_heal_amount, remove_modifiers,
-    should_apply, started_absorption, tick_time, update_packet,
-};
 use crate::game::freezing::EFFECT_FREEZE_TICKS;
 use crate::game::send;
 use crate::game::sounds::{PLAYERS, PlacedSound, SoundEvent, sound_packet};
@@ -30,14 +31,24 @@ impl PlayListener {
         self.add_effect_from(instance, None, arena)
     }
 
-    pub fn add_effect_from(&mut self, instance: EffectInstance, source: Option<&calcite_loot::EntityFacts>, arena: &mut Arena) -> bool {
+    pub fn add_effect_from(
+        &mut self,
+        instance: EffectInstance,
+        source: Option<&calcite_loot::EntityFacts>,
+        arena: &mut Arena,
+    ) -> bool {
         if !can_be_affected(player_kind(), instance.effect) {
             return false;
         }
         self.add_effect_heard(instance, source, arena, true)
     }
 
-    pub(super) fn restore_effects(&mut self, kept: Vec<EffectInstance>, restored_id: i32, arena: &mut Arena) {
+    pub(super) fn restore_effects(
+        &mut self,
+        kept: Vec<EffectInstance>,
+        restored_id: i32,
+        arena: &mut Arena,
+    ) {
         let own_id = std::mem::replace(&mut self.entity_id, restored_id);
         self.movement.body.put_quietly([0.0; 3]);
         self.levitation_start = None;
@@ -47,7 +58,13 @@ impl PlayListener {
         self.entity_id = own_id;
     }
 
-    fn add_effect_heard(&mut self, instance: EffectInstance, source: Option<&calcite_loot::EntityFacts>, arena: &mut Arena, heard: bool) -> bool {
+    fn add_effect_heard(
+        &mut self,
+        instance: EffectInstance,
+        source: Option<&calcite_loot::EntityFacts>,
+        arena: &mut Arena,
+        heard: bool,
+    ) -> bool {
         if !can_be_affected(player_kind(), instance.effect) {
             return false;
         }
@@ -76,11 +93,23 @@ impl PlayListener {
         changed
     }
 
-    pub fn receive_axolotl_support(&mut self, axolotl: Option<&calcite_loot::EntityFacts>, arena: &mut Arena) {
-        let previous = self.effects.get(REGENERATION).map(|regeneration| (regeneration.is_infinite(), regeneration.duration));
+    pub fn receive_axolotl_support(
+        &mut self,
+        axolotl: Option<&calcite_loot::EntityFacts>,
+        arena: &mut Arena,
+    ) {
+        let previous = self
+            .effects
+            .get(REGENERATION)
+            .map(|regeneration| (regeneration.is_infinite(), regeneration.duration));
         if previous.is_none_or(|(infinite, duration)| !infinite && duration <= SUPPORT_ENDING) {
-            let duration = SUPPORT_MAX.min(SUPPORT_BASE + previous.map_or(0, |(_, duration)| duration));
-            self.add_effect_from(EffectInstance::new(REGENERATION, duration, 0, false, true), axolotl, arena);
+            let duration =
+                SUPPORT_MAX.min(SUPPORT_BASE + previous.map_or(0, |(_, duration)| duration));
+            self.add_effect_from(
+                EffectInstance::new(REGENERATION, duration, 0, false, true),
+                axolotl,
+                arena,
+            );
         }
         self.remove_effect(MINING_FATIGUE, arena);
     }
@@ -108,7 +137,12 @@ impl PlayListener {
         update_packet(self.entity_id, instance, blend)
     }
 
-    fn on_effect_added(&mut self, instance: &EffectInstance, source: Option<&calcite_loot::EntityFacts>, arena: &mut Arena) {
+    fn on_effect_added(
+        &mut self,
+        instance: &EffectInstance,
+        source: Option<&calcite_loot::EntityFacts>,
+        arena: &mut Arena,
+    ) {
         self.entity_data.mark_effects_dirty();
         add_modifiers(&mut self.attributes, instance.effect, instance.amplifier);
         send(arena.commands, self.update_packet(instance, true));
@@ -118,15 +152,32 @@ impl PlayListener {
         self.trigger_effects_changed(source, arena);
     }
 
-    fn trigger_effects_changed(&mut self, source: Option<&calcite_loot::EntityFacts>, arena: &mut Arena) {
+    fn trigger_effects_changed(
+        &mut self,
+        source: Option<&calcite_loot::EntityFacts>,
+        arena: &mut Arena,
+    ) {
         let effects = self.effects.loot_facts();
         let level = &arena.shared.world.levels[self.level];
         let origin = self.movement.body.position;
         let random = &level.sound_seeds;
-        self.trigger(arena, |advancements, rewards| advancements.effects_changed(&effects, source.map(|facts| (facts, origin, level)), random, rewards));
+        self.trigger(arena, |advancements, rewards| {
+            advancements.effects_changed(
+                &effects,
+                source.map(|facts| (facts, origin, level)),
+                random,
+                rewards,
+            )
+        });
     }
 
-    fn on_effect_updated(&mut self, instance: &EffectInstance, refresh: bool, source: Option<&calcite_loot::EntityFacts>, arena: &mut Arena) {
+    fn on_effect_updated(
+        &mut self,
+        instance: &EffectInstance,
+        refresh: bool,
+        source: Option<&calcite_loot::EntityFacts>,
+        arena: &mut Arena,
+    ) {
         self.entity_data.mark_effects_dirty();
         if refresh {
             remove_modifiers(&mut self.attributes, instance.effect);
@@ -144,7 +195,10 @@ impl PlayListener {
         }
         self.refresh_dirty_attributes();
         for instance in removed {
-            send(arena.commands, play::remove_mob_effect(self.entity_id, instance.effect as i32));
+            send(
+                arena.commands,
+                play::remove_mob_effect(self.entity_id, instance.effect as i32),
+            );
             if instance.effect == LEVITATION {
                 self.levitation_start = None;
             }
@@ -153,12 +207,21 @@ impl PlayListener {
     }
 
     fn play_effect_sound(&mut self, effect: usize, arena: &Arena, heard: bool) {
-        let Some(name) = mob_effects()[effect].sound.filter(|_| !self.entity_data.silent()) else {
+        let Some(name) = mob_effects()[effect]
+            .sound
+            .filter(|_| !self.entity_data.silent())
+        else {
             return;
         };
-        let event = SoundEvent { name, source: PLAYERS };
+        let event = SoundEvent {
+            name,
+            source: PLAYERS,
+        };
         let position = self.movement.body.position;
-        let seed = arena.shared.world.levels[self.level].sound_seeds.borrow_mut().next_long();
+        let seed = arena.shared.world.levels[self.level]
+            .sound_seeds
+            .borrow_mut()
+            .next_long();
         let packet = sound_packet(&event, position, 1.0, 1.0, seed);
         if heard {
             send(arena.commands, packet.clone());
@@ -216,7 +279,9 @@ impl PlayListener {
         }
         let definition = &mob_effects()[instance.effect];
         let tick_count = tick_time(&instance, self.timers.age as i32);
-        if should_apply(definition, tick_count, instance.amplifier) && !self.apply_effect_tick(definition, instance.amplifier, arena) {
+        if should_apply(definition, tick_count, instance.amplifier)
+            && !self.apply_effect_tick(definition, instance.amplifier, arena)
+        {
             return false;
         }
         let Some(current) = self.effects.get_mut(instance.effect) else {
@@ -232,7 +297,12 @@ impl PlayListener {
             .is_some_and(EffectInstance::has_remaining_duration)
     }
 
-    fn apply_effect_tick(&mut self, definition: &MobEffectDefinition, amplifier: i32, arena: &mut Arena) -> bool {
+    fn apply_effect_tick(
+        &mut self,
+        definition: &MobEffectDefinition,
+        amplifier: i32,
+        arena: &mut Arena,
+    ) -> bool {
         match definition.kind {
             EffectKind::Regeneration => {
                 if self.entity_data.health() < self.max_health() {
@@ -247,13 +317,20 @@ impl PlayListener {
             EffectKind::Wither => {
                 self.hurt(&DamageSource::of(WITHER.get()), 1.0, arena);
             }
-            EffectKind::Heal | EffectKind::Harm if heals(definition.kind, player_kind()) => self.heal(heal_amount(amplifier)),
+            EffectKind::Heal | EffectKind::Harm if heals(definition.kind, player_kind()) => {
+                self.heal(heal_amount(amplifier))
+            }
             EffectKind::Heal | EffectKind::Harm => {
-                self.hurt(&DamageSource::of(MAGIC.get()), harm_amount(amplifier), arena);
+                self.hurt(
+                    &DamageSource::of(MAGIC.get()),
+                    harm_amount(amplifier),
+                    arena,
+                );
             }
             EffectKind::Hunger => {
                 let exhaustion = HUNGER_EXHAUSTION * (amplifier + 1) as f32;
-                self.food.cause_exhaustion(exhaustion, self.abilities.invulnerable());
+                self.food
+                    .cause_exhaustion(exhaustion, self.abilities.invulnerable());
             }
             EffectKind::Saturation => self.food.eat(amplifier + 1, SATURATION_MODIFIER),
             EffectKind::Absorption => return self.entity_data.absorption() > 0.0,
@@ -265,7 +342,13 @@ impl PlayListener {
         true
     }
 
-    pub fn apply_instant_effect(&mut self, effect: usize, (amplifier, scale): (i32, f64), source: &DamageSource, arena: &mut Arena) {
+    pub fn apply_instant_effect(
+        &mut self,
+        effect: usize,
+        (amplifier, scale): (i32, f64),
+        source: &DamageSource,
+        arena: &mut Arena,
+    ) {
         let definition = &mob_effects()[effect];
         match definition.kind {
             EffectKind::Heal | EffectKind::Harm if heals(definition.kind, player_kind()) => {
@@ -281,7 +364,8 @@ impl PlayListener {
     }
 
     pub(super) fn max_health(&self) -> f32 {
-        self.attributes.value(calcite_data::attribute_ids::MAX_HEALTH) as f32
+        self.attributes
+            .value(calcite_data::attribute_ids::MAX_HEALTH) as f32
     }
 
     pub(in crate::game) fn heal(&mut self, amount: f32) {

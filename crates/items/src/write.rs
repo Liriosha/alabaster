@@ -60,7 +60,13 @@ pub fn write(schema: &Schema, value: &Value, out: &mut Vec<u8>) {
                 write(shape.element, value, out);
             }
         }
-        (Schema::Map { key, value: element }, Value::Map(entries)) => {
+        (
+            Schema::Map {
+                key,
+                value: element,
+            },
+            Value::Map(entries),
+        ) => {
             write_varint(out, entries.len() as i32);
             for (entry_key, entry_value) in entries {
                 write(key, entry_key, out);
@@ -78,12 +84,24 @@ pub fn write(schema: &Schema, value: &Value, out: &mut Vec<u8>) {
                 write(field.schema, value, out);
             }
         }
-        (Schema::Either { first, tagged: false, .. }, value) => write(first, value, out),
+        (
+            Schema::Either {
+                first,
+                tagged: false,
+                ..
+            },
+            value,
+        ) => write(first, value, out),
         (Schema::Either { first, second, .. }, Value::Choice(side, value)) => {
             out.push(u8::from(*side == 0));
             write(if *side == 0 { first } else { second }, value, out);
         }
-        (Schema::Legacy { inner, .. } | Schema::Checked { inner, .. } | Schema::Lift { inner, .. }, value) => write(inner, value, out),
+        (
+            Schema::Legacy { inner, .. }
+            | Schema::Checked { inner, .. }
+            | Schema::Lift { inner, .. },
+            value,
+        ) => write(inner, value, out),
         (Schema::Dispatch { cases, .. }, Value::Choice(index, value)) => {
             let case = &cases[*index as usize];
             write_varint(out, case.wire);

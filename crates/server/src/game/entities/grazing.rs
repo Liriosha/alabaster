@@ -1,12 +1,12 @@
 use calcite_ai::Grazed;
-use calcite_data::{Block, BlockState};
 use calcite_data::game_rule_ids::MOB_GRIEFING;
+use calcite_data::{Block, BlockState};
 
 use super::{mob, vibration_source};
 use crate::game::Game;
 use crate::world::blocks::{UPDATE_CLIENTS, UPDATE_LIMIT};
-use crate::world::game_events::{BLOCK_CHANGE, Context};
 use crate::world::destroy_event::destroyed_by;
+use crate::world::game_events::{BLOCK_CHANGE, Context};
 
 const GRASS_BLOCK: &str = "minecraft:grass_block";
 const DIRT: &str = "minecraft:dirt";
@@ -19,7 +19,9 @@ fn named(name: &str) -> Block {
 impl Game {
     pub(super) fn graze(&mut self, level: usize, id: i32, block: [i32; 3], grazed: Grazed) {
         if self.shared.world.rules.boolean(MOB_GRIEFING) {
-            let silent = self.entities[level].get(id).is_some_and(|entity| entity.silent());
+            let silent = self.entities[level]
+                .get(id)
+                .is_some_and(|entity| entity.silent());
             let world = &mut self.shared.world.levels[level];
             match grazed {
                 Grazed::Plant => {
@@ -43,10 +45,14 @@ impl Game {
     pub(super) fn raid(&mut self, level: usize, id: i32, block: [i32; 3], age: i32) {
         let carrots = self.shared.world.block_state(level, block);
         let source = self.entities[level].get(id).map(vibration_source);
-        let silent = self.entities[level].get(id).is_some_and(|entity| entity.silent());
+        let silent = self.entities[level]
+            .get(id)
+            .is_some_and(|entity| entity.silent());
         let world = &mut self.shared.world.levels[level];
         let eaten = match carrots.block().property(AGE) {
-            Some(property) if age > 0 => carrots.with(property, (age - 1) as usize).unwrap_or(carrots),
+            Some(property) if age > 0 => carrots
+                .with(property, (age - 1) as usize)
+                .unwrap_or(carrots),
             _ => BlockState::AIR,
         };
         world.set_block(block, eaten, UPDATE_CLIENTS);

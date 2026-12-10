@@ -30,7 +30,10 @@ impl Game {
         if let Some(player) = self.player_mut(id) {
             player.point_camera(target);
         }
-        if self.player(id).is_some_and(|player| player.level_index() != level) {
+        if self
+            .player(id)
+            .is_some_and(|player| player.level_index() != level)
+        {
             self.teleport_player_across(id, level, (position, rotation, Relatives::NONE));
         } else {
             let shared = &self.shared;
@@ -53,7 +56,10 @@ impl Game {
         let Some(target) = self.player(id).and_then(|player| player.camera()) else {
             return;
         };
-        let followed = self.view(target).filter(|camera| camera.is_alive()).map(|camera| (camera.position(), camera.rotation()));
+        let followed = self
+            .view(target)
+            .filter(|camera| camera.is_alive())
+            .map(|camera| (camera.position(), camera.rotation()));
         let Some((position, rotation)) = followed else {
             self.set_camera(id, None);
             return;
@@ -63,13 +69,26 @@ impl Game {
         }
         self.flush_signals(id);
         self.move_in_chunk_map(id);
-        if self.player(id).is_some_and(|player| player.wants_to_stop_riding()) {
+        if self
+            .player(id)
+            .is_some_and(|player| player.wants_to_stop_riding())
+        {
             self.set_camera(id, None);
         }
     }
 
-    pub(super) fn teleport_spectators_of(&mut self, camera: Target, old_level: usize, transition: &crate::game::play::Transition, ticket: Option<super::dimensions::PortalTicket>) {
-        let watching = |watcher: &&ConnectionId| self.player(**watcher).is_some_and(|player| player.level_index() == old_level && player.camera() == Some(camera));
+    pub(super) fn teleport_spectators_of(
+        &mut self,
+        camera: Target,
+        old_level: usize,
+        transition: &crate::game::play::Transition,
+        ticket: Option<super::dimensions::PortalTicket>,
+    ) {
+        let watching = |watcher: &&ConnectionId| {
+            self.player(**watcher).is_some_and(|player| {
+                player.level_index() == old_level && player.camera() == Some(camera)
+            })
+        };
         let watchers: Vec<ConnectionId> = self.joined.iter().filter(watching).copied().collect();
         for watcher in watchers {
             self.change_player_dimension(watcher, transition, ticket);

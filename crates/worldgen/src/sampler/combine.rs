@@ -16,29 +16,51 @@ impl Program {
         mask: Wanted,
     ) {
         match &self.nodes[id as usize] {
-            Node::Zip(left, right, op) => self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| op.apply(value, right)),
+            Node::Zip(left, right, op) => {
+                self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| {
+                    op.apply(value, right)
+                })
+            }
             Node::Add(left, right) => {
-                self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| value + right)
+                self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| {
+                    value + right
+                })
             }
             Node::Sub(left, right) => {
-                self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| value + -right)
+                self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| {
+                    value + -right
+                })
             }
             Node::Mul(left, right) => {
-                self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| value * right)
+                self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| {
+                    value * right
+                })
             }
             Node::Div(left, right) => {
-                self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| value / right)
+                self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| {
+                    value / right
+                })
             }
-            Node::Min(left, right, _) => self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| {
-                if right < value { right } else { value }
-            }),
-            Node::Max(left, right, _) => self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| {
-                if right > value { right } else { value }
-            }),
+            Node::Min(left, right, _) => {
+                self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| {
+                    if right < value { right } else { value }
+                })
+            }
+            Node::Max(left, right, _) => {
+                self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| {
+                    if right > value { right } else { value }
+                })
+            }
             Node::LerpConstFirst(alpha, first, second) => {
                 self.sample_wanted(ctx, *alpha, out, volume, mask);
                 let mut seconds = ctx.take(volume.len());
-                self.sample_branch(ctx, *second, &mut seconds, (volume, mask), (&*out, |alpha| alpha != 0.0));
+                self.sample_branch(
+                    ctx,
+                    *second,
+                    &mut seconds,
+                    (volume, mask),
+                    (&*out, |alpha| alpha != 0.0),
+                );
                 for (value, second) in out.iter_mut().zip(&seconds) {
                     *value = choose_lerp(*value, *first, *second);
                 }
@@ -47,7 +69,13 @@ impl Program {
             Node::LerpConstSecond(alpha, first, second) => {
                 self.sample_wanted(ctx, *alpha, out, volume, mask);
                 let mut firsts = ctx.take(volume.len());
-                self.sample_branch(ctx, *first, &mut firsts, (volume, mask), (&*out, |alpha| alpha != 1.0));
+                self.sample_branch(
+                    ctx,
+                    *first,
+                    &mut firsts,
+                    (volume, mask),
+                    (&*out, |alpha| alpha != 1.0),
+                );
                 for (value, first) in out.iter_mut().zip(&firsts) {
                     *value = choose_lerp(*value, *first, *second);
                 }
@@ -56,9 +84,21 @@ impl Program {
             Node::Lerp(alpha, first, second) => {
                 self.sample_wanted(ctx, *alpha, out, volume, mask);
                 let mut firsts = ctx.take(volume.len());
-                self.sample_branch(ctx, *first, &mut firsts, (volume, mask), (&*out, |alpha| alpha != 1.0));
+                self.sample_branch(
+                    ctx,
+                    *first,
+                    &mut firsts,
+                    (volume, mask),
+                    (&*out, |alpha| alpha != 1.0),
+                );
                 let mut seconds = ctx.take(volume.len());
-                self.sample_branch(ctx, *second, &mut seconds, (volume, mask), (&*out, |alpha| alpha != 0.0));
+                self.sample_branch(
+                    ctx,
+                    *second,
+                    &mut seconds,
+                    (volume, mask),
+                    (&*out, |alpha| alpha != 0.0),
+                );
                 for ((value, first), second) in out.iter_mut().zip(&firsts).zip(&seconds) {
                     *value = choose_lerp(*value, *first, *second);
                 }
@@ -83,7 +123,13 @@ impl Program {
                 }
                 let mut outside = ctx.take(volume.len());
                 let chosen = |input: f32| !inside(input);
-                self.sample_branch(ctx, *out_of_range, &mut outside, (volume, mask), (&inputs, chosen));
+                self.sample_branch(
+                    ctx,
+                    *out_of_range,
+                    &mut outside,
+                    (volume, mask),
+                    (&inputs, chosen),
+                );
                 for ((value, input), outside) in out.iter_mut().zip(&inputs).zip(&outside) {
                     if !inside(*input) {
                         *value = *outside;
@@ -100,7 +146,13 @@ impl Program {
             } => {
                 self.sample_wanted(ctx, *input, out, volume, mask);
                 let mut belows = ctx.take(volume.len());
-                self.sample_branch(ctx, *below, &mut belows, (volume, mask), (&*out, |value| value < *threshold));
+                self.sample_branch(
+                    ctx,
+                    *below,
+                    &mut belows,
+                    (volume, mask),
+                    (&*out, |value| value < *threshold),
+                );
                 let mut aboves = ctx.take(volume.len());
                 let chosen = |value: f32| value >= *threshold || value.is_nan();
                 self.sample_branch(ctx, *above, &mut aboves, (volume, mask), (&*out, chosen));
@@ -120,7 +172,13 @@ impl Program {
                 for (index, function) in functions.iter().enumerate() {
                     let mut buffer = ctx.take(volume.len());
                     let chosen = |value: f32| select(thresholds, value) == index;
-                    self.sample_branch(ctx, *function, &mut buffer, (volume, mask), (&*out, chosen));
+                    self.sample_branch(
+                        ctx,
+                        *function,
+                        &mut buffer,
+                        (volume, mask),
+                        (&*out, chosen),
+                    );
                     buffers.push(buffer);
                 }
                 for (index, value) in out.iter_mut().enumerate() {

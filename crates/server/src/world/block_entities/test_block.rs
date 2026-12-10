@@ -22,7 +22,12 @@ fn known_mode(mode: &str) -> Option<&'static str> {
 
 impl TestBlock {
     pub fn new(state_mode: &str) -> TestBlock {
-        TestBlock { mode: known_mode(state_mode).unwrap_or(DEFAULT_MODE), message: String::new(), powered: false, triggered: false }
+        TestBlock {
+            mode: known_mode(state_mode).unwrap_or(DEFAULT_MODE),
+            message: String::new(),
+            powered: false,
+            triggered: false,
+        }
     }
 
     pub fn load(tag: &Compound, triggered: bool) -> TestBlock {
@@ -34,7 +39,12 @@ impl TestBlock {
             Some(Tag::String(message)) => message.clone(),
             _ => String::new(),
         };
-        TestBlock { mode, message, powered: bool_or(tag, POWERED, false), triggered }
+        TestBlock {
+            mode,
+            message,
+            powered: bool_or(tag, POWERED, false),
+            triggered,
+        }
     }
 
     pub fn save(&self, tag: &mut Compound) {

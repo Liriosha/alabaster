@@ -1,5 +1,7 @@
 use crate::generated::ENTITY_TYPES;
-use crate::tag_flags::{BURN_IN_DAYLIGHT, ENTITY_TYPE_FLAGS, FREEZE_IMMUNE, ILLAGER_FRIENDS, POWDER_SNOW_WALKABLE};
+use crate::tag_flags::{
+    BURN_IN_DAYLIGHT, ENTITY_TYPE_FLAGS, FREEZE_IMMUNE, ILLAGER_FRIENDS, POWDER_SNOW_WALKABLE,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RestRule {
@@ -54,5 +56,14 @@ pub fn entity_types() -> &'static [EntityTypeDefinition] {
 }
 
 pub fn entity_type_id(name: &str) -> Option<usize> {
-    crate::memo::remembered(crate::memo::ENTITY_TYPE_NAMES, name, |guess| ENTITY_TYPES.get(guess).is_some_and(|kind| kind.name == name), || ENTITY_TYPES.iter().position(|kind| kind.name == name))
+    crate::memo::remembered(
+        crate::memo::ENTITY_TYPE_NAMES,
+        name,
+        |guess| {
+            ENTITY_TYPES
+                .get(guess)
+                .is_some_and(|kind| kind.name == name)
+        },
+        || ENTITY_TYPES.iter().position(|kind| kind.name == name),
+    )
 }

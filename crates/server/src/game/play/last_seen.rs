@@ -95,9 +95,12 @@ impl LastSeenValidator {
                 *entry = None;
             }
         }
-        if update.checksum != IGNORED_CHECKSUM && update.checksum != last_seen_checksum(seen.iter().map(|signature| &**signature)) {
+        if update.checksum != IGNORED_CHECKSUM
+            && update.checksum != last_seen_checksum(seen.iter().map(|signature| &**signature))
+        {
             return Err(
-                "Checksum mismatch on last seen update: the client and server must have desynced".to_owned(),
+                "Checksum mismatch on last seen update: the client and server must have desynced"
+                    .to_owned(),
             );
         }
         Ok(seen)

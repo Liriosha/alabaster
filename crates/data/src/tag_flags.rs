@@ -44,13 +44,19 @@ const BLOCK_TAGS: [(&str, TagFlag); 21] = [
     ("minecraft:wall_post_override", WALL_POST_OVERRIDE),
     ("minecraft:snow", SNOW),
     ("minecraft:blocks_motion_in_heightmap", HEIGHTMAP_MOTION),
-    ("minecraft:blocks_motion_in_heightmap_no_leaves", HEIGHTMAP_MOTION_NO_LEAVES),
+    (
+        "minecraft:blocks_motion_in_heightmap_no_leaves",
+        HEIGHTMAP_MOTION_NO_LEAVES,
+    ),
     ("minecraft:climbable", CLIMBABLE),
     ("minecraft:invalid_spawn_inside", INVALID_SPAWN_INSIDE),
     ("minecraft:fire", FIRE),
     ("minecraft:campfires", CAMPFIRES),
     ("minecraft:inside_step_sound_blocks", INSIDE_STEP_SOUND),
-    ("minecraft:combination_step_sound_blocks", COMBINATION_STEP_SOUND),
+    (
+        "minecraft:combination_step_sound_blocks",
+        COMBINATION_STEP_SOUND,
+    ),
     ("minecraft:crystal_sound_blocks", CRYSTAL_SOUND),
     ("minecraft:washed_away_by_fluids", WASHED_AWAY),
     ("minecraft:enables_bubble_column_push_up", PUSH_UP),
@@ -63,7 +69,10 @@ const BLOCK_TAGS: [(&str, TagFlag); 21] = [
 const FLUID_TAGS: [(&str, TagFlag); 5] = [
     ("minecraft:water", WATER),
     ("minecraft:lava", LAVA),
-    ("minecraft:bubble_column_can_occupy", BUBBLE_COLUMN_CAN_OCCUPY),
+    (
+        "minecraft:bubble_column_can_occupy",
+        BUBBLE_COLUMN_CAN_OCCUPY,
+    ),
     ("minecraft:swimmable", SWIMMABLE),
     ("minecraft:entity_floatable", ENTITY_FLOATABLE),
 ];
@@ -80,9 +89,21 @@ pub(crate) struct TagFlags {
     table: OnceLock<Box<[AtomicU32]>>,
 }
 
-pub(crate) static BLOCK_FLAGS: TagFlags = TagFlags { registry: "minecraft:block", tagged: &BLOCK_TAGS, table: OnceLock::new() };
-pub(crate) static FLUID_FLAGS: TagFlags = TagFlags { registry: "minecraft:fluid", tagged: &FLUID_TAGS, table: OnceLock::new() };
-pub(crate) static ENTITY_TYPE_FLAGS: TagFlags = TagFlags { registry: "minecraft:entity_type", tagged: &ENTITY_TYPE_TAGS, table: OnceLock::new() };
+pub(crate) static BLOCK_FLAGS: TagFlags = TagFlags {
+    registry: "minecraft:block",
+    tagged: &BLOCK_TAGS,
+    table: OnceLock::new(),
+};
+pub(crate) static FLUID_FLAGS: TagFlags = TagFlags {
+    registry: "minecraft:fluid",
+    tagged: &FLUID_TAGS,
+    table: OnceLock::new(),
+};
+pub(crate) static ENTITY_TYPE_FLAGS: TagFlags = TagFlags {
+    registry: "minecraft:entity_type",
+    tagged: &ENTITY_TYPE_TAGS,
+    table: OnceLock::new(),
+};
 
 impl TagFlags {
     fn computed(&self, set: &TagSet) -> Vec<u32> {
@@ -99,11 +120,18 @@ impl TagFlags {
     }
 
     fn table(&self) -> &[AtomicU32] {
-        self.table.get_or_init(|| self.computed(&tags()).into_iter().map(AtomicU32::new).collect())
+        self.table.get_or_init(|| {
+            self.computed(&tags())
+                .into_iter()
+                .map(AtomicU32::new)
+                .collect()
+        })
     }
 
     pub(crate) fn has(&self, id: usize, flag: TagFlag) -> bool {
-        self.table().get(id).is_some_and(|flags| flags.load(Ordering::Relaxed) & flag.0 != 0)
+        self.table()
+            .get(id)
+            .is_some_and(|flags| flags.load(Ordering::Relaxed) & flag.0 != 0)
     }
 
     fn refresh(&self, set: &TagSet) {

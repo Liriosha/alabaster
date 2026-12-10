@@ -1,47 +1,47 @@
+mod base_command;
 mod beacon;
-mod bell;
 mod beehive;
-mod brewing;
+mod bell;
 mod bookshelf;
+mod brewing;
 mod brushable;
 mod campfire;
+mod catalyst;
+mod command_block;
+pub mod components;
 mod container;
 mod crafter;
+mod decorated;
 mod furnace;
 mod gateway;
-mod decorated;
+mod hive_ticking;
 mod hopper;
+mod jigsaw;
 mod jukebox;
 mod lectern;
 mod level;
 pub mod lock;
 mod map;
-mod piston;
-mod catalyst;
-pub mod components;
-mod sculk;
-mod pot;
 mod picked;
+mod piston;
+mod pot;
 mod problems;
 mod reporting;
-pub mod sign;
+mod sculk;
 mod shelf;
+pub mod sign;
 mod spawn_equipment;
 mod spawn_rules;
 mod spawner;
+mod structure_block;
 mod test_block;
 mod test_instance;
-mod vault;
-mod trial_spawner;
+mod ticking;
 mod trial_config;
 mod trial_potentials;
-mod jigsaw;
-mod base_command;
-mod command_block;
-mod structure_block;
-mod ticking;
-mod hive_ticking;
+mod trial_spawner;
 mod unpack;
+mod vault;
 
 use calcite_data::{BlockState, Direction, registry};
 use calcite_items::{ItemStack, Value};
@@ -52,46 +52,48 @@ use crate::world::conduit::Conduit;
 use crate::world::creaking_heart::CreakingHeart;
 use crate::world::interaction;
 
+pub use base_command::{BaseCommandBlock, Perform};
 pub use beacon::{BEACON_EFFECTS, Beacon, valid_effect as valid_beacon_effect};
-pub use brewing::{BrewingStand, INGREDIENT_SLOT};
 pub use beehive::Beehive;
-pub use picked::set_block_state_property;
-pub use hive_ticking::{HiveRelease, Release, ReleaseStatus};
 pub(in crate::world) use beehive::occupant;
+pub use bell::Bell;
 pub use bookshelf::Bookshelf;
+pub use brewing::{BrewingStand, INGREDIENT_SLOT};
 pub use brushable::Brushable;
 pub use campfire::Campfire;
+pub use catalyst::SculkCatalyst;
+pub use command_block::CommandBlock;
+pub use components::ComponentMap;
 pub use container::{Container, LootTable, load_items, save_items};
 pub use crafter::Crafter;
+pub use decorated::{Banner, Skull, name_value};
 pub use furnace::Furnace;
 pub use gateway::Gateway;
-pub use decorated::{Banner, Skull, name_value};
+pub use hive_ticking::{HiveRelease, Release, ReleaseStatus};
 pub use hopper::Hopper;
+pub use jigsaw::{Jigsaw, joint_named};
+pub use jukebox::{
+    Jukebox, Replaced, comparator_output as jukebox_output, has_finished, is_music_disc, song_of,
+};
 pub use lectern::{Lectern, clamp_page, has_book, page_count, resolve_book, unresolved_written};
-pub use jukebox::{Jukebox, Replaced, comparator_output as jukebox_output, has_finished, is_music_disc, song_of};
 pub use level::{item_data_contains, item_data_present};
 pub use map::{BlockEntities, BlockPosKey};
+pub use picked::set_block_state_property;
 pub use piston::MovingPiston;
-pub use catalyst::SculkCatalyst;
-pub use sculk::{SculkSensor, SculkShrieker};
 pub use pot::DecoratedPot;
-pub use ticking::{BlockEntityRules, BlockEntityStep, PlayerSpot, Ticker, Tickers};
-pub use components::ComponentMap;
-pub use sign::Sign;
+pub use sculk::{SculkSensor, SculkShrieker};
 pub use shelf::Shelf;
+pub use sign::Sign;
 pub use spawn_equipment::EquipmentTable;
 pub use spawn_rules::LightLimits;
 pub use spawner::{Spawner, spawn_data};
+pub use structure_block::{MIRRORS, MODES, ROTATIONS, StructureBlock};
 pub use test_block::TestBlock;
 pub use test_instance::{TestData, TestInstance};
-pub use vault::Vault;
-pub use bell::Bell;
-pub use trial_spawner::TrialSpawner;
+pub use ticking::{BlockEntityRules, BlockEntityStep, PlayerSpot, Ticker, Tickers};
 pub use trial_config::{TrialSpawnerConfig, spawned_entity};
-pub use jigsaw::{Jigsaw, joint_named};
-pub use base_command::{BaseCommandBlock, Perform};
-pub use command_block::CommandBlock;
-pub use structure_block::{MIRRORS, MODES, ROTATIONS, StructureBlock};
+pub use trial_spawner::TrialSpawner;
+pub use vault::Vault;
 
 pub type Pos = [i32; 3];
 
@@ -200,7 +202,10 @@ fn family(kind: u16) -> Family {
         "minecraft:vault" => Family::Vault,
         "minecraft:trial_spawner" => Family::TrialSpawner,
         "minecraft:bell" => Family::Bell,
-        "minecraft:bed" | "minecraft:ender_chest" | "minecraft:end_portal" | "minecraft:daylight_detector" => Family::Empty,
+        "minecraft:bed"
+        | "minecraft:ender_chest"
+        | "minecraft:end_portal"
+        | "minecraft:daylight_detector" => Family::Empty,
         other => unreachable!("the block entity type {other} has no family"),
     }
 }
@@ -212,7 +217,9 @@ pub fn type_name(kind: u16) -> &'static str {
 }
 
 pub fn type_id(name: &str) -> Option<u16> {
-    registry(BLOCK_ENTITY_TYPES)?.id_of(name).and_then(|id| u16::try_from(id).ok())
+    registry(BLOCK_ENTITY_TYPES)?
+        .id_of(name)
+        .and_then(|id| u16::try_from(id).ok())
 }
 
 pub fn created_with_block(kind: u16) -> bool {
@@ -288,7 +295,10 @@ impl BlockEntity {
         let data = match family(kind) {
             Family::Empty => Data::Empty,
             Family::Bell => Data::Bell(Box::default()),
-            Family::Container { size, also_when_empty } => Data::Container(Container::new(size, also_when_empty)),
+            Family::Container {
+                size,
+                also_when_empty,
+            } => Data::Container(Container::new(size, also_when_empty)),
             Family::Sign => Data::Sign(Box::default()),
             Family::Named => Data::Named(None),
             Family::Comparator => Data::Comparator(0),
@@ -314,7 +324,9 @@ impl BlockEntity {
             Family::SculkShrieker => Data::SculkShrieker(Box::default()),
             Family::SculkCatalyst => Data::SculkCatalyst(SculkCatalyst::default()),
             Family::Statue => Data::Statue,
-            Family::TestBlock => Data::TestBlock(TestBlock::new(interaction::value(state, "mode").unwrap_or_default())),
+            Family::TestBlock => Data::TestBlock(TestBlock::new(
+                interaction::value(state, "mode").unwrap_or_default(),
+            )),
             Family::Jigsaw => Data::Jigsaw(Jigsaw::default()),
             Family::PotentSulfur => Data::PotentSulfur(NO_COUNTDOWN),
             Family::TestInstance => Data::TestInstance(Box::default()),
@@ -322,8 +334,14 @@ impl BlockEntity {
             Family::CreakingHeart => Data::CreakingHeart(Box::default()),
             Family::Vault => Data::Vault(Box::default()),
             Family::TrialSpawner => Data::TrialSpawner(Box::default()),
-            Family::CommandBlock => Data::CommandBlock(CommandBlock::new(state.block().name() == CHAIN_COMMAND_BLOCK)),
-            Family::StructureBlock => Data::StructureBlock(Box::new(StructureBlock::new(structure_block::structure_mode(interaction::value(state, "mode").unwrap_or_default())))),
+            Family::CommandBlock => Data::CommandBlock(CommandBlock::new(
+                state.block().name() == CHAIN_COMMAND_BLOCK,
+            )),
+            Family::StructureBlock => Data::StructureBlock(Box::new(StructureBlock::new(
+                structure_block::structure_mode(
+                    interaction::value(state, "mode").unwrap_or_default(),
+                ),
+            ))),
         };
         BlockEntity {
             kind,
@@ -362,7 +380,10 @@ impl BlockEntity {
                 Data::Bell(bell) => Data::Bell(bell.clone()),
                 _ => Data::Bell(Box::default()),
             },
-            Family::Container { size, also_when_empty } => Data::Container(Container::load(tag, size, also_when_empty)),
+            Family::Container {
+                size,
+                also_when_empty,
+            } => Data::Container(Container::load(tag, size, also_when_empty)),
             Family::Sign => Data::Sign(Box::new(match &self.data {
                 Data::Sign(sign) => sign.load(tag, matches!(loading, Loading::InLevel)),
                 _ => Sign::default().load(tag, matches!(loading, Loading::InLevel)),
@@ -421,12 +442,19 @@ impl BlockEntity {
             Family::SculkShrieker => Data::SculkShrieker(Box::new(SculkShrieker::load(tag))),
             Family::SculkCatalyst => Data::SculkCatalyst(SculkCatalyst::load(tag)),
             Family::Statue => Data::Statue,
-            Family::TestBlock => Data::TestBlock(TestBlock::load(tag, matches!(&self.data, Data::TestBlock(test) if test.triggered))),
+            Family::TestBlock => Data::TestBlock(TestBlock::load(
+                tag,
+                matches!(&self.data, Data::TestBlock(test) if test.triggered),
+            )),
             Family::Jigsaw => Data::Jigsaw(Jigsaw::load(tag, horizontal_front(self.state))),
-            Family::PotentSulfur => Data::PotentSulfur(int_or(tag, COUNTDOWN, match self.data {
-                Data::PotentSulfur(countdown) => countdown,
-                _ => NO_COUNTDOWN,
-            })),
+            Family::PotentSulfur => Data::PotentSulfur(int_or(
+                tag,
+                COUNTDOWN,
+                match self.data {
+                    Data::PotentSulfur(countdown) => countdown,
+                    _ => NO_COUNTDOWN,
+                },
+            )),
             Family::Conduit => Data::Conduit(Box::new(match &self.data {
                 Data::Conduit(conduit) => conduit.load(tag),
                 _ => Conduit::default().load(tag),
@@ -455,7 +483,9 @@ impl BlockEntity {
                 test.load(tag);
                 Data::TestInstance(test)
             }
-            Family::CommandBlock => Data::CommandBlock(CommandBlock::load(tag, self.auto_in_level(loading))),
+            Family::CommandBlock => {
+                Data::CommandBlock(CommandBlock::load(tag, self.auto_in_level(loading)))
+            }
             Family::StructureBlock => Data::StructureBlock(Box::new(StructureBlock::load(tag))),
         }
     }
@@ -465,10 +495,19 @@ impl BlockEntity {
             Data::Container(container)
             | Data::Hopper(Hopper { container, .. })
             | Data::Crafter(Crafter { container, .. })
-            | Data::Bookshelf(Bookshelf { books: container, .. })
-            | Data::Pot(DecoratedPot { contents: container, .. })
-            | Data::Shelf(Shelf { items: container, .. })
-            | Data::Campfire(Campfire { food: container, .. }) => Some(container),
+            | Data::Bookshelf(Bookshelf {
+                books: container, ..
+            })
+            | Data::Pot(DecoratedPot {
+                contents: container,
+                ..
+            })
+            | Data::Shelf(Shelf {
+                items: container, ..
+            })
+            | Data::Campfire(Campfire {
+                food: container, ..
+            }) => Some(container),
             _ => None,
         }
     }
@@ -478,10 +517,19 @@ impl BlockEntity {
             Data::Container(container)
             | Data::Hopper(Hopper { container, .. })
             | Data::Crafter(Crafter { container, .. })
-            | Data::Bookshelf(Bookshelf { books: container, .. })
-            | Data::Pot(DecoratedPot { contents: container, .. })
-            | Data::Shelf(Shelf { items: container, .. })
-            | Data::Campfire(Campfire { food: container, .. }) => Some(container),
+            | Data::Bookshelf(Bookshelf {
+                books: container, ..
+            })
+            | Data::Pot(DecoratedPot {
+                contents: container,
+                ..
+            })
+            | Data::Shelf(Shelf {
+                items: container, ..
+            })
+            | Data::Campfire(Campfire {
+                food: container, ..
+            }) => Some(container),
             _ => None,
         }
     }
@@ -555,7 +603,10 @@ impl BlockEntity {
     pub fn save_with_full_metadata(&self) -> Compound {
         let mut tag = self.save_custom_only();
         tag.insert(COMPONENTS.to_owned(), components::save(&self.components));
-        tag.insert("id".to_owned(), Tag::String(type_name(self.kind).to_owned()));
+        tag.insert(
+            "id".to_owned(),
+            Tag::String(type_name(self.kind).to_owned()),
+        );
         let [x, y, z] = self.pos;
         tag.insert("x".to_owned(), Tag::Int(x));
         tag.insert("y".to_owned(), Tag::Int(y));
@@ -571,13 +622,25 @@ impl BlockEntity {
 
     pub fn update_tag(&self) -> Compound {
         match self.data {
-            Data::Sign(_) | Data::MovingPiston(_) | Data::Beacon(_) | Data::Skull(_) | Data::Pot(_) | Data::Shelf(_) | Data::Gateway(_) | Data::TestBlock(_) | Data::Jigsaw(_) | Data::StructureBlock(_) | Data::TestInstance(_) | Data::Conduit(_) | Data::CreakingHeart(_) => {
-                self.save_custom_only().into_java_order()
-            }
+            Data::Sign(_)
+            | Data::MovingPiston(_)
+            | Data::Beacon(_)
+            | Data::Skull(_)
+            | Data::Pot(_)
+            | Data::Shelf(_)
+            | Data::Gateway(_)
+            | Data::TestBlock(_)
+            | Data::Jigsaw(_)
+            | Data::StructureBlock(_)
+            | Data::TestInstance(_)
+            | Data::Conduit(_)
+            | Data::CreakingHeart(_) => self.save_custom_only().into_java_order(),
             Data::Campfire(ref campfire) => campfire.update_tag().into_java_order(),
             Data::Spawner(ref spawner) => spawner.update_tag(),
             Data::Vault(ref vault) => vault.update_tag().into_java_order(),
-            Data::TrialSpawner(ref spawner) => spawner.update_tag(interaction::value(self.state, TRIAL_SPAWNER_STATE) == Some(ACTIVE)).into_java_order(),
+            Data::TrialSpawner(ref spawner) => spawner
+                .update_tag(interaction::value(self.state, TRIAL_SPAWNER_STATE) == Some(ACTIVE))
+                .into_java_order(),
             Data::Brushable(ref brushable) => brushable.update_tag().into_java_order(),
             Data::Banner(_) => self.save_without_metadata(),
             _ => Compound::new(),
@@ -613,17 +676,32 @@ impl BlockEntity {
         let dynamic = match &self.data {
             Data::Pot(pot) => vec![(SHERDS_DROP, pot.sherd_drops())],
             Data::Container(container) if type_name(self.kind) == SHULKER_BOX => {
-                vec![(CONTENTS_DROP, container.items.iter().map(|item| item.clone().unwrap_or_else(ItemStack::empty)).collect())]
+                vec![(
+                    CONTENTS_DROP,
+                    container
+                        .items
+                        .iter()
+                        .map(|item| item.clone().unwrap_or_else(ItemStack::empty))
+                        .collect(),
+                )]
             }
             _ => Vec::new(),
         };
-        let name = self.custom_name().map(|name| name.map(decorated::name_value));
+        let name = self
+            .custom_name()
+            .map(|name| name.map(decorated::name_value));
         EntityLoot {
             facts: calcite_loot::BlockEntityFacts {
                 components: self.collect_components(),
                 name,
-                saved: calcite_loot::loot_reads().block_entity_data.then(|| self.save_with_full_metadata()),
-                slots: if calcite_loot::loot_reads().slots { self.slot_items() } else { calcite_loot::SlotItems::default() },
+                saved: calcite_loot::loot_reads()
+                    .block_entity_data
+                    .then(|| self.save_with_full_metadata()),
+                slots: if calcite_loot::loot_reads().slots {
+                    self.slot_items()
+                } else {
+                    calcite_loot::SlotItems::default()
+                },
             },
             dynamic,
         }
@@ -642,11 +720,11 @@ impl BlockEntity {
             _ => None,
         }
     }
-
 }
 
 fn horizontal_front(state: BlockState) -> bool {
-    interaction::orientation_front(state).is_some_and(|front| !matches!(front, Direction::Up | Direction::Down))
+    interaction::orientation_front(state)
+        .is_some_and(|front| !matches!(front, Direction::Up | Direction::Down))
 }
 
 pub fn int_or(tag: &Compound, key: &str, default: i32) -> i32 {
@@ -654,7 +732,9 @@ pub fn int_or(tag: &Compound, key: &str, default: i32) -> i32 {
 }
 
 pub fn bool_or(tag: &Compound, key: &str, default: bool) -> bool {
-    tag.get(key).and_then(Tag::byte_value).map_or(default, |value| value != 0)
+    tag.get(key)
+        .and_then(Tag::byte_value)
+        .map_or(default, |value| value != 0)
 }
 
 pub fn decode_text(tag: &Tag) -> Option<Component> {

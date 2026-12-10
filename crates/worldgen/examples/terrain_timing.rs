@@ -2,13 +2,18 @@ use std::time::{Duration, Instant};
 
 use calcite_worldgen::biome_manager::obfuscate_seed;
 use calcite_worldgen::definition::settings;
-use calcite_worldgen::{BiomeSource, CachedBiomes, CarverBiomes, LastResult, NoiseGenerator, NoiseGrid, ParameterList, ProtoChunk, RandomState};
+use calcite_worldgen::{
+    BiomeSource, CachedBiomes, CarverBiomes, LastResult, NoiseGenerator, NoiseGrid, ParameterList,
+    ProtoChunk, RandomState,
+};
 
 const CHUNKS: i32 = 64;
 const STEPS: [&str; 3] = ["create_noise_biomes", "create_biomes", "build_terrain"];
 
 fn main() {
-    let rounds: usize = std::env::args().nth(1).map_or(6, |rounds| rounds.parse().expect("rounds is a number"));
+    let rounds: usize = std::env::args()
+        .nth(1)
+        .map_or(6, |rounds| rounds.parse().expect("rounds is a number"));
     let settings = settings("minecraft:overworld").expect("overworld settings exist");
     let state = RandomState::new(0, settings);
     let generator = NoiseGenerator::new(settings);
@@ -23,7 +28,8 @@ fn main() {
             let [x, z] = [index % 8 * 3, index / 8 * 3];
             let mut chunks: Vec<ProtoChunk> = Vec::new();
             for neighbor in 0..9 {
-                let mut chunk = ProtoChunk::new(x + neighbor % 3 - 1, z + neighbor / 3 - 1, -64, 384);
+                let mut chunk =
+                    ProtoChunk::new(x + neighbor % 3 - 1, z + neighbor / 3 - 1, -64, 384);
                 let start = Instant::now();
                 source.create_noise_biomes(&state, None, &mut chunk, &mut last);
                 if neighbor == 4 {
@@ -34,13 +40,21 @@ fn main() {
             let start = Instant::now();
             let grid = NoiseGrid::gather([x, z], -4, 24, |quart| {
                 let slot = ((quart[2] >> 2) - z + 1) * 3 + (quart[0] >> 2) - x + 1;
-                chunks[slot as usize].noise_biomes().expect("every neighbour has noise biomes").noise_biome(quart)
+                chunks[slot as usize]
+                    .noise_biomes()
+                    .expect("every neighbour has noise biomes")
+                    .noise_biome(quart)
             });
             let cached = CachedBiomes::new(grid, obfuscate_seed(0));
             let chunk = &mut chunks[4];
             chunk.fill_biomes(|min, _| cached.fill_section(min));
             let upscaled = Instant::now();
-            generator.build_terrain(&state, (&source, &mut last, &mut carver_biomes), (None, None), chunk);
+            generator.build_terrain(
+                &state,
+                (&source, &mut last, &mut carver_biomes),
+                (None, None),
+                chunk,
+            );
             totals[1] += upscaled - start;
             totals[2] += upscaled.elapsed();
         }
@@ -49,6 +63,9 @@ fn main() {
         }
     }
     for (step, total) in STEPS.iter().zip(best) {
-        println!("{step} {:.3} ms", total.as_secs_f64() * 1000.0 / f64::from(CHUNKS));
+        println!(
+            "{step} {:.3} ms",
+            total.as_secs_f64() * 1000.0 / f64::from(CHUNKS)
+        );
     }
 }

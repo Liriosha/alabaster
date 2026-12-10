@@ -1,24 +1,25 @@
 use calcite_ai::brain::Schedule;
 use calcite_data::data_serializers;
 use calcite_data::entity_data_ids::{
-    ABSTRACT_VILLAGER_DATA_UNHAPPY_COUNTER, VILLAGER_DATA_VILLAGER_DATA, VILLAGER_DATA_VILLAGER_DATA_FINALIZED,
+    ABSTRACT_VILLAGER_DATA_UNHAPPY_COUNTER, VILLAGER_DATA_VILLAGER_DATA,
+    VILLAGER_DATA_VILLAGER_DATA_FINALIZED,
 };
 use calcite_data::villager_type_of_biome;
 use calcite_items::MerchantOffer;
 use calcite_nbt::{Compound, Tag};
 use calcite_protocol::play::EntityValue;
 
+use super::MobKind;
 use super::ageable::Ageable;
 use super::gossips::{Gossips, TRADING};
-use crate::game::entities::tick::Effect;
 use super::simple_container::SimpleContainer;
 use super::view::MobCtx;
-use super::MobKind;
-use crate::game::entities::entity::{Behavior, Entity};
-use crate::world::World;
 use super::voice::{Voice, sound_id};
 use crate::game::entities::data::SynchedData;
+use crate::game::entities::entity::{Behavior, Entity};
+use crate::game::entities::tick::Effect;
 use crate::physics::Dimensions;
+use crate::world::World;
 use crate::world::registry_entries;
 
 pub const VILLAGER: &str = "minecraft:villager";
@@ -43,7 +44,9 @@ const ITEMS: &str = "minecraft:item";
 const PICKS_UP: &str = "minecraft:villager_picks_up";
 
 fn entry_id(registry: &str, name: &str) -> Option<i32> {
-    calcite_data::registry(registry)?.id_of(name).map(|id| id as i32)
+    calcite_data::registry(registry)?
+        .id_of(name)
+        .map(|id| id as i32)
 }
 
 fn entry_name(registry: &str, id: i32) -> &'static str {
@@ -62,7 +65,11 @@ pub struct VillagerData {
 impl VillagerData {
     pub fn of(data: &SynchedData, slot: u8) -> VillagerData {
         match *data.get(slot) {
-            EntityValue::Villager(_, [kind, profession, level]) => VillagerData { kind, profession, level },
+            EntityValue::Villager(_, [kind, profession, level]) => VillagerData {
+                kind,
+                profession,
+                level,
+            },
             _ => unreachable!("villager data slots hold villager data"),
         }
     }
@@ -77,7 +84,10 @@ impl VillagerData {
 
     fn value(self) -> EntityValue {
         let serializer = i32::from(data_serializers::VILLAGER_DATA);
-        EntityValue::Villager(serializer, [self.kind, self.profession, self.level.max(MIN_LEVEL)])
+        EntityValue::Villager(
+            serializer,
+            [self.kind, self.profession, self.level.max(MIN_LEVEL)],
+        )
     }
 
     pub fn default_data() -> VillagerData {
@@ -93,7 +103,11 @@ impl VillagerData {
             return None;
         };
         let defaults = VillagerData::default_data();
-        let named = |key: &str, registry: &str| tag.string(key).and_then(calcite_data::identifier::parse).and_then(|name| entry_id(registry, &name));
+        let named = |key: &str, registry: &str| {
+            tag.string(key)
+                .and_then(calcite_data::identifier::parse)
+                .and_then(|name| entry_id(registry, &name))
+        };
         Some(VillagerData {
             kind: named("type", TYPES).unwrap_or(defaults.kind),
             profession: named("profession", PROFESSIONS).unwrap_or(defaults.profession),
@@ -103,8 +117,14 @@ impl VillagerData {
 
     pub fn save(self) -> Tag {
         let mut tag = Compound::new();
-        tag.insert("type".to_owned(), Tag::String(entry_name(TYPES, self.kind).to_owned()));
-        tag.insert("profession".to_owned(), Tag::String(entry_name(PROFESSIONS, self.profession).to_owned()));
+        tag.insert(
+            "type".to_owned(),
+            Tag::String(entry_name(TYPES, self.kind).to_owned()),
+        );
+        tag.insert(
+            "profession".to_owned(),
+            Tag::String(entry_name(PROFESSIONS, self.profession).to_owned()),
+        );
         tag.insert("level".to_owned(), Tag::Int(self.level));
         Tag::Compound(tag)
     }
@@ -112,11 +132,18 @@ impl VillagerData {
 
 pub fn type_of_biome(biome: Option<u32>) -> i32 {
     let biome = biome.and_then(|biome| registry_entries(BIOMES)?.get(biome as usize).copied());
-    let kind = biome.and_then(villager_type_of_biome).unwrap_or(DEFAULT_TYPE);
+    let kind = biome
+        .and_then(villager_type_of_biome)
+        .unwrap_or(DEFAULT_TYPE);
     entry_id(TYPES, kind).expect("villager types by biome are registered")
 }
 
-pub fn finalize_type(data: &mut SynchedData, finalized_slot: u8, data_slot: u8, biome: Option<u32>) {
+pub fn finalize_type(
+    data: &mut SynchedData,
+    finalized_slot: u8,
+    data_slot: u8,
+    biome: Option<u32>,
+) {
     if data.boolean(finalized_slot) {
         return;
     }
@@ -178,15 +205,23 @@ impl Villager {
     pub fn repricing(&self, source: Option<u128>, snapshot: bool) -> Option<Reprice> {
         let trader = self.trading_player?;
         let offers = if snapshot { self.offers.clone() } else { None };
-        Some(Reprice { trader, source, offers })
+        Some(Reprice {
+            trader,
+            source,
+            offers,
+        })
     }
 
     pub fn reprice(&self, source: Option<u128>, snapshot: bool) -> Option<Effect> {
-        self.repricing(source, snapshot).map(|reprice| Effect::Reprice(Box::new(reprice)))
+        self.repricing(source, snapshot)
+            .map(|reprice| Effect::Reprice(Box::new(reprice)))
     }
 
     pub fn needs_restock(&self) -> bool {
-        self.offers.iter().flatten().any(MerchantOffer::needs_restock)
+        self.offers
+            .iter()
+            .flatten()
+            .any(MerchantOffer::needs_restock)
     }
 
     fn offers_mut(&mut self) -> impl Iterator<Item = &mut MerchantOffer> {
@@ -210,8 +245,16 @@ impl Villager {
     }
 
     pub fn save(&self, data: &SynchedData, put: &mut impl FnMut(&str, Tag)) {
-        put("VillagerData", VillagerData::of(data, VILLAGER_DATA_VILLAGER_DATA).save());
-        put("VillagerDataFinalized", Tag::Byte(i8::from(data.boolean(VILLAGER_DATA_VILLAGER_DATA_FINALIZED))));
+        put(
+            "VillagerData",
+            VillagerData::of(data, VILLAGER_DATA_VILLAGER_DATA).save(),
+        );
+        put(
+            "VillagerDataFinalized",
+            Tag::Byte(i8::from(
+                data.boolean(VILLAGER_DATA_VILLAGER_DATA_FINALIZED),
+            )),
+        );
         put("FoodLevel", Tag::Byte(self.food_level));
         put("Gossips", self.gossips.save());
         put("Xp", Tag::Int(self.xp));
@@ -227,8 +270,13 @@ impl Villager {
     pub fn load(&mut self, tag: &Compound, data: &mut SynchedData) {
         let villager = tag.get("VillagerData").and_then(VillagerData::load);
         if tag.boolean("VillagerDataFinalized").unwrap_or(false) || villager.is_some() {
-            data.set(VILLAGER_DATA_VILLAGER_DATA_FINALIZED, EntityValue::Bool(true));
-            villager.unwrap_or_else(VillagerData::default_data).store(data, VILLAGER_DATA_VILLAGER_DATA);
+            data.set(
+                VILLAGER_DATA_VILLAGER_DATA_FINALIZED,
+                EntityValue::Bool(true),
+            );
+            villager
+                .unwrap_or_else(VillagerData::default_data)
+                .store(data, VILLAGER_DATA_VILLAGER_DATA);
         }
         self.food_level = tag.byte("FoodLevel").unwrap_or(0);
         self.gossips.clear();
@@ -240,13 +288,17 @@ impl Villager {
         self.last_gossip_decay = tag.long("LastGossipDecay").unwrap_or(0);
         self.restocks_today = tag.int("RestocksToday").unwrap_or(0);
         self.offers = tag.get("Offers").and_then(calcite_items::decode_offers);
-        self.inventory.load(tag.list("Inventory").unwrap_or_default());
+        self.inventory
+            .load(tag.list("Inventory").unwrap_or_default());
     }
 
     pub fn tick(&mut self, data: &mut SynchedData, game_time: i64) {
         let unhappy = data.int(ABSTRACT_VILLAGER_DATA_UNHAPPY_COUNTER);
         if unhappy > 0 {
-            data.set(ABSTRACT_VILLAGER_DATA_UNHAPPY_COUNTER, EntityValue::Int(unhappy - 1));
+            data.set(
+                ABSTRACT_VILLAGER_DATA_UNHAPPY_COUNTER,
+                EntityValue::Int(unhappy - 1),
+            );
         }
         if self.last_gossip_decay == 0 {
             self.last_gossip_decay = game_time;
@@ -267,16 +319,26 @@ pub fn nutrition(stack: &calcite_items::ItemStack) -> Option<i32> {
     }
 }
 
-pub fn wants_to_pick_up(villager: &Villager, data: &SynchedData, stack: &calcite_items::ItemStack) -> bool {
-    let picks_up = calcite_data::tags().get(ITEMS, PICKS_UP).is_some_and(|items| items.contains(&stack.item));
+pub fn wants_to_pick_up(
+    villager: &Villager,
+    data: &SynchedData,
+    stack: &calcite_items::ItemStack,
+) -> bool {
+    let picks_up = calcite_data::tags()
+        .get(ITEMS, PICKS_UP)
+        .is_some_and(|items| items.contains(&stack.item));
     let profession = VillagerData::of(data, VILLAGER_DATA_VILLAGER_DATA).profession;
-    let requested = calcite_data::professions().get(profession as usize).is_some_and(|profession| profession.requested_items.contains(&stack.item));
+    let requested = calcite_data::professions()
+        .get(profession as usize)
+        .is_some_and(|profession| profession.requested_items.contains(&stack.item));
     (picks_up || nutrition(stack).is_some() || requested) && villager.inventory.can_add(stack)
 }
 
 pub fn sleeping_pos_of(data: &SynchedData) -> Option<[i32; 3]> {
     match data.get(calcite_data::entity_data_ids::LIVING_ENTITY_SLEEPING_POS_ID) {
-        EntityValue::PresentBlockPos(_, packed) => Some(calcite_protocol::play::unpack_block_position(*packed)),
+        EntityValue::PresentBlockPos(_, packed) => {
+            Some(calcite_protocol::play::unpack_block_position(*packed))
+        }
         _ => None,
     }
 }
@@ -294,7 +356,12 @@ pub fn voice(villager: &Villager, data: &SynchedData, voice: Voice) -> Option<u3
 }
 
 pub fn finalize_spawn(data: &mut SynchedData, biome: Option<u32>) {
-    finalize_type(data, VILLAGER_DATA_VILLAGER_DATA_FINALIZED, VILLAGER_DATA_VILLAGER_DATA, biome);
+    finalize_type(
+        data,
+        VILLAGER_DATA_VILLAGER_DATA_FINALIZED,
+        VILLAGER_DATA_VILLAGER_DATA,
+        biome,
+    );
 }
 
 pub fn bear(data: &mut SynchedData, kind: i32) {
@@ -302,14 +369,20 @@ pub fn bear(data: &mut SynchedData, kind: i32) {
     villager.kind = kind;
     villager.profession = entry_id(PROFESSIONS, DEFAULT_PROFESSION).expect("none is a profession");
     villager.store(data, VILLAGER_DATA_VILLAGER_DATA);
-    data.set(VILLAGER_DATA_VILLAGER_DATA_FINALIZED, EntityValue::Bool(true));
+    data.set(
+        VILLAGER_DATA_VILLAGER_DATA_FINALIZED,
+        EntityValue::Bool(true),
+    );
 }
 
 pub fn set_type(data: &mut SynchedData, kind: i32) {
     let mut villager = VillagerData::of(data, VILLAGER_DATA_VILLAGER_DATA);
     villager.kind = kind;
     villager.store(data, VILLAGER_DATA_VILLAGER_DATA);
-    data.set(VILLAGER_DATA_VILLAGER_DATA_FINALIZED, EntityValue::Bool(true));
+    data.set(
+        VILLAGER_DATA_VILLAGER_DATA_FINALIZED,
+        EntityValue::Bool(true),
+    );
 }
 
 pub fn variant_name(data: &SynchedData) -> &'static str {
@@ -321,8 +394,13 @@ pub fn variant_name_in(data: &SynchedData, slot: u8) -> &'static str {
 }
 
 pub fn type_name(data: &SynchedData) -> String {
-    let profession = entry_name(PROFESSIONS, VillagerData::of(data, VILLAGER_DATA_VILLAGER_DATA).profession);
-    let (namespace, path) = profession.split_once(':').unwrap_or(("minecraft", profession));
+    let profession = entry_name(
+        PROFESSIONS,
+        VillagerData::of(data, VILLAGER_DATA_VILLAGER_DATA).profession,
+    );
+    let (namespace, path) = profession
+        .split_once(':')
+        .unwrap_or(("minecraft", profession));
     format!("entity.{namespace}.villager.{path}")
 }
 
@@ -331,24 +409,41 @@ const HAPPY_EVENT: u8 = 14;
 pub const REQUIRED_PATH_LENGTH: f32 = 48.0;
 
 pub fn avoid_fire(mob: &mut super::MobState) {
-    mob.navigation.malus.set(calcite_pathfinding::PathType::FireInNeighbor, FIRE_NEIGHBOR_MALUS);
-    mob.navigation.malus.set(calcite_pathfinding::PathType::Fire, FIRE_MALUS);
+    mob.navigation.malus.set(
+        calcite_pathfinding::PathType::FireInNeighbor,
+        FIRE_NEIGHBOR_MALUS,
+    );
+    mob.navigation
+        .malus
+        .set(calcite_pathfinding::PathType::Fire, FIRE_MALUS);
 }
 
 pub fn constructed(mob: &mut super::MobState) {
     avoid_fire(mob);
-    let follow_range = mob.living.attributes.value(calcite_data::attribute_ids::FOLLOW_RANGE);
+    let follow_range = mob
+        .living
+        .attributes
+        .value(calcite_data::attribute_ids::FOLLOW_RANGE);
     mob.navigation.path.set_can_open_doors(true);
     mob.navigation.path.set_can_float(true);
-    mob.navigation.path.set_required_path_length_for(REQUIRED_PATH_LENGTH, follow_range);
+    mob.navigation
+        .path
+        .set_required_path_length_for(REQUIRED_PATH_LENGTH, follow_range);
     mob.can_pick_up_loot = true;
 }
 
-pub fn age_boundary_reached(mob: &mut super::MobState, data: &SynchedData, random: &mut calcite_random::LegacyRandom) {
+pub fn age_boundary_reached(
+    mob: &mut super::MobState,
+    data: &SynchedData,
+    random: &mut calcite_random::LegacyRandom,
+) {
     if !matches!(mob.kind, MobKind::Villager(_)) {
         return;
     }
-    let old = mob.thinker.as_deref_mut().map(|thinker| Box::new(std::mem::take(&mut thinker.brain)));
+    let old = mob
+        .thinker
+        .as_deref_mut()
+        .map(|thinker| Box::new(std::mem::take(&mut thinker.brain)));
     super::thinker::remake_brain(mob, data, random);
     if let MobKind::Villager(villager) = &mut mob.kind {
         villager.retired_brain = old;
@@ -363,11 +458,19 @@ pub fn enter_level(entity: &mut Entity, world: &World, level: usize) {
     let (MobKind::Villager(_), Some(thinker)) = (&mob.kind, mob.thinker.as_deref_mut()) else {
         return;
     };
-    let schedule = if baby { Schedule::BabyVillager } else { Schedule::Villager };
+    let schedule = if baby {
+        Schedule::BabyVillager
+    } else {
+        Schedule::Villager
+    };
     thinker.mind.set_schedule(schedule);
     let at = &world.levels[level];
     let position = entity.body.position;
-    thinker.mind.update_activity_from_schedule(at.game_time(), |schedule| at.scheduled_activity(schedule, position));
+    thinker
+        .mind
+        .update_activity_from_schedule(at.game_time(), |schedule| {
+            at.scheduled_activity(schedule, position)
+        });
 }
 
 pub fn after_brain(ctx: &mut MobCtx<'_>) {
@@ -376,7 +479,11 @@ pub fn after_brain(ctx: &mut MobCtx<'_>) {
     {
         villager.gossips.add(traded, TRADING, TRADE_GOSSIP);
         ctx.effects.extend(villager.reprice(Some(traded), false));
-        ctx.effects.push(Effect::ToTrackers(calcite_protocol::play::entity_event(ctx.id, HAPPY_EVENT)));
+        ctx.effects
+            .push(Effect::ToTrackers(calcite_protocol::play::entity_event(
+                ctx.id,
+                HAPPY_EVENT,
+            )));
     }
     super::villager_raid::raid_check(ctx);
     if let Some(villager) = ctx.villager.as_deref_mut()

@@ -20,7 +20,13 @@ pub fn memory_kib(key: &str) -> Option<u64> {
     fs::read_to_string(MEMORY_INFO).ok().and_then(|info| {
         info.lines()
             .find_map(|line| line.strip_prefix(key))
-            .and_then(|rest| rest.trim().trim_end_matches("kB").trim().parse::<u64>().ok())
+            .and_then(|rest| {
+                rest.trim()
+                    .trim_end_matches("kB")
+                    .trim()
+                    .parse::<u64>()
+                    .ok()
+            })
     })
 }
 
@@ -32,8 +38,18 @@ struct Cpu {
 
 fn cpu() -> Option<Cpu> {
     let stat = fs::read_to_string(CPU_STAT).ok()?;
-    let fields: Vec<u64> = stat.lines().next()?.split_whitespace().skip(1).take(CPU_FIELDS).filter_map(|field| field.parse().ok()).collect();
-    (fields.len() == CPU_FIELDS).then(|| Cpu { idle: fields[IDLE_FIELD] + fields[WAITING_FIELD], total: fields.iter().sum() })
+    let fields: Vec<u64> = stat
+        .lines()
+        .next()?
+        .split_whitespace()
+        .skip(1)
+        .take(CPU_FIELDS)
+        .filter_map(|field| field.parse().ok())
+        .collect();
+    (fields.len() == CPU_FIELDS).then(|| Cpu {
+        idle: fields[IDLE_FIELD] + fields[WAITING_FIELD],
+        total: fields.iter().sum(),
+    })
 }
 
 struct State {
@@ -45,7 +61,8 @@ struct State {
 
 impl State {
     fn idle(&self) -> f64 {
-        let (Some((_, first)), Some((_, last))) = (self.samples.front(), self.samples.back()) else {
+        let (Some((_, first)), Some((_, last))) = (self.samples.front(), self.samples.back())
+        else {
             return 0.0;
         };
         let total = last.total.saturating_sub(first.total);
@@ -65,7 +82,15 @@ impl Headroom {
     pub fn measured(always: usize) -> Option<Headroom> {
         let first = cpu()?;
         let now = Instant::now();
-        Some(Headroom { always, state: Mutex::new(State { samples: VecDeque::from([(now, first)]), next: now, in_flight: 0, most: 0 }) })
+        Some(Headroom {
+            always,
+            state: Mutex::new(State {
+                samples: VecDeque::from([(now, first)]),
+                next: now,
+                in_flight: 0,
+                most: 0,
+            }),
+        })
     }
 
     pub fn sample(&self) {
@@ -84,7 +109,12 @@ impl Headroom {
         let now = Instant::now();
         let mut state = self.state.lock().expect("no admission panicked");
         let wanted = state.in_flight + load;
-        let spare = || wanted <= MOST_LOAD && now >= state.next && state.idle() >= IDLE_FLOOR && memory_kib(AVAILABLE_MEMORY).is_none_or(|kib| kib >= FREE_MEMORY_KIB);
+        let spare = || {
+            wanted <= MOST_LOAD
+                && now >= state.next
+                && state.idle() >= IDLE_FLOOR
+                && memory_kib(AVAILABLE_MEMORY).is_none_or(|kib| kib >= FREE_MEMORY_KIB)
+        };
         if state.in_flight > 0 && wanted > self.always && !spare() {
             return false;
         }

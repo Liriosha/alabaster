@@ -59,7 +59,9 @@ pub(super) fn in_biome_tag(level: &impl SpawnView, tag: &str, pos: [i32; 3]) -> 
     let Some(biome) = level.biome_id(pos) else {
         return false;
     };
-    tags().get(BIOME_REGISTRY, tag).is_some_and(|biomes| biomes.contains(&biome))
+    tags()
+        .get(BIOME_REGISTRY, tag)
+        .is_some_and(|biomes| biomes.contains(&biome))
 }
 
 fn below([x, y, z]: [i32; 3]) -> [i32; 3] {
@@ -105,8 +107,11 @@ fn dark_enough(level: &mut impl SpawnSpace, pos: [i32; 3]) -> bool {
     if level.brightness(LightLayer::Sky, pos) > level.random().next_int_bounded(light.sky_roll) {
         return false;
     }
-    let monster = monster_spawn_light(level.dimension().name).expect("every dimension type has monster light rules");
-    if monster.block_light_limit < NO_BLOCK_LIGHT_LIMIT && level.brightness(LightLayer::Block, pos) > monster.block_light_limit {
+    let monster = monster_spawn_light(level.dimension().name)
+        .expect("every dimension type has monster light rules");
+    if monster.block_light_limit < NO_BLOCK_LIGHT_LIMIT
+        && level.brightness(LightLayer::Block, pos) > monster.block_light_limit
+    {
         return false;
     }
     let brightness = if level.thundering() {
@@ -121,7 +126,12 @@ fn mob_rule(level: &impl SpawnView, spawner: bool, kind: usize, pos: [i32; 3]) -
     spawner || is_valid_spawn(level, below(pos), kind)
 }
 
-pub(super) fn monster(level: &mut impl SpawnSpace, (spawner, lit): (bool, bool), kind: usize, pos: [i32; 3]) -> bool {
+pub(super) fn monster(
+    level: &mut impl SpawnSpace,
+    (spawner, lit): (bool, bool),
+    kind: usize,
+    pos: [i32; 3],
+) -> bool {
     (lit || dark_enough(level, pos)) && mob_rule(level, spawner, kind, pos)
 }
 
@@ -135,10 +145,17 @@ fn surface_water(level: &impl SpawnView, pos: [i32; 3], depth: i32, min_depth: i
 
 fn survivor_near(players: &[SpawnPlayer], [x, y, z]: [i32; 3]) -> bool {
     let center = [f64::from(x) + 0.5, f64::from(y) + 0.5, f64::from(z) + 0.5];
-    players.iter().filter(|player| !player.spectator && !player.creative).any(|player| {
-        let [dx, dy, dz] = [player.position[0] - center[0], player.position[1] - center[1], player.position[2] - center[2]];
-        dx * dx + dy * dy + dz * dz < PEST_PLAYER_DISTANCE_SQR
-    })
+    players
+        .iter()
+        .filter(|player| !player.spectator && !player.creative)
+        .any(|player| {
+            let [dx, dy, dz] = [
+                player.position[0] - center[0],
+                player.position[1] - center[1],
+                player.position[2] - center[2],
+            ];
+            dx * dx + dy * dy + dz * dz < PEST_PLAYER_DISTANCE_SQR
+        })
 }
 
 fn drowned<S: SpawnSpace>(context: &mut RuleContext<S>, pos: [i32; 3]) -> bool {
@@ -149,14 +166,18 @@ fn drowned<S: SpawnSpace>(context: &mut RuleContext<S>, pos: [i32; 3]) -> bool {
         return false;
     }
     let frequent = in_biome_tag(level, MORE_DROWNED, pos);
-    let can_spawn = !context.peaceful && (lit || dark_enough(level, pos)) && (spawner || level.block(pos).fluid().is_water());
+    let can_spawn = !context.peaceful
+        && (lit || dark_enough(level, pos))
+        && (spawner || level.block(pos).fluid().is_water());
     if can_spawn && (spawner || context.reason == SpawnReason::Reinforcement) {
         return true;
     }
     if frequent {
         level.random().next_int_bounded(DROWNED_FREQUENT_ONE_IN) == 0 && can_spawn
     } else {
-        level.random().next_int_bounded(DROWNED_ONE_IN) == 0 && pos[1] < level.sea_level() - DROWNED_DEPTH && can_spawn
+        level.random().next_int_bounded(DROWNED_ONE_IN) == 0
+            && pos[1] < level.sea_level() - DROWNED_DEPTH
+            && can_spawn
     }
 }
 
@@ -173,7 +194,12 @@ fn bat(level: &mut impl SpawnSpace, spawner: bool, kind: usize, pos: [i32; 3]) -
     in_block_tag(BATS_SPAWNABLE_ON, level.block(below(pos))) && mob_rule(level, spawner, kind, pos)
 }
 
-fn cold_variant(level: &mut impl SpawnSpace, (spawner, lit): (bool, bool), kind: usize, pos: [i32; 3]) -> bool {
+fn cold_variant(
+    level: &mut impl SpawnSpace,
+    (spawner, lit): (bool, bool),
+    kind: usize,
+    pos: [i32; 3],
+) -> bool {
     let can_spawn = monster(level, (spawner, lit), kind, pos);
     if in_biome_tag(level, COLD_VARIANTS_UNDERGROUND, pos) {
         return can_spawn;
@@ -215,17 +241,31 @@ fn slime<S: SpawnSpace>(context: &mut RuleContext<S>, kind: usize, pos: [i32; 3]
     if is_spawner(context.reason) {
         return mob_rule(level, true, kind, pos);
     }
-    if in_biome_tag(level, SURFACE_SLIMES, pos) && pos[1] > slime.surface_min_y && pos[1] < slime.surface_max_y {
+    if in_biome_tag(level, SURFACE_SLIMES, pos)
+        && pos[1] > slime.surface_min_y
+        && pos[1] < slime.surface_max_y
+    {
         let chance = level.surface_slime_chance(pos);
-        if level.random().next_float() < chance && level.max_local_raw_brightness(pos) <= level.random().next_int_bounded(slime.surface_light_roll) {
+        if level.random().next_float() < chance
+            && level.max_local_raw_brightness(pos)
+                <= level.random().next_int_bounded(slime.surface_light_roll)
+        {
             return mob_rule(level, false, kind, pos);
         }
     }
     let in_chunk = slime_chunk(level.seed(), pos);
-    level.random().next_int_bounded(slime.chunk_one_in) == 0 && in_chunk && pos[1] < slime.chunk_max_y && mob_rule(level, false, kind, pos)
+    level.random().next_int_bounded(slime.chunk_one_in) == 0
+        && in_chunk
+        && pos[1] < slime.chunk_max_y
+        && mob_rule(level, false, kind, pos)
 }
 
-fn apply<S: SpawnSpace>(rule: &Rule, context: &mut RuleContext<S>, kind: usize, pos: [i32; 3]) -> Option<bool> {
+fn apply<S: SpawnSpace>(
+    rule: &Rule,
+    context: &mut RuleContext<S>,
+    kind: usize,
+    pos: [i32; 3],
+) -> Option<bool> {
     let spawner = is_spawner(context.reason);
     let lit = ignores_light(context.reason);
     let level = &mut *context.level;
@@ -233,45 +273,71 @@ fn apply<S: SpawnSpace>(rule: &Rule, context: &mut RuleContext<S>, kind: usize, 
     Some(match rule.kind {
         RuleKind::Always => true,
         RuleKind::Mob | RuleKind::AnyLightMonster => mob_rule(level, spawner, kind, pos),
-        RuleKind::Animal => in_block_tag(&rule.tag, level.block(below(pos))) && (lit || bright_enough(level, pos)),
-        RuleKind::BrightOn => bright_enough(level, pos) && in_block_tag(&rule.tag, level.block(below(pos))),
-        RuleKind::SkeletonHorse => (lit || bright_enough(level, pos)) && (spawner || in_block_tag(&rule.tag, level.block(below(pos)))),
+        RuleKind::Animal => {
+            in_block_tag(&rule.tag, level.block(below(pos))) && (lit || bright_enough(level, pos))
+        }
+        RuleKind::BrightOn => {
+            bright_enough(level, pos) && in_block_tag(&rule.tag, level.block(below(pos)))
+        }
+        RuleKind::SkeletonHorse => {
+            (lit || bright_enough(level, pos))
+                && (spawner || in_block_tag(&rule.tag, level.block(below(pos))))
+        }
         RuleKind::BelowTag => in_block_tag(&rule.tag, level.block(below(pos))),
         RuleKind::Monster => monster(level, (spawner, lit), kind, pos),
-        RuleKind::SurfaceMonster => monster(level, (spawner, lit), kind, pos) && (spawner || can_see_sky(level, pos)),
+        RuleKind::SurfaceMonster => {
+            monster(level, (spawner, lit), kind, pos) && (spawner || can_see_sky(level, pos))
+        }
         RuleKind::NotPeaceful => !context.peaceful,
         RuleKind::NotOnWart => not_on_wart(level),
         RuleKind::ZombifiedPiglin => !context.peaceful && not_on_wart(level),
-        RuleKind::Patrolling => level.brightness(LightLayer::Block, pos) <= tuning().light.patrol_max_block_light && mob_rule(level, spawner, kind, pos),
-        RuleKind::LonePest => mob_rule(level, spawner, kind, pos) && (spawner || !survivor_near(context.players, pos)),
-        RuleKind::Ghast => !context.peaceful && level.random().next_int_bounded(GHAST_ONE_IN) == 0 && mob_rule(level, spawner, kind, pos),
+        RuleKind::Patrolling => {
+            level.brightness(LightLayer::Block, pos) <= tuning().light.patrol_max_block_light
+                && mob_rule(level, spawner, kind, pos)
+        }
+        RuleKind::LonePest => {
+            mob_rule(level, spawner, kind, pos) && (spawner || !survivor_near(context.players, pos))
+        }
+        RuleKind::Ghast => {
+            !context.peaceful
+                && level.random().next_int_bounded(GHAST_ONE_IN) == 0
+                && mob_rule(level, spawner, kind, pos)
+        }
         RuleKind::Chance => level.random().next_int_bounded(rule.one_in) != 0,
         RuleKind::Bat => bat(level, spawner, kind, pos),
         RuleKind::SurfaceWater => surface_water(level, pos, rule.depth, rule.min_depth),
         RuleKind::TropicalFish => {
             level.block(below(pos)).fluid().is_water()
                 && is_block(level.block(above(pos)), WATER)
-                && (in_biome_tag(level, TROPICAL_ANY_HEIGHT, pos) || surface_water(level, pos, TROPICAL_DEPTH, 0))
+                && (in_biome_tag(level, TROPICAL_ANY_HEIGHT, pos)
+                    || surface_water(level, pos, TROPICAL_DEPTH, 0))
         }
         RuleKind::GlowSquid => {
-            pos[1] <= level.sea_level() - GLOW_SQUID_DEPTH && level.raw_brightness_at(pos, 0) == 0 && is_block(level.block(pos), WATER)
+            pos[1] <= level.sea_level() - GLOW_SQUID_DEPTH
+                && level.raw_brightness_at(pos, 0) == 0
+                && is_block(level.block(pos), WATER)
         }
         RuleKind::Drowned => drowned(context, pos),
         RuleKind::Guardian => {
-            (level.random().next_int_bounded(GUARDIAN_ONE_IN) == 0 || !can_see_sky_from_below_water(level, pos))
+            (level.random().next_int_bounded(GUARDIAN_ONE_IN) == 0
+                || !can_see_sky_from_below_water(level, pos))
                 && !context.peaceful
                 && (spawner || level.block(pos).fluid().is_water())
                 && level.block(below(pos)).fluid().is_water()
         }
         RuleKind::PolarBear => {
             if in_biome_tag(level, POLAR_ALTERNATE_BIOMES, pos) {
-                bright_enough(level, pos) && in_block_tag(POLAR_ALTERNATE_BLOCKS, level.block(below(pos)))
+                bright_enough(level, pos)
+                    && in_block_tag(POLAR_ALTERNATE_BLOCKS, level.block(below(pos)))
             } else {
-                in_block_tag(ANIMALS_SPAWNABLE_ON, level.block(below(pos))) && (lit || bright_enough(level, pos))
+                in_block_tag(ANIMALS_SPAWNABLE_ON, level.block(below(pos)))
+                    && (lit || bright_enough(level, pos))
             }
         }
         RuleKind::Turtle => {
-            pos[1] < level.sea_level() + TURTLE_SEA_MARGIN && in_block_tag(SAND, level.block(below(pos))) && bright_enough(level, pos)
+            pos[1] < level.sea_level() + TURTLE_SEA_MARGIN
+                && in_block_tag(SAND, level.block(below(pos)))
+                && bright_enough(level, pos)
         }
         RuleKind::ColdVariant => cold_variant(level, (spawner, lit), kind, pos),
         RuleKind::Strider => strider(level, pos),
@@ -279,7 +345,11 @@ fn apply<S: SpawnSpace>(rule: &Rule, context: &mut RuleContext<S>, kind: usize, 
     })
 }
 
-pub fn check_spawn_rules<S: SpawnSpace>(context: &mut RuleContext<S>, kind: usize, pos: [i32; 3]) -> Option<bool> {
+pub fn check_spawn_rules<S: SpawnSpace>(
+    context: &mut RuleContext<S>,
+    kind: usize,
+    pos: [i32; 3],
+) -> Option<bool> {
     if !entity_types()[kind].peaceful && context.peaceful {
         return Some(false);
     }

@@ -1,12 +1,16 @@
 macro_rules! int_provider {
     ($min:expr, $max:expr) => {
-        crate::schema::Schema::Custom(&crate::codecs::int_providers::IntProvider::within($min, $max))
+        crate::schema::Schema::Custom(&crate::codecs::int_providers::IntProvider::within(
+            $min, $max,
+        ))
     };
 }
 
 macro_rules! float_provider {
     ($min:expr, $max:expr) => {
-        crate::schema::Schema::Custom(&crate::codecs::float_providers::FloatProvider::within($min, $max))
+        crate::schema::Schema::Custom(&crate::codecs::float_providers::FloatProvider::within(
+            $min, $max,
+        ))
     };
 }
 
@@ -14,8 +18,8 @@ pub mod attribute_values;
 pub mod attributes;
 pub mod biome;
 pub mod block_predicates;
-pub mod block_states;
 pub mod block_sound_set;
+pub mod block_states;
 pub mod block_transformer;
 pub mod bounds;
 pub mod carvers;
@@ -31,8 +35,8 @@ pub mod damage_type;
 pub mod density_function;
 pub mod dialog;
 pub mod dimension_type;
-pub mod enchantment;
 pub mod dispense_behavior;
+pub mod enchantment;
 pub mod enchantment_effects;
 pub mod enchantment_providers;
 pub mod feature_configs;
@@ -51,22 +55,22 @@ pub mod noise;
 pub mod noise_settings;
 pub mod particles;
 pub mod placements;
-pub mod positions;
 pub mod pools;
-pub mod processors;
-pub mod rule_tests;
+pub mod positions;
 pub mod predicates;
 pub mod presets;
+pub mod processors;
 pub mod ranges;
+pub mod rule_tests;
 pub mod simple;
 pub mod state_providers;
 pub mod structure_sets;
 pub mod structures;
 pub mod sulfur_cube;
 pub mod timeline;
+pub mod trades;
 pub mod tree_parts;
 pub mod trees;
-pub mod trades;
 pub mod trial_spawner;
 pub mod value_effects;
 pub mod variants;

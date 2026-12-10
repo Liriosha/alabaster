@@ -1,6 +1,8 @@
 use calcite_codec::{self as codec, DataResult, Fields};
 use calcite_data::damage_type_ids::GENERIC;
-use calcite_data::entity_data_ids::{INTERACTION_DATA_HEIGHT_ID, INTERACTION_DATA_RESPONSE_ID, INTERACTION_DATA_WIDTH_ID};
+use calcite_data::entity_data_ids::{
+    INTERACTION_DATA_HEIGHT_ID, INTERACTION_DATA_RESPONSE_ID, INTERACTION_DATA_WIDTH_ID,
+};
 use calcite_nbt::{Compound, Tag};
 use calcite_protocol::play::EntityValue;
 
@@ -66,18 +68,28 @@ pub fn responds(entity: &Entity) -> bool {
 
 pub fn dimensions(entity: &Entity) -> Dimensions {
     let height = float(entity, HEIGHT);
-    Dimensions { width: float(entity, WIDTH), height, eye_height: height * EYE_HEIGHT_SCALE }
+    Dimensions {
+        width: float(entity, WIDTH),
+        height,
+        eye_height: height * EYE_HEIGHT_SCALE,
+    }
 }
 
 pub fn attacked(entity: &mut Entity, player: u128, game_time: i64) {
     if let Some(interaction) = state_mut(entity) {
-        interaction.attack = Some(PlayerAction { player, timestamp: game_time });
+        interaction.attack = Some(PlayerAction {
+            player,
+            timestamp: game_time,
+        });
     }
 }
 
 pub fn used(entity: &mut Entity, player: u128, game_time: i64) {
     if let Some(interaction) = state_mut(entity) {
-        interaction.interaction = Some(PlayerAction { player, timestamp: game_time });
+        interaction.interaction = Some(PlayerAction {
+            player,
+            timestamp: game_time,
+        });
     }
 }
 
@@ -86,7 +98,12 @@ fn player_action(tag: &Tag) -> DataResult<'_, PlayerAction> {
         let mut fields = Fields::new();
         let player = fields.take(codec::field(map, "player", uuid));
         let timestamp = fields.take(codec::field(map, "timestamp", codec::long));
-        fields.finish(|| Some(PlayerAction { player: player?, timestamp: timestamp? }))
+        fields.finish(|| {
+            Some(PlayerAction {
+                player: player?,
+                timestamp: timestamp?,
+            })
+        })
     })
 }
 
@@ -127,23 +144,40 @@ pub fn save(entity: &Entity, put: &mut dyn FnMut(&str, Tag)) {
 }
 
 impl Game {
-    pub(in crate::game) fn skip_attack_interaction(&mut self, origin: ConnectionId, level: usize, target: i32) -> bool {
+    pub(in crate::game) fn skip_attack_interaction(
+        &mut self,
+        origin: ConnectionId,
+        level: usize,
+        target: i32,
+    ) -> bool {
         let Some(player) = self.player(origin).map(|player| player.profile.id) else {
             return false;
         };
         let game_time = self.shared.world.levels[level].game_time();
-        let Some(entity) = self.entities[level].get_mut(target).filter(|entity| state(entity).is_some()) else {
+        let Some(entity) = self.entities[level]
+            .get_mut(target)
+            .filter(|entity| state(entity).is_some())
+        else {
             return false;
         };
         attacked(entity, player, game_time);
         let skips = !responds(entity);
         let victim = self.loot_facts(Target::Entity(level, target));
-        let hurt = Hurt { dealt: TRIGGER_DAMAGE, taken: TRIGGER_DAMAGE, blocked: false, blow: DamageSource::of(GENERIC.get()).blow() };
-        self.player_suffers(origin, |player, arena| player.trigger_player_hurt_entity(&hurt, victim.as_ref(), arena));
+        let hurt = Hurt {
+            dealt: TRIGGER_DAMAGE,
+            taken: TRIGGER_DAMAGE,
+            blocked: false,
+            blow: DamageSource::of(GENERIC.get()).blow(),
+        };
+        self.player_suffers(origin, |player, arena| {
+            player.trigger_player_hurt_entity(&hurt, victim.as_ref(), arena)
+        });
         skips
     }
 
     pub(in crate::game) fn interaction_player(&self, level: usize, uuid: u128) -> Option<Target> {
-        self.in_game().find(|(_, player)| player.level_index() == level && player.profile.id == uuid).map(|(connection, _)| Target::Player(connection))
+        self.in_game()
+            .find(|(_, player)| player.level_index() == level && player.profile.id == uuid)
+            .map(|(connection, _)| Target::Player(connection))
     }
 }

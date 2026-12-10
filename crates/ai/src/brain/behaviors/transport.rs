@@ -1,6 +1,9 @@
 use crate::brain::behavior::{Conditions, Task};
 use crate::brain::behaviors::utils::set_walk_and_look_target_memories;
-use crate::brain::keys::{LOOK_TARGET, TRANSPORT_ITEMS_COOLDOWN_TICKS, UNREACHABLE_TRANSPORT_BLOCK_POSITIONS, VISITED_BLOCK_POSITIONS};
+use crate::brain::keys::{
+    LOOK_TARGET, TRANSPORT_ITEMS_COOLDOWN_TICKS, UNREACHABLE_TRANSPORT_BLOCK_POSITIONS,
+    VISITED_BLOCK_POSITIONS,
+};
 use crate::brain::kinds::MemoryKind;
 use crate::brain::memory::{GlobalPos, Memory, MemoryStatus, PositionTracker, Positions};
 use crate::brain::view::BrainMob;
@@ -21,8 +24,14 @@ const CHUNK_SIZE: i32 = 16;
 
 const CONDITIONS: [(MemoryKind, MemoryStatus); 4] = [
     (MemoryKind::VisitedBlockPositions, MemoryStatus::Registered),
-    (MemoryKind::UnreachableTransportBlockPositions, MemoryStatus::Registered),
-    (MemoryKind::TransportItemsCooldownTicks, MemoryStatus::ValueAbsent),
+    (
+        MemoryKind::UnreachableTransportBlockPositions,
+        MemoryStatus::Registered,
+    ),
+    (
+        MemoryKind::TransportItemsCooldownTicks,
+        MemoryStatus::ValueAbsent,
+    ),
     (MemoryKind::IsPanicking, MemoryStatus::ValueAbsent),
 ];
 
@@ -71,7 +80,12 @@ pub trait TransportView: BrainMob {
 
     fn middle_of(&self, bottom: [f64; 3]) -> [f64; 3];
 
-    fn within_target_distance(&self, target: &TransportTarget, distance: f64, from: [f64; 3]) -> bool;
+    fn within_target_distance(
+        &self,
+        target: &TransportTarget,
+        distance: f64,
+        from: [f64; 3],
+    ) -> bool;
 
     fn sees_any_side(&self, target: [i32; 3], from: [f64; 3]) -> bool;
 
@@ -91,7 +105,12 @@ pub trait TransportView: BrainMob {
 
     fn on_start_travelling(&mut self);
 
-    fn on_target_interaction(&mut self, interaction: Interaction, target: &TransportTarget, ticks: i32);
+    fn on_target_interaction(
+        &mut self,
+        interaction: Interaction,
+        target: &TransportTarget,
+        ticks: i32,
+    );
 
     fn should_queue_for(&self, target: &TransportTarget) -> bool;
 }
@@ -108,15 +127,31 @@ pub struct TransportItems {
 
 impl TransportItems {
     pub fn new(speed: f32, horizontal: i32, vertical: i32) -> TransportItems {
-        TransportItems { speed, horizontal, vertical, target: None, phase: Phase::Travelling, interaction: None, ticks: 0 }
+        TransportItems {
+            speed,
+            horizontal,
+            vertical,
+            target: None,
+            phase: Phase::Travelling,
+            interaction: None,
+            ticks: 0,
+        }
     }
 
     fn horizontal<C: TransportView>(&self, mob: &C) -> i32 {
-        if mob.is_passenger() { PASSENGER_SEARCH_DISTANCE } else { self.horizontal }
+        if mob.is_passenger() {
+            PASSENGER_SEARCH_DISTANCE
+        } else {
+            self.horizontal
+        }
     }
 
     fn vertical<C: TransportView>(&self, mob: &C) -> i32 {
-        if mob.is_passenger() { PASSENGER_SEARCH_DISTANCE } else { self.vertical }
+        if mob.is_passenger() {
+            PASSENGER_SEARCH_DISTANCE
+        } else {
+            self.vertical
+        }
     }
 
     fn update_invalid_target<C: TransportView>(&mut self, mob: &mut C) -> bool {
@@ -145,7 +180,9 @@ impl TransportItems {
 
     fn on_travel_to_target<C: TransportView>(&mut self, target: &TransportTarget, mob: &mut C) {
         let center = mob.middle_of(mob.position());
-        if mob.within_target_distance(target, QUEUING_DISTANCE, center) && another_mob_interacting(mob, target) {
+        if mob.within_target_distance(target, QUEUING_DISTANCE, center)
+            && another_mob_interacting(mob, target)
+        {
             stop_in_place(mob);
             self.phase = Phase::Queuing;
         } else if mob.within_target_distance(target, interaction_range(mob), center) {
@@ -163,7 +200,8 @@ impl TransportItems {
             return;
         }
         self.ticks += 1;
-        mob.memories_mut().set(LOOK_TARGET, PositionTracker::Block(target.pos));
+        mob.memories_mut()
+            .set(LOOK_TARGET, PositionTracker::Block(target.pos));
         stop_in_place(mob);
         if let Some(interaction) = self.interaction {
             mob.on_target_interaction(interaction, target, self.ticks);
@@ -197,7 +235,13 @@ impl TransportItems {
     fn walk_towards_target<C: TransportView>(&self, mob: &mut C) {
         if let Some(target) = &self.target {
             let me = mob.me();
-            set_walk_and_look_target_memories(mob, me, PositionTracker::Block(target.pos), self.speed, 0);
+            set_walk_and_look_target_memories(
+                mob,
+                me,
+                PositionTracker::Block(target.pos),
+                self.speed,
+                0,
+            );
         }
     }
 
@@ -224,7 +268,9 @@ impl TransportItems {
             if distance >= closest {
                 continue;
             }
-            let inside = (0..3).all(|axis| (pos[axis] - block[axis]).abs() <= if axis == 1 { vertical } else { horizontal });
+            let inside = (0..3).all(|axis| {
+                (pos[axis] - block[axis]).abs() <= if axis == 1 { vertical } else { horizontal }
+            });
             if !inside {
                 continue;
             }
@@ -232,10 +278,16 @@ impl TransportItems {
                 continue;
             };
             let seen = |pos: [i32; 3]| {
-                let global = GlobalPos { dimension: dimension.clone(), pos };
+                let global = GlobalPos {
+                    dimension: dimension.clone(),
+                    pos,
+                };
                 visited.contains(&global) || unreachable.contains(&global)
             };
-            let already_visited = mob.connected_targets(&target).iter().any(|connected| seen(connected.pos));
+            let already_visited = mob
+                .connected_targets(&target)
+                .iter()
+                .any(|connected| seen(connected.pos));
             if wanted(mob, &target) && !already_visited && !target.locked {
                 found = Some(target);
                 closest = distance;
@@ -261,16 +313,29 @@ impl TransportItems {
 
     fn set_visited<C: TransportView>(&mut self, mob: &mut C, pos: [i32; 3]) {
         let mut visited = positions(mob, VISITED_BLOCK_POSITIONS);
-        add_position(&mut visited, GlobalPos { dimension: mob.dimension(), pos });
+        add_position(
+            &mut visited,
+            GlobalPos {
+                dimension: mob.dimension(),
+                pos,
+            },
+        );
         if visited.len() > MAX_VISITED {
             self.enter_cooldown(mob);
         } else {
-            mob.memories_mut().set_with_expiry(VISITED_BLOCK_POSITIONS, Positions(visited), VISITED_MEMORY_TIME);
+            mob.memories_mut().set_with_expiry(
+                VISITED_BLOCK_POSITIONS,
+                Positions(visited),
+                VISITED_MEMORY_TIME,
+            );
         }
     }
 
     fn mark_unreachable<C: TransportView>(&mut self, mob: &mut C, pos: [i32; 3]) {
-        let global = GlobalPos { dimension: mob.dimension(), pos };
+        let global = GlobalPos {
+            dimension: mob.dimension(),
+            pos,
+        };
         let mut visited = positions(mob, VISITED_BLOCK_POSITIONS);
         visited.retain(|visited| *visited != global);
         let mut unreachable = positions(mob, UNREACHABLE_TRANSPORT_BLOCK_POSITIONS);
@@ -278,8 +343,16 @@ impl TransportItems {
         if unreachable.len() > MAX_UNREACHABLE {
             self.enter_cooldown(mob);
         } else {
-            mob.memories_mut().set_with_expiry(VISITED_BLOCK_POSITIONS, Positions(visited), VISITED_MEMORY_TIME);
-            mob.memories_mut().set_with_expiry(UNREACHABLE_TRANSPORT_BLOCK_POSITIONS, Positions(unreachable), VISITED_MEMORY_TIME);
+            mob.memories_mut().set_with_expiry(
+                VISITED_BLOCK_POSITIONS,
+                Positions(visited),
+                VISITED_MEMORY_TIME,
+            );
+            mob.memories_mut().set_with_expiry(
+                UNREACHABLE_TRANSPORT_BLOCK_POSITIONS,
+                Positions(unreachable),
+                VISITED_MEMORY_TIME,
+            );
         }
     }
 
@@ -293,14 +366,17 @@ impl TransportItems {
     fn clear_memories<C: TransportView>(&mut self, mob: &mut C) {
         self.stop_targeting(mob);
         mob.memories_mut().erase(MemoryKind::VisitedBlockPositions);
-        mob.memories_mut().erase(MemoryKind::UnreachableTransportBlockPositions);
+        mob.memories_mut()
+            .erase(MemoryKind::UnreachableTransportBlockPositions);
     }
 
     fn enter_cooldown<C: TransportView>(&mut self, mob: &mut C) {
         self.stop_targeting(mob);
-        mob.memories_mut().set(TRANSPORT_ITEMS_COOLDOWN_TICKS, IDLE_COOLDOWN);
+        mob.memories_mut()
+            .set(TRANSPORT_ITEMS_COOLDOWN_TICKS, IDLE_COOLDOWN);
         mob.memories_mut().erase(MemoryKind::VisitedBlockPositions);
-        mob.memories_mut().erase(MemoryKind::UnreachableTransportBlockPositions);
+        mob.memories_mut()
+            .erase(MemoryKind::UnreachableTransportBlockPositions);
     }
 
     fn stop_behavior<C: TransportView>(&mut self, mob: &mut C) {
@@ -310,7 +386,10 @@ impl TransportItems {
 }
 
 fn positions<C: TransportView>(mob: &C, memory: Memory<Positions>) -> Vec<GlobalPos> {
-    mob.memories().get(memory).map(|positions| positions.0.clone()).unwrap_or_default()
+    mob.memories()
+        .get(memory)
+        .map(|positions| positions.0.clone())
+        .unwrap_or_default()
 }
 
 fn add_position(positions: &mut Vec<GlobalPos>, pos: GlobalPos) {
@@ -320,15 +399,26 @@ fn add_position(positions: &mut Vec<GlobalPos>, pos: GlobalPos) {
 }
 
 fn dist_to_center_sqr(pos: [i32; 3], position: [f64; 3]) -> f64 {
-    (0..3).map(|axis| f64::from(pos[axis]) + 0.5 - position[axis]).map(|delta| delta * delta).sum()
+    (0..3)
+        .map(|axis| f64::from(pos[axis]) + 0.5 - position[axis])
+        .map(|delta| delta * delta)
+        .sum()
 }
 
 fn wanted<C: TransportView>(mob: &C, target: &TransportTarget) -> bool {
-    if mob.picking_up_items() { target.source } else { target.destination }
+    if mob.picking_up_items() {
+        target.source
+    } else {
+        target.destination
+    }
 }
 
 fn interaction_range<C: TransportView>(mob: &C) -> f64 {
-    if mob.path_finished() { PATH_END_INTERACTING_DISTANCE } else { INTERACTING_DISTANCE }
+    if mob.path_finished() {
+        PATH_END_INTERACTING_DISTANCE
+    } else {
+        INTERACTING_DISTANCE
+    }
 }
 
 fn valid_travelling_path<C: TransportView>(mob: &mut C, target: &TransportTarget) -> bool {
@@ -344,12 +434,18 @@ fn valid_travelling_path<C: TransportView>(mob: &mut C, target: &TransportTarget
 }
 
 fn another_mob_interacting<C: TransportView>(mob: &C, target: &TransportTarget) -> bool {
-    mob.connected_targets(target).iter().any(|connected| mob.should_queue_for(connected))
+    mob.connected_targets(target)
+        .iter()
+        .any(|connected| mob.should_queue_for(connected))
 }
 
 fn reached_interaction<C: TransportView>(mob: &C, container: &[[i32; 3]]) -> Interaction {
     if mob.picking_up_items() {
-        if mob.container_empty(container) { Interaction::PickupNoItem } else { Interaction::PickupItem }
+        if mob.container_empty(container) {
+            Interaction::PickupNoItem
+        } else {
+            Interaction::PickupItem
+        }
     } else if mob.container_empty(container) || mob.container_has_held_item(container) {
         Interaction::PlaceItem
     } else {
@@ -380,7 +476,9 @@ impl<C: TransportView> Task<C> for TransportItems {
     }
 
     fn can_still_use(&mut self, mob: &mut C, _time: i64) -> bool {
-        !mob.memories().has(MemoryKind::TransportItemsCooldownTicks) && !mob.memories().has(MemoryKind::IsPanicking) && !mob.leashed()
+        !mob.memories().has(MemoryKind::TransportItemsCooldownTicks)
+            && !mob.memories().has(MemoryKind::IsPanicking)
+            && !mob.leashed()
     }
 
     fn times_out(&self) -> bool {

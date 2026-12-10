@@ -23,7 +23,10 @@ use worldgen::{NoiseSetup, WorldgenSetup};
 pub fn noise_settings(dimension: &Dimension) -> Option<&'static SettingsDef> {
     match &dimension.noise_settings {
         Some(name) => calcite_worldgen::definition::settings(name),
-        None => dimension.generator_settings.as_ref().and_then(calcite_worldgen::definition::inline_settings),
+        None => dimension
+            .generator_settings
+            .as_ref()
+            .and_then(calcite_worldgen::definition::inline_settings),
     }
 }
 
@@ -50,7 +53,11 @@ const STRUCTURE_RINGS_THREAD: &str = "structureRings";
 
 pub fn lacks_flat_biome(dimension: &Dimension) -> bool {
     dimension.generator == FLAT
-        && dimension.stem.compound("generator").and_then(|generator| generator.compound("settings")).is_some_and(|settings| !flat::has_known_biome(settings))
+        && dimension
+            .stem
+            .compound("generator")
+            .and_then(|generator| generator.compound("settings"))
+            .is_some_and(|settings| !flat::has_known_biome(settings))
 }
 
 pub fn encoded_stem(dimension: &Dimension) -> Compound {
@@ -61,7 +68,10 @@ pub fn encoded_stem(dimension: &Dimension) -> Compound {
     encoded.insert("type".to_owned(), Tag::String(dimension.generator.clone()));
     match dimension.generator.as_str() {
         FLAT => {
-            let settings = generator.compound("settings").map(flat::encoded).unwrap_or_default();
+            let settings = generator
+                .compound("settings")
+                .map(flat::encoded)
+                .unwrap_or_default();
             encoded.insert("settings".to_owned(), Tag::Compound(settings));
         }
         NOISE => {
@@ -90,32 +100,68 @@ pub enum Generator {
 }
 
 impl Generator {
-    pub fn new(seed: i64, dimension: &Dimension, level_height: [i32; 2], generate_structures: bool, hooks: &GenerationHooks) -> Result<Generator, String> {
-        let setup = WorldgenSetup { seed, level_height, generate_structures, finalize: Finalize::new(hooks.finalize), create: hooks.create };
+    pub fn new(
+        seed: i64,
+        dimension: &Dimension,
+        level_height: [i32; 2],
+        generate_structures: bool,
+        hooks: &GenerationHooks,
+    ) -> Result<Generator, String> {
+        let setup = WorldgenSetup {
+            seed,
+            level_height,
+            generate_structures,
+            finalize: Finalize::new(hooks.finalize),
+            create: hooks.create,
+        };
         match dimension.generator.as_str() {
             FLAT => {
-                let settings = dimension.generator_settings.as_ref().ok_or("a flat generator has no settings")?;
-                Ok(Generator::Flat(Arc::new(Worldgen::flat(setup, flat::parse(settings)?))))
+                let settings = dimension
+                    .generator_settings
+                    .as_ref()
+                    .ok_or("a flat generator has no settings")?;
+                Ok(Generator::Flat(Arc::new(Worldgen::flat(
+                    setup,
+                    flat::parse(settings)?,
+                ))))
             }
             NOISE => {
-                let (Some(settings), Some(source)) = (noise_settings(dimension), &dimension.biome_source) else {
+                let (Some(settings), Some(source)) =
+                    (noise_settings(dimension), &dimension.biome_source)
+                else {
                     return Ok(Generator::Unsupported);
                 };
-                let noise = NoiseSetup { settings: settings.name, source };
-                Ok(Worldgen::noise(setup, noise)?.map_or(Generator::Unsupported, |worldgen| Generator::Noise(Arc::new(worldgen))))
+                let noise = NoiseSetup {
+                    settings: settings.name,
+                    source,
+                };
+                Ok(
+                    Worldgen::noise(setup, noise)?.map_or(Generator::Unsupported, |worldgen| {
+                        Generator::Noise(Arc::new(worldgen))
+                    }),
+                )
             }
-            DEBUG => Ok(Generator::Debug(Arc::new(Worldgen::debug(setup, calcite_worldgen::biome::biome(DEBUG_BIOME))))),
+            DEBUG => Ok(Generator::Debug(Arc::new(Worldgen::debug(
+                setup,
+                calcite_worldgen::biome::biome(DEBUG_BIOME),
+            )))),
             _ => Ok(Generator::Unsupported),
         }
     }
 
     pub fn start_structure_rings(&self) -> std::io::Result<()> {
-        let Some(worldgen) = self.worldgen().filter(|worldgen| worldgen.generates_structures()).cloned() else {
+        let Some(worldgen) = self
+            .worldgen()
+            .filter(|worldgen| worldgen.generates_structures())
+            .cloned()
+        else {
             return Ok(());
         };
-        std::thread::Builder::new().name(STRUCTURE_RINGS_THREAD.to_owned()).spawn(move || {
-            worldgen.structure_state();
-        })?;
+        std::thread::Builder::new()
+            .name(STRUCTURE_RINGS_THREAD.to_owned())
+            .spawn(move || {
+                worldgen.structure_state();
+            })?;
         Ok(())
     }
 
@@ -134,7 +180,9 @@ impl Generator {
 
     pub fn worldgen(&self) -> Option<&Arc<Worldgen>> {
         match self {
-            Generator::Flat(worldgen) | Generator::Noise(worldgen) | Generator::Debug(worldgen) => Some(worldgen),
+            Generator::Flat(worldgen) | Generator::Noise(worldgen) | Generator::Debug(worldgen) => {
+                Some(worldgen)
+            }
             Generator::Unsupported => None,
         }
     }

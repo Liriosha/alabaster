@@ -9,19 +9,20 @@ use calcite_items::EquipmentSlot;
 use calcite_physics::CollisionContext;
 use calcite_random::RandomSource;
 
-
+use super::EffectInstance;
 use super::advancements::Broadcast;
 use super::body::{Body, Collider, Place};
 use super::combat::{Arena, DamageSource};
-use super::EffectInstance;
-use crate::world::game_events::Source;
 use super::{PlayListener, SPECTATOR, Scores};
 use crate::game::Shared;
 use crate::game::freezing::{Chill, damage, frozen_for, thawed, update_slowdown};
-use crate::game::inside::{Insider, Outcome, Surroundings, apply_block_effects, extinguish_fire, in_rain, survey};
+use crate::game::inside::{
+    Insider, Outcome, Surroundings, apply_block_effects, extinguish_fire, in_rain, survey,
+};
 use crate::game::sounds::PLAYERS;
 use crate::physics::{Dimensions, Movement};
 use crate::world::World;
+use crate::world::game_events::Source;
 use crate::world::interaction::within_border;
 
 const PLAYER_TYPE: &str = "minecraft:player";
@@ -29,9 +30,15 @@ const ITEMS: &str = "minecraft:item";
 const FREEZE_IMMUNE_WEARABLES: &str = "minecraft:freeze_immune_wearables";
 const LEATHER_BOOTS: &str = "minecraft:leather_boots";
 const FIRE_IMMUNE_TICKS: i32 = 20;
-const ARMOR: [EquipmentSlot; 4] = [EquipmentSlot::Feet, EquipmentSlot::Legs, EquipmentSlot::Chest, EquipmentSlot::Head];
+const ARMOR: [EquipmentSlot; 4] = [
+    EquipmentSlot::Feet,
+    EquipmentSlot::Legs,
+    EquipmentSlot::Chest,
+    EquipmentSlot::Head,
+];
 
-pub(super) static PLAYER: LazyLock<usize> = LazyLock::new(|| entity_type_id(PLAYER_TYPE).expect("vanilla has players"));
+pub(super) static PLAYER: LazyLock<usize> =
+    LazyLock::new(|| entity_type_id(PLAYER_TYPE).expect("vanilla has players"));
 
 struct PlayerInsider<'p, 'a, 'b> {
     player: &'p mut PlayListener,
@@ -51,12 +58,26 @@ impl PlayListener {
         if self.game_mode == SPECTATOR || self.combat.removed {
             return;
         }
-        self.apply_effects_along((commands, shared, scores), announcements, old_position, &movements);
+        self.apply_effects_along(
+            (commands, shared, scores),
+            announcements,
+            old_position,
+            &movements,
+        );
         self.movement.body.keep_final_movements(movements);
     }
 
-    pub(in crate::game) fn move_by_shulker(&mut self, commands: &Outbox, shared: &Shared, vector: [f64; 3]) {
-        self.situated(shared, commands, |movement, situation| movement.body.move_by_shulker(&situation.place, &situation.physique, vector));
+    pub(in crate::game) fn move_by_shulker(
+        &mut self,
+        commands: &Outbox,
+        shared: &Shared,
+        vector: [f64; 3],
+    ) {
+        self.situated(shared, commands, |movement, situation| {
+            movement
+                .body
+                .move_by_shulker(&situation.place, &situation.physique, vector)
+        });
     }
 
     pub(in crate::game) fn move_by_piston(
@@ -67,10 +88,23 @@ impl PlayListener {
     ) {
         let from = self.movement.body.position;
         let game_time = shared.world.levels[self.level].game_time();
-        self.situated(shared, commands, |movement, situation| movement.body.move_by_piston(&situation.place, &situation.physique, vector, game_time));
+        self.situated(shared, commands, |movement, situation| {
+            movement
+                .body
+                .move_by_piston(&situation.place, &situation.physique, vector, game_time)
+        });
         let to = self.movement.body.position;
         if self.game_mode != SPECTATOR && !self.combat.removed {
-            self.apply_effects_along((commands, shared, scores), announcements, from, &[Movement { from, to, original: None }]);
+            self.apply_effects_along(
+                (commands, shared, scores),
+                announcements,
+                from,
+                &[Movement {
+                    from,
+                    to,
+                    original: None,
+                }],
+            );
         }
         self.movement.body.remove_latest_movement();
     }
@@ -94,12 +128,22 @@ impl PlayListener {
         });
         let shared = &*shared;
         let around = surroundings(&shared.world, level, size, &context, peaceful);
-        let mut arena = Arena { commands, shared, scores };
-        let mut insider = PlayerInsider { player: self, arena: &mut arena, old_position, entered: Vec::new() };
+        let mut arena = Arena {
+            commands,
+            shared,
+            scores,
+        };
+        let mut insider = PlayerInsider {
+            player: self,
+            arena: &mut arena,
+            old_position,
+            entered: Vec::new(),
+        };
         apply_block_effects(&mut insider, &around, survey);
         let entered = insider.entered;
         for (slid, state) in entered {
-            let (advancements, mut rewards) = self.rewards(arena.commands, shared, arena.scores.board, announcements);
+            let (advancements, mut rewards) =
+                self.rewards(arena.commands, shared, arena.scores.board, announcements);
             if slid {
                 advancements.slide_down_block(state, &mut rewards);
             } else {
@@ -109,21 +153,27 @@ impl PlayListener {
     }
 
     pub(super) fn tick_freezing(&mut self, arena: &mut Arena) {
-        let chill = Chill { in_powder_snow: self.timers.in_powder_snow, freezing_effect: self.effects.has(FREEZING) };
+        let chill = Chill {
+            in_powder_snow: self.timers.in_powder_snow,
+            freezing_effect: self.effects.has(FREEZING),
+        };
         let before = self.entity_data.ticks_frozen();
         let frozen = thawed(before, &chill, || self.can_freeze());
         if frozen != before {
             self.entity_data.set_ticks_frozen(frozen);
         }
         update_slowdown(&mut self.attributes, frozen);
-        if let Some(amount) = damage(i64::from(self.timers.age), frozen, &chill, || self.can_freeze()) {
+        if let Some(amount) = damage(i64::from(self.timers.age), frozen, &chill, || {
+            self.can_freeze()
+        }) {
             self.hurt(&DamageSource::of(FREEZE.get()), amount, arena);
         }
     }
 
     pub(super) fn freeze_for_ticks(&mut self, ticks: i32) {
         if self.can_freeze() {
-            self.entity_data.set_ticks_frozen(frozen_for(self.entity_data.ticks_frozen(), ticks));
+            self.entity_data
+                .set_ticks_frozen(frozen_for(self.entity_data.ticks_frozen(), ticks));
         }
     }
 
@@ -134,13 +184,18 @@ impl PlayListener {
         let tags = tags();
         let wearables = tags.get(ITEMS, FREEZE_IMMUNE_WEARABLES);
         let immune = ARMOR.iter().any(|slot| {
-            self.inventory.item_by_slot(*slot).is_some_and(|stack| wearables.is_some_and(|items| items.contains(&stack.item)))
+            self.inventory
+                .item_by_slot(*slot)
+                .is_some_and(|stack| wearables.is_some_and(|items| items.contains(&stack.item)))
         });
         !immune && !calcite_data::freeze_immune(*PLAYER) && self.timers.fire <= 0
     }
 
     pub(in crate::game) fn collision_context(&self) -> CollisionContext {
-        self.collider().context(self.movement.body.fall_distance, self.movement.body.position[1])
+        self.collider().context(
+            self.movement.body.fall_distance,
+            self.movement.body.position[1],
+        )
     }
 
     pub(in crate::game) fn collider(&self) -> Collider {
@@ -148,8 +203,14 @@ impl PlayListener {
             living: true,
             player: true,
             descending: self.entity_data.shift_key_down(),
-            walks_on_powder_snow: self.inventory.item_by_slot(EquipmentSlot::Feet).is_some_and(|stack| Some(stack.item) == entry_id(ITEMS, LEATHER_BOOTS)),
-            held_item: self.inventory.item_by_slot(EquipmentSlot::MainHand).map(|stack| stack.item),
+            walks_on_powder_snow: self
+                .inventory
+                .item_by_slot(EquipmentSlot::Feet)
+                .is_some_and(|stack| Some(stack.item) == entry_id(ITEMS, LEATHER_BOOTS)),
+            held_item: self
+                .inventory
+                .item_by_slot(EquipmentSlot::MainHand)
+                .map(|stack| stack.item),
             ..Collider::default()
         }
     }
@@ -158,7 +219,12 @@ impl PlayListener {
 impl PlayListener {
     pub fn extinguish_fire(&mut self, arena: &mut Arena) {
         let old_position = self.position();
-        let mut insider = PlayerInsider { player: self, arena, old_position, entered: Vec::new() };
+        let mut insider = PlayerInsider {
+            player: self,
+            arena,
+            old_position,
+            entered: Vec::new(),
+        };
         extinguish_fire(&mut insider);
     }
 }
@@ -169,7 +235,11 @@ impl Insider for PlayerInsider<'_, '_, '_> {
     }
 
     fn visited_fluid(&mut self, kind: FluidType) {
-        self.player.movement.wetness.contact.visited_during_movement(kind);
+        self.player
+            .movement
+            .wetness
+            .contact
+            .visited_during_movement(kind);
     }
 
     fn living(&self) -> bool {
@@ -306,12 +376,15 @@ impl Insider for PlayerInsider<'_, '_, '_> {
     }
 
     fn fire_ignite_bonus(&mut self) -> i32 {
-        self.arena.shared.world.levels[self.player.level].random.draw_shared(|random| random.next_int_in_range(1, 3))
+        self.arena.shared.world.levels[self.player.level]
+            .random
+            .draw_shared(|random| random.next_int_in_range(1, 3))
     }
 
     fn may_interact(&self, pos: [i32; 3]) -> bool {
         let shared = self.arena.shared;
-        !self.player.under_spawn_protection(shared, pos) && within_border(&shared.world.levels[self.player.level].border, pos)
+        !self.player.under_spawn_protection(shared, pos)
+            && within_border(&shared.world.levels[self.player.level].border, pos)
     }
 
     fn vibration_source(&self) -> Source {
@@ -326,13 +399,22 @@ impl Insider for PlayerInsider<'_, '_, '_> {
         match outcome {
             Outcome::EnteredBlock(state) => self.entered.push((false, state)),
             Outcome::SlidDown(state) => self.entered.push((true, state)),
-            Outcome::Portal(pos, state, cursor) => self.player.portal_inside((pos, cursor), state, self.arena.shared),
+            Outcome::Portal(pos, state, cursor) => {
+                self.player
+                    .portal_inside((pos, cursor), state, self.arena.shared)
+            }
             other => self.player.inside_outcomes.push(other),
         }
     }
 }
 
-fn surroundings<'w>(world: &'w World, level: usize, size: Dimensions, context: &'w CollisionContext, peaceful: bool) -> Surroundings<'w> {
+fn surroundings<'w>(
+    world: &'w World,
+    level: usize,
+    size: Dimensions,
+    context: &'w CollisionContext,
+    peaceful: bool,
+) -> Surroundings<'w> {
     Surroundings {
         world,
         level,

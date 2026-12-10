@@ -2,15 +2,18 @@ use calcite_data::damage_type_ids::PLAYER_ATTACK;
 use calcite_items::{EquipmentSlot, ItemStack, Value};
 use calcite_protocol::play;
 
+use super::Game;
 use super::attacking::{NO_DAMAGE_SOUND, attack_damage_type, swing_direction};
-use super::mace::is_mace;
 use super::enchanted::{DAMAGE, weapon_reads_loot};
 use super::enchanted_conditions::StruckVictim;
 use super::entities::mob::{self, Place, health};
 use super::entities::{Behavior, Effect, Entity, Member, vehicle};
-use super::play::{ATTACK_ANIMATION, Blow, DamageSource, HeldSound, MAIN_HAND, Shove, Shoves, animation_of, held_sound, pushing};
+use super::mace::is_mace;
+use super::play::{
+    ATTACK_ANIMATION, Blow, DamageSource, HeldSound, MAIN_HAND, Shove, Shoves, animation_of,
+    held_sound, pushing,
+};
 use super::sounds::PLAYERS;
-use super::Game;
 use crate::messages::ConnectionId;
 
 const PIERCING_WEAPON: &str = "minecraft:piercing_weapon";
@@ -43,20 +46,43 @@ fn piercing(weapon: &ItemStack) -> Option<Piercing> {
     let Value::Record(fields) = weapon.component(PIERCING_WEAPON)? else {
         return None;
     };
-    let [Value::Bool(knockback), Value::Bool(dismounts), sound, hit_sound] = fields.as_slice() else {
+    let [
+        Value::Bool(knockback),
+        Value::Bool(dismounts),
+        sound,
+        hit_sound,
+    ] = fields.as_slice()
+    else {
         return None;
     };
-    Some(Piercing { knockback: *knockback, dismounts: *dismounts, sound: sound_of(sound), hit_sound: sound_of(hit_sound) })
+    Some(Piercing {
+        knockback: *knockback,
+        dismounts: *dismounts,
+        sound: sound_of(sound),
+        hit_sound: sound_of(hit_sound),
+    })
 }
 
-fn extra_knockback(entity: &mut Entity, shove: &Shove, (source, damage): (&DamageSource, f32), pushes_objects: bool, effects: &mut Vec<Effect>) {
+fn extra_knockback(
+    entity: &mut Entity,
+    shove: &Shove,
+    (source, damage): (&DamageSource, f32),
+    pushes_objects: bool,
+    effects: &mut Vec<Effect>,
+) {
     if shove.power <= 0.0 {
         return;
     }
     let (sin, minus_cos) = shove.direction;
     let amount = f64::from(shove.power);
     match &entity.behavior {
-        Behavior::Mob(_) => mob::knock_back(entity, source, (amount, sin, minus_cos), (damage, shove.from_effect), effects),
+        Behavior::Mob(_) => mob::knock_back(
+            entity,
+            source,
+            (amount, sin, minus_cos),
+            (damage, shove.from_effect),
+            effects,
+        ),
         _ if pushes_objects => entity.push([-sin * amount, PUSH_LIFT, -minus_cos * amount]),
         _ => {}
     }
@@ -75,7 +101,14 @@ impl Game {
         let animation = animation_of(&weapon, ATTACK_ANIMATION);
         let mut hit = false;
         for target in self.stab_targets(origin, &weapon) {
-            let thrust = Thrust { weapon: &weapon, slot: EquipmentSlot::MainHand, base_damage: damage, damages: true, knocks_back: piercing.knockback, dismounts: piercing.dismounts };
+            let thrust = Thrust {
+                weapon: &weapon,
+                slot: EquipmentSlot::MainHand,
+                base_damage: damage,
+                damages: true,
+                knocks_back: piercing.knockback,
+                dismounts: piercing.dismounts,
+            };
             hit |= self.stab_attack(origin, target, &thrust);
         }
         let Some(player) = self.player_mut(origin) else {
@@ -103,11 +136,24 @@ impl Game {
     }
 
     pub(super) fn stab_targets(&self, origin: ConnectionId, weapon: &ItemStack) -> Vec<Member> {
-        self.player_lance(origin, weapon).map_or_else(Vec::new, |lance| self.lance_targets(&lance))
+        self.player_lance(origin, weapon)
+            .map_or_else(Vec::new, |lance| self.lance_targets(&lance))
     }
 
-    pub(super) fn stab_attack(&mut self, origin: ConnectionId, target: Member, thrust: &Thrust) -> bool {
-        let Thrust { weapon, slot, base_damage, damages, knocks_back, dismounts } = *thrust;
+    pub(super) fn stab_attack(
+        &mut self,
+        origin: ConnectionId,
+        target: Member,
+        thrust: &Thrust,
+    ) -> bool {
+        let Thrust {
+            weapon,
+            slot,
+            base_damage,
+            damages,
+            knocks_back,
+            dismounts,
+        } = *thrust;
         let Some(player) = self.player(origin) else {
             return false;
         };
@@ -130,11 +176,24 @@ impl Game {
                 None => return false,
             },
         };
-        let culprit = player.culprit(&self.scoreboard).aimed(player.aim(&self.shared));
+        let culprit = player
+            .culprit(&self.scoreboard)
+            .aimed(player.aim(&self.shared));
         let smash = is_mace(weapon) && player.can_smash();
-        let source = DamageSource { kind: attack_damage_type(weapon, smash, PLAYER_ATTACK.get()), causing: Some(culprit.clone()), direct: Some(culprit), position: None, projectile_motion: None, burning_arrow: None };
+        let source = DamageSource {
+            kind: attack_damage_type(weapon, smash, PLAYER_ATTACK.get()),
+            causing: Some(culprit.clone()),
+            direct: Some(culprit),
+            position: None,
+            projectile_motion: None,
+            burning_arrow: None,
+        };
         let reads = weapon_reads_loot(weapon, &[DAMAGE]);
-        let Some(enchanted_damage) = self.with_struck(level, target, (&source, reads), |struck, random| struck.weapon_value(random, (weapon, DAMAGE), base_damage)) else {
+        let Some(enchanted_damage) =
+            self.with_struck(level, target, (&source, reads), |struck, random| {
+                struck.weapon_value(random, (weapon, DAMAGE), base_damage)
+            })
+        else {
             return false;
         };
         let Some(player) = self.player(origin) else {
@@ -153,12 +212,35 @@ impl Game {
             return true;
         }
         let direction = swing_direction(yaw);
-        let shoves = if knocks_back { Shoves { push: Some(STAB_KNOCKBACK), weapon: Some(weapon_knockback), direction } } else { Shoves { push: None, weapon: None, direction } };
+        let shoves = if knocks_back {
+            Shoves {
+                push: Some(STAB_KNOCKBACK),
+                weapon: Some(weapon_knockback),
+                direction,
+            }
+        } else {
+            Shoves {
+                push: None,
+                weapon: None,
+                direction,
+            }
+        };
         let total = if damages { base + magic_boost } else { 0.0 };
         let blow = match target {
-            Member::Player(connection) if damages => self.player_suffers(connection, |player, arena| player.take_blow(&source, total, (&shoves, true), arena)),
-            Member::Player(connection) => self.player_suffers(connection, |player, arena| player.take_shoves((&shoves, &source), arena)),
-            Member::Entity(id) => self.stab_entity(level, id, (&source, total, damages), (&shoves, true), living),
+            Member::Player(connection) if damages => self
+                .player_suffers(connection, |player, arena| {
+                    player.take_blow(&source, total, (&shoves, true), arena)
+                }),
+            Member::Player(connection) => self.player_suffers(connection, |player, arena| {
+                player.take_shoves((&shoves, &source), arena)
+            }),
+            Member::Entity(id) => self.stab_entity(
+                level,
+                id,
+                (&source, total, damages),
+                (&shoves, true),
+                living,
+            ),
         };
         let Some(blow) = blow else {
             return false;
@@ -180,42 +262,114 @@ impl Game {
             player.remember_hurt_mob(living.then_some(target_id));
         }
         let wears = self.hurts_living(level, target_id, living);
-        self.item_attack_interaction(origin, (level, target, wears), (weapon, slot), (&source, blow.hurt));
+        self.item_attack_interaction(
+            origin,
+            (level, target, wears),
+            (weapon, slot),
+            (&source, blow.hurt),
+        );
         self.finish_hit(origin, living.then_some(blow.dealt));
         if living && blow.dealt > INDICATOR_THRESHOLD {
-            let position = if dismounted { self.member_position(level, target).unwrap_or(blow.position) } else { blow.position };
-            self.damage_indicator(level, [position[0], position[1] + f64::from(blow.height) * 0.5, position[2]], blow.dealt);
+            let position = if dismounted {
+                self.member_position(level, target).unwrap_or(blow.position)
+            } else {
+                blow.position
+            };
+            self.damage_indicator(
+                level,
+                [
+                    position[0],
+                    position[1] + f64::from(blow.height) * 0.5,
+                    position[2],
+                ],
+                blow.dealt,
+            );
         }
         true
     }
 
-    pub(super) fn stab_entity(&mut self, level: usize, target: i32, (source, damage, damages): (&DamageSource, f32, bool), (shoves, pushes_objects): (&Shoves, bool), living: bool) -> Option<Blow> {
+    pub(super) fn stab_entity(
+        &mut self,
+        level: usize,
+        target: i32,
+        (source, damage, damages): (&DamageSource, f32, bool),
+        (shoves, pushes_objects): (&Shoves, bool),
+        living: bool,
+    ) -> Option<Blow> {
         if let Some(part) = self.entities[level].dragon_part(target) {
             let mut blow = self.stab_part(level, &part, (source, damage, damages));
-            blow.pushes = pushing(&self.with_struck(level, Member::Entity(target), (source, shoves.reads_loot()), |struck, random| shoves.resolve(struck, random)).unwrap_or_default());
+            blow.pushes = pushing(
+                &self
+                    .with_struck(
+                        level,
+                        Member::Entity(target),
+                        (source, shoves.reads_loot()),
+                        |struck, random| shoves.resolve(struck, random),
+                    )
+                    .unwrap_or_default(),
+            );
             return Some(blow);
         }
         let mut entity = self.entities[level].take(target)?;
         let old_health = if living { health(&entity.data) } else { 0.0 };
         let mut effects = Vec::new();
-        let hurt = damages && match entity.behavior {
-            Behavior::Mob(_) => mob::hurt(&mut entity, source, damage, &Place { world: &self.shared.world, level, store: Some(&self.entities[level]) }, &mut effects),
-            Behavior::Boat(_) | Behavior::Minecart(_) => vehicle::hurt(&mut entity, source, damage, &self.vehicle_hurt(), &mut effects),
-            _ => entity.hurt_object(source, damage),
-        };
-        let shoves = shoves.resolve(&StruckVictim::of_entity(&entity, &self.shared.world.levels[level], source, shoves.reads_loot()), &mut entity.random);
+        let hurt = damages
+            && match entity.behavior {
+                Behavior::Mob(_) => mob::hurt(
+                    &mut entity,
+                    source,
+                    damage,
+                    &Place {
+                        world: &self.shared.world,
+                        level,
+                        store: Some(&self.entities[level]),
+                    },
+                    &mut effects,
+                ),
+                Behavior::Boat(_) | Behavior::Minecart(_) => vehicle::hurt(
+                    &mut entity,
+                    source,
+                    damage,
+                    &self.vehicle_hurt(),
+                    &mut effects,
+                ),
+                _ => entity.hurt_object(source, damage),
+            };
+        let shoves = shoves.resolve(
+            &StruckVictim::of_entity(
+                &entity,
+                &self.shared.world.levels[level],
+                source,
+                shoves.reads_loot(),
+            ),
+            &mut entity.random,
+        );
         for shove in &shoves {
-            extra_knockback(&mut entity, shove, (source, damage), pushes_objects, &mut effects);
+            extra_knockback(
+                &mut entity,
+                shove,
+                (source, damage),
+                pushes_objects,
+                &mut effects,
+            );
         }
         let blow = Blow {
             hurt,
             position: entity.body.position,
             height: entity.size().height,
-            dealt: if living { old_health - health(&entity.data) } else { 0.0 },
+            dealt: if living {
+                old_health - health(&entity.data)
+            } else {
+                0.0
+            },
             area: entity.bounding_box(),
             pushes: pushing(&shoves),
         };
-        let removed = entity.removed && !matches!(entity.behavior, Behavior::Mob(_) | Behavior::Boat(_) | Behavior::Minecart(_));
+        let removed = entity.removed
+            && !matches!(
+                entity.behavior,
+                Behavior::Mob(_) | Behavior::Boat(_) | Behavior::Minecart(_)
+            );
         self.entities[level].restore(entity);
         self.apply_entity_effects(level, target, blow.position, effects);
         if removed {

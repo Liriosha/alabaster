@@ -7,19 +7,19 @@ use calcite_random::RandomSource;
 use super::hurt::Place;
 use super::wearing::drop_custom_death_loot;
 use super::{MobKind, MobState, mob_mut};
-use calcite_items::EquipmentSlot;
-use crate::game::entities::entity::Entity;
-use crate::game::entities::loot_facts::{custom_data_component, entity_state, plain_facts};
-use crate::game::play::WORN_SLOTS;
-use crate::game::entities::tick::{DeathNotice, Effect};
-use crate::game::entities::{ENTITY_DIE, vibration_source};
-use crate::world::Level;
-use crate::world::game_events::{Context, Dying};
-use calcite_data::GameEvent;
-use crate::world::block_entities::name_value;
-use crate::game::play::{KillingBlow, DamageSource, catalyst_blow, catalyst_killer, living_killer};
 use crate::game::enchanted::{MOB_EXPERIENCE, mob_experience};
 use crate::game::enchanted_conditions::entity_holds;
+use crate::game::entities::entity::Entity;
+use crate::game::entities::loot_facts::{custom_data_component, entity_state, plain_facts};
+use crate::game::entities::tick::{DeathNotice, Effect};
+use crate::game::entities::{ENTITY_DIE, vibration_source};
+use crate::game::play::WORN_SLOTS;
+use crate::game::play::{DamageSource, KillingBlow, catalyst_blow, catalyst_killer, living_killer};
+use crate::world::Level;
+use crate::world::block_entities::name_value;
+use crate::world::game_events::{Context, Dying};
+use calcite_data::GameEvent;
+use calcite_items::EquipmentSlot;
 
 const DEATH_EVENT: u8 = 3;
 const REMOVE_EVENT: u8 = 60;
@@ -57,7 +57,12 @@ pub fn death_table(entity: &Entity) -> Option<String> {
 
 pub fn loot_facts(entity: &Entity, level: &Level) -> EntityFacts {
     let mob = super::state(entity).expect("only mobs have mob loot facts");
-    let stack = |slot: EquipmentSlot| mob.equipment.get(slot).cloned().unwrap_or_else(|| calcite_items::ItemStack::new(0, 0, calcite_items::Patch::default()));
+    let stack = |slot: EquipmentSlot| {
+        mob.equipment
+            .get(slot)
+            .cloned()
+            .unwrap_or_else(|| calcite_items::ItemStack::new(0, 0, calcite_items::Patch::default()))
+    };
     let worn = |slot: EquipmentSlot| Some(stack(slot));
     let reads = calcite_loot::loot_reads();
     let components = match reads.components {
@@ -68,8 +73,14 @@ pub fn loot_facts(entity: &Entity, level: &Level) -> EntityFacts {
         }
         false => Vec::new(),
     };
-    let sheared = matches!(mob.kind, MobKind::Sheep(_)).then(|| super::sheep::sheared(&entity.data));
-    let raider = super::raider::raider(mob).map(|raider| (super::raider::has_raid(raider, entity.body.block_position(), level), super::raider::is_captain(raider, mob)));
+    let sheared =
+        matches!(mob.kind, MobKind::Sheep(_)).then(|| super::sheep::sheared(&entity.data));
+    let raider = super::raider::raider(mob).map(|raider| {
+        (
+            super::raider::has_raid(raider, entity.body.block_position(), level),
+            super::raider::is_captain(raider, mob),
+        )
+    });
     EntityFacts {
         baby: mob.baby(),
         mainhand: worn(EquipmentSlot::MainHand),
@@ -79,7 +90,10 @@ pub fn loot_facts(entity: &Entity, level: &Level) -> EntityFacts {
         sheared,
         raider,
         custom_name: entity.custom_name.as_ref().map(name_value),
-        saved: reads.entity_data.then(|| entity.save_fields(false)).flatten(),
+        saved: reads
+            .entity_data
+            .then(|| entity.save_fields(false))
+            .flatten(),
         living: true,
         state: entity_state(entity, true),
         effects: mob.living.effects.loot_facts(),
@@ -131,18 +145,28 @@ fn base_experience(mob: &MobState, random: &mut impl RandomSource) -> i32 {
         | MobKind::Chicken(_)
         | MobKind::Rabbit(_)
         | MobKind::Armadillo(_)
-        | MobKind::Goat(_) | MobKind::Sniffer(_)
+        | MobKind::Goat(_)
+        | MobKind::Sniffer(_)
         | MobKind::Frog(_)
-        | MobKind::Axolotl(_) | MobKind::Nautilus(_)
+        | MobKind::Axolotl(_)
+        | MobKind::Nautilus(_)
         | MobKind::Fauna(_)
         | MobKind::Equine(_)
         | MobKind::HappyGhast(_)
-        | MobKind::Aquatic(_) => {
-            1 + random.next_int_bounded(ANIMAL_EXPERIENCE_SPREAD)
+        | MobKind::Aquatic(_) => 1 + random.next_int_bounded(ANIMAL_EXPERIENCE_SPREAD),
+        MobKind::Golem(golem) if golem.experience() > 0 => {
+            equipment_experience(mob, golem.experience(), random)
         }
-        MobKind::Golem(golem) if golem.experience() > 0 => equipment_experience(mob, golem.experience(), random),
-        MobKind::Villager(_) | MobKind::Trader(_) | MobKind::Bat(_) | MobKind::Golem(_) | MobKind::Allay(_) | MobKind::ArmorStand(_) | MobKind::Mannequin(_) => 0,
-        MobKind::Zombie(zombie) => equipment_experience(mob, zombie.experience(super::monster::EXPERIENCE), random),
+        MobKind::Villager(_)
+        | MobKind::Trader(_)
+        | MobKind::Bat(_)
+        | MobKind::Golem(_)
+        | MobKind::Allay(_)
+        | MobKind::ArmorStand(_)
+        | MobKind::Mannequin(_) => 0,
+        MobKind::Zombie(zombie) => {
+            equipment_experience(mob, zombie.experience(super::monster::EXPERIENCE), random)
+        }
         MobKind::Hostile(hostile) => match hostile.experience_roll(mob.baby(), random) {
             Some(reward) => reward,
             None => equipment_experience(mob, hostile.experience(), random),
@@ -163,7 +187,10 @@ fn equipment_experience(mob: &MobState, base: i32, random: &mut impl RandomSourc
     }
     let mut reward = base;
     for slot in EquipmentSlot::VALUES {
-        if slot != EquipmentSlot::Saddle && mob.equipment.get(slot).is_some() && mob.equipment.drop_chance(slot) <= 1.0 {
+        if slot != EquipmentSlot::Saddle
+            && mob.equipment.get(slot).is_some()
+            && mob.equipment.drop_chance(slot) <= 1.0
+        {
             reward += 1 + random.next_int_bounded(EQUIPMENT_EXPERIENCE_SPREAD);
         }
     }
@@ -186,9 +213,13 @@ pub fn die(entity: &mut Entity, source: &DamageSource, place: &Place, effects: &
     if entity.removed || mob_mut(&mut entity.behavior).combat.dead {
         return;
     }
-    let credited = mob_mut(&mut entity.behavior).combat.kill_credit().map(|credit| credit.uuid);
+    let credited = mob_mut(&mut entity.behavior)
+        .combat
+        .kill_credit()
+        .map(|credit| credit.uuid);
     let mut flags = super::using::flags(&entity.data);
-    let vibrates = super::using::stop_using(&mut mob_mut(&mut entity.behavior).living.using, &mut flags);
+    let vibrates =
+        super::using::stop_using(&mut mob_mut(&mut entity.behavior).living.using, &mut flags);
     super::using::set_flags(&mut entity.data, flags);
     super::consuming::finished_using(entity, vibrates, effects);
     let mut facts = loot_facts(entity, &place.world.levels[place.level]);
@@ -202,54 +233,102 @@ pub fn die(entity: &mut Entity, source: &DamageSource, place: &Place, effects: &
         kind: entity.kind,
     })));
     if entity.custom_name.is_some() {
-        effects.push(Effect::DeathNotice(DeathNotice::Named(describe(entity, place))));
+        effects.push(Effect::DeathNotice(DeathNotice::Named(describe(
+            entity, place,
+        ))));
     }
     if !super::dragon::killing_blow(entity, effects) {
         mob_mut(&mut entity.behavior).combat.dead = true;
     }
     if let Some(killer) = source.causing.as_ref() {
-        effects.push(Effect::KilledBy(killer.uuid, Box::new(charged_creeper_loot(entity, source, &place.world.levels[place.level]))));
+        effects.push(Effect::KilledBy(
+            killer.uuid,
+            Box::new(charged_creeper_loot(
+                entity,
+                source,
+                &place.world.levels[place.level],
+            )),
+        ));
     }
     match super::zombie_villager::zombifying_killer(entity, source, place) {
         Some(killer) => effects.push(Effect::Zombify(killer, Box::new(source.clone()))),
         None => perish(entity, source, place, effects),
     }
-    effects.push(Effect::ToTrackers(play::entity_event(entity.id, DEATH_EVENT)));
+    effects.push(Effect::ToTrackers(play::entity_event(
+        entity.id,
+        DEATH_EVENT,
+    )));
     effects.push(Effect::Dying);
 }
 
-pub fn perish(entity: &mut Entity, source: &DamageSource, place: &Place, effects: &mut Vec<Effect>) {
+pub fn perish(
+    entity: &mut Entity,
+    source: &DamageSource,
+    place: &Place,
+    effects: &mut Vec<Effect>,
+) {
     let (died, consumed) = death_event(entity, Some(source), place);
     effects.push(died);
     drop_all_death_loot(entity, source, place, consumed, effects);
-    let credit = mob_mut(&mut entity.behavior).combat.kill_credit().map(|credit| credit.kind);
+    let credit = mob_mut(&mut entity.behavior)
+        .combat
+        .kill_credit()
+        .map(|credit| credit.kind);
     if credit.is_some_and(super::hostile::killed_by_wither) {
         effects.push(Effect::WitherRose(entity.body.position));
     }
 }
 
-pub fn death_event(entity: &mut Entity, lethal: Option<&DamageSource>, place: &Place) -> (Effect, bool) {
+pub fn death_event(
+    entity: &mut Entity,
+    lethal: Option<&DamageSource>,
+    place: &Place,
+) -> (Effect, bool) {
     let (position, source) = (entity.body.position, vibration_source(entity));
     let died = GameEvent::named(ENTITY_DIE);
     if mob_mut(&mut entity.behavior).living.experience_consumed {
-        return (Effect::GameEvent(died, position, Context::of(Some(source), None)), true);
+        return (
+            Effect::GameEvent(died, position, Context::of(Some(source), None)),
+            true,
+        );
     }
     let heard = place.world.levels[place.level].catalyst_hears_death(position);
     let dying = catalyst_dying(entity, lethal, place, heard);
-    (Effect::GameEvent(died, position, Context::dying(source, dying)), heard)
+    (
+        Effect::GameEvent(died, position, Context::dying(source, dying)),
+        heard,
+    )
 }
 
-fn catalyst_dying(entity: &mut Entity, lethal: Option<&DamageSource>, place: &Place, heard: bool) -> Dying {
+fn catalyst_dying(
+    entity: &mut Entity,
+    lethal: Option<&DamageSource>,
+    place: &Place,
+    heard: bool,
+) -> Dying {
     let game_time = place.world.levels[place.level].game_time();
     let combat = &mob_mut(&mut entity.behavior).combat;
     let killer = combat.hurt_by_mob.map(|hurt| hurt.uuid);
     let blow = catalyst_blow(combat.last_blow, game_time, killer);
-    let worn = catalyst_killer((combat.last_blow, combat.last_blow_worn.as_deref()), game_time, lethal).map(<[_]>::to_vec);
+    let worn = catalyst_killer(
+        (combat.last_blow, combat.last_blow_worn.as_deref()),
+        game_time,
+        lethal,
+    )
+    .map(<[_]>::to_vec);
     if !heard {
-        return Dying { experience: 0, killer, blow };
+        return Dying {
+            experience: 0,
+            killer,
+            blow,
+        };
     }
     mob_mut(&mut entity.behavior).living.experience_consumed = true;
-    Dying { experience: catalyst_experience(entity, worn.as_deref(), place), killer, blow }
+    Dying {
+        experience: catalyst_experience(entity, worn.as_deref(), place),
+        killer,
+        blow,
+    }
 }
 
 fn charged_creeper_loot(entity: &Entity, source: &DamageSource, level: &Level) -> DeathLoot {
@@ -268,7 +347,9 @@ fn charged_creeper_loot(entity: &Entity, source: &DamageSource, level: &Level) -
 
 fn experience_reward(entity: &mut Entity, killer: Option<&[(u32, i32)]>, place: &Place) -> i32 {
     let base = {
-        let Entity { random, behavior, .. } = &mut *entity;
+        let Entity {
+            random, behavior, ..
+        } = &mut *entity;
         base_experience(mob_mut(behavior), random)
     };
     let Some(killer) = killer else {
@@ -279,7 +360,11 @@ fn experience_reward(entity: &mut Entity, killer: Option<&[(u32, i32)]>, place: 
     let (kind, position) = (entity.kind, entity.body.position);
     let random = &mut entity.random;
     let mut filter = Checks {
-        loot: |json: &'static str, enchantment_level: i32| facts.as_ref().is_some_and(|facts| entity_holds(level, json, (facts, position), enchantment_level)),
+        loot: |json: &'static str, enchantment_level: i32| {
+            facts.as_ref().is_some_and(|facts| {
+                entity_holds(level, json, (facts, position), enchantment_level)
+            })
+        },
         draw: |draw| draw_from(random, draw),
     };
     mob_experience(killer, kind, &mut filter, base)
@@ -287,20 +372,36 @@ fn experience_reward(entity: &mut Entity, killer: Option<&[(u32, i32)]>, place: 
 
 fn catalyst_experience(entity: &mut Entity, killer: Option<&[(u32, i32)]>, place: &Place) -> i32 {
     let experience = experience_reward(entity, killer, place);
-    if mob_mut(&mut entity.behavior).baby() { 0 } else { experience }
+    if mob_mut(&mut entity.behavior).baby() {
+        0
+    } else {
+        experience
+    }
 }
 
-fn drop_all_death_loot(entity: &mut Entity, source: &DamageSource, place: &Place, consumed: bool, effects: &mut Vec<Effect>) {
+fn drop_all_death_loot(
+    entity: &mut Entity,
+    source: &DamageSource,
+    place: &Place,
+    consumed: bool,
+    effects: &mut Vec<Effect>,
+) {
     super::fauna::drop_mouth_item(entity, effects);
     let mob_drops = place.world.rules.boolean(MOB_DROPS);
     let mob = super::state(entity).expect("only mobs die as mobs");
     let killed_by_player = mob.combat.killed_by_player();
-    let drops_experience = !matches!(&mob.kind, MobKind::Aquatic(aquatic) if !aquatic.drops_experience());
+    let drops_experience =
+        !matches!(&mob.kind, MobKind::Aquatic(aquatic) if !aquatic.drops_experience());
     let drops = mob_drops && (mob.kind.monster() || !mob.baby());
-    let always_experience = matches!(&mob.kind, MobKind::Nether(nether) if nether.always_drops_experience());
+    let always_experience =
+        matches!(&mob.kind, MobKind::Nether(nether) if nether.always_drops_experience());
     let experience_drops = mob_drops && (mob.kind.monster() || always_experience || !mob.baby());
     if drops && let Some(table) = death_table(entity) {
-        let attacking_player = mob.combat.hurt_by_player.filter(|_| killed_by_player).map(|player| player.uuid);
+        let attacking_player = mob
+            .combat
+            .hurt_by_player
+            .filter(|_| killed_by_player)
+            .map(|player| player.uuid);
         effects.push(Effect::Loot(Box::new(DeathLoot {
             table,
             seed: mob.living.kept.long(LOOT_TABLE_SEED).unwrap_or(0),
@@ -343,7 +444,10 @@ pub fn tick_death(entity: &mut Entity, place: &Place, effects: &mut Vec<Effect>)
     let mob = mob_mut(&mut entity.behavior);
     mob.living.death_time += 1;
     if mob.living.death_time >= DEATH_TICKS && !entity.removed {
-        effects.push(Effect::ToTrackers(play::entity_event(entity.id, REMOVE_EVENT)));
+        effects.push(Effect::ToTrackers(play::entity_event(
+            entity.id,
+            REMOVE_EVENT,
+        )));
         effects.push(Effect::Die);
         entity.removed = true;
     }

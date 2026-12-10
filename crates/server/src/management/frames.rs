@@ -61,7 +61,10 @@ impl Decoder {
             if pending.len() < header.size + header.length {
                 return Ok(None);
             }
-            let mut payload: Vec<u8> = pending.drain(..header.size + header.length).skip(header.size).collect();
+            let mut payload: Vec<u8> = pending
+                .drain(..header.size + header.length)
+                .skip(header.size)
+                .collect();
             if let Some(mask) = header.mask {
                 for (index, byte) in payload.iter_mut().enumerate() {
                     *byte ^= mask[index % 4];
@@ -83,41 +86,71 @@ impl Decoder {
         let masked = second & 0x80 != 0;
         let short = second & 0x7f;
         if rsv != 0 {
-            return Err(violation(PROTOCOL_ERROR, &format!("RSV != 0 and no extension negotiated, RSV:{rsv}")));
+            return Err(violation(
+                PROTOCOL_ERROR,
+                &format!("RSV != 0 and no extension negotiated, RSV:{rsv}"),
+            ));
         }
         if !masked {
-            return Err(violation(PROTOCOL_ERROR, "received a frame that is not masked as expected"));
+            return Err(violation(
+                PROTOCOL_ERROR,
+                "received a frame that is not masked as expected",
+            ));
         }
         self.check_opcode(fin, opcode, short)?;
         let (length, mut size) = match short {
             126 => {
-                let Some(raw) = bytes.get(2..4) else { return Ok(None) };
+                let Some(raw) = bytes.get(2..4) else {
+                    return Ok(None);
+                };
                 let length = u64::from(u16::from_be_bytes([raw[0], raw[1]]));
                 if length < 126 {
-                    return Err(violation(PROTOCOL_ERROR, "invalid data frame length (not using minimal length encoding)"));
+                    return Err(violation(
+                        PROTOCOL_ERROR,
+                        "invalid data frame length (not using minimal length encoding)",
+                    ));
                 }
                 (length, 4)
             }
             127 => {
-                let Some(raw) = bytes.get(2..10) else { return Ok(None) };
+                let Some(raw) = bytes.get(2..10) else {
+                    return Ok(None);
+                };
                 let length = i64::from_be_bytes(raw.try_into().expect("eight bytes"));
                 if length < 0 {
-                    return Err(violation(PROTOCOL_ERROR, "invalid data frame length (negative length)"));
+                    return Err(violation(
+                        PROTOCOL_ERROR,
+                        "invalid data frame length (negative length)",
+                    ));
                 }
                 if length < 65536 {
-                    return Err(violation(PROTOCOL_ERROR, "invalid data frame length (not using minimal length encoding)"));
+                    return Err(violation(
+                        PROTOCOL_ERROR,
+                        "invalid data frame length (not using minimal length encoding)",
+                    ));
                 }
                 (length as u64, 10)
             }
             short => (u64::from(short), 2),
         };
         if length > MAX_PAYLOAD {
-            return Err(violation(MESSAGE_TOO_BIG, &format!("Max frame length of {MAX_PAYLOAD} has been exceeded.")));
+            return Err(violation(
+                MESSAGE_TOO_BIG,
+                &format!("Max frame length of {MAX_PAYLOAD} has been exceeded."),
+            ));
         }
-        let Some(mask) = bytes.get(size..size + 4) else { return Ok(None) };
+        let Some(mask) = bytes.get(size..size + 4) else {
+            return Ok(None);
+        };
         let mask = Some([mask[0], mask[1], mask[2], mask[3]]);
         size += 4;
-        Ok(Some(Header { fin, opcode, length: length as usize, mask, size }))
+        Ok(Some(Header {
+            fin,
+            opcode,
+            length: length as usize,
+            mask,
+            size,
+        }))
     }
 
     fn check_opcode(&self, fin: bool, opcode: u8, short: u8) -> Result<(), Violation> {
@@ -126,24 +159,42 @@ impl Decoder {
                 return Err(violation(PROTOCOL_ERROR, "fragmented control frame"));
             }
             if short > 125 {
-                return Err(violation(PROTOCOL_ERROR, "control frame with payload length > 125 octets"));
+                return Err(violation(
+                    PROTOCOL_ERROR,
+                    "control frame with payload length > 125 octets",
+                ));
             }
             if ![OPCODE_CLOSE, OPCODE_PING, OPCODE_PONG].contains(&opcode) {
-                return Err(violation(PROTOCOL_ERROR, &format!("control frame using reserved opcode {opcode}")));
+                return Err(violation(
+                    PROTOCOL_ERROR,
+                    &format!("control frame using reserved opcode {opcode}"),
+                ));
             }
             if opcode == OPCODE_CLOSE && short == 1 {
-                return Err(violation(PROTOCOL_ERROR, "received close control frame with payload len 1"));
+                return Err(violation(
+                    PROTOCOL_ERROR,
+                    "received close control frame with payload len 1",
+                ));
             }
             return Ok(());
         }
         if ![OPCODE_CONTINUATION, OPCODE_TEXT, OPCODE_BINARY].contains(&opcode) {
-            return Err(violation(PROTOCOL_ERROR, &format!("data frame using reserved opcode {opcode}")));
+            return Err(violation(
+                PROTOCOL_ERROR,
+                &format!("data frame using reserved opcode {opcode}"),
+            ));
         }
         if self.fragments == 0 && opcode == OPCODE_CONTINUATION {
-            return Err(violation(PROTOCOL_ERROR, "received continuation data frame outside fragmented message"));
+            return Err(violation(
+                PROTOCOL_ERROR,
+                "received continuation data frame outside fragmented message",
+            ));
         }
         if self.fragments != 0 && opcode != OPCODE_CONTINUATION {
-            return Err(violation(PROTOCOL_ERROR, "received non-continuation data frame while inside fragmented message"));
+            return Err(violation(
+                PROTOCOL_ERROR,
+                "received non-continuation data frame while inside fragmented message",
+            ));
         }
         Ok(())
     }
@@ -165,11 +216,17 @@ impl Decoder {
         let Some((text, mut content)) = self.message.take() else {
             return Ok(None);
         };
-        if text && (std::str::from_utf8(&payload).is_err() && (header.fin || !utf8_prefix(&content, &payload))) {
+        if text
+            && (std::str::from_utf8(&payload).is_err()
+                && (header.fin || !utf8_prefix(&content, &payload)))
+        {
             return Err(self.fail(violation(INVALID_PAYLOAD, "bytes are not UTF-8")));
         }
         if content.len() + payload.len() > MAX_MESSAGE {
-            return Err(self.fail(Violation { close: None, exception: format!("{TOO_LONG}: content length exceeded {MAX_MESSAGE} bytes.") }));
+            return Err(self.fail(Violation {
+                close: None,
+                exception: format!("{TOO_LONG}: content length exceeded {MAX_MESSAGE} bytes."),
+            }));
         }
         content.extend_from_slice(&payload);
         if !header.fin {
@@ -179,7 +236,11 @@ impl Decoder {
         if text && std::str::from_utf8(&content).is_err() {
             return Err(self.fail(violation(INVALID_PAYLOAD, "bytes are not UTF-8")));
         }
-        Ok(Some(if text { Frame::Text(content) } else { Frame::Binary }))
+        Ok(Some(if text {
+            Frame::Text(content)
+        } else {
+            Frame::Binary
+        }))
     }
 
     fn fail(&mut self, violation: Violation) -> Violation {
@@ -201,9 +262,15 @@ fn check_close(payload: &[u8]) -> Result<(), Violation> {
     if payload.is_empty() {
         return Ok(());
     }
-    let code = i32::from(i16::from_be_bytes([payload[0], payload.get(1).copied().unwrap_or(0)]));
+    let code = i32::from(i16::from_be_bytes([
+        payload[0],
+        payload.get(1).copied().unwrap_or(0),
+    ]));
     if !valid_close_code(code) {
-        return Err(violation(PROTOCOL_ERROR, &format!("Invalid close frame getStatus code: {code}")));
+        return Err(violation(
+            PROTOCOL_ERROR,
+            &format!("Invalid close frame getStatus code: {code}"),
+        ));
     }
     if payload.len() > 2 && std::str::from_utf8(&payload[2..]).is_err() {
         return Err(violation(INVALID_PAYLOAD, "bytes are not UTF-8"));
@@ -218,7 +285,10 @@ fn valid_close_code(code: i32) -> bool {
 fn violation(status: u16, reason: &str) -> Violation {
     let mut payload = status.to_be_bytes().to_vec();
     payload.extend_from_slice(reason.as_bytes());
-    Violation { close: Some(encode(OPCODE_CLOSE, &payload)), exception: format!("{CORRUPTED}: {reason}") }
+    Violation {
+        close: Some(encode(OPCODE_CLOSE, &payload)),
+        exception: format!("{CORRUPTED}: {reason}"),
+    }
 }
 
 pub fn text(payload: &str) -> Vec<u8> {

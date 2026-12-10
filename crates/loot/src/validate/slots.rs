@@ -33,7 +33,9 @@ pub fn source(checker: &mut Checker<'_>, scope: &Scope, found: &SlotSource) {
                 holder(checker, &terms_scope.index(index), term);
             }
         }
-        SlotSource::Filtered(inner, _) | SlotSource::Limit(inner, _) | SlotSource::Contents(inner, _) => holder(checker, &scope.field("slot_source"), inner),
+        SlotSource::Filtered(inner, _)
+        | SlotSource::Limit(inner, _)
+        | SlotSource::Contents(inner, _) => holder(checker, &scope.field("slot_source"), inner),
         SlotSource::Range { holder, .. } => checker.uses(scope, &[holder_param(*holder)]),
     }
 }

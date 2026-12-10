@@ -1,14 +1,16 @@
 use calcite_nbt::{Compound, Tag};
 
 use super::super::Game;
-use super::super::component::{Argument, ClickEvent, Component, Contents, Style, TextColor, encode};
+use super::super::component::{
+    Argument, ClickEvent, Component, Contents, Style, TextColor, encode,
+};
 use super::super::entities::mob;
-use super::source::CommandSource;
-use super::target::View;
-use super::Target;
 use super::super::profile_resolver::Lookup;
+use super::Target;
 use super::arguments::{entity, string, uuid};
 use super::message::{CommandError, failure};
+use super::source::CommandSource;
+use super::target::View;
 use super::{Ctx, Executor};
 use crate::messages::Profile;
 
@@ -43,8 +45,13 @@ pub fn fetched_profile_report(key: &str, argument: Component, profile: &Profile)
 fn for_entity(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let target = game.get_entity(entity(context, ENTITY), &context.source)?;
     if !game.print_for_avatar(&context.source, target) {
-        let name = game.view(target).map_or_else(Component::empty, |view| view.display_component(game));
-        return Err(failure("commands.fetchprofile.no_profile", vec![encode(&name)]));
+        let name = game
+            .view(target)
+            .map_or_else(Component::empty, |view| view.display_component(game));
+        return Err(failure(
+            "commands.fetchprofile.no_profile",
+            vec![encode(&name)],
+        ));
     }
     Ok(1)
 }
@@ -54,7 +61,9 @@ impl Game {
         let Some(profile) = self.view(target).and_then(avatar_profile) else {
             return false;
         };
-        let name = self.view(target).map_or_else(Component::empty, |view| view.display_component(self));
+        let name = self
+            .view(target)
+            .map_or_else(Component::empty, |view| view.display_component(self));
         let message = report("commands.fetchprofile.entity.success", name, profile);
         self.send_success(source, || message, false);
         true
@@ -73,20 +82,32 @@ fn avatar_profile(view: View) -> Option<Compound> {
 
 fn report(key: &str, argument: Component, profile: Compound) -> Tag {
     let encoded = Tag::Compound(profile.clone()).to_string();
-    let head = Component::from(Contents::PlayerHead { profile, hat: true, fallback: None });
+    let head = Component::from(Contents::PlayerHead {
+        profile,
+        hat: true,
+        fallback: None,
+    });
     let head_text = encode(&head).to_string();
     let actions = [
-        action(translatable("commands.fetchprofile.copy_component", Vec::new()), ClickEvent::CopyToClipboard(encoded.clone())),
+        action(
+            translatable("commands.fetchprofile.copy_component", Vec::new()),
+            ClickEvent::CopyToClipboard(encoded.clone()),
+        ),
         action(
             translatable("commands.fetchprofile.give_item", Vec::new()),
             ClickEvent::RunCommand(format!("give @s minecraft:player_head[profile={encoded}]")),
         ),
         action(
             translatable("commands.fetchprofile.summon_mannequin", Vec::new()),
-            ClickEvent::RunCommand(format!("summon minecraft:mannequin ~ ~ ~ {{profile:{encoded}}}")),
+            ClickEvent::RunCommand(format!(
+                "summon minecraft:mannequin ~ ~ ~ {{profile:{encoded}}}"
+            )),
         ),
         action(
-            translatable("commands.fetchprofile.copy_text", vec![colored(head, WHITE)]),
+            translatable(
+                "commands.fetchprofile.copy_text",
+                vec![colored(head, WHITE)],
+            ),
             ClickEvent::CopyToClipboard(head_text),
         ),
     ];
@@ -140,6 +161,9 @@ fn translatable(key: &str, args: Vec<Component>) -> Component {
     Component::from(Contents::Translatable {
         key: key.to_owned(),
         fallback: None,
-        args: args.into_iter().map(|arg| Argument::Component(Box::new(arg))).collect(),
+        args: args
+            .into_iter()
+            .map(|arg| Argument::Component(Box::new(arg)))
+            .collect(),
     })
 }

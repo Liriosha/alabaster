@@ -75,8 +75,14 @@ const CLIMBED: &[&str] = &[
     "execute at @e[tag=bare,limit=1] run tp @s ~-6 ~ ~",
 ];
 const LEFT: &[&str] = &["data get entity @e[tag=bare,limit=1] still_timeout"];
-const SEAT: &[&str] = &["data get entity @s Pos", "data get entity @e[tag=bare,limit=1] still_timeout"];
-const RIDDEN: &[&str] = &["data get entity @e[tag=bare,limit=1] Rotation", "data get entity @e[tag=bare,limit=1] equipment"];
+const SEAT: &[&str] = &[
+    "data get entity @s Pos",
+    "data get entity @e[tag=bare,limit=1] still_timeout",
+];
+const RIDDEN: &[&str] = &[
+    "data get entity @e[tag=bare,limit=1] Rotation",
+    "data get entity @e[tag=bare,limit=1] equipment",
+];
 const HOME: &[&str] = &["tp @s 0.5 -60 0.5 0 0"];
 const CROWD: &[&str] = &[
     r#"summon pig 0.5 -60 -14.5 {NoAI:1b,Silent:1b,UUID:[I;7,16,3,1],Tags:["crowd","first"]}"#,
@@ -101,7 +107,11 @@ const SCATTER: &[&str] = &[
     "data get entity @e[tag=bare,limit=1] still_timeout",
     "kill @e[tag=crowd]",
 ];
-const HURT: &[&str] = &["damage @e[tag=baby,limit=1] 3 minecraft:generic", "damage @e[tag=grower,limit=1] 3 minecraft:generic", "weather rain"];
+const HURT: &[&str] = &[
+    "damage @e[tag=baby,limit=1] 3 minecraft:generic",
+    "damage @e[tag=grower,limit=1] 3 minecraft:generic",
+    "weather rain",
+];
 const HEALED: &[&str] = &[
     "weather clear",
     "data get entity @e[tag=baby,limit=1] Health",
@@ -113,7 +123,10 @@ const DISPENSER: &[&str] = &[
     r#"setblock 9 -60 0 minecraft:dispenser[facing=east]{Items:[{Slot:0b,id:"minecraft:lime_harness",count:1}]}"#,
     "setblock 9 -59 0 minecraft:redstone_block",
 ];
-const DISPENSED: &[&str] = &["data get entity @e[tag=dispensed,limit=1] equipment", "data get block 9 -60 0 Items"];
+const DISPENSED: &[&str] = &[
+    "data get entity @e[tag=dispensed,limit=1] equipment",
+    "data get block 9 -60 0 Items",
+];
 const CURE: &[&str] = &[
     r#"summon happy_ghast 0.5 -60 -22.5 {NoAI:1b,UUID:[I;7,16,1,7],Tags:["carrier"],Passengers:[{id:"minecraft:zombie_villager",NoAI:1b,Silent:1b,ConversionTime:3,UUID:[I;7,16,4,1],VillagerData:{profession:"minecraft:farmer",level:1,type:"minecraft:plains"}}]}"#,
 ];
@@ -137,14 +150,20 @@ const LOOKS: &[&str] = &[
 ];
 const CLEARED: &[&str] = &["kill @e[type=happy_ghast]", "kill @e[type=pig]"];
 const ITEMS_CLEARED: &[&str] = &["kill @e[type=item]"];
-const SOAKED: &[&str] = &["setblock 3 -60 -4 minecraft:dried_ghast[waterlogged=true,hydration=2,facing=west]"];
-const SOAKED_CHECK: &[&str] = &["execute if block 3 -60 -4 minecraft:dried_ghast[waterlogged=true,hydration=3,facing=west]"];
-const DRYING: &[&str] = &["setblock 3 -60 -4 minecraft:dried_ghast[waterlogged=false,hydration=2,facing=west]"];
+const SOAKED: &[&str] =
+    &["setblock 3 -60 -4 minecraft:dried_ghast[waterlogged=true,hydration=2,facing=west]"];
+const SOAKED_CHECK: &[&str] =
+    &["execute if block 3 -60 -4 minecraft:dried_ghast[waterlogged=true,hydration=3,facing=west]"];
+const DRYING: &[&str] =
+    &["setblock 3 -60 -4 minecraft:dried_ghast[waterlogged=false,hydration=2,facing=west]"];
 const DRYING_CHECK: &[&str] = &[
     "execute if block 3 -60 -4 minecraft:dried_ghast[waterlogged=false,hydration=1,facing=west]",
     "setblock 3 -60 -4 minecraft:air",
 ];
-const HATCHING: &[&str] = &["forceload add 384 -16 431 31", "setblock 408 -60 8 minecraft:dried_ghast[waterlogged=true,hydration=3,facing=east]"];
+const HATCHING: &[&str] = &[
+    "forceload add 384 -16 431 31",
+    "setblock 408 -60 8 minecraft:dried_ghast[waterlogged=true,hydration=3,facing=east]",
+];
 const HATCHED: &[&str] = &[
     "execute if block 408 -60 8 minecraft:air",
     "execute if entity @e[type=happy_ghast,x=398,y=-70,z=-2,dx=20,dy=30,dz=20]",
@@ -195,7 +214,11 @@ fn climb(session: &mut Session) {
 }
 
 fn ride(session: &mut Session, bare: i32) {
-    session.step("offers the bare happy ghast an empty hand", &[select(EMPTY), use_on(bare)], SETTLE);
+    session.step(
+        "offers the bare happy ghast an empty hand",
+        &[select(EMPTY), use_on(bare)],
+        SETTLE,
+    );
     session.step("harnesses it", &[select(HARNESS), use_on(bare)], SETTLE);
     session.step("boards it", &[select(EMPTY), use_on(bare)], SETTLE);
     run(session, SEAT);
@@ -205,7 +228,10 @@ fn ride(session: &mut Session, bare: i32) {
     session.transcript.hidden_movers.push(bare);
     session.step("turns while riding", &turn(RIDER_TURN, false), TURNING);
     run(session, RIDDEN);
-    session.transcript.hidden_movers.retain(|mover| *mover != bare);
+    session
+        .transcript
+        .hidden_movers
+        .retain(|mover| *mover != bare);
     session.step("sneaks off", &[play::player_input(true)], SETTLE);
     session.step("stands up", &[play::player_input(false)], SETTLE);
     run(session, SEAT);
@@ -215,15 +241,31 @@ fn ride(session: &mut Session, bare: i32) {
 
 fn crowd(session: &mut Session, bare: i32) {
     run(session, CROWD);
-    session.step("tries to board the full happy ghast", &[use_on(bare)], SETTLE);
+    session.step(
+        "tries to board the full happy ghast",
+        &[use_on(bare)],
+        SETTLE,
+    );
     run(session, SCATTER);
     step_ticks_at_once(session, DEATH_TICKS);
 }
 
 fn groom(session: &mut Session, harnessed: i32, baby: i32) {
-    session.step("shears the harness off", &[select(SHEARS), use_on(harnessed)], SETTLE);
-    session.step("offers the baby a harness", &[select(BABY_HARNESS), use_on(baby)], SETTLE);
-    session.step("feeds the baby a snowball", &[select(SNOWBALL), use_on(baby)], SETTLE);
+    session.step(
+        "shears the harness off",
+        &[select(SHEARS), use_on(harnessed)],
+        SETTLE,
+    );
+    session.step(
+        "offers the baby a harness",
+        &[select(BABY_HARNESS), use_on(baby)],
+        SETTLE,
+    );
+    session.step(
+        "feeds the baby a snowball",
+        &[select(SNOWBALL), use_on(baby)],
+        SETTLE,
+    );
     session.step("feeds it another", &[use_on(baby)], SETTLE);
 }
 

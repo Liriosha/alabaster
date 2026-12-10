@@ -1,10 +1,10 @@
 use calcite_random::RandomSource;
 
 use crate::combat::{CombatTargeting, CombatView, Combatant, Prey, can_attack};
-use crate::goals::tamable::TamableView;
 use crate::controls::Controlled;
 use crate::flags::{Flag, Flags};
 use crate::goals::random_pos::within_home;
+use crate::goals::tamable::TamableView;
 use crate::selector::{Goal, reduced_tick_delay};
 use crate::targeting::eye_origin;
 
@@ -73,7 +73,12 @@ impl Tracking {
         self.target_mob = None;
     }
 
-    pub(crate) fn can_attack<C: CombatView>(&self, mob: &mut C, target: &Combatant, conditions: CombatTargeting) -> bool {
+    pub(crate) fn can_attack<C: CombatView>(
+        &self,
+        mob: &mut C,
+        target: &Combatant,
+        conditions: CombatTargeting,
+    ) -> bool {
         conditions.test(mob, target, |_| true) && within_home(mob, target.block())
     }
 }
@@ -99,7 +104,12 @@ impl NearestAttackableTargetGoal {
         NearestAttackableTargetGoal::with(prey, DEFAULT_RANDOM_INTERVAL, must_see, None)
     }
 
-    pub fn with(prey: Prey, random_interval: i32, must_see: bool, selector: Option<Selector>) -> NearestAttackableTargetGoal {
+    pub fn with(
+        prey: Prey,
+        random_interval: i32,
+        must_see: bool,
+        selector: Option<Selector>,
+    ) -> NearestAttackableTargetGoal {
         NearestAttackableTargetGoal {
             tracking: Tracking::new(must_see),
             prey,
@@ -116,7 +126,10 @@ impl NearestAttackableTargetGoal {
     }
 
     pub fn farther_than(self, distance_sqr: f64) -> NearestAttackableTargetGoal {
-        NearestAttackableTargetGoal { beyond_sqr: Some(distance_sqr), ..self }
+        NearestAttackableTargetGoal {
+            beyond_sqr: Some(distance_sqr),
+            ..self
+        }
     }
 
     pub fn follow_scaled(mut self, scale: f64) -> NearestAttackableTargetGoal {
@@ -125,11 +138,17 @@ impl NearestAttackableTargetGoal {
     }
 
     pub fn in_water_by_day(self) -> NearestAttackableTargetGoal {
-        NearestAttackableTargetGoal { in_water_by_day: true, ..self }
+        NearestAttackableTargetGoal {
+            in_water_by_day: true,
+            ..self
+        }
     }
 
     pub fn sparing(self, class: &'static str) -> NearestAttackableTargetGoal {
-        NearestAttackableTargetGoal { spared: Some(class), ..self }
+        NearestAttackableTargetGoal {
+            spared: Some(class),
+            ..self
+        }
     }
 
     pub fn remembering_unseen(mut self, ticks: i32) -> NearestAttackableTargetGoal {
@@ -138,7 +157,10 @@ impl NearestAttackableTargetGoal {
     }
 
     pub fn within_height(self, reach: f64) -> NearestAttackableTargetGoal {
-        NearestAttackableTargetGoal { height_reach: Some(reach), ..self }
+        NearestAttackableTargetGoal {
+            height_reach: Some(reach),
+            ..self
+        }
     }
 
     pub fn angry(prey: Prey, random_interval: i32, must_see: bool) -> NearestAttackableTargetGoal {
@@ -159,32 +181,49 @@ impl NearestAttackableTargetGoal {
             Prey::LivingExcept(tag) => mob.attackable_living_except(tag, range),
         };
         let candidates = match self.angry_only {
-            true => candidates.into_iter().filter(|target| mob.angry_at(target)).collect(),
+            true => candidates
+                .into_iter()
+                .filter(|target| mob.angry_at(target))
+                .collect(),
             false => candidates,
         };
         let candidates = match self.in_water_by_day && mob.bright_outside() {
-            true => candidates.into_iter().filter(|target| target.in_water).collect(),
+            true => candidates
+                .into_iter()
+                .filter(|target| target.in_water)
+                .collect(),
             false => candidates,
         };
         let candidates = match self.beyond_sqr {
-            Some(limit) => candidates.into_iter().filter(|target| mob.distance_to_sqr(target.glimpse.position) > limit).collect(),
+            Some(limit) => candidates
+                .into_iter()
+                .filter(|target| mob.distance_to_sqr(target.glimpse.position) > limit)
+                .collect(),
             None => candidates,
         };
         let candidates = match self.spared {
-            Some(class) => candidates.into_iter().filter(|target| !mob.entity_is(target.glimpse.id, class)).collect(),
+            Some(class) => candidates
+                .into_iter()
+                .filter(|target| !mob.entity_is(target.glimpse.id, class))
+                .collect(),
             None => candidates,
         };
         let candidates = match self.height_reach {
             Some(reach) => {
                 let y = mob.body().position()[1];
-                candidates.into_iter().filter(|target| (target.glimpse.position[1] - y).abs() <= reach).collect()
+                candidates
+                    .into_iter()
+                    .filter(|target| (target.glimpse.position[1] - y).abs() <= reach)
+                    .collect()
             }
             None => candidates,
         };
         let selector = self.selector;
         let origin = eye_origin(mob);
         self.target = conditions
-            .nearest(mob, candidates, origin, |target| selector.is_none_or(|selector| selector(target)))
+            .nearest(mob, candidates, origin, |target| {
+                selector.is_none_or(|selector| selector(target))
+            })
             .map(|target| target.glimpse.id);
     }
 }
@@ -221,9 +260,20 @@ pub struct NonTameRandomTargetGoal {
 }
 
 impl NonTameRandomTargetGoal {
-    pub fn new(prey: Prey, must_see: bool, selector: Option<Selector>, follow_range: f64) -> NonTameRandomTargetGoal {
-        let nearest = NearestAttackableTargetGoal::with(prey, DEFAULT_RANDOM_INTERVAL, must_see, selector);
-        NonTameRandomTargetGoal { nearest: NearestAttackableTargetGoal { range: follow_range, ..nearest } }
+    pub fn new(
+        prey: Prey,
+        must_see: bool,
+        selector: Option<Selector>,
+        follow_range: f64,
+    ) -> NonTameRandomTargetGoal {
+        let nearest =
+            NearestAttackableTargetGoal::with(prey, DEFAULT_RANDOM_INTERVAL, must_see, selector);
+        NonTameRandomTargetGoal {
+            nearest: NearestAttackableTargetGoal {
+                range: follow_range,
+                ..nearest
+            },
+        }
     }
 }
 
@@ -241,7 +291,11 @@ impl<C: TamableView> Goal<C> for NonTameRandomTargetGoal {
             return false;
         };
         let selector = self.nearest.selector;
-        CombatTargeting::new().range(self.nearest.range).test(mob, &target, |target| selector.is_none_or(|selector| selector(target)))
+        CombatTargeting::new()
+            .range(self.nearest.range)
+            .test(mob, &target, |target| {
+                selector.is_none_or(|selector| selector(target))
+            })
     }
 
     fn start(&mut self, mob: &mut C) {
@@ -271,7 +325,10 @@ impl HurtByTargetGoal {
     }
 
     pub fn ignoring_damage_from(self, classes: &'static [&'static str]) -> HurtByTargetGoal {
-        HurtByTargetGoal { ignored_damage: classes, ..self }
+        HurtByTargetGoal {
+            ignored_damage: classes,
+            ..self
+        }
     }
 
     pub fn alerting_others(ignored: &'static [&'static str]) -> HurtByTargetGoal {
@@ -289,7 +346,14 @@ impl HurtByTargetGoal {
         };
         let within = mob.follow_range();
         let [x, y, z] = mob.body().position();
-        let area = [x - within, y - ALERT_RANGE_Y, z - within, x + 1.0 + within, y + 1.0 + ALERT_RANGE_Y, z + 1.0 + within];
+        let area = [
+            x - within,
+            y - ALERT_RANGE_Y,
+            z - within,
+            x + 1.0 + within,
+            y + 1.0 + ALERT_RANGE_Y,
+            z + 1.0 + within,
+        ];
         mob.alert_others(id, area, ignored);
     }
 }
@@ -318,10 +382,16 @@ impl<C: CombatView> Goal<C> for HurtByTargetGoal {
         if attacker.player && mob.universal_anger() {
             return false;
         }
-        if self.ignored_damage.iter().any(|class| mob.entity_is(id, class)) {
+        if self
+            .ignored_damage
+            .iter()
+            .any(|class| mob.entity_is(id, class))
+        {
             return false;
         }
-        let conditions = CombatTargeting::new().ignore_line_of_sight().ignore_invisibility_testing();
+        let conditions = CombatTargeting::new()
+            .ignore_line_of_sight()
+            .ignore_invisibility_testing();
         self.tracking.can_attack(mob, &attacker, conditions)
     }
 

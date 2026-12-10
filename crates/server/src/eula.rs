@@ -24,7 +24,14 @@ pub fn agreed(path: &Path, comment: &str) -> bool {
                 true,
             );
             if let Err(error) = fs::write(path, text) {
-                log::warn_from(MAIN_THREAD, &format!("Failed to save {}\n{}", path.display(), calcite_java::file_exception(path, &error)));
+                log::warn_from(
+                    MAIN_THREAD,
+                    &format!(
+                        "Failed to save {}\n{}",
+                        path.display(),
+                        calcite_java::file_exception(path, &error)
+                    ),
+                );
             }
             false
         }

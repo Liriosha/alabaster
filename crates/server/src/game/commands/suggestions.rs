@@ -12,8 +12,9 @@ use super::super::scoreboard::{Criteria, SLOT_COUNT, slot_name};
 use super::super::text::Text;
 use super::super::{Game, send};
 use super::arguments::{
-    ANCHORS, GAME_MODES, OPERATIONS, PARTICLE_TYPES, Parser, SWING_ANIMATIONS, TIME_UNITS, heightmap_name,
-    suggest_item, suggest_item_predicate, suggest_item_slot, suggest_resource_or_tag, suggest_slot_source,
+    ANCHORS, GAME_MODES, OPERATIONS, PARTICLE_TYPES, Parser, SWING_ANIMATIONS, TIME_UNITS,
+    heightmap_name, suggest_item, suggest_item_predicate, suggest_item_slot,
+    suggest_resource_or_tag, suggest_slot_source,
 };
 use super::blocks::suggest_block;
 use super::coordinates;
@@ -33,18 +34,26 @@ pub type Builder<'a> = SuggestionsBuilder<'a, Message>;
 pub type Suggester = fn(&Game, &Ctx, Builder) -> Suggestions<Message>;
 
 pub fn entity_suggestions(game: &Game, source: &Source, builder: Builder) -> Suggestions<Message> {
-    let names: Vec<&str> = game.in_game().map(|(_, player)| player.profile.name.as_str()).collect();
+    let names: Vec<&str> = game
+        .in_game()
+        .map(|(_, player)| player.profile.name.as_str())
+        .collect();
     let mut reader = StringReader::new(builder.input());
     reader.set_cursor(builder.start());
     SelectorParser::new(&mut reader, source.permission >= SELECTOR_LEVEL)
-        .suggestions(&builder, |names_builder| suggest_matching(names.iter().copied(), names_builder))
+        .suggestions(&builder, |names_builder| {
+            suggest_matching(names.iter().copied(), names_builder)
+        })
 }
 
 pub fn tooltip(key: &str) -> Message {
     Message::plain(Text::translatable(key, Vec::new()).into_tag())
 }
 
-pub fn matching<'s>(values: impl IntoIterator<Item = &'s str>, mut builder: Builder) -> Suggestions<Message> {
+pub fn matching<'s>(
+    values: impl IntoIterator<Item = &'s str>,
+    mut builder: Builder,
+) -> Suggestions<Message> {
     suggest_matching(values, &mut builder);
     builder.build()
 }
@@ -58,7 +67,11 @@ pub fn suggest_matching<'s>(values: impl IntoIterator<Item = &'s str>, builder: 
     }
 }
 
-pub fn suggest_resources<'s>(ids: impl Iterator<Item = &'s str>, builder: &mut Builder, prefix: &str) {
+pub fn suggest_resources<'s>(
+    ids: impl Iterator<Item = &'s str>,
+    builder: &mut Builder,
+    prefix: &str,
+) {
     let contents = builder.remaining_lower().to_owned();
     let mut accept = |id: &str| builder.suggest(&format!("{prefix}{id}"));
     if prefix.is_empty() || contents.is_empty() {
@@ -76,7 +89,11 @@ pub fn suggest_resources<'s>(ids: impl Iterator<Item = &'s str>, builder: &mut B
     }
 }
 
-pub fn filter_resources<'s>(ids: impl Iterator<Item = &'s str>, contents: &str, accept: &mut impl FnMut(&str)) {
+pub fn filter_resources<'s>(
+    ids: impl Iterator<Item = &'s str>,
+    contents: &str,
+    accept: &mut impl FnMut(&str),
+) {
     let has_namespace = contents.contains(NAMESPACE_SEPARATOR);
     for id in ids {
         let matched = if has_namespace {
@@ -105,17 +122,31 @@ fn matches_sub_str(pattern: &str, input: &str) -> bool {
 }
 
 impl Game {
-    pub(in crate::game) fn answer_suggestions(&self, id: ConnectionId, request: i32, command: &str, source: Source) {
+    pub(in crate::game) fn answer_suggestions(
+        &self,
+        id: ConnectionId,
+        request: i32,
+        command: &str,
+        source: Source,
+    ) {
         let suggestions = self.command_suggestions(source, command);
         if let Some(thrown) = escaped::take() {
             if let Some(player) = self.player(id) {
-                log::error(&format!("Failed to resolve command suggestions for {}
-{}", player.profile.name, thrown.line()));
+                log::error(&format!(
+                    "Failed to resolve command suggestions for {}
+{}",
+                    player.profile.name,
+                    thrown.line()
+                ));
             }
             return;
         }
         let range = suggestions.range;
-        let tooltips: Vec<Option<Tag>> = suggestions.list.iter().map(|suggestion| suggestion.tooltip.as_ref().map(Message::text)).collect();
+        let tooltips: Vec<Option<Tag>> = suggestions
+            .list
+            .iter()
+            .map(|suggestion| suggestion.tooltip.as_ref().map(Message::text))
+            .collect();
         let entries: Vec<SuggestionEntry> = suggestions
             .list
             .iter()
@@ -137,14 +168,26 @@ impl Game {
         let Some(link) = &self.shared.gui else {
             return;
         };
-        let suggestions = self.command_suggestions(Rc::new(CommandSource::console(&self.shared.world)), command);
+        let suggestions =
+            self.command_suggestions(Rc::new(CommandSource::console(&self.shared.world)), command);
         if let Some(thrown) = escaped::take() {
-            log::error(&format!("Failed to resolve command suggestions for the console
-{}", thrown.line()));
+            log::error(&format!(
+                "Failed to resolve command suggestions for the console
+{}",
+                thrown.line()
+            ));
             return;
         }
-        let options = suggestions.list.iter().map(|suggestion| suggestion.text.clone()).collect();
-        link.set_completion(Completion { command: command.to_owned(), start: suggestions.range.start, options });
+        let options = suggestions
+            .list
+            .iter()
+            .map(|suggestion| suggestion.text.clone())
+            .collect();
+        link.set_completion(Completion {
+            command: command.to_owned(),
+            start: suggestions.range.start,
+            options,
+        });
     }
 
     fn command_suggestions(&self, source: Source, command: &str) -> Suggestions<Message> {
@@ -153,7 +196,10 @@ impl Game {
             reader.skip();
         }
         escaped::clear();
-        let source = Rc::new(CommandSource { validation: Validation::Deferred, ..(*source).clone() });
+        let source = Rc::new(CommandSource {
+            validation: Validation::Deferred,
+            ..(*source).clone()
+        });
         let parse = calcite_brigadier::parse::<Vanilla>(&COMMANDS.tree, reader, source);
         let cursor = command.len();
         let found = parse.context.find_suggestion_context(cursor);
@@ -164,18 +210,28 @@ impl Game {
             .node(found.parent)
             .children()
             .iter()
-            .map(|&child| self.list_suggestions(child, &context, SuggestionsBuilder::new(command, start)))
+            .map(|&child| {
+                self.list_suggestions(child, &context, SuggestionsBuilder::new(command, start))
+            })
             .collect();
         let mut suggestions = Suggestions::merge(command, lists);
         suggestions.truncate(MAX_SUGGESTIONS);
         suggestions
     }
 
-    fn list_suggestions(&self, node: NodeId, context: &Ctx, mut builder: Builder) -> Suggestions<Message> {
+    fn list_suggestions(
+        &self,
+        node: NodeId,
+        context: &Ctx,
+        mut builder: Builder,
+    ) -> Suggestions<Message> {
         match &COMMANDS.tree.node(node).kind {
             Kind::Root => Suggestions::empty(),
             Kind::Literal(literal) => {
-                if !literal.to_lowercase().starts_with(builder.remaining_lower()) {
+                if !literal
+                    .to_lowercase()
+                    .starts_with(builder.remaining_lower())
+                {
                     return Suggestions::empty();
                 }
                 builder.suggest(literal);
@@ -183,13 +239,20 @@ impl Game {
             }
             Kind::Argument { parser, .. } => match COMMANDS.suggester(node) {
                 Some(suggester) => suggester(self, context, builder),
-                None if COMMAND_NODES.get(node).is_some_and(|node| node.suggests) => Suggestions::empty(),
+                None if COMMAND_NODES.get(node).is_some_and(|node| node.suggests) => {
+                    Suggestions::empty()
+                }
                 None => self.list_parser_suggestions(parser, &context.source, builder),
             },
         }
     }
 
-    fn list_parser_suggestions(&self, parser: &Parser, source: &Source, mut builder: Builder) -> Suggestions<Message> {
+    fn list_parser_suggestions(
+        &self,
+        parser: &Parser,
+        source: &Source,
+        mut builder: Builder,
+    ) -> Suggestions<Message> {
         match parser {
             Parser::Bool => {
                 for value in ["true", "false"] {
@@ -199,9 +262,16 @@ impl Game {
                 }
                 builder.build()
             }
-            Parser::Entity { .. } | Parser::GameProfile => entity_suggestions(self, source, builder),
+            Parser::Entity { .. } | Parser::GameProfile => {
+                entity_suggestions(self, source, builder)
+            }
             Parser::Objective => {
-                suggest_matching(self.scoreboard.objectives().map(|objective| objective.name.as_str()), &mut builder);
+                suggest_matching(
+                    self.scoreboard
+                        .objectives()
+                        .map(|objective| objective.name.as_str()),
+                    &mut builder,
+                );
                 builder.build()
             }
             Parser::Criteria => {
@@ -214,7 +284,10 @@ impl Game {
             }
             Parser::Operation => matching(OPERATIONS.iter().map(|(name, _)| *name), builder),
             Parser::Team => {
-                suggest_matching(self.scoreboard.teams().map(|team| team.name.as_str()), &mut builder);
+                suggest_matching(
+                    self.scoreboard.teams().map(|team| team.name.as_str()),
+                    &mut builder,
+                );
                 builder.build()
             }
             Parser::TeamColor => matching(NAMED_COLORS, builder),
@@ -225,11 +298,17 @@ impl Game {
             Parser::BlockState => suggest_block(builder, false),
             Parser::BlockPredicate => suggest_block(builder, true),
             Parser::Heightmap => {
-                let names: Vec<String> = HeightmapKind::ALL.into_iter().map(heightmap_name).collect();
+                let names: Vec<String> =
+                    HeightmapKind::ALL.into_iter().map(heightmap_name).collect();
                 matching(names.iter().map(String::as_str), builder)
             }
             Parser::Dimension => {
-                let levels = self.shared.world.levels.iter().map(|level| level.name.as_str());
+                let levels = self
+                    .shared
+                    .world
+                    .levels
+                    .iter()
+                    .map(|level| level.name.as_str());
                 suggest_resources(levels, &mut builder, "");
                 builder.build()
             }
@@ -250,7 +329,13 @@ impl Game {
                 builder.build()
             }
             Parser::Feature => {
-                suggest_resources(calcite_worldgen::feature::defs::feature_names().iter().copied(), &mut builder, "");
+                suggest_resources(
+                    calcite_worldgen::feature::defs::feature_names()
+                        .iter()
+                        .copied(),
+                    &mut builder,
+                    "",
+                );
                 builder.build()
             }
             Parser::LootTable(_) => {
@@ -259,7 +344,10 @@ impl Game {
                 builder.build()
             }
             Parser::IntProvider(_) | Parser::FloatProvider(_) => {
-                let names = calcite_loot::context_provider_names(matches!(parser, Parser::FloatProvider(_)));
+                let names = calcite_loot::context_provider_names(matches!(
+                    parser,
+                    Parser::FloatProvider(_)
+                ));
                 suggest_resources(names.iter().map(|name| &**name), &mut builder, "");
                 builder.build()
             }
@@ -297,10 +385,15 @@ impl Game {
             Parser::SlotSource => suggest_slot_source(builder),
             Parser::ItemSlot => suggest_item_slot(builder),
             Parser::NbtTag | Parser::Component | Parser::Style => {
-                let Some((cursor, values)) = calcite_snbt::suggestions(builder.input(), builder.start()) else {
+                let Some((cursor, values)) =
+                    calcite_snbt::suggestions(builder.input(), builder.start())
+                else {
                     return builder.build();
                 };
-                matching(values.iter().map(String::as_str), builder.create_offset(cursor))
+                matching(
+                    values.iter().map(String::as_str),
+                    builder.create_offset(cursor),
+                )
             }
             Parser::Integer { .. }
             | Parser::Long { .. }

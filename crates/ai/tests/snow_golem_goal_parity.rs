@@ -3,8 +3,9 @@ use crate::support;
 use std::collections::{HashMap, HashSet};
 
 use calcite_ai::{
-    BodyRotationControl, CombatView, Controlled, Controls, Goal, Hops, LookAtPlayerGoal, MoveTowardsTargetGoal, NearestAttackableTargetGoal, Prey,
-    RandomLookAroundGoal, RandomStrollGoal, RangedAttackGoal, Selectors, Sensing, server_ai_step,
+    BodyRotationControl, CombatView, Controlled, Controls, Goal, Hops, LookAtPlayerGoal,
+    MoveTowardsTargetGoal, NearestAttackableTargetGoal, Prey, RandomLookAroundGoal,
+    RandomStrollGoal, RangedAttackGoal, Selectors, Sensing, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -15,7 +16,13 @@ use support::{TestMob, angle, bits, offset};
 const SEEDS: [i64; 4] = [9, 202, 5151, -3003];
 const TICKS: i32 = 3000;
 const GOALS: [&str; 4] = ["ranged", "stroll", "lookAtPlayer", "lookAround"];
-const SHARED_GOALS: [&str; 5] = ["towards", "interact", "stroll", "interactRarely", "lookAround"];
+const SHARED_GOALS: [&str; 5] = [
+    "towards",
+    "interact",
+    "stroll",
+    "interactRarely",
+    "lookAround",
+];
 const TARGETS: [&str; 1] = ["enemy"];
 const MONSTERS: i32 = 3;
 const DECOYS: i32 = 2;
@@ -52,7 +59,8 @@ fn change(world: &mut World) {
             player.position = shift(player.position, script, 5.0);
         }
         7 => {
-            let decoy = &mut world.hunt.monsters[(MONSTERS + script.next_int_bounded(DECOYS)) as usize];
+            let decoy =
+                &mut world.hunt.monsters[(MONSTERS + script.next_int_bounded(DECOYS)) as usize];
             decoy.position = shift(decoy.position, script, 6.0);
         }
         8 => world.hunt.target = None,
@@ -131,7 +139,12 @@ fn setup(seed: i64) -> World {
         placed: HashMap::new(),
         lava: false,
         in_lava: false,
-        hunt: Hunt { follow_range: Some(FOLLOW_RANGE), monsters, snowballs: true, ..Hunt::default() },
+        hunt: Hunt {
+            follow_range: Some(FOLLOW_RANGE),
+            monsters,
+            snowballs: true,
+            ..Hunt::default()
+        },
         thinking: Default::default(),
     }
 }
@@ -142,21 +155,39 @@ fn selectors(shared: bool) -> Selectors<dyn Goal<World>> {
     if shared {
         goals.add_goal(1, Box::new(MoveTowardsTargetGoal::new(0.9, 8.0)));
         goals.add_goal(2, Box::new(LookAtPlayerGoal::interact(5.0, 0.3)));
-        goals.add_goal(3, Box::new(RandomStrollGoal::water_avoiding_with(1.0, 1.0000001e-5)));
+        goals.add_goal(
+            3,
+            Box::new(RandomStrollGoal::water_avoiding_with(1.0, 1.0000001e-5)),
+        );
         goals.add_goal(4, Box::new(LookAtPlayerGoal::interact(9.0, 0.02)));
     } else {
         goals.add_goal(1, Box::new(RangedAttackGoal::new(1.25, 20, 10.0)));
-        goals.add_goal(2, Box::new(RandomStrollGoal::water_avoiding_with(1.0, 1.0000001e-5)));
+        goals.add_goal(
+            2,
+            Box::new(RandomStrollGoal::water_avoiding_with(1.0, 1.0000001e-5)),
+        );
         goals.add_goal(3, Box::new(LookAtPlayerGoal::new(6.0)));
     }
     goals.add_goal(5, Box::new(RandomLookAroundGoal::default()));
-    selectors.targets.add_goal(1, Box::new(NearestAttackableTargetGoal::with(Prey::Class(ENEMY), 10, true, None)));
+    selectors.targets.add_goal(
+        1,
+        Box::new(NearestAttackableTargetGoal::with(
+            Prey::Class(ENEMY),
+            10,
+            true,
+            None,
+        )),
+    );
     selectors
 }
 
 fn running(selectors: &Selectors<dyn Goal<World>>, labels: &[&'static str]) -> Vec<&'static str> {
-    let goals = (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| labels[index]);
-    let targets = (0..selectors.targets.len()).filter(|&index| selectors.targets.is_running(index)).map(|index| TARGETS[index]);
+    let goals = (0..selectors.goals.len())
+        .filter(|&index| selectors.goals.is_running(index))
+        .map(|index| labels[index]);
+    let targets = (0..selectors.targets.len())
+        .filter(|&index| selectors.targets.is_running(index))
+        .map(|index| TARGETS[index]);
     goals.chain(targets).collect()
 }
 
@@ -201,8 +232,16 @@ fn compare(mode: &str) {
     let mut args = vec![mode.to_string(), TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/SnowGolemGoalParity.java", &args, &[]);
-    let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed, mode == "shared")).collect();
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/SnowGolemGoalParity.java",
+        &args,
+        &[],
+    );
+    let ours: Vec<String> = SEEDS
+        .iter()
+        .flat_map(|&seed| ours(seed, mode == "shared"))
+        .collect();
     compare_lines(&vanilla, &ours);
 }
 

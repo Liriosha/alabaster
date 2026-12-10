@@ -31,7 +31,11 @@ impl MobBody {
             walks_on_powder_snow: self.walks_on_powder_snow,
             living: true,
             stands_on_lava: self.stands_on_lava,
-            liquid_shape: if self.stands_on_lava { strider_liquid_shape() } else { VoxelShape::empty() },
+            liquid_shape: if self.stands_on_lava {
+                strider_liquid_shape()
+            } else {
+                VoxelShape::empty()
+            },
             ..CollidingEntity::new()
         };
         CollisionContext::of(entity, false, self.position[1], None)

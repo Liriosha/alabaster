@@ -60,7 +60,11 @@ impl ZombifiedPiglin {
     }
 
     pub fn ambient_voice(&self, game_time: i64) -> u32 {
-        sound_id(if super::fauna::is_angry(self.anger.end, game_time) { ANGRY } else { AMBIENT })
+        sound_id(if super::fauna::is_angry(self.anger.end, game_time) {
+            ANGRY
+        } else {
+            AMBIENT
+        })
     }
 
     pub fn angry_at_player(&self, player: u128, game_time: i64, universal_anger: bool) -> bool {
@@ -70,8 +74,13 @@ impl ZombifiedPiglin {
 }
 
 pub fn populate_equipment(mob: &mut MobState, random: &mut impl RandomSource) {
-    let weapon = if random.next_int_bounded(SPEAR_ONE_IN) == 0 { GOLDEN_SPEAR } else { GOLDEN_SWORD };
-    mob.equipment.set(EquipmentSlot::MainHand, default_stack(weapon));
+    let weapon = if random.next_int_bounded(SPEAR_ONE_IN) == 0 {
+        GOLDEN_SPEAR
+    } else {
+        GOLDEN_SWORD
+    };
+    mob.equipment
+        .set(EquipmentSlot::MainHand, default_stack(weapon));
 }
 
 fn sample(random: &mut impl RandomSource, (min, max): (i32, i32)) -> i32 {
@@ -90,7 +99,9 @@ pub fn alarm(ctx: &mut MobCtx<'_>, target: Option<i32>) {
 }
 
 pub fn aim(entity: &mut Entity, target: i32) {
-    let Entity { random, behavior, .. } = entity;
+    let Entity {
+        random, behavior, ..
+    } = entity;
     let Behavior::Mob(mob) = behavior else {
         return;
     };
@@ -111,7 +122,12 @@ pub fn custom_server_ai_step(ctx: &mut MobCtx<'_>) {
     let attributes = &mut ctx.me.living.attributes;
     if angry {
         if !ctx.baby && attributes.modifier(MOVEMENT_SPEED, ATTACKING).is_none() {
-            attributes.add_or_update_transient_modifier(MOVEMENT_SPEED, ATTACKING, ATTACKING_BONUS, ADD_VALUE);
+            attributes.add_or_update_transient_modifier(
+                MOVEMENT_SPEED,
+                ATTACKING,
+                ATTACKING_BONUS,
+                ADD_VALUE,
+            );
         }
         maybe_play_first_anger_sound(ctx);
     } else if attributes.modifier(MOVEMENT_SPEED, ATTACKING).is_some() {
@@ -142,11 +158,18 @@ fn maybe_play_first_anger_sound(ctx: &mut MobCtx<'_>) {
 }
 
 fn play_anger_sound(ctx: &mut MobCtx<'_>) {
-    let pitch = ((ctx.random.next_float() - ctx.random.next_float()) * PITCH_SPREAD + base_pitch(ctx.baby)) * ANGER_PITCH_SCALE;
+    let pitch = ((ctx.random.next_float() - ctx.random.next_float()) * PITCH_SPREAD
+        + base_pitch(ctx.baby))
+        * ANGER_PITCH_SCALE;
     if ctx.data.boolean(SILENT) {
         return;
     }
-    let sound = Footstep { sound: sound_id(ANGRY).into(), volume: ANGER_VOLUME_SCALE, pitch, position: ctx.me.body.position };
+    let sound = Footstep {
+        sound: sound_id(ANGRY).into(),
+        volume: ANGER_VOLUME_SCALE,
+        pitch,
+        position: ctx.me.body.position,
+    };
     ctx.effects.push(Effect::Sound(sound, HOSTILE));
 }
 
@@ -170,7 +193,10 @@ fn alert_others(ctx: &mut MobCtx<'_>) {
     };
     let within = ctx.follow_range();
     let [x, y, z] = ctx.me.body.position;
-    let area = Aabb::new([x - within, y - ALERT_RANGE_Y, z - within], [x + 1.0 + within, y + 1.0 + ALERT_RANGE_Y, z + 1.0 + within]);
+    let area = Aabb::new(
+        [x - within, y - ALERT_RANGE_Y, z - within],
+        [x + 1.0 + within, y + 1.0 + ALERT_RANGE_Y, z + 1.0 + within],
+    );
     let mobs = ctx
         .store
         .search(&area)
@@ -181,7 +207,11 @@ fn alert_others(ctx: &mut MobCtx<'_>) {
         .filter(|other| state(other).is_some())
         .map(|other| other.id)
         .collect();
-    ctx.effects.push(Effect::Alert(Box::new(Alert { mobs, target, alert_others: true })));
+    ctx.effects.push(Effect::Alert(Box::new(Alert {
+        mobs,
+        target,
+        alert_others: true,
+    })));
 }
 
 struct CtxAnger<'a, 'b>(&'a mut MobCtx<'b>);
@@ -238,7 +268,11 @@ impl AngerHost for CtxAnger<'_, '_> {
             return false;
         };
         let peaceful = self.0.me.world.difficulty == PEACEFUL;
-        self.0.players.iter().find(|player| player.glimpse.id == keeper.id).is_some_and(|player| player.creative || player.spectator || peaceful)
+        self.0
+            .players
+            .iter()
+            .find(|player| player.glimpse.id == keeper.id)
+            .is_some_and(|player| player.creative || player.spectator || peaceful)
     }
 }
 
@@ -248,4 +282,3 @@ pub fn piglin_of(entity: &Entity) -> Option<&ZombifiedPiglin> {
         _ => None,
     }
 }
-

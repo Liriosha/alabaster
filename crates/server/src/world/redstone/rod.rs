@@ -23,7 +23,10 @@ impl Level {
     }
 
     pub(super) fn rod_placed(&mut self, state: BlockState, pos: Pos, old: BlockState) {
-        if state.block() != old.block() && is_true(state, POWERED) && !self.has_scheduled_tick(pos, state.block()) {
+        if state.block() != old.block()
+            && is_true(state, POWERED)
+            && !self.has_scheduled_tick(pos, state.block())
+        {
             self.schedule_tick(pos, state.block(), ACTIVATION_TICKS);
         }
     }

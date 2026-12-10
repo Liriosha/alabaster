@@ -1,17 +1,22 @@
 use calcite_ai::{
-    BreedGoal, CatLieOnBlockGoal, CatRelaxOnOwnerGoal, CatSitOnBlockGoal, FloatGoal, FollowOwnerGoal, LeapAtTargetGoal, LookAtPlayerGoal, NonTameRandomTargetGoal,
-    OcelotAttackGoal, Prey, RandomStrollGoal, ShyAvoidGoal, ShyTemptGoal, SitWhenOrderedToGoal, TamablePanicGoal, TemptGoal,
+    BreedGoal, CatLieOnBlockGoal, CatRelaxOnOwnerGoal, CatSitOnBlockGoal, FloatGoal,
+    FollowOwnerGoal, LeapAtTargetGoal, LookAtPlayerGoal, NonTameRandomTargetGoal, OcelotAttackGoal,
+    Prey, RandomStrollGoal, ShyAvoidGoal, ShyTemptGoal, SitWhenOrderedToGoal, TamablePanicGoal,
+    TemptGoal,
 };
 use calcite_data::attribute_ids::FOLLOW_RANGE;
-use calcite_data::entity_data_ids::{CAT_DATA_COLLAR_COLOR, CAT_DATA_SOUND_VARIANT_ID, CAT_DATA_VARIANT_ID, CAT_IS_LYING, CAT_RELAX_STATE_ONE};
+use calcite_data::entity_data_ids::{
+    CAT_DATA_COLLAR_COLOR, CAT_DATA_SOUND_VARIANT_ID, CAT_DATA_VARIANT_ID, CAT_IS_LYING,
+    CAT_RELAX_STATE_ONE,
+};
 use calcite_nbt::{Compound, Tag};
 use calcite_protocol::play::EntityValue;
 use calcite_random::RandomSource;
 
-use super::super::{MobState, mob_mut};
 use super::super::ageable::{Animal, in_item_tag};
 use super::super::variants::Variants;
 use super::super::voice::{Voice, sound_id};
+use super::super::{MobState, mob_mut};
 use super::feline::Feline;
 use super::pet::{Pet, is_tame, set_tame_flag};
 use crate::game::entities::data::SynchedData;
@@ -20,7 +25,11 @@ use crate::physics::Dimensions;
 
 pub const CAT: &str = "minecraft:cat";
 pub const CLASS_NAME: &str = "Cat";
-pub const BABY_DIMENSIONS: Dimensions = Dimensions { width: 0.3, height: 0.35, eye_height: 0.343_75 };
+pub const BABY_DIMENSIONS: Dimensions = Dimensions {
+    width: 0.3,
+    height: 0.35,
+    eye_height: 0.343_75,
+};
 pub const VARIANTS: Variants = Variants {
     variant: CAT_DATA_VARIANT_ID,
     variant_registry: "minecraft:cat_variant",
@@ -76,24 +85,62 @@ pub fn register_goals(mob: &mut MobState) {
     goals.add_goal(1, Box::new(TamablePanicGoal::new(PANIC_SPEED)));
     goals.add_goal(2, Box::new(SitWhenOrderedToGoal));
     goals.add_goal(3, Box::new(CatRelaxOnOwnerGoal::default()));
-    goals.add_goal(4, Box::new(ShyTemptGoal::cat(TemptGoal::new(TEMPT_SPEED, Box::new(is_food), true))));
+    goals.add_goal(
+        4,
+        Box::new(ShyTemptGoal::cat(TemptGoal::new(
+            TEMPT_SPEED,
+            Box::new(is_food),
+            true,
+        ))),
+    );
     goals.add_goal(5, Box::new(CatLieOnBlockGoal::new(LIE_SPEED, LIE_RANGE)));
-    goals.add_goal(6, Box::new(FollowOwnerGoal::new(FOLLOW_SPEED, FOLLOW_START, FOLLOW_STOP)));
+    goals.add_goal(
+        6,
+        Box::new(FollowOwnerGoal::new(
+            FOLLOW_SPEED,
+            FOLLOW_START,
+            FOLLOW_STOP,
+        )),
+    );
     goals.add_goal(7, Box::new(CatSitOnBlockGoal::new(SIT_SPEED)));
     goals.add_goal(8, Box::new(LeapAtTargetGoal::new(LEAP_HEIGHT)));
     goals.add_goal(9, Box::new(OcelotAttackGoal::default()));
     goals.add_goal(10, Box::new(BreedGoal::new(BREED_SPEED)));
-    goals.add_goal(11, Box::new(RandomStrollGoal::water_avoiding_with(STROLL_SPEED, STROLL_PROBABILITY)));
+    goals.add_goal(
+        11,
+        Box::new(RandomStrollGoal::water_avoiding_with(
+            STROLL_SPEED,
+            STROLL_PROBABILITY,
+        )),
+    );
     goals.add_goal(12, Box::new(LookAtPlayerGoal::new(LOOK_DISTANCE)));
     let targets = &mut mob.selectors.targets;
-    targets.add_goal(1, Box::new(NonTameRandomTargetGoal::new(Prey::Kinds(RABBITS), false, None, follow_range)));
-    targets.add_goal(1, Box::new(NonTameRandomTargetGoal::new(Prey::Kinds(TURTLES), false, Some(baby_on_land), follow_range)));
+    targets.add_goal(
+        1,
+        Box::new(NonTameRandomTargetGoal::new(
+            Prey::Kinds(RABBITS),
+            false,
+            None,
+            follow_range,
+        )),
+    );
+    targets.add_goal(
+        1,
+        Box::new(NonTameRandomTargetGoal::new(
+            Prey::Kinds(TURTLES),
+            false,
+            Some(baby_on_land),
+            follow_range,
+        )),
+    );
     reassess_tame_goals(mob, false);
 }
 
 pub fn reassess_tame_goals(mob: &mut MobState, tame: bool) {
     let goals = &mut mob.selectors.goals;
-    let avoid = goals.take_where(|goal| goal.shy()).unwrap_or_else(|| Box::new(ShyAvoidGoal::cat(AVOID_DISTANCE, WALK_SPEED, SPRINT_SPEED)));
+    let avoid = goals
+        .take_where(|goal| goal.shy())
+        .unwrap_or_else(|| Box::new(ShyAvoidGoal::cat(AVOID_DISTANCE, WALK_SPEED, SPRINT_SPEED)));
     if !tame {
         goals.add_goal(AVOID_PRIORITY, avoid);
     }
@@ -106,7 +153,11 @@ pub fn set_tame(entity: &mut Entity, tame: bool) {
 
 pub fn collar_color(data: &SynchedData) -> i32 {
     let color = data.int(CAT_DATA_COLLAR_COLOR);
-    if (0..DYE_COLORS).contains(&color) { color } else { 0 }
+    if (0..DYE_COLORS).contains(&color) {
+        color
+    } else {
+        0
+    }
 }
 
 pub fn set_collar_color(data: &mut SynchedData, color: i32) {
@@ -150,7 +201,12 @@ pub fn beg_sound(data: &SynchedData, baby: bool) -> Option<u32> {
     sound(data, baby, "beg_for_food_sound")
 }
 
-pub fn ambient_voice(data: &SynchedData, random: &mut impl RandomSource, baby: bool, in_love: bool) -> Option<u32> {
+pub fn ambient_voice(
+    data: &SynchedData,
+    random: &mut impl RandomSource,
+    baby: bool,
+    in_love: bool,
+) -> Option<u32> {
     let key = if !is_tame(data) {
         "stray_ambient_sound"
     } else if in_love {
@@ -179,7 +235,14 @@ impl Cat {
     pub fn load(&mut self, tag: &Compound, data: &mut SynchedData) {
         self.pet.load(tag, data);
         let collar = tag.byte(COLLAR_COLOR).map_or(DEFAULT_COLLAR, i32::from);
-        set_collar_color(data, if (0..DYE_COLORS).contains(&collar) { collar } else { 0 });
+        set_collar_color(
+            data,
+            if (0..DYE_COLORS).contains(&collar) {
+                collar
+            } else {
+                0
+            },
+        );
     }
 }
 
