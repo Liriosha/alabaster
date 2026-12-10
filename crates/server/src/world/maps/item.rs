@@ -6,6 +6,7 @@ use super::store::MapStore;
 
 const ITEMS: &str = "minecraft:item";
 const MAP_ID: &str = "minecraft:map_id";
+const FILLED_MAP: &str = "minecraft:filled_map";
 const MAP_POST_PROCESSING: &str = "minecraft:map_post_processing";
 const LOCK: u16 = 0;
 
