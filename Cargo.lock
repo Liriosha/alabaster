@@ -353,8 +353,6 @@ version = "0.1.0"
 dependencies = [
  "calcite-data",
  "calcite-protocol",
- "getrandom 0.4.4",
- "rsa",
 ]
 
 [[package]]
@@ -436,6 +434,7 @@ dependencies = [
  "calcite-codec",
  "calcite-data",
  "calcite-java",
+ "calcite-math",
  "calcite-nbt",
  "calcite-parity",
  "calcite-protocol",
@@ -531,6 +530,7 @@ version = "0.1.0"
 dependencies = [
  "calcite-data",
  "calcite-java",
+ "calcite-math",
  "calcite-parity",
  "calcite-physics",
  "calcite-random",
@@ -545,6 +545,7 @@ version = "0.1.0"
 dependencies = [
  "calcite-data",
  "calcite-java",
+ "calcite-math",
  "calcite-parity",
  "calcite-vanilla",
  "serde",
@@ -559,12 +560,17 @@ dependencies = [
  "aes",
  "calcite-data",
  "calcite-java",
+ "calcite-math",
  "calcite-nbt",
+ "calcite-random",
  "cfb8",
  "flate2",
+ "getrandom 0.4.4",
+ "hmac",
  "libdeflater",
  "rsa",
- "sha1",
+ "sha2",
+ "x25519-dalek",
 ]
 
 [[package]]
@@ -1092,6 +1098,32 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 
 [[package]]
+name = "curve25519-dalek"
+version = "5.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f"
+dependencies = [
+ "cfg-if",
+ "cpufeatures 0.3.1",
+ "curve25519-dalek-derive",
+ "fiat-crypto",
+ "rustc_version",
+ "subtle",
+ "zeroize",
+]
+
+[[package]]
+name = "curve25519-dalek-derive"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f46882e17999c6cc590af592290432be3bce0428cb0d5f8b6715e4dc7b383eb3"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "der"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1412,6 +1444,12 @@ dependencies = [
  "quote",
  "syn 3.0.10",
 ]
+
+[[package]]
+name = "fiat-crypto"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
 
 [[package]]
 name = "file-id"
@@ -4420,6 +4458,17 @@ name = "x11rb-protocol"
 version = "0.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ea6fc2961e4ef194dcbfe56bb845534d0dc8098940c7e5c012a258bfec6701bd"
+
+[[package]]
+name = "x25519-dalek"
+version = "3.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e7e8131a03190127fb2263afc72b322ecadae46b6ff8c6f399ff5d02f5559af6"
+dependencies = [
+ "curve25519-dalek",
+ "rand_core",
+ "zeroize",
+]
 
 [[package]]
 name = "xcursor"

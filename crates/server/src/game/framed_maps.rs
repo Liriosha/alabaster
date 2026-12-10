@@ -4,7 +4,7 @@ use super::entities::hanging::{self, frame};
 use super::play::{MapCarrier, static_decorations};
 use super::{Game, send};
 use crate::messages::ConnectionId;
-use crate::world::maps::{CarriedBy, is_map_item, map_id};
+use crate::world::maps::{CarriedBy, is_map, map_id};
 
 const FRAME_MAP_INTERVAL: i32 = 10;
 const TRACKED_LIMIT: i32 = 256;
