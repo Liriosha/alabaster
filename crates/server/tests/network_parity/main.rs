@@ -111,6 +111,7 @@ mod bucket_fills;
 mod negative_sequences;
 mod block_uses;
 mod item_triggers;
+mod item_pickups;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -243,6 +244,7 @@ mod two_sleepers;
 mod restless;
 mod villagers;
 mod trading;
+mod villager_trades;
 mod villager_life;
 mod armadillos;
 mod goats;
@@ -1351,6 +1353,24 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             trading::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: villager_trades::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            villager_trades::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: item_pickups::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            item_pickups::compare(vanilla, ours)
         },
     },
     Group {
