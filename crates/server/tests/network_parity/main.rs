@@ -194,6 +194,7 @@ mod leashes;
 mod map_crafting;
 mod map_data;
 mod explorer_maps;
+mod command_branches;
 mod interaction_hits;
 mod ender_eyes;
 mod maps;
@@ -3682,6 +3683,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             spears::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: command_branches::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            command_branches::compare(vanilla, ours)
         },
     },
     Group {
