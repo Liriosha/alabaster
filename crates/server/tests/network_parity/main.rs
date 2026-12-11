@@ -135,6 +135,9 @@ mod icicle_melt;
 mod command_corners;
 mod struck_copper;
 mod weather_timers;
+mod hero_trades;
+mod worn_effects;
+mod custom_dispense;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -1611,6 +1614,33 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             weather_timers::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: hero_trades::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            hero_trades::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: worn_effects::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            worn_effects::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: custom_dispense::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            custom_dispense::compare(vanilla, ours)
         },
     },
     Group {
