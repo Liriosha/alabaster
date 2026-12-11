@@ -176,7 +176,7 @@ pub use crystal::hide_bottom as hide_crystal_bottom;
 pub use entity::{Behavior, Entity, insecure_uuid};
 pub use naming::Title;
 pub use tick::Effect;
-pub use flying::arrow_airspace;
+pub use flying::lance_airspace;
 use falling::FallingState;
 use projectile::{ProjectileState, Throwable};
 use tnt::TntState;

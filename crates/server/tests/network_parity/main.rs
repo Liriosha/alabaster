@@ -194,6 +194,7 @@ mod leashes;
 mod map_crafting;
 mod map_data;
 mod explorer_maps;
+mod interaction_hits;
 mod ender_eyes;
 mod maps;
 mod game_test_runs;
@@ -3672,6 +3673,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             spears::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: interaction_hits::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            interaction_hits::compare(vanilla, ours)
         },
     },
     Group {
