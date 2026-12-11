@@ -164,6 +164,7 @@ mod fire_spread;
 mod cold_growth;
 mod plant_bonemeal;
 mod lightning_mobs;
+mod gameplay_overrides;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -1901,6 +1902,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             lightning_mobs::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: gameplay_overrides::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            gameplay_overrides::compare(vanilla, ours)
         },
     },
     Group {
