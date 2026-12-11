@@ -142,6 +142,8 @@ pub const GOSSIP_GROUP: &str = "wild-gossip";
 pub const MORNING_GROUP: &str = "wild-morning";
 pub const PIERCE_GROUP: &str = "wild-pierce";
 pub const STAND_GROUP: &str = "wild-stand";
+pub const EGG_GROUP: &str = "wild-egg";
+pub const EMBERS_GROUP: &str = "wild-embers";
 pub const SPAWNING_GROUP: &str = "wild-spawning";
 pub const LUSH_SPAWNING_GROUP: &str = "wild-lush-spawning";
 pub const NETHER_SPAWNING_GROUP: &str = "wild-nether-spawning";
@@ -162,7 +164,7 @@ pub struct Wild {
     script: Script,
 }
 
-pub const ALL: [&Wild; 114] = [&BEARS, &FOXES, &PANDAS, &CATS, &ENDERMEN, &SLIMES, &DROWNED, &RAIDERS, &UNDEAD, &FARM, &VILLAGE, &NETHER, &HERDS, &POND, &MEADOW, &SEA, &DARK, &RARE, &BRUTES, &SKY, &ODD, &WARDEN, &STEEDS, &SHELLS, &DEEP, &CASTERS, &CHORES, &WITHER, &WOLOLO, &RAID, &BEDTIME, &AMBUSH, &SUMMONERS, &FIRE, &GUSTS, &STARE, &ROAR, &DAYLIGHT, &SWARM, &FROST, &STATUES, &CUBS, &BERRIES, &CHARGE, &GOO, &BOARS, &HEALERS, &BLINK, &EGGS, &BELL, &VICTORY, &TRIDENT, &HOLD, &FADING, &TRUST, &SNEEZE, &GRUMPY, &LURE, &MIMIC, &BULLETS, &SHOULDER, &SPLIT, &CARAVAN, &CREEP, &SHY, &DREAD, &TOW, &VOLLEY, &BARTER, &BEG, &TONGUE, &SWOOP, &NAP, &HEXES, &GIFT, &HIVE, &RAM, &KILLER, &FLUTTER, &DIVE, &SNATCH, &FROGSPAWN, &MELEE, &DIG, &HEED, &SURFACE, &WORRIED, &STUCK, &PIKE, &CRAMPED, &HOP, &WINGS, &STRAFE, &SIEGE, &TRADER, &PROTECTOR, &SUMMON, &STOMP, &CRACK, &RIDE, &POPPY, &GHASTLING, &TRAP, &BRED, &GOSSIP, &MORNING, &PIERCE, &STAND, &SPAWNING, &LUSH_SPAWNING, &NETHER_SPAWNING, &END_SPAWNING, &NOISE_SPAWNING, &NOISE_TICKS];
+pub const ALL: [&Wild; 116] = [&BEARS, &FOXES, &PANDAS, &CATS, &ENDERMEN, &SLIMES, &DROWNED, &RAIDERS, &UNDEAD, &FARM, &VILLAGE, &NETHER, &HERDS, &POND, &MEADOW, &SEA, &DARK, &RARE, &BRUTES, &SKY, &ODD, &WARDEN, &STEEDS, &SHELLS, &DEEP, &CASTERS, &CHORES, &WITHER, &WOLOLO, &RAID, &BEDTIME, &AMBUSH, &SUMMONERS, &FIRE, &GUSTS, &STARE, &ROAR, &DAYLIGHT, &SWARM, &FROST, &STATUES, &CUBS, &BERRIES, &CHARGE, &GOO, &BOARS, &HEALERS, &BLINK, &EGGS, &BELL, &VICTORY, &TRIDENT, &HOLD, &FADING, &TRUST, &SNEEZE, &GRUMPY, &LURE, &MIMIC, &BULLETS, &SHOULDER, &SPLIT, &CARAVAN, &CREEP, &SHY, &DREAD, &TOW, &VOLLEY, &BARTER, &BEG, &TONGUE, &SWOOP, &NAP, &HEXES, &GIFT, &HIVE, &RAM, &KILLER, &FLUTTER, &DIVE, &SNATCH, &FROGSPAWN, &MELEE, &DIG, &HEED, &SURFACE, &WORRIED, &STUCK, &PIKE, &CRAMPED, &HOP, &WINGS, &STRAFE, &SIEGE, &TRADER, &PROTECTOR, &SUMMON, &STOMP, &CRACK, &RIDE, &POPPY, &GHASTLING, &TRAP, &BRED, &GOSSIP, &MORNING, &PIERCE, &STAND, &EGG, &EMBERS, &SPAWNING, &LUSH_SPAWNING, &NETHER_SPAWNING, &END_SPAWNING, &NOISE_SPAWNING, &NOISE_TICKS];
 
 pub const BEARS: Wild = Wild {
     group: BEARS_GROUP,
@@ -2001,6 +2003,49 @@ pub const STAND: Wild = Wild {
     script: |session| play_acts(session, &STAND, STAND_ACTS),
 };
 
+pub const EGG: Wild = Wild {
+    group: EGG_GROUP,
+    scene: &["gamemode survival", "tp @s 8.5 -60 8.5 0 0", "setblock 8 -60 10 dragon_egg"],
+    masked: None,
+    mobs: &[],
+    looks: &["execute if block 8 -60 10 dragon_egg"],
+    script: |session| play_acts(session, &EGG, EGG_ACTS),
+};
+
+const EGG_ACTS: &[Act] = &[
+    Act::Punch([8, -60, 10]),
+    Act::Step(EGG_TICKS),
+    Act::Run(EGG.looks),
+    Act::Run(&["kill @e[type=falling_block]", "fill -7 -61 -5 23 -50 25 air replace dragon_egg", "gamemode creative"]),
+];
+const EGG_TICKS: u64 = 40;
+
+pub const EMBERS: Wild = Wild {
+    group: EMBERS_GROUP,
+    scene: &[],
+    masked: None,
+    mobs: &[
+        r#"summon item 8.5 -60 12.5 {UUID:[I;9,9,123,1],Fire:200s,PickupDelay:32767s,Item:{id:"minecraft:netherite_ingot",count:1},Tags:["wild"]}"#,
+        r#"summon item 10.5 -60 12.5 {UUID:[I;9,9,123,2],Fire:200s,PickupDelay:32767s,Item:{id:"minecraft:iron_ingot",count:1},Tags:["wild"]}"#,
+        r##"summon item 12.5 -60 12.5 {UUID:[I;9,9,123,3],PickupDelay:32767s,Item:{id:"minecraft:stick",count:1,components:{"minecraft:damage_resistant":{types:"#minecraft:ignites_armor_stands"}}},Tags:["wild"]}"##,
+    ],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-007b00000001 Fire",
+        "data get entity 00000009-0000-0009-0000-007b00000002 Fire",
+        "execute if entity 00000009-0000-0009-0000-007b00000003",
+    ],
+    script: |session| play_acts(session, &EMBERS, EMBERS_ACTS),
+};
+
+const EMBERS_ACTS: &[Act] = &[
+    Act::Step(EMBERS_TICKS),
+    Act::Run(EMBERS.looks),
+    Act::Run(&["damage 00000009-0000-0009-0000-007b00000003 10 minecraft:lava", "damage 00000009-0000-0009-0000-007b00000003 10 minecraft:in_fire"]),
+    Act::Step(EMBERS_TICKS),
+    Act::Run(EMBERS.looks),
+];
+const EMBERS_TICKS: u64 = 3;
+
 const STAND_ACTS: &[Act] = &[
     Act::UseHeld([0.0, 0.0]),
     Act::Step(PIERCE_TICKS),
@@ -2440,6 +2485,7 @@ fn play_steps(session: &mut Session, wild: &Wild, first: &[u64], last: u64) {
 enum Act {
     Run(&'static [&'static str]),
     UseTop([i32; 3]),
+    Punch([i32; 3]),
     UseHeld([f32; 2]),
     InPhase(&'static str),
     Step(u64),
@@ -2473,6 +2519,10 @@ fn play_acts_ending(session: &mut Session, wild: &Wild, acts: &[Act], kill: &[&s
                 stepping::step_at_sync(session, sync, &format!("uses the held item at {rotation:?}"), &[Sequence::default().use_item(MAIN_HAND, rotation)], SETTLE);
             }
             Act::UseTop(block) => session.step(&format!("uses the top of {block:?}"), &[Sequence::default().click(MAIN_HAND, block, Direction::Up, BLOCK_TOP)], SETTLE),
+            Act::Punch(block) => {
+                let hand = Sequence::default();
+                session.step(&format!("punches {block:?}"), &[hand.start(block), hand.abort(block)], SETTLE);
+            }
             Act::InPhase(command) => command_in_phase(session, summoned, command, SETTLE),
             Act::Step(ticks) => step_ticks_in_phase(session, summoned, ticks),
         }
