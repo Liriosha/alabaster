@@ -108,7 +108,7 @@ impl Game {
                     self.remove_killed(level, id);
                 }
                 Effect::CubeStrike(cube) => self.cube_strike(level, cube, Member::Entity(id)),
-                Effect::SulfurContact(target) => self.sulfur_contact_member(level, id, target),
+                Effect::SulfurContact(target, hits) => self.sulfur_contact_member(level, id, target, hits),
                 Effect::Eject => self.eject_passengers(level, id),
                 Effect::Loot(mut loot) => {
                     self.complete_own_facts(level, id, &mut loot.this);
