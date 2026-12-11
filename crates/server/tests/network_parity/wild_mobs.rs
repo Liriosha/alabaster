@@ -144,6 +144,7 @@ pub const PIERCE_GROUP: &str = "wild-pierce";
 pub const STAND_GROUP: &str = "wild-stand";
 pub const EGG_GROUP: &str = "wild-egg";
 pub const EMBERS_GROUP: &str = "wild-embers";
+pub const CHANCE_GROUP: &str = "wild-chance";
 pub const SPAWNING_GROUP: &str = "wild-spawning";
 pub const LUSH_SPAWNING_GROUP: &str = "wild-lush-spawning";
 pub const NETHER_SPAWNING_GROUP: &str = "wild-nether-spawning";
@@ -164,7 +165,7 @@ pub struct Wild {
     script: Script,
 }
 
-pub const ALL: [&Wild; 116] = [&BEARS, &FOXES, &PANDAS, &CATS, &ENDERMEN, &SLIMES, &DROWNED, &RAIDERS, &UNDEAD, &FARM, &VILLAGE, &NETHER, &HERDS, &POND, &MEADOW, &SEA, &DARK, &RARE, &BRUTES, &SKY, &ODD, &WARDEN, &STEEDS, &SHELLS, &DEEP, &CASTERS, &CHORES, &WITHER, &WOLOLO, &RAID, &BEDTIME, &AMBUSH, &SUMMONERS, &FIRE, &GUSTS, &STARE, &ROAR, &DAYLIGHT, &SWARM, &FROST, &STATUES, &CUBS, &BERRIES, &CHARGE, &GOO, &BOARS, &HEALERS, &BLINK, &EGGS, &BELL, &VICTORY, &TRIDENT, &HOLD, &FADING, &TRUST, &SNEEZE, &GRUMPY, &LURE, &MIMIC, &BULLETS, &SHOULDER, &SPLIT, &CARAVAN, &CREEP, &SHY, &DREAD, &TOW, &VOLLEY, &BARTER, &BEG, &TONGUE, &SWOOP, &NAP, &HEXES, &GIFT, &HIVE, &RAM, &KILLER, &FLUTTER, &DIVE, &SNATCH, &FROGSPAWN, &MELEE, &DIG, &HEED, &SURFACE, &WORRIED, &STUCK, &PIKE, &CRAMPED, &HOP, &WINGS, &STRAFE, &SIEGE, &TRADER, &PROTECTOR, &SUMMON, &STOMP, &CRACK, &RIDE, &POPPY, &GHASTLING, &TRAP, &BRED, &GOSSIP, &MORNING, &PIERCE, &STAND, &EGG, &EMBERS, &SPAWNING, &LUSH_SPAWNING, &NETHER_SPAWNING, &END_SPAWNING, &NOISE_SPAWNING, &NOISE_TICKS];
+pub const ALL: [&Wild; 117] = [&BEARS, &FOXES, &PANDAS, &CATS, &ENDERMEN, &SLIMES, &DROWNED, &RAIDERS, &UNDEAD, &FARM, &VILLAGE, &NETHER, &HERDS, &POND, &MEADOW, &SEA, &DARK, &RARE, &BRUTES, &SKY, &ODD, &WARDEN, &STEEDS, &SHELLS, &DEEP, &CASTERS, &CHORES, &WITHER, &WOLOLO, &RAID, &BEDTIME, &AMBUSH, &SUMMONERS, &FIRE, &GUSTS, &STARE, &ROAR, &DAYLIGHT, &SWARM, &FROST, &STATUES, &CUBS, &BERRIES, &CHARGE, &GOO, &BOARS, &HEALERS, &BLINK, &EGGS, &BELL, &VICTORY, &TRIDENT, &HOLD, &FADING, &TRUST, &SNEEZE, &GRUMPY, &LURE, &MIMIC, &BULLETS, &SHOULDER, &SPLIT, &CARAVAN, &CREEP, &SHY, &DREAD, &TOW, &VOLLEY, &BARTER, &BEG, &TONGUE, &SWOOP, &NAP, &HEXES, &GIFT, &HIVE, &RAM, &KILLER, &FLUTTER, &DIVE, &SNATCH, &FROGSPAWN, &MELEE, &DIG, &HEED, &SURFACE, &WORRIED, &STUCK, &PIKE, &CRAMPED, &HOP, &WINGS, &STRAFE, &SIEGE, &TRADER, &PROTECTOR, &SUMMON, &STOMP, &CRACK, &RIDE, &POPPY, &GHASTLING, &TRAP, &BRED, &GOSSIP, &MORNING, &PIERCE, &STAND, &EGG, &EMBERS, &CHANCE, &SPAWNING, &LUSH_SPAWNING, &NETHER_SPAWNING, &END_SPAWNING, &NOISE_SPAWNING, &NOISE_TICKS];
 
 pub const BEARS: Wild = Wild {
     group: BEARS_GROUP,
@@ -2045,6 +2046,27 @@ const EMBERS_ACTS: &[Act] = &[
     Act::Run(EMBERS.looks),
 ];
 const EMBERS_TICKS: u64 = 3;
+
+pub const CHANCE: Wild = Wild {
+    group: CHANCE_GROUP,
+    scene: &["setblock 8 -60 10 dirt", "setblock 10 -60 10 dirt", "setblock 12 -60 10 dirt"],
+    masked: None,
+    mobs: &[],
+    looks: &["execute if entity @s[advancements={chance:ticking=true}]"],
+    script: |session| play_acts(session, &CHANCE, CHANCE_ACTS),
+};
+
+const CHANCE_ACTS: &[Act] = &[
+    Act::Step(CHANCE_TICKS),
+    Act::Run(&["setblock 8 -60 10 air destroy"]),
+    Act::Step(CHANCE_TICKS),
+    Act::Run(&["setblock 10 -60 10 air destroy"]),
+    Act::Step(CHANCE_TICKS),
+    Act::Run(&["setblock 12 -60 10 air destroy"]),
+    Act::Run(CHANCE.looks),
+    Act::Run(&["kill @e[type=item]", "advancement revoke @a everything"]),
+];
+const CHANCE_TICKS: u64 = 20;
 
 const STAND_ACTS: &[Act] = &[
     Act::UseHeld([0.0, 0.0]),

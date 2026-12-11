@@ -112,6 +112,12 @@ mod negative_sequences;
 mod block_uses;
 mod item_triggers;
 mod item_pickups;
+mod hanging_hits;
+mod cart_hits;
+mod cloud_uses;
+mod equippable_rules;
+mod crowded_poses;
+mod hunger_pangs;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -448,6 +454,7 @@ mod using;
 mod waits;
 mod window;
 mod waypoint;
+mod locator_rule;
 mod weather;
 mod world;
 mod world_border;
@@ -811,6 +818,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             waypoint::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: locator_rule::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR, combat::MEDIC],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            locator_rule::compare(vanilla, ours)
         },
     },
     Group {
@@ -1371,6 +1387,60 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             item_pickups::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: hanging_hits::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            hanging_hits::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: cart_hits::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            cart_hits::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: cloud_uses::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            cloud_uses::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: equippable_rules::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            equippable_rules::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: crowded_poses::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            crowded_poses::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: hunger_pangs::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            hunger_pangs::compare(vanilla, ours)
         },
     },
     Group {
@@ -3249,6 +3319,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             wild_mobs::compare(&wild_mobs::EMBERS, vanilla, ours)
+        },
+    },
+    Group {
+        name: wild_mobs::CHANCE_GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            wild_mobs::compare(&wild_mobs::CHANCE, vanilla, ours)
         },
     },
     Group {
