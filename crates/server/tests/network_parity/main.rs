@@ -157,6 +157,7 @@ mod looting_drops;
 mod sapling_growth;
 mod tick_growth;
 mod armor_attributes;
+mod custom_trials;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -1831,6 +1832,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             armor_attributes::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: custom_trials::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            custom_trials::compare(vanilla, ours)
         },
     },
     Group {
