@@ -132,6 +132,7 @@ pub const STOMP_GROUP: &str = "wild-stomp";
 pub const CRACK_GROUP: &str = "wild-crack";
 pub const RIDE_GROUP: &str = "wild-ride";
 pub const POPPY_GROUP: &str = "wild-poppy";
+pub const GHASTLING_GROUP: &str = "wild-ghastling";
 pub const SPAWNING_GROUP: &str = "wild-spawning";
 pub const LUSH_SPAWNING_GROUP: &str = "wild-lush-spawning";
 pub const NETHER_SPAWNING_GROUP: &str = "wild-nether-spawning";
@@ -152,7 +153,7 @@ pub struct Wild {
     script: Script,
 }
 
-pub const ALL: [&Wild; 107] = [&BEARS, &FOXES, &PANDAS, &CATS, &ENDERMEN, &SLIMES, &DROWNED, &RAIDERS, &UNDEAD, &FARM, &VILLAGE, &NETHER, &HERDS, &POND, &MEADOW, &SEA, &DARK, &RARE, &BRUTES, &SKY, &ODD, &WARDEN, &STEEDS, &SHELLS, &DEEP, &CASTERS, &CHORES, &WITHER, &WOLOLO, &RAID, &BEDTIME, &AMBUSH, &SUMMONERS, &FIRE, &GUSTS, &STARE, &ROAR, &DAYLIGHT, &SWARM, &FROST, &STATUES, &CUBS, &BERRIES, &CHARGE, &GOO, &BOARS, &HEALERS, &BLINK, &EGGS, &BELL, &VICTORY, &TRIDENT, &HOLD, &FADING, &TRUST, &SNEEZE, &GRUMPY, &LURE, &MIMIC, &BULLETS, &SHOULDER, &SPLIT, &CARAVAN, &CREEP, &SHY, &DREAD, &TOW, &VOLLEY, &BARTER, &BEG, &TONGUE, &SWOOP, &NAP, &HEXES, &GIFT, &HIVE, &RAM, &KILLER, &FLUTTER, &DIVE, &SNATCH, &FROGSPAWN, &MELEE, &DIG, &HEED, &SURFACE, &WORRIED, &STUCK, &PIKE, &CRAMPED, &HOP, &WINGS, &STRAFE, &SIEGE, &TRADER, &PROTECTOR, &SUMMON, &STOMP, &CRACK, &RIDE, &POPPY, &SPAWNING, &LUSH_SPAWNING, &NETHER_SPAWNING, &END_SPAWNING, &NOISE_SPAWNING, &NOISE_TICKS];
+pub const ALL: [&Wild; 108] = [&BEARS, &FOXES, &PANDAS, &CATS, &ENDERMEN, &SLIMES, &DROWNED, &RAIDERS, &UNDEAD, &FARM, &VILLAGE, &NETHER, &HERDS, &POND, &MEADOW, &SEA, &DARK, &RARE, &BRUTES, &SKY, &ODD, &WARDEN, &STEEDS, &SHELLS, &DEEP, &CASTERS, &CHORES, &WITHER, &WOLOLO, &RAID, &BEDTIME, &AMBUSH, &SUMMONERS, &FIRE, &GUSTS, &STARE, &ROAR, &DAYLIGHT, &SWARM, &FROST, &STATUES, &CUBS, &BERRIES, &CHARGE, &GOO, &BOARS, &HEALERS, &BLINK, &EGGS, &BELL, &VICTORY, &TRIDENT, &HOLD, &FADING, &TRUST, &SNEEZE, &GRUMPY, &LURE, &MIMIC, &BULLETS, &SHOULDER, &SPLIT, &CARAVAN, &CREEP, &SHY, &DREAD, &TOW, &VOLLEY, &BARTER, &BEG, &TONGUE, &SWOOP, &NAP, &HEXES, &GIFT, &HIVE, &RAM, &KILLER, &FLUTTER, &DIVE, &SNATCH, &FROGSPAWN, &MELEE, &DIG, &HEED, &SURFACE, &WORRIED, &STUCK, &PIKE, &CRAMPED, &HOP, &WINGS, &STRAFE, &SIEGE, &TRADER, &PROTECTOR, &SUMMON, &STOMP, &CRACK, &RIDE, &POPPY, &GHASTLING, &SPAWNING, &LUSH_SPAWNING, &NETHER_SPAWNING, &END_SPAWNING, &NOISE_SPAWNING, &NOISE_TICKS];
 
 pub const BEARS: Wild = Wild {
     group: BEARS_GROUP,
@@ -1855,6 +1856,32 @@ const POPPY_ACTS: &[Act] = &[
     Act::Run(POPPY.looks),
     Act::Step(POPPY_GIFT_TICKS),
     Act::Run(POPPY.looks),
+];
+
+pub const GHASTLING: Wild = Wild {
+    group: GHASTLING_GROUP,
+    scene: &["gamemode creative", "time set noon"],
+    masked: None,
+    mobs: &[
+        r#"summon happy_ghast 16.5 -57 12.5 {UUID:[I;9,9,116,1],Age:-24000,PersistenceRequired:1b,Tags:["wild"]}"#,
+        r#"summon happy_ghast 4.5 -60 22.5 {UUID:[I;9,9,116,2],NoAI:1b,PersistenceRequired:1b,Tags:["wild"]}"#,
+    ],
+    looks: &["data get entity 00000009-0000-0009-0000-007400000001 Pos", "data get entity 00000009-0000-0009-0000-007400000001 Health"],
+    script: |session| play_acts(session, &GHASTLING, GHASTLING_ACTS),
+};
+
+const GHASTLING_TICKS: u64 = 200;
+const GHASTLING_HURT: &[&str] = &["damage 00000009-0000-0009-0000-007400000001 1 minecraft:generic"];
+const GHASTLING_ACTS: &[Act] = &[
+    Act::Step(GHASTLING_TICKS),
+    Act::Run(GHASTLING.looks),
+    Act::Step(GHASTLING_TICKS),
+    Act::Run(GHASTLING.looks),
+    Act::Run(GHASTLING_HURT),
+    Act::Step(GHASTLING_TICKS),
+    Act::Run(GHASTLING.looks),
+    Act::Step(GHASTLING_TICKS),
+    Act::Run(GHASTLING.looks),
 ];
 
 const RIDE_TICKS: u64 = 150;
