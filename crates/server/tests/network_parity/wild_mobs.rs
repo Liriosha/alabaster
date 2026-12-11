@@ -1,11 +1,12 @@
 use std::net::SocketAddr;
 use std::time::Duration;
 
+use calcite_data::Direction;
 use calcite_data::entity_data_ids::{CAMEL_LAST_POSE_CHANGE_TICK, WOLF_DATA_ANGER_END_TIME};
 use calcite_protocol::play;
 
 use super::commands::{command_in_phase, run, step_ticks_in_phase, synced_command};
-use super::interaction::{OFF_HAND, Sequence};
+use super::interaction::{MAIN_HAND, OFF_HAND, Sequence};
 use super::join::Session;
 use super::pair::Pair;
 use super::players::OPERATOR;
@@ -30,6 +31,7 @@ const FIRST_TICKS: u64 = 120;
 const LAST_TICKS: u64 = 80;
 const DEATH_TICKS: u64 = 25;
 const SETTLE: Duration = Duration::from_millis(500);
+const BLOCK_TOP: [f32; 3] = [0.5, 0.5625, 0.5];
 
 pub const BEARS_GROUP: &str = "wild-bears";
 pub const FOXES_GROUP: &str = "wild-foxes";
@@ -136,6 +138,7 @@ pub const GHASTLING_GROUP: &str = "wild-ghastling";
 pub const TRAP_GROUP: &str = "wild-trap";
 pub const BRED_GROUP: &str = "wild-bred";
 pub const GOSSIP_GROUP: &str = "wild-gossip";
+pub const MORNING_GROUP: &str = "wild-morning";
 pub const SPAWNING_GROUP: &str = "wild-spawning";
 pub const LUSH_SPAWNING_GROUP: &str = "wild-lush-spawning";
 pub const NETHER_SPAWNING_GROUP: &str = "wild-nether-spawning";
@@ -156,7 +159,7 @@ pub struct Wild {
     script: Script,
 }
 
-pub const ALL: [&Wild; 111] = [&BEARS, &FOXES, &PANDAS, &CATS, &ENDERMEN, &SLIMES, &DROWNED, &RAIDERS, &UNDEAD, &FARM, &VILLAGE, &NETHER, &HERDS, &POND, &MEADOW, &SEA, &DARK, &RARE, &BRUTES, &SKY, &ODD, &WARDEN, &STEEDS, &SHELLS, &DEEP, &CASTERS, &CHORES, &WITHER, &WOLOLO, &RAID, &BEDTIME, &AMBUSH, &SUMMONERS, &FIRE, &GUSTS, &STARE, &ROAR, &DAYLIGHT, &SWARM, &FROST, &STATUES, &CUBS, &BERRIES, &CHARGE, &GOO, &BOARS, &HEALERS, &BLINK, &EGGS, &BELL, &VICTORY, &TRIDENT, &HOLD, &FADING, &TRUST, &SNEEZE, &GRUMPY, &LURE, &MIMIC, &BULLETS, &SHOULDER, &SPLIT, &CARAVAN, &CREEP, &SHY, &DREAD, &TOW, &VOLLEY, &BARTER, &BEG, &TONGUE, &SWOOP, &NAP, &HEXES, &GIFT, &HIVE, &RAM, &KILLER, &FLUTTER, &DIVE, &SNATCH, &FROGSPAWN, &MELEE, &DIG, &HEED, &SURFACE, &WORRIED, &STUCK, &PIKE, &CRAMPED, &HOP, &WINGS, &STRAFE, &SIEGE, &TRADER, &PROTECTOR, &SUMMON, &STOMP, &CRACK, &RIDE, &POPPY, &GHASTLING, &TRAP, &BRED, &GOSSIP, &SPAWNING, &LUSH_SPAWNING, &NETHER_SPAWNING, &END_SPAWNING, &NOISE_SPAWNING, &NOISE_TICKS];
+pub const ALL: [&Wild; 112] = [&BEARS, &FOXES, &PANDAS, &CATS, &ENDERMEN, &SLIMES, &DROWNED, &RAIDERS, &UNDEAD, &FARM, &VILLAGE, &NETHER, &HERDS, &POND, &MEADOW, &SEA, &DARK, &RARE, &BRUTES, &SKY, &ODD, &WARDEN, &STEEDS, &SHELLS, &DEEP, &CASTERS, &CHORES, &WITHER, &WOLOLO, &RAID, &BEDTIME, &AMBUSH, &SUMMONERS, &FIRE, &GUSTS, &STARE, &ROAR, &DAYLIGHT, &SWARM, &FROST, &STATUES, &CUBS, &BERRIES, &CHARGE, &GOO, &BOARS, &HEALERS, &BLINK, &EGGS, &BELL, &VICTORY, &TRIDENT, &HOLD, &FADING, &TRUST, &SNEEZE, &GRUMPY, &LURE, &MIMIC, &BULLETS, &SHOULDER, &SPLIT, &CARAVAN, &CREEP, &SHY, &DREAD, &TOW, &VOLLEY, &BARTER, &BEG, &TONGUE, &SWOOP, &NAP, &HEXES, &GIFT, &HIVE, &RAM, &KILLER, &FLUTTER, &DIVE, &SNATCH, &FROGSPAWN, &MELEE, &DIG, &HEED, &SURFACE, &WORRIED, &STUCK, &PIKE, &CRAMPED, &HOP, &WINGS, &STRAFE, &SIEGE, &TRADER, &PROTECTOR, &SUMMON, &STOMP, &CRACK, &RIDE, &POPPY, &GHASTLING, &TRAP, &BRED, &GOSSIP, &MORNING, &SPAWNING, &LUSH_SPAWNING, &NETHER_SPAWNING, &END_SPAWNING, &NOISE_SPAWNING, &NOISE_TICKS];
 
 pub const BEARS: Wild = Wild {
     group: BEARS_GROUP,
@@ -1928,6 +1931,46 @@ pub const GOSSIP: Wild = Wild {
     script: |session| play_acts_killing(session, &GOSSIP, GOSSIP_ACTS, GOSSIP_KILL),
 };
 
+pub const MORNING: Wild = Wild {
+    group: MORNING_GROUP,
+    scene: &[
+        "time set 18000",
+        "gamerule players_sleeping_percentage 101",
+        "setblock 10 -60 8 red_bed[facing=east,part=foot]",
+        "setblock 11 -60 8 red_bed[facing=east,part=head]",
+    ],
+    masked: None,
+    mobs: &[r#"summon cat 14.5 -60 12.5 {UUID:[I;9,9,120,1],PersistenceRequired:1b,Owner:[I;-982590778,288635462,-1486187044,-1744291595],Tags:["wild"]}"#],
+    looks: &[
+        "data get entity 00000009-0000-0009-0000-007800000001 Pos",
+        "execute if entity @e[type=item]",
+        "data get entity @e[type=item,limit=1] Item",
+    ],
+    script: |session| play_acts_killing(session, &MORNING, MORNING_ACTS, MORNING_KILL),
+};
+
+const MORNING_TICKS: u64 = 100;
+const MORNING_BED: [i32; 3] = [10, -60, 8];
+const MORNING_KILL: &[&str] = &[
+    "gamerule players_sleeping_percentage 100",
+    "time set noon",
+    "kill @e[type=cat]",
+    "kill @e[type=item]",
+    "fill 10 -60 8 11 -60 8 minecraft:air",
+    "tp @s 8.5 -60 8.5 0 0",
+];
+const MORNING_ACTS: &[Act] = &[
+    Act::Run(&["tp @s 10.9 -59.4375 8.5 -90 0"]),
+    Act::UseTop(MORNING_BED),
+    Act::Step(MORNING_TICKS),
+    Act::Run(MORNING.looks),
+    Act::Step(MORNING_TICKS),
+    Act::Run(MORNING.looks),
+    Act::Run(&["schedule function morning:wake 20t"]),
+    Act::Step(MORNING_TICKS),
+    Act::Run(MORNING.looks),
+];
+
 const GOSSIP_TICKS: u64 = 200;
 const GOSSIP_KILL: &[&str] = &["tick rate 20", "kill @e[type=villager]", "kill @e[type=iron_golem]", "fill 10 -60 10 16 -58 16 minecraft:air"];
 const GOSSIP_ACTS: &[Act] = &[
@@ -2337,6 +2380,7 @@ fn play_steps(session: &mut Session, wild: &Wild, first: &[u64], last: u64) {
 #[derive(Clone, Copy)]
 enum Act {
     Run(&'static [&'static str]),
+    UseTop([i32; 3]),
     InPhase(&'static str),
     Step(u64),
 }
@@ -2364,6 +2408,7 @@ fn play_acts_ending(session: &mut Session, wild: &Wild, acts: &[Act], kill: &[&s
     for act in acts {
         match *act {
             Act::Run(commands) => run(session, commands),
+            Act::UseTop(block) => session.step(&format!("uses the top of {block:?}"), &[Sequence::default().click(MAIN_HAND, block, Direction::Up, BLOCK_TOP)], SETTLE),
             Act::InPhase(command) => command_in_phase(session, summoned, command, SETTLE),
             Act::Step(ticks) => step_ticks_in_phase(session, summoned, ticks),
         }
