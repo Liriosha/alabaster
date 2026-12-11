@@ -138,6 +138,10 @@ mod weather_timers;
 mod hero_trades;
 mod worn_effects;
 mod custom_dispense;
+mod chance_spawns;
+mod infinite_ammo;
+mod food_odds;
+mod anvil_wear;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -1641,6 +1645,42 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             custom_dispense::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: chance_spawns::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            chance_spawns::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: infinite_ammo::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            infinite_ammo::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: food_odds::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            food_odds::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: anvil_wear::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            anvil_wear::compare(vanilla, ours)
         },
     },
     Group {
