@@ -148,6 +148,7 @@ mod custom_variants;
 mod villager_food;
 mod aqua_digs;
 mod pack_clicks;
+mod den_variants;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -1741,6 +1742,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             pack_clicks::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: den_variants::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            den_variants::compare(vanilla, ours)
         },
     },
     Group {
