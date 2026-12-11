@@ -134,6 +134,7 @@ pub const RIDE_GROUP: &str = "wild-ride";
 pub const POPPY_GROUP: &str = "wild-poppy";
 pub const GHASTLING_GROUP: &str = "wild-ghastling";
 pub const TRAP_GROUP: &str = "wild-trap";
+pub const BRED_GROUP: &str = "wild-bred";
 pub const SPAWNING_GROUP: &str = "wild-spawning";
 pub const LUSH_SPAWNING_GROUP: &str = "wild-lush-spawning";
 pub const NETHER_SPAWNING_GROUP: &str = "wild-nether-spawning";
@@ -154,7 +155,7 @@ pub struct Wild {
     script: Script,
 }
 
-pub const ALL: [&Wild; 109] = [&BEARS, &FOXES, &PANDAS, &CATS, &ENDERMEN, &SLIMES, &DROWNED, &RAIDERS, &UNDEAD, &FARM, &VILLAGE, &NETHER, &HERDS, &POND, &MEADOW, &SEA, &DARK, &RARE, &BRUTES, &SKY, &ODD, &WARDEN, &STEEDS, &SHELLS, &DEEP, &CASTERS, &CHORES, &WITHER, &WOLOLO, &RAID, &BEDTIME, &AMBUSH, &SUMMONERS, &FIRE, &GUSTS, &STARE, &ROAR, &DAYLIGHT, &SWARM, &FROST, &STATUES, &CUBS, &BERRIES, &CHARGE, &GOO, &BOARS, &HEALERS, &BLINK, &EGGS, &BELL, &VICTORY, &TRIDENT, &HOLD, &FADING, &TRUST, &SNEEZE, &GRUMPY, &LURE, &MIMIC, &BULLETS, &SHOULDER, &SPLIT, &CARAVAN, &CREEP, &SHY, &DREAD, &TOW, &VOLLEY, &BARTER, &BEG, &TONGUE, &SWOOP, &NAP, &HEXES, &GIFT, &HIVE, &RAM, &KILLER, &FLUTTER, &DIVE, &SNATCH, &FROGSPAWN, &MELEE, &DIG, &HEED, &SURFACE, &WORRIED, &STUCK, &PIKE, &CRAMPED, &HOP, &WINGS, &STRAFE, &SIEGE, &TRADER, &PROTECTOR, &SUMMON, &STOMP, &CRACK, &RIDE, &POPPY, &GHASTLING, &TRAP, &SPAWNING, &LUSH_SPAWNING, &NETHER_SPAWNING, &END_SPAWNING, &NOISE_SPAWNING, &NOISE_TICKS];
+pub const ALL: [&Wild; 110] = [&BEARS, &FOXES, &PANDAS, &CATS, &ENDERMEN, &SLIMES, &DROWNED, &RAIDERS, &UNDEAD, &FARM, &VILLAGE, &NETHER, &HERDS, &POND, &MEADOW, &SEA, &DARK, &RARE, &BRUTES, &SKY, &ODD, &WARDEN, &STEEDS, &SHELLS, &DEEP, &CASTERS, &CHORES, &WITHER, &WOLOLO, &RAID, &BEDTIME, &AMBUSH, &SUMMONERS, &FIRE, &GUSTS, &STARE, &ROAR, &DAYLIGHT, &SWARM, &FROST, &STATUES, &CUBS, &BERRIES, &CHARGE, &GOO, &BOARS, &HEALERS, &BLINK, &EGGS, &BELL, &VICTORY, &TRIDENT, &HOLD, &FADING, &TRUST, &SNEEZE, &GRUMPY, &LURE, &MIMIC, &BULLETS, &SHOULDER, &SPLIT, &CARAVAN, &CREEP, &SHY, &DREAD, &TOW, &VOLLEY, &BARTER, &BEG, &TONGUE, &SWOOP, &NAP, &HEXES, &GIFT, &HIVE, &RAM, &KILLER, &FLUTTER, &DIVE, &SNATCH, &FROGSPAWN, &MELEE, &DIG, &HEED, &SURFACE, &WORRIED, &STUCK, &PIKE, &CRAMPED, &HOP, &WINGS, &STRAFE, &SIEGE, &TRADER, &PROTECTOR, &SUMMON, &STOMP, &CRACK, &RIDE, &POPPY, &GHASTLING, &TRAP, &BRED, &SPAWNING, &LUSH_SPAWNING, &NETHER_SPAWNING, &END_SPAWNING, &NOISE_SPAWNING, &NOISE_TICKS];
 
 pub const BEARS: Wild = Wild {
     group: BEARS_GROUP,
@@ -1896,6 +1897,40 @@ pub const TRAP: Wild = Wild {
     ],
     script: |session| play_acts_killing(session, &TRAP, TRAP_ACTS, TRAP_KILL),
 };
+
+pub const BRED: Wild = Wild {
+    group: BRED_GROUP,
+    scene: &["fill 10 -60 10 16 -58 16 minecraft:glass hollow", "fill 11 -58 11 15 -58 15 minecraft:air"],
+    masked: None,
+    mobs: &[
+        r#"summon cow 11.5 -59 11.5 {UUID:[I;9,9,118,1],PersistenceRequired:1b,InLove:600,LoveCause:[I;-982590778,288635462,-1486187044,-1744291595],Tags:["wild"]}"#,
+        r#"summon cow 15.5 -59 15.5 {UUID:[I;9,9,118,2],PersistenceRequired:1b,InLove:600,Tags:["wild"]}"#,
+    ],
+    looks: &[
+        "execute if entity @e[type=cow]",
+        "execute if entity @a[advancements={minecraft:husbandry/breed_an_animal=true}]",
+        "scoreboard players get Operator bred",
+    ],
+    script: |session| play_acts_killing(session, &BRED, BRED_ACTS, BRED_KILL),
+};
+
+const BRED_TICKS: u64 = 150;
+const BRED_KILL: &[&str] = &[
+    "kill @e[type=cow]",
+    "kill @e[type=experience_orb]",
+    "scoreboard objectives remove bred",
+    "advancement revoke @a everything",
+    "fill 10 -60 10 16 -58 16 minecraft:air",
+];
+const BRED_ACTS: &[Act] = &[
+    Act::Run(&["scoreboard objectives add bred minecraft.custom:minecraft.animals_bred"]),
+    Act::Step(BRED_TICKS),
+    Act::Run(BRED.looks),
+    Act::Step(BRED_TICKS),
+    Act::Run(BRED.looks),
+    Act::Step(BRED_TICKS),
+    Act::Run(BRED.looks),
+];
 
 const TRAP_TICKS: u64 = 120;
 const TRAP_KILL: &[&str] = &["kill @e[type=skeleton]", "kill @e[type=skeleton_horse]", "kill @e[type=item]"];
