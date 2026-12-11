@@ -135,6 +135,7 @@ pub const POPPY_GROUP: &str = "wild-poppy";
 pub const GHASTLING_GROUP: &str = "wild-ghastling";
 pub const TRAP_GROUP: &str = "wild-trap";
 pub const BRED_GROUP: &str = "wild-bred";
+pub const GOSSIP_GROUP: &str = "wild-gossip";
 pub const SPAWNING_GROUP: &str = "wild-spawning";
 pub const LUSH_SPAWNING_GROUP: &str = "wild-lush-spawning";
 pub const NETHER_SPAWNING_GROUP: &str = "wild-nether-spawning";
@@ -155,7 +156,7 @@ pub struct Wild {
     script: Script,
 }
 
-pub const ALL: [&Wild; 110] = [&BEARS, &FOXES, &PANDAS, &CATS, &ENDERMEN, &SLIMES, &DROWNED, &RAIDERS, &UNDEAD, &FARM, &VILLAGE, &NETHER, &HERDS, &POND, &MEADOW, &SEA, &DARK, &RARE, &BRUTES, &SKY, &ODD, &WARDEN, &STEEDS, &SHELLS, &DEEP, &CASTERS, &CHORES, &WITHER, &WOLOLO, &RAID, &BEDTIME, &AMBUSH, &SUMMONERS, &FIRE, &GUSTS, &STARE, &ROAR, &DAYLIGHT, &SWARM, &FROST, &STATUES, &CUBS, &BERRIES, &CHARGE, &GOO, &BOARS, &HEALERS, &BLINK, &EGGS, &BELL, &VICTORY, &TRIDENT, &HOLD, &FADING, &TRUST, &SNEEZE, &GRUMPY, &LURE, &MIMIC, &BULLETS, &SHOULDER, &SPLIT, &CARAVAN, &CREEP, &SHY, &DREAD, &TOW, &VOLLEY, &BARTER, &BEG, &TONGUE, &SWOOP, &NAP, &HEXES, &GIFT, &HIVE, &RAM, &KILLER, &FLUTTER, &DIVE, &SNATCH, &FROGSPAWN, &MELEE, &DIG, &HEED, &SURFACE, &WORRIED, &STUCK, &PIKE, &CRAMPED, &HOP, &WINGS, &STRAFE, &SIEGE, &TRADER, &PROTECTOR, &SUMMON, &STOMP, &CRACK, &RIDE, &POPPY, &GHASTLING, &TRAP, &BRED, &SPAWNING, &LUSH_SPAWNING, &NETHER_SPAWNING, &END_SPAWNING, &NOISE_SPAWNING, &NOISE_TICKS];
+pub const ALL: [&Wild; 111] = [&BEARS, &FOXES, &PANDAS, &CATS, &ENDERMEN, &SLIMES, &DROWNED, &RAIDERS, &UNDEAD, &FARM, &VILLAGE, &NETHER, &HERDS, &POND, &MEADOW, &SEA, &DARK, &RARE, &BRUTES, &SKY, &ODD, &WARDEN, &STEEDS, &SHELLS, &DEEP, &CASTERS, &CHORES, &WITHER, &WOLOLO, &RAID, &BEDTIME, &AMBUSH, &SUMMONERS, &FIRE, &GUSTS, &STARE, &ROAR, &DAYLIGHT, &SWARM, &FROST, &STATUES, &CUBS, &BERRIES, &CHARGE, &GOO, &BOARS, &HEALERS, &BLINK, &EGGS, &BELL, &VICTORY, &TRIDENT, &HOLD, &FADING, &TRUST, &SNEEZE, &GRUMPY, &LURE, &MIMIC, &BULLETS, &SHOULDER, &SPLIT, &CARAVAN, &CREEP, &SHY, &DREAD, &TOW, &VOLLEY, &BARTER, &BEG, &TONGUE, &SWOOP, &NAP, &HEXES, &GIFT, &HIVE, &RAM, &KILLER, &FLUTTER, &DIVE, &SNATCH, &FROGSPAWN, &MELEE, &DIG, &HEED, &SURFACE, &WORRIED, &STUCK, &PIKE, &CRAMPED, &HOP, &WINGS, &STRAFE, &SIEGE, &TRADER, &PROTECTOR, &SUMMON, &STOMP, &CRACK, &RIDE, &POPPY, &GHASTLING, &TRAP, &BRED, &GOSSIP, &SPAWNING, &LUSH_SPAWNING, &NETHER_SPAWNING, &END_SPAWNING, &NOISE_SPAWNING, &NOISE_TICKS];
 
 pub const BEARS: Wild = Wild {
     group: BEARS_GROUP,
@@ -1848,7 +1849,7 @@ pub const POPPY: Wild = Wild {
 
 const POPPY_TICKS: u64 = 2_000;
 const POPPY_GIFT_TICKS: u64 = 150;
-const POPPY_KILL: &[&str] = &["tick rate 20", "gamerule advance_time true", "kill @e[tag=wild]", "fill 9 -60 9 17 -58 17 minecraft:air"];
+const POPPY_KILL: &[&str] = &["tick rate 20", "kill @e[tag=wild]", "fill 9 -60 9 17 -58 17 minecraft:air"];
 const POPPY_ACTS: &[Act] = &[
     Act::Step(POPPY_TICKS),
     Act::Run(POPPY.looks),
@@ -1913,6 +1914,41 @@ pub const BRED: Wild = Wild {
     ],
     script: |session| play_acts_killing(session, &BRED, BRED_ACTS, BRED_KILL),
 };
+
+pub const GOSSIP: Wild = Wild {
+    group: GOSSIP_GROUP,
+    scene: &["time set noon", "fill 10 -60 10 16 -58 16 minecraft:glass hollow", "fill 11 -58 11 15 -58 15 minecraft:air", "tick rate 200"],
+    masked: None,
+    mobs: &[],
+    looks: &[
+        "execute if entity @e[type=iron_golem]",
+        "data get entity @e[type=iron_golem,limit=1] Pos",
+        "data get entity 00000009-0000-0009-0000-007700000001 Pos",
+    ],
+    script: |session| play_acts_killing(session, &GOSSIP, GOSSIP_ACTS, GOSSIP_KILL),
+};
+
+const GOSSIP_TICKS: u64 = 200;
+const GOSSIP_KILL: &[&str] = &["tick rate 20", "kill @e[type=villager]", "kill @e[type=iron_golem]", "fill 10 -60 10 16 -58 16 minecraft:air"];
+const GOSSIP_ACTS: &[Act] = &[
+    Act::Step(GOSSIP_TIME),
+    Act::Run(&["tick rate 20"]),
+    Act::InPhase(r#"summon villager 11.5 -59 11.5 {UUID:[I;9,9,119,1],PersistenceRequired:1b,Brain:{memories:{"minecraft:last_slept":{value:9000000000000000000L}}},Tags:["wild"]}"#),
+    Act::InPhase(r#"summon villager 13.5 -59 11.5 {UUID:[I;9,9,119,2],PersistenceRequired:1b,Brain:{memories:{"minecraft:last_slept":{value:9000000000000000000L}}},Tags:["wild"]}"#),
+    Act::InPhase(r#"summon villager 15.5 -59 11.5 {UUID:[I;9,9,119,3],PersistenceRequired:1b,Brain:{memories:{"minecraft:last_slept":{value:9000000000000000000L}}},Tags:["wild"]}"#),
+    Act::InPhase(r#"summon villager 11.5 -59 15.5 {UUID:[I;9,9,119,4],PersistenceRequired:1b,Brain:{memories:{"minecraft:last_slept":{value:9000000000000000000L}}},Tags:["wild"]}"#),
+    Act::InPhase(r#"summon villager 13.5 -59 15.5 {UUID:[I;9,9,119,5],PersistenceRequired:1b,Brain:{memories:{"minecraft:last_slept":{value:9000000000000000000L}}},Tags:["wild"]}"#),
+    Act::InPhase(r#"summon villager 15.5 -59 15.5 {UUID:[I;9,9,119,6],PersistenceRequired:1b,Brain:{memories:{"minecraft:last_slept":{value:9000000000000000000L}}},Tags:["wild"]}"#),
+    Act::Step(GOSSIP_TICKS),
+    Act::Run(GOSSIP.looks),
+    Act::Step(GOSSIP_TICKS),
+    Act::Run(GOSSIP.looks),
+    Act::Step(GOSSIP_TICKS),
+    Act::Run(GOSSIP.looks),
+    Act::Step(GOSSIP_TICKS),
+    Act::Run(GOSSIP.looks),
+];
+const GOSSIP_TIME: u64 = 1200;
 
 const BRED_TICKS: u64 = 150;
 const BRED_KILL: &[&str] = &[
