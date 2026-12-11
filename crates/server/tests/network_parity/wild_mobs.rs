@@ -141,6 +141,7 @@ pub const BRED_GROUP: &str = "wild-bred";
 pub const GOSSIP_GROUP: &str = "wild-gossip";
 pub const MORNING_GROUP: &str = "wild-morning";
 pub const PIERCE_GROUP: &str = "wild-pierce";
+pub const STAND_GROUP: &str = "wild-stand";
 pub const SPAWNING_GROUP: &str = "wild-spawning";
 pub const LUSH_SPAWNING_GROUP: &str = "wild-lush-spawning";
 pub const NETHER_SPAWNING_GROUP: &str = "wild-nether-spawning";
@@ -161,7 +162,7 @@ pub struct Wild {
     script: Script,
 }
 
-pub const ALL: [&Wild; 113] = [&BEARS, &FOXES, &PANDAS, &CATS, &ENDERMEN, &SLIMES, &DROWNED, &RAIDERS, &UNDEAD, &FARM, &VILLAGE, &NETHER, &HERDS, &POND, &MEADOW, &SEA, &DARK, &RARE, &BRUTES, &SKY, &ODD, &WARDEN, &STEEDS, &SHELLS, &DEEP, &CASTERS, &CHORES, &WITHER, &WOLOLO, &RAID, &BEDTIME, &AMBUSH, &SUMMONERS, &FIRE, &GUSTS, &STARE, &ROAR, &DAYLIGHT, &SWARM, &FROST, &STATUES, &CUBS, &BERRIES, &CHARGE, &GOO, &BOARS, &HEALERS, &BLINK, &EGGS, &BELL, &VICTORY, &TRIDENT, &HOLD, &FADING, &TRUST, &SNEEZE, &GRUMPY, &LURE, &MIMIC, &BULLETS, &SHOULDER, &SPLIT, &CARAVAN, &CREEP, &SHY, &DREAD, &TOW, &VOLLEY, &BARTER, &BEG, &TONGUE, &SWOOP, &NAP, &HEXES, &GIFT, &HIVE, &RAM, &KILLER, &FLUTTER, &DIVE, &SNATCH, &FROGSPAWN, &MELEE, &DIG, &HEED, &SURFACE, &WORRIED, &STUCK, &PIKE, &CRAMPED, &HOP, &WINGS, &STRAFE, &SIEGE, &TRADER, &PROTECTOR, &SUMMON, &STOMP, &CRACK, &RIDE, &POPPY, &GHASTLING, &TRAP, &BRED, &GOSSIP, &MORNING, &PIERCE, &SPAWNING, &LUSH_SPAWNING, &NETHER_SPAWNING, &END_SPAWNING, &NOISE_SPAWNING, &NOISE_TICKS];
+pub const ALL: [&Wild; 114] = [&BEARS, &FOXES, &PANDAS, &CATS, &ENDERMEN, &SLIMES, &DROWNED, &RAIDERS, &UNDEAD, &FARM, &VILLAGE, &NETHER, &HERDS, &POND, &MEADOW, &SEA, &DARK, &RARE, &BRUTES, &SKY, &ODD, &WARDEN, &STEEDS, &SHELLS, &DEEP, &CASTERS, &CHORES, &WITHER, &WOLOLO, &RAID, &BEDTIME, &AMBUSH, &SUMMONERS, &FIRE, &GUSTS, &STARE, &ROAR, &DAYLIGHT, &SWARM, &FROST, &STATUES, &CUBS, &BERRIES, &CHARGE, &GOO, &BOARS, &HEALERS, &BLINK, &EGGS, &BELL, &VICTORY, &TRIDENT, &HOLD, &FADING, &TRUST, &SNEEZE, &GRUMPY, &LURE, &MIMIC, &BULLETS, &SHOULDER, &SPLIT, &CARAVAN, &CREEP, &SHY, &DREAD, &TOW, &VOLLEY, &BARTER, &BEG, &TONGUE, &SWOOP, &NAP, &HEXES, &GIFT, &HIVE, &RAM, &KILLER, &FLUTTER, &DIVE, &SNATCH, &FROGSPAWN, &MELEE, &DIG, &HEED, &SURFACE, &WORRIED, &STUCK, &PIKE, &CRAMPED, &HOP, &WINGS, &STRAFE, &SIEGE, &TRADER, &PROTECTOR, &SUMMON, &STOMP, &CRACK, &RIDE, &POPPY, &GHASTLING, &TRAP, &BRED, &GOSSIP, &MORNING, &PIERCE, &STAND, &SPAWNING, &LUSH_SPAWNING, &NETHER_SPAWNING, &END_SPAWNING, &NOISE_SPAWNING, &NOISE_TICKS];
 
 pub const BEARS: Wild = Wild {
     group: BEARS_GROUP,
@@ -1980,6 +1981,32 @@ const PIERCE_ACTS: &[Act] = &[
     Act::Run(&["kill @e[type=#minecraft:arrows]", "advancement revoke @a everything", "item replace entity @s weapon.mainhand with air"]),
 ];
 const PIERCE_TICKS: u64 = 40;
+
+pub const STAND: Wild = Wild {
+    group: STAND_GROUP,
+    scene: &[
+        "tp @s 8.5 -60 8.5 0 0",
+        r#"item replace entity @s weapon.mainhand with crossbow[charged_projectiles=[{id:"minecraft:arrow"}],enchantments={"minecraft:piercing":1}]"#,
+    ],
+    masked: None,
+    mobs: &[
+        r#"summon armor_stand 8.5 -60 12.0 {UUID:[I;9,9,122,1],Tags:["wild"]}"#,
+        r#"summon zombie 8.5 -60 21.0 {UUID:[I;9,9,122,2],NoAI:1b,Health:1f,PersistenceRequired:1b,Tags:["wild"]}"#,
+    ],
+    looks: &[
+        "execute if entity @e[tag=wild]",
+        "execute if entity @a[advancements={stand:both=true}]",
+        "execute if entity @a[advancements={stand:two_kinds=true}]",
+    ],
+    script: |session| play_acts(session, &STAND, STAND_ACTS),
+};
+
+const STAND_ACTS: &[Act] = &[
+    Act::UseHeld([0.0, 0.0]),
+    Act::Step(PIERCE_TICKS),
+    Act::Run(STAND.looks),
+    Act::Run(&["kill @e[type=#minecraft:arrows]", "kill @e[type=item]", "advancement revoke @a everything", "item replace entity @s weapon.mainhand with air"]),
+];
 
 const MORNING_TICKS: u64 = 100;
 const MORNING_BED: [i32; 3] = [10, -60, 8];

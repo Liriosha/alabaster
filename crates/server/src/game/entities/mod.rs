@@ -233,6 +233,7 @@ pub struct Entities {
     collidable_count: u32,
     order_version: u64,
     forgotten: Vec<i32>,
+    last_forgotten: Option<Box<Entity>>,
     kind_counts: Vec<u32>,
     tag_index: std::cell::RefCell<tag_index::TagIndex>,
 }
@@ -360,7 +361,12 @@ impl Entities {
                 let forgotten: crate::world::pos_hash::PosSet<i32> = self.forgotten.drain(..).collect();
                 self.drop_absent_from_order(|id| forgotten.contains(id));
             }
+            self.last_forgotten = Some(entity);
         }
+    }
+
+    pub fn last_forgotten(&self, id: i32) -> Option<&Entity> {
+        self.last_forgotten.as_deref().filter(|entity| entity.id == id)
     }
 
     pub(super) fn drop_absent_from_order(&mut self, candidate: impl Fn(&i32) -> bool) {
