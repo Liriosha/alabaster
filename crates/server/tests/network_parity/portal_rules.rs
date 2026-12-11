@@ -25,7 +25,14 @@ const BESIDE_PORTAL: [f64; 3] = [-2.5, -60.0, 1.5];
 const IN_PORTAL: [f64; 3] = [-3.5, -59.0, 1.5];
 const LOOKS: &[&str] = &["data get entity @s Dimension", "data get entity @s Pos"];
 const DELAYED: &[&str] = &["gamerule allow_entering_nether_using_portals true", "gamerule players_nether_portal_creative_delay 60"];
+const SURVIVAL: &[&str] = &[
+    "execute in minecraft:overworld run tp @s -2.5 -60 1.5 90 0",
+    "gamemode survival",
+    "gamerule players_nether_portal_default_delay 30",
+];
 const DONE: &[&str] = &[
+    "gamemode creative",
+    "gamerule players_nether_portal_default_delay 80",
     "gamerule players_nether_portal_creative_delay 0",
     "execute in minecraft:overworld run tp @s 0.5 -60 0.5 0 0",
     "fill -4 -60 -1 -4 -55 3 air",
@@ -50,6 +57,11 @@ fn try_portal(session: &mut Session) {
     session.step("steps into the slow portal", &at(IN_PORTAL), SHORT_STAY);
     run(session, LOOKS);
     session.step("waits in the portal", &[play::client_tick_end()], LONG_STAY);
+    run(session, LOOKS);
+    run(session, SURVIVAL);
+    session.step("walks into the portal in survival", &at(IN_PORTAL), SHORT_STAY);
+    run(session, LOOKS);
+    session.step("waits in survival", &[play::client_tick_end()], LONG_STAY);
     run(session, LOOKS);
     run(session, DONE);
 }
