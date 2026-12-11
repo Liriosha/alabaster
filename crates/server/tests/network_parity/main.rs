@@ -132,6 +132,7 @@ mod elytra_check;
 mod portal_rules;
 mod decay_rules;
 mod icicle_melt;
+mod command_corners;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -1581,6 +1582,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             icicle_melt::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: command_corners::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            command_corners::compare(vanilla, ours)
         },
     },
     Group {
