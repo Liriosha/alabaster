@@ -118,6 +118,8 @@ mod cloud_uses;
 mod equippable_rules;
 mod crowded_poses;
 mod hunger_pangs;
+mod rule_flips;
+mod block_odds;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -1441,6 +1443,24 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             hunger_pangs::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: rule_flips::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            rule_flips::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: block_odds::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            block_odds::compare(vanilla, ours)
         },
     },
     Group {
