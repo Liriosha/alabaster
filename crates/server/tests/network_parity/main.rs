@@ -158,6 +158,7 @@ mod sapling_growth;
 mod tick_growth;
 mod armor_attributes;
 mod custom_trials;
+mod quiet_shelves;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -1841,6 +1842,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             custom_trials::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: quiet_shelves::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            quiet_shelves::compare(vanilla, ours)
         },
     },
     Group {
