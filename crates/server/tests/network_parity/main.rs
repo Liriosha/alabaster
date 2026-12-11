@@ -162,6 +162,7 @@ mod quiet_shelves;
 mod attack_charge;
 mod fire_spread;
 mod cold_growth;
+mod plant_bonemeal;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -1881,6 +1882,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             cold_growth::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: plant_bonemeal::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            plant_bonemeal::compare(vanilla, ours)
         },
     },
     Group {
