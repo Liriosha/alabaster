@@ -163,6 +163,7 @@ mod attack_charge;
 mod fire_spread;
 mod cold_growth;
 mod plant_bonemeal;
+mod lightning_mobs;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -1891,6 +1892,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             plant_bonemeal::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: lightning_mobs::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            lightning_mobs::compare(vanilla, ours)
         },
     },
     Group {
