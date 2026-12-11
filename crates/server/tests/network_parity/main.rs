@@ -126,6 +126,8 @@ mod brush_fades;
 mod border_damage;
 mod hardcore;
 mod global_sounds;
+mod turtle_helmet;
+mod nether_anchor;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -1521,6 +1523,24 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             global_sounds::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: turtle_helmet::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            turtle_helmet::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: nether_anchor::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            nether_anchor::compare(vanilla, ours)
         },
     },
     Group {
