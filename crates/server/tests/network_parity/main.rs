@@ -258,6 +258,7 @@ mod nbt_path;
 mod noise;
 mod network_threads;
 mod normalize;
+mod enchantment_order;
 mod recipe_entries;
 mod online;
 mod operator;
@@ -3153,6 +3154,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             wild_mobs::compare(&wild_mobs::GHASTLING, vanilla, ours)
+        },
+    },
+    Group {
+        name: wild_mobs::TRAP_GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            wild_mobs::compare(&wild_mobs::TRAP, vanilla, ours)
         },
     },
     Group {

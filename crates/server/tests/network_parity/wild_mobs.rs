@@ -133,6 +133,7 @@ pub const CRACK_GROUP: &str = "wild-crack";
 pub const RIDE_GROUP: &str = "wild-ride";
 pub const POPPY_GROUP: &str = "wild-poppy";
 pub const GHASTLING_GROUP: &str = "wild-ghastling";
+pub const TRAP_GROUP: &str = "wild-trap";
 pub const SPAWNING_GROUP: &str = "wild-spawning";
 pub const LUSH_SPAWNING_GROUP: &str = "wild-lush-spawning";
 pub const NETHER_SPAWNING_GROUP: &str = "wild-nether-spawning";
@@ -153,7 +154,7 @@ pub struct Wild {
     script: Script,
 }
 
-pub const ALL: [&Wild; 108] = [&BEARS, &FOXES, &PANDAS, &CATS, &ENDERMEN, &SLIMES, &DROWNED, &RAIDERS, &UNDEAD, &FARM, &VILLAGE, &NETHER, &HERDS, &POND, &MEADOW, &SEA, &DARK, &RARE, &BRUTES, &SKY, &ODD, &WARDEN, &STEEDS, &SHELLS, &DEEP, &CASTERS, &CHORES, &WITHER, &WOLOLO, &RAID, &BEDTIME, &AMBUSH, &SUMMONERS, &FIRE, &GUSTS, &STARE, &ROAR, &DAYLIGHT, &SWARM, &FROST, &STATUES, &CUBS, &BERRIES, &CHARGE, &GOO, &BOARS, &HEALERS, &BLINK, &EGGS, &BELL, &VICTORY, &TRIDENT, &HOLD, &FADING, &TRUST, &SNEEZE, &GRUMPY, &LURE, &MIMIC, &BULLETS, &SHOULDER, &SPLIT, &CARAVAN, &CREEP, &SHY, &DREAD, &TOW, &VOLLEY, &BARTER, &BEG, &TONGUE, &SWOOP, &NAP, &HEXES, &GIFT, &HIVE, &RAM, &KILLER, &FLUTTER, &DIVE, &SNATCH, &FROGSPAWN, &MELEE, &DIG, &HEED, &SURFACE, &WORRIED, &STUCK, &PIKE, &CRAMPED, &HOP, &WINGS, &STRAFE, &SIEGE, &TRADER, &PROTECTOR, &SUMMON, &STOMP, &CRACK, &RIDE, &POPPY, &GHASTLING, &SPAWNING, &LUSH_SPAWNING, &NETHER_SPAWNING, &END_SPAWNING, &NOISE_SPAWNING, &NOISE_TICKS];
+pub const ALL: [&Wild; 109] = [&BEARS, &FOXES, &PANDAS, &CATS, &ENDERMEN, &SLIMES, &DROWNED, &RAIDERS, &UNDEAD, &FARM, &VILLAGE, &NETHER, &HERDS, &POND, &MEADOW, &SEA, &DARK, &RARE, &BRUTES, &SKY, &ODD, &WARDEN, &STEEDS, &SHELLS, &DEEP, &CASTERS, &CHORES, &WITHER, &WOLOLO, &RAID, &BEDTIME, &AMBUSH, &SUMMONERS, &FIRE, &GUSTS, &STARE, &ROAR, &DAYLIGHT, &SWARM, &FROST, &STATUES, &CUBS, &BERRIES, &CHARGE, &GOO, &BOARS, &HEALERS, &BLINK, &EGGS, &BELL, &VICTORY, &TRIDENT, &HOLD, &FADING, &TRUST, &SNEEZE, &GRUMPY, &LURE, &MIMIC, &BULLETS, &SHOULDER, &SPLIT, &CARAVAN, &CREEP, &SHY, &DREAD, &TOW, &VOLLEY, &BARTER, &BEG, &TONGUE, &SWOOP, &NAP, &HEXES, &GIFT, &HIVE, &RAM, &KILLER, &FLUTTER, &DIVE, &SNATCH, &FROGSPAWN, &MELEE, &DIG, &HEED, &SURFACE, &WORRIED, &STUCK, &PIKE, &CRAMPED, &HOP, &WINGS, &STRAFE, &SIEGE, &TRADER, &PROTECTOR, &SUMMON, &STOMP, &CRACK, &RIDE, &POPPY, &GHASTLING, &TRAP, &SPAWNING, &LUSH_SPAWNING, &NETHER_SPAWNING, &END_SPAWNING, &NOISE_SPAWNING, &NOISE_TICKS];
 
 pub const BEARS: Wild = Wild {
     group: BEARS_GROUP,
@@ -1882,6 +1883,29 @@ const GHASTLING_ACTS: &[Act] = &[
     Act::Run(GHASTLING.looks),
     Act::Step(GHASTLING_TICKS),
     Act::Run(GHASTLING.looks),
+];
+
+pub const TRAP: Wild = Wild {
+    group: TRAP_GROUP,
+    scene: &["gamemode creative", "time set midnight", "difficulty normal"],
+    masked: None,
+    mobs: &[r#"summon skeleton_horse 14.5 -60 12.5 {UUID:[I;9,9,117,1],SkeletonTrap:1b,Tags:["wild"]}"#],
+    looks: &[
+        "execute if entity @e[type=skeleton]",
+        "execute if entity @e[type=skeleton_horse]",
+    ],
+    script: |session| play_acts_killing(session, &TRAP, TRAP_ACTS, TRAP_KILL),
+};
+
+const TRAP_TICKS: u64 = 120;
+const TRAP_KILL: &[&str] = &["kill @e[type=skeleton]", "kill @e[type=skeleton_horse]", "kill @e[type=item]"];
+const TRAP_ACTS: &[Act] = &[
+    Act::Step(TRAP_TICKS),
+    Act::Run(TRAP.looks),
+    Act::Step(TRAP_TICKS),
+    Act::Run(TRAP.looks),
+    Act::Step(TRAP_TICKS),
+    Act::Run(TRAP.looks),
 ];
 
 const RIDE_TICKS: u64 = 150;
