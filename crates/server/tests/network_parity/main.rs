@@ -128,6 +128,9 @@ mod hardcore;
 mod global_sounds;
 mod turtle_helmet;
 mod nether_anchor;
+mod elytra_check;
+mod portal_rules;
+mod decay_rules;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -1541,6 +1544,33 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             nether_anchor::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: elytra_check::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            elytra_check::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: portal_rules::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            portal_rules::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: decay_rules::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            decay_rules::compare(vanilla, ours)
         },
     },
     Group {

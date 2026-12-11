@@ -19,7 +19,7 @@ use super::services::{MockServices, MojangKey};
 use super::network_threads::record_probes;
 use super::tape::Tape;
 use super::{
-    MANIFEST_DIR, broken_stats, chunks, configuration_tasks, console, datapacks, demo, ender_eyes, hardcore, entity_files, explorer_maps, far_structures, intention, locate, light, maps, nether_anchor, noise, players, regions, returning, saved,
+    MANIFEST_DIR, broken_stats, chunks, configuration_tasks, console, datapacks, demo, ender_eyes, hardcore, entity_files, explorer_maps, far_structures, intention, locate, light, maps, nether_anchor, noise, portal_rules, players, regions, returning, saved,
     crossing, portal_entities, portal_spawns, portals, registry_tags, reloading, send_frames, server_settings, services, speed, startup_properties, text_filter, tick_kick, travel,
     status_request, upgraded_world, wild_mobs, world, worldgen_pack,
 };
@@ -148,7 +148,7 @@ pub fn free_port() -> u16 {
     port
 }
 
-const VIEW_DISTANCES: [(&str, u8); 25] = [
+const VIEW_DISTANCES: [(&str, u8); 26] = [
     (wild_mobs::PROTECTOR_GROUP, wild_mobs::FAR_SPAWNING_DISTANCE),
     (wild_mobs::TRADER_GROUP, wild_mobs::FAR_SPAWNING_DISTANCE),
     (wild_mobs::NOISE_SPAWNING_GROUP, wild_mobs::FAR_SPAWNING_DISTANCE),
@@ -162,6 +162,7 @@ const VIEW_DISTANCES: [(&str, u8); 25] = [
     (ender_eyes::GROUP, explorer_maps::VIEW_DISTANCE),
     (maps::NETHER_GROUP, portals::VIEW_DISTANCE),
     (nether_anchor::GROUP, portals::VIEW_DISTANCE),
+    (portal_rules::GROUP, portals::VIEW_DISTANCE),
     ("chunks", chunks::VIEW_DISTANCE),
     ("travel", travel::VIEW_DISTANCE),
     (noise::GROUP, noise::VIEW_DISTANCE),
