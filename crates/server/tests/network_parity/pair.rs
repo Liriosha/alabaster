@@ -19,7 +19,7 @@ use super::services::{MockServices, MojangKey};
 use super::network_threads::record_probes;
 use super::tape::Tape;
 use super::{
-    MANIFEST_DIR, broken_stats, chunks, configuration_tasks, console, datapacks, demo, ender_eyes, entity_files, explorer_maps, far_structures, intention, locate, light, maps, noise, players, regions, returning, saved,
+    MANIFEST_DIR, broken_stats, chunks, configuration_tasks, console, datapacks, demo, ender_eyes, hardcore, entity_files, explorer_maps, far_structures, intention, locate, light, maps, noise, players, regions, returning, saved,
     crossing, portal_entities, portal_spawns, portals, registry_tags, reloading, send_frames, server_settings, services, speed, startup_properties, text_filter, tick_kick, travel,
     status_request, upgraded_world, wild_mobs, world, worldgen_pack,
 };
@@ -302,6 +302,7 @@ impl Side {
         datapacks::install(name, &dir.join("world"));
         light::prepare_world(name, &dir.join("world"));
         demo::prepare_world(name, &dir.join("world"));
+        hardcore::prepare_world(name, &dir.join("world"));
         let seeded = wild_mobs::seeded(name);
         let command = if vanilla {
             let mut jvm_args = vec![format!("{DISCOVERY_PROPERTY}{}", services.discovery_url)];
