@@ -194,6 +194,7 @@ mod leashes;
 mod map_crafting;
 mod map_data;
 mod explorer_maps;
+mod ender_eyes;
 mod maps;
 mod game_test_runs;
 mod game_tests;
@@ -4710,6 +4711,18 @@ const GROUPS: &[Group] = &[
             far_structures::set_up(pair);
             let (vanilla, ours) = pair.addresses();
             far_structures::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: ender_eyes::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[],
+        run: |pair| {
+            pair.noise = true;
+            pair.compares_saved = true;
+            ender_eyes::set_up(pair);
+            let (vanilla, ours) = pair.addresses();
+            ender_eyes::compare(vanilla, ours)
         },
     },
     Group {
