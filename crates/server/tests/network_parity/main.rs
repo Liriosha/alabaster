@@ -121,6 +121,7 @@ mod hunger_pangs;
 mod rule_flips;
 mod block_odds;
 mod vault_odds;
+mod rule_turns;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -1471,6 +1472,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             vault_odds::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: rule_turns::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            rule_turns::compare(vanilla, ours)
         },
     },
     Group {
