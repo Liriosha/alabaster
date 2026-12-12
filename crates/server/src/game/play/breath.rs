@@ -25,22 +25,31 @@ const DROWN_DAMAGE: f32 = 2.0;
 const TURTLE_HELMET_BREATH: i32 = 200;
 
 static TURTLE_HELMET: LazyLock<u32> = LazyLock::new(|| {
-    calcite_data::registry("minecraft:item").and_then(|items| items.id_of("minecraft:turtle_helmet")).expect("vanilla has the turtle helmet") as u32
+    calcite_data::registry("minecraft:item")
+        .and_then(|items| items.id_of("minecraft:turtle_helmet"))
+        .expect("vanilla has the turtle helmet") as u32
 });
 
 impl PlayListener {
     pub(super) fn tick_turtle_helmet(&mut self, arena: &mut Arena) {
-        if self.movement.wetness.contact.eyes_in(FluidType::is_water) || !self.wears(*TURTLE_HELMET) {
+        if self.movement.wetness.contact.eyes_in(FluidType::is_water) || !self.wears(*TURTLE_HELMET)
+        {
             return;
         }
-        let mut breath = EffectInstance::new(WATER_BREATHING, TURTLE_HELMET_BREATH, 0, false, false);
+        let mut breath =
+            EffectInstance::new(WATER_BREATHING, TURTLE_HELMET_BREATH, 0, false, false);
         breath.show_icon = true;
         self.add_effect(breath, arena);
     }
 
     fn wears(&self, item: u32) -> bool {
         EquipmentSlot::VALUES.into_iter().any(|slot| {
-            self.equipped(slot).is_some_and(|stack| stack.item == item && stack.equippable().is_some_and(|equippable| equippable.slot == slot))
+            self.equipped(slot).is_some_and(|stack| {
+                stack.item == item
+                    && stack
+                        .equippable()
+                        .is_some_and(|equippable| equippable.slot == slot)
+            })
         })
     }
 
@@ -49,7 +58,9 @@ impl PlayListener {
             self.refill_air();
             return;
         }
-        let water_breathing = [WATER_BREATHING, CONDUIT_POWER, BREATH_OF_THE_NAUTILUS].into_iter().any(|effect| self.effects.has(effect));
+        let water_breathing = [WATER_BREATHING, CONDUIT_POWER, BREATH_OF_THE_NAUTILUS]
+            .into_iter()
+            .any(|effect| self.effects.has(effect));
         if !water_breathing && !self.abilities.invulnerable() {
             let air = self.decreased_air();
             self.entity_data.set_air(air);
@@ -66,12 +77,22 @@ impl PlayListener {
         if !self.movement.wetness.contact.eyes_in(FluidType::is_water) {
             return false;
         }
-        let eye = self.eye_position(arena.shared, true).map(|axis| axis.floor() as i32);
-        arena.shared.world.block_state(self.level, eye).block().name() != BUBBLE_COLUMN
+        let eye = self
+            .eye_position(arena.shared, true)
+            .map(|axis| axis.floor() as i32);
+        arena
+            .shared
+            .world
+            .block_state(self.level, eye)
+            .block()
+            .name()
+            != BUBBLE_COLUMN
     }
 
     fn effects_refill_air(&self) -> bool {
-        !self.effects.has(BREATH_OF_THE_NAUTILUS) || self.effects.has(WATER_BREATHING) || self.effects.has(CONDUIT_POWER)
+        !self.effects.has(BREATH_OF_THE_NAUTILUS)
+            || self.effects.has(WATER_BREATHING)
+            || self.effects.has(CONDUIT_POWER)
     }
 
     fn refill_air(&mut self) {
@@ -85,7 +106,11 @@ impl PlayListener {
         let air = self.entity_data.air();
         self.attributes.ensure(OXYGEN_BONUS);
         let bonus = self.attributes.value(OXYGEN_BONUS);
-        if bonus > 0.0 && self.random.next_double() >= 1.0 / (bonus + 1.0) { air } else { air - 1 }
+        if bonus > 0.0 && self.random.next_double() >= 1.0 / (bonus + 1.0) {
+            air
+        } else {
+            air - 1
+        }
     }
 
     fn drown(&mut self, arena: &mut Arena) {

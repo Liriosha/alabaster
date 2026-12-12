@@ -105,7 +105,10 @@ impl PacketWriter {
         self
     }
 
-    pub fn checked_nbt(&mut self, tag: &calcite_nbt::Tag) -> Result<&mut PacketWriter, EncodeError> {
+    pub fn checked_nbt(
+        &mut self,
+        tag: &calcite_nbt::Tag,
+    ) -> Result<&mut PacketWriter, EncodeError> {
         if !calcite_nbt::write_any_reporting(Some(tag), &mut self.0).is_empty() {
             return Err(EncodeError::StringTooLong);
         }

@@ -11,16 +11,19 @@ use calcite_world::{Chunk, ChunkStorage, ReadFailure, SavedParts, serialize};
 
 use super::chunk_report::{ChunkReporter, Storage};
 use super::loader::{Read, Request};
+use super::proto::{Proto, serialize_proto};
 use super::region_log::{log_region_reports, log_stream_problem};
 use super::save_pacing::{Next, Pacing};
 use super::workers::{Dispatch, Work};
-use super::proto::{Proto, serialize_proto};
 use crate::log::{self, IO_THREAD};
-use crate::performance::{self, Area, Performance};
 use crate::nbt_strings;
+use crate::performance::{self, Area, Performance};
 
 pub enum Payload {
-    Full { chunk: Arc<Chunk>, parts: SavedParts },
+    Full {
+        chunk: Arc<Chunk>,
+        parts: SavedParts,
+    },
     Proto(Box<Proto>, Compound),
 }
 
@@ -59,8 +62,12 @@ impl IoHandle {
 
     pub fn scan(&self, level: usize, pos: (i32, i32)) -> Scanned {
         let (reply, answer) = channel();
-        self.0.send(Message::Scan(level, pos, reply)).map_err(|_| "the chunk IO thread has stopped".to_owned())?;
-        answer.recv().map_err(|_| "the chunk IO thread has stopped".to_owned())?
+        self.0
+            .send(Message::Scan(level, pos, reply))
+            .map_err(|_| "the chunk IO thread has stopped".to_owned())?;
+        answer
+            .recv()
+            .map_err(|_| "the chunk IO thread has stopped".to_owned())?
     }
 }
 
@@ -78,7 +85,11 @@ pub struct ChunkIo {
 }
 
 impl ChunkIo {
-    pub fn start(levels: Vec<LevelFiles>, reads: Dispatch, performance: Arc<Performance>) -> std::io::Result<ChunkIo> {
+    pub fn start(
+        levels: Vec<LevelFiles>,
+        reads: Dispatch,
+        performance: Arc<Performance>,
+    ) -> std::io::Result<ChunkIo> {
         let (jobs, waiting) = channel();
         let (entities, entity_reads) = channel();
         let thread = thread::Builder::new()
@@ -141,8 +152,20 @@ impl ChunkIo {
     }
 }
 
-fn work(waiting: &Receiver<Message>, levels: &[LevelFiles], (reads, entity_reads): (&Dispatch, &Sender<EntityRead>), performance: &Performance) {
-    let mut io = Io { levels, reads, entity_reads, performance, storages: HashMap::new(), entity_storages: HashMap::new() };
+fn work(
+    waiting: &Receiver<Message>,
+    levels: &[LevelFiles],
+    (reads, entity_reads): (&Dispatch, &Sender<EntityRead>),
+    performance: &Performance,
+) {
+    let mut io = Io {
+        levels,
+        reads,
+        entity_reads,
+        performance,
+        storages: HashMap::new(),
+        entity_storages: HashMap::new(),
+    };
     let mut pacing = Pacing::new();
     loop {
         match pacing.next(waiting) {
@@ -181,9 +204,15 @@ impl Message {
     fn waits_for(&self, pending: &Message) -> bool {
         match (self, pending) {
             (Message::Flush(_) | Message::Stop, _) => true,
-            (Message::Read(request), Message::Save(job)) => job.level == request.level && job.pos == (request.x, request.z),
-            (Message::Scan(level, pos, _), Message::Save(job)) => job.level == *level && job.pos == *pos,
-            (Message::ReadEntities(level, pos), Message::SaveEntities(saved, at, _)) => saved == level && at == pos,
+            (Message::Read(request), Message::Save(job)) => {
+                job.level == request.level && job.pos == (request.x, request.z)
+            }
+            (Message::Scan(level, pos, _), Message::Save(job)) => {
+                job.level == *level && job.pos == *pos
+            }
+            (Message::ReadEntities(level, pos), Message::SaveEntities(saved, at, _)) => {
+                saved == level && at == pos
+            }
             _ => false,
         }
     }
@@ -199,10 +228,18 @@ struct Io<'a> {
 }
 
 impl Io<'_> {
-    fn write_paced(&mut self, message: Message, pacing: &mut Pacing<Message>, performance: &Performance) {
+    fn write_paced(
+        &mut self,
+        message: Message,
+        pacing: &mut Pacing<Message>,
+        performance: &Performance,
+    ) {
         let started = Instant::now();
         self.handle(message);
-        pacing.rest(performance::rest_after(started.elapsed(), performance.share(Area::Saving)));
+        pacing.rest(performance::rest_after(
+            started.elapsed(),
+            performance.share(Area::Saving),
+        ));
     }
 
     fn handle(&mut self, message: Message) -> bool {
@@ -210,35 +247,63 @@ impl Io<'_> {
         match message {
             Message::Read(request) => {
                 let files = &levels[request.level];
-                let storage = self.storages.entry(request.level).or_insert_with(|| ChunkStorage::reporting(files.regions.clone()));
+                let storage = self
+                    .storages
+                    .entry(request.level)
+                    .or_insert_with(|| ChunkStorage::reporting(files.regions.clone()));
                 let nbt = loaded(storage, (request.x, request.z));
                 self.reads.send(Work::Parse(Read { request, nbt }));
             }
             Message::Save(job) => {
-                let LevelFiles { regions, dimension_type, reporter, .. } = &levels[job.level];
+                let LevelFiles {
+                    regions,
+                    dimension_type,
+                    reporter,
+                    ..
+                } = &levels[job.level];
                 let level = self.performance.deflate_level();
-                let storage = self.storages.entry(job.level).or_insert_with(|| ChunkStorage::reporting(regions.clone()));
+                let storage = self
+                    .storages
+                    .entry(job.level)
+                    .or_insert_with(|| ChunkStorage::reporting(regions.clone()));
                 storage.set_deflate_level(level);
                 let (x, z) = job.pos;
                 let tag = match job.payload {
-                    Payload::Full { chunk, parts } => serialize(&chunk, dimension_type, parts, job.game_time),
-                    Payload::Proto(proto, structures) => serialize_proto(&proto, structures, dimension_type, job.game_time),
+                    Payload::Full { chunk, parts } => {
+                        serialize(&chunk, dimension_type, parts, job.game_time)
+                    }
+                    Payload::Proto(proto, structures) => {
+                        serialize_proto(&proto, structures, dimension_type, job.game_time)
+                    }
                 };
                 let written = storage.write(x, z, &tag);
                 log_region_reports(storage);
                 if let Err(error) = written {
-                    log::error_from(IO_THREAD, &format!("Failed to store chunk [{x}, {z}]\n{error}"));
+                    log::error_from(
+                        IO_THREAD,
+                        &format!("Failed to store chunk [{x}, {z}]\n{error}"),
+                    );
                     reporter.save_failed(IO_THREAD, Storage::Chunk, (x, z), &error);
                 }
                 nbt_strings::report_from_io(&storage.take_oversized());
             }
             Message::ReadEntities(level, (x, z)) => {
-                let storage = self.entity_storages.entry(level).or_insert_with(|| ChunkStorage::reporting(levels[level].entities.clone()));
-                let _ = self.entity_reads.send(EntityRead { level, pos: (x, z), nbt: loaded(storage, (x, z)) });
+                let storage = self
+                    .entity_storages
+                    .entry(level)
+                    .or_insert_with(|| ChunkStorage::reporting(levels[level].entities.clone()));
+                let _ = self.entity_reads.send(EntityRead {
+                    level,
+                    pos: (x, z),
+                    nbt: loaded(storage, (x, z)),
+                });
             }
             Message::SaveEntities(level, (x, z), tag) => {
                 let deflate_level = self.performance.deflate_level();
-                let storage = self.entity_storages.entry(level).or_insert_with(|| ChunkStorage::reporting(levels[level].entities.clone()));
+                let storage = self
+                    .entity_storages
+                    .entry(level)
+                    .or_insert_with(|| ChunkStorage::reporting(levels[level].entities.clone()));
                 storage.set_deflate_level(deflate_level);
                 let written = match tag {
                     Some(tag) => storage.write(x, z, &tag),
@@ -247,16 +312,30 @@ impl Io<'_> {
                 log_region_reports(storage);
                 nbt_strings::report_from_io(&storage.take_oversized());
                 if let Err(error) = written {
-                    log::error_from(IO_THREAD, &format!("Failed to store chunk [{x}, {z}]\n{error}"));
-                    log::error_from(IO_THREAD, &format!("Failed to store entity chunk [{x}, {z}]\n{error}"));
-                    levels[level].reporter.save_failed(IO_THREAD, Storage::Entities, (x, z), &error);
+                    log::error_from(
+                        IO_THREAD,
+                        &format!("Failed to store chunk [{x}, {z}]\n{error}"),
+                    );
+                    log::error_from(
+                        IO_THREAD,
+                        &format!("Failed to store entity chunk [{x}, {z}]\n{error}"),
+                    );
+                    levels[level].reporter.save_failed(
+                        IO_THREAD,
+                        Storage::Entities,
+                        (x, z),
+                        &error,
+                    );
                 }
             }
             Message::Flush(done) => {
                 let _ = done.send(());
             }
             Message::Scan(level, (x, z), reply) => {
-                let storage = self.storages.entry(level).or_insert_with(|| ChunkStorage::reporting(levels[level].regions.clone()));
+                let storage = self
+                    .storages
+                    .entry(level)
+                    .or_insert_with(|| ChunkStorage::reporting(levels[level].regions.clone()));
                 let _ = reply.send(read(storage, (x, z)));
             }
             Message::Stop => return false,
@@ -265,7 +344,11 @@ impl Io<'_> {
     }
 
     fn close(&mut self) {
-        for storage in self.storages.values_mut().chain(self.entity_storages.values_mut()) {
+        for storage in self
+            .storages
+            .values_mut()
+            .chain(self.entity_storages.values_mut())
+        {
             log_region_reports(storage);
             if let Err(error) = storage.close() {
                 log::error(&format!("Failed to close a region file\n{error}"));
@@ -277,7 +360,10 @@ impl Io<'_> {
 fn loaded(storage: &mut ChunkStorage, (x, z): (i32, i32)) -> Result<Option<Compound>, String> {
     let nbt = read(storage, (x, z));
     if let Err(error) = &nbt {
-        log::warn_from(IO_THREAD, &format!("Failed to read chunk [{x}, {z}]\n{error}"));
+        log::warn_from(
+            IO_THREAD,
+            &format!("Failed to read chunk [{x}, {z}]\n{error}"),
+        );
     }
     nbt
 }

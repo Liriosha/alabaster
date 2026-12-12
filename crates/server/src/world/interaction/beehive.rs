@@ -25,10 +25,13 @@ static GLASS_BOTTLE: LazyLock<u32> = LazyLock::new(|| item_named("minecraft:glas
 static HONEY_BOTTLE: LazyLock<u32> = LazyLock::new(|| item_named("minecraft:honey_bottle"));
 static SHEAR_SOUND: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.beehive.shear"));
 static BOTTLE_FILL: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:item.bottle.fill"));
-static VIRTUAL_POST: LazyLock<VoxelShape> = LazyLock::new(|| box_shape([0.375, 0.0, 0.375], [0.625, 1.0, 0.625]));
+static VIRTUAL_POST: LazyLock<VoxelShape> =
+    LazyLock::new(|| box_shape([0.375, 0.0, 0.375], [0.625, 1.0, 0.625]));
 
 fn honey(state: BlockState) -> i32 {
-    value(state, HONEY_LEVEL).and_then(|level| level.parse().ok()).unwrap_or(0)
+    value(state, HONEY_LEVEL)
+        .and_then(|level| level.parse().ok())
+        .unwrap_or(0)
 }
 
 pub struct HiveInfo {
@@ -41,7 +44,10 @@ pub struct HiveInfo {
 impl Level {
     pub fn hives_in(&self, chunk: (i32, i32)) -> Vec<Pos> {
         let entities = self.chunk_block_entities(chunk).into_iter();
-        entities.filter(|entity| matches!(entity.data, Data::Beehive(_))).map(|entity| entity.pos).collect()
+        entities
+            .filter(|entity| matches!(entity.data, Data::Beehive(_)))
+            .map(|entity| entity.pos)
+            .collect()
     }
 
     pub fn hive_at(&self, pos: Pos) -> Option<HiveInfo> {
@@ -49,7 +55,12 @@ impl Level {
             return None;
         };
         let state = self.block(pos);
-        Some(HiveInfo { block: state.block().id(), occupants: hive.bees.len(), honey: honey(state), sedated: self.is_smokey(pos) })
+        Some(HiveInfo {
+            block: state.block().id(),
+            occupants: hive.bees.len(),
+            honey: honey(state),
+            sedated: self.is_smokey(pos),
+        })
     }
 
     pub fn is_smokey(&self, pos: Pos) -> bool {
@@ -59,16 +70,29 @@ impl Level {
             if is_lit_campfire(state) {
                 return true;
             }
-            if join_is_not_empty(&VIRTUAL_POST, &block_collision_shape(state, self, pos), BooleanOp::AND) {
+            if join_is_not_empty(
+                &VIRTUAL_POST,
+                &block_collision_shape(state, self, pos),
+                BooleanOp::AND,
+            ) {
                 return is_lit_campfire(self.block(Direction::Down.relative(below)));
             }
         }
         false
     }
 
-    pub(in crate::world) fn beehive_will_destroy(&mut self, pos: Pos, state: BlockState, breaker: &Breaker) -> Result<(), NotPorted> {
+    pub(in crate::world) fn beehive_will_destroy(
+        &mut self,
+        pos: Pos,
+        state: BlockState,
+        breaker: &Breaker,
+    ) -> Result<(), NotPorted> {
         let has_bees = self.beehive_has_bees(pos);
-        if !breaker.prevents_drops || !breaker.block_drops || !self.is_beehive(pos) || !has_bees && honey(state) == 0 {
+        if !breaker.prevents_drops
+            || !breaker.block_drops
+            || !self.is_beehive(pos)
+            || !has_bees && honey(state) == 0
+        {
             return Ok(());
         }
         let stack = ItemStack::new(state.block().item(), 1, Patch::default());
@@ -90,8 +114,16 @@ impl Level {
     }
 }
 
-pub fn harvest_hive(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, effects: &mut Vec<Effect>) -> Result<BlockUse, NotPorted> {
-    let Some(stack) = hand.held.filter(|stack| honey(state) >= FULL && (stack.item == *SHEARS || stack.item == *GLASS_BOTTLE)) else {
+pub fn harvest_hive(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    hand: &Hand,
+    effects: &mut Vec<Effect>,
+) -> Result<BlockUse, NotPorted> {
+    let Some(stack) = hand.held.filter(|stack| {
+        honey(state) >= FULL && (stack.item == *SHEARS || stack.item == *GLASS_BOTTLE)
+    }) else {
         return Ok(BlockUse::TryEmptyHand);
     };
     let smokey = level.is_smokey(pos);
@@ -126,7 +158,12 @@ pub fn harvest_hive(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand,
             level.queue_effect(Effect::AngerBees(pos));
         }
         level.reset_honey(state, pos);
-        level.release_hive(pos, state, ReleaseStatus::Emergency, hand.source.map(|source| source.uuid));
+        level.release_hive(
+            pos,
+            state,
+            ReleaseStatus::Emergency,
+            hand.source.map(|source| source.uuid),
+        );
     }
     level.drain_events(effects);
     Ok(BlockUse::Used(outcome))

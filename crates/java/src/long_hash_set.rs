@@ -24,7 +24,12 @@ impl Default for LongOpenHashSet {
 impl LongOpenHashSet {
     pub fn with_expected(expected: usize) -> LongOpenHashSet {
         let table = array_size(expected);
-        LongOpenHashSet { keys: vec![0; table], contains_zero: false, size: 0, max_fill: max_fill(table) }
+        LongOpenHashSet {
+            keys: vec![0; table],
+            contains_zero: false,
+            size: 0,
+            max_fill: max_fill(table),
+        }
     }
 
     pub fn len(&self) -> usize {
@@ -86,7 +91,8 @@ impl LongOpenHashSet {
 
     pub fn iter(&self) -> impl Iterator<Item = i64> + '_ {
         let zero = self.contains_zero.then_some(0);
-        zero.into_iter().chain(self.keys.iter().rev().copied().filter(|&key| key != 0))
+        zero.into_iter()
+            .chain(self.keys.iter().rev().copied().filter(|&key| key != 0))
     }
 
     fn rehash(&mut self, table: usize) {

@@ -19,7 +19,11 @@ pub enum Problem {
 
 impl Problem {
     pub fn expected(chars: &[char]) -> String {
-        chars.iter().map(char::to_string).collect::<Vec<_>>().join("|")
+        chars
+            .iter()
+            .map(char::to_string)
+            .collect::<Vec<_>>()
+            .join("|")
     }
 }
 
@@ -49,7 +53,10 @@ pub fn suggestions(input: &str, start: usize) -> Option<(usize, Vec<String>)> {
         .flat_map(|entry| match entry.hint {
             Hint::None => Vec::new(),
             Hint::Chars(chars) => chars.iter().map(char::to_string).collect(),
-            Hint::Builtins => grammar::BUILTINS.iter().map(|name| (*name).to_owned()).collect(),
+            Hint::Builtins => grammar::BUILTINS
+                .iter()
+                .map(|name| (*name).to_owned())
+                .collect(),
         })
         .collect();
     Some((cursor, values))

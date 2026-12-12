@@ -1,7 +1,7 @@
+use crate::clock::Moment;
 use std::cell::Cell;
 use std::sync::Arc;
 use std::time::Duration;
-use crate::clock::Moment;
 
 use calcite_java::uuid::random_uuid;
 
@@ -132,8 +132,12 @@ impl Shared {
         };
         shared.set_difficulty(difficulty);
         for level in &mut shared.world.levels {
-            level.blocks.set_max_chained_updates(shared.properties.max_chained_neighbor_updates);
-            level.border.set_absolute_max_size(shared.properties.max_world_size);
+            level
+                .blocks
+                .set_max_chained_updates(shared.properties.max_chained_neighbor_updates);
+            level
+                .border
+                .set_absolute_max_size(shared.properties.max_world_size);
         }
         shared
     }
@@ -143,7 +147,11 @@ impl Shared {
     }
 
     pub fn set_difficulty(&mut self, difficulty: u8) {
-        self.difficulty = if self.world.data.hardcore { HARD } else { difficulty };
+        self.difficulty = if self.world.data.hardcore {
+            HARD
+        } else {
+            difficulty
+        };
         self.world.difficulty = self.difficulty;
         super::spawning::update_mob_spawning_flags(&mut self.world);
         super::spawning::update_spawning_monsters(&mut self.world);
@@ -166,7 +174,9 @@ impl Shared {
     pub(super) fn profile_named(&mut self, name: &str) -> Option<crate::messages::Profile> {
         let services = Arc::clone(&self.services);
         let resolve_offline = !self.properties.online_mode;
-        self.user_cache.get(name, |lowered| super::commands::profiles::lookup_game_profile(&services, lowered, resolve_offline))
+        self.user_cache.get(name, |lowered| {
+            super::commands::profiles::lookup_game_profile(&services, lowered, resolve_offline)
+        })
     }
 
     pub(super) fn world_and_ids(&mut self) -> (&mut World, &Cell<i32>) {

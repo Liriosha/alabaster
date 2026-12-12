@@ -14,7 +14,10 @@ pub struct IdentityHashes {
 
 impl Default for IdentityHashes {
     fn default() -> IdentityHashes {
-        IdentityHashes { random: LegacyRandom::new(unique_seed()), known: HashMap::new() }
+        IdentityHashes {
+            random: LegacyRandom::new(unique_seed()),
+            known: HashMap::new(),
+        }
     }
 }
 
@@ -38,7 +41,9 @@ impl IdentityHashes {
             EnvironmentRef::Named(id) => self.of(format!("environment {id}")),
             EnvironmentRef::Inline(definition) => self.of(format!("inline {definition:?}")),
         };
-        environment.wrapping_mul(31).wrapping_add(self.of(format!("dimension {level}")))
+        environment
+            .wrapping_mul(31)
+            .wrapping_add(self.of(format!("dimension {level}")))
     }
 
     pub fn test(&mut self, id: &str) -> i32 {
@@ -54,7 +59,13 @@ pub fn hash_map_order<T>(entries: Vec<(i32, T)>) -> Vec<T> {
     let mut placed: Vec<(usize, usize, T)> = entries
         .into_iter()
         .enumerate()
-        .map(|(inserted, (hash, entry))| (((hash ^ ((hash as u32) >> 16) as i32) as u32 as usize) & (capacity - 1), inserted, entry))
+        .map(|(inserted, (hash, entry))| {
+            (
+                ((hash ^ ((hash as u32) >> 16) as i32) as u32 as usize) & (capacity - 1),
+                inserted,
+                entry,
+            )
+        })
         .collect();
     placed.sort_by_key(|&(bucket, inserted, _)| (bucket, inserted));
     placed.into_iter().map(|(_, _, entry)| entry).collect()

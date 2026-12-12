@@ -17,25 +17,47 @@ const FILL: &[&str] = &[
 ];
 
 fn limited_then_filtered(limit: i32) -> String {
-    format!(r#"{{type:"minecraft:filtered",item_filter:{DIAMONDS},slot_source:{{type:"minecraft:limit_slots",limit:{limit},slot_source:{HOTBAR}}}}}"#)
+    format!(
+        r#"{{type:"minecraft:filtered",item_filter:{DIAMONDS},slot_source:{{type:"minecraft:limit_slots",limit:{limit},slot_source:{HOTBAR}}}}}"#
+    )
 }
 
 fn filtered_then_limited(limit: i32) -> String {
-    format!(r#"{{type:"minecraft:limit_slots",limit:{limit},slot_source:{{type:"minecraft:filtered",item_filter:{DIAMONDS},slot_source:{HOTBAR}}}}}"#)
+    format!(
+        r#"{{type:"minecraft:limit_slots",limit:{limit},slot_source:{{type:"minecraft:filtered",item_filter:{DIAMONDS},slot_source:{HOTBAR}}}}}"#
+    )
 }
 
 fn limits(session: &mut Session) {
     let lines = [
-        format!(r#"item modify entity @s {} {{type:"minecraft:set_count",count:7}}"#, limited_then_filtered(2)),
+        format!(
+            r#"item modify entity @s {} {{type:"minecraft:set_count",count:7}}"#,
+            limited_then_filtered(2)
+        ),
         "data get entity @s Inventory".to_owned(),
-        format!(r#"item modify entity @s {} {{type:"minecraft:set_count",count:5}}"#, filtered_then_limited(2)),
+        format!(
+            r#"item modify entity @s {} {{type:"minecraft:set_count",count:5}}"#,
+            filtered_then_limited(2)
+        ),
         "data get entity @s Inventory".to_owned(),
-        format!("item replace entity @s {} with emerald 3", limited_then_filtered(3)),
+        format!(
+            "item replace entity @s {} with emerald 3",
+            limited_then_filtered(3)
+        ),
         "data get entity @s Inventory".to_owned(),
         "item replace entity @s hotbar.0 with stick".to_owned(),
-        format!("item replace entity @s {} with gold_ingot", limited_then_filtered(1)),
-        format!(r#"item modify entity @s {} {{type:"minecraft:set_count",count:2}}"#, limited_then_filtered(1)),
-        format!("item replace entity @s {} with gold_ingot", filtered_then_limited(1)),
+        format!(
+            "item replace entity @s {} with gold_ingot",
+            limited_then_filtered(1)
+        ),
+        format!(
+            r#"item modify entity @s {} {{type:"minecraft:set_count",count:2}}"#,
+            limited_then_filtered(1)
+        ),
+        format!(
+            "item replace entity @s {} with gold_ingot",
+            filtered_then_limited(1)
+        ),
         "data get entity @s Inventory".to_owned(),
         "clear".to_owned(),
     ];

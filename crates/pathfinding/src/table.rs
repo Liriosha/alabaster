@@ -20,7 +20,9 @@ impl TableKey for i64 {
 
 impl TableKey for [u64; 6] {
     fn spread(self) -> u64 {
-        self.iter().fold(0u64, |hash, &part| (hash ^ part).wrapping_mul(GOLDEN).rotate_left(23))
+        self.iter().fold(0u64, |hash, &part| {
+            (hash ^ part).wrapping_mul(GOLDEN).rotate_left(23)
+        })
     }
 }
 
@@ -83,7 +85,11 @@ impl<K: TableKey, V: Copy> FlatTable<K, V> {
     }
 
     fn grow(&mut self) {
-        let entries: Vec<(K, V)> = self.used.iter().filter_map(|&index| self.slots[index]).collect();
+        let entries: Vec<(K, V)> = self
+            .used
+            .iter()
+            .filter_map(|&index| self.slots[index])
+            .collect();
         let capacity = self.slots.len() * 2;
         self.slots = vec![None; capacity];
         self.shift = 64 - capacity.trailing_zeros();

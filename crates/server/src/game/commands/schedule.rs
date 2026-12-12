@@ -6,8 +6,8 @@ use super::super::Game;
 use super::super::functions::{Scheduled, Thrown};
 use super::super::text::Text;
 use super::arguments::{function_reference, identifier, integer};
-use super::message::{CommandError, Message, failure};
 use super::escaped::{self, IDENTIFIER_EXCEPTION};
+use super::message::{CommandError, Message, failure};
 use super::suggestions::{Builder, Suggester, suggest_resources};
 use super::{Ctx, Executor};
 
@@ -25,7 +25,12 @@ pub const EXECUTORS: &[(&str, Executor)] = &[
 pub const SUGGESTERS: &[(&str, Suggester)] = &[("schedule clear function", suggest_scheduled)];
 
 fn suggest_scheduled(game: &Game, _: &Ctx, mut builder: Builder) -> Suggestions<Message> {
-    if let Some(Err(message)) = game.scheduled.ids().map(identifier::read).find(Result::is_err) {
+    if let Some(Err(message)) = game
+        .scheduled
+        .ids()
+        .map(identifier::read)
+        .find(Result::is_err)
+    {
         escaped::throw(Thrown {
             class: IDENTIFIER_EXCEPTION,
             message,
@@ -50,16 +55,32 @@ fn schedule<const REPLACE: bool>(game: &mut Game, context: &Ctx) -> Result<i32, 
             if function.is_macro() {
                 return Err(failure("commands.schedule.macro", Vec::new()));
             }
-            (id.to_owned(), "commands.schedule.created.function", Scheduled::Function(id.to_owned()))
+            (
+                id.to_owned(),
+                "commands.schedule.created.function",
+                Scheduled::Function(id.to_owned()),
+            )
         }
-        None => (format!("{TAG_MARK}{id}"), "commands.schedule.created.tag", Scheduled::Tag(id.to_owned())),
+        None => (
+            format!("{TAG_MARK}{id}"),
+            "commands.schedule.created.tag",
+            Scheduled::Tag(id.to_owned()),
+        ),
     };
     if REPLACE {
         game.scheduled.remove(&key);
     }
     game.scheduled.schedule(&key, trigger, scheduled);
-    let arguments = vec![Tag::String(id.to_owned()), Tag::Int(time), Tag::Long(trigger)];
-    game.send_success(&context.source, || Text::translatable(callback, arguments).into_tag(), true);
+    let arguments = vec![
+        Tag::String(id.to_owned()),
+        Tag::Int(time),
+        Tag::Long(trigger),
+    ];
+    game.send_success(
+        &context.source,
+        || Text::translatable(callback, arguments).into_tag(),
+        true,
+    );
     Ok(trigger.rem_euclid(i64::from(i32::MAX)) as i32)
 }
 
@@ -67,7 +88,10 @@ fn clear(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let id = identifier(context, FUNCTION).to_owned();
     let count = game.scheduled.remove(&id);
     if count == 0 {
-        return Err(failure("commands.schedule.cleared.failure", vec![Tag::String(id)]));
+        return Err(failure(
+            "commands.schedule.cleared.failure",
+            vec![Tag::String(id)],
+        ));
     }
     let arguments = vec![Tag::Int(count), Tag::String(id)];
     game.send_success(

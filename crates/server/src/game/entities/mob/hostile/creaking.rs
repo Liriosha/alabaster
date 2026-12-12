@@ -1,4 +1,6 @@
-use calcite_data::entity_data_ids::{CREAKING_CAN_MOVE, CREAKING_HOME_POS, CREAKING_IS_ACTIVE, CREAKING_IS_TEARING_DOWN};
+use calcite_data::entity_data_ids::{
+    CREAKING_CAN_MOVE, CREAKING_HOME_POS, CREAKING_IS_ACTIVE, CREAKING_IS_TEARING_DOWN,
+};
 use calcite_nbt::{Compound, Tag};
 use calcite_pathfinding::{NavigationKind, PathType};
 use calcite_protocol::play::{EntityValue, pack_position, unpack_block_position};
@@ -52,7 +54,10 @@ impl Creaking {
 }
 
 pub fn is_creaking(entity: &Entity) -> bool {
-    matches!(state(entity).map(|mob| &mob.kind), Some(MobKind::Hostile(Hostile::Creaking(_))))
+    matches!(
+        state(entity).map(|mob| &mob.kind),
+        Some(MobKind::Hostile(Hostile::Creaking(_)))
+    )
 }
 
 pub fn creaking_of_mut(mob: &mut MobState) -> Option<&mut Creaking> {
@@ -87,7 +92,10 @@ pub fn set_tearing_down(data: &mut SynchedData) {
 
 pub fn set_transient(mob: &mut MobState, data: &mut SynchedData, pos: [i32; 3]) {
     let serializer = i32::from(calcite_data::data_serializers::OPTIONAL_BLOCK_POS);
-    data.set(CREAKING_HOME_POS, EntityValue::PresentBlockPos(serializer, pack_position(pos)));
+    data.set(
+        CREAKING_HOME_POS,
+        EntityValue::PresentBlockPos(serializer, pack_position(pos)),
+    );
     let malus = &mut mob.navigation.malus;
     malus.set(PathType::Damaging, DAMAGING_MALUS);
     malus.set(PathType::PowderSnow, POWDER_SNOW_MALUS);
@@ -106,7 +114,11 @@ pub fn load_home(mob: &mut MobState, tag: &Compound, data: &mut SynchedData) {
 }
 
 pub fn step_sound() -> StepSound {
-    StepSound::Fixed { sound: sound_id("minecraft:entity.creaking.step").into(), volume: STEP_VOLUME, pitch: STEP_PITCH }
+    StepSound::Fixed {
+        sound: sound_id("minecraft:entity.creaking.step").into(),
+        volume: STEP_VOLUME,
+        pitch: STEP_PITCH,
+    }
 }
 
 pub fn walk_target_value(_: &dyn crate::game::spawning::SpawnView, _: [i32; 3]) -> f32 {

@@ -1,10 +1,10 @@
 use calcite_random::RandomSource;
 
 use super::panic::PanicGoal;
+use super::target::Tracking;
 use crate::combat::{CombatTargeting, CombatView};
 use crate::controls::Controlled;
 use crate::flags::{Flag, Flags};
-use super::target::Tracking;
 use crate::mob::Glimpse;
 use crate::selector::{Goal, adjusted_tick_delay};
 
@@ -49,11 +49,15 @@ pub trait TamableView: CombatView {
 }
 
 pub fn unable_to_move_to_owner<C: TamableView>(mob: &C) -> bool {
-    mob.ordered_to_sit() || mob.passenger_or_leashed() || mob.owner().is_some_and(|owner| owner.spectator)
+    mob.ordered_to_sit()
+        || mob.passenger_or_leashed()
+        || mob.owner().is_some_and(|owner| owner.spectator)
 }
 
 pub fn should_try_teleport_to_owner<C: TamableView>(mob: &C) -> bool {
-    mob.owner().is_some_and(|owner| mob.distance_to_sqr(owner.glimpse.position) >= TELEPORT_DISTANCE_SQR && owner.same_level)
+    mob.owner().is_some_and(|owner| {
+        mob.distance_to_sqr(owner.glimpse.position) >= TELEPORT_DISTANCE_SQR && owner.same_level
+    })
 }
 
 pub fn try_to_teleport_to_owner<C: TamableView>(mob: &mut C) {
@@ -62,15 +66,25 @@ pub fn try_to_teleport_to_owner<C: TamableView>(mob: &mut C) {
     };
     let [x, y, z] = owner.glimpse.position.map(|axis| axis.floor() as i32);
     for _ in 0..TELEPORT_ATTEMPTS {
-        let xd = mob.random().next_int_between_inclusive(-TELEPORT_SPREAD, TELEPORT_SPREAD);
-        let zd = mob.random().next_int_between_inclusive(-TELEPORT_SPREAD, TELEPORT_SPREAD);
+        let xd = mob
+            .random()
+            .next_int_between_inclusive(-TELEPORT_SPREAD, TELEPORT_SPREAD);
+        let zd = mob
+            .random()
+            .next_int_between_inclusive(-TELEPORT_SPREAD, TELEPORT_SPREAD);
         if xd.abs() < TELEPORT_MIN_OFFSET && zd.abs() < TELEPORT_MIN_OFFSET {
             continue;
         }
-        let yd = mob.random().next_int_between_inclusive(-TELEPORT_RISE, TELEPORT_RISE);
+        let yd = mob
+            .random()
+            .next_int_between_inclusive(-TELEPORT_RISE, TELEPORT_RISE);
         let block = [x + xd, y + yd, z + zd];
         if mob.can_teleport_to(block) {
-            mob.snap_to([f64::from(block[0]) + BLOCK_CENTER, f64::from(block[1]), f64::from(block[2]) + BLOCK_CENTER]);
+            mob.snap_to([
+                f64::from(block[0]) + BLOCK_CENTER,
+                f64::from(block[1]),
+                f64::from(block[2]) + BLOCK_CENTER,
+            ]);
             mob.stop_navigation();
             return;
         }
@@ -92,7 +106,9 @@ impl<C: TamableView> Goal<C> for SitWhenOrderedToGoal {
         let Some(owner) = mob.owner().filter(|owner| owner.same_level) else {
             return true;
         };
-        if mob.distance_to_sqr(owner.glimpse.position) < SIT_NEAR_OWNER_SQR && owner.hurt_by.is_some() {
+        if mob.distance_to_sqr(owner.glimpse.position) < SIT_NEAR_OWNER_SQR
+            && owner.hurt_by.is_some()
+        {
             return false;
         }
         ordered
@@ -189,7 +205,9 @@ impl<C: TamableView> Goal<C> for FollowOwnerGoal {
         if !far_away {
             let angle = mob.body().max_head_x_rot() as f32;
             let wanted = [owner.position[0], owner.eye_y, owner.position[2]];
-            mob.controls().look.set_look_at_with(wanted, FOLLOW_LOOK_SPEED, angle);
+            mob.controls()
+                .look
+                .set_look_at_with(wanted, FOLLOW_LOOK_SPEED, angle);
         }
         self.time_to_recalc_path -= 1;
         if self.time_to_recalc_path <= 0 {
@@ -212,7 +230,9 @@ pub struct TamablePanicGoal {
 
 impl TamablePanicGoal {
     pub fn new(speed_modifier: f64) -> TamablePanicGoal {
-        TamablePanicGoal { panic: PanicGoal::new(speed_modifier) }
+        TamablePanicGoal {
+            panic: PanicGoal::new(speed_modifier),
+        }
     }
 }
 
@@ -267,7 +287,12 @@ pub struct OwnerTargetGoal {
 
 impl OwnerTargetGoal {
     fn of(feud: OwnerFeud) -> OwnerTargetGoal {
-        OwnerTargetGoal { feud, culprit: None, timestamp: 0, tracking: Tracking::new(false) }
+        OwnerTargetGoal {
+            feud,
+            culprit: None,
+            timestamp: 0,
+            tracking: Tracking::new(false),
+        }
     }
 
     pub fn hurt_by() -> OwnerTargetGoal {
@@ -316,7 +341,9 @@ impl<C: TamableView> Goal<C> for OwnerTargetGoal {
         let Some(target) = culprit.and_then(|id| mob.combatant(id)) else {
             return false;
         };
-        self.tracking.can_attack(mob, &target, CombatTargeting::new()) && mob.wants_to_attack(target.glimpse.id, &owner)
+        self.tracking
+            .can_attack(mob, &target, CombatTargeting::new())
+            && mob.wants_to_attack(target.glimpse.id, &owner)
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {

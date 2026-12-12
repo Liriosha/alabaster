@@ -33,10 +33,19 @@ const LOOKS: &[&str] = &[
     "data get entity @s Pos",
 ];
 const BACK: &str = "execute in minecraft:the_nether run tp @s 2.5 128 -1.5 0 0";
-const DONE: &[&str] = &["execute in minecraft:the_nether run setblock 2 128 0 air", "tp @s 0.5 -60 0.5 0 0", "clear"];
+const DONE: &[&str] = &[
+    "execute in minecraft:the_nether run setblock 2 128 0 air",
+    "tp @s 0.5 -60 0.5 0 0",
+    "clear",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, rest_at_anchor)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, rest_at_anchor)],
+    )
 }
 
 fn rest_at_anchor(session: &mut Session) {
@@ -44,11 +53,29 @@ fn rest_at_anchor(session: &mut Session) {
     let operator = Sequence::default();
     run(session, SETUP);
     session.step("arrives in the Nether", &[play::client_tick_end()], SETTLE);
-    run(session, &["item replace entity @s weapon.mainhand with glowstone"]);
-    session.step("charges the anchor", &[operator.place_beside(ANCHOR, Direction::North, SIDE)], STEP);
-    run(session, &["item replace entity @s weapon.mainhand with air"]);
-    session.step("sets the spawn", &[operator.place_beside(ANCHOR, Direction::North, SIDE)], STEP);
-    session.step("sets it again", &[operator.place_beside(ANCHOR, Direction::North, SIDE)], STEP);
+    run(
+        session,
+        &["item replace entity @s weapon.mainhand with glowstone"],
+    );
+    session.step(
+        "charges the anchor",
+        &[operator.place_beside(ANCHOR, Direction::North, SIDE)],
+        STEP,
+    );
+    run(
+        session,
+        &["item replace entity @s weapon.mainhand with air"],
+    );
+    session.step(
+        "sets the spawn",
+        &[operator.place_beside(ANCHOR, Direction::North, SIDE)],
+        STEP,
+    );
+    session.step(
+        "sets it again",
+        &[operator.place_beside(ANCHOR, Direction::North, SIDE)],
+        STEP,
+    );
     run(session, LOOKS);
     die_and_respawn(session, "respawns at the anchor");
     run(session, LOOKS);

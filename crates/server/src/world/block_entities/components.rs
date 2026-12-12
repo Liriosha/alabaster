@@ -1,8 +1,12 @@
-use calcite_items::{ItemStack, Stored, Value, component_id, decode_component, decode_component_map, encode_component, encode_component_map};
+use calcite_items::{
+    ItemStack, Stored, Value, component_id, decode_component, decode_component_map,
+    encode_component, encode_component_map,
+};
 use calcite_nbt::{Compound, Tag};
 
 use super::{
-    BaseCommandBlock, Bookshelf, BlockEntity, COMPONENTS, CUSTOM_NAME_COMPONENT, Campfire, CommandBlock, Crafter, Data, Hopper, Shelf, container, decorated,
+    BaseCommandBlock, BlockEntity, Bookshelf, COMPONENTS, CUSTOM_NAME_COMPONENT, Campfire,
+    CommandBlock, Crafter, Data, Hopper, Shelf, container, decorated,
 };
 
 const ALWAYS_IMPLICIT: [&str; 2] = ["minecraft:block_entity_data", "minecraft:block_state"];
@@ -10,7 +14,9 @@ const ALWAYS_IMPLICIT: [&str; 2] = ["minecraft:block_entity_data", "minecraft:bl
 pub type ComponentMap = Vec<(u16, Value)>;
 
 pub fn load(tag: &Compound) -> ComponentMap {
-    tag.get(COMPONENTS).map(|map| decode_component_map(&Stored, map)).unwrap_or_default()
+    tag.get(COMPONENTS)
+        .map(|map| decode_component_map(&Stored, map))
+        .unwrap_or_default()
 }
 
 pub fn save(map: &[(u16, Value)]) -> Tag {
@@ -96,21 +102,28 @@ impl BlockEntity {
     pub fn collect_components(&self) -> ComponentMap {
         let mut out = Collected::new(&self.components);
         match &self.data {
-            Data::Container(container) | Data::Hopper(Hopper { container, .. }) | Data::Crafter(Crafter { container, .. }) => {
-                container.collect_implicit(&mut out)
-            }
-            Data::Bookshelf(Bookshelf { books: items, .. }) | Data::Shelf(Shelf { items, .. }) | Data::Campfire(Campfire { food: items, .. }) => {
-                items.collect_items(&mut out)
-            }
+            Data::Container(container)
+            | Data::Hopper(Hopper { container, .. })
+            | Data::Crafter(Crafter { container, .. }) => container.collect_implicit(&mut out),
+            Data::Bookshelf(Bookshelf { books: items, .. })
+            | Data::Shelf(Shelf { items, .. })
+            | Data::Campfire(Campfire { food: items, .. }) => items.collect_items(&mut out),
             Data::Furnace(furnace) => furnace.collect_implicit(&mut out),
             Data::Brewing(stand) => stand.collect_implicit(&mut out),
             Data::Beacon(beacon) => beacon.collect_implicit(&mut out),
             Data::Sign(sign) => sign.collect_implicit(&mut out),
             Data::Pot(pot) => pot.collect_implicit(&mut out),
             Data::Beehive(hive) => hive.collect_implicit(&mut out),
-            Data::Named(name) | Data::CommandBlock(CommandBlock { base: BaseCommandBlock { custom_name: name, .. }, .. }) => {
-                out.set(CUSTOM_NAME_COMPONENT, name.as_deref().map(decorated::name_value))
-            }
+            Data::Named(name)
+            | Data::CommandBlock(CommandBlock {
+                base: BaseCommandBlock {
+                    custom_name: name, ..
+                },
+                ..
+            }) => out.set(
+                CUSTOM_NAME_COMPONENT,
+                name.as_deref().map(decorated::name_value),
+            ),
             Data::Banner(banner) => banner.collect_implicit(&mut out),
             Data::Skull(skull) => skull.collect_implicit(&mut out),
             _ => {}
@@ -121,19 +134,25 @@ impl BlockEntity {
     pub fn apply_components(&mut self, stack: &ItemStack) {
         let mut view = ItemView::new(stack);
         match &mut self.data {
-            Data::Container(container) | Data::Hopper(Hopper { container, .. }) | Data::Crafter(Crafter { container, .. }) => {
-                container.apply_implicit(&mut view)
-            }
-            Data::Bookshelf(Bookshelf { books: items, .. }) | Data::Shelf(Shelf { items, .. }) | Data::Campfire(Campfire { food: items, .. }) => {
-                items.apply_items(&mut view)
-            }
+            Data::Container(container)
+            | Data::Hopper(Hopper { container, .. })
+            | Data::Crafter(Crafter { container, .. }) => container.apply_implicit(&mut view),
+            Data::Bookshelf(Bookshelf { books: items, .. })
+            | Data::Shelf(Shelf { items, .. })
+            | Data::Campfire(Campfire { food: items, .. }) => items.apply_items(&mut view),
             Data::Furnace(furnace) => furnace.apply_implicit(&mut view),
             Data::Brewing(stand) => stand.apply_implicit(&mut view),
             Data::Beacon(beacon) => beacon.apply_implicit(&mut view),
             Data::Sign(sign) => sign.apply_implicit(&mut view),
             Data::Pot(pot) => pot.apply_implicit(&mut view),
             Data::Beehive(hive) => hive.apply_implicit(&mut view),
-            Data::Named(name) | Data::CommandBlock(CommandBlock { base: BaseCommandBlock { custom_name: name, .. }, .. }) => *name = container::implicit_name(&mut view),
+            Data::Named(name)
+            | Data::CommandBlock(CommandBlock {
+                base: BaseCommandBlock {
+                    custom_name: name, ..
+                },
+                ..
+            }) => *name = container::implicit_name(&mut view),
             Data::Banner(banner) => banner.apply_implicit(&mut view),
             Data::Skull(skull) => skull.apply_implicit(&mut view),
             _ => {}

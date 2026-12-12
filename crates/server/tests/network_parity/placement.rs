@@ -24,13 +24,15 @@ pub(super) const SETUP: &[&str] = &[
     "tp @s 0.5 -60 0.5 0 30",
     "clear",
 ];
-const BASIN: &[&str] = &[
-    "fill -4 -61 1 4 -60 6 glass",
-    "fill -3 -60 2 3 -60 5 water",
-];
+const BASIN: &[&str] = &["fill -4 -61 1 4 -60 6 glass", "fill -3 -60 2 3 -60 5 water"];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "placement", &[(OPERATOR, place_families)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "placement",
+        &[(OPERATOR, place_families)],
+    )
 }
 
 pub(super) fn ground(x: i32, z: i32) -> [i32; 3] {
@@ -38,25 +40,52 @@ pub(super) fn ground(x: i32, z: i32) -> [i32; 3] {
 }
 
 pub(super) fn hold(session: &mut Session, item: &str) {
-    run(session, &[&format!("item replace entity @s weapon.mainhand with {item}")]);
+    run(
+        session,
+        &[&format!(
+            "item replace entity @s weapon.mainhand with {item}"
+        )],
+    );
 }
 
 pub(super) fn place(session: &mut Session, hand: &Sequence, item: &str, spot: [i32; 3]) {
     hold(session, item);
-    session.step(&format!("places {item} on {spot:?}"), &[hand.place_on_top(spot)], STEP);
+    session.step(
+        &format!("places {item} on {spot:?}"),
+        &[hand.place_on_top(spot)],
+        STEP,
+    );
 }
 
-pub(super) fn place_beside(session: &mut Session, hand: &Sequence, item: &str, against: [i32; 3], face: Direction) {
+pub(super) fn place_beside(
+    session: &mut Session,
+    hand: &Sequence,
+    item: &str,
+    against: [i32; 3],
+    face: Direction,
+) {
     hold(session, item);
-    session.step(&format!("places {item} against {against:?} {face:?}"), &[hand.place_beside(against, face, MIDDLE)], STEP);
+    session.step(
+        &format!("places {item} against {against:?} {face:?}"),
+        &[hand.place_beside(against, face, MIDDLE)],
+        STEP,
+    );
 }
 
 pub(super) fn look(session: &mut Session, yaw: f32, pitch: f32) {
-    session.step(&format!("looks at {yaw} {pitch}"), &turn([yaw, pitch], true), STEP);
+    session.step(
+        &format!("looks at {yaw} {pitch}"),
+        &turn([yaw, pitch], true),
+        STEP,
+    );
 }
 
 pub(super) fn sneak(session: &mut Session, sneaking: bool) {
-    session.step(&format!("sneaks {sneaking}"), &[play::player_input(sneaking), play::client_tick_end()], STEP);
+    session.step(
+        &format!("sneaks {sneaking}"),
+        &[play::player_input(sneaking), play::client_tick_end()],
+        STEP,
+    );
 }
 
 fn place_families(session: &mut Session) {
@@ -96,7 +125,10 @@ fn place_containers(session: &mut Session, hand: &Sequence) {
     place_beside(session, hand, "chest", [2, -60, 3], Direction::East);
     place_beside(session, hand, "chest", [-2, -60, 3], Direction::West);
     sneak(session, false);
-    run(session, &["setblock 2 -60 4 waxed_exposed_copper_chest[facing=north]"]);
+    run(
+        session,
+        &["setblock 2 -60 4 waxed_exposed_copper_chest[facing=north]"],
+    );
     place(session, hand, "copper_chest", ground(1, 4));
     place(session, hand, "oxidized_copper_chest", ground(-1, 4));
     place(session, hand, "weathered_copper_chest", ground(-2, 4));
@@ -111,10 +143,30 @@ fn place_containers(session: &mut Session, hand: &Sequence) {
 }
 
 fn place_facing(session: &mut Session, hand: &Sequence) {
-    for (index, item) in ["loom", "stonecutter", "white_glazed_terracotta", "carved_pumpkin", "jack_o_lantern", "beehive", "bee_nest"].iter().enumerate() {
+    for (index, item) in [
+        "loom",
+        "stonecutter",
+        "white_glazed_terracotta",
+        "carved_pumpkin",
+        "jack_o_lantern",
+        "beehive",
+        "bee_nest",
+    ]
+    .iter()
+    .enumerate()
+    {
         place(session, hand, item, ground(index as i32 - 3, 2));
     }
-    for (index, item) in ["chiseled_bookshelf", "end_portal_frame", "anvil", "oak_shelf", "dried_ghast"].iter().enumerate() {
+    for (index, item) in [
+        "chiseled_bookshelf",
+        "end_portal_frame",
+        "anvil",
+        "oak_shelf",
+        "dried_ghast",
+    ]
+    .iter()
+    .enumerate()
+    {
         place(session, hand, item, ground(index as i32 - 3, 3));
     }
     look(session, EAST, LEVEL);
@@ -125,23 +177,50 @@ fn place_facing(session: &mut Session, hand: &Sequence) {
     look(session, SOUTH, LEVEL);
     place(session, hand, "end_rod", ground(2, 4));
     place(session, hand, "end_rod", [2, -60, 4]);
-    place_beside(session, hand, "lightning_rod", [3, -60, 3], Direction::South);
-    place_beside(session, hand, "amethyst_cluster", [-3, -60, 3], Direction::Up);
-    place_beside(session, hand, "small_amethyst_bud", [-3, -60, 2], Direction::North);
+    place_beside(
+        session,
+        hand,
+        "lightning_rod",
+        [3, -60, 3],
+        Direction::South,
+    );
+    place_beside(
+        session,
+        hand,
+        "amethyst_cluster",
+        [-3, -60, 3],
+        Direction::Up,
+    );
+    place_beside(
+        session,
+        hand,
+        "small_amethyst_bud",
+        [-3, -60, 2],
+        Direction::North,
+    );
     place(session, hand, "brown_mushroom_block", ground(-3, 5));
     place(session, hand, "brown_mushroom_block", ground(-2, 5));
     place(session, hand, "mushroom_stem", ground(-1, 5));
-    place_beside(session, hand, "infested_deepslate", [1, -60, 5], Direction::East);
+    place_beside(
+        session,
+        hand,
+        "infested_deepslate",
+        [1, -60, 5],
+        Direction::East,
+    );
     place(session, hand, "jukebox", ground(3, 5));
 }
 
 fn place_powered(session: &mut Session, hand: &Sequence) {
-    run(session, &[
-        "setblock -2 -60 3 redstone_block",
-        "setblock 2 -60 3 redstone_block",
-        "setblock 0 -61 3 hay_block",
-        "setblock 1 -61 2 oak_planks",
-    ]);
+    run(
+        session,
+        &[
+            "setblock -2 -60 3 redstone_block",
+            "setblock 2 -60 3 redstone_block",
+            "setblock 0 -61 3 hay_block",
+            "setblock 1 -61 2 oak_planks",
+        ],
+    );
     place(session, hand, "redstone_lamp", ground(-2, 2));
     place(session, hand, "redstone_lamp", ground(-3, 2));
     place(session, hand, "oak_shelf", ground(-2, 4));
@@ -155,20 +234,56 @@ fn place_powered(session: &mut Session, hand: &Sequence) {
 
 fn place_in_water(session: &mut Session, hand: &Sequence) {
     run(session, BASIN);
-    let row = ["iron_chain", "copper_grate", "heavy_core", "barrier", "waxed_copper_grate", "copper_chain", "mangrove_roots"];
+    let row = [
+        "iron_chain",
+        "copper_grate",
+        "heavy_core",
+        "barrier",
+        "waxed_copper_grate",
+        "copper_chain",
+        "mangrove_roots",
+    ];
     for (index, item) in row.iter().enumerate() {
         place(session, hand, item, ground(index as i32 - 3, 2));
     }
-    let row = ["dead_horn_coral", "dead_brain_coral", "dried_ghast", "ender_chest", "copper_golem_statue", "campfire", "chest"];
+    let row = [
+        "dead_horn_coral",
+        "dead_brain_coral",
+        "dried_ghast",
+        "ender_chest",
+        "copper_golem_statue",
+        "campfire",
+        "chest",
+    ];
     for (index, item) in row.iter().enumerate() {
         place(session, hand, item, ground(index as i32 - 3, 3));
     }
-    let row = ["rail", "lightning_rod", "amethyst_cluster", "decorated_pot", "oak_shelf", "exposed_lightning_rod", "brain_coral"];
+    let row = [
+        "rail",
+        "lightning_rod",
+        "amethyst_cluster",
+        "decorated_pot",
+        "oak_shelf",
+        "exposed_lightning_rod",
+        "brain_coral",
+    ];
     for (index, item) in row.iter().enumerate() {
         place(session, hand, item, ground(index as i32 - 3, 4));
     }
-    place_beside(session, hand, "brain_coral_fan", [4, -60, 5], Direction::West);
-    place_beside(session, hand, "dead_tube_coral_fan", [-4, -60, 5], Direction::East);
+    place_beside(
+        session,
+        hand,
+        "brain_coral_fan",
+        [4, -60, 5],
+        Direction::West,
+    );
+    place_beside(
+        session,
+        hand,
+        "dead_tube_coral_fan",
+        [-4, -60, 5],
+        Direction::East,
+    );
     place(session, hand, "lantern", ground(0, 5));
     place(session, hand, "ladder", ground(1, 5));
     place_beside(session, hand, "ladder", [-1, -60, 6], Direction::North);
@@ -186,11 +301,23 @@ fn place_attached(session: &mut Session, hand: &Sequence) {
     run(session, WALL);
     place_beside(session, hand, "ladder", [-2, -60, 4], Direction::North);
     place_beside(session, hand, "ladder", [-2, -60, 3], Direction::North);
-    place_beside(session, hand, "white_banner", [-1, -60, 4], Direction::North);
+    place_beside(
+        session,
+        hand,
+        "white_banner",
+        [-1, -60, 4],
+        Direction::North,
+    );
     place(session, hand, "white_banner", ground(-1, 1));
     place_beside(session, hand, "zombie_head", [1, -60, 4], Direction::North);
     place(session, hand, "skeleton_skull", ground(2, 1));
-    place_beside(session, hand, "redstone_torch", [2, -60, 4], Direction::North);
+    place_beside(
+        session,
+        hand,
+        "redstone_torch",
+        [2, -60, 4],
+        Direction::North,
+    );
     place_beside(session, hand, "torch", [3, -59, 4], Direction::North);
     place_beside(session, hand, "cocoa_beans", [-3, -60, 2], Direction::North);
     place_beside(session, hand, "lantern", [3, -58, 2], Direction::Down);
@@ -199,8 +326,20 @@ fn place_attached(session: &mut Session, hand: &Sequence) {
     place(session, hand, "bell", ground(1, 2));
     place_beside(session, hand, "bell", [-1, -58, 1], Direction::Down);
     place_beside(session, hand, "bell", [0, -60, 2], Direction::West);
-    place_beside(session, hand, "shelf_mushroom", [-3, -60, 2], Direction::South);
-    place_beside(session, hand, "creeper_head", [-3, -59, 4], Direction::North);
+    place_beside(
+        session,
+        hand,
+        "shelf_mushroom",
+        [-3, -60, 2],
+        Direction::South,
+    );
+    place_beside(
+        session,
+        hand,
+        "creeper_head",
+        [-3, -59, 4],
+        Direction::North,
+    );
     look(session, SOUTH, DOWN);
     place_beside(session, hand, "piglin_head", [-3, -58, 4], Direction::Up);
     look(session, SOUTH, LEVEL);

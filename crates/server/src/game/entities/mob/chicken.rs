@@ -1,16 +1,17 @@
-use calcite_math::JavaFloat;
 use calcite_ai::{
-    BreedGoal, FloatGoal, FollowParentGoal, LookAtPlayerGoal, PanicGoal, RandomLookAroundGoal, RandomStrollGoal, TemptGoal,
+    BreedGoal, FloatGoal, FollowParentGoal, LookAtPlayerGoal, PanicGoal, RandomLookAroundGoal,
+    RandomStrollGoal, TemptGoal,
 };
 use calcite_data::entity_data_ids::{CHICKEN_DATA_SOUND_VARIANT_ID, CHICKEN_DATA_VARIANT_ID};
+use calcite_math::JavaFloat;
 use calcite_nbt::{Compound, Tag};
 use calcite_pathfinding::PathType;
 use calcite_random::{LegacyRandom, RandomSource};
 
-use super::{MobKind, MobState};
 use super::ageable::{Animal, in_item_tag};
 use super::variants::Variants;
 use super::voice::sound_id;
+use super::{MobKind, MobState};
 use crate::game::entities::data::{SILENT, SynchedData};
 use crate::game::entities::entity::{Behavior, Entity};
 use crate::game::entities::tick::Effect;
@@ -71,7 +72,10 @@ pub fn register_goals(mob: &mut MobState) {
     mob.navigation.path.set_can_float(true);
     goals.add_goal(1, Box::new(PanicGoal::new(PANIC_SPEED)));
     goals.add_goal(2, Box::new(BreedGoal::new(BREED_SPEED)));
-    goals.add_goal(3, Box::new(TemptGoal::new(TEMPT_SPEED, Box::new(is_food), false)));
+    goals.add_goal(
+        3,
+        Box::new(TemptGoal::new(TEMPT_SPEED, Box::new(is_food), false)),
+    );
     goals.add_goal(4, Box::new(FollowParentGoal::new(FOLLOW_SPEED)));
     goals.add_goal(5, Box::new(RandomStrollGoal::water_avoiding(STROLL_SPEED)));
     goals.add_goal(6, Box::new(LookAtPlayerGoal::new(LOOK_DISTANCE)));
@@ -114,9 +118,18 @@ impl Chicken {
     }
 }
 
-pub fn egg_sound(data: &SynchedData, random: &mut LegacyRandom, position: [f64; 3]) -> Option<Effect> {
+pub fn egg_sound(
+    data: &SynchedData,
+    random: &mut LegacyRandom,
+    position: [f64; 3],
+) -> Option<Effect> {
     let pitch = (random.next_float() - random.next_float()) * EGG_PITCH_SPREAD + EGG_PITCH;
-    let sound = Footstep { sound: sound_id(EGG_SOUND).into(), volume: EGG_VOLUME, pitch, position };
+    let sound = Footstep {
+        sound: sound_id(EGG_SOUND).into(),
+        volume: EGG_VOLUME,
+        pitch,
+        position,
+    };
     (!data.boolean(SILENT)).then_some(Effect::Sound(sound, NEUTRAL))
 }
 

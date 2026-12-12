@@ -1,13 +1,13 @@
 mod acting;
+mod brewing;
 mod bundles;
 mod click_report;
 mod clicks;
 mod closing;
+mod crafter;
 mod crafting;
 mod dropping;
-mod brewing;
 mod furnace;
-mod crafter;
 mod layout;
 mod lectern;
 mod merchant;
@@ -27,7 +27,6 @@ use calcite_items::{ItemStack, ItemTest};
 use calcite_protocol::Component;
 use calcite_protocol::play::{HashedItem, Serverbound};
 
-
 use super::PlayListener;
 use super::inventory::{Inventory, clear_or_count_stack};
 use super::throttler::Throttler;
@@ -37,11 +36,11 @@ use crate::world::Level;
 use crate::world::blocks::Pos;
 
 pub use acting::{Acting, Drop, GearChange, Outgoing};
-pub use layout::{Kind, Storage};
-pub use stations::Station;
-pub use mount::MountScreen;
 pub(in crate::game::play) use click_report::describe as describe_click;
 use layout::{ARMOR_START, Place};
+pub use layout::{Kind, Storage};
+pub use mount::MountScreen;
+pub use stations::Station;
 
 pub const INVENTORY_MENU: i32 = 0;
 const STATE_MASK: i32 = 32767;
@@ -103,7 +102,9 @@ pub struct Holders<'a> {
 pub fn matches(first: Option<&ItemStack>, second: Option<&ItemStack>) -> bool {
     match (first, second) {
         (None, None) => true,
-        (Some(first), Some(second)) => first.count == second.count && first.same_item_same_components(second),
+        (Some(first), Some(second)) => {
+            first.count == second.count && first.same_item_same_components(second)
+        }
         _ => false,
     }
 }
@@ -118,7 +119,12 @@ fn present(stack: Option<ItemStack>) -> Option<ItemStack> {
     stack.filter(|stack| !stack.is_empty())
 }
 
-fn item<'a>(kind: Kind, contents: &'a Contents, holders: &Holders<'a>, index: usize) -> Option<&'a ItemStack> {
+fn item<'a>(
+    kind: Kind,
+    contents: &'a Contents,
+    holders: &Holders<'a>,
+    index: usize,
+) -> Option<&'a ItemStack> {
     match kind.slot(index).0 {
         Place::Result => contents.result.as_ref(),
         Place::Craft(slot) => contents.craft[slot].as_ref(),
@@ -126,7 +132,12 @@ fn item<'a>(kind: Kind, contents: &'a Contents, holders: &Holders<'a>, index: us
         Place::Block(pos, slot) => holders.level.container_items(pos)?.get(slot)?.as_ref(),
         Place::Ender(slot) => holders.ender.get(slot)?.as_ref(),
         Place::Entity(id, slot) => holders.level.entity_chest(id)?.items.get(slot)?.as_ref(),
-        Place::Gear(id, slot) => holders.level.entity_chest(id)?.items.get(layout::gear_index(slot))?.as_ref(),
+        Place::Gear(id, slot) => holders
+            .level
+            .entity_chest(id)?
+            .items
+            .get(layout::gear_index(slot))?
+            .as_ref(),
     }
 }
 
@@ -134,10 +145,16 @@ fn data(kind: Kind, contents: &Contents, holders: &Holders) -> Vec<i32> {
     match kind {
         Kind::Furnace { pos, .. } => furnace::furnace_data(holders, pos).to_vec(),
         Kind::Brewing(pos) => brewing::brewing_data(holders, pos).to_vec(),
-        Kind::Station { pos, station: Station::Beacon } => stations::beacon_data(holders, pos),
+        Kind::Station {
+            pos,
+            station: Station::Beacon,
+        } => stations::beacon_data(holders, pos),
         Kind::Lectern(pos) => lectern::lectern_data(holders, pos),
         Kind::Crafter(pos) => crafter::crafter_data(holders, pos),
-        Kind::Chest { jukebox: Some((pos, serial)), .. } => holders
+        Kind::Chest {
+            jukebox: Some((pos, serial)),
+            ..
+        } => holders
             .level
             .block_entity(pos)
             .filter(|entity| entity.serial == serial)
@@ -153,27 +170,46 @@ fn replaced(level: &Level, owners: &[(Pos, u64)], at: Option<Pos>) -> bool {
     owners
         .iter()
         .filter(|(pos, _)| at.is_none_or(|at| at == *pos))
-        .any(|&(pos, serial)| level.block_entity(pos).is_some_and(|entity| entity.serial != serial))
+        .any(|&(pos, serial)| {
+            level
+                .block_entity(pos)
+                .is_some_and(|entity| entity.serial != serial)
+        })
 }
 
 fn gone(kind: Kind, owners: &[(Pos, u64)], holders: &Holders, index: usize) -> bool {
     match kind.slot(index).0 {
         Place::Block(pos, _) if spilled(holders.level, owners, pos) => false,
-        Place::Block(pos, _) => holders.level.container_items(pos).is_none() || replaced(holders.level, owners, Some(pos)),
+        Place::Block(pos, _) => {
+            holders.level.container_items(pos).is_none()
+                || replaced(holders.level, owners, Some(pos))
+        }
         Place::Entity(id, _) | Place::Gear(id, _) => holders.level.entity_chest(id).is_none(),
         _ => false,
     }
 }
 
 fn detached(level: &Level, owners: &[(Pos, u64)]) -> bool {
-    owners.iter().any(|&(pos, serial)| level.block_entity(pos).is_none_or(|entity| entity.serial != serial))
+    owners.iter().any(|&(pos, serial)| {
+        level
+            .block_entity(pos)
+            .is_none_or(|entity| entity.serial != serial)
+    })
 }
 
 fn spilled(level: &Level, owners: &[(Pos, u64)], at: Pos) -> bool {
-    owners.iter().any(|&(pos, serial)| pos == at && level.was_spilled(pos, serial))
+    owners
+        .iter()
+        .any(|&(pos, serial)| pos == at && level.was_spilled(pos, serial))
 }
 
-fn shown<'a>(kind: Kind, contents: &'a Contents, owners: &[(Pos, u64)], holders: &Holders<'a>, index: usize) -> Option<&'a ItemStack> {
+fn shown<'a>(
+    kind: Kind,
+    contents: &'a Contents,
+    owners: &[(Pos, u64)],
+    holders: &Holders<'a>,
+    index: usize,
+) -> Option<&'a ItemStack> {
     match kind.slot(index).0 {
         Place::Block(pos, _) if spilled(holders.level, owners, pos) => None,
         _ => item(kind, contents, holders, index),
@@ -284,7 +320,11 @@ impl Menus {
     }
 
     pub fn inventory_items(&self) -> Vec<ItemStack> {
-        self.inventory.last[ARMOR_START..].iter().flatten().cloned().collect()
+        self.inventory.last[ARMOR_START..]
+            .iter()
+            .flatten()
+            .cloned()
+            .collect()
     }
 
     pub fn carried(&self) -> Option<&ItemStack> {
@@ -314,7 +354,12 @@ impl Menus {
 }
 
 impl PlayListener {
-    pub(super) fn handle_menu(&mut self, packet: Serverbound, now: u64, acting: &mut Acting) -> Result<(), Component> {
+    pub(super) fn handle_menu(
+        &mut self,
+        packet: Serverbound,
+        now: u64,
+        acting: &mut Acting,
+    ) -> Result<(), Component> {
         match packet {
             Serverbound::ContainerClick(click) => self.container_click(&click, now, acting),
             Serverbound::ContainerClose(_) => self.close_container(acting),
@@ -329,11 +374,19 @@ impl PlayListener {
                 display,
                 use_max_items,
             } => self.place_recipe(container, display, use_max_items, now, acting),
-            Serverbound::ContainerButtonClick { container, button } => self.button_click(container, button, now, acting),
+            Serverbound::ContainerButtonClick { container, button } => {
+                self.button_click(container, button, now, acting)
+            }
             Serverbound::RenameItem(name) => self.rename_item(&name, acting),
             Serverbound::SelectTrade(index) => self.select_trade(index, acting),
-            Serverbound::SetBeacon { primary, secondary } => return self.set_beacon(primary, secondary, acting),
-            Serverbound::ContainerSlotStateChanged { slot, container, enabled } => self.crafter_slot_state(slot, container, enabled, acting),
+            Serverbound::SetBeacon { primary, secondary } => {
+                return self.set_beacon(primary, secondary, acting);
+            }
+            Serverbound::ContainerSlotStateChanged {
+                slot,
+                container,
+                enabled,
+            } => self.crafter_slot_state(slot, container, enabled, acting),
             Serverbound::BundleItemSelected { slot, selected } => {
                 if let Ok(index) = usize::try_from(slot)
                     && index < self.menus.active().slot_count()
@@ -368,7 +421,9 @@ impl PlayListener {
         for slot in 0..self.menus.inventory.contents.craft.len() {
             let stack = self.menus.inventory.contents.craft[slot].as_mut();
             let removed = clear_or_count_stack(stack, matches, counting, max.wrapping_sub(count));
-            let emptied = self.menus.inventory.contents.craft[slot].as_ref().is_some_and(ItemStack::is_empty);
+            let emptied = self.menus.inventory.contents.craft[slot]
+                .as_ref()
+                .is_some_and(ItemStack::is_empty);
             if removed > 0 && !counting && emptied {
                 self.menus.inventory.contents.craft[slot] = None;
                 self.crafting_changed(commands, shared);
@@ -376,7 +431,12 @@ impl PlayListener {
             count = count.wrapping_add(removed);
         }
         let carried = self.menus.active_mut().contents.carried.as_mut();
-        count = count.wrapping_add(clear_or_count_stack(carried, matches, counting, max.wrapping_sub(count)));
+        count = count.wrapping_add(clear_or_count_stack(
+            carried,
+            matches,
+            counting,
+            max.wrapping_sub(count),
+        ));
         if !counting {
             let menu = self.menus.active_mut();
             menu.contents.carried = present(menu.contents.carried.take());

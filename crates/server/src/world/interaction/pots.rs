@@ -23,11 +23,23 @@ static POTTED_BY_CONTENT: LazyLock<HashMap<Block, Block>> = LazyLock::new(|| {
 });
 
 fn content(state: BlockState) -> Option<Block> {
-    state.block().turns_into().filter(|plant| !plant.default_state().is_air())
+    state
+        .block()
+        .turns_into()
+        .filter(|plant| !plant.default_state().is_air())
 }
 
-pub fn pot_plant(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, effects: &mut Vec<Effect>) -> BlockUse {
-    let plant = hand.held.and_then(|stack| u16::try_from(item_interaction(stack.item).block).ok()).and_then(Block::from_id);
+pub fn pot_plant(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    hand: &Hand,
+    effects: &mut Vec<Effect>,
+) -> BlockUse {
+    let plant = hand
+        .held
+        .and_then(|stack| u16::try_from(item_interaction(stack.item).block).ok())
+        .and_then(Block::from_id);
     let Some(&potted) = plant.and_then(|plant| POTTED_BY_CONTENT.get(&plant)) else {
         return BlockUse::TryEmptyHand;
     };
@@ -44,7 +56,13 @@ pub fn pot_plant(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, ef
     })
 }
 
-pub fn take_plant(level: &mut Level, state: BlockState, pos: Pos, source: Option<Source>, effects: &mut Vec<Effect>) -> BlockUse {
+pub fn take_plant(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    source: Option<Source>,
+    effects: &mut Vec<Effect>,
+) -> BlockUse {
     let Some(plant) = content(state) else {
         return BlockUse::Consumed;
     };

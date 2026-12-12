@@ -24,7 +24,13 @@ const CUBES: &[&str] = &[
     r#"summon sulfur_cube -5.5 -60 4.5 {NoAI:1b,Size:1,UUID:[I;7,23,1,5],Tags:["volatile"],equipment:{body:{id:"minecraft:glowstone",count:1}}}"#,
     "tick step 1",
 ];
-const ATTRIBUTES: [&str; 5] = ["bounciness", "knockback_resistance", "explosion_knockback_resistance", "friction_modifier", "air_drag_modifier"];
+const ATTRIBUTES: [&str; 5] = [
+    "bounciness",
+    "knockback_resistance",
+    "explosion_knockback_resistance",
+    "friction_modifier",
+    "air_drag_modifier",
+];
 const LOOKED_AT: [&str; 5] = ["glass", "planks", "wool", "diamond", "volatile"];
 const STRUCK: [&str; 3] = ["glass", "planks", "wool"];
 const CONTACT: &[&str] = &[
@@ -61,15 +67,34 @@ fn cubes(session: &mut Session) {
     run(session, CUBES);
     let looks: Vec<String> = LOOKED_AT
         .iter()
-        .flat_map(|tag| ATTRIBUTES.iter().map(move |attribute| format!("attribute @e[tag={tag},limit=1] minecraft:{attribute} get")))
-        .chain(LOOKED_AT.iter().map(|tag| format!("attribute @e[tag={tag},limit=1] minecraft:scale get")))
+        .flat_map(|tag| {
+            ATTRIBUTES.iter().map(move |attribute| {
+                format!("attribute @e[tag={tag},limit=1] minecraft:{attribute} get")
+            })
+        })
+        .chain(
+            LOOKED_AT
+                .iter()
+                .map(|tag| format!("attribute @e[tag={tag},limit=1] minecraft:scale get")),
+        )
         .collect();
-    run(session, &looks.iter().map(String::as_str).collect::<Vec<_>>());
+    run(
+        session,
+        &looks.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
     let hits: Vec<String> = STRUCK
         .iter()
-        .flat_map(|tag| [format!("damage @e[tag={tag},limit=1] 1 minecraft:player_attack by @s"), format!("data get entity @e[tag={tag},limit=1] Motion")])
+        .flat_map(|tag| {
+            [
+                format!("damage @e[tag={tag},limit=1] 1 minecraft:player_attack by @s"),
+                format!("data get entity @e[tag={tag},limit=1] Motion"),
+            ]
+        })
         .collect();
-    run(session, &hits.iter().map(String::as_str).collect::<Vec<_>>());
+    run(
+        session,
+        &hits.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
     run(session, CONTACT);
     let soaked = synced_command(session, SOAK, SETTLE);
     step_ticks_in_phase(session, soaked, SOAK_TICKS);

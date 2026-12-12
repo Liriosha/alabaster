@@ -26,7 +26,12 @@ const READ: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "cloud-splash", &[(OPERATOR, cloud_splash)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "cloud-splash",
+        &[(OPERATOR, cloud_splash)],
+    )
 }
 
 fn cloud_splash(session: &mut Session) {

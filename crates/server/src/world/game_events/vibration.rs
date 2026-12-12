@@ -49,31 +49,44 @@ impl Vibrations {
         if vibration.distance < previous.distance {
             return true;
         }
-        vibration.distance <= previous.distance && vibration.event.vibration_frequency() > previous.event.vibration_frequency()
+        vibration.distance <= previous.distance
+            && vibration.event.vibration_frequency() > previous.event.vibration_frequency()
     }
 
     pub fn chosen(&self, time: i64) -> Option<VibrationInfo> {
-        self.candidate.filter(|&(_, tick)| tick < time).map(|(vibration, _)| vibration)
+        self.candidate
+            .filter(|&(_, tick)| tick < time)
+            .map(|(vibration, _)| vibration)
     }
 
     pub fn stale_sources(&self) -> Vec<u128> {
-        self.infos().filter_map(|vibration| vibration.source).filter(|source| source.stale).map(|source| source.uuid).collect()
+        self.infos()
+            .filter_map(|vibration| vibration.source)
+            .filter(|source| source.stale)
+            .map(|source| source.uuid)
+            .collect()
     }
 
     pub fn refresh_sources(&mut self, fresh: &[Source]) {
         let refreshed = |vibration: &mut VibrationInfo| {
             if let Some(source) = &mut vibration.source
-                && let Some(found) = fresh.iter().find(|found| source.stale && found.uuid == source.uuid)
+                && let Some(found) = fresh
+                    .iter()
+                    .find(|found| source.stale && found.uuid == source.uuid)
             {
                 *source = *found;
             }
         };
         self.current.iter_mut().for_each(refreshed);
-        self.candidate.iter_mut().for_each(|(vibration, _)| refreshed(vibration));
+        self.candidate
+            .iter_mut()
+            .for_each(|(vibration, _)| refreshed(vibration));
     }
 
     fn infos(&self) -> impl Iterator<Item = &VibrationInfo> {
-        self.current.iter().chain(self.candidate.iter().map(|(vibration, _)| vibration))
+        self.current
+            .iter()
+            .chain(self.candidate.iter().map(|(vibration, _)| vibration))
     }
 
     pub fn load(tag: Option<&Tag>) -> Vibrations {
@@ -107,7 +120,10 @@ impl Vibrations {
         if let Some((vibration, _)) = &self.candidate {
             selector.insert(EVENT.to_owned(), save_info(vibration));
         }
-        selector.insert(TICK.to_owned(), Tag::Long(self.candidate.map_or(NO_TICK, |(_, tick)| tick)));
+        selector.insert(
+            TICK.to_owned(),
+            Tag::Long(self.candidate.map_or(NO_TICK, |(_, tick)| tick)),
+        );
         tag.insert(SELECTOR.to_owned(), Tag::Compound(selector));
         tag.insert(EVENT_DELAY.to_owned(), Tag::Int(self.travel_ticks));
         Tag::Compound(tag)
@@ -166,14 +182,20 @@ fn load_info(tag: &Tag) -> DataResult<'_, VibrationInfo> {
         let distance = fields.take(codec::field(info, DISTANCE, distance));
         let pos = fields.take(codec::field(info, POS, vector));
         let source = fields.take(codec::lenient_optional_field(info, SOURCE, uuid));
-        let projectile_owner = fields.take(codec::lenient_optional_field(info, PROJECTILE_OWNER, uuid));
+        let projectile_owner =
+            fields.take(codec::lenient_optional_field(info, PROJECTILE_OWNER, uuid));
         fields.finish(|| {
             let projectile_owner = projectile_owner?;
             Some(VibrationInfo {
                 event: event?,
                 distance: distance?,
                 pos: pos?,
-                source: source?.map(|uuid| Source { uuid, projectile_owner, stale: true, ..Source::default() }),
+                source: source?.map(|uuid| Source {
+                    uuid,
+                    projectile_owner,
+                    stale: true,
+                    ..Source::default()
+                }),
             })
         })
     })
@@ -181,9 +203,21 @@ fn load_info(tag: &Tag) -> DataResult<'_, VibrationInfo> {
 
 fn save_info(vibration: &VibrationInfo) -> Tag {
     let mut tag = Compound::new();
-    tag.insert(GAME_EVENT.to_owned(), Tag::String(vibration.event.name().to_owned()));
+    tag.insert(
+        GAME_EVENT.to_owned(),
+        Tag::String(vibration.event.name().to_owned()),
+    );
     tag.insert(DISTANCE.to_owned(), Tag::Float(vibration.distance));
-    tag.insert(POS.to_owned(), Tag::List(vibration.pos.iter().map(|&axis| Tag::Double(axis)).collect()));
+    tag.insert(
+        POS.to_owned(),
+        Tag::List(
+            vibration
+                .pos
+                .iter()
+                .map(|&axis| Tag::Double(axis))
+                .collect(),
+        ),
+    );
     if let Some(source) = &vibration.source {
         tag.insert(SOURCE.to_owned(), Tag::from_uuid(source.uuid));
         if let Some(owner) = source.projectile_owner {

@@ -30,7 +30,10 @@ const ADVANCEMENTS: &[&str] = &[
 const START: [f64; 3] = [0.5, -60.0, 0.5];
 const LEAP: [f64; 3] = [15.5, -60.0, 0.5];
 const MOVEMENT_OFF: &[&str] = &["gamemode survival", "gamerule player_movement_check false"];
-const MOVEMENT_ON: &[&str] = &["gamerule player_movement_check true", "tp @s 0.5 -60 0.5 0 0"];
+const MOVEMENT_ON: &[&str] = &[
+    "gamerule player_movement_check true",
+    "tp @s 0.5 -60 0.5 0 0",
+];
 const MOVEMENT_DONE: &[&str] = &["tp @s 0.5 -60 0.5 0 0", "gamemode creative"];
 const GRUDGES: &[&str] = &[
     "summon ender_pearl 0.5 -50 5.5 {NoGravity:1b}",
@@ -38,8 +41,14 @@ const GRUDGES: &[&str] = &[
     r#"summon zombified_piglin 3.5 -60 3.5 {NoAI:1b,Silent:1b,anger_end_time:2000000000L,Tags:["grudge"]}"#,
     "data modify entity @e[tag=grudge,limit=1] angry_at set from entity @s UUID",
 ];
-const KEPT: &[&str] = &["gamerule ender_pearls_vanish_on_death false", "gamerule forgive_dead_players false"];
-const DROPPED: &[&str] = &["gamerule ender_pearls_vanish_on_death true", "gamerule forgive_dead_players true"];
+const KEPT: &[&str] = &[
+    "gamerule ender_pearls_vanish_on_death false",
+    "gamerule forgive_dead_players false",
+];
+const DROPPED: &[&str] = &[
+    "gamerule ender_pearls_vanish_on_death true",
+    "gamerule forgive_dead_players true",
+];
 const DEAD_LOOKS: &[&str] = &["execute if entity @e[type=ender_pearl]"];
 const ALIVE_LOOKS: &[&str] = &[
     "execute as @e[tag=grudge] run data get entity @s angry_at",
@@ -48,11 +57,21 @@ const ALIVE_LOOKS: &[&str] = &[
 ];
 const GRUDGES_GONE: &[&str] = &["kill @e[type=!player]", "tp @s 0.5 -60 0.5 0 0"];
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, turn_rules)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, turn_rules)],
+    )
 }
 
 fn at(position: [f64; 3]) -> Vec<u8> {
-    play::move_player(&MovePlayer { position: Some(position), rotation: None, on_ground: true, horizontal_collision: false })
+    play::move_player(&MovePlayer {
+        position: Some(position),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    })
 }
 
 fn turn_rules(session: &mut Session) {
@@ -60,9 +79,17 @@ fn turn_rules(session: &mut Session) {
     run(session, SETUP);
     run(session, ADVANCEMENTS);
     run(session, MOVEMENT_OFF);
-    session.step("leaps with the check off", &[at(LEAP), play::client_tick_end()], STEP);
+    session.step(
+        "leaps with the check off",
+        &[at(LEAP), play::client_tick_end()],
+        STEP,
+    );
     run(session, MOVEMENT_ON);
-    session.step("leaps with the check on", &[at(LEAP), play::client_tick_end()], STEP);
+    session.step(
+        "leaps with the check on",
+        &[at(LEAP), play::client_tick_end()],
+        STEP,
+    );
     session.step("walks back", &[at(START), play::client_tick_end()], STEP);
     run(session, MOVEMENT_DONE);
     die_with_grudges(session, KEPT);

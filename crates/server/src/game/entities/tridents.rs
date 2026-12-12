@@ -1,10 +1,10 @@
 use calcite_data::damage_type_ids::TRIDENT;
 
 use super::arrow;
-use super::projectile::deflect_back;
 use super::data::SILENT;
 use super::members::Member;
 use super::projectile::Struck as Strike;
+use super::projectile::deflect_back;
 use super::tick::Effect;
 use crate::game::Game;
 use crate::game::enchanted::{DAMAGE, weapon_reads_loot};
@@ -34,14 +34,24 @@ impl Game {
         let direct = Source::of(entity);
         let mut source = DamageSource::of(TRIDENT.get());
         source.direct = Some(self.source_culprit(&direct));
-        source.causing = owner.and_then(|owner| self.culprit_of(level, owner)).or_else(|| source.direct.clone());
+        source.causing = owner
+            .and_then(|owner| self.culprit_of(level, owner))
+            .or_else(|| source.direct.clone());
         source.projectile_motion = Some(motion);
         source.burning_arrow = burning;
         let reads = weapon_reads_loot(&weapon, &[DAMAGE]);
-        let damage = self.with_struck(level, strike.target, (&source, reads), |struck, random| struck.weapon_value(random, (&weapon, DAMAGE), BASE_DAMAGE));
+        let damage = self.with_struck(level, strike.target, (&source, reads), |struck, random| {
+            struck.weapon_value(random, (&weapon, DAMAGE), BASE_DAMAGE)
+        });
         let hurt = self.hurt_member(level, strike.target, &source, damage.unwrap_or(BASE_DAMAGE));
         if hurt {
-            self.post_attack_with_item(level, strike.target, &source, Some(Weapon::Fired(&weapon, id)), true);
+            self.post_attack_with_item(
+                level,
+                strike.target,
+                &source,
+                Some(Weapon::Fired(&weapon, id)),
+                true,
+            );
             self.knock_back_by_arrow(level, strike.target, motion, (&source, fired_from.as_ref()));
         }
         if !self.receives_side_effects(level, strike.target, hurt) {
@@ -52,7 +62,15 @@ impl Game {
         };
         let mut effects = Vec::new();
         if !entity.data.boolean(SILENT) {
-            effects.push(Effect::Sound(Footstep { sound: sound_id(HIT_SOUND).into(), volume: 1.0, pitch: 1.0, position: entity.body.position }, NEUTRAL));
+            effects.push(Effect::Sound(
+                Footstep {
+                    sound: sound_id(HIT_SOUND).into(),
+                    volume: 1.0,
+                    pitch: 1.0,
+                    position: entity.body.position,
+                },
+                NEUTRAL,
+            ));
         }
         deflect_back(entity, BOUNCE);
         let position = entity.body.position;

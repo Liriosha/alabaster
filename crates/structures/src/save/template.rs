@@ -1,9 +1,12 @@
 use calcite_nbt::{Compound, Tag};
 use calcite_worldgen::template::{template, template_id};
 
-use super::{Problem, Writer};
 use super::element::{decode, encode};
-use super::names::{LIQUID_SETTINGS, MIRRORS, OCEAN_RUIN_TYPES, PROJECTIONS, ROTATIONS, VERTICAL_PLACEMENTS, name_of, value_of};
+use super::names::{
+    LIQUID_SETTINGS, MIRRORS, OCEAN_RUIN_TYPES, PROJECTIONS, ROTATIONS, VERTICAL_PLACEMENTS,
+    name_of, value_of,
+};
+use super::{Problem, Writer};
 use crate::definition::TemplateId;
 use crate::geometry::{Mirror, Rotation};
 use crate::jigsaw::{JigsawPiece, Junction};
@@ -15,7 +18,11 @@ use crate::piece::TemplatePiece;
 use crate::tuning::legacy;
 
 fn rotation_key(kind: PieceKind) -> &'static str {
-    if kind == PieceKind::RuinedPortal { "Rotation" } else { "Rot" }
+    if kind == PieceKind::RuinedPortal {
+        "Rotation"
+    } else {
+        "Rot"
+    }
 }
 
 fn mirror_key(kind: PieceKind) -> Option<&'static str> {
@@ -45,24 +52,40 @@ pub fn save_template(kind: PieceKind, piece: &TemplatePiece, tag: &mut Writer) {
         tag.string(key, name_of(&MIRRORS, piece.mirror));
     }
     match &piece.extra {
-        LegacyData::Shipwreck { beached, height_adjusted } => {
+        LegacyData::Shipwreck {
+            beached,
+            height_adjusted,
+        } => {
             tag.boolean("isBeached", *beached);
             tag.boolean("height_adjusted", *height_adjusted);
         }
-        LegacyData::OceanRuin { integrity, warm, large } => {
+        LegacyData::OceanRuin {
+            integrity,
+            warm,
+            large,
+        } => {
             tag.put("Integrity", Tag::Float(*integrity));
             tag.string("BiomeType", name_of(&OCEAN_RUIN_TYPES, *warm));
             tag.boolean("IsLarge", *large);
         }
-        LegacyData::RuinedPortal { placement, properties } => {
-            tag.string("VerticalPlacement", name_of(&VERTICAL_PLACEMENTS, *placement));
+        LegacyData::RuinedPortal {
+            placement,
+            properties,
+        } => {
+            tag.string(
+                "VerticalPlacement",
+                name_of(&VERTICAL_PLACEMENTS, *placement),
+            );
             let mut saved = Writer::default();
             saved.boolean("cold", properties.cold);
             saved.put("mossiness", Tag::Float(properties.mossiness));
             saved.boolean("air_pocket", properties.air_pocket);
             saved.boolean("overgrown", properties.overgrown);
             saved.boolean("vines", properties.vines);
-            saved.boolean("replace_with_blackstone", properties.replace_with_blackstone);
+            saved.boolean(
+                "replace_with_blackstone",
+                properties.replace_with_blackstone,
+            );
             tag.put("Properties", Tag::Compound(saved.0));
         }
         LegacyData::EndCity { overwrite } => tag.boolean("OW", *overwrite),
@@ -75,7 +98,11 @@ fn template_named(name: &str) -> Option<TemplateId> {
 }
 
 fn qualified(name: &str) -> String {
-    if name.contains(':') { name.to_owned() } else { format!("minecraft:{name}") }
+    if name.contains(':') {
+        name.to_owned()
+    } else {
+        format!("minecraft:{name}")
+    }
 }
 
 fn pivot(kind: PieceKind, id: TemplateId) -> [i32; 3] {
@@ -99,7 +126,10 @@ fn pivot(kind: PieceKind, id: TemplateId) -> [i32; 3] {
 fn extra(kind: PieceKind, tag: &Compound) -> Option<LegacyData> {
     let flag = |key: &str| tag.boolean(key).unwrap_or(false);
     Some(match kind {
-        PieceKind::ShipwreckPiece => LegacyData::Shipwreck { beached: flag("isBeached"), height_adjusted: flag("height_adjusted") },
+        PieceKind::ShipwreckPiece => LegacyData::Shipwreck {
+            beached: flag("isBeached"),
+            height_adjusted: flag("height_adjusted"),
+        },
         PieceKind::OceanRuin => LegacyData::OceanRuin {
             integrity: tag.float("Integrity").unwrap_or(0.0),
             warm: value_of(&OCEAN_RUIN_TYPES, tag.string("BiomeType")?)?,
@@ -116,9 +146,14 @@ fn extra(kind: PieceKind, tag: &Compound) -> Option<LegacyData> {
                 replace_with_blackstone: saved.boolean("replace_with_blackstone")?,
             };
             let placement = value_of(&VERTICAL_PLACEMENTS, tag.string("VerticalPlacement")?)?;
-            LegacyData::RuinedPortal { placement, properties }
+            LegacyData::RuinedPortal {
+                placement,
+                properties,
+            }
         }
-        PieceKind::EndCityPiece => LegacyData::EndCity { overwrite: flag("OW") },
+        PieceKind::EndCityPiece => LegacyData::EndCity {
+            overwrite: flag("OW"),
+        },
         _ => LegacyData::None,
     })
 }
@@ -126,15 +161,24 @@ fn extra(kind: PieceKind, tag: &Compound) -> Option<LegacyData> {
 pub fn load_template(kind: PieceKind, tag: &Compound) -> Option<TemplatePiece> {
     let prefix = short_name_prefix(kind);
     let stored = tag.string("Template").unwrap_or_default();
-    let full = if prefix.is_empty() { qualified(stored) } else { format!("{prefix}{stored}") };
+    let full = if prefix.is_empty() {
+        qualified(stored)
+    } else {
+        format!("{prefix}{stored}")
+    };
     let template = template_named(&full)?;
-    let position = [tag.int("TPX").unwrap_or(0), tag.int("TPY").unwrap_or(0), tag.int("TPZ").unwrap_or(0)];
+    let position = [
+        tag.int("TPX").unwrap_or(0),
+        tag.int("TPY").unwrap_or(0),
+        tag.int("TPZ").unwrap_or(0),
+    ];
     let rotation: Rotation = value_of(&ROTATIONS, tag.string(rotation_key(kind))?)?;
     let mirror = match mirror_key(kind) {
         Some(key) => value_of(&MIRRORS, tag.string(key)?)?,
         None => Mirror::None,
     };
-    let mut piece = TemplatePiece::new(template, position, rotation, mirror, pivot(kind, template)).with(extra(kind, tag)?);
+    let mut piece = TemplatePiece::new(template, position, rotation, mirror, pivot(kind, template))
+        .with(extra(kind, tag)?);
     piece.name = &piece.name[prefix.len()..];
     Some(piece)
 }
@@ -180,7 +224,10 @@ pub fn load_jigsaw(tag: &Compound, problems: &mut Vec<Problem>) -> Option<Jigsaw
                 source_ground_y: junction.int("source_ground_y").unwrap_or(0),
                 source_z: junction.int("source_z").unwrap_or(0),
                 delta_y: junction.int("delta_y").unwrap_or(0),
-                dest_projection: value_of(&PROJECTIONS, junction.string("dest_proj").unwrap_or_default())?,
+                dest_projection: value_of(
+                    &PROJECTIONS,
+                    junction.string("dest_proj").unwrap_or_default(),
+                )?,
             }),
             _ => None,
         })
@@ -191,7 +238,11 @@ pub fn load_jigsaw(tag: &Compound, problems: &mut Vec<Problem>) -> Option<Jigsaw
     };
     Some(JigsawPiece {
         element,
-        position: [tag.int("PosX").unwrap_or(0), tag.int("PosY").unwrap_or(0), tag.int("PosZ").unwrap_or(0)],
+        position: [
+            tag.int("PosX").unwrap_or(0),
+            tag.int("PosY").unwrap_or(0),
+            tag.int("PosZ").unwrap_or(0),
+        ],
         rotation: value_of(&ROTATIONS, tag.string("rotation")?)?,
         ground_level_delta: tag.int("ground_level_delta").unwrap_or(0),
         junctions,

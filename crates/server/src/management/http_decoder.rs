@@ -4,7 +4,9 @@ const MAX_INITIAL_LINE: usize = 4096;
 const MAX_HEADER_SIZE: usize = 8192;
 const MAX_CHUNK_SIZE: usize = 8192;
 const INVALID_URI: &str = "/bad-request";
-const KNOWN_METHODS: [&str; 10] = ["OPTIONS", "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "TRACE", "CONNECT", "QUERY"];
+const KNOWN_METHODS: [&str; 10] = [
+    "OPTIONS", "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "TRACE", "CONNECT", "QUERY",
+];
 const TOKEN_CHARS_LOW: u64 = 288_068_722_172_624_896;
 const TOKEN_CHARS_HIGH: u64 = 6_341_068_274_398_134_270;
 const UNSET_LENGTH: i64 = i64::MIN;
@@ -80,7 +82,10 @@ impl Decoder {
     }
 
     pub fn expectation_failed(&mut self) {
-        if matches!(self.state, State::ReadChunkSize | State::ReadFixedLengthContent) {
+        if matches!(
+            self.state,
+            State::ReadChunkSize | State::ReadFixedLengthContent
+        ) {
             self.reset_requested = true;
         }
     }
@@ -101,26 +106,42 @@ impl Decoder {
         }
         let mut out = Vec::new();
         match self.state {
-            State::ReadChunkSize | State::ReadChunkedContent | State::ReadChunkDelimiter => self.read_chunks(buffer, &mut out),
-            State::SkipInitialLineChars | State::ReadInitial | State::ReadHeader => self.read_head(buffer, &mut out),
+            State::ReadChunkSize | State::ReadChunkedContent | State::ReadChunkDelimiter => {
+                self.read_chunks(buffer, &mut out)
+            }
+            State::SkipInitialLineChars | State::ReadInitial | State::ReadHeader => {
+                self.read_head(buffer, &mut out)
+            }
             State::ReadFixedLengthContent => {
                 if buffer.is_empty() {
                     return out;
                 }
-                let read = buffer.len().min(MAX_CHUNK_SIZE).min(usize::try_from(self.chunk_size).unwrap_or(usize::MAX));
+                let read = buffer
+                    .len()
+                    .min(MAX_CHUNK_SIZE)
+                    .min(usize::try_from(self.chunk_size).unwrap_or(usize::MAX));
                 buffer.drain(..read);
                 self.chunk_size -= read as i64;
                 if self.chunk_size == 0 {
-                    out.push(Chunk { part: Part::Last { failed: false }, bytes: read });
+                    out.push(Chunk {
+                        part: Part::Last { failed: false },
+                        bytes: read,
+                    });
                     self.reset_now();
                 } else {
-                    out.push(Chunk { part: Part::Content, bytes: read });
+                    out.push(Chunk {
+                        part: Part::Content,
+                        bytes: read,
+                    });
                 }
             }
             State::ReadChunkFooter => match self.read_trailer(buffer) {
                 Ok(None) => {}
                 Ok(Some(())) => {
-                    out.push(Chunk { part: Part::Last { failed: false }, bytes: 0 });
+                    out.push(Chunk {
+                        part: Part::Last { failed: false },
+                        bytes: 0,
+                    });
                     self.reset_now();
                 }
                 Err(Malformed) => out.push(self.invalid_chunk(buffer)),
@@ -148,13 +169,19 @@ impl Decoder {
             self.state = State::ReadChunkedContent;
         }
         if self.state == State::ReadChunkedContent {
-            let read = usize::try_from(self.chunk_size).unwrap_or(usize::MAX).min(MAX_CHUNK_SIZE).min(buffer.len());
+            let read = usize::try_from(self.chunk_size)
+                .unwrap_or(usize::MAX)
+                .min(MAX_CHUNK_SIZE)
+                .min(buffer.len());
             if read == 0 {
                 return;
             }
             buffer.drain(..read);
             self.chunk_size -= read as i64;
-            out.push(Chunk { part: Part::Content, bytes: read });
+            out.push(Chunk {
+                part: Part::Content,
+                bytes: read,
+            });
             if self.chunk_size != 0 {
                 return;
             }
@@ -183,12 +210,18 @@ impl Decoder {
             Ok(Some(next)) => {
                 self.state = next;
                 let message = self.message.take().expect("headers belong to a message");
-                out.push(Chunk { part: Part::Head(message), bytes: 0 });
+                out.push(Chunk {
+                    part: Part::Head(message),
+                    bytes: 0,
+                });
                 match next {
                     State::ReadChunkSize => {}
                     _ if self.content_length > 0 => self.chunk_size = self.content_length,
                     _ => {
-                        out.push(Chunk { part: Part::Last { failed: false }, bytes: 0 });
+                        out.push(Chunk {
+                            part: Part::Last { failed: false },
+                            bytes: 0,
+                        });
                         self.reset_now();
                     }
                 }
@@ -203,10 +236,17 @@ impl Decoder {
         }
         if self.state == State::SkipInitialLineChars {
             let limit = MAX_INITIAL_LINE.min(buffer.len());
-            let Some(first) = buffer[..limit].iter().position(|&byte| byte != b'\r' && byte != b'\n') else {
+            let Some(first) = buffer[..limit]
+                .iter()
+                .position(|&byte| byte != b'\r' && byte != b'\n')
+            else {
                 let readable = buffer.len();
                 buffer.drain(..limit);
-                return if readable > MAX_INITIAL_LINE { Err(Malformed) } else { Ok(false) };
+                return if readable > MAX_INITIAL_LINE {
+                    Err(Malformed)
+                } else {
+                    Ok(false)
+                };
             };
             if is_iso_control(buffer[first]) {
                 return Err(Malformed);
@@ -218,7 +258,13 @@ impl Decoder {
             return Ok(false);
         };
         let [method, uri, version] = split_initial_line(&line)?;
-        self.message = Some(Request { version: parse_version(&version)?, method: parse_method(method)?, uri, headers: Vec::new(), failed: false });
+        self.message = Some(Request {
+            version: parse_version(&version)?,
+            method: parse_method(method)?,
+            uri,
+            headers: Vec::new(),
+            failed: false,
+        });
         self.state = State::ReadHeader;
         Ok(true)
     }
@@ -235,7 +281,11 @@ impl Decoder {
         }
         self.commit_header(false)?;
         let message = self.message.as_mut().expect("headers belong to a message");
-        let lengths: Vec<String> = message.values("content-length").into_iter().map(str::to_owned).collect();
+        let lengths: Vec<String> = message
+            .values("content-length")
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
         if lengths.is_empty() {
             self.content_length = websocket_content_length(message);
         } else {
@@ -281,14 +331,22 @@ impl Decoder {
         let Some((name, value)) = self.header.take() else {
             return Ok(());
         };
-        if trailer && ["content-length", "transfer-encoding", "trailer"].iter().any(|banned| name.eq_ignore_ascii_case(banned)) {
+        if trailer
+            && ["content-length", "transfer-encoding", "trailer"]
+                .iter()
+                .any(|banned| name.eq_ignore_ascii_case(banned))
+        {
             return Ok(());
         }
         if name.is_empty() || !name.bytes().all(token_char) || !valid_header_value(&value) {
             return Err(Malformed);
         }
         if !trailer {
-            self.message.as_mut().expect("headers belong to a message").headers.push((name, value));
+            self.message
+                .as_mut()
+                .expect("headers belong to a message")
+                .headers
+                .push((name, value));
         }
         Ok(())
     }
@@ -316,10 +374,19 @@ impl Decoder {
         match self.message.take() {
             Some(mut message) => {
                 message.failed = true;
-                Chunk { part: Part::Head(message), bytes: 0 }
+                Chunk {
+                    part: Part::Head(message),
+                    bytes: 0,
+                }
             }
             None => Chunk {
-                part: Part::Invalid(Request { method: "GET".to_owned(), uri: INVALID_URI.to_owned(), version: HTTP_1_0, headers: Vec::new(), failed: true }),
+                part: Part::Invalid(Request {
+                    method: "GET".to_owned(),
+                    uri: INVALID_URI.to_owned(),
+                    version: HTTP_1_0,
+                    headers: Vec::new(),
+                    failed: true,
+                }),
                 bytes: 0,
             },
         }
@@ -329,7 +396,10 @@ impl Decoder {
         self.state = State::BadMessage;
         self.message = None;
         buffer.clear();
-        Chunk { part: Part::Last { failed: true }, bytes: 0 }
+        Chunk {
+            part: Part::Last { failed: true },
+            bytes: 0,
+        }
     }
 }
 
@@ -337,7 +407,11 @@ fn parse_line(buffer: &mut Vec<u8>, size: &mut usize, max: usize) -> Parsed<Opti
     let room = max - *size;
     let scanned = (room + 2).min(buffer.len());
     let Some(feed) = buffer[..scanned].iter().position(|&byte| byte == b'\n') else {
-        return if buffer.len() > room { Err(Malformed) } else { Ok(None) };
+        return if buffer.len() > room {
+            Err(Malformed)
+        } else {
+            Ok(None)
+        };
     };
     if feed == 0 || buffer[feed - 1] != b'\r' {
         return Err(Malformed);
@@ -365,8 +439,16 @@ fn split_initial_line(line: &[u8]) -> Parsed<[String; 3]> {
     let b_end = find_sp_lenient(line, b_start);
     let c_start = find_non_sp_lenient(line, b_end)?;
     let c_end = find_end_of_string(line, c_start.saturating_sub(1), end);
-    let third = if c_start < c_end { latin1(&line[c_start..c_end]) } else { String::new() };
-    Ok([latin1(&line[a_start..a_end]), latin1(&line[b_start..b_end]), third])
+    let third = if c_start < c_end {
+        latin1(&line[c_start..c_end])
+    } else {
+        String::new()
+    };
+    Ok([
+        latin1(&line[a_start..a_end]),
+        latin1(&line[b_start..b_end]),
+        third,
+    ])
 }
 
 fn parse_version(text: &str) -> Parsed<Version> {
@@ -380,15 +462,29 @@ fn parse_version(text: &str) -> Parsed<Version> {
     if upper.len() != 8 || !upper.starts_with(&['H', 'T', 'T', 'P', '/']) || upper[6] != '.' {
         return Err(Malformed);
     }
-    let digit = |character: char| character.is_ascii_digit().then(|| u32::from(character) - u32::from('0')).ok_or(Malformed);
-    Ok(Version { major: digit(upper[5])?, minor: digit(upper[7])?, keep_alive_default: true, canonical_1_1: false })
+    let digit = |character: char| {
+        character
+            .is_ascii_digit()
+            .then(|| u32::from(character) - u32::from('0'))
+            .ok_or(Malformed)
+    };
+    Ok(Version {
+        major: digit(upper[5])?,
+        minor: digit(upper[7])?,
+        keep_alive_default: true,
+        canonical_1_1: false,
+    })
 }
 
 fn parse_method(name: String) -> Parsed<String> {
     if KNOWN_METHODS.contains(&name.as_str()) {
         return Ok(name);
     }
-    if name.is_empty() || !name.chars().all(|character| u8::try_from(character).is_ok_and(token_char)) {
+    if name.is_empty()
+        || !name
+            .chars()
+            .all(|character| u8::try_from(character).is_ok_and(token_char))
+    {
         return Err(Malformed);
     }
     Ok(name)
@@ -427,7 +523,14 @@ fn normalized_content_length(fields: &[String]) -> Parsed<i64> {
 }
 
 fn websocket_content_length(message: &Request) -> i64 {
-    if message.method == "GET" && message.has("sec-websocket-key1") && message.has("sec-websocket-key2") { 8 } else { -1 }
+    if message.method == "GET"
+        && message.has("sec-websocket-key1")
+        && message.has("sec-websocket-key2")
+    {
+        8
+    } else {
+        -1
+    }
 }
 
 fn last_coding_chunked(fields: &[&str]) -> Parsed<bool> {
@@ -458,7 +561,9 @@ fn chunk_size(line: &[u8]) -> Option<i32> {
     for (index, &byte) in line.iter().enumerate() {
         let Some(digit) = char::from(byte).to_digit(16) else {
             let rest = &line[index..];
-            let separator = rest.iter().position(|&next| next != b' ' && next != b'\t')?;
+            let separator = rest
+                .iter()
+                .position(|&next| next != b' ' && next != b'\t')?;
             return (rest[separator] == b';' && index > 0).then_some(result as i32);
         };
         result = result * 16 + i64::from(digit);
@@ -480,7 +585,8 @@ fn valid_chunk_extensions(line: &[u8]) -> bool {
         QuotedEnd,
         Token,
     }
-    let separator = |byte: u8, extra: &[u8]| b"(),/:<=>?@[\\]{}".contains(&byte) || extra.contains(&byte);
+    let separator =
+        |byte: u8, extra: &[u8]| b"(),/:<=>?@[\\]{}".contains(&byte) || extra.contains(&byte);
     let visible = |byte: u8| (33..=126).contains(&byte);
     let mut state = Extension::Size;
     for &byte in line {
@@ -488,23 +594,44 @@ fn valid_chunk_extensions(line: &[u8]) -> bool {
             return false;
         }
         state = match state {
-            Extension::Size if byte.is_ascii_hexdigit() || byte == b' ' || byte == b'\t' => Extension::Size,
-            Extension::Size | Extension::QuotedEnd | Extension::Token if byte == b';' => Extension::Name,
-            Extension::Name if (visible(byte) && !separator(byte, b"")) || byte == b' ' || byte == b'\t' => Extension::Name,
+            Extension::Size if byte.is_ascii_hexdigit() || byte == b' ' || byte == b'\t' => {
+                Extension::Size
+            }
+            Extension::Size | Extension::QuotedEnd | Extension::Token if byte == b';' => {
+                Extension::Name
+            }
+            Extension::Name
+                if (visible(byte) && !separator(byte, b"")) || byte == b' ' || byte == b'\t' =>
+            {
+                Extension::Name
+            }
             Extension::Name if byte == b'=' => Extension::ValueStart,
             Extension::ValueStart if byte == b' ' || byte == b'\t' => Extension::ValueStart,
             Extension::ValueStart if byte == b'"' => Extension::Quoted,
             Extension::ValueStart if visible(byte) && !separator(byte, b"\"") => Extension::Token,
             Extension::Quoted if byte == b'\\' => Extension::Escaped,
             Extension::Quoted if byte == b'"' => Extension::QuotedEnd,
-            Extension::Quoted if byte == b'\t' || byte == b' ' || byte == b'!' || (35..=91).contains(&byte) || (93..=126).contains(&byte) => Extension::Quoted,
-            Extension::Escaped if byte == b'\t' || byte == b' ' || visible(byte) => Extension::Quoted,
+            Extension::Quoted
+                if byte == b'\t'
+                    || byte == b' '
+                    || byte == b'!'
+                    || (35..=91).contains(&byte)
+                    || (93..=126).contains(&byte) =>
+            {
+                Extension::Quoted
+            }
+            Extension::Escaped if byte == b'\t' || byte == b' ' || visible(byte) => {
+                Extension::Quoted
+            }
             Extension::QuotedEnd if byte == b'\t' || byte == b' ' => Extension::QuotedEnd,
             Extension::Token if visible(byte) && !separator(byte, b";") => Extension::Token,
             _ => return false,
         };
     }
-    !matches!(state, Extension::Quoted | Extension::Escaped | Extension::ValueStart)
+    !matches!(
+        state,
+        Extension::Quoted | Extension::Escaped | Extension::ValueStart
+    )
 }
 
 fn valid_header_value(value: &str) -> bool {
@@ -515,7 +642,9 @@ fn valid_header_value(value: &str) -> bool {
     if u32::from(first) < 33 || first == '\u{7f}' {
         return false;
     }
-    characters.all(|character| !((u32::from(character) < 32 && character != '\t') || character == '\u{7f}'))
+    characters.all(|character| {
+        !((u32::from(character) < 32 && character != '\t') || character == '\u{7f}')
+    })
 }
 
 fn token_char(byte: u8) -> bool {
@@ -539,11 +668,18 @@ fn find_non_sp_lenient(line: &[u8], from: usize) -> Parsed<usize> {
 }
 
 fn find_sp_lenient(line: &[u8], from: usize) -> usize {
-    line.iter().enumerate().skip(from).find(|(_, byte)| is_sp_lenient(**byte)).map_or(line.len(), |(index, _)| index)
+    line.iter()
+        .enumerate()
+        .skip(from)
+        .find(|(_, byte)| is_sp_lenient(**byte))
+        .map_or(line.len(), |(index, _)| index)
 }
 
 fn find_end_of_string(line: &[u8], start: usize, end: usize) -> usize {
-    (start + 1..end).rev().find(|&index| !is_ows(line[index])).map_or(0, |index| index + 1)
+    (start + 1..end)
+        .rev()
+        .find(|&index| !is_ows(line[index]))
+        .map_or(0, |index| index + 1)
 }
 
 fn java_string_trim(text: &str) -> &str {
@@ -555,7 +691,10 @@ fn is_sp_lenient(byte: u8) -> bool {
 }
 
 fn is_whitespace(byte: u8) -> bool {
-    matches!(byte, b'\t' | b'\n' | 0x0b | 0x0c | b'\r' | 0x1c..=0x1f | b' ')
+    matches!(
+        byte,
+        b'\t' | b'\n' | 0x0b | 0x0c | b'\r' | 0x1c..=0x1f | b' '
+    )
 }
 
 fn is_ows(byte: u8) -> bool {

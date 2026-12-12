@@ -76,8 +76,16 @@ impl GradientNoise {
                 let Some((index, column)) = columns.next() else {
                     return;
                 };
-                let wanted = points.mask.map(|mask| &mask[index * size_y..(index + 1) * size_y]);
-                scratch.add_runs(self, column, (&scratch.xs[x], &scratch.zs[z]), wanted, amplitude);
+                let wanted = points
+                    .mask
+                    .map(|mask| &mask[index * size_y..(index + 1) * size_y]);
+                scratch.add_runs(
+                    self,
+                    column,
+                    (&scratch.xs[x], &scratch.zs[z]),
+                    wanted,
+                    amplitude,
+                );
             }
         }
     }
@@ -88,15 +96,26 @@ fn skipped(wanted: Option<&[bool]>, run: &Run) -> bool {
 }
 
 impl NoiseScratch {
-    fn prepare(&mut self, noise: &GradientNoise, volume: &Volume, [xz_scale, y_scale]: [f64; 2], fudge: Option<f64>) {
+    fn prepare(
+        &mut self,
+        noise: &GradientNoise,
+        volume: &Volume,
+        [xz_scale, y_scale]: [f64; 2],
+        fudge: Option<f64>,
+    ) {
         self.xs.clear();
         self.xs.extend((0..volume.size_x).map(|x| {
             let mut coordinate = coordinate(volume.block_x(x), xz_scale, noise.offset_x);
-            coordinate.hashes = [noise.permute(coordinate.floor), noise.permute(coordinate.floor.wrapping_add(1))];
+            coordinate.hashes = [
+                noise.permute(coordinate.floor),
+                noise.permute(coordinate.floor.wrapping_add(1)),
+            ];
             coordinate
         }));
         self.zs.clear();
-        self.zs.extend((0..volume.size_z).map(|z| coordinate(volume.block_z(z), xz_scale, noise.offset_z)));
+        self.zs.extend(
+            (0..volume.size_z).map(|z| coordinate(volume.block_z(z), xz_scale, noise.offset_z)),
+        );
         self.alphas.clear();
         self.gradients.clear();
         self.runs.clear();
@@ -135,7 +154,9 @@ impl NoiseScratch {
             }
             let corners = Corners::new(noise, x, run.floor_y, z);
             let span = run.start..run.end;
-            let rows = self.alphas[span.clone()].iter().zip(&self.gradients[span.clone()]);
+            let rows = self.alphas[span.clone()]
+                .iter()
+                .zip(&self.gradients[span.clone()]);
             for (slot, (alpha_y, gradient)) in column[span].iter_mut().zip(rows) {
                 *slot += amplitude * corners.lerp([x.alpha, *alpha_y, z.alpha], *gradient);
             }

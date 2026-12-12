@@ -46,10 +46,22 @@ impl Sampled {
         let min_quart_y = min_y >> 2;
         let layers = section_count as i32 * 4;
         let biomes = (0..layers)
-            .flat_map(|y| (0..16).map(move |column| [(x << 2) + (column & 3), min_quart_y + y, (z << 2) + (column >> 2)]))
+            .flat_map(|y| {
+                (0..16).map(move |column| {
+                    [
+                        (x << 2) + (column & 3),
+                        min_quart_y + y,
+                        (z << 2) + (column >> 2),
+                    ]
+                })
+            })
             .map(|quart| source.noise_biome(quart))
             .collect();
-        Sampled { min_quart_y, layers, biomes }
+        Sampled {
+            min_quart_y,
+            layers,
+            biomes,
+        }
     }
 
     fn noise_biome(&self, [x, y, z]: [i32; 3]) -> Biome {
@@ -68,7 +80,12 @@ impl LentNoise {
         }
         let lent = match draft.raw.noise_biomes() {
             Some(grid) => Lent::Grid(grid.clone()),
-            None => Lent::Sampled(Sampled::of(&NoiseSource::Raw(&draft.raw), pos, min_y, section_count)),
+            None => Lent::Sampled(Sampled::of(
+                &NoiseSource::Raw(&draft.raw),
+                pos,
+                min_y,
+                section_count,
+            )),
         };
         self.0.insert(pos, lent);
     }
@@ -79,7 +96,12 @@ impl LentNoise {
         }
         let lent = match proto.noise_biomes() {
             Some(sections) => Lent::Sections(sections.to_vec(), proto.chunk.min_y),
-            None => Lent::Sampled(Sampled::of(&NoiseSource::Chunk(&proto.chunk), pos, min_y, section_count)),
+            None => Lent::Sampled(Sampled::of(
+                &NoiseSource::Chunk(&proto.chunk),
+                pos,
+                min_y,
+                section_count,
+            )),
         };
         self.0.insert(pos, lent);
     }

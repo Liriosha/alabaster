@@ -19,9 +19,18 @@ pub struct Scattered {
     size: [i32; 3],
 }
 
-pub const DESERT_PYRAMID: Scattered = Scattered { kind: PieceKind::DesertPyramidPiece, size: [21, 15, 21] };
-pub const JUNGLE_TEMPLE: Scattered = Scattered { kind: PieceKind::JunglePyramidPiece, size: [12, 10, 15] };
-pub const SWAMP_HUT: Scattered = Scattered { kind: PieceKind::SwamplandHut, size: [7, 7, 9] };
+pub const DESERT_PYRAMID: Scattered = Scattered {
+    kind: PieceKind::DesertPyramidPiece,
+    size: [21, 15, 21],
+};
+pub const JUNGLE_TEMPLE: Scattered = Scattered {
+    kind: PieceKind::JunglePyramidPiece,
+    size: [12, 10, 15],
+};
+pub const SWAMP_HUT: Scattered = Scattered {
+    kind: PieceKind::SwamplandHut,
+    size: [7, 7, 9],
+};
 
 pub fn on_top_of_chunk_center<'g>(
     ctx: &mut Context,
@@ -36,8 +45,16 @@ pub fn on_top_of_chunk_center<'g>(
 
 pub fn buried_treasure<'g>(ctx: &mut Context) -> Option<Stub<'g>> {
     on_top_of_chunk_center(ctx, HeightmapKind::OceanFloorWg, |ctx| {
-        let position = [ctx.block_x(BURIED_TREASURE_OFFSET), BURIED_TREASURE_Y, ctx.block_z(BURIED_TREASURE_OFFSET)];
-        vec![Piece::new(PieceKind::BuriedTreasurePiece, 0, BoundingBox::at(position))]
+        let position = [
+            ctx.block_x(BURIED_TREASURE_OFFSET),
+            BURIED_TREASURE_Y,
+            ctx.block_z(BURIED_TREASURE_OFFSET),
+        ];
+        vec![Piece::new(
+            PieceKind::BuriedTreasurePiece,
+            0,
+            BoundingBox::at(position),
+        )]
     })
 }
 
@@ -46,7 +63,11 @@ fn scattered_piece(ctx: &mut Context, scattered: Scattered) -> Piece {
     scattered_piece_at(&mut ctx.random, corner, scattered)
 }
 
-pub fn scattered_piece_at(random: &mut LegacyRandom, [west, north]: [i32; 2], scattered: Scattered) -> Piece {
+pub fn scattered_piece_at(
+    random: &mut LegacyRandom,
+    [west, north]: [i32; 2],
+    scattered: Scattered,
+) -> Piece {
     let direction = random_horizontal(random);
     let bb = BoundingBox::piece_box([west, SCATTERED_FLOOR, north], direction, scattered.size);
     let data = LegacyData::Scattered(ScatteredData::new(scattered.size));
@@ -58,20 +79,31 @@ pub fn single_piece<'g>(ctx: &mut Context, scattered: Scattered) -> Option<Stub<
         return None;
     }
     let [width, _, depth] = scattered.size;
-    if ctx.lowest_y(ctx.min_block_x(), ctx.min_block_z(), width, depth) < ctx.dimension.sea_level() {
+    if ctx.lowest_y(ctx.min_block_x(), ctx.min_block_z(), width, depth) < ctx.dimension.sea_level()
+    {
         return None;
     }
     let position = ctx.on_top_of_chunk_center(HeightmapKind::WorldSurfaceWg);
-    Some(Stub::new(position, move |ctx| vec![scattered_piece(ctx, scattered)]))
+    Some(Stub::new(position, move |ctx| {
+        vec![scattered_piece(ctx, scattered)]
+    }))
 }
 
 pub fn swamp_hut<'g>(ctx: &mut Context) -> Option<Stub<'g>> {
-    on_top_of_chunk_center(ctx, HeightmapKind::WorldSurfaceWg, |ctx| vec![scattered_piece(ctx, SWAMP_HUT)])
+    on_top_of_chunk_center(ctx, HeightmapKind::WorldSurfaceWg, |ctx| {
+        vec![scattered_piece(ctx, SWAMP_HUT)]
+    })
 }
 
 fn igloo_piece(part: &Placed, start: [i32; 3], rotation: Rotation, depth: i32) -> Piece {
     let [x, y, z] = offset(start, part.offset);
-    let template = TemplatePiece::new(part.template.0, [x, y - depth, z], rotation, Mirror::None, part.pivot);
+    let template = TemplatePiece::new(
+        part.template.0,
+        [x, y - depth, z],
+        rotation,
+        Mirror::None,
+        part.pivot,
+    );
     Piece::template(PieceKind::Igloo, 0, template)
 }
 

@@ -11,7 +11,8 @@ const RULE_CHOICES: &str = "/gamerule (";
 const USAGE_PREFIX: &str = "/gamerule ";
 
 pub const READY: &str = "RCON running on";
-pub const PROPERTIES: &str = "enable-rcon=true\nrcon.password=parity-secret\nbroadcast-rcon-to-ops=true\n";
+pub const PROPERTIES: &str =
+    "enable-rcon=true\nrcon.password=parity-secret\nbroadcast-rcon-to-ops=true\n";
 
 enum Step {
     Packet(i32, i32, &'static str),
@@ -47,18 +48,34 @@ const EXPERIMENT_SESSION: [Step; 6] = [
 
 pub fn experiment_transcript(port: u16) -> Vec<String> {
     let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("RCON accepts connections");
-    stream.set_read_timeout(Some(READ_LIMIT)).expect("the timeout is valid");
-    run_steps(&mut stream, &EXPERIMENT_SESSION).into_iter().map(|line| sorted_usages(&line)).collect()
+    stream
+        .set_read_timeout(Some(READ_LIMIT))
+        .expect("the timeout is valid");
+    run_steps(&mut stream, &EXPERIMENT_SESSION)
+        .into_iter()
+        .map(|line| sorted_usages(&line))
+        .collect()
 }
 
 fn sorted_usages(line: &str) -> String {
     let Some(start) = line.find(USAGE_PREFIX) else {
         return line.to_owned();
     };
-    let end = line.rfind('"').filter(|end| *end > start).unwrap_or(line.len());
-    let mut usages: Vec<&str> = line[start..end].split(USAGE_PREFIX).filter(|usage| !usage.is_empty()).collect();
+    let end = line
+        .rfind('"')
+        .filter(|end| *end > start)
+        .unwrap_or(line.len());
+    let mut usages: Vec<&str> = line[start..end]
+        .split(USAGE_PREFIX)
+        .filter(|usage| !usage.is_empty())
+        .collect();
     usages.sort_unstable();
-    format!("{}{USAGE_PREFIX}{}{}", &line[..start], usages.join(USAGE_PREFIX), &line[end..])
+    format!(
+        "{}{USAGE_PREFIX}{}{}",
+        &line[..start],
+        usages.join(USAGE_PREFIX),
+        &line[end..]
+    )
 }
 
 fn run_steps(stream: &mut TcpStream, steps: &[Step]) -> Vec<String> {
@@ -77,7 +94,9 @@ fn run_steps(stream: &mut TcpStream, steps: &[Step]) -> Vec<String> {
 pub fn transcript(port: u16) -> Vec<String> {
     let mut lines = Vec::new();
     let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("RCON accepts connections");
-    stream.set_read_timeout(Some(READ_LIMIT)).expect("the timeout is valid");
+    stream
+        .set_read_timeout(Some(READ_LIMIT))
+        .expect("the timeout is valid");
     for step in &SESSION {
         let sent = match step {
             Step::Packet(id, kind, text) => packet(*id, *kind, text),
@@ -87,8 +106,12 @@ pub fn transcript(port: u16) -> Vec<String> {
         lines.extend(replies(&mut stream));
     }
     let mut short = TcpStream::connect(("127.0.0.1", port)).expect("RCON accepts connections");
-    short.set_read_timeout(Some(READ_LIMIT)).expect("the timeout is valid");
-    short.write_all(b"\x01\x02\x03").expect("RCON reads requests");
+    short
+        .set_read_timeout(Some(READ_LIMIT))
+        .expect("the timeout is valid");
+    short
+        .write_all(b"\x01\x02\x03")
+        .expect("RCON reads requests");
     lines.push(format!("short packet: {}", ending(&mut short)));
     lines
 }
@@ -109,7 +132,10 @@ fn replies(stream: &mut TcpStream) -> Vec<String> {
     loop {
         let mut length = [0u8; 4];
         if let Err(error) = stream.read_exact(&mut length) {
-            return vec![format!("closed: {:?}", error.kind() == ErrorKind::UnexpectedEof)];
+            return vec![format!(
+                "closed: {:?}",
+                error.kind() == ErrorKind::UnexpectedEof
+            )];
         }
         let length = i32::from_le_bytes(length) as usize;
         let mut body = vec![0u8; length];
@@ -121,13 +147,20 @@ fn replies(stream: &mut TcpStream) -> Vec<String> {
         packets.push(format!("{id} {kind} {units} {:?}", &body[length - 2..]));
         text.push_str(&chunk);
         if units < CHUNK_UNITS {
-            return vec![format!("reply {} {:?}", packets.join(", "), sorted_rule_choices(&text))];
+            return vec![format!(
+                "reply {} {:?}",
+                packets.join(", "),
+                sorted_rule_choices(&text)
+            )];
         }
     }
 }
 
 fn sorted_rule_choices(text: &str) -> String {
-    let Some(start) = text.find(RULE_CHOICES).map(|index| index + RULE_CHOICES.len()) else {
+    let Some(start) = text
+        .find(RULE_CHOICES)
+        .map(|index| index + RULE_CHOICES.len())
+    else {
         return text.to_owned();
     };
     let Some(end) = text[start..].find(')').map(|offset| start + offset) else {

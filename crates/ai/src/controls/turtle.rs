@@ -21,7 +21,10 @@ pub struct TurtleSteering {
 }
 
 fn near_home(home: [i32; 3], position: [f64; 3]) -> bool {
-    let distance: f64 = (0..3).map(|axis| f64::from(home[axis]) + 0.5 - position[axis]).map(|delta| delta * delta).sum();
+    let distance: f64 = (0..3)
+        .map(|axis| f64::from(home[axis]) + 0.5 - position[axis])
+        .map(|delta| delta * delta)
+        .sum();
     distance < HOME_RANGE * HOME_RANGE
 }
 
@@ -44,7 +47,12 @@ fn update_speed(mob: &mut (impl Controlled + ?Sized), steering: &TurtleSteering)
 }
 
 impl MoveControl {
-    pub(super) fn tick_turtle(&mut self, mob: &mut (impl Controlled + ?Sized), steering: &TurtleSteering, navigating: bool) {
+    pub(super) fn tick_turtle(
+        &mut self,
+        mob: &mut (impl Controlled + ?Sized),
+        steering: &TurtleSteering,
+        navigating: bool,
+    ) {
         update_speed(mob, steering);
         if self.operation != Operation::MoveTo || !navigating {
             mob.set_speed(0.0);

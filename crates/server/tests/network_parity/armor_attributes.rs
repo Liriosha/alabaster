@@ -7,7 +7,11 @@ use super::scenario::compare_scenarios;
 
 pub const GROUP: &str = "armor-attributes";
 const SETUP: &[&str] = &["tp @s 0.5 -60 4.5 0 0", "tick freeze"];
-const ATTRIBUTES: [&str; 3] = ["oxygen_bonus", "sneaking_speed", "water_movement_efficiency"];
+const ATTRIBUTES: [&str; 3] = [
+    "oxygen_bonus",
+    "sneaking_speed",
+    "water_movement_efficiency",
+];
 const DRESSED: &[&str] = &[
     r#"item replace entity @s armor.head with diamond_helmet[enchantments={"minecraft:respiration":3}]"#,
     r#"item replace entity @s armor.legs with diamond_leggings[enchantments={"minecraft:swift_sneak":2}]"#,
@@ -27,8 +31,14 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn read(session: &mut Session) {
-    let looks: Vec<String> = ATTRIBUTES.iter().map(|attribute| format!("attribute @s minecraft:{attribute} get")).collect();
-    run(session, &looks.iter().map(String::as_str).collect::<Vec<_>>());
+    let looks: Vec<String> = ATTRIBUTES
+        .iter()
+        .map(|attribute| format!("attribute @s minecraft:{attribute} get"))
+        .collect();
+    run(
+        session,
+        &looks.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
 }
 
 fn dress(session: &mut Session) {

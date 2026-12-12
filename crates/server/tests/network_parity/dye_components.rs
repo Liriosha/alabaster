@@ -39,8 +39,12 @@ fn animals() -> Vec<String> {
     let owner = uuid_array(OPERATOR);
     vec![
         "summon sheep 2.5 -60 0.5 {NoAI:1b,UUID:[I;9,9,8,1]}".to_owned(),
-        format!("summon wolf -1.5 -60 0.5 {{NoAI:1b,UUID:[I;9,9,8,2],Owner:{owner},CollarColor:14b}}"),
-        format!("summon cat 0.5 -60 2.5 {{NoAI:1b,UUID:[I;9,9,8,3],Owner:{owner},CollarColor:14b}}"),
+        format!(
+            "summon wolf -1.5 -60 0.5 {{NoAI:1b,UUID:[I;9,9,8,2],Owner:{owner},CollarColor:14b}}"
+        ),
+        format!(
+            "summon cat 0.5 -60 2.5 {{NoAI:1b,UUID:[I;9,9,8,3],Owner:{owner},CollarColor:14b}}"
+        ),
     ]
 }
 
@@ -68,8 +72,24 @@ fn dyeing(party: &mut Party<'_>) {
         party.step_for(OPERATOR, label, &[select(slot), use_on(target)], SETTLE);
     }
     let hand = Sequence::default();
-    party.step_for(OPERATOR, "uses dyeless blue dye on the sign", &[select(PLAIN_BLUE_DYE), hand.click(MAIN_HAND, SIGN, Direction::South, SIGN_FACE)], SETTLE);
-    party.step_for(OPERATOR, "uses blue-dyeing red dye on the sign", &[select(BLUE_RED_DYE), hand.click(MAIN_HAND, SIGN, Direction::South, SIGN_FACE)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "uses dyeless blue dye on the sign",
+        &[
+            select(PLAIN_BLUE_DYE),
+            hand.click(MAIN_HAND, SIGN, Direction::South, SIGN_FACE),
+        ],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "uses blue-dyeing red dye on the sign",
+        &[
+            select(BLUE_RED_DYE),
+            hand.click(MAIN_HAND, SIGN, Direction::South, SIGN_FACE),
+        ],
+        SETTLE,
+    );
     commands(party, LOOKS, SETTLE);
 }
 

@@ -20,8 +20,14 @@ pub fn generate_border_ticks(chunk: &mut ProtoChunk, neighbour_is_old: impl Fn([
         if neighbour_is_old(step) {
             continue;
         }
-        let (min_x, max_x) = (if step_x == 1 { 15 } else { 0 }, if step_x == -1 { 0 } else { 15 });
-        let (min_z, max_z) = (if step_z == 1 { 15 } else { 0 }, if step_z == -1 { 0 } else { 15 });
+        let (min_x, max_x) = (
+            if step_x == 1 { 15 } else { 0 },
+            if step_x == -1 { 0 } else { 15 },
+        );
+        let (min_z, max_z) = (
+            if step_z == 1 { 15 } else { 0 },
+            if step_z == -1 { 0 } else { 15 },
+        );
         for x in min_x..=max_x {
             for z in min_z..=max_z {
                 let max_y = old_max_y.min(chunk.height_at(HeightmapKind::MotionBlocking, x, z)) + 1;

@@ -5,7 +5,14 @@ use serde_json::Value;
 
 use crate::extractor::Extraction;
 
-pub const EXTRACTION: Extraction = Extraction { source: "build/MobEffectDefinitions.java", outputs: &["mob_effects.json", "potions.json", "suspicious_effects.json"] };
+pub const EXTRACTION: Extraction = Extraction {
+    source: "build/MobEffectDefinitions.java",
+    outputs: &[
+        "mob_effects.json",
+        "potions.json",
+        "suspicious_effects.json",
+    ],
+};
 
 fn kind(name: &str, entry: &Value) -> &'static str {
     match entry["class"].as_str() {
@@ -112,7 +119,8 @@ fn write_potions(extracted: &Path, out: &mut String) {
     for potion in &potions {
         let name = potion["name"].as_str().expect("potion names are text");
         write!(names, "{name:?},").expect("writing to a string");
-        let effects: Vec<Vec<Value>> = serde_json::from_value(potion["effects"].clone()).expect("potion effects are lists");
+        let effects: Vec<Vec<Value>> =
+            serde_json::from_value(potion["effects"].clone()).expect("potion effects are lists");
         let instances: Vec<String> = effects
             .iter()
             .map(|fields| {
@@ -134,19 +142,42 @@ fn write_potions(extracted: &Path, out: &mut String) {
             .collect();
         write!(table, "&[{}],", instances.join(", ")).expect("writing to a string");
     }
-    writeln!(out, "pub static POTIONS: [&[PotionEffect]; {}] = [{table}];", potions.len()).expect("writing to a string");
-    writeln!(out, "pub static POTION_NAMES: [&str; {}] = [{names}];", potions.len()).expect("writing to a string");
+    writeln!(
+        out,
+        "pub static POTIONS: [&[PotionEffect]; {}] = [{table}];",
+        potions.len()
+    )
+    .expect("writing to a string");
+    writeln!(
+        out,
+        "pub static POTION_NAMES: [&str; {}] = [{names}];",
+        potions.len()
+    )
+    .expect("writing to a string");
 }
 
 fn write_suspicious_effects(extracted: &Path, out: &mut String) {
-    let text = std::fs::read_to_string(extracted).expect("the extractor wrote the suspicious effect holders");
-    let holders: Vec<(u32, Vec<(u32, i32)>)> = serde_json::from_str(&text).expect("extracted suspicious effects are [item, [[effect, duration]]] pairs");
+    let text = std::fs::read_to_string(extracted)
+        .expect("the extractor wrote the suspicious effect holders");
+    let holders: Vec<(u32, Vec<(u32, i32)>)> = serde_json::from_str(&text)
+        .expect("extracted suspicious effects are [item, [[effect, duration]]] pairs");
     let entries: Vec<String> = holders
         .iter()
         .map(|(item, effects)| {
-            let effects: Vec<String> = effects.iter().map(|(effect, duration)| format!("SuspiciousEffect {{ effect: {effect}, duration: {duration} }}")).collect();
+            let effects: Vec<String> = effects
+                .iter()
+                .map(|(effect, duration)| {
+                    format!("SuspiciousEffect {{ effect: {effect}, duration: {duration} }}")
+                })
+                .collect();
             format!("({item}, &[{}])", effects.join(", "))
         })
         .collect();
-    writeln!(out, "pub static SUSPICIOUS_EFFECTS: [(u32, &[SuspiciousEffect]); {}] = [{}];", entries.len(), entries.join(",")).expect("writing to a string");
+    writeln!(
+        out,
+        "pub static SUSPICIOUS_EFFECTS: [(u32, &[SuspiciousEffect]); {}] = [{}];",
+        entries.len(),
+        entries.join(",")
+    )
+    .expect("writing to a string");
 }

@@ -52,7 +52,10 @@ impl<C: SquidView> Goal<C> for SquidRandomMovementGoal {
             mob.set_movement_vector([0.0; 3]);
             return;
         }
-        let turns = mob.random().next_int_bounded(reduced_tick_delay(TURN_CHANCE)) == 0;
+        let turns = mob
+            .random()
+            .next_int_bounded(reduced_tick_delay(TURN_CHANCE))
+            == 0;
         if turns || !mob.in_water() || !mob.has_movement_vector() {
             let angle = mob.random().next_float() * FULL_TURN;
             let rise = SINK_SPEED + mob.random().next_float() * RISE_SPREAD;
@@ -74,7 +77,10 @@ impl<C: SquidView> Goal<C> for SquidFleeGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        mob.in_water() && mob.hurt_by_mob().is_some_and(|hurt_by| mob.distance_to_sqr(hurt_by.position) < FLEE_RANGE_SQR)
+        mob.in_water()
+            && mob
+                .hurt_by_mob()
+                .is_some_and(|hurt_by| mob.distance_to_sqr(hurt_by.position) < FLEE_RANGE_SQR)
     }
 
     fn start(&mut self, _mob: &mut C) {

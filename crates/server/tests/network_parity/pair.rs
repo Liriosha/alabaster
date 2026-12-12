@@ -2,8 +2,8 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::io::{ErrorKind, Write};
 use std::net::{SocketAddr, TcpListener};
-use std::path::{Path, PathBuf};
 use std::ops::Range;
+use std::path::{Path, PathBuf};
 use std::process::{self, Child, Command, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError};
 use std::thread;
@@ -15,13 +15,16 @@ use calcite_parity::{scratch_dir, seeded_entities_agent, vanilla_server_with};
 use calcite_protocol::handshake::Intent;
 
 use super::clock;
-use super::services::{MockServices, MojangKey};
 use super::network_threads::record_probes;
+use super::services::{MockServices, MojangKey};
 use super::tape::Tape;
 use super::{
-    MANIFEST_DIR, broken_stats, chunks, configuration_tasks, connection_ids, console, datapacks, demo, ender_eyes, hardcore, entity_files, explorer_maps, far_structures, intention, locate, light, maps, nether_anchor, noise, portal_rules, players, regions, returning, saved,
-    crossing, portal_entities, portal_spawns, portals, registry_tags, reloading, send_frames, server_settings, services, speed, startup_properties, text_filter, tick_kick, travel,
-    status_request, upgraded_world, wild_mobs, world, worldgen_pack,
+    MANIFEST_DIR, broken_stats, chunks, configuration_tasks, connection_ids, console, crossing,
+    datapacks, demo, ender_eyes, entity_files, explorer_maps, far_structures, hardcore, intention,
+    light, locate, maps, nether_anchor, noise, players, portal_entities, portal_rules,
+    portal_spawns, portals, regions, registry_tags, reloading, returning, saved, send_frames,
+    server_settings, services, speed, startup_properties, status_request, text_filter, tick_kick,
+    travel, upgraded_world, wild_mobs, world, worldgen_pack,
 };
 
 const STARTUP_LIMIT: Duration = Duration::from_secs(180);
@@ -43,7 +46,8 @@ pub const GOAL_TRACE_VARIABLE: &str = "CALCITE_GOAL_TRACE";
 pub const DRAW_TRACE_VARIABLE: &str = "CALCITE_DRAW_TRACE";
 const OFFLINE_PROPERTIES: &str = "online-mode=false\nwhite-list=false\n";
 const WHITELISTED_PROPERTIES: &str = "online-mode=false\n";
-const ONLINE_PROPERTIES: &str = "online-mode=true\nwhite-list=false\nprevent-proxy-connections=true\n";
+const ONLINE_PROPERTIES: &str =
+    "online-mode=true\nwhite-list=false\nprevent-proxy-connections=true\n";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -84,17 +88,19 @@ pub struct Stopper(Vec<Arc<Mutex<Child>>>);
 
 impl Stopper {
     pub fn kill(&self) -> bool {
-        self.0.iter().fold(true, |killed, child| match child.try_lock() {
-            Ok(mut child) => {
-                let _ = child.kill();
-                killed
-            }
-            Err(TryLockError::Poisoned(poisoned)) => {
-                let _ = poisoned.into_inner().kill();
-                killed
-            }
-            Err(TryLockError::WouldBlock) => false,
-        })
+        self.0
+            .iter()
+            .fold(true, |killed, child| match child.try_lock() {
+                Ok(mut child) => {
+                    let _ = child.kill();
+                    killed
+                }
+                Err(TryLockError::Poisoned(poisoned)) => {
+                    let _ = poisoned.into_inner().kill();
+                    killed
+                }
+                Err(TryLockError::WouldBlock) => false,
+            })
     }
 }
 
@@ -103,7 +109,10 @@ fn dies_with_parent(command: Command) -> Command {
         return command;
     }
     let mut wrapped = Command::new(SETPRIV);
-    wrapped.args(["--pdeathsig", "KILL", "--"]).arg(command.get_program()).args(command.get_args());
+    wrapped
+        .args(["--pdeathsig", "KILL", "--"])
+        .arg(command.get_program())
+        .args(command.get_args());
     if let Some(dir) = command.get_current_dir() {
         wrapped.current_dir(dir);
     }
@@ -129,11 +138,17 @@ static EXACT_SERVERS: Mutex<Vec<SocketAddr>> = Mutex::new(Vec::new());
 static EXACT_ITEM_SERVERS: Mutex<Vec<SocketAddr>> = Mutex::new(Vec::new());
 
 pub fn exact_pitches(address: SocketAddr) -> bool {
-    EXACT_SERVERS.lock().expect("no exact server lookup panicked").contains(&address)
+    EXACT_SERVERS
+        .lock()
+        .expect("no exact server lookup panicked")
+        .contains(&address)
 }
 
 pub fn exact_items(address: SocketAddr) -> bool {
-    EXACT_ITEM_SERVERS.lock().expect("no exact item server lookup panicked").contains(&address)
+    EXACT_ITEM_SERVERS
+        .lock()
+        .expect("no exact item server lookup panicked")
+        .contains(&address)
 }
 
 pub fn free_port() -> u16 {
@@ -151,11 +166,23 @@ pub fn free_port() -> u16 {
 const VIEW_DISTANCES: [(&str, u8); 26] = [
     (wild_mobs::PROTECTOR_GROUP, wild_mobs::FAR_SPAWNING_DISTANCE),
     (wild_mobs::TRADER_GROUP, wild_mobs::FAR_SPAWNING_DISTANCE),
-    (wild_mobs::NOISE_SPAWNING_GROUP, wild_mobs::FAR_SPAWNING_DISTANCE),
+    (
+        wild_mobs::NOISE_SPAWNING_GROUP,
+        wild_mobs::FAR_SPAWNING_DISTANCE,
+    ),
     (wild_mobs::SIEGE_GROUP, wild_mobs::FAR_SPAWNING_DISTANCE),
-    (wild_mobs::NOISE_TICKS_GROUP, wild_mobs::FAR_SPAWNING_DISTANCE),
-    (wild_mobs::NETHER_SPAWNING_GROUP, wild_mobs::FAR_SPAWNING_DISTANCE),
-    (wild_mobs::END_SPAWNING_GROUP, wild_mobs::FAR_SPAWNING_DISTANCE),
+    (
+        wild_mobs::NOISE_TICKS_GROUP,
+        wild_mobs::FAR_SPAWNING_DISTANCE,
+    ),
+    (
+        wild_mobs::NETHER_SPAWNING_GROUP,
+        wild_mobs::FAR_SPAWNING_DISTANCE,
+    ),
+    (
+        wild_mobs::END_SPAWNING_GROUP,
+        wild_mobs::FAR_SPAWNING_DISTANCE,
+    ),
     (far_structures::GROUP, far_structures::VIEW_DISTANCE),
     (explorer_maps::GROUP, explorer_maps::VIEW_DISTANCE),
     (locate::GROUP, explorer_maps::VIEW_DISTANCE),
@@ -179,7 +206,10 @@ const VIEW_DISTANCES: [(&str, u8); 26] = [
 const VIEW_DISTANCE: u8 = 7;
 
 fn view_distance(group: &str) -> u8 {
-    VIEW_DISTANCES.iter().find(|(name, _)| *name == group).map_or(VIEW_DISTANCE, |(_, distance)| *distance)
+    VIEW_DISTANCES
+        .iter()
+        .find(|(name, _)| *name == group)
+        .map_or(VIEW_DISTANCE, |(_, distance)| *distance)
 }
 
 pub fn wide_view(group: &str) -> bool {
@@ -187,37 +217,104 @@ pub fn wide_view(group: &str) -> bool {
 }
 
 pub fn settings(group: &str) -> String {
-    let managed = if MANAGED_GROUPS.contains(&group) { server_settings::PROPERTIES } else { "" };
-    let filtered = if FILTERED_GROUPS.contains(&group) { text_filter::SETTINGS } else { "" };
-    format!("{}|{:?}|{managed}|{filtered}", view_distance(group), group_setting(group).map(|(_, properties, files)| (properties, files)))
+    let managed = if MANAGED_GROUPS.contains(&group) {
+        server_settings::PROPERTIES
+    } else {
+        ""
+    };
+    let filtered = if FILTERED_GROUPS.contains(&group) {
+        text_filter::SETTINGS
+    } else {
+        ""
+    };
+    format!(
+        "{}|{:?}|{managed}|{filtered}",
+        view_distance(group),
+        group_setting(group).map(|(_, properties, files)| (properties, files))
+    )
 }
-type GroupSetting = (&'static str, &'static str, &'static [(&'static str, &'static str)]);
+type GroupSetting = (
+    &'static str,
+    &'static str,
+    &'static [(&'static str, &'static str)],
+);
 const GROUP_SETTINGS: [GroupSetting; 14] = [
-    (wild_mobs::PROTECTOR_GROUP, wild_mobs::FAR_SPAWNING_PROPERTIES, &[]),
-    (wild_mobs::TRADER_GROUP, wild_mobs::FAR_SPAWNING_PROPERTIES, &[]),
-    (wild_mobs::SIEGE_GROUP, wild_mobs::FAR_SPAWNING_PROPERTIES, &[]),
-    (wild_mobs::NOISE_SPAWNING_GROUP, wild_mobs::FAR_SPAWNING_PROPERTIES, &[]),
-    (wild_mobs::NOISE_TICKS_GROUP, wild_mobs::FAR_SPAWNING_PROPERTIES, &[]),
-    (wild_mobs::NETHER_SPAWNING_GROUP, wild_mobs::FAR_SPAWNING_PROPERTIES, &[]),
-    (wild_mobs::END_SPAWNING_GROUP, wild_mobs::FAR_SPAWNING_PROPERTIES, &[]),
+    (
+        wild_mobs::PROTECTOR_GROUP,
+        wild_mobs::FAR_SPAWNING_PROPERTIES,
+        &[],
+    ),
+    (
+        wild_mobs::TRADER_GROUP,
+        wild_mobs::FAR_SPAWNING_PROPERTIES,
+        &[],
+    ),
+    (
+        wild_mobs::SIEGE_GROUP,
+        wild_mobs::FAR_SPAWNING_PROPERTIES,
+        &[],
+    ),
+    (
+        wild_mobs::NOISE_SPAWNING_GROUP,
+        wild_mobs::FAR_SPAWNING_PROPERTIES,
+        &[],
+    ),
+    (
+        wild_mobs::NOISE_TICKS_GROUP,
+        wild_mobs::FAR_SPAWNING_PROPERTIES,
+        &[],
+    ),
+    (
+        wild_mobs::NETHER_SPAWNING_GROUP,
+        wild_mobs::FAR_SPAWNING_PROPERTIES,
+        &[],
+    ),
+    (
+        wild_mobs::END_SPAWNING_GROUP,
+        wild_mobs::FAR_SPAWNING_PROPERTIES,
+        &[],
+    ),
     (registry_tags::GROUP, "", registry_tags::FILES),
-    (configuration_tasks::GROUP, configuration_tasks::PROPERTIES, configuration_tasks::FILES),
+    (
+        configuration_tasks::GROUP,
+        configuration_tasks::PROPERTIES,
+        configuration_tasks::FILES,
+    ),
     (broken_stats::GROUP, "", broken_stats::FILES),
-    (startup_properties::GROUP, startup_properties::PROPERTIES, &[]),
+    (
+        startup_properties::GROUP,
+        startup_properties::PROPERTIES,
+        &[],
+    ),
     (tick_kick::GROUP, tick_kick::PROPERTIES, &[]),
-    (connection_ids::LISTED_GROUP, connection_ids::LISTED_PROPERTIES, &[]),
-    (connection_ids::SEPARATORS_GROUP, connection_ids::SEPARATORS_PROPERTIES, &[]),
+    (
+        connection_ids::LISTED_GROUP,
+        connection_ids::LISTED_PROPERTIES,
+        &[],
+    ),
+    (
+        connection_ids::SEPARATORS_GROUP,
+        connection_ids::SEPARATORS_PROPERTIES,
+        &[],
+    ),
 ];
 
 const MANAGED_GROUPS: [&str; 1] = [server_settings::GROUP];
-const REJECTING_GROUPS: [&str; 2] = [connection_ids::LISTED_GROUP, connection_ids::SEPARATORS_GROUP];
+const REJECTING_GROUPS: [&str; 2] = [
+    connection_ids::LISTED_GROUP,
+    connection_ids::SEPARATORS_GROUP,
+];
 const DONE: &str = "]: Done (";
 const FILTERED_GROUPS: [&str; 1] = [text_filter::GROUP];
 static MANAGEMENT_PORTS: Mutex<Vec<(u16, u16)>> = Mutex::new(Vec::new());
 
 pub fn management_port(server: SocketAddr) -> u16 {
     let ports = MANAGEMENT_PORTS.lock().expect("no port request panicked");
-    ports.iter().find(|(game, _)| *game == server.port()).map(|(_, management)| *management).expect("the group runs a management server")
+    ports
+        .iter()
+        .find(|(game, _)| *game == server.port())
+        .map(|(_, management)| *management)
+        .expect("the group runs a management server")
 }
 
 fn management_properties(port: u16, group: &str) -> String {
@@ -225,9 +322,15 @@ fn management_properties(port: u16, group: &str) -> String {
         return String::new();
     }
     let management = free_port();
-    MANAGEMENT_PORTS.lock().expect("no port request panicked").push((port, management));
-    format!("{}management-server-port={management}
-", server_settings::PROPERTIES)
+    MANAGEMENT_PORTS
+        .lock()
+        .expect("no port request panicked")
+        .push((port, management));
+    format!(
+        "{}management-server-port={management}
+",
+        server_settings::PROPERTIES
+    )
 }
 
 fn group_setting(group: &str) -> Option<&'static GroupSetting> {
@@ -238,7 +341,10 @@ fn filter_properties(services: &str, group: &str) -> String {
     if !FILTERED_GROUPS.contains(&group) {
         return String::new();
     }
-    format!("text-filtering-config={{\"apiServer\":\"{services}\",{}}}\n", text_filter::SETTINGS)
+    format!(
+        "text-filtering-config={{\"apiServer\":\"{services}\",{}}}\n",
+        text_filter::SETTINGS
+    )
 }
 
 fn status_properties(port: u16, mode: Mode, group: &str, services: &str) -> String {
@@ -278,7 +384,11 @@ pub struct Setup<'a> {
 fn prepare(dir: &Path, port: u16, setup: &Setup, group: &str, services: &str) {
     world::copy_world(setup.world, &dir.join("world"));
     returning::place(&dir.join("world"), setup.saved_players);
-    fs::write(dir.join("server.properties"), status_properties(port, setup.mode, group, services)).expect("writable");
+    fs::write(
+        dir.join("server.properties"),
+        status_properties(port, setup.mode, group, services),
+    )
+    .expect("writable");
     fs::write(dir.join("eula.txt"), "eula=true\n").expect("writable");
     players::write_inputs(dir, setup.whitelisted);
     for (path, text) in group_setting(group).map_or(&[][..], |(_, _, files)| files) {
@@ -289,7 +399,6 @@ fn prepare(dir: &Path, port: u16, setup: &Setup, group: &str, services: &str) {
         fs::write(target, text).expect("writable");
     }
 }
-
 
 pub struct Side {
     pub dir: PathBuf,
@@ -313,8 +422,15 @@ impl Side {
         let command = if vanilla {
             let mut jvm_args = vec![format!("{DISCOVERY_PROPERTY}{}", services.discovery_url)];
             if seeded {
-                let options = if std::env::var_os(GOAL_TRACE_VARIABLE).is_some() { "=goals" } else { "" };
-                jvm_args.push(format!("-javaagent:{}{options}", seeded_entities_agent(MANIFEST_DIR).display()));
+                let options = if std::env::var_os(GOAL_TRACE_VARIABLE).is_some() {
+                    "=goals"
+                } else {
+                    ""
+                };
+                jvm_args.push(format!(
+                    "-javaagent:{}{options}",
+                    seeded_entities_agent(MANIFEST_DIR).display()
+                ));
             }
             vanilla_server_with(MANIFEST_DIR, &dir, &jvm_args, demo::arguments(name))
         } else {
@@ -362,34 +478,55 @@ impl Side {
         };
         let mut child = process.child();
         let stdin = child.stdin.as_mut().expect("servers read their console");
-        stdin.write_all(input.as_bytes()).expect("the console accepts input");
+        stdin
+            .write_all(input.as_bytes())
+            .expect("the console accepts input");
         stdin.flush().expect("the console accepts input");
     }
 
     fn last_server_line(&self) -> Option<String> {
         self.process.as_ref()?;
-        let log = fs::read_to_string(self.dir.join(STDOUT_LOG)).expect("the server log is readable");
-        log.lines().rev().find(|line| line.contains(SERVER_THREAD)).map(str::to_owned)
+        let log =
+            fs::read_to_string(self.dir.join(STDOUT_LOG)).expect("the server log is readable");
+        log.lines()
+            .rev()
+            .find(|line| line.contains(SERVER_THREAD))
+            .map(str::to_owned)
     }
 
     fn server_lines(&self) -> Option<usize> {
         self.process.as_ref()?;
-        Some(fs::read_to_string(self.dir.join(STDOUT_LOG))
-            .expect("the server log is readable")
-            .lines()
-            .filter(|line| line.contains(SERVER_THREAD))
-            .count())
+        Some(
+            fs::read_to_string(self.dir.join(STDOUT_LOG))
+                .expect("the server log is readable")
+                .lines()
+                .filter(|line| line.contains(SERVER_THREAD))
+                .count(),
+        )
     }
 
     fn wait_until_done(&self, what: &str) -> u64 {
         let started = Instant::now();
-        while !fs::read_to_string(self.dir.join(STDOUT_LOG)).unwrap_or_default().lines().any(|line| line.contains(SERVER_THREAD) && line.contains(DONE)) {
+        while !fs::read_to_string(self.dir.join(STDOUT_LOG))
+            .unwrap_or_default()
+            .lines()
+            .any(|line| line.contains(SERVER_THREAD) && line.contains(DONE))
+        {
             if let Some(status) = self.exit_status() {
-                panic!("{what} exited with {status} before it started in {}:
-{}", self.dir.display(), self.log_tail());
+                panic!(
+                    "{what} exited with {status} before it started in {}:
+{}",
+                    self.dir.display(),
+                    self.log_tail()
+                );
             }
-            assert!(started.elapsed() < STARTUP_LIMIT, "{what} did not start in {}:
-{}", self.dir.display(), self.log_tail());
+            assert!(
+                started.elapsed() < STARTUP_LIMIT,
+                "{what} did not start in {}:
+{}",
+                self.dir.display(),
+                self.log_tail()
+            );
             thread::sleep(PROBE_INTERVAL);
         }
         0
@@ -400,7 +537,10 @@ impl Side {
             return self.wait_until_done(what);
         }
         let started = Instant::now();
-        let probe = send_frames(&[intention(PROTOCOL_VERSION, Intent::Status), status_request()]);
+        let probe = send_frames(&[
+            intention(PROTOCOL_VERSION, Intent::Status),
+            status_request(),
+        ]);
         let mut accepted = 0;
         loop {
             let reply = exchange(self.address, &probe, PROBE_WAIT);
@@ -411,8 +551,12 @@ impl Side {
                 return accepted;
             }
             if let Some(status) = self.exit_status() {
-                panic!("{what} exited with {status} before it started in {}:
-{}", self.dir.display(), self.log_tail());
+                panic!(
+                    "{what} exited with {status} before it started in {}:
+{}",
+                    self.dir.display(),
+                    self.log_tail()
+                );
             }
             assert!(
                 started.elapsed() < STARTUP_LIMIT,
@@ -426,26 +570,47 @@ impl Side {
     }
 
     fn exit_status(&self) -> Option<std::process::ExitStatus> {
-        self.process.as_ref()?.child().try_wait().expect("the server can be polled")
+        self.process
+            .as_ref()?
+            .child()
+            .try_wait()
+            .expect("the server can be polled")
     }
 
     fn log_tail(&self) -> String {
         let log = fs::read_to_string(self.dir.join(STDOUT_LOG)).unwrap_or_default();
         let lines: Vec<&str> = log.lines().collect();
-        lines[lines.len().saturating_sub(STARTUP_TAIL)..].join("
-")
+        lines[lines.len().saturating_sub(STARTUP_TAIL)..].join(
+            "
+",
+        )
     }
 
     fn stop(&mut self) {
-        if self.process.as_ref().is_some_and(|process| process.child().try_wait().expect("the server can be polled").is_none()) {
+        if self.process.as_ref().is_some_and(|process| {
+            process
+                .child()
+                .try_wait()
+                .expect("the server can be polled")
+                .is_none()
+        }) {
             self.write_console("stop\n");
         }
         let started = Instant::now();
         let Some(process) = &self.process else {
             return;
         };
-        while process.child().try_wait().expect("the server can be polled").is_none() {
-            assert!(started.elapsed() < STOP_LIMIT, "{} did not stop", self.dir.display());
+        while process
+            .child()
+            .try_wait()
+            .expect("the server can be polled")
+            .is_none()
+        {
+            assert!(
+                started.elapsed() < STOP_LIMIT,
+                "{} did not stop",
+                self.dir.display()
+            );
             thread::sleep(POLL);
         }
     }
@@ -471,20 +636,32 @@ pub enum Reference {
 
 impl Pair {
     pub fn start(name: &str, setup: &Setup, reference: Reference) -> Pair {
-        let tape = (reference != Reference::Live).then(|| Tape::for_group(name, reference == Reference::Retaped)).flatten();
+        let tape = (reference != Reference::Live)
+            .then(|| Tape::for_group(name, reference == Reference::Retaped))
+            .flatten();
         let replaying = tape.as_ref().is_some_and(|tape| tape.replaying);
         let vanilla = match &tape {
             Some(tape) if replaying => Side::taped(name, setup, tape),
             _ => Side::start(name, setup, true, 1),
         };
-        let speed = if replaying && reference != Reference::TapedSlowly { clock::replay_speed() } else { 1 };
+        let speed = if replaying && reference != Reference::TapedSlowly {
+            clock::replay_speed()
+        } else {
+            1
+        };
         let ours = Side::start(name, setup, false, speed);
         clock::speed_up(ours.address, speed);
         if wild_mobs::exact_pitches(name) {
-            EXACT_SERVERS.lock().expect("no exact server lookup panicked").extend([vanilla.address, ours.address]);
+            EXACT_SERVERS
+                .lock()
+                .expect("no exact server lookup panicked")
+                .extend([vanilla.address, ours.address]);
         }
         if wild_mobs::exact_items(name) {
-            EXACT_ITEM_SERVERS.lock().expect("no exact item server lookup panicked").extend([vanilla.address, ours.address]);
+            EXACT_ITEM_SERVERS
+                .lock()
+                .expect("no exact item server lookup panicked")
+                .extend([vanilla.address, ours.address]);
         }
         if !replaying {
             record_probes(&vanilla.dir, vanilla.wait_until_ready("vanilla", name));
@@ -506,7 +683,13 @@ impl Pair {
     }
 
     pub fn stopper(&self) -> Stopper {
-        Stopper([&self.vanilla, &self.ours].iter().filter_map(|side| side.process.as_ref()).map(|running| Arc::clone(&running.0)).collect())
+        Stopper(
+            [&self.vanilla, &self.ours]
+                .iter()
+                .filter_map(|side| side.process.as_ref())
+                .map(|running| Arc::clone(&running.0))
+                .collect(),
+        )
     }
 
     pub fn replaying(&self) -> bool {
@@ -514,7 +697,11 @@ impl Pair {
     }
 
     pub fn remove_from_running_worlds(&self, relative: &str) {
-        let running = if self.replaying() { vec![&self.ours] } else { vec![&self.vanilla, &self.ours] };
+        let running = if self.replaying() {
+            vec![&self.ours]
+        } else {
+            vec![&self.vanilla, &self.ours]
+        };
         for side in running {
             let _ = fs::remove_dir_all(side.dir.join(relative));
         }
@@ -548,7 +735,10 @@ impl Pair {
         while [self.vanilla.server_lines(), self.ours.server_lines()]
             .iter()
             .zip(before)
-            .any(|(now, before)| now.zip(before).is_some_and(|(now, before)| now < before + lines.len()))
+            .any(|(now, before)| {
+                now.zip(before)
+                    .is_some_and(|(now, before)| now < before + lines.len())
+            })
             && started.elapsed() < CONSOLE_LIMIT
         {
             thread::sleep(POLL);
@@ -559,7 +749,10 @@ impl Pair {
         let started = Instant::now();
         loop {
             self.run_console_answered(&[line]);
-            let answered = |side: &Side| side.last_server_line().is_none_or(|last| last.contains(answer));
+            let answered = |side: &Side| {
+                side.last_server_line()
+                    .is_none_or(|last| last.contains(answer))
+            };
             if answered(&self.vanilla) && answered(&self.ours) {
                 return;
             }
@@ -581,7 +774,11 @@ impl Pair {
         let vanilla_requests = self.vanilla_requests();
         let (vanilla, ours) = (&self.vanilla.dir, &self.ours.dir);
         if self.noise {
-            let view = if self.decorated { regions::View::Decorated } else { regions::View::Generated };
+            let view = if self.decorated {
+                regions::View::Decorated
+            } else {
+                regions::View::Generated
+            };
             let mut failures = regions::compare(vanilla, ours, view, self.unlit_chunks);
             if self.compares_saved {
                 failures.extend(saved::compare(vanilla, ours));
@@ -590,11 +787,19 @@ impl Pair {
         }
         let mut failures = saved::compare(vanilla, ours);
         failures.extend(entity_files::compare(vanilla, ours));
-        failures.extend(regions::compare(vanilla, ours, regions::View::Saved, self.unlit_chunks));
+        failures.extend(regions::compare(
+            vanilla,
+            ours,
+            regions::View::Saved,
+            self.unlit_chunks,
+        ));
         failures.extend(players::compare_final_files(vanilla, ours));
         failures.extend(console::compare(vanilla, ours));
         failures.extend(super::debug_trace::compare_traces(vanilla, ours));
-        failures.extend(services::compare_requests(&vanilla_requests, &self.ours.services.requests()));
+        failures.extend(services::compare_requests(
+            &vanilla_requests,
+            &self.ours.services.requests(),
+        ));
         failures
     }
 
@@ -609,7 +814,11 @@ impl Pair {
             return serde_json::from_str(&text).expect("the tape holds the service requests");
         }
         let requests = self.vanilla.services.requests();
-        fs::write(&file, serde_json::to_string(&requests).expect("requests serialize")).expect("the tape is writable");
+        fs::write(
+            &file,
+            serde_json::to_string(&requests).expect("requests serialize"),
+        )
+        .expect("the tape is writable");
         world::copy_world(&self.vanilla.dir, &tape.dir.join(TAPED_VANILLA));
         tape.complete();
         requests
@@ -618,7 +827,10 @@ impl Pair {
 
 fn copy_files(from: &Path, to: &Path) {
     fs::create_dir_all(to).expect("the tape folder can be created");
-    for entry in fs::read_dir(from).expect("the server folder is readable").flatten() {
+    for entry in fs::read_dir(from)
+        .expect("the server folder is readable")
+        .flatten()
+    {
         if entry.path().is_file() {
             fs::copy(entry.path(), to.join(entry.file_name())).expect("server files can be copied");
         }

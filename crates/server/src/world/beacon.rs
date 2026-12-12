@@ -25,12 +25,21 @@ const ACTIVATE: &str = "minecraft:block.beacon.activate";
 const DEACTIVATE: &str = "minecraft:block.beacon.deactivate";
 pub const POWER_SELECT: &str = "minecraft:block.beacon.power_select";
 
-static BEDROCK: LazyLock<Block> = LazyLock::new(|| Block::from_name("minecraft:bedrock").expect("a vanilla block"));
+static BEDROCK: LazyLock<Block> =
+    LazyLock::new(|| Block::from_name("minecraft:bedrock").expect("a vanilla block"));
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum BeaconEvent {
-    Powers { pos: Pos, levels: i32, primary: usize, secondary: Option<usize> },
-    Constructed { pos: Pos, levels: i32 },
+    Powers {
+        pos: Pos,
+        levels: i32,
+        primary: usize,
+        secondary: Option<usize>,
+    },
+    Constructed {
+        pos: Pos,
+        levels: i32,
+    },
 }
 
 pub fn beacon_sound(name: &str) -> u32 {
@@ -57,7 +66,8 @@ pub fn validate_effects(primary: Option<usize>, secondary: Option<usize>, levels
     if primary_level > levels || secondary_level > levels {
         return false;
     }
-    primary_level < MAX_LEVELS && (secondary_level == 0 || secondary_level >= MAX_LEVELS || primary == secondary)
+    primary_level < MAX_LEVELS
+        && (secondary_level == 0 || secondary_level >= MAX_LEVELS || primary == secondary)
 }
 
 pub fn filter_effect(effect: Option<usize>) -> Option<usize> {
@@ -89,7 +99,9 @@ impl Level {
             let state = self.block([x, check_y, z]);
             if state.block().beacon_beam() {
                 beacon.checking = true;
-            } else if !beacon.checking || state.light().dampening() >= OPAQUE && state.block() != *BEDROCK {
+            } else if !beacon.checking
+                || state.light().dampening() >= OPAQUE && state.block() != *BEDROCK
+            {
                 beacon.checking = false;
                 last_check_y = last_set_block;
                 break;
@@ -121,7 +133,10 @@ impl Level {
             let is_active = beacon.levels > 0;
             if !was_active && is_active {
                 events.push(Out::Sound(ACTIVATE));
-                events.push(Out::Event(BeaconEvent::Constructed { pos, levels: beacon.levels }));
+                events.push(Out::Event(BeaconEvent::Constructed {
+                    pos,
+                    levels: beacon.levels,
+                }));
             } else if was_active && !is_active {
                 events.push(Out::Sound(DEACTIVATE));
             }
@@ -145,8 +160,10 @@ impl Level {
             if layer < self.min_y() {
                 break;
             }
-            let complete = (x - step..=x + step)
-                .all(|layer_x| (z - step..=z + step).all(|layer_z| has_tag(self.block([layer_x, layer, layer_z]), BASE_BLOCKS)));
+            let complete = (x - step..=x + step).all(|layer_x| {
+                (z - step..=z + step)
+                    .all(|layer_z| has_tag(self.block([layer_x, layer, layer_z]), BASE_BLOCKS))
+            });
             if !complete {
                 break;
             }

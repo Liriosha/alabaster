@@ -9,7 +9,10 @@ pub struct PriorityQueue<T> {
 
 impl<T: Clone + PartialEq> PriorityQueue<T> {
     pub fn new(order: fn(&T, &T) -> Ordering) -> Self {
-        PriorityQueue { items: Vec::new(), order }
+        PriorityQueue {
+            items: Vec::new(),
+            order,
+        }
     }
 
     pub fn len(&self) -> usize {
@@ -100,7 +103,13 @@ impl<T: Clone + PartialEq> PriorityQueue<T> {
         while index < len / 2 {
             let left = index * 2 + 1;
             let right = left + 1;
-            let child = if right < len && (self.order)(&self.items[left], &self.items[right]) == Ordering::Greater { right } else { left };
+            let child = if right < len
+                && (self.order)(&self.items[left], &self.items[right]) == Ordering::Greater
+            {
+                right
+            } else {
+                left
+            };
             if (self.order)(&item, &self.items[child]) != Ordering::Greater {
                 break;
             }

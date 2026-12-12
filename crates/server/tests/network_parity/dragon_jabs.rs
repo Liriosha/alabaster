@@ -18,14 +18,24 @@ const SADDLE: &[&str] = &[
     "ride @s mount @e[tag=mount,limit=1]",
 ];
 const LOOKS: [[f32; 2]; 3] = [[-90.0, 20.0], [90.0, 20.0], [-90.0, 35.0]];
-const QUESTIONS: &[&str] = &["data get entity @e[tag=mount,limit=1] Health", "data get entity @s Pos", "ride @s dismount", "tp @s 20.5 -60 0.5 -90 0"];
+const QUESTIONS: &[&str] = &[
+    "data get entity @e[tag=mount,limit=1] Health",
+    "data get entity @s Pos",
+    "ride @s dismount",
+    "tp @s 20.5 -60 0.5 -90 0",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scattered_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, jabs)])
 }
 
 fn look(rotation: [f32; 2]) -> Vec<u8> {
-    play::move_player(&MovePlayer { position: None, rotation: Some(rotation), on_ground: false, horizontal_collision: false })
+    play::move_player(&MovePlayer {
+        position: None,
+        rotation: Some(rotation),
+        on_ground: false,
+        horizontal_collision: false,
+    })
 }
 
 fn jabs(session: &mut Session) {
@@ -34,7 +44,11 @@ fn jabs(session: &mut Session) {
     synced_command(session, MOUNT, SETTLE);
     console::run(session, SADDLE);
     for rotation in LOOKS {
-        session.step(&format!("jabs its own mount looking {rotation:?}"), &[look(rotation), single(ItemAction::Stab)], SETTLE);
+        session.step(
+            &format!("jabs its own mount looking {rotation:?}"),
+            &[look(rotation), single(ItemAction::Stab)],
+            SETTLE,
+        );
     }
     console::run(session, QUESTIONS);
     finish(session);

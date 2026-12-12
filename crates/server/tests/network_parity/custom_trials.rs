@@ -28,8 +28,20 @@ const CHECKS: &[&str] = &[
     "data get block 10 -60 4 total_mobs_spawned",
     r#"tellraw @s [{"nbt":"Pos","entity":"@e[type=pig]"},{"nbt":"UUID","entity":"@e[type=pig]"}]"#,
 ];
-const KILL: &[&str] = &["gamerule mob_drops false", "kill @e[type=pig]", "gamerule mob_drops true"];
-const CLEANUP: &[&str] = &["gamemode creative", "setblock 0 -60 4 air", "setblock 10 -60 4 air", "gamerule spawn_mobs false", "gamerule mob_drops false", "kill @e[type=cow]", "gamerule mob_drops true"];
+const KILL: &[&str] = &[
+    "gamerule mob_drops false",
+    "kill @e[type=pig]",
+    "gamerule mob_drops true",
+];
+const CLEANUP: &[&str] = &[
+    "gamemode creative",
+    "setblock 0 -60 4 air",
+    "setblock 10 -60 4 air",
+    "gamerule spawn_mobs false",
+    "gamerule mob_drops false",
+    "kill @e[type=cow]",
+    "gamerule mob_drops true",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, trial)])

@@ -2,11 +2,11 @@ use std::fs;
 use std::io::Read;
 use std::path::Path;
 
-use flate2::read::GzDecoder;
 use calcite_nbt::{Accounter, Compound, Tag, read_named, write_named};
 use calcite_parity::run_java;
 use calcite_random::{LegacyRandom, RandomSource};
 use calcite_vanilla::Vanilla;
+use flate2::read::GzDecoder;
 
 const UNLIMITED: i64 = i64::MAX;
 const DEFAULT_QUOTA: i64 = 2_097_152;

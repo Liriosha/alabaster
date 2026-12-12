@@ -57,12 +57,17 @@ impl Level {
     }
 
     pub(in crate::world) fn entity_chest_around(&mut self, [x, y, z]: [f64; 3]) -> Option<i32> {
-        let area = Aabb::new([x - SEARCH_HALF, y - SEARCH_HALF, z - SEARCH_HALF], [x + SEARCH_HALF, y + SEARCH_HALF, z + SEARCH_HALF]);
+        let area = Aabb::new(
+            [x - SEARCH_HALF, y - SEARCH_HALF, z - SEARCH_HALF],
+            [x + SEARCH_HALF, y + SEARCH_HALF, z + SEARCH_HALF],
+        );
         let mut found: Vec<(SearchRank, i32)> = self
             .containers
             .entity_chests
             .iter()
-            .filter(|(_, chest)| !chest.removed && chest.mount.is_none() && chest.bounds.intersects(&area))
+            .filter(|(_, chest)| {
+                !chest.removed && chest.mount.is_none() && chest.bounds.intersects(&area)
+            })
             .map(|(id, chest)| (chest.search_rank, *id))
             .collect();
         if found.is_empty() {
@@ -74,7 +79,12 @@ impl Level {
     }
 
     pub(in crate::world) fn unpack_entity_chest(&mut self, id: i32) {
-        if let Some(loot) = self.containers.entity_chests.get_mut(&id).and_then(|chest| chest.loot.take()) {
+        if let Some(loot) = self
+            .containers
+            .entity_chests
+            .get_mut(&id)
+            .and_then(|chest| chest.loot.take())
+        {
             self.fill_entity_chest(id, &loot, None);
         }
     }
@@ -100,7 +110,11 @@ impl Level {
 
     fn entity_chest_event(&mut self, id: i32, event: &'static str, source: Source) {
         if let Some(position) = self.entity_chest(id).map(|chest| chest.position) {
-            self.game_event(GameEvent::named(event), position, Context::of(Some(source), None));
+            self.game_event(
+                GameEvent::named(event),
+                position,
+                Context::of(Some(source), None),
+            );
         }
     }
 }

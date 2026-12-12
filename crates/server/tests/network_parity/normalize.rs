@@ -19,9 +19,14 @@ const BRAND_CHANNEL: &str = "minecraft:brand";
 
 pub fn brand_unnamed(packet: &[u8]) -> String {
     let mut reader = Reader::new(packet);
-    let brand = reader.varint().ok() == Some(calcite_data::packets::configuration::clientbound::CUSTOM_PAYLOAD)
+    let brand = reader.varint().ok()
+        == Some(calcite_data::packets::configuration::clientbound::CUSTOM_PAYLOAD)
         && reader.utf(MAX_STRING).ok().as_deref() == Some(BRAND_CHANNEL);
-    if brand { format!("custom_payload {BRAND_CHANNEL}") } else { hex(packet) }
+    if brand {
+        format!("custom_payload {BRAND_CHANNEL}")
+    } else {
+        hex(packet)
+    }
 }
 
 const LEADER_BONUS: &str = "minecraft:leader_zombie_bonus";
@@ -108,7 +113,6 @@ pub fn vanilla_recipes() -> std::sync::Arc<calcite_data::RecipeData> {
     });
     calcite_data::recipes()
 }
-
 
 pub fn masked_advancements(mut packet: Reader) -> String {
     let reset = packet.bool().expect("reset");
@@ -212,7 +216,8 @@ fn skip_item_stack(reader: &mut Reader) {
     reader.varint().expect("count");
     let added = reader.varint().expect("added components");
     let removed = reader.varint().expect("removed components");
-    let types = calcite_data::registry("minecraft:data_component_type").expect("component types exist");
+    let types =
+        calcite_data::registry("minecraft:data_component_type").expect("component types exist");
     for _ in 0..added {
         let kind = reader.varint().expect("component type");
         let name = types.name_of(kind as usize).expect("known component type");
@@ -234,7 +239,11 @@ fn skip_component(reader: &mut Reader, name: &str) {
         }
         "minecraft:banner_patterns" => {
             for _ in 0..reader.varint().expect("layer count") {
-                assert_ne!(reader.varint().expect("pattern"), 0, "inline banner patterns are not parsed yet");
+                assert_ne!(
+                    reader.varint().expect("pattern"),
+                    0,
+                    "inline banner patterns are not parsed yet"
+                );
                 reader.varint().expect("dye color");
             }
         }
@@ -259,7 +268,8 @@ fn skip_nbt(reader: &mut Reader) {
 }
 
 fn skip_payload(reader: &mut Reader, kind: u8) {
-    let length = |reader: &mut Reader| usize::try_from(reader.i32().expect("length")).expect("length");
+    let length =
+        |reader: &mut Reader| usize::try_from(reader.i32().expect("length")).expect("length");
     match kind {
         1 => drop(reader.bytes(1).expect("byte")),
         2 => drop(reader.bytes(2).expect("short")),
@@ -379,10 +389,17 @@ pub fn chunk(mut reader: Reader) -> ((i32, i32), Chunk) {
     let block_entities: Vec<String> = (0..entity_count)
         .map(|_| {
             let packed_xz = reader.u8().expect("block entity column");
-            let y = i16::from_be_bytes(reader.bytes(2).expect("block entity height").try_into().expect("two bytes"));
+            let y = i16::from_be_bytes(
+                reader
+                    .bytes(2)
+                    .expect("block entity height")
+                    .try_into()
+                    .expect("two bytes"),
+            );
             let kind = reader.varint().expect("block entity type");
             let rest = reader.rest();
-            let tag = calcite_nbt::read_any(rest, &mut calcite_nbt::Accounter::unlimited()).expect("block entity data");
+            let tag = calcite_nbt::read_any(rest, &mut calcite_nbt::Accounter::unlimited())
+                .expect("block entity data");
             let mut written = Vec::new();
             calcite_nbt::write_any(tag.as_ref(), &mut written);
             let (data, after) = rest.split_at(written.len());

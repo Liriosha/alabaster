@@ -20,14 +20,33 @@ pub const FIXED: [[i32; 3]; 13] = [
     [-4, -8, -4],
 ];
 pub const RANDOM_POSITIONS: usize = 48;
-pub const ROUTER_FIELDS: [&str; 8] = ["temperature", "vegetation", "continents", "erosion", "depth", "ridges", "chunk_surface_level", "final_density"];
-pub const AQUIFER_FIELDS: [&str; 6] = ["barrier", "fluid_level_floodedness", "fluid_level_spread", "lava", "exclusion", "surface_level"];
+pub const ROUTER_FIELDS: [&str; 8] = [
+    "temperature",
+    "vegetation",
+    "continents",
+    "erosion",
+    "depth",
+    "ridges",
+    "chunk_surface_level",
+    "final_density",
+];
+pub const AQUIFER_FIELDS: [&str; 6] = [
+    "barrier",
+    "fluid_level_floodedness",
+    "fluid_level_spread",
+    "lava",
+    "exclusion",
+    "surface_level",
+];
 
 pub struct Alpha;
 
 impl ContextSampler for Alpha {
     fn sample(&self, x: i32, _y: i32, z: i32) -> f32 {
-        x.wrapping_mul(7).wrapping_add(z.wrapping_mul(13)).rem_euclid(5) as f32 / 4.0
+        x.wrapping_mul(7)
+            .wrapping_add(z.wrapping_mul(13))
+            .rem_euclid(5) as f32
+            / 4.0
     }
 }
 
@@ -35,7 +54,11 @@ pub struct Offset;
 
 impl ContextSampler for Offset {
     fn sample(&self, x: i32, _y: i32, z: i32) -> f32 {
-        x.wrapping_mul(3).wrapping_sub(z.wrapping_mul(5)).rem_euclid(11) as f32 / 10.0 - 0.5
+        x.wrapping_mul(3)
+            .wrapping_sub(z.wrapping_mul(5))
+            .rem_euclid(11) as f32
+            / 10.0
+            - 0.5
     }
 }
 
@@ -52,7 +75,14 @@ impl Output {
         self.0.push(format!("{label}={}", float_bits(value)));
     }
 
-    fn columns(&mut self, label: &str, state: &RandomState, named: &Named, ctx: &mut SamplerContext, volume: &Volume) {
+    fn columns(
+        &mut self,
+        label: &str,
+        state: &RandomState,
+        named: &Named,
+        ctx: &mut SamplerContext,
+        volume: &Volume,
+    ) {
         let mut buffer = vec![0.0; volume.len()];
         state.sample_volume(ctx, named.function, &mut buffer, volume);
         for z in 0..volume.size_z {
@@ -62,7 +92,8 @@ impl Output {
                     hash ^= u64::from(float_bits(buffer[volume.index(x, y, z)]) as u32);
                     hash = hash.wrapping_mul(0x0100_0000_01b3);
                 }
-                self.0.push(format!("{label} {} {x},{z}={}", named.name, hash as i64));
+                self.0
+                    .push(format!("{label} {} {x},{z}={}", named.name, hash as i64));
             }
         }
     }
@@ -108,15 +139,26 @@ pub fn script(out: &mut Output, seed: i64, settings_name: &str) {
         })
         .collect();
     if let Some(aquifers) = state.aquifers() {
-        functions.extend(AQUIFER_FIELDS.iter().zip(aquifers).map(|(&name, function)| Named {
-            name,
-            function: *function,
-        }));
+        functions.extend(
+            AQUIFER_FIELDS
+                .iter()
+                .zip(aquifers)
+                .map(|(&name, function)| Named {
+                    name,
+                    function: *function,
+                }),
+        );
     }
     let prefix = format!("{seed} {settings_name}");
     for named in &functions {
-        out.float(&format!("{prefix} range {} min", named.name), named.function.range.min);
-        out.float(&format!("{prefix} range {} max", named.name), named.function.range.max);
+        out.float(
+            &format!("{prefix} range {} min", named.name),
+            named.function.range.min,
+        );
+        out.float(
+            &format!("{prefix} range {} max", named.name),
+            named.function.range.max,
+        );
     }
     let (min_y, height) = (settings.min_y, settings.height);
     let chunk_x = (seed.wrapping_mul(31).rem_euclid(41) - 20) as i32;
@@ -127,38 +169,110 @@ pub fn script(out: &mut Output, seed: i64, settings_name: &str) {
 
     let mut uncached = SamplerContext::uncached();
     uncached.set_blend_samplers(&alpha, &offset);
-    out.points(&format!("{prefix} uncached"), &state, &functions, &mut uncached, &FIXED);
+    out.points(
+        &format!("{prefix} uncached"),
+        &state,
+        &functions,
+        &mut uncached,
+        &FIXED,
+    );
     let positions = random_positions(seed ^ 0x5_DEEC_E66D);
-    out.points(&format!("{prefix} uncached"), &state, &functions, &mut uncached, &positions);
+    out.points(
+        &format!("{prefix} uncached"),
+        &state,
+        &functions,
+        &mut uncached,
+        &positions,
+    );
     let cells = Volume::stepped([5, height / 8 + 1, 5], [block_x, min_y, block_z], [4, 8, 4]);
     for named in &functions {
-        out.columns(&format!("{prefix} uncached cells"), &state, named, &mut uncached, &cells);
+        out.columns(
+            &format!("{prefix} uncached cells"),
+            &state,
+            named,
+            &mut uncached,
+            &cells,
+        );
     }
 
     let mut cached = SamplerContext::cached();
     cached.set_blend_samplers(&alpha, &offset);
     let chunk = Volume::blocks([16, height, 16], [block_x, min_y, block_z]);
-    out.columns(&format!("{prefix} chunk"), &state, &functions[7], &mut cached, &chunk);
+    out.columns(
+        &format!("{prefix} chunk"),
+        &state,
+        &functions[7],
+        &mut cached,
+        &chunk,
+    );
     let quarts = Volume::stepped([4, height / 4, 4], [block_x, min_y, block_z], [4, 4, 4]);
     for named in &functions[..6] {
-        out.columns(&format!("{prefix} quarts"), &state, named, &mut cached, &quarts);
+        out.columns(
+            &format!("{prefix} quarts"),
+            &state,
+            named,
+            &mut cached,
+            &quarts,
+        );
     }
     let surface = Volume::blocks([16, 1, 16], [block_x, 0, block_z]);
-    out.columns(&format!("{prefix} surface"), &state, &functions[6], &mut cached, &surface);
+    out.columns(
+        &format!("{prefix} surface"),
+        &state,
+        &functions[6],
+        &mut cached,
+        &surface,
+    );
     if functions.len() > 8 {
         let aquifer_surface = Volume::stepped([5, 1, 5], [block_x, 0, block_z], [4, 1, 4]);
-        out.columns(&format!("{prefix} aquifer surface"), &state, &functions[13], &mut cached, &aquifer_surface);
+        out.columns(
+            &format!("{prefix} aquifer surface"),
+            &state,
+            &functions[13],
+            &mut cached,
+            &aquifer_surface,
+        );
     }
     let misaligned = Volume::blocks([7, 13, 5], [block_x + 3, min_y + 101, block_z - 2]);
     let stepped = Volume::stepped([3, 5, 3], [block_x + 1, min_y + 37, block_z + 5], [3, 5, 2]);
     let column = Volume::blocks([1, height, 1], [block_x + 9, min_y, block_z + 4]);
     let single = Volume::blocks([1, 1, 1], [block_x + 2, 70, block_z + 11]);
     for named in &functions {
-        out.columns(&format!("{prefix} cells"), &state, named, &mut cached, &cells);
-        out.columns(&format!("{prefix} misaligned"), &state, named, &mut cached, &misaligned);
-        out.columns(&format!("{prefix} stepped"), &state, named, &mut cached, &stepped);
-        out.columns(&format!("{prefix} column"), &state, named, &mut cached, &column);
-        out.columns(&format!("{prefix} single"), &state, named, &mut cached, &single);
+        out.columns(
+            &format!("{prefix} cells"),
+            &state,
+            named,
+            &mut cached,
+            &cells,
+        );
+        out.columns(
+            &format!("{prefix} misaligned"),
+            &state,
+            named,
+            &mut cached,
+            &misaligned,
+        );
+        out.columns(
+            &format!("{prefix} stepped"),
+            &state,
+            named,
+            &mut cached,
+            &stepped,
+        );
+        out.columns(
+            &format!("{prefix} column"),
+            &state,
+            named,
+            &mut cached,
+            &column,
+        );
+        out.columns(
+            &format!("{prefix} single"),
+            &state,
+            named,
+            &mut cached,
+            &single,
+        );
     }
     let probes = [
         [block_x, min_y, block_z],
@@ -178,19 +292,34 @@ pub fn script(out: &mut Output, seed: i64, settings_name: &str) {
         [block_x + 2, 0, block_z + 11],
         [block_x - 300, 12, block_z + 77],
     ];
-    out.points(&format!("{prefix} cached"), &state, &functions, &mut cached, &probes);
+    out.points(
+        &format!("{prefix} cached"),
+        &state,
+        &functions,
+        &mut cached,
+        &probes,
+    );
 }
 
-
 fn qualified(name: &str) -> String {
-    if name.contains(':') { name.to_owned() } else { format!("minecraft:{name}") }
+    if name.contains(':') {
+        name.to_owned()
+    } else {
+        format!("minecraft:{name}")
+    }
 }
 
 pub fn compare(vanilla: &[String], ours: &[String]) {
-    let differing: Vec<_> = vanilla.iter().zip(ours).filter(|(expected, actual)| expected != actual).collect();
+    let differing: Vec<_> = vanilla
+        .iter()
+        .zip(ours)
+        .filter(|(expected, actual)| expected != actual)
+        .collect();
     for (expected, actual) in differing.iter().take(40) {
-        println!("vanilla: {expected}
-ours:    {actual}");
+        println!(
+            "vanilla: {expected}
+ours:    {actual}"
+        );
     }
     println!("{} of {} lines differ", differing.len(), vanilla.len());
     compare_lines(vanilla, ours);

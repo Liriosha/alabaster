@@ -21,13 +21,23 @@ fn main() {
     let datafix = vanilla.resources().join("net/minecraft/util/datafix");
     let out = PathBuf::from(env::var("OUT_DIR").expect("out dir"));
     let current = world_version(&vanilla.resources().join("version.json"));
-    write(&out.join("flat_tables.rs"), &format!("pub const CURRENT: i32 = {current};
+    write(
+        &out.join("flat_tables.rs"),
+        &format!(
+            "pub const CURRENT: i32 = {current};
 
-{}", tables::generate(&datafix)));
-    write(&out.join("block_state_data.txt"), &block_states::generate(&datafix));
+{}",
+            tables::generate(&datafix)
+        ),
+    );
+    write(
+        &out.join("block_state_data.txt"),
+        &block_states::generate(&datafix),
+    );
     let schemas = manifest.join("data/schemas.txt");
     println!("cargo:rerun-if-changed={}", schemas.display());
-    let text = fs::read_to_string(&schemas).unwrap_or_else(|error| panic!("cannot read {}: {error}", schemas.display()));
+    let text = fs::read_to_string(&schemas)
+        .unwrap_or_else(|error| panic!("cannot read {}: {error}", schemas.display()));
     if let Err(error) = parse::parse(&text) {
         panic!("data/schemas.txt: {error}");
     }
@@ -35,13 +45,21 @@ fn main() {
 }
 
 fn write(path: &Path, contents: &str) {
-    fs::write(path, contents).unwrap_or_else(|error| panic!("cannot write {}: {error}", path.display()));
+    fs::write(path, contents)
+        .unwrap_or_else(|error| panic!("cannot write {}: {error}", path.display()));
 }
 
 fn world_version(path: &Path) -> i32 {
     println!("cargo:rerun-if-changed={}", path.display());
-    let text = fs::read_to_string(path).unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
-    let start = text.find("\"world_version\"").expect("world_version in version.json");
-    let digits: String = text[start..].chars().skip_while(|c| !c.is_ascii_digit()).take_while(char::is_ascii_digit).collect();
+    let text = fs::read_to_string(path)
+        .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
+    let start = text
+        .find("\"world_version\"")
+        .expect("world_version in version.json");
+    let digits: String = text[start..]
+        .chars()
+        .skip_while(|c| !c.is_ascii_digit())
+        .take_while(char::is_ascii_digit)
+        .collect();
     digits.parse().expect("world_version number")
 }

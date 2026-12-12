@@ -130,5 +130,7 @@ impl LevelGraph {
 }
 
 fn neighbours((x, z): ChunkPos) -> impl Iterator<Item = ChunkPos> {
-    (-1..=1).flat_map(move |dx| (-1..=1).map(move |dz| (x + dx, z + dz))).filter(move |&pos| pos != (x, z))
+    (-1..=1)
+        .flat_map(move |dx| (-1..=1).map(move |dz| (x + dx, z + dz)))
+        .filter(move |&pos| pos != (x, z))
 }

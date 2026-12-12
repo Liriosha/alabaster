@@ -39,12 +39,20 @@ mod platform {
     pub fn distribution() -> String {
         fs::read_to_string(OS_RELEASE)
             .ok()
-            .and_then(|release| release.lines().find_map(|line| line.strip_prefix(PRETTY_NAME).map(|name| name.trim_matches('"').to_owned())))
+            .and_then(|release| {
+                release.lines().find_map(|line| {
+                    line.strip_prefix(PRETTY_NAME)
+                        .map(|name| name.trim_matches('"').to_owned())
+                })
+            })
             .unwrap_or_else(|| std::env::consts::OS.to_owned())
     }
 
     pub fn kernel() -> String {
-        fs::read_to_string(KERNEL).ok().and_then(|text| text.lines().next().map(str::to_owned)).unwrap_or_default()
+        fs::read_to_string(KERNEL)
+            .ok()
+            .and_then(|text| text.lines().next().map(str::to_owned))
+            .unwrap_or_default()
     }
 
     pub fn resident_kilobytes() -> u64 {
@@ -57,13 +65,23 @@ mod platform {
     }
 
     pub fn host_name() -> String {
-        fs::read_to_string(HOSTNAME).map(|name| name.trim().to_owned()).unwrap_or_default()
+        fs::read_to_string(HOSTNAME)
+            .map(|name| name.trim().to_owned())
+            .unwrap_or_default()
     }
 
     fn kilobytes_field(file: &str, name: &str) -> u64 {
         fs::read_to_string(file)
             .ok()
-            .and_then(|text| text.lines().find_map(|line| line.strip_prefix(name)?.split_whitespace().next()?.parse().ok()))
+            .and_then(|text| {
+                text.lines().find_map(|line| {
+                    line.strip_prefix(name)?
+                        .split_whitespace()
+                        .next()?
+                        .parse()
+                        .ok()
+                })
+            })
             .unwrap_or(0)
     }
 }
@@ -85,13 +103,24 @@ mod platform {
     const WINDOWS_ELEVEN: &str = "Windows 11 ";
 
     fn current_version(name: &str) -> Option<String> {
-        LOCAL_MACHINE.open(CURRENT_VERSION).and_then(|key| key.get_string(name)).ok()
+        LOCAL_MACHINE
+            .open(CURRENT_VERSION)
+            .and_then(|key| key.get_string(name))
+            .ok()
     }
 
     pub fn distribution() -> String {
-        let Some(product) = current_version(PRODUCT_NAME) else { return WINDOWS.to_owned() };
-        let eleven = kernel().parse::<u32>().is_ok_and(|build| build >= FIRST_WINDOWS_ELEVEN_BUILD);
-        if eleven { product.replace(WINDOWS_TEN, WINDOWS_ELEVEN) } else { product }
+        let Some(product) = current_version(PRODUCT_NAME) else {
+            return WINDOWS.to_owned();
+        };
+        let eleven = kernel()
+            .parse::<u32>()
+            .is_ok_and(|build| build >= FIRST_WINDOWS_ELEVEN_BUILD);
+        if eleven {
+            product.replace(WINDOWS_TEN, WINDOWS_ELEVEN)
+        } else {
+            product
+        }
     }
 
     pub fn kernel() -> String {
@@ -120,6 +149,6 @@ mod platform {
     }
 }
 
-pub use platform::{distribution, host_name, kernel, resident_kilobytes};
 #[cfg(feature = "gui")]
 pub use platform::total_kilobytes;
+pub use platform::{distribution, host_name, kernel, resident_kilobytes};

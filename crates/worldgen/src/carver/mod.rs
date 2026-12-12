@@ -20,7 +20,10 @@ fn biome_carvers<'t>(carvers: &BiomeCarvers, tags: &'t TagSet) -> impl Iterator<
         BiomeCarvers::Listed(ids) => (ids, &[]),
         BiomeCarvers::Tagged(tag) => (&[], tags.get(CARVER_REGISTRY, tag).unwrap_or(&[])),
     };
-    listed.iter().copied().chain(tagged.iter().map(|&id| id as u16))
+    listed
+        .iter()
+        .copied()
+        .chain(tagged.iter().map(|&id| id as u16))
 }
 
 pub fn carve(
@@ -61,5 +64,7 @@ fn set_large_feature_seed(random: &mut LegacyRandom, seed: i64, [x, z]: [i32; 2]
     random.set_wrapped_seed(seed);
     let x_scale = random.next_long();
     let z_scale = random.next_long();
-    random.set_wrapped_seed(i64::from(x).wrapping_mul(x_scale) ^ i64::from(z).wrapping_mul(z_scale) ^ seed);
+    random.set_wrapped_seed(
+        i64::from(x).wrapping_mul(x_scale) ^ i64::from(z).wrapping_mul(z_scale) ^ seed,
+    );
 }

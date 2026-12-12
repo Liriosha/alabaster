@@ -112,7 +112,12 @@ pub struct Poses {
     pub dying: Dimensions,
 }
 
-static BUILT_IN_POSES: LazyLock<Poses> = LazyLock::new(|| Config::load().expect("the built-in config is checked at startup").play.poses);
+static BUILT_IN_POSES: LazyLock<Poses> = LazyLock::new(|| {
+    Config::load()
+        .expect("the built-in config is checked at startup")
+        .play
+        .poses
+});
 
 pub fn avatar_poses() -> &'static Poses {
     &BUILT_IN_POSES
@@ -125,8 +130,16 @@ pub struct ReportType {
     pub comments: Vec<String>,
 }
 
-static PROFILE_REPORT: LazyLock<ReportType> = LazyLock::new(|| Config::load().expect("the built-in config is checked at startup").profile_report);
-static CHUNK_IO_REPORT: LazyLock<ReportType> = LazyLock::new(|| Config::load().expect("the built-in config is checked at startup").chunk_io_report);
+static PROFILE_REPORT: LazyLock<ReportType> = LazyLock::new(|| {
+    Config::load()
+        .expect("the built-in config is checked at startup")
+        .profile_report
+});
+static CHUNK_IO_REPORT: LazyLock<ReportType> = LazyLock::new(|| {
+    Config::load()
+        .expect("the built-in config is checked at startup")
+        .chunk_io_report
+});
 
 pub fn profile_report() -> &'static ReportType {
     &PROFILE_REPORT
@@ -137,7 +150,10 @@ pub fn chunk_io_report() -> &'static ReportType {
 }
 
 static EVENT_LOOPS: LazyLock<usize> = LazyLock::new(|| {
-    let per_core = Config::load().expect("the built-in config is checked at startup").network.event_loops_per_core;
+    let per_core = Config::load()
+        .expect("the built-in config is checked at startup")
+        .network
+        .event_loops_per_core;
     let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
     (cores * per_core).max(1)
 });
@@ -301,10 +317,14 @@ impl Config {
             || !(tracking.position_tolerance >= 0.0 && tracking.motion_tolerance >= 0.0)
             || !(tracking.really_far >= 0.0 && tracking.azimuth_tolerance >= 0.0)
         {
-            return Err("tracking ranges and periods must be above 0, tolerances not negative".to_owned());
+            return Err(
+                "tracking ranges and periods must be above 0, tolerances not negative".to_owned(),
+            );
         }
         if tracking.waypoint_style.is_empty() || tracking.waypoint_style.len() > MAX_BRAND_LENGTH {
-            return Err(format!("waypoint-style must be 1 to {MAX_BRAND_LENGTH} bytes"));
+            return Err(format!(
+                "waypoint-style must be 1 to {MAX_BRAND_LENGTH} bytes"
+            ));
         }
         if self.configuration.brand.encode_utf16().count() > MAX_BRAND_LENGTH {
             return Err("brand is longer than a packet string allows".to_owned());
@@ -320,7 +340,10 @@ impl Config {
                 return Err(format!("{name:?} must be 1 to {MAX_BRAND_LENGTH} bytes"));
             }
         }
-        for comment in [&self.files.properties_comment, &self.files.eula_comment].into_iter().chain(&self.files.consent_comments) {
+        for comment in [&self.files.properties_comment, &self.files.eula_comment]
+            .into_iter()
+            .chain(&self.files.consent_comments)
+        {
             if !comment.bytes().all(|byte| (b' '..=b'~').contains(&byte)) {
                 return Err(format!("comment {comment:?} is not printable ASCII"));
             }

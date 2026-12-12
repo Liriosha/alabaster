@@ -1,7 +1,7 @@
+use crate::SoundRef;
 use crate::stack::ItemStack;
 use crate::uses::{float, int, optional_sound};
 use crate::value::Value;
-use crate::SoundRef;
 
 const KINETIC_WEAPON: &str = "minecraft:kinetic_weapon";
 
@@ -17,11 +17,23 @@ impl KineticCondition {
         if value.is_absent() {
             return None;
         }
-        Some(KineticCondition { max_duration_ticks: int(value.field(0)), min_speed: float(value.field(1)), min_relative_speed: float(value.field(2)) })
+        Some(KineticCondition {
+            max_duration_ticks: int(value.field(0)),
+            min_speed: float(value.field(1)),
+            min_relative_speed: float(value.field(2)),
+        })
     }
 
-    pub fn test(&self, ticks_used: i32, attacker_speed: f64, relative_speed: f64, factor: f64) -> bool {
-        ticks_used <= self.max_duration_ticks && attacker_speed >= f64::from(self.min_speed) * factor && relative_speed >= f64::from(self.min_relative_speed) * factor
+    pub fn test(
+        &self,
+        ticks_used: i32,
+        attacker_speed: f64,
+        relative_speed: f64,
+        factor: f64,
+    ) -> bool {
+        ticks_used <= self.max_duration_ticks
+            && attacker_speed >= f64::from(self.min_speed) * factor
+            && relative_speed >= f64::from(self.min_relative_speed) * factor
     }
 }
 

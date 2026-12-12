@@ -5,13 +5,21 @@ const LANE: usize = 16;
 const STRIDE: usize = 64;
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn memcpy(destination: *mut c_void, source: *const c_void, length: usize) -> *mut c_void {
+pub unsafe extern "C" fn memcpy(
+    destination: *mut c_void,
+    source: *const c_void,
+    length: usize,
+) -> *mut c_void {
     unsafe { copy_forward(destination.cast(), source.cast(), length) };
     destination
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn memmove(destination: *mut c_void, source: *const c_void, length: usize) -> *mut c_void {
+pub unsafe extern "C" fn memmove(
+    destination: *mut c_void,
+    source: *const c_void,
+    length: usize,
+) -> *mut c_void {
     let (to, from) = (destination.cast::<u8>(), source.cast::<u8>());
     if (to as usize).wrapping_sub(from as usize) >= length {
         unsafe { copy_forward(to, from, length) };
@@ -58,7 +66,12 @@ unsafe fn copy_backward(to: *mut u8, from: *const u8, length: usize) {
 unsafe fn copy_short(to: *mut u8, from: *const u8, length: usize) {
     unsafe {
         if length >= 2 * LANE {
-            let lanes = [load(from), load(from.add(LANE)), load(from.add(length - 2 * LANE)), load(from.add(length - LANE))];
+            let lanes = [
+                load(from),
+                load(from.add(LANE)),
+                load(from.add(length - 2 * LANE)),
+                load(from.add(length - LANE)),
+            ];
             store(to, lanes[0]);
             store(to.add(LANE), lanes[1]);
             store(to.add(length - 2 * LANE), lanes[2]);
@@ -68,15 +81,24 @@ unsafe fn copy_short(to: *mut u8, from: *const u8, length: usize) {
             store(to, head);
             store(to.add(length - LANE), tail);
         } else if length >= 8 {
-            let (head, tail) = (from.cast::<u64>().read_unaligned(), from.add(length - 8).cast::<u64>().read_unaligned());
+            let (head, tail) = (
+                from.cast::<u64>().read_unaligned(),
+                from.add(length - 8).cast::<u64>().read_unaligned(),
+            );
             to.cast::<u64>().write_unaligned(head);
             to.add(length - 8).cast::<u64>().write_unaligned(tail);
         } else if length >= 4 {
-            let (head, tail) = (from.cast::<u32>().read_unaligned(), from.add(length - 4).cast::<u32>().read_unaligned());
+            let (head, tail) = (
+                from.cast::<u32>().read_unaligned(),
+                from.add(length - 4).cast::<u32>().read_unaligned(),
+            );
             to.cast::<u32>().write_unaligned(head);
             to.add(length - 4).cast::<u32>().write_unaligned(tail);
         } else if length >= 2 {
-            let (head, tail) = (from.cast::<u16>().read_unaligned(), from.add(length - 2).cast::<u16>().read_unaligned());
+            let (head, tail) = (
+                from.cast::<u16>().read_unaligned(),
+                from.add(length - 2).cast::<u16>().read_unaligned(),
+            );
             to.cast::<u16>().write_unaligned(head);
             to.add(length - 2).cast::<u16>().write_unaligned(tail);
         } else if length == 1 {
@@ -97,7 +119,14 @@ unsafe fn store(at: *mut u8, value: __m128i) {
 
 #[inline(always)]
 unsafe fn load_stride(at: *const u8) -> [__m128i; 4] {
-    unsafe { [load(at), load(at.add(LANE)), load(at.add(2 * LANE)), load(at.add(3 * LANE))] }
+    unsafe {
+        [
+            load(at),
+            load(at.add(LANE)),
+            load(at.add(2 * LANE)),
+            load(at.add(3 * LANE)),
+        ]
+    }
 }
 
 #[inline(always)]

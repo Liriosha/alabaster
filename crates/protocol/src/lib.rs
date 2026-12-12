@@ -3,16 +3,16 @@ mod compression;
 pub mod configuration;
 pub mod connection_details;
 mod cookie;
-pub mod custom_payload;
 pub mod crypto;
+pub mod custom_payload;
 mod frame;
 pub mod handshake;
 mod inbound;
 pub mod legacy;
 pub mod login;
 mod plain;
-mod profile;
 pub mod play;
+mod profile;
 mod reader;
 pub mod session_keys;
 pub mod status;
@@ -20,7 +20,9 @@ mod writer;
 
 pub use component::Component;
 pub use compression::{CompressionError, Compressor, Decompressor, MAX_UNCOMPRESSED};
-pub use frame::{FrameError, MAX_FRAME_BODY, fits_any_frame, frame, frame_into, frame_too_large, split_frame};
+pub use frame::{
+    FrameError, MAX_FRAME_BODY, fits_any_frame, frame, frame_into, frame_too_large, split_frame,
+};
 pub use inbound::PacketError;
 pub use plain::plain_text;
 pub use profile::{Property, group_by_name, write_properties};

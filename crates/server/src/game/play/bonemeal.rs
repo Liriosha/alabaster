@@ -4,20 +4,32 @@ use calcite_physics::SupportType;
 use calcite_protocol::play::BlockHit;
 use calcite_worldgen::feature::LevelReader;
 
-
 use super::PlayListener;
 use super::block_item::Used;
 use super::vibrations::ITEM_INTERACT_FINISH;
 use crate::game::Shared;
 
 impl PlayListener {
-    pub(super) fn use_bone_meal(&mut self, stack: &mut ItemStack, hit: BlockHit, commands: &Outbox, shared: &mut Shared) -> Used {
+    pub(super) fn use_bone_meal(
+        &mut self,
+        stack: &mut ItemStack,
+        hit: BlockHit,
+        commands: &Outbox,
+        shared: &mut Shared,
+    ) -> Used {
         let level = &mut shared.world.levels[self.level];
         let grew = match level.fertilize(hit.pos) {
             Ok(grew) => grew,
             Err(_) => return Used::Fail,
         };
-        let watered = !grew && level.face_sturdy(level.block(hit.pos), hit.pos, hit.direction, SupportType::Full) && level.fertilize_water(hit.direction.relative(hit.pos), Some(hit.direction));
+        let watered = !grew
+            && level.face_sturdy(
+                level.block(hit.pos),
+                hit.pos,
+                hit.direction,
+                SupportType::Full,
+            )
+            && level.fertilize_water(hit.direction.relative(hit.pos), Some(hit.direction));
         if !grew && !watered {
             return Used::Pass;
         }

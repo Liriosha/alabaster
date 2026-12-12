@@ -64,17 +64,28 @@ pub fn read_tags(resources: &Resources, folder: &str, thread: &str) -> (TagBuild
     let stacks: Vec<_> = resources
         .list_stacks(folder, &PACKS.tag_suffix, thread)
         .into_iter()
-        .filter_map(|(location, stack)| Some((location.strip(folder, &PACKS.tag_suffix)?, location, stack)))
+        .filter_map(|(location, stack)| {
+            Some((location.strip(folder, &PACKS.tag_suffix)?, location, stack))
+        })
         .collect();
-    let read: Vec<_> = stacks.iter().flat_map(|(_, _, stack)| stack).map(Resource::read).collect();
-    let texts: Vec<&str> = read.iter().map(|text| text.as_deref().unwrap_or_default()).collect();
+    let read: Vec<_> = stacks
+        .iter()
+        .flat_map(|(_, _, stack)| stack)
+        .map(Resource::read)
+        .collect();
+    let texts: Vec<&str> = read
+        .iter()
+        .map(|text| text.as_deref().unwrap_or_default())
+        .collect();
     let mut jsons = read.iter().zip(parse_strict_all(&texts));
     for (id, location, stack) in &stacks {
         for resource in stack {
             let (text, json) = jsons.next().expect("every listed tag file was read");
             let parsed = match text {
                 Err(error) => Err(format!("java.io.IOException: {error}")),
-                Ok(_) => json.map_err(|error| format!("{}\nCaused by: {}", error.syntax_exception(), error.cause())),
+                Ok(_) => json.map_err(|error| {
+                    format!("{}\nCaused by: {}", error.syntax_exception(), error.cause())
+                }),
             };
             let file = match parsed {
                 Ok(json) => {
@@ -85,7 +96,9 @@ pub fn read_tags(resources: &Resources, folder: &str, thread: &str) -> (TagBuild
                             builders.len() - 1
                         }
                     };
-                    tag_file(&json).map(|file| (index, file)).map_err(|message| format!("{STATE_EXCEPTION}: {message}"))
+                    tag_file(&json)
+                        .map(|file| (index, file))
+                        .map_err(|message| format!("{STATE_EXCEPTION}: {message}"))
                 }
                 Err(exception) => Err(exception),
             };
@@ -120,8 +133,11 @@ pub fn required_elements(builders: &TagBuilders) -> impl Iterator<Item = &str> {
 
 fn tag_file(input: &JsonElement) -> Result<(Vec<Entry>, bool), String> {
     let fields = json::map(input).into_result()?;
-    let values = json::get(fields, "values").ok_or_else(|| format!("No key values in MapLike[{input}]"))?;
-    let list = values.elements().ok_or_else(|| format!("Not a json array: {values}"))?;
+    let values =
+        json::get(fields, "values").ok_or_else(|| format!("No key values in MapLike[{input}]"))?;
+    let list = values
+        .elements()
+        .ok_or_else(|| format!("Not a json array: {values}"))?;
     let entries = list.iter().map(entry).collect::<Result<Vec<_>, _>>()?;
     let replace = match json::get(fields, "replace") {
         Some(JsonElement::Bool(replace)) => *replace,
@@ -164,7 +180,9 @@ pub fn build_tags<T: Clone + PartialEq>(
     element: impl Fn(&str, bool) -> Option<T>,
     thread: &str,
 ) -> HashMap<String, Vec<T>> {
-    build_tags_reporting(builders, element, |message| log::error_from(thread, &message))
+    build_tags_reporting(builders, element, |message| {
+        log::error_from(thread, &message)
+    })
 }
 
 pub fn build_tags_reporting<T: Clone + PartialEq>(
@@ -178,7 +196,11 @@ pub fn build_tags_reporting<T: Clone + PartialEq>(
         let mut values: Vec<T> = Vec::new();
         let mut missing: Vec<&Sourced> = Vec::new();
         for sourced in entries {
-            let Entry { id: target, tag, required } = &sourced.entry;
+            let Entry {
+                id: target,
+                tag,
+                required,
+            } = &sourced.entry;
             let found: Option<Vec<T>> = if *tag {
                 built.get(target).cloned()
             } else {
@@ -200,7 +222,10 @@ pub fn build_tags_reporting<T: Clone + PartialEq>(
             built.insert(id.clone(), values);
         } else {
             let references: Vec<String> = missing.iter().map(ToString::to_string).collect();
-            report(format!("Couldn't load tag {id} as it is missing following references: {}", references.join(", ")));
+            report(format!(
+                "Couldn't load tag {id} as it is missing following references: {}",
+                references.join(", ")
+            ));
         }
     }
     built
@@ -215,7 +240,10 @@ fn dependency_order(builders: &TagBuilders) -> Vec<usize> {
         for &key in &keys {
             for sourced in &builders[key].1 {
                 let entry = &sourced.entry;
-                if entry.tag && entry.required == required && !is_cyclic(builders, &direct, &builders[key].0, &entry.id) {
+                if entry.tag
+                    && entry.required == required
+                    && !is_cyclic(builders, &direct, &builders[key].0, &entry.id)
+                {
                     let dependencies = direct.entry(key).or_default();
                     if !dependencies.contains(&entry.id) {
                         dependencies.push(entry.id.clone());
@@ -227,12 +255,23 @@ fn dependency_order(builders: &TagBuilders) -> Vec<usize> {
     let mut visited: HashSet<String> = HashSet::new();
     let mut order = Vec::new();
     for &key in &keys {
-        visit(builders, &direct, &builders[key].0, &mut visited, &mut order, &index_of);
+        visit(
+            builders,
+            &direct,
+            &builders[key].0,
+            &mut visited,
+            &mut order,
+            &index_of,
+        );
     }
     order
 }
 
-fn dependencies_of<'a>(builders: &TagBuilders, direct: &'a HashMap<usize, Vec<String>>, id: &str) -> Vec<&'a str> {
+fn dependencies_of<'a>(
+    builders: &TagBuilders,
+    direct: &'a HashMap<usize, Vec<String>>,
+    id: &str,
+) -> Vec<&'a str> {
     let Some(index) = builders.iter().position(|(known, _)| known == id) else {
         return Vec::new();
     };
@@ -246,9 +285,17 @@ fn dependencies_of<'a>(builders: &TagBuilders, direct: &'a HashMap<usize, Vec<St
         .collect()
 }
 
-fn is_cyclic(builders: &TagBuilders, direct: &HashMap<usize, Vec<String>>, from: &str, to: &str) -> bool {
+fn is_cyclic(
+    builders: &TagBuilders,
+    direct: &HashMap<usize, Vec<String>>,
+    from: &str,
+    to: &str,
+) -> bool {
     let dependencies = dependencies_of(builders, direct, to);
-    dependencies.contains(&from) || dependencies.iter().any(|dependency| is_cyclic(builders, direct, from, dependency))
+    dependencies.contains(&from)
+        || dependencies
+            .iter()
+            .any(|dependency| is_cyclic(builders, direct, from, dependency))
 }
 
 fn visit(

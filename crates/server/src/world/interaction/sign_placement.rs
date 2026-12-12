@@ -33,12 +33,20 @@ pub fn data_2d(direction: Direction) -> i32 {
 }
 
 pub fn segment_of_direction(direction: Direction) -> i32 {
-    if direction.is_horizontal() { data_2d(direction) << 2 } else { 0 }
+    if direction.is_horizontal() {
+        data_2d(direction) << 2
+    } else {
+        0
+    }
 }
 
 pub fn degrees_of_segment(segment: i32) -> f32 {
     let degrees = (segment & SEGMENT_MASK) as f32 * (FULL_TURN / SEGMENTS);
-    if degrees >= HALF_TURN { degrees - FULL_TURN } else { degrees }
+    if degrees >= HALF_TURN {
+        degrees - FULL_TURN
+    } else {
+        degrees
+    }
 }
 
 fn direction_of_segment(segment: i32) -> Option<Direction> {
@@ -60,7 +68,11 @@ fn with_rotation(state: BlockState, segment: i32) -> BlockState {
 }
 
 fn waterlogged(level: &Level, state: BlockState, pos: Pos) -> BlockState {
-    with_bool(state, WATERLOGGED, level.block(pos).fluid().is_water_source())
+    with_bool(
+        state,
+        WATERLOGGED,
+        level.block(pos).fluid().is_water_source(),
+    )
 }
 
 pub fn standing_sign(level: &Level, default: BlockState, context: &PlaceContext) -> BlockState {
@@ -68,7 +80,11 @@ pub fn standing_sign(level: &Level, default: BlockState, context: &PlaceContext)
     waterlogged(level, state, context.pos())
 }
 
-pub fn wall_sign(level: &Level, default: BlockState, context: &PlaceContext) -> Result<Option<BlockState>, NotPorted> {
+pub fn wall_sign(
+    level: &Level,
+    default: BlockState,
+    context: &PlaceContext,
+) -> Result<Option<BlockState>, NotPorted> {
     let pos = context.pos();
     for direction in context.nearest_looking_directions() {
         if !direction.is_horizontal() {
@@ -82,18 +98,24 @@ pub fn wall_sign(level: &Level, default: BlockState, context: &PlaceContext) -> 
     Ok(None)
 }
 
-pub fn ceiling_hanging_sign(level: &Level, default: BlockState, context: &PlaceContext) -> BlockState {
+pub fn ceiling_hanging_sign(
+    level: &Level,
+    default: BlockState,
+    context: &PlaceContext,
+) -> BlockState {
     let pos = context.pos();
     let above_pos = Direction::Up.relative(pos);
     let above = level.block(above_pos);
     let direction = context.horizontal_direction();
-    let mut middle = !level.collision_face_full(above, above_pos, Direction::Down) || context.secondary;
+    let mut middle =
+        !level.collision_face_full(above, above_pos, Direction::Down) || context.secondary;
     if has_tag(above, ALL_HANGING_SIGNS) && !context.secondary {
         let above_direction = match facing(above) {
             Some(facing) => Some(facing),
             None => rotation(above).and_then(direction_of_segment),
         };
-        if above_direction.is_some_and(|above_direction| above_direction.axis() == direction.axis()) {
+        if above_direction.is_some_and(|above_direction| above_direction.axis() == direction.axis())
+        {
             middle = false;
         }
     }
@@ -106,7 +128,11 @@ pub fn ceiling_hanging_sign(level: &Level, default: BlockState, context: &PlaceC
     waterlogged(level, state, pos)
 }
 
-pub fn wall_hanging_sign(level: &Level, default: BlockState, context: &PlaceContext) -> Result<Option<BlockState>, NotPorted> {
+pub fn wall_hanging_sign(
+    level: &Level,
+    default: BlockState,
+    context: &PlaceContext,
+) -> Result<Option<BlockState>, NotPorted> {
     let pos = context.pos();
     for direction in context.nearest_looking_directions() {
         if !direction.is_horizontal() || direction.axis() == context.face().axis() {

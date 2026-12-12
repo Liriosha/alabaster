@@ -1,6 +1,6 @@
-use calcite_math::JavaFloat;
 use calcite_items::ItemStack;
 use calcite_java::{JavaHash, JavaHashMap, identifier_hash};
+use calcite_math::JavaFloat;
 use calcite_protocol::play;
 
 use super::super::breaking::item_name;
@@ -26,7 +26,6 @@ pub struct Cooldowns {
     entries: JavaHashMap<Group, Instance>,
     tick_count: i32,
 }
-
 
 pub fn cooldown_group(stack: &ItemStack) -> String {
     if stack.is_empty() {

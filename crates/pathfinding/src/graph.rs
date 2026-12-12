@@ -16,7 +16,11 @@ impl NodeGraph {
         for &[x, y, z] in positions {
             nodes.push(Node::new(x, y, z));
         }
-        NodeGraph { nodes, adjacency: adjacency.to_vec(), open: BinaryHeap::default() }
+        NodeGraph {
+            nodes,
+            adjacency: adjacency.to_vec(),
+            open: BinaryHeap::default(),
+        }
     }
 
     pub fn closest(&self, first: usize, [x, y, z]: [i32; 3]) -> usize {
@@ -24,7 +28,11 @@ impl NodeGraph {
         let mut closest = 0;
         for index in first..self.adjacency.len() {
             let node = &self.nodes[index as u32];
-            let [dx, dy, dz] = [x.wrapping_sub(node.x) as f32, y.wrapping_sub(node.y) as f32, z.wrapping_sub(node.z) as f32];
+            let [dx, dy, dz] = [
+                x.wrapping_sub(node.x) as f32,
+                y.wrapping_sub(node.y) as f32,
+                z.wrapping_sub(node.z) as f32,
+            ];
             let distance = dx * dx + dy * dy + dz * dz;
             if distance < closest_distance {
                 closest_distance = distance;
@@ -34,7 +42,13 @@ impl NodeGraph {
         closest
     }
 
-    pub fn find_path(&mut self, start: usize, end: usize, first: usize, last: Option<[i32; 3]>) -> Option<Path> {
+    pub fn find_path(
+        &mut self,
+        start: usize,
+        end: usize,
+        first: usize,
+        last: Option<[i32; 3]>,
+    ) -> Option<Path> {
         for index in 0..self.adjacency.len() {
             let node = &mut self.nodes[index as u32];
             node.closed = false;
@@ -71,7 +85,8 @@ impl NodeGraph {
                 if self.nodes[next].closed {
                     continue;
                 }
-                let tentative = self.nodes[open].g + self.nodes[open].distance_to(self.nodes[next].position());
+                let tentative =
+                    self.nodes[open].g + self.nodes[open].distance_to(self.nodes[next].position());
                 if self.nodes[next].in_open_set() && tentative >= self.nodes[next].g {
                     continue;
                 }

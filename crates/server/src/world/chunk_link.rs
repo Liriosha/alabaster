@@ -3,15 +3,15 @@ use std::time::Duration;
 
 use calcite_structures::StructureStart;
 
+use super::Level;
 use super::chunk_io::{IoHandle, Scanned};
-use super::chunk_report::{ChunkReporter, Storage};
 use super::chunk_map::{ChunkPos, ChunkStatus, KINDS, RULES, Stored};
+use super::chunk_report::{ChunkReporter, Storage};
 use super::generation::{OriginalMobs, Ran};
 use super::loader::{Finished, Outcome, Request};
 use super::proto::SavedRetrogen;
 use super::structure_check::stored_starts_fixed;
 use super::workers::{Background, Dispatch, Job, Results, Work};
-use super::Level;
 
 const CHUNK_WAIT: Duration = Duration::from_secs(1);
 
@@ -25,8 +25,22 @@ pub struct ChunkLink {
 }
 
 impl ChunkLink {
-    pub fn new(level: usize, work: Dispatch, io: IoHandle, results: Arc<Results>, mobs: OriginalMobs, seed: i64) -> ChunkLink {
-        ChunkLink { level, work, io, results, mobs, seed }
+    pub fn new(
+        level: usize,
+        work: Dispatch,
+        io: IoHandle,
+        results: Arc<Results>,
+        mobs: OriginalMobs,
+        seed: i64,
+    ) -> ChunkLink {
+        ChunkLink {
+            level,
+            work,
+            io,
+            results,
+            mobs,
+            seed,
+        }
     }
 
     pub fn level(&self) -> usize {
@@ -37,18 +51,28 @@ impl ChunkLink {
         self.io.scan(self.level, pos)
     }
 
-    pub fn scan_starts(&self, pos: ChunkPos, (dimension, generator): (&str, Option<&str>), reporter: &ChunkReporter) -> Vec<StructureStart> {
+    pub fn scan_starts(
+        &self,
+        pos: ChunkPos,
+        (dimension, generator): (&str, Option<&str>),
+        reporter: &ChunkReporter,
+    ) -> Vec<StructureStart> {
         let chunk = match self.scan(pos) {
             Ok(Some(chunk)) => chunk,
             Ok(None) => return Vec::new(),
             Err(error) => {
-                crate::log::warn_from(crate::log::IO_THREAD, &format!("Failed to read chunk [{}, {}]\n{error}", pos.0, pos.1));
+                crate::log::warn_from(
+                    crate::log::IO_THREAD,
+                    &format!("Failed to read chunk [{}, {}]\n{error}", pos.0, pos.1),
+                );
                 reporter.load_failed(crate::log::SERVER_THREAD, Storage::Chunk, pos, &error);
                 return Vec::new();
             }
         };
         let fixed = stored_starts_fixed(&chunk, dimension, generator);
-        fixed.compound("structures").map_or_else(Vec::new, |saved| super::loader::read_structures(saved, [pos.0, pos.1], self.seed).0)
+        fixed.compound("structures").map_or_else(Vec::new, |saved| {
+            super::loader::read_structures(saved, [pos.0, pos.1], self.seed).0
+        })
     }
 
     fn submit(&self, job: Job) {
@@ -74,7 +98,8 @@ impl Level {
         };
         let mut progressed = false;
         for pos in self.chunk_reads.take_touched() {
-            self.chunk_map.add_ticket(pos, KINDS.unknown, RULES.levels.full);
+            self.chunk_map
+                .add_ticket(pos, KINDS.unknown, RULES.levels.full);
         }
         loop {
             if self.chunk_map.update() {
@@ -82,7 +107,11 @@ impl Level {
                 progressed = true;
             }
             for (x, z) in self.chunk_map.take_reads() {
-                link.io.read(Request { level: link.level, x, z });
+                link.io.read(Request {
+                    level: link.level,
+                    x,
+                    z,
+                });
             }
             let steps = self.chunk_map.take_steps();
             if steps.is_empty() {
@@ -113,7 +142,8 @@ impl Level {
         if self.link.is_none() || !self.chunk_map.can_generate() {
             return false;
         }
-        self.chunk_map.add_ticket(pos, KINDS.unknown, RULES.level_of(status));
+        self.chunk_map
+            .add_ticket(pos, KINDS.unknown, RULES.level_of(status));
         self.wait_for_status(pos, status)
     }
 
@@ -144,7 +174,10 @@ impl Level {
             let mut received = link.results.wait_for(link.level, CHUNK_WAIT);
             while let Some(result) = received {
                 self.apply_background(result);
-                received = self.link.as_ref().and_then(|link| link.results.ready_for(link.level));
+                received = self
+                    .link
+                    .as_ref()
+                    .and_then(|link| link.results.ready_for(link.level));
             }
         }
         self.pump_chunk_map();
@@ -176,7 +209,8 @@ impl Level {
         if !self.chunk_map.read_finished(position, stored) {
             return;
         }
-        self.saving.mark_stored(position, stored == Stored::Saved(ChunkStatus::Full));
+        self.saving
+            .mark_stored(position, stored == Stored::Saved(ChunkStatus::Full));
         if !matches!(finished.outcome, Outcome::Absent) {
             let (starts, references) = finished.structures;
             self.structures.insert(position, starts, references);
@@ -188,15 +222,20 @@ impl Level {
         }
         match finished.outcome {
             Outcome::Loaded(chunk) => {
-                self.blending.loaded(position, chunk.kept.blending_data.as_ref());
+                self.blending
+                    .loaded(position, chunk.kept.blending_data.as_ref());
                 self.insert_loaded(position, chunk, true);
                 self.mark_unsaved(position);
                 self.light_loaded(position.0, position.1);
             }
             Outcome::Partial(proto) => {
-                self.blending.loaded(position, proto.chunk.kept.blending_data.as_ref());
+                self.blending
+                    .loaded(position, proto.chunk.kept.blending_data.as_ref());
                 let status = proto.status;
-                let keeps_light = proto.retrogen.as_ref().is_some_and(SavedRetrogen::keeps_light);
+                let keeps_light = proto
+                    .retrogen
+                    .as_ref()
+                    .is_some_and(SavedRetrogen::keeps_light);
                 self.check_poi_consistency(position, &proto.chunk);
                 self.protos.insert(position, *proto);
                 if status >= ChunkStatus::InitializeLight || keeps_light {

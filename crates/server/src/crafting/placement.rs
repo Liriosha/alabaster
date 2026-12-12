@@ -24,7 +24,13 @@ fn listed(ingredients: Vec<Ingredient>, family: Family) -> Placement {
 }
 
 pub fn placement_info(data: &RecipeData, id: u16) -> Option<Placement> {
-    placement(data, id).filter(|placement| !placement.slots.is_empty() && placement.ingredients.iter().all(|ingredient| !ingredient.is_empty()))
+    placement(data, id).filter(|placement| {
+        !placement.slots.is_empty()
+            && placement
+                .ingredients
+                .iter()
+                .all(|ingredient| !ingredient.is_empty())
+    })
 }
 
 fn placement(data: &RecipeData, id: u16) -> Option<Placement> {
@@ -35,7 +41,11 @@ fn placement(data: &RecipeData, id: u16) -> Option<Placement> {
         return Some(listed(vec![cutting.input.clone()], Family::Other));
     }
     if let Some(smithing) = data.smithing_recipe(id) {
-        let parts = [smithing.template.clone(), Some(smithing.base.clone()), smithing.addition.clone()];
+        let parts = [
+            smithing.template.clone(),
+            Some(smithing.base.clone()),
+            smithing.addition.clone(),
+        ];
         let mut ingredients = Vec::new();
         let slots = parts
             .into_iter()
@@ -46,7 +56,12 @@ fn placement(data: &RecipeData, id: u16) -> Option<Placement> {
                 })
             })
             .collect();
-        return Some(Placement { ingredients, slots, shape: None, family: Family::Other });
+        return Some(Placement {
+            ingredients,
+            slots,
+            shape: None,
+            family: Family::Other,
+        });
     }
     crafting_placement(data.rule(id))
 }
@@ -55,7 +70,10 @@ fn crafting_placement(rule: &CraftingRule) -> Option<Placement> {
     let all = |ingredients: Vec<Ingredient>| listed(ingredients, Family::Crafting);
     match rule {
         CraftingRule::Shaped {
-            width, height, slots, ..
+            width,
+            height,
+            slots,
+            ..
         } => {
             let mut ingredients = Vec::new();
             let slots = slots
@@ -75,13 +93,20 @@ fn crafting_placement(rule: &CraftingRule) -> Option<Placement> {
             })
         }
         CraftingRule::Shapeless { ingredients, .. } => Some(all(ingredients.to_vec())),
-        CraftingRule::Transmute { input, material, max, .. } => {
+        CraftingRule::Transmute {
+            input,
+            material,
+            max,
+            ..
+        } => {
             let mut ingredients = vec![input.clone()];
             ingredients.extend(std::iter::repeat_n(material.clone(), *max as usize));
             Some(all(ingredients))
         }
         CraftingRule::Dye { target, dye, .. } => Some(all(vec![target.clone(), dye.clone()])),
-        CraftingRule::Imbue { source, material, .. } => {
+        CraftingRule::Imbue {
+            source, material, ..
+        } => {
             let mut ingredients = vec![material.clone(); 9];
             ingredients[4] = source.clone();
             Some(all(ingredients))

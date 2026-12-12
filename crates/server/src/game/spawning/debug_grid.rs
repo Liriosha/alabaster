@@ -71,7 +71,9 @@ fn create(spawned: &mut SpawnedMobs, kind: usize, difficulty: u8) -> Option<Enti
 }
 
 fn can_be_baby(entity: &Entity) -> bool {
-    mob::state(entity).and_then(|mob| mob.kind.ageable()).is_some_and(|ageable| !ageable.never_baby)
+    mob::state(entity)
+        .and_then(|mob| mob.kind.ageable())
+        .is_some_and(|ageable| !ageable.never_baby)
 }
 
 fn lock_as_baby(entity: &mut Entity) {

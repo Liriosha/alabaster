@@ -24,7 +24,12 @@ const CHECKS: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "vaults", &[(OPERATOR, unlock_vault)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "vaults",
+        &[(OPERATOR, unlock_vault)],
+    )
 }
 
 fn unlock_vault(session: &mut Session) {
@@ -41,5 +46,8 @@ fn unlock_vault(session: &mut Session) {
     step_ticks_at_once(session, EJECTION_TICKS);
     run(session, CHECKS);
     session.step("tries again", &[hand.place_on_top(VAULT)], STEP);
-    run(session, &[KILL_DROPS, CLEAR, "tick unfreeze", "gamemode creative"]);
+    run(
+        session,
+        &[KILL_DROPS, CLEAR, "tick unfreeze", "gamemode creative"],
+    );
 }

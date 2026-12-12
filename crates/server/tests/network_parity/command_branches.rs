@@ -8,8 +8,14 @@ use super::scenario::compare_scenarios;
 
 pub const GROUP: &str = "command-branches";
 
-const SETUP: &[&str] = &["gamerule random_tick_speed 0", r#"item replace entity @s weapon.mainhand with stick[custom_data={x:"hi"}]"#];
-const MACROS: &[&str] = &[r#"function a:macro with entity @s SelectedItem.components."minecraft:custom_data""#, "function a:macro with entity @s Pos"];
+const SETUP: &[&str] = &[
+    "gamerule random_tick_speed 0",
+    r#"item replace entity @s weapon.mainhand with stick[custom_data={x:"hi"}]"#,
+];
+const MACROS: &[&str] = &[
+    r#"function a:macro with entity @s SelectedItem.components."minecraft:custom_data""#,
+    "function a:macro with entity @s Pos",
+];
 const DATA: &[&str] = &[
     "data modify storage t:a l set value [1,2]",
     "data modify storage t:a s set value \"abcdef\"",
@@ -136,11 +142,28 @@ const PACKS: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, branches)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, branches)],
+    )
 }
 
 fn branches(session: &mut Session) {
-    for commands in [SETUP, MACROS, DATA, ADVANCEMENTS, SCOREBOARD, BOSSBARS, TEAMS, COMPUTE, ITEMS, SOUNDS, RULES] {
+    for commands in [
+        SETUP,
+        MACROS,
+        DATA,
+        ADVANCEMENTS,
+        SCOREBOARD,
+        BOSSBARS,
+        TEAMS,
+        COMPUTE,
+        ITEMS,
+        SOUNDS,
+        RULES,
+    ] {
         run(session, commands);
     }
     run_reloading(session, PACKS);

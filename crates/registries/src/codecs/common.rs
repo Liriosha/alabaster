@@ -7,7 +7,10 @@ use crate::schema::{Custom, FLOAT, Field, Preset, Schema, holder, lenient_option
 use crate::text::converted;
 use crate::value::Value;
 
-pub const SOUND_EVENT_DIRECT: Schema = Schema::Record(&[required("sound_id", &Schema::Identifier), lenient_optional("range", &FLOAT)]);
+pub const SOUND_EVENT_DIRECT: Schema = Schema::Record(&[
+    required("sound_id", &Schema::Identifier),
+    lenient_optional("range", &FLOAT),
+]);
 pub const SOUND_EVENT: Schema = holder("minecraft:sound_event", &SOUND_EVENT_DIRECT);
 pub const ASSET_ID: Field = required("asset_id", &Schema::Identifier);
 

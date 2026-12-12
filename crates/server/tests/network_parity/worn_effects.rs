@@ -47,7 +47,11 @@ const COMPASS_LOOKS: &[&str] = &[
     "data get entity @s Inventory[{Slot:3b}].components",
     "clear",
 ];
-const DONE: &[&str] = &["attribute @s knockback_resistance base reset", "effect clear @s", "gamemode creative"];
+const DONE: &[&str] = &[
+    "attribute @s knockback_resistance base reset",
+    "effect clear @s",
+    "gamemode creative",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, wear)])

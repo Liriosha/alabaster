@@ -3,8 +3,8 @@ use calcite_java::json::JsonElement;
 use calcite_nbt::Tag;
 
 use crate::decode::Decoding;
-use crate::value::Value;
 use crate::schema::Custom;
+use crate::value::Value;
 
 pub struct Color {
     channels: usize,
@@ -28,7 +28,11 @@ impl Color {
 
     fn channels_of(&self, color: i32) -> Vec<f32> {
         let color = color as u32;
-        let rgb = [from_8_bit(color >> 16), from_8_bit(color >> 8), from_8_bit(color)];
+        let rgb = [
+            from_8_bit(color >> 16),
+            from_8_bit(color >> 8),
+            from_8_bit(color),
+        ];
         let mut channels = rgb.to_vec();
         if self.channels == 4 {
             channels.push(from_8_bit(color >> 24));
@@ -37,8 +41,15 @@ impl Color {
     }
 
     fn to_int(&self, channels: &[f32]) -> u32 {
-        let alpha = if self.channels == 4 { as_8_bit(channels[3]) } else { 0 };
-        alpha << 24 | as_8_bit(channels[0]) << 16 | as_8_bit(channels[1]) << 8 | as_8_bit(channels[2])
+        let alpha = if self.channels == 4 {
+            as_8_bit(channels[3])
+        } else {
+            0
+        };
+        alpha << 24
+            | as_8_bit(channels[0]) << 16
+            | as_8_bit(channels[1]) << 8
+            | as_8_bit(channels[2])
     }
 
     fn hex<'a>(&self, input: &'a JsonElement) -> DataResult<'a, Vec<f32>> {
@@ -49,11 +60,17 @@ impl Color {
             };
             let found = text.encode_utf16().count() - 1;
             if found != digits {
-                return DataResult::error(move || format!("Hex color is wrong size, expected {digits} digits but got {found}"));
+                return DataResult::error(move || {
+                    format!("Hex color is wrong size, expected {digits} digits but got {found}")
+                });
             }
             match u64::from_str_radix(hex, 16) {
                 Ok(value) if hex.bytes().all(|byte| byte.is_ascii_hexdigit()) => {
-                    let color = if digits == 6 { value as u32 | 0xFF00_0000 } else { value as u32 };
+                    let color = if digits == 6 {
+                        value as u32 | 0xFF00_0000
+                    } else {
+                        value as u32
+                    };
                     DataResult::Success(self.channels_of(color as i32))
                 }
                 _ => DataResult::error(move || format!("Invalid color value: {text}")),
@@ -69,7 +86,10 @@ impl Color {
             }
             let message = move || format!("Input is not a list of {size} elements");
             if values.len() > size {
-                DataResult::Error(calcite_codec::Message::new(message), Some(values[..size].to_vec()))
+                DataResult::Error(
+                    calcite_codec::Message::new(message),
+                    Some(values[..size].to_vec()),
+                )
             } else {
                 DataResult::error(message)
             }
@@ -77,19 +97,27 @@ impl Color {
     }
 
     fn numeric<'a>(&self, input: &'a JsonElement) -> DataResult<'a, Vec<f32>> {
-        either(self.vector(input), || json::int(input).map(|color| self.channels_of(color))).map(Either::unwrap)
+        either(self.vector(input), || {
+            json::int(input).map(|color| self.channels_of(color))
+        })
+        .map(Either::unwrap)
     }
 }
 
 impl Custom for Color {
     fn decode<'a>(&self, _: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
-        either(self.hex(input), || self.numeric(input)).map(|found| Value::List(found.unwrap().into_iter().map(Value::Float).collect()))
+        either(self.hex(input), || self.numeric(input))
+            .map(|found| Value::List(found.unwrap().into_iter().map(Value::Float).collect()))
     }
 
     fn encode(&self, value: &Value) -> Tag {
         let channels: Vec<f32> = value.items().iter().map(Value::float).collect();
         let color = self.to_int(&channels);
-        let masked = if self.channels == 3 { color & 0x00FF_FFFF } else { color };
+        let masked = if self.channels == 3 {
+            color & 0x00FF_FFFF
+        } else {
+            color
+        };
         Tag::String(format!("#{:0width$x}", masked, width = self.digits()))
     }
 }

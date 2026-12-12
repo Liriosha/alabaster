@@ -6,8 +6,8 @@ use super::entity::Entity;
 use super::load_codecs::entity_kind;
 use super::riding::mount;
 use super::untouched::Untouched;
-use crate::game::value_input::Input;
 use crate::game::Problems;
+use crate::game::value_input::Input;
 use crate::log;
 
 pub const ENTITY_TYPE_LOGGER: &str = "net.minecraft.world.entity.EntityType";
@@ -29,11 +29,22 @@ fn old_owner(name: &str, host: &mut dyn LoadHost) -> Option<u128> {
     host.profile_id(name)
 }
 
-pub fn load_converting(entity: &mut Entity, tag: &Compound, host: &mut dyn LoadHost, problems: &mut Problems) {
+pub fn load_converting(
+    entity: &mut Entity,
+    tag: &Compound,
+    host: &mut dyn LoadHost,
+    problems: &mut Problems,
+) {
     load_merged(entity, tag, (Untouched::NONE, None), host, problems);
 }
 
-pub fn load_merged(entity: &mut Entity, tag: &Compound, (untouched, beside): (Untouched, Option<&str>), host: &mut dyn LoadHost, problems: &mut Problems) {
+pub fn load_merged(
+    entity: &mut Entity,
+    tag: &Compound,
+    (untouched, beside): (Untouched, Option<&str>),
+    host: &mut dyn LoadHost,
+    problems: &mut Problems,
+) {
     match converted_owner(entity, tag, host) {
         Some(converted) => {
             Input::new(tag, problems).read(OWNER, super::load_codecs::uuid);
@@ -69,15 +80,26 @@ pub fn read_kind(input: &mut Input) -> Option<usize> {
 
 pub fn report_problems(logger: &str, problems: &Problems) {
     if !problems.is_empty() {
-        log::warn(&format!("[{logger}] Serialization errors:\n{}", problems.tree()));
+        log::warn(&format!(
+            "[{logger}] Serialization errors:\n{}",
+            problems.tree()
+        ));
     }
 }
 
 pub fn ids_taken(tag: &Compound) -> usize {
-    1 + tag.string("id").and_then(calcite_data::entity_type_id).map_or(0, super::mob::dragon::part_count)
+    1 + tag
+        .string("id")
+        .and_then(calcite_data::entity_type_id)
+        .map_or(0, super::mob::dragon::part_count)
 }
 
-pub fn load_tree(kind: usize, tag: &Compound, at: Option<[f64; 3]>, host: &mut dyn LoadHost) -> Option<Vec<Entity>> {
+pub fn load_tree(
+    kind: usize,
+    tag: &Compound,
+    at: Option<[f64; 3]>,
+    host: &mut dyn LoadHost,
+) -> Option<Vec<Entity>> {
     let mut problems = Problems::new("");
     let tree = load_tree_reporting(kind, tag, (at, host), &mut problems);
     report_problems(ENTITY_TYPE_LOGGER, &problems);
@@ -107,7 +129,9 @@ pub fn load_tree_reporting(
         let Some(kind) = read_kind(input) else {
             return;
         };
-        if let Some(mut riders) = load_tree_reporting(kind, input.tag, (at, &mut *host), input.problems) {
+        if let Some(mut riders) =
+            load_tree_reporting(kind, input.tag, (at, &mut *host), input.problems)
+        {
             mount(&mut riders[0], &mut root);
             tree.append(&mut riders);
         }

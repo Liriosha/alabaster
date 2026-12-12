@@ -22,7 +22,10 @@ pub fn trader_facts(trader: &Trader) -> EntityParams {
     let Some(saved) = facts.this.saved.as_mut() else {
         return facts;
     };
-    saved.insert(OFFERS.to_owned(), calcite_items::encode_offers(&trader.offers));
+    saved.insert(
+        OFFERS.to_owned(),
+        calcite_items::encode_offers(&trader.offers),
+    );
     match trader.effects.save() {
         Some(effects) => saved.insert(ACTIVE_EFFECTS.to_owned(), effects),
         None => saved.remove(ACTIVE_EFFECTS),
@@ -30,7 +33,14 @@ pub fn trader_facts(trader: &Trader) -> EntityParams {
     if trader.levels_up {
         saved.insert(XP.to_owned(), Tag::Int(trader.xp));
         if let Some(data) = saved.get(VILLAGER_DATA).and_then(VillagerData::load) {
-            saved.insert(VILLAGER_DATA.to_owned(), VillagerData { level: trader.level, ..data }.save());
+            saved.insert(
+                VILLAGER_DATA.to_owned(),
+                VillagerData {
+                    level: trader.level,
+                    ..data
+                }
+                .save(),
+            );
         }
     }
     facts

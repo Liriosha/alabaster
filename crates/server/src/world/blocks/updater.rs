@@ -59,9 +59,16 @@ pub struct Updater {
 impl Update {
     fn updated_positions(self, into: &mut Vec<Pos>) {
         match self {
-            Update::Shape { pos, .. } | Update::Full { pos, .. } | Update::Simple { pos, .. } => into.push(pos),
+            Update::Shape { pos, .. } | Update::Full { pos, .. } | Update::Simple { pos, .. } => {
+                into.push(pos)
+            }
             Update::Multi { source, skip, .. } => {
-                into.extend(UPDATE_ORDER.into_iter().filter(|&direction| Some(direction) != skip).map(|direction| direction.relative(source)));
+                into.extend(
+                    UPDATE_ORDER
+                        .into_iter()
+                        .filter(|&direction| Some(direction) != skip)
+                        .map(|direction| direction.relative(source)),
+                );
             }
         }
     }
@@ -88,7 +95,12 @@ impl Level {
     }
 
     pub fn take_neighbor_updates(&mut self) -> Vec<Pos> {
-        self.blocks.updater.watched.as_mut().map(std::mem::take).unwrap_or_default()
+        self.blocks
+            .updater
+            .watched
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default()
     }
 
     pub fn update_neighbors_at(&mut self, source: Pos, block: Block) {
@@ -96,28 +108,82 @@ impl Level {
         self.update_neighbors_oriented(source, block, orientation);
     }
 
-    pub(in crate::world) fn update_neighbors_oriented(&mut self, source: Pos, block: Block, orientation: Option<Orientation>) {
+    pub(in crate::world) fn update_neighbors_oriented(
+        &mut self,
+        source: Pos,
+        block: Block,
+        orientation: Option<Orientation>,
+    ) {
         self.update_neighbors_except(source, block, None, orientation);
     }
 
-    pub(in crate::world) fn update_neighbors_except(&mut self, source: Pos, block: Block, skip: Option<Direction>, orientation: Option<Orientation>) {
+    pub(in crate::world) fn update_neighbors_except(
+        &mut self,
+        source: Pos,
+        block: Block,
+        skip: Option<Direction>,
+        orientation: Option<Orientation>,
+    ) {
         let index = usize::from(skip == Some(UPDATE_ORDER[0]));
-        self.add_and_run(source, Update::Multi { source, block, orientation, skip, index });
+        self.add_and_run(
+            source,
+            Update::Multi {
+                source,
+                block,
+                orientation,
+                skip,
+                index,
+            },
+        );
     }
 
     pub fn neighbor_changed(&mut self, state: BlockState, pos: Pos, block: Block) {
         self.neighbor_changed_moved(state, pos, block, None, false);
     }
 
-    pub(in crate::world) fn neighbor_changed_moved(&mut self, state: BlockState, pos: Pos, block: Block, orientation: Option<Orientation>, moved: bool) {
-        self.add_and_run(pos, Update::Full { state, pos, block, orientation, moved });
+    pub(in crate::world) fn neighbor_changed_moved(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        block: Block,
+        orientation: Option<Orientation>,
+        moved: bool,
+    ) {
+        self.add_and_run(
+            pos,
+            Update::Full {
+                state,
+                pos,
+                block,
+                orientation,
+                moved,
+            },
+        );
     }
 
-    pub(in crate::world) fn neighbor_changed_at(&mut self, pos: Pos, block: Block, orientation: Option<Orientation>) {
-        self.add_and_run(pos, Update::Simple { pos, block, orientation });
+    pub(in crate::world) fn neighbor_changed_at(
+        &mut self,
+        pos: Pos,
+        block: Block,
+        orientation: Option<Orientation>,
+    ) {
+        self.add_and_run(
+            pos,
+            Update::Simple {
+                pos,
+                block,
+                orientation,
+            },
+        );
     }
 
-    pub(in crate::world) fn update_neighbour_shapes(&mut self, state: BlockState, pos: Pos, flags: u32, limit: i32) {
+    pub(in crate::world) fn update_neighbour_shapes(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        flags: u32,
+        limit: i32,
+    ) {
         for direction in calcite_worldgen::feature::shape::UPDATE_SHAPE_ORDER {
             let neighbor = direction.relative(pos);
             self.neighbor_shape_changed(direction.opposite(), neighbor, state, flags, limit);
@@ -207,15 +273,31 @@ impl Level {
                 self.execute_shape_update(direction, pos, neighbor_state, flags, limit);
                 false
             }
-            Update::Full { state, pos, block, orientation, moved } => {
+            Update::Full {
+                state,
+                pos,
+                block,
+                orientation,
+                moved,
+            } => {
                 self.handle_neighbor_changed(state, pos, block, orientation, moved);
                 false
             }
-            Update::Simple { pos, block, orientation } => {
+            Update::Simple {
+                pos,
+                block,
+                orientation,
+            } => {
                 self.handle_neighbor_changed(self.block(pos), pos, block, orientation, false);
                 false
             }
-            Update::Multi { source, block, orientation, skip, index } => {
+            Update::Multi {
+                source,
+                block,
+                orientation,
+                skip,
+                index,
+            } => {
                 let direction = UPDATE_ORDER[index];
                 let pos = direction.relative(source);
                 let state = self.block(pos);
@@ -224,12 +306,21 @@ impl Level {
                 } else {
                     orientation
                 };
-                self.handle_neighbor_changed(state, pos, block, with_front(started, direction), false);
+                self.handle_neighbor_changed(
+                    state,
+                    pos,
+                    block,
+                    with_front(started, direction),
+                    false,
+                );
                 let mut next = index + 1;
                 if next < UPDATE_ORDER.len() && Some(UPDATE_ORDER[next]) == skip {
                     next += 1;
                 }
-                if let Update::Multi { index, orientation, .. } = &mut self.blocks.updater.stack[top] {
+                if let Update::Multi {
+                    index, orientation, ..
+                } = &mut self.blocks.updater.stack[top]
+                {
                     *index = next;
                     *orientation = started;
                 }
@@ -254,4 +345,3 @@ impl Level {
         self.update_or_destroy(current, new, pos, flags, limit);
     }
 }
-

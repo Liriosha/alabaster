@@ -1,4 +1,6 @@
-use calcite_ai::{BeggarView, CombatView, Combatant, LlamaWaryView, NeutralView, Owner, TamableView};
+use calcite_ai::{
+    BeggarView, CombatView, Combatant, LlamaWaryView, NeutralView, Owner, TamableView,
+};
 use calcite_random::RandomSource;
 
 use super::world::World;
@@ -71,7 +73,11 @@ impl World {
             return false;
         }
         let valid_player = target.player && !target.creative_or_spectator && !self.hunt.peaceful;
-        if valid_player && self.hunt.universal_anger && self.angry() && self.hunt.den.anger_target.is_none() {
+        if valid_player
+            && self.hunt.universal_anger
+            && self.angry()
+            && self.hunt.den.anger_target.is_none()
+        {
             return true;
         }
         self.hunt.den.anger_target == Some(target.glimpse.id)
@@ -90,7 +96,11 @@ impl TamableView for World {
     fn set_in_sitting_pose(&mut self, sitting: bool) {
         self.hunt.den.sitting = sitting;
         if !self.hunt.flock.flying {
-            self.body.head_x_limit = if sitting { SITTING_HEAD_X_ROT } else { HEAD_X_ROT };
+            self.body.head_x_limit = if sitting {
+                SITTING_HEAD_X_ROT
+            } else {
+                HEAD_X_ROT
+            };
         }
         self.events.push(format!("sitting {sitting}"));
     }
@@ -136,7 +146,10 @@ impl NeutralView for World {
         self.hunt.den.anger_target = None;
         self.set_target(None);
         self.set_anger_end(-1);
-        let ticks = i64::from(self.random.next_int_between_inclusive(MIN_ANGER_TICKS, MAX_ANGER_TICKS));
+        let ticks = i64::from(
+            self.random
+                .next_int_between_inclusive(MIN_ANGER_TICKS, MAX_ANGER_TICKS),
+        );
         let end = self.hunt.game_time + ticks;
         self.set_anger_end(end);
     }

@@ -4,11 +4,11 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::{fs, io};
 
-use flate2::Compression;
-use flate2::write::GzEncoder;
 use calcite_nbt::{Accounter, write_named};
 use calcite_world::read_nbt_file;
 use calcite_worldgen::template::{self as worldgen, decode, decode_file, upgraded};
+use flate2::Compression;
+use flate2::write::GzEncoder;
 
 use super::paths::structure_file;
 use super::{StructureTemplate, TemplateEntity, nbt};
@@ -38,12 +38,18 @@ impl SharedTemplates {
     }
 
     pub fn lock(&self) -> MutexGuard<'_, TemplateManager> {
-        self.0.lock().expect("no thread panics while it holds the templates")
+        self.0
+            .lock()
+            .expect("no thread panics while it holds the templates")
     }
 }
 
 fn for_worldgen(template: &StructureTemplate) -> worldgen::Template {
-    worldgen::Template::new(template.size, template.palettes.clone(), template.entities.clone())
+    worldgen::Template::new(
+        template.size,
+        template.palettes.clone(),
+        template.entities.clone(),
+    )
 }
 
 impl TemplateManager {
@@ -101,7 +107,10 @@ impl TemplateManager {
         match write_template(&file, template) {
             Ok(()) => true,
             Err(error) => {
-                log::warn(&format!("Failed to save structure file {id} to {}\n{error}", file.display()));
+                log::warn(&format!(
+                    "Failed to save structure file {id} to {}\n{error}",
+                    file.display()
+                ));
                 false
             }
         }
@@ -116,14 +125,21 @@ impl TemplateManager {
         match read_nbt_file(&file, Accounter::unlimited()) {
             Ok(tag) => tag.map(|tag| nbt::load(decode(&upgraded(tag)))),
             Err(error) => {
-                log::error(&format!("Couldn't load structure from {}:{id}\n{error}", self.generated.display()));
+                log::error(&format!(
+                    "Couldn't load structure from {}:{id}\n{error}",
+                    self.generated.display()
+                ));
                 None
             }
         }
     }
 
     fn load_pack(&self, id: &str) -> Option<StructureTemplate> {
-        let bytes = self.pack_files.get(id).map(Vec::as_slice).or_else(|| calcite_data::vanilla_structure(id))?;
+        let bytes = self
+            .pack_files
+            .get(id)
+            .map(Vec::as_slice)
+            .or_else(|| calcite_data::vanilla_structure(id))?;
         match decode_file(bytes) {
             Ok(decoded) => Some(nbt::load(decoded)),
             Err(error) => {
@@ -174,4 +190,3 @@ fn write_template(file: &Path, template: &StructureTemplate) -> io::Result<()> {
     encoder.write_all(&raw)?;
     fs::write(file, encoder.finish()?)
 }
-

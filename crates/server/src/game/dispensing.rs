@@ -31,7 +31,9 @@ pub(super) fn block_area([x, y, z]: [i32; 3]) -> Aabb {
 }
 
 fn has_item_tag(item: u32, tag: &str) -> bool {
-    calcite_data::tags().get(ITEM_REGISTRY, tag).is_some_and(|members| members.contains(&item))
+    calcite_data::tags()
+        .get(ITEM_REGISTRY, tag)
+        .is_some_and(|members| members.contains(&item))
 }
 
 pub(super) struct Projectile {
@@ -41,9 +43,14 @@ pub(super) struct Projectile {
 
 impl Game {
     pub(super) fn dispense_from(&mut self, level: usize, request: DispenseRequest) {
-        let DispenseRequest { source, mut stack, behaviors } = request;
+        let DispenseRequest {
+            source,
+            mut stack,
+            behaviors,
+        } = request;
         for &behavior in behaviors.iter() {
-            let (remaining, success) = match self.dispense_with(level, source, &mut stack, behavior) {
+            let (remaining, success) = match self.dispense_with(level, source, &mut stack, behavior)
+            {
                 Outcome::Failure => continue,
                 Outcome::Success => (stack, true),
                 Outcome::Replaced(remaining) => (remaining, true),
@@ -61,17 +68,27 @@ impl Game {
         self.send_level_events(level);
     }
 
-    fn dispense_with(&mut self, level: usize, source: Source, stack: &mut ItemStack, behavior: DispenseBehavior) -> Outcome {
+    fn dispense_with(
+        &mut self,
+        level: usize,
+        source: Source,
+        stack: &mut ItemStack,
+        behavior: DispenseBehavior,
+    ) -> Outcome {
         let peaceful = self.shared.difficulty() == PEACEFUL;
         let world = &mut self.shared.world.levels[level];
         match behavior {
             DispenseBehavior::BrushArmadillo => self.brush_from_dispenser(level, source, stack),
-            DispenseBehavior::ChargeRespawnAnchor => world.charge_anchor_from_dispenser(source, stack),
+            DispenseBehavior::ChargeRespawnAnchor => {
+                world.charge_anchor_from_dispenser(source, stack)
+            }
             DispenseBehavior::ConvertToMud => world.convert_to_mud(source, stack),
             DispenseBehavior::DropItem => world.drop_dispensed(source, stack),
             DispenseBehavior::EmptyBucket => match pouring(stack) {
                 Pouring::Mob => self.dispense_mob_bucket(level, source, stack),
-                Pouring::Fluid(_) | Pouring::Solid | Pouring::Not => world.pour_bucket(source, stack),
+                Pouring::Fluid(_) | Pouring::Solid | Pouring::Not => {
+                    world.pour_bucket(source, stack)
+                }
             },
             DispenseBehavior::Equip => self.equip_from_dispenser(level, source, stack),
             DispenseBehavior::EquipChest => self.chest_from_dispenser(level, source, stack),
@@ -89,12 +106,18 @@ impl Game {
                 self.shared.world.levels[level].dispense_block(source, stack, &obstacles)
             }
             DispenseBehavior::Shear => self.shear_from_dispenser(level, source, stack),
-            DispenseBehavior::ShootProjectile(shot) => self.shoot_from_dispenser(level, source, stack, &shot),
+            DispenseBehavior::ShootProjectile(shot) => {
+                self.shoot_from_dispenser(level, source, stack, &shot)
+            }
             DispenseBehavior::SpawnGolemFromCarvedPumpkin => world.place_golem_head(source, stack),
             DispenseBehavior::SpawnMob => self.dispense_spawn_egg(level, source, stack),
             DispenseBehavior::SpawnTnt => world.spawn_tnt_from_dispenser(source, stack),
-            DispenseBehavior::SpawnWitherFromWitherSkeletonSkull => world.dispense_wither_skull(source, stack, peaceful),
-            DispenseBehavior::TransformBlock(transformer) => self.transform_from_dispenser(level, source, stack, transformer),
+            DispenseBehavior::SpawnWitherFromWitherSkeletonSkull => {
+                world.dispense_wither_skull(source, stack, peaceful)
+            }
+            DispenseBehavior::TransformBlock(transformer) => {
+                self.transform_from_dispenser(level, source, stack, transformer)
+            }
         }
     }
 
@@ -103,12 +126,18 @@ impl Game {
         for member in self.entities[level].members_near(area) {
             match member {
                 Member::Player(connection) => {
-                    if let Some(player) = self.player(connection).filter(|player| player.blocks_building()) {
+                    if let Some(player) = self
+                        .player(connection)
+                        .filter(|player| player.blocks_building())
+                    {
                         blockers.push(player.bounding_box(&self.shared));
                     }
                 }
                 Member::Entity(id) => {
-                    if let Some(entity) = self.entities[level].get(id).filter(|entity| entity.blocks_building()) {
+                    if let Some(entity) = self.entities[level]
+                        .get(id)
+                        .filter(|entity| entity.blocks_building())
+                    {
                         blockers.push(entity.bounding_box());
                     }
                 }
@@ -117,19 +146,34 @@ impl Game {
         blockers
     }
 
-    fn shoot_from_dispenser(&mut self, level: usize, source: Source, stack: &mut ItemStack, shot: &ShootProjectile) -> Outcome {
+    fn shoot_from_dispenser(
+        &mut self,
+        level: usize,
+        source: Source,
+        stack: &mut ItemStack,
+        shot: &ShootProjectile,
+    ) -> Outcome {
         let Some(projectile) = self.dispensed_projectile(stack) else {
             return Outcome::Failure;
         };
         let step = source.facing.offset().map(f64::from);
         let center = source.center();
-        let position = std::array::from_fn(|axis| center[axis] + (shot.scale * step[axis] + shot.offset[axis]));
+        let position = std::array::from_fn(|axis| {
+            center[axis] + (shot.scale * step[axis] + shot.offset[axis])
+        });
         self.launch_projectile(level, projectile, shot, (position, step), stack);
         stack.count -= 1;
         Outcome::Success
     }
 
-    pub(super) fn launch_projectile(&mut self, level: usize, projectile: Projectile, shot: &ShootProjectile, (position, step): ([f64; 3], [f64; 3]), stack: &ItemStack) {
+    pub(super) fn launch_projectile(
+        &mut self,
+        level: usize,
+        projectile: Projectile,
+        shot: &ShootProjectile,
+        (position, step): ([f64; 3], [f64; 3]),
+        stack: &ItemStack,
+    ) {
         let Projectile { mut entity, spread } = projectile;
         entity.body.position = position;
         super::entities::arrow::settle_loyalty(&mut entity, &self.shared.world.levels[level]);
@@ -144,8 +188,12 @@ impl Game {
     }
 
     pub(super) fn dispensed_projectile(&mut self, stack: &ItemStack) -> Option<Projectile> {
-        let trident = entity_type_id(TRIDENT).filter(|_| default_stack(TRIDENT).is_some_and(|trident| trident.item == stack.item));
-        if let Some(kind) = ArrowKind::of_item(stack.item).map(ArrowKind::entity).or(trident) {
+        let trident = entity_type_id(TRIDENT)
+            .filter(|_| default_stack(TRIDENT).is_some_and(|trident| trident.item == stack.item));
+        if let Some(kind) = ArrowKind::of_item(stack.item)
+            .map(ArrowKind::entity)
+            .or(trident)
+        {
             let mut entity = create_entity(kind, self.shared.next_entity_id())?;
             if let Behavior::Arrow(state) = &mut entity.behavior {
                 let single = stack.copy_with_count(1);
@@ -157,36 +205,59 @@ impl Game {
                     state.weapon = Some(single);
                 }
             }
-            return Some(Projectile { entity, spread: None });
+            return Some(Projectile {
+                entity,
+                spread: None,
+            });
         }
         if default_stack(ROCKET).is_some_and(|rocket| rocket.item == stack.item) {
-            let mut entity = new_rocket(self.shared.next_entity_id(), [0.0; 3], &stack.copy_with_count(1), None)?;
+            let mut entity = new_rocket(
+                self.shared.next_entity_id(),
+                [0.0; 3],
+                &stack.copy_with_count(1),
+                None,
+            )?;
             shot_at_angle(&mut entity);
-            return Some(Projectile { entity, spread: None });
+            return Some(Projectile {
+                entity,
+                spread: None,
+            });
         }
         if let Some(dispensed) = dispensed_of(stack.item) {
             let mut entity = create_entity(dispensed.entity, self.shared.next_entity_id())?;
             if let Behavior::Projectile(projectile) = &mut entity.behavior {
                 projectile.set_item(&mut entity.data, stack);
             }
-            return Some(Projectile { entity, spread: Some(dispensed.spread) });
+            return Some(Projectile {
+                entity,
+                spread: Some(dispensed.spread),
+            });
         }
         let throw = throw_of(stack.item)?;
         let mut entity = create_entity(throw.entity, self.shared.next_entity_id())?;
         if let Behavior::Projectile(projectile) = &mut entity.behavior {
             projectile.set_item(&mut entity.data, stack);
         }
-        Some(Projectile { entity, spread: throw.dispense_spread })
+        Some(Projectile {
+            entity,
+            spread: throw.dispense_spread,
+        })
     }
 
-    fn equip_from_dispenser(&mut self, level: usize, source: Source, stack: &mut ItemStack) -> Outcome {
+    fn equip_from_dispenser(
+        &mut self,
+        level: usize,
+        source: Source,
+        stack: &mut ItemStack,
+    ) -> Outcome {
         let area = block_area(source.target());
         for member in self.entities[level].members_near(&area) {
             match member {
                 Member::Player(connection) => {
-                    let reached = self
-                        .player(connection)
-                        .is_some_and(|player| player.bounding_box(&self.shared).intersects(&area) && player.can_equip_with_dispenser(stack));
+                    let reached = self.player(connection).is_some_and(|player| {
+                        player.bounding_box(&self.shared).intersects(&area)
+                            && player.can_equip_with_dispenser(stack)
+                    });
                     if !reached {
                         continue;
                     }
@@ -200,14 +271,17 @@ impl Game {
                     return Outcome::Success;
                 }
                 Member::Entity(id) => {
-                    let reached = self.entities[level]
-                        .get(id)
-                        .is_some_and(|entity| entity.bounding_box().intersects(&area) && mob::can_equip_with_dispenser(entity, stack));
+                    let reached = self.entities[level].get(id).is_some_and(|entity| {
+                        entity.bounding_box().intersects(&area)
+                            && mob::can_equip_with_dispenser(entity, stack)
+                    });
                     if !reached {
                         continue;
                     }
                     let equip = stack.split(1);
-                    self.affect_mob(level, id, |entity, _, effects| mob::equip_with_dispenser(entity, equip, effects));
+                    self.affect_mob(level, id, |entity, _, effects| {
+                        mob::equip_with_dispenser(entity, equip, effects)
+                    });
                     return Outcome::Success;
                 }
             }
@@ -223,16 +297,28 @@ impl Game {
                 Member::Entity(id) => Some(id),
                 Member::Player(_) => None,
             })
-            .filter(|id| self.entities[level].get(*id).is_some_and(|entity| entity.bounding_box().intersects(area) && mob::is_sulfur_cube(entity)))
+            .filter(|id| {
+                self.entities[level].get(*id).is_some_and(|entity| {
+                    entity.bounding_box().intersects(area) && mob::is_sulfur_cube(entity)
+                })
+            })
             .collect()
     }
 
-    fn feed_from_dispenser(&mut self, level: usize, source: Source, stack: &mut ItemStack) -> Outcome {
+    fn feed_from_dispenser(
+        &mut self,
+        level: usize,
+        source: Source,
+        stack: &mut ItemStack,
+    ) -> Outcome {
         if !has_item_tag(stack.item, SULFUR_CUBE_SWALLOWABLE) {
             return Outcome::Failure;
         }
         for id in self.sulfur_cubes_in(level, &block_area(source.target())) {
-            if self.affect_mob(level, id, |entity, _, effects| mob::sulfur_equip(entity, stack, effects)) == Some(true) {
+            if self.affect_mob(level, id, |entity, _, effects| {
+                mob::sulfur_equip(entity, stack, effects)
+            }) == Some(true)
+            {
                 stack.count -= 1;
                 return Outcome::Success;
             }
@@ -240,11 +326,28 @@ impl Game {
         Outcome::Failure
     }
 
-    fn ignite_from_dispenser(&mut self, level: usize, source: Source, stack: &mut ItemStack) -> Outcome {
-        let tnt_explodes = self.shared.world.rules.boolean(calcite_data::game_rule_ids::TNT_EXPLODES);
+    fn ignite_from_dispenser(
+        &mut self,
+        level: usize,
+        source: Source,
+        stack: &mut ItemStack,
+    ) -> Outcome {
+        let tnt_explodes = self
+            .shared
+            .world
+            .rules
+            .boolean(calcite_data::game_rule_ids::TNT_EXPLODES);
         let area = block_area(source.target());
-        let cube = self.sulfur_cubes_in(level, &area).into_iter().find(|id| self.entities[level].get(*id).is_some_and(mob::sulfur_can_explode));
-        let primed = cube.is_some_and(|id| self.affect_mob(level, id, |entity, _, effects| mob::prime_sulfur(entity, false, tnt_explodes, effects)) == Some(true));
+        let cube = self.sulfur_cubes_in(level, &area).into_iter().find(|id| {
+            self.entities[level]
+                .get(*id)
+                .is_some_and(mob::sulfur_can_explode)
+        });
+        let primed = cube.is_some_and(|id| {
+            self.affect_mob(level, id, |entity, _, effects| {
+                mob::prime_sulfur(entity, false, tnt_explodes, effects)
+            }) == Some(true)
+        });
         if !primed && !self.shared.world.levels[level].ignite_block(source) {
             return Outcome::Failure;
         }
@@ -254,14 +357,26 @@ impl Game {
 
     pub(super) fn wear_dispensed(&mut self, level: usize, stack: &mut ItemStack, amount: i32) {
         let tool = stack.clone();
-        stack.hurt_and_break_unowned(amount, &mut tool_checks(&self.shared.world.levels[level], &tool));
+        stack.hurt_and_break_unowned(
+            amount,
+            &mut tool_checks(&self.shared.world.levels[level], &tool),
+        );
     }
 
-    fn dispense_mob_bucket(&mut self, level: usize, source: Source, stack: &mut ItemStack) -> Outcome {
+    fn dispense_mob_bucket(
+        &mut self,
+        level: usize,
+        source: Source,
+        stack: &mut ItemStack,
+    ) -> Outcome {
         let Some(filled) = calcite_data::bucket(stack.item) else {
             return Outcome::Failure;
         };
-        let BucketKind::Mob { entity: kind, empty_sound } = filled.kind else {
+        let BucketKind::Mob {
+            entity: kind,
+            empty_sound,
+        } = filled.kind
+        else {
             return Outcome::Failure;
         };
         let fluid: FluidType = filled.fluid;
@@ -271,13 +386,28 @@ impl Game {
         };
         if poured == Poured::Placed {
             self.send_level_events(level);
-            let step = Footstep { sound: empty_sound.into(), volume: 1.0, pitch: 1.0, position: block_center(target) };
+            let step = Footstep {
+                sound: empty_sound.into(),
+                volume: 1.0,
+                pitch: 1.0,
+                position: block_center(target),
+            };
             self.play_footstep(level, &step, NEUTRAL, None);
         }
         let id = self.shared.next_entity_id();
-        if let Some(mut entity) = create_placed(stack, kind as usize, (target, true, false), (&mut self.shared.world, level, id), mob::SpawnReason::Bucket) {
+        if let Some(mut entity) = create_placed(
+            stack,
+            kind as usize,
+            (target, true, false),
+            (&mut self.shared.world, level, id),
+            mob::SpawnReason::Bucket,
+        ) {
             mob::load_bucket_data(&mut entity, stack);
-            self.place_hatched_at(level, (entity, None), (block_center(target), Context::of(None, None)));
+            self.place_hatched_at(
+                level,
+                (entity, None),
+                (block_center(target), Context::of(None, None)),
+            );
         }
         let bucket = ItemStack::new(calcite_data::empty_bucket(), 1, Patch::default());
         self.shared.world.levels[level].consume_with_remainder(source, stack, bucket)
@@ -285,16 +415,28 @@ impl Game {
 
     fn shearable_member(&self, level: usize, member: Member, area: &Aabb) -> Option<i32> {
         match member {
-            Member::Entity(id) => self.entities[level].get(id).filter(|entity| entity.bounding_box().intersects(area)).map(|entity| entity.id),
+            Member::Entity(id) => self.entities[level]
+                .get(id)
+                .filter(|entity| entity.bounding_box().intersects(area))
+                .map(|entity| entity.id),
             Member::Player(connection) => self
                 .player(connection)
-                .filter(|player| !player.is_spectator() && player.bounding_box(&self.shared).intersects(area))
+                .filter(|player| {
+                    !player.is_spectator() && player.bounding_box(&self.shared).intersects(area)
+                })
                 .map(|player| player.entity_id()),
         }
     }
 
-    fn shear_from_dispenser(&mut self, level: usize, source: Source, stack: &mut ItemStack) -> Outcome {
-        if !self.shared.world.levels[level].shear_hive(source, stack) && !self.shear_entity(level, source.target(), stack) {
+    fn shear_from_dispenser(
+        &mut self,
+        level: usize,
+        source: Source,
+        stack: &mut ItemStack,
+    ) -> Outcome {
+        if !self.shared.world.levels[level].shear_hive(source, stack)
+            && !self.shear_entity(level, source.target(), stack)
+        {
             return Outcome::Failure;
         }
         self.wear_dispensed(level, stack, WEAR);

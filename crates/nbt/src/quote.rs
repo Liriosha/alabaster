@@ -9,7 +9,11 @@ pub fn quote_and_escape(text: &str) -> String {
         match c {
             ESCAPE => body.push_str("\\\\"),
             DOUBLE_QUOTE | SINGLE_QUOTE => {
-                let other = if c == DOUBLE_QUOTE { SINGLE_QUOTE } else { DOUBLE_QUOTE };
+                let other = if c == DOUBLE_QUOTE {
+                    SINGLE_QUOTE
+                } else {
+                    DOUBLE_QUOTE
+                };
                 if *quote.get_or_insert(other) == c {
                     body.push(ESCAPE);
                 }

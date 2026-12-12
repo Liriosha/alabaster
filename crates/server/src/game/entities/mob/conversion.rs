@@ -3,7 +3,9 @@ use calcite_items::{EquipmentSlot, ItemStack};
 
 use super::living::{left_handed, no_ai, set_left_handed, set_no_ai};
 use super::{MobKind, state};
-use crate::game::entities::data::{CUSTOM_NAME, CUSTOM_NAME_VISIBLE, NO_GRAVITY, ON_FIRE_FLAG, SILENT};
+use crate::game::entities::data::{
+    CUSTOM_NAME, CUSTOM_NAME_VISIBLE, NO_GRAVITY, ON_FIRE_FLAG, SILENT,
+};
 use crate::game::entities::entity::{Behavior, Entity};
 use crate::game::entities::mob_sleep::sleeping_value;
 use crate::game::entities::tick::Effect;
@@ -42,7 +44,8 @@ pub fn convert(from: &mut Entity, to: &mut Entity, keep: bool) -> Vec<Effect> {
         keep_equipment(from, to);
     }
     if let Some(bed) = super::villager::sleeping_pos_of(&from.data) {
-        to.data.set(LIVING_ENTITY_SLEEPING_POS_ID, sleeping_value(Some(bed)));
+        to.data
+            .set(LIVING_ENTITY_SLEEPING_POS_ID, sleeping_value(Some(bed)));
     }
     if let (Some(old), Behavior::Mob(new)) = (state(from), &mut to.behavior) {
         new.living.old_position = from.body.position;
@@ -114,7 +117,9 @@ pub fn convert_common(from: &Entity, to: &mut Entity) -> Vec<Effect> {
     if let Behavior::Mob(new) = &mut to.behavior {
         super::hostile::reassess_weapon_goal(new);
     }
-    let instances: Vec<_> = state(from).map(|old| old.living.effects.iter().cloned().collect()).unwrap_or_default();
+    let instances: Vec<_> = state(from)
+        .map(|old| old.living.effects.iter().cloned().collect())
+        .unwrap_or_default();
     let mut effects = Vec::new();
     for instance in instances {
         super::add_effect(to, instance, &mut effects);
@@ -130,7 +135,8 @@ fn keep_equipment(from: &mut Entity, to: &mut Entity) {
     for slot in EquipmentSlot::VALUES {
         if let Some(stack) = old.equipment.set(slot, None) {
             new.equipment.set(slot, Some(stack));
-            new.equipment.set_drop_chance(slot, old.equipment.drop_chance(slot));
+            new.equipment
+                .set_drop_chance(slot, old.equipment.drop_chance(slot));
         }
     }
 }

@@ -21,15 +21,39 @@ stop
 #[test]
 fn pieces_load_the_chunks_they_reach() {
     let _slot = Slot::take();
-    let dirs = [scratch_dir("creation-unloaded-vanilla"), scratch_dir("creation-unloaded-ours")];
+    let dirs = [
+        scratch_dir("creation-unloaded-vanilla"),
+        scratch_dir("creation-unloaded-ours"),
+    ];
     for dir in &dirs {
         launch::prepare(dir, &format!("{BASE_PROPERTIES}{PROPERTIES}"));
     }
     thread::scope(|scope| {
-        scope.spawn(|| launch::start_and_type(launch::vanilla(&dirs[0], &["nogui"]), &dirs[0], "vanilla", true, SCENE));
-        scope.spawn(|| launch::start_and_type(launch::ours(&dirs[1], &["nogui"]), &dirs[1], "our server", true, SCENE));
+        scope.spawn(|| {
+            launch::start_and_type(
+                launch::vanilla(&dirs[0], &["nogui"]),
+                &dirs[0],
+                "vanilla",
+                true,
+                SCENE,
+            )
+        });
+        scope.spawn(|| {
+            launch::start_and_type(
+                launch::ours(&dirs[1], &["nogui"]),
+                &dirs[1],
+                "our server",
+                true,
+                SCENE,
+            )
+        });
     });
     let mut failures = startup::compare_after_ready(&dirs[0], &dirs[1], &THREADS);
     failures.extend(compare_full_chunks(&dirs[0], &dirs[1], LOADED_CHUNKS));
-    assert!(failures.is_empty(), "unloaded pieces: {} differences\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "unloaded pieces: {} differences\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }

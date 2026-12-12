@@ -1,4 +1,6 @@
-use crate::generated::{BLOCK_INTERACTIONS, INFESTED, ITEM_INTERACTIONS, PLANT_HEADS, STATE_INTERACTIONS, WAXED};
+use crate::generated::{
+    BLOCK_INTERACTIONS, INFESTED, ITEM_INTERACTIONS, PLANT_HEADS, STATE_INTERACTIONS, WAXED,
+};
 use crate::{Block, BlockState, Direction};
 
 const FLUID_AMOUNT: u8 = 15;
@@ -541,21 +543,31 @@ pub fn is_plant_head(block: Block) -> bool {
 }
 
 pub fn unwaxed_block(block: Block) -> Option<Block> {
-    WAXED.iter().find(|(_, waxed)| *waxed == block.id()).and_then(|(unwaxed, _)| Block::from_id(*unwaxed))
+    WAXED
+        .iter()
+        .find(|(_, waxed)| *waxed == block.id())
+        .and_then(|(unwaxed, _)| Block::from_id(*unwaxed))
 }
 
 pub fn waxed_block(block: Block) -> Option<Block> {
-    let index = WAXED.binary_search_by_key(&block.id(), |(unwaxed, _)| *unwaxed).ok()?;
+    let index = WAXED
+        .binary_search_by_key(&block.id(), |(unwaxed, _)| *unwaxed)
+        .ok()?;
     Block::from_id(WAXED[index].1)
 }
 
 pub fn infested_block(host: Block) -> Option<Block> {
-    let index = INFESTED.binary_search_by_key(&host.id(), |(host, _)| *host).ok()?;
+    let index = INFESTED
+        .binary_search_by_key(&host.id(), |(host, _)| *host)
+        .ok()?;
     Block::from_id(INFESTED[index].1)
 }
 
 pub fn host_block(infested: Block) -> Option<Block> {
-    INFESTED.iter().find(|(_, candidate)| *candidate == infested.id()).and_then(|(host, _)| Block::from_id(*host))
+    INFESTED
+        .iter()
+        .find(|(_, candidate)| *candidate == infested.id())
+        .and_then(|(host, _)| Block::from_id(*host))
 }
 
 pub fn item_interaction(item: u32) -> &'static ItemInteraction {

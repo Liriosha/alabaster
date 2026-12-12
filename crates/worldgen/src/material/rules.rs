@@ -1,7 +1,9 @@
 use calcite_data::BlockState;
 use calcite_random::{PositionalRandomFactory, RandomSource};
 
-use crate::definition::{ConditionDef, ConditionId, material_conditions, material_rules, RuleDef, RuleId};
+use crate::definition::{
+    ConditionDef, ConditionId, RuleDef, RuleId, material_conditions, material_rules,
+};
 use crate::material::context::{BiomeAnswer, Context};
 use crate::mth::map_f64;
 use crate::temperature::warm_enough_to_rain;
@@ -27,7 +29,9 @@ impl Context<'_, '_> {
                 *low = self.block_y;
                 Some(self.system.band(self.block_x, self.block_y, self.block_z))
             }
-            RuleDef::Sequence(children) => children.iter().find_map(|&child| self.apply(child, low)),
+            RuleDef::Sequence(children) => {
+                children.iter().find_map(|&child| self.apply(child, low))
+            }
             RuleDef::Condition { if_true, then_run } => {
                 if self.test(*if_true, low) {
                     self.apply(*then_run, low)
@@ -49,13 +53,19 @@ impl Context<'_, '_> {
             return None;
         }
         *low = self.block_y;
-        let mut random = system.ore_random.at(self.block_x, self.block_y, self.block_z);
+        let mut random = system
+            .ore_random
+            .at(self.block_x, self.block_y, self.block_z);
         if random.next_float() > density {
             return None;
         }
         let richness = self.ore_density(slot, 1);
         if random.next_float() < richness && self.sample(vein.filler_gap) < 0.0 {
-            Some(if random.next_float() < vein.raw_ore_chance { vein.raw_ore } else { vein.ore })
+            Some(if random.next_float() < vein.raw_ore_chance {
+                vein.raw_ore
+            } else {
+                vein.ore
+            })
         } else {
             Some(vein.filler)
         }
@@ -71,17 +81,32 @@ impl Context<'_, '_> {
                     let biome = self.biome();
                     let value = self.biome_masks[usize::from(condition)].has(biome);
                     let mut bottom = y;
-                    while bottom > *low && self.biome_masks[usize::from(condition)].has(self.biome_at(bottom - 1)) == value {
+                    while bottom > *low
+                        && self.biome_masks[usize::from(condition)].has(self.biome_at(bottom - 1))
+                            == value
+                    {
                         bottom -= 1;
                     }
                     (value, bottom)
                 }
             },
-            ConditionDef::NoiseThreshold { noise, min, max, is_3d } => {
+            ConditionDef::NoiseThreshold {
+                noise,
+                min,
+                max,
+                is_3d,
+            } => {
                 let value = self.noise(*noise, *is_3d);
-                (value >= *min && value <= *max, if *is_3d { y } else { i32::MIN })
+                (
+                    value >= *min && value <= *max,
+                    if *is_3d { y } else { i32::MIN },
+                )
             }
-            ConditionDef::VerticalGradient { true_at_and_below, false_at_and_above, .. } => {
+            ConditionDef::VerticalGradient {
+                true_at_and_below,
+                false_at_and_above,
+                ..
+            } => {
                 let true_at = self.resolve(*true_at_and_below);
                 let false_at = self.resolve(*false_at_and_above);
                 if y <= true_at {
@@ -89,46 +114,98 @@ impl Context<'_, '_> {
                 } else if y >= false_at {
                     (false, false_at)
                 } else {
-                    let probability = map_f64(f64::from(y), f64::from(true_at), f64::from(false_at), 1.0, 0.0);
+                    let probability = map_f64(
+                        f64::from(y),
+                        f64::from(true_at),
+                        f64::from(false_at),
+                        1.0,
+                        0.0,
+                    );
                     let factory = self.system.gradient_randoms[usize::from(condition)]
                         .as_ref()
                         .expect("every reachable gradient is prepared");
-                    (f64::from(factory.at(self.block_x, y, self.block_z).next_float()) < probability, y)
+                    (
+                        f64::from(factory.at(self.block_x, y, self.block_z).next_float())
+                            < probability,
+                        y,
+                    )
                 }
             }
-            ConditionDef::YAbove { anchor, surface_depth_multiplier, add_stone_depth } => {
-                let threshold = self.resolve(*anchor) + self.surface_depth * surface_depth_multiplier;
+            ConditionDef::YAbove {
+                anchor,
+                surface_depth_multiplier,
+                add_stone_depth,
+            } => {
+                let threshold =
+                    self.resolve(*anchor) + self.surface_depth * surface_depth_multiplier;
                 rising(y, *add_stone_depth, self.stone_above, threshold)
             }
-            ConditionDef::Water { offset, surface_depth_multiplier, add_stone_depth } => {
+            ConditionDef::Water {
+                offset,
+                surface_depth_multiplier,
+                add_stone_depth,
+            } => {
                 if self.water_height == i32::MIN {
                     (true, i32::MIN)
                 } else {
-                    let threshold = self.water_height + offset + self.surface_depth * surface_depth_multiplier;
+                    let threshold =
+                        self.water_height + offset + self.surface_depth * surface_depth_multiplier;
                     rising(y, *add_stone_depth, self.stone_above, threshold)
                 }
             }
-            ConditionDef::StoneDepth { offset, add_surface_depth, secondary_depth_range, ceiling } => {
-                let surface_depth = if *add_surface_depth { self.surface_depth } else { 0 };
+            ConditionDef::StoneDepth {
+                offset,
+                add_surface_depth,
+                secondary_depth_range,
+                ceiling,
+            } => {
+                let surface_depth = if *add_surface_depth {
+                    self.surface_depth
+                } else {
+                    0
+                };
                 let secondary = if *secondary_depth_range == 0 {
                     0
                 } else {
-                    map_f64(self.surface_secondary(), -1.0, 1.0, 0.0, f64::from(*secondary_depth_range)) as i32
+                    map_f64(
+                        self.surface_secondary(),
+                        -1.0,
+                        1.0,
+                        0.0,
+                        f64::from(*secondary_depth_range),
+                    ) as i32
                 };
                 let limit = 1 + offset + surface_depth + secondary;
                 if *ceiling {
                     let value = self.stone_below <= limit;
-                    (value, if value { i32::MIN } else { y - self.stone_below + limit + 1 })
+                    (
+                        value,
+                        if value {
+                            i32::MIN
+                        } else {
+                            y - self.stone_below + limit + 1
+                        },
+                    )
                 } else {
                     let value = self.stone_above <= limit;
-                    (value, if value { y - (limit - self.stone_above) } else { i32::MIN })
+                    (
+                        value,
+                        if value {
+                            y - (limit - self.stone_above)
+                        } else {
+                            i32::MIN
+                        },
+                    )
                 }
             }
             ConditionDef::Not(inner) => (!self.test(*inner, low), i32::MIN),
             ConditionDef::Hole => (self.surface_depth <= 0, i32::MIN),
             ConditionDef::Temperature => {
                 let position = [self.block_x, y, self.block_z];
-                (!warm_enough_to_rain(self.biome(), position, self.system.sea_level), y)
+                (
+                    !warm_enough_to_rain(self.biome(), position, self.system.sea_level),
+                    y,
+                )
             }
             ConditionDef::Steep => (self.gradient_x <= -4 || self.gradient_z >= 4, i32::MIN),
             ConditionDef::AbovePreliminarySurface => {

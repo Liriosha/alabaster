@@ -24,7 +24,12 @@ const VICTIMS: [&str; 16] = [
     "squid",
     "creeper",
 ];
-const SETUP: &[&str] = &["difficulty normal", "tp @s 16.5 -60 -1.5 0 0", "tick freeze", "gamerule send_command_feedback false"];
+const SETUP: &[&str] = &[
+    "difficulty normal",
+    "tp @s 16.5 -60 -1.5 0 0",
+    "tick freeze",
+    "gamerule send_command_feedback false",
+];
 const SWORD: &str = r#"item replace entity @s weapon.mainhand with diamond_sword[enchantments={"minecraft:looting":3}]"#;
 const BARE: &str = "item replace entity @s weapon.mainhand with air";
 const LOOKS: &[&str] = &[
@@ -41,11 +46,30 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn round(session: &mut Session, hand: &str, row: &str) {
-    let summons: Vec<String> = (0..).zip(VICTIMS).map(|(index, kind)| format!("summon {kind} {}.5 -60 4.5 {{NoAI:1b,Tags:[\"{row}\"]}}", index * 2)).collect();
-    run(session, &summons.iter().map(String::as_str).collect::<Vec<_>>());
+    let summons: Vec<String> = (0..)
+        .zip(VICTIMS)
+        .map(|(index, kind)| {
+            format!(
+                "summon {kind} {}.5 -60 4.5 {{NoAI:1b,Tags:[\"{row}\"]}}",
+                index * 2
+            )
+        })
+        .collect();
+    run(
+        session,
+        &summons.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
     run(session, &[hand]);
-    let kills: Vec<String> = VICTIMS.iter().map(|kind| format!("damage @e[type={kind},tag={row},limit=1] 200 minecraft:player_attack by @s")).collect();
-    run(session, &kills.iter().map(String::as_str).collect::<Vec<_>>());
+    let kills: Vec<String> = VICTIMS
+        .iter()
+        .map(|kind| {
+            format!("damage @e[type={kind},tag={row},limit=1] 200 minecraft:player_attack by @s")
+        })
+        .collect();
+    run(
+        session,
+        &kills.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
     run(session, LOOKS);
 }
 

@@ -19,7 +19,9 @@ pub(in crate::world) fn is_frogspawn(block: Block) -> bool {
 
 impl Level {
     pub(in crate::world) fn frogspawn_placed(&mut self, state: BlockState, pos: Pos) {
-        let delay = self.random.next_int_in_range(MIN_HATCH_DELAY, MAX_HATCH_DELAY);
+        let delay = self
+            .random
+            .next_int_in_range(MIN_HATCH_DELAY, MAX_HATCH_DELAY);
         self.schedule_tick(pos, state.block(), delay);
     }
 

@@ -30,10 +30,22 @@ const NEIGHBOURS: [(&str, &str, &str); 9] = [
     ("slime", "47.5 -60 0.5", "a slime, which isn't a monster"),
     ("hoglin", "47.5 -60 0.5", "a hoglin, which isn't a monster"),
     ("piglin", "47.5 -60 0.5", "a calm piglin"),
-    ("creeper", "41.5 -60 8.75", "a creeper whose box crosses the near edge"),
-    ("zombie", "49.75 -60 0.5", "a zombie whose box crosses the far side"),
+    (
+        "creeper",
+        "41.5 -60 8.75",
+        "a creeper whose box crosses the near edge",
+    ),
+    (
+        "zombie",
+        "49.75 -60 0.5",
+        "a zombie whose box crosses the far side",
+    ),
     ("zombie", "49.85 -60 0.5", "a zombie just past the far side"),
-    ("zombie", "41.5 -54.9 3.5", "a zombie floating just over the top"),
+    (
+        "zombie",
+        "41.5 -54.9 3.5",
+        "a zombie floating just over the top",
+    ),
     ("zombie", "41.5 -55.1 3.5", "a zombie floating into the top"),
 ];
 const KILL: &str = "kill @e[type=!player]";
@@ -82,6 +94,16 @@ fn clear(party: &mut Party<'_>) {
 }
 
 fn lie_down(party: &mut Party<'_>, hand: &Sequence, label: &str) {
-    party.step_for(OPERATOR, &format!("lies down beside {label}"), &[hand.click(MAIN_HAND, BED, Direction::Up, TOP)], SETTLE);
-    party.step_for(OPERATOR, "gets up", &[play::player_command(ANY_ENTITY, PlayerAction::StopSleeping)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        &format!("lies down beside {label}"),
+        &[hand.click(MAIN_HAND, BED, Direction::Up, TOP)],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "gets up",
+        &[play::player_command(ANY_ENTITY, PlayerAction::StopSleeping)],
+        SETTLE,
+    );
 }

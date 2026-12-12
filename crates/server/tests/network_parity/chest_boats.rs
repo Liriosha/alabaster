@@ -28,21 +28,36 @@ fn close(session: &mut Session, label: &str) {
 }
 
 fn show_items(session: &mut Session, tag: &str) {
-    run(session, &format!(r#"tellraw @s {{"nbt":"Items","entity":"@e[tag={tag},limit=1]"}}"#));
+    run(
+        session,
+        &format!(r#"tellraw @s {{"nbt":"Items","entity":"@e[tag={tag},limit=1]"}}"#),
+    );
 }
 
 pub fn chests(session: &mut Session) {
     session.transcript.scattered_drops = true;
     run(session, "clear");
     run(session, "tp @s 0.5 -60 -0.5 180 0");
-    let stocked = summon(session, "oak_chest_boat", r#"0.0 -60 -3.0 {Tags:["stocked"],UUID:[I;1,2,3,4],Rotation:[180f,0f],CustomName:"Hold",Items:[{Slot:3b,id:"minecraft:apple",count:5}]}"#);
-    session.step("opens the chest while sneaking", &[use_on(stocked, true)], SETTLE);
+    let stocked = summon(
+        session,
+        "oak_chest_boat",
+        r#"0.0 -60 -3.0 {Tags:["stocked"],UUID:[I;1,2,3,4],Rotation:[180f,0f],CustomName:"Hold",Items:[{Slot:3b,id:"minecraft:apple",count:5}]}"#,
+    );
+    session.step(
+        "opens the chest while sneaking",
+        &[use_on(stocked, true)],
+        SETTLE,
+    );
     click(session, "takes the apples", APPLES);
     click(session, "puts them in the hotbar", HOTBAR);
     close(session, "closes the chest");
     show_items(session, "stocked");
     run(session, "ride @s mount @e[tag=stocked,limit=1]");
-    session.step("opens the chest by the inventory key aboard", &[play::player_command(0, PlayerAction::OpenInventory)], SETTLE);
+    session.step(
+        "opens the chest by the inventory key aboard",
+        &[play::player_command(0, PlayerAction::OpenInventory)],
+        SETTLE,
+    );
     close(session, "closes the chest aboard");
     run(session, "ride @s dismount");
     run(session, "tp @s 0.5 -60 -0.5 180 0");
@@ -51,16 +66,30 @@ pub fn chests(session: &mut Session) {
     click(session, "puts them in the chest", 0);
     run(session, "kill @e[tag=stocked]");
     run(session, "tellraw @s {\"text\":\"spilled\"}");
-    run(session, r#"tellraw @s {"nbt":"Item","entity":"@e[type=item]"}"#);
+    run(
+        session,
+        r#"tellraw @s {"nbt":"Item","entity":"@e[type=item]"}"#,
+    );
     run(session, "kill @e[type=item]");
-    let looted = summon(session, "spruce_chest_boat", r#"0.0 -60 -3.0 {Tags:["looted"],UUID:[I;1,2,3,5],LootTable:"minecraft:chests/simple_dungeon",LootTableSeed:42L}"#);
+    let looted = summon(
+        session,
+        "spruce_chest_boat",
+        r#"0.0 -60 -3.0 {Tags:["looted"],UUID:[I;1,2,3,5],LootTable:"minecraft:chests/simple_dungeon",LootTableSeed:42L}"#,
+    );
     session.step("opens a chest with loot", &[use_on(looted, true)], SETTLE);
     close(session, "closes the looted chest");
     show_items(session, "looted");
     run(session, "kill @e[tag=looted]");
     run(session, "kill @e[type=item]");
-    summon(session, "birch_chest_boat", r#"0.0 -60 -3.0 {Tags:["sealed"],LootTable:"minecraft:chests/simple_dungeon",LootTableSeed:7L}"#);
+    summon(
+        session,
+        "birch_chest_boat",
+        r#"0.0 -60 -3.0 {Tags:["sealed"],LootTable:"minecraft:chests/simple_dungeon",LootTableSeed:7L}"#,
+    );
     run(session, "kill @e[tag=sealed]");
-    run(session, r#"tellraw @s {"nbt":"Item","entity":"@e[type=item]"}"#);
+    run(
+        session,
+        r#"tellraw @s {"nbt":"Item","entity":"@e[type=item]"}"#,
+    );
     run(session, "kill @e[type=item]");
 }

@@ -1,4 +1,6 @@
-use calcite_data::{PaintingSize, SoundEvent, SoundVariant, SpawnCondition, SpawnSelector, VariantSpawn, Variants};
+use calcite_data::{
+    PaintingSize, SoundEvent, SoundVariant, SpawnCondition, SpawnSelector, VariantSpawn, Variants,
+};
 
 use crate::fast_items::sound_event;
 
@@ -34,26 +36,54 @@ pub fn variants(registries: &[LoadedRegistry]) -> Variants {
     for registry in registries {
         let name = registry.data.name;
         if SPAWNING.contains(&name) {
-            spawns.extend(registry.entries.iter().map(|entry| spawn(registry, &entry.id, &entry.value)));
+            spawns.extend(
+                registry
+                    .entries
+                    .iter()
+                    .map(|entry| spawn(registry, &entry.id, &entry.value)),
+            );
         } else if SOUNDS.contains(&name) {
-            sounds.extend(registry.entries.iter().map(|entry| sound(registry, &entry.id, &entry.value)));
+            sounds.extend(
+                registry
+                    .entries
+                    .iter()
+                    .map(|entry| sound(registry, &entry.id, &entry.value)),
+            );
         } else if name == PAINTINGS {
-            paintings.extend(registry.entries.iter().map(|entry| painting(&entry.id, &entry.value)));
+            paintings.extend(
+                registry
+                    .entries
+                    .iter()
+                    .map(|entry| painting(&entry.id, &entry.value)),
+            );
         }
     }
-    Variants { spawns, sounds, paintings }
+    Variants {
+        spawns,
+        sounds,
+        paintings,
+    }
 }
 
 fn spawn(registry: &LoadedRegistry, id: &str, value: &Value) -> VariantSpawn {
     let schema = registry.data.element;
-    let index = schema.field_index("spawn_conditions").expect("spawning variants have spawn conditions");
+    let index = schema
+        .field_index("spawn_conditions")
+        .expect("spawning variants have spawn conditions");
     let selectors: Vec<SpawnSelector> = value.at(index).items().iter().map(selector).collect();
-    VariantSpawn { registry: registry.data.name, key: leaked(id), selectors: selectors.leak() }
+    VariantSpawn {
+        registry: registry.data.name,
+        key: leaked(id),
+        selectors: selectors.leak(),
+    }
 }
 
 fn selector(value: &Value) -> SpawnSelector {
     let condition = value.field(0).map_or(SpawnCondition::Always, condition);
-    SpawnSelector { priority: value.at(1).int(), condition }
+    SpawnSelector {
+        priority: value.at(1).int(),
+        condition,
+    }
 }
 
 fn condition(value: &Value) -> SpawnCondition {
@@ -71,29 +101,57 @@ fn condition(value: &Value) -> SpawnCondition {
 fn holder_names(value: &Value) -> &'static [&'static str] {
     let names: Vec<&'static str> = match value {
         Value::TagSet(tag) => vec![leaked(&format!("#{tag}"))],
-        other => other.items().iter().map(|item| leaked(item.text())).collect(),
+        other => other
+            .items()
+            .iter()
+            .map(|item| leaked(item.text()))
+            .collect(),
     };
     names.leak()
 }
 
-fn sound_set(schema: &'static crate::schema::Schema, value: &Value) -> &'static [(&'static str, SoundEvent)] {
-    let present = schema.fields().iter().enumerate().filter_map(|(index, field)| Some((field.name, value.field(index)?)));
-    let sounds: Vec<(&'static str, SoundEvent)> = present.map(|(name, sound)| (name, sound_event(sound))).collect();
+fn sound_set(
+    schema: &'static crate::schema::Schema,
+    value: &Value,
+) -> &'static [(&'static str, SoundEvent)] {
+    let present = schema
+        .fields()
+        .iter()
+        .enumerate()
+        .filter_map(|(index, field)| Some((field.name, value.field(index)?)));
+    let sounds: Vec<(&'static str, SoundEvent)> = present
+        .map(|(name, sound)| (name, sound_event(sound)))
+        .collect();
     sounds.leak()
 }
 
 fn sound(registry: &LoadedRegistry, id: &str, value: &Value) -> SoundVariant {
     let schema = registry.data.element;
-    let (adult, baby) = match (schema.field_index("adult_sounds"), schema.field_index("baby_sounds")) {
+    let (adult, baby) = match (
+        schema.field_index("adult_sounds"),
+        schema.field_index("baby_sounds"),
+    ) {
         (Some(adult), Some(baby)) => {
             let set = schema.fields()[adult].schema;
-            (sound_set(set, value.at(adult)), Some(sound_set(set, value.at(baby))))
+            (
+                sound_set(set, value.at(adult)),
+                Some(sound_set(set, value.at(baby))),
+            )
         }
         _ => (sound_set(schema, value), None),
     };
-    SoundVariant { registry: registry.data.name, key: leaked(id), adult, baby }
+    SoundVariant {
+        registry: registry.data.name,
+        key: leaked(id),
+        adult,
+        baby,
+    }
 }
 
 fn painting(id: &str, value: &Value) -> PaintingSize {
-    PaintingSize { key: leaked(id), width: value.at(0).int(), height: value.at(1).int() }
+    PaintingSize {
+        key: leaked(id),
+        width: value.at(0).int(),
+        height: value.at(1).int(),
+    }
 }

@@ -135,7 +135,11 @@ pub fn can_attack<C: CombatView>(mob: &C, target: &Combatant) -> bool {
     if let Some(allowed) = mob.attack_rule(target) {
         return allowed;
     }
-    !mob.refuses_attacks() && !mob.spares(target) && !mob.owned_by(target.glimpse.id) && !(target.player && mob.peaceful()) && target.seen_as_enemy
+    !mob.refuses_attacks()
+        && !mob.spares(target)
+        && !mob.owned_by(target.glimpse.id)
+        && !(target.player && mob.peaceful())
+        && target.seen_as_enemy
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -178,8 +182,16 @@ impl CombatTargeting {
         }
     }
 
-    pub fn test<C: CombatView>(&self, mob: &mut C, target: &Combatant, selector: impl Fn(&Combatant) -> bool) -> bool {
-        let observer = Observer { id: mob.id(), position: mob.body().position() };
+    pub fn test<C: CombatView>(
+        &self,
+        mob: &mut C,
+        target: &Combatant,
+        selector: impl Fn(&Combatant) -> bool,
+    ) -> bool {
+        let observer = Observer {
+            id: mob.id(),
+            position: mob.body().position(),
+        };
         let allied = |mob: &C| mob.allied(target.glimpse.id);
         let sight = |mob: &mut C| mob.has_line_of_sight(&target.glimpse);
         self.test_from(mob, observer, target, (selector, allied, sight))
@@ -190,7 +202,11 @@ impl CombatTargeting {
         mob: &mut C,
         observer: Observer,
         target: &Combatant,
-        (selector, allied, sight): (impl Fn(&Combatant) -> bool, impl FnOnce(&C) -> bool, impl FnOnce(&mut C) -> bool),
+        (selector, allied, sight): (
+            impl Fn(&Combatant) -> bool,
+            impl FnOnce(&C) -> bool,
+            impl FnOnce(&mut C) -> bool,
+        ),
     ) -> bool {
         if target.glimpse.id == observer.id || !target.seen_by_anyone || !selector(target) {
             return false;
@@ -199,7 +215,11 @@ impl CombatTargeting {
             return false;
         }
         if self.range > 0.0 {
-            let modifier = if self.test_invisible { target.visibility } else { 1.0 };
+            let modifier = if self.test_invisible {
+                target.visibility
+            } else {
+                1.0
+            };
             let distance = (self.range * modifier).max(MIN_VISIBILITY_DISTANCE);
             if target.glimpse.distance_to_sqr(observer.position) > distance * distance {
                 return false;

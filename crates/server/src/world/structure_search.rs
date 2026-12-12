@@ -38,7 +38,13 @@ impl Nearest {
 }
 
 impl Level {
-    pub fn find_nearest_map_structure(&mut self, structures: &[usize], origin: Pos, radius: i32, create_reference: bool) -> Option<Located> {
+    pub fn find_nearest_map_structure(
+        &mut self,
+        structures: &[usize],
+        origin: Pos,
+        radius: i32,
+        create_reference: bool,
+    ) -> Option<Located> {
         let noise = self.generator.worldgen()?;
         self.link.as_ref()?;
         let noise = Arc::clone(noise);
@@ -47,14 +53,25 @@ impl Level {
         for &structure in structures {
             for &set in state.placements_for(structure) {
                 match scans.iter_mut().find(|scan| scan.set == set) {
-                    Some(scan) if !scan.structures.contains(&structure) => scan.structures.push(structure),
+                    Some(scan) if !scan.structures.contains(&structure) => {
+                        scan.structures.push(structure)
+                    }
                     Some(_) => {}
-                    None => scans.push(Scan { set, structures: vec![structure], state }),
+                    None => scans.push(Scan {
+                        set,
+                        structures: vec![structure],
+                        state,
+                    }),
                 }
             }
         }
-        let mut nearest = Nearest { found: None, distance: f64::MAX };
-        let (spread, rings): (Vec<Scan>, Vec<Scan>) = scans.into_iter().partition(|scan| is_random_spread(scan.set));
+        let mut nearest = Nearest {
+            found: None,
+            distance: f64::MAX,
+        };
+        let (spread, rings): (Vec<Scan>, Vec<Scan>) = scans
+            .into_iter()
+            .partition(|scan| is_random_spread(scan.set));
         for scan in &rings {
             if let Some(found) = self.nearest_in_rings(scan, origin, create_reference) {
                 nearest.offer(origin, found);
@@ -68,7 +85,10 @@ impl Level {
             let mut found_something = false;
             for scan in &spread {
                 let candidates = ring_candidates(scan.set, scan.state.seed(), center, ring);
-                if let Some(found) = candidates.into_iter().find_map(|[x, z]| self.structure_generating_at(scan, (x, z), create_reference)) {
+                if let Some(found) = candidates
+                    .into_iter()
+                    .find_map(|[x, z]| self.structure_generating_at(scan, (x, z), create_reference))
+                {
                     found_something = true;
                     nearest.offer(origin, found);
                 }
@@ -80,11 +100,23 @@ impl Level {
         nearest.found
     }
 
-    fn nearest_in_rings(&mut self, scan: &Scan, origin: Pos, create_reference: bool) -> Option<Located> {
-        let rings = scan.state.rings(scan.set).expect("every possible concentric rings placement has its ring positions");
+    fn nearest_in_rings(
+        &mut self,
+        scan: &Scan,
+        origin: Pos,
+        create_reference: bool,
+    ) -> Option<Located> {
+        let rings = scan
+            .state
+            .rings(scan.set)
+            .expect("every possible concentric rings placement has its ring positions");
         let mut closest: Option<(Located, f64)> = None;
         for &[x, z] in &rings.positions {
-            let center = [(x << 4) + CHUNK_CENTER, RING_LOCATE_Y, (z << 4) + CHUNK_CENTER];
+            let center = [
+                (x << 4) + CHUNK_CENTER,
+                RING_LOCATE_Y,
+                (z << 4) + CHUNK_CENTER,
+            ];
             let distance = dist_sqr(center, origin);
             if closest.is_none_or(|(_, best)| distance < best)
                 && let Some(found) = self.structure_generating_at(scan, (x, z), create_reference)
@@ -95,7 +127,12 @@ impl Level {
         closest.map(|(found, _)| found)
     }
 
-    fn structure_generating_at(&mut self, scan: &Scan, chunk: ChunkPos, create_reference: bool) -> Option<Located> {
+    fn structure_generating_at(
+        &mut self,
+        scan: &Scan,
+        chunk: ChunkPos,
+        create_reference: bool,
+    ) -> Option<Located> {
         for &structure in &scan.structures {
             let presence = self.structure_presence(scan, chunk, structure, create_reference);
             if presence == Presence::NotPresent {
@@ -115,9 +152,24 @@ impl Level {
         None
     }
 
-    fn structure_presence(&mut self, scan: &Scan, pos: ChunkPos, structure: usize, require_unreferenced: bool) -> Presence {
-        let query = StartQuery { pos, structure, require_unreferenced };
-        let passes = passes_frequency(&structure_sets()[scan.set].placement, scan.state.seed(), pos.0, pos.1);
+    fn structure_presence(
+        &mut self,
+        scan: &Scan,
+        pos: ChunkPos,
+        structure: usize,
+        require_unreferenced: bool,
+    ) -> Presence {
+        let query = StartQuery {
+            pos,
+            structure,
+            require_unreferenced,
+        };
+        let passes = passes_frequency(
+            &structure_sets()[scan.set].placement,
+            scan.state.seed(),
+            pos.0,
+            pos.1,
+        );
         let Some(noise) = self.generator.worldgen() else {
             return Presence::NotPresent;
         };
@@ -125,8 +177,14 @@ impl Level {
             return Presence::NotPresent;
         };
         let (dimension, generator) = (&self.name, self.generator.data_fix_name());
-        let scanned = || link.scan(pos).map(|chunk| chunk.map(|chunk| stored_starts_fixed(&chunk, dimension, generator)));
-        self.structure_check.check_start(&query, scanned, passes, || noise.can_create(link.level(), [pos.0, pos.1], structure))
+        let scanned = || {
+            link.scan(pos)
+                .map(|chunk| chunk.map(|chunk| stored_starts_fixed(&chunk, dimension, generator)))
+        };
+        self.structure_check
+            .check_start(&query, scanned, passes, || {
+                noise.can_create(link.level(), [pos.0, pos.1], structure)
+            })
     }
 
     fn try_add_reference(&mut self, start: &SharedStart) -> bool {
@@ -139,27 +197,40 @@ impl Level {
 
     fn add_reference(&mut self, start: &SharedStart) {
         start.write().references += 1;
-        self.structure_check.increment_reference((start.source[0], start.source[1]), start.structure);
+        self.structure_check
+            .increment_reference((start.source[0], start.source[1]), start.structure);
     }
 
     pub fn claim_structure_at(&mut self, pos: Pos, structures: &[usize]) {
         let chunk = (pos[0] >> 4, pos[2] >> 4);
         self.load_now(chunk, ChunkStatus::StructureReferences);
-        let sources: Vec<(usize, [i32; 2])> = self.structures.references(chunk).map_or_else(Vec::new, |references| {
-            references
-                .structures()
-                .filter(|(structure, _)| structures.contains(structure))
-                .flat_map(|(structure, sources)| sources.map(move |source| (structure, source)))
-                .collect()
-        });
+        let sources: Vec<(usize, [i32; 2])> =
+            self.structures
+                .references(chunk)
+                .map_or_else(Vec::new, |references| {
+                    references
+                        .structures()
+                        .filter(|(structure, _)| structures.contains(structure))
+                        .flat_map(|(structure, sources)| {
+                            sources.map(move |source| (structure, source))
+                        })
+                        .collect()
+                });
         let mut starts = Vec::new();
         for (structure, [x, z]) in sources {
             self.load_now((x, z), ChunkStatus::StructureStarts);
-            if let Some(start) = self.structures.start_for((x, z), structure).filter(SharedStart::is_valid) {
+            if let Some(start) = self
+                .structures
+                .start_for((x, z), structure)
+                .filter(SharedStart::is_valid)
+            {
                 starts.push(start);
             }
         }
-        if let Some(start) = starts.iter().find(|start| start.bounding_box().is_inside(pos)) {
+        if let Some(start) = starts
+            .iter()
+            .find(|start| start.bounding_box().is_inside(pos))
+        {
             self.try_add_reference(start);
         }
     }

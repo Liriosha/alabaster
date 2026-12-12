@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
-use super::filtering::Chained;
 use super::commands::CommandSource;
 use super::entities::Dropped;
+use super::filtering::Chained;
 use super::play::{Broadcast, Followup, Outgoing, PlayListener, Spam, SuggestionRequest};
 use super::{Game, Listener, send, translatable};
 use crate::messages::ConnectionId;
@@ -20,7 +20,9 @@ impl Game {
                 self.chain_chat(origin, Chained::Chat(message), Some(content));
             }
             Followup::Chained => self.run_chained(origin),
-            Followup::InitializeChat(session) => self.chain_task(origin, Chained::InitializeChat(session)),
+            Followup::InitializeChat(session) => {
+                self.chain_task(origin, Chained::InitializeChat(session))
+            }
             Followup::Filter { texts, awaited } => self.filter_texts(origin, texts, awaited),
             Followup::Command(command) => {
                 if let Some(source) = self.player_source(origin) {
@@ -37,20 +39,30 @@ impl Game {
             Followup::ChangeGameMode(mode) => self.request_game_mode(origin, mode),
             Followup::ChangeDifficulty(difficulty) => self.request_difficulty(origin, difficulty),
             Followup::LockDifficulty(locked) => self.request_difficulty_lock(origin, locked),
-            Followup::BlockEntityTagQuery { transaction, pos } => self.query_block_entity_tag(origin, transaction, pos),
-            Followup::EntityTagQuery { transaction, entity } => self.query_entity_tag(origin, transaction, entity),
+            Followup::BlockEntityTagQuery { transaction, pos } => {
+                self.query_block_entity_tag(origin, transaction, pos)
+            }
+            Followup::EntityTagQuery {
+                transaction,
+                entity,
+            } => self.query_entity_tag(origin, transaction, entity),
             Followup::SetGameRules(entries) => self.request_game_rules(origin, &entries),
             Followup::PickEntity { id, include_data } => self.pick_entity(origin, id, include_data),
             Followup::EditJigsaw(edit) => self.edit_jigsaw(origin, *edit),
             Followup::GenerateJigsaw(generate) => self.generate_jigsaw(origin, generate),
-            Followup::EditTestBlock { pos, mode, message } => self.edit_test_block(origin, pos, mode, message),
+            Followup::EditTestBlock { pos, mode, message } => {
+                self.edit_test_block(origin, pos, mode, message)
+            }
             Followup::EditBook { slot, pages, title } => {
                 if let Some(player) = self.player_mut(origin) {
                     player.edit_book(slot, pages, title);
                 }
             }
             Followup::Suggestions => {
-                if let Some(request) = self.player_mut(origin).and_then(PlayListener::take_scheduled_suggestions) {
+                if let Some(request) = self
+                    .player_mut(origin)
+                    .and_then(PlayListener::take_scheduled_suggestions)
+                {
                     self.answer_request(origin, &request);
                 }
             }
@@ -72,8 +84,15 @@ impl Game {
                             self.drop_from_player(origin, drop.stack, thrown);
                         }
                         Outgoing::Experience(experience) => {
-                            if let Some(level) = self.player(origin).map(|player| player.level_index()) {
-                                self.pop_recipe_experience(level, experience.position, experience.count, experience.experience);
+                            if let Some(level) =
+                                self.player(origin).map(|player| player.level_index())
+                            {
+                                self.pop_recipe_experience(
+                                    level,
+                                    experience.position,
+                                    experience.count,
+                                    experience.experience,
+                                );
                             }
                         }
                     }
@@ -92,9 +111,15 @@ impl Game {
             Followup::TeleportToEntity(uuid) => self.teleport_to_entity(origin, uuid),
             Followup::Reel { hook, slot } => self.reel(origin, hook, slot),
             Followup::BottleBreath { cloud, used } => self.bottle_breath(origin, cloud, &used),
-            Followup::EditCommandCart { entity, command, track_output } => self.edit_command_cart(origin, entity, &command, track_output),
+            Followup::EditCommandCart {
+                entity,
+                command,
+                track_output,
+            } => self.edit_command_cart(origin, entity, &command, track_output),
             Followup::EditStructureBlock(edit) => self.edit_structure_block(origin, &edit),
-            Followup::TestInstanceAction(action) => self.handle_test_instance_action(origin, &action),
+            Followup::TestInstanceAction(action) => {
+                self.handle_test_instance_action(origin, &action)
+            }
         }
     }
 
@@ -107,7 +132,12 @@ impl Game {
     pub(super) fn player_source(&self, id: ConnectionId) -> Option<Rc<CommandSource>> {
         let player = self.player(id)?;
         let permission = self.shared.players.op_level(player.profile.id);
-        Some(Rc::new(CommandSource::player(id, player, &self.shared, permission)))
+        Some(Rc::new(CommandSource::player(
+            id,
+            player,
+            &self.shared,
+            permission,
+        )))
     }
 
     pub(super) fn detect_spam(&mut self, id: ConnectionId, spam: Spam) {

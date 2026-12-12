@@ -71,5 +71,8 @@ impl Features {
 
 pub fn hash_set_order<'a>(names: &[&'a str]) -> Vec<&'a str> {
     let hashes: Vec<i32> = names.iter().map(|name| identifier_hash(name)).collect();
-    hash_map_order(&hashes).into_iter().map(|index| names[index]).collect()
+    hash_map_order(&hashes)
+        .into_iter()
+        .map(|index| names[index])
+        .collect()
 }

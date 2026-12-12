@@ -16,15 +16,28 @@ impl Game {
         if let Some(peer) = self.peers.get_mut(&origin)
             && let Listener::Play(player) = &mut peer.listener
         {
-            let mut scores = Scores { board: &mut self.scoreboard, to_others: &mut others };
-            let mut arena = Arena { commands: &peer.commands, shared: &self.shared, scores: &mut scores };
+            let mut scores = Scores {
+                board: &mut self.scoreboard,
+                to_others: &mut others,
+            };
+            let mut arena = Arena {
+                commands: &peer.commands,
+                shared: &self.shared,
+                scores: &mut scores,
+            };
             player.trigger_tame_animal(entity, &mut arena);
         }
         self.flush_signals(origin);
         self.broadcast_from(origin, &others);
     }
 
-    pub(super) fn trigger_sheared_equipment(&mut self, level: usize, id: i32, shearer: u128, stack: &calcite_items::ItemStack) {
+    pub(super) fn trigger_sheared_equipment(
+        &mut self,
+        level: usize,
+        id: i32,
+        shearer: u128,
+        stack: &calcite_items::ItemStack,
+    ) {
         let Some(origin) = self.player_by_profile(shearer) else {
             return;
         };
@@ -35,8 +48,15 @@ impl Game {
         if let Some(peer) = self.peers.get_mut(&origin)
             && let Listener::Play(player) = &mut peer.listener
         {
-            let mut scores = Scores { board: &mut self.scoreboard, to_others: &mut others };
-            let mut arena = Arena { commands: &peer.commands, shared: &self.shared, scores: &mut scores };
+            let mut scores = Scores {
+                board: &mut self.scoreboard,
+                to_others: &mut others,
+            };
+            let mut arena = Arena {
+                commands: &peer.commands,
+                shared: &self.shared,
+                scores: &mut scores,
+            };
             player.trigger_sheared_equipment(stack, &wearer, &mut arena);
         }
         self.flush_signals(origin);
@@ -64,10 +84,17 @@ impl Game {
         let Some(vehicle) = self.player(origin).and_then(|player| player.vehicle()) else {
             return;
         };
-        let opens = self.entities[level].get(vehicle).is_some_and(|entity| mob::equine::equine(entity).is_some() && mob::equine::is_tamed(entity) || mob::nautilus::is_nautilus(entity));
+        let opens = self.entities[level].get(vehicle).is_some_and(|entity| {
+            mob::equine::equine(entity).is_some() && mob::equine::is_tamed(entity)
+                || mob::nautilus::is_nautilus(entity)
+        });
         if opens {
             self.open_mount_inventory(level, vehicle, origin);
-        } else if self.entities[level].get(vehicle).and_then(boat::state).is_some_and(|boat| boat.chest) {
+        } else if self.entities[level]
+            .get(vehicle)
+            .and_then(boat::state)
+            .is_some_and(|boat| boat.chest)
+        {
             self.open_chest_vehicle(level, vehicle, origin);
         }
     }

@@ -5,13 +5,13 @@ use calcite_nbt::Tag;
 use calcite_protocol::play::{EntityValue, pack_position, unpack_block_position};
 
 use super::data::{SILENT, SynchedData};
-use super::load_codecs::block_pos;
-use crate::game::value_input::Input;
 use super::entity::{Behavior, Entity};
+use super::load_codecs::block_pos;
 use super::tick::Effect;
+use crate::game::Game;
 use crate::game::explosion::{Explosion, Interaction, Source};
 use crate::game::play::DamageSource;
-use crate::game::Game;
+use crate::game::value_input::Input;
 use crate::world::World;
 use crate::world::blocks::UPDATE_ALL;
 use crate::world::explosion::Calculator;
@@ -72,7 +72,11 @@ pub fn tick(entity: &mut Entity, world: &mut World, level: usize) -> Vec<Effect>
 }
 
 pub fn hurt(entity: &mut Entity, source: &DamageSource, invulnerable: bool) -> bool {
-    if invulnerable || source.causing.as_ref().is_some_and(|causing| calcite_data::entity_types()[causing.kind].name == super::mob::dragon::ENDER_DRAGON) {
+    if invulnerable
+        || source.causing.as_ref().is_some_and(|causing| {
+            calcite_data::entity_types()[causing.kind].name == super::mob::dragon::ENDER_DRAGON
+        })
+    {
         return false;
     }
     entity.removed = true;
@@ -106,7 +110,13 @@ impl Game {
         self.send_level_events(level);
     }
 
-    pub(in crate::game) fn discard_hurt(&mut self, level: usize, id: i32, blast: Option<Explosion>, source: &DamageSource) {
+    pub(in crate::game) fn discard_hurt(
+        &mut self,
+        level: usize,
+        id: i32,
+        blast: Option<Explosion>,
+        source: &DamageSource,
+    ) {
         let loss = self.crystal_loss(level, id, source);
         self.discard_entity(level, id);
         if let Some(blast) = blast {
@@ -117,9 +127,22 @@ impl Game {
         }
     }
 
-    pub(in crate::game) fn crystal_loss(&self, level: usize, id: i32, source: &DamageSource) -> Option<CrystalLoss> {
-        let crystal = self.entities[level].get(id).filter(|entity| matches!(entity.behavior, Behavior::Crystal))?;
-        Some(CrystalLoss { id, uuid: crystal.uuid, block: crystal.body.block_position(), culprit: self.source_culprit(&Source::of(crystal)), player: source.player_cause() })
+    pub(in crate::game) fn crystal_loss(
+        &self,
+        level: usize,
+        id: i32,
+        source: &DamageSource,
+    ) -> Option<CrystalLoss> {
+        let crystal = self.entities[level]
+            .get(id)
+            .filter(|entity| matches!(entity.behavior, Behavior::Crystal))?;
+        Some(CrystalLoss {
+            id,
+            uuid: crystal.uuid,
+            block: crystal.body.block_position(),
+            culprit: self.source_culprit(&Source::of(crystal)),
+            player: source.player_cause(),
+        })
     }
 
     pub(in crate::game) fn crystal_killed(&mut self, level: usize, id: i32) {

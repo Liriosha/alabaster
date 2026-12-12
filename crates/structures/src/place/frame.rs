@@ -17,14 +17,24 @@ impl Frame {
         Frame {
             bb,
             orientation,
-            rotation: if turned { Rotation::Clockwise90 } else { Rotation::None },
-            mirror: if flipped { Mirror::LeftRight } else { Mirror::None },
+            rotation: if turned {
+                Rotation::Clockwise90
+            } else {
+                Rotation::None
+            },
+            mirror: if flipped {
+                Mirror::LeftRight
+            } else {
+                Mirror::None
+            },
         }
     }
 
     pub fn world_pos(&self, x: i32, y: i32, z: i32) -> [i32; 3] {
         let bb = &self.bb;
-        let Some(facing) = self.orientation else { return [x, y, z] };
+        let Some(facing) = self.orientation else {
+            return [x, y, z];
+        };
         let y = bb.min_y + y;
         match facing {
             Direction::North => [bb.min_x + x, y, bb.max_z - z],

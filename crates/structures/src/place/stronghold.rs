@@ -1,6 +1,6 @@
-use calcite_worldgen::template::TemplateLevel;
 use calcite_data::{BlockState, Direction};
 use calcite_random::RandomSource;
+use calcite_worldgen::template::TemplateLevel;
 
 use crate::legacy::LegacyData;
 use crate::legacy::stronghold::{Room, SmallDoor};
@@ -8,9 +8,9 @@ use crate::piece::{Piece, PieceData};
 use crate::place::Placing;
 use crate::place::builder::{BlockSelector, Builder};
 use crate::place::frame::Frame;
-use calcite_worldgen::template::states::with;
 use crate::place::stronghold_rooms::{five_crossing, library, portal_room, room_crossing};
 use calcite_worldgen::state;
+use calcite_worldgen::template::states::with;
 
 const CRACKED_CHANCE: f32 = 0.2;
 const MOSSY_CHANCE: f32 = 0.5;
@@ -20,7 +20,14 @@ const CORRIDOR_TORCH_CHANCE: f32 = 0.1;
 pub struct SmoothStone;
 
 impl BlockSelector for SmoothStone {
-    fn next(&mut self, random: &mut impl RandomSource, _: i32, _: i32, _: i32, edge: bool) -> BlockState {
+    fn next(
+        &mut self,
+        random: &mut impl RandomSource,
+        _: i32,
+        _: i32,
+        _: i32,
+        edge: bool,
+    ) -> BlockState {
         if !edge {
             return state!("minecraft:cave_air");
         }
@@ -77,8 +84,18 @@ pub fn small_door<L: TemplateLevel>(b: &mut Builder<L>, door: SmallDoor, [x, y, 
             frame(b);
             b.place(state!("minecraft:iron_door"), x + 1, y, z);
             b.place(state!("minecraft:iron_door[half=upper]"), x + 1, y + 1, z);
-            b.place(state!("minecraft:stone_button[facing=north]"), x + 2, y + 1, z + 1);
-            b.place(state!("minecraft:stone_button[facing=south]"), x + 2, y + 1, z - 1);
+            b.place(
+                state!("minecraft:stone_button[facing=north]"),
+                x + 2,
+                y + 1,
+                z + 1,
+            );
+            b.place(
+                state!("minecraft:stone_button[facing=south]"),
+                x + 2,
+                y + 1,
+                z - 1,
+            );
         }
     }
 }
@@ -88,7 +105,12 @@ pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L
     let PieceData::Legacy(LegacyData::Stronghold(data)) = &mut piece.data else {
         panic!("{} is not a stronghold piece", piece.kind.id());
     };
-    let mut b = Builder::new(&mut *placing.level, &mut *placing.random, placing.chunk_bb, frame);
+    let mut b = Builder::new(
+        &mut *placing.level,
+        &mut *placing.random,
+        placing.chunk_bb,
+        frame,
+    );
     let door = data.entry_door;
     match &mut data.room {
         Room::Straight { left, right } => straight(&mut b, door, *left, *right),
@@ -98,8 +120,17 @@ pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L
         Room::RoomCrossing { room } => room_crossing(&mut b, door, *room),
         Room::StraightStairsDown => straight_stairs_down(&mut b, door),
         Room::StairsDown { .. } => stairs_down(&mut b, door),
-        Room::FiveCrossing { left_low, left_high, right_low, right_high } => {
-            five_crossing(&mut b, door, [*left_low, *left_high, *right_low, *right_high]);
+        Room::FiveCrossing {
+            left_low,
+            left_high,
+            right_low,
+            right_high,
+        } => {
+            five_crossing(
+                &mut b,
+                door,
+                [*left_low, *left_high, *right_low, *right_high],
+            );
         }
         Room::ChestCorridor { has_placed_chest } => chest_corridor(&mut b, door, has_placed_chest),
         Room::Library { tall } => library(&mut b, door, *tall),
@@ -108,7 +139,11 @@ pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L
     }
 }
 
-fn chest_corridor<L: TemplateLevel>(b: &mut Builder<L>, door: SmallDoor, has_placed_chest: &mut bool) {
+fn chest_corridor<L: TemplateLevel>(
+    b: &mut Builder<L>,
+    door: SmallDoor,
+    has_placed_chest: &mut bool,
+) {
     walls(b, [0, 0, 0], [4, 4, 6], true);
     small_door(b, door, [1, 1, 0]);
     small_door(b, SmallDoor::Opening, [1, 1, 6]);
@@ -148,7 +183,12 @@ fn filler_corridor<L: TemplateLevel>(b: &mut Builder<L>, steps: i32) {
     }
 }
 
-fn turn<L: TemplateLevel>(b: &mut Builder<L>, door: SmallDoor, orientation: Option<Direction>, left: bool) {
+fn turn<L: TemplateLevel>(
+    b: &mut Builder<L>,
+    door: SmallDoor,
+    orientation: Option<Direction>,
+    left: bool,
+) {
     walls(b, [0, 0, 0], [4, 4, 4], true);
     small_door(b, door, [1, 1, 0]);
     let north_or_east = matches!(orientation, Some(Direction::North | Direction::East));

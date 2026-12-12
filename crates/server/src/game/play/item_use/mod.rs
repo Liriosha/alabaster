@@ -1,12 +1,12 @@
 mod boat;
 mod books;
-pub(in crate::game::play) mod bundle;
-mod instruments;
-mod default_use;
-mod kinetic;
 mod bottle;
 mod brush;
+pub(in crate::game::play) mod bundle;
 mod consume;
+mod default_use;
+mod instruments;
+mod kinetic;
 pub(in crate::game) use consume::{consume_volume_and_pitch, food_pitch};
 mod cooldowns;
 mod empty_map;
@@ -14,23 +14,22 @@ mod ender_eye;
 mod equip;
 pub(in crate::game) mod fishing;
 pub(in crate::game) use fishing::Reel;
+mod ammo;
+mod archery;
+mod crossbow;
+mod riptide;
+mod rockets;
 mod sounds;
 mod steer;
 mod teleport;
-mod ammo;
-mod riptide;
-mod rockets;
-mod archery;
-mod crossbow;
-mod trident;
 mod throwing;
+mod trident;
 mod using;
 mod water_placing;
 
 use crate::outbox::Outbox;
 use calcite_data::{ItemUseRule, UseDuration, bucket, item_interaction};
 use calcite_items::{EquipmentSlot, ItemStack};
-
 
 use super::advancements::Broadcast;
 use super::buckets::Filled;
@@ -40,16 +39,16 @@ use super::scores::Scores;
 use super::sight::Signal;
 use super::{PlayListener, SPECTATOR};
 use crate::game::entities::{Entities, Entity, Hearing};
-use crate::physics::Aabb;
 use crate::game::{Shared, send};
+use crate::physics::Aabb;
 
 pub(in crate::game) use ammo::{is_arrow, is_rocket};
-pub(in crate::game) use crossbow::{charge_duration, charging_sounds, rotated, shot_pitch};
+pub use books::{ResolvedBook, UnresolvedBook};
 pub use cooldowns::{Cooldowns, cooldown_group};
+pub(in crate::game) use crossbow::{charge_duration, charging_sounds, rotated, shot_pitch};
+pub use kinetic::{KineticEnemies, KineticTick};
 pub use riptide::SpinStrike;
 pub use using::{Using, uses_on_release};
-pub use books::{ResolvedBook, UnresolvedBook};
-pub use kinetic::{KineticEnemies, KineticTick};
 
 use calcite_items::Value;
 
@@ -243,7 +242,9 @@ fn filled_use(filled: Filled, stack: &mut ItemStack) -> UseResult {
 pub fn use_duration(stack: &ItemStack) -> i32 {
     match item_interaction(stack.item).use_duration {
         UseDuration::Fixed(ticks) => ticks,
-        UseDuration::Instrument => stack.instrument().map_or(0, |instrument| instruments::instrument_ticks(instrument.use_duration)),
+        UseDuration::Instrument => stack.instrument().map_or(0, |instrument| {
+            instruments::instrument_ticks(instrument.use_duration)
+        }),
         UseDuration::Components => match stack.consumable() {
             Some(consumable) => consumable.consume_ticks(),
             None if stack.blocks_attacks() || stack.is_kinetic_weapon() => LONG_USE,
@@ -257,11 +258,20 @@ impl PlayListener {
         self.item_use.is_on_cooldown(stack)
     }
 
-    pub(super) fn use_item_in_hand(&mut self, slot: EquipmentSlot, origin: &mut UseOrigin) -> UseResult {
+    pub(super) fn use_item_in_hand(
+        &mut self,
+        slot: EquipmentSlot,
+        origin: &mut UseOrigin,
+    ) -> UseResult {
         if self.game_mode == SPECTATOR {
             return UseResult::Pass;
         }
-        let Some(mut stack) = self.inventory.item_by_slot(slot).filter(|stack| !stack.is_empty()).cloned() else {
+        let Some(mut stack) = self
+            .inventory
+            .item_by_slot(slot)
+            .filter(|stack| !stack.is_empty())
+            .cloned()
+        else {
             return UseResult::Pass;
         };
         if self.item_use.is_on_cooldown(&stack) {
@@ -269,12 +279,15 @@ impl PlayListener {
         }
         let old_count = stack.count;
         let hatches = item_interaction(stack.item).use_rule == ItemUseRule::SpawnEgg
-            || calcite_data::bucket(stack.item).is_some_and(|bucket| matches!(bucket.kind, calcite_data::BucketKind::Mob { .. }));
+            || calcite_data::bucket(stack.item)
+                .is_some_and(|bucket| matches!(bucket.kind, calcite_data::BucketKind::Mob { .. }));
         let old_damage = stack.damage_value();
         let result = self.use_stack(&mut stack, slot, origin);
         let context = &mut origin.context();
         let transformed = match &result {
-            UseResult::Success { held: Held::To(to), .. } => Some(to.clone()),
+            UseResult::Success {
+                held: Held::To(to), ..
+            } => Some(to.clone()),
             _ => None,
         };
         let unchanged = transformed.is_none()
@@ -282,8 +295,10 @@ impl PlayListener {
             && use_duration(&stack) <= 0
             && stack.damage_value() == old_damage;
         let held = transformed.as_ref().unwrap_or(&stack);
-        let failed_use = matches!(result, UseResult::Fail) && use_duration(held) > 0 && !self.is_using_item();
-        self.inventory.set_item_by_slot(slot, Some(stack).filter(|stack| !stack.is_empty()));
+        let failed_use =
+            matches!(result, UseResult::Fail) && use_duration(held) > 0 && !self.is_using_item();
+        self.inventory
+            .set_item_by_slot(slot, Some(stack).filter(|stack| !stack.is_empty()));
         if unchanged || failed_use {
             return result;
         }
@@ -303,7 +318,12 @@ impl PlayListener {
         result
     }
 
-    fn use_stack(&mut self, stack: &mut ItemStack, slot: EquipmentSlot, origin: &mut UseOrigin) -> UseResult {
+    fn use_stack(
+        &mut self,
+        stack: &mut ItemStack,
+        slot: EquipmentSlot,
+        origin: &mut UseOrigin,
+    ) -> UseResult {
         let before = stack.clone();
         let instantly = use_duration(stack) <= 0;
         let result = match item_interaction(stack.item).use_rule {
@@ -343,7 +363,13 @@ impl PlayListener {
         self.item_use.cooldowns.add(group, ticks)
     }
 
-    pub(in crate::game::play) fn after_use(&mut self, held: Held, stack: &ItemStack, before: &ItemStack, commands: &Outbox) -> Held {
+    pub(in crate::game::play) fn after_use(
+        &mut self,
+        held: Held,
+        stack: &ItemStack,
+        before: &ItemStack,
+        commands: &Outbox,
+    ) -> Held {
         let mut held = match held {
             Held::Hand => Held::Same,
             held => held,
@@ -353,18 +379,29 @@ impl PlayListener {
                 Held::To(to) => to,
                 Held::Hand | Held::Same => stack,
             };
-            if let Some(remainder) = self.convert_into_remainder(used, before.count, remainder, commands) {
+            if let Some(remainder) =
+                self.convert_into_remainder(used, before.count, remainder, commands)
+            {
                 held = Held::To(remainder);
             }
         }
         if let Some(cooldown) = before.use_cooldown() {
-            let packet = self.item_use.cooldowns.add(cooldown_group(before), cooldown.ticks());
+            let packet = self
+                .item_use
+                .cooldowns
+                .add(cooldown_group(before), cooldown.ticks());
             send(commands, packet);
         }
         held
     }
 
-    pub(in crate::game::play) fn convert_into_remainder(&mut self, used: &ItemStack, count_before: i32, remainder: ItemStack, commands: &Outbox) -> Option<ItemStack> {
+    pub(in crate::game::play) fn convert_into_remainder(
+        &mut self,
+        used: &ItemStack,
+        count_before: i32,
+        remainder: ItemStack,
+        commands: &Outbox,
+    ) -> Option<ItemStack> {
         if self.has_infinite_materials() || used.count >= count_before {
             return None;
         }
@@ -392,11 +429,23 @@ impl PlayListener {
             return UseResult::Pass;
         };
         let used = stack.clone();
-        let filled = self.use_bucket(bucket, used, origin.commands, origin.shared, origin.scores, origin.followups);
+        let filled = self.use_bucket(
+            bucket,
+            used,
+            origin.commands,
+            origin.shared,
+            origin.scores,
+            origin.followups,
+        );
         filled_use(filled, stack)
     }
 
-    pub(super) fn set_item_slot(&mut self, slot: EquipmentSlot, stack: Option<ItemStack>, context: &mut UseContext) {
+    pub(super) fn set_item_slot(
+        &mut self,
+        slot: EquipmentSlot,
+        stack: Option<ItemStack>,
+        context: &mut UseContext,
+    ) {
         let old = self.inventory.set_item_by_slot(slot, stack.clone());
         if let Some(sound) = self.equip_changed_sound(slot, old.as_ref(), stack.as_ref()) {
             send(context.commands, sound.packet.clone());

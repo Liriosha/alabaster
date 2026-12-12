@@ -10,7 +10,9 @@ use super::{Ctx, Executor};
 pub const EXECUTORS: &[(&str, Executor)] = &[("list", list), ("list uuids", list_uuids)];
 
 fn list(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
-    Ok(format(game, context, |player| player.display_name(&game.scoreboard)))
+    Ok(format(game, context, |player| {
+        player.display_name(&game.scoreboard)
+    }))
 }
 
 fn list_uuids(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -27,7 +29,10 @@ fn list_uuids(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
 }
 
 fn format(game: &Game, context: &Ctx, formatter: impl Fn(&PlayListener) -> Tag) -> i32 {
-    let names: Vec<Tag> = game.in_game().map(|(_, player)| formatter(player)).collect();
+    let names: Vec<Tag> = game
+        .in_game()
+        .map(|(_, player)| formatter(player))
+        .collect();
     let count = names.len() as i32;
     let max_players = game.shared.properties.max_players;
     game.send_success(
@@ -46,7 +51,12 @@ fn format(game: &Game, context: &Ctx, formatter: impl Fn(&PlayListener) -> Tag) 
 
 pub fn format_sorted_names(mut names: Vec<&str>) -> Tag {
     names.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
-    format_list(names.into_iter().map(|name| Text::literal(name).color("green").into_tag()).collect())
+    format_list(
+        names
+            .into_iter()
+            .map(|name| Text::literal(name).color("green").into_tag())
+            .collect(),
+    )
 }
 
 pub fn format_list(values: Vec<Tag>) -> Tag {

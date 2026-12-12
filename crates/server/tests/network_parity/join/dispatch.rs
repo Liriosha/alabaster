@@ -1,25 +1,30 @@
-
 use calcite_data::packets::play::clientbound as play_out;
-use calcite_protocol::play::{self, Position};
 use calcite_protocol::Reader;
+use calcite_protocol::play::{self, Position};
 
+use super::{Replies, Transcript};
 use crate::block_changes;
-use crate::plant_ages;
 use crate::combat;
 use crate::command_order::{RULE_ENTRY, rule_usage, sorted_commands};
-use crate::drops::{is_player, masked_add_entity, masked_drift, masked_scatter, spawned_kind, masked_entity_sound, masked_remove_entities, masked_sound, moved_entity, moves_item, removes_only_lightning};
-use crate::mobs::{ambient_mob_sound, phase_timed_sound, scattered_particles};
-use crate::map_data::masked_rotations;
-use crate::records::masked_note;
-use crate::respawn::masked_head;
+use crate::drops::{
+    is_player, masked_add_entity, masked_drift, masked_entity_sound, masked_remove_entities,
+    masked_scatter, masked_sound, moved_entity, moves_item, removes_only_lightning, spawned_kind,
+};
+use crate::enchantment_order::sorted_equipment;
 use crate::explosions::masked_explode;
 use crate::functions::masked_schedule;
 use crate::login::sorted_tags;
-use crate::enchantment_order::sorted_equipment;
-use crate::normalize::{chunk, hex, masked_advancements, masked_chat, masked_login, read_varlong, follower_attributes, sorted_attributes, sorted_recipe_book, sorted_recipes};
+use crate::map_data::masked_rotations;
+use crate::mobs::{ambient_mob_sound, phase_timed_sound, scattered_particles};
+use crate::normalize::{
+    chunk, follower_attributes, hex, masked_advancements, masked_chat, masked_login, read_varlong,
+    sorted_attributes, sorted_recipe_book, sorted_recipes,
+};
+use crate::plant_ages;
+use crate::records::masked_note;
+use crate::respawn::masked_head;
 use crate::summon::masked_summon;
 use crate::tick::masked_timings;
-use super::{Replies, Transcript};
 
 const CHUNKS_PER_TICK: f32 = 25.0;
 const LATENCY_ONLY: u8 = 0x10;
@@ -46,7 +51,11 @@ pub fn play_packet(
         if transcript.hide_blocks {
             return false;
         }
-        let unaged = if transcript.mask_plant_ages { plant_ages::masked(packet) } else { None };
+        let unaged = if transcript.mask_plant_ages {
+            plant_ages::masked(packet)
+        } else {
+            None
+        };
         let unaged = match transcript.mask_spawn_times {
             true => crate::spawn_times::masked(unaged.as_deref().unwrap_or(packet)).or(unaged),
             false => unaged,
@@ -61,7 +70,9 @@ pub fn play_packet(
             return true;
         }
         match &mut transcript.burst_blocks {
-            Some(blocks) if id != play_out::LIGHT_UPDATE => blocks.extend(block_changes::blocks(id, packet, reader)),
+            Some(blocks) if id != play_out::LIGHT_UPDATE => {
+                blocks.extend(block_changes::blocks(id, packet, reader))
+            }
             _ => block_changes::insert(&mut transcript.packets, id, packet, reader),
         }
         return true;
@@ -80,14 +91,26 @@ pub fn play_packet(
             return false;
         }
         play_out::SET_CHUNK_CACHE_CENTER => {
-            transcript.center = (reader.varint().expect("center x"), reader.varint().expect("center z"));
+            transcript.center = (
+                reader.varint().expect("center x"),
+                reader.varint().expect("center z"),
+            );
             hex(packet)
         }
         play_out::DEBUG_SAMPLE => {
             let dimensions = reader.varint().expect("sample length");
-            reader.bytes(dimensions as usize * 8).expect("sample values");
-            let shown = format!("debug_sample {} {dimensions}", reader.varint().expect("sample type"));
-            let step = transcript.packets.iter().rposition(|entry| entry.starts_with("step ")).map_or(0, |index| index + 1);
+            reader
+                .bytes(dimensions as usize * 8)
+                .expect("sample values");
+            let shown = format!(
+                "debug_sample {} {dimensions}",
+                reader.varint().expect("sample type")
+            );
+            let step = transcript
+                .packets
+                .iter()
+                .rposition(|entry| entry.starts_with("step "))
+                .map_or(0, |index| index + 1);
             if transcript.packets[step..].contains(&shown) {
                 return false;
             }
@@ -137,7 +160,9 @@ pub fn play_packet(
         }
         play_out::SET_TIME => {
             transcript.time_syncs += 1;
-            transcript.stepping.time_sync(reader.i64().expect("game time"));
+            transcript
+                .stepping
+                .time_sync(reader.i64().expect("game time"));
             let count = reader.varint().expect("clock count");
             if count == 0 {
                 return false;
@@ -155,7 +180,8 @@ pub fn play_packet(
             format!("set_time clocks {}", clocks.join(","))
         }
         play_out::LOGIN => masked_login(packet, reader),
-        play_out::UPDATE_ATTRIBUTES if transcript.mask_hatched => match follower_attributes(reader) {
+        play_out::UPDATE_ATTRIBUTES if transcript.mask_hatched => match follower_attributes(reader)
+        {
             Some(shown) => shown,
             None => return false,
         },
@@ -176,7 +202,12 @@ pub fn play_packet(
                 .unwrap_or_else(|| rule_usage(packet, Reader::new(chat)))
         }
         play_out::ENTITY_EVENT if crate::squids::pulse(packet, transcript) => return false,
-        play_out::SET_EQUIPMENT | play_out::SET_ENTITY_DATA if transcript.hide_mover_gear && transcript.hidden_movers.contains(&moved_entity(packet)) => return false,
+        play_out::SET_EQUIPMENT | play_out::SET_ENTITY_DATA
+            if transcript.hide_mover_gear
+                && transcript.hidden_movers.contains(&moved_entity(packet)) =>
+        {
+            return false;
+        }
         play_out::ENTITY_EVENT | play_out::SET_ENTITY_DATA => {
             if id == play_out::SET_ENTITY_DATA
                 && !transcript.defer_confirmation
@@ -191,7 +222,11 @@ pub fn play_packet(
                 reader.varint().expect("entity id");
             }
             if id == play_out::SET_ENTITY_DATA {
-                let shown = if transcript.mask_hatched { crate::spawn_eggs::masked_hatched_data(reader.rest()) } else { combat::entity_data(reader.rest()) };
+                let shown = if transcript.mask_hatched {
+                    crate::spawn_eggs::masked_hatched_data(reader.rest())
+                } else {
+                    combat::entity_data(reader.rest())
+                };
                 if transcript.mask_hatched && shown.is_empty() {
                     return false;
                 }
@@ -200,7 +235,9 @@ pub fn play_packet(
                     None => shown,
                 };
                 let shown = drop_data_entries(shown, &transcript.dropped_data);
-                let Some(shown) = crate::refreshed::without_particles(shown, transcript.refreshed_effect) else {
+                let Some(shown) =
+                    crate::refreshed::without_particles(shown, transcript.refreshed_effect)
+                else {
                     return false;
                 };
                 format!("{id:02x} entity {shown}")
@@ -208,7 +245,9 @@ pub fn play_packet(
                 format!("{id:02x} entity {}", hex(reader.rest()))
             }
         }
-        id if crate::refreshed::hides_effect(id, packet, transcript.refreshed_effect) => return false,
+        id if crate::refreshed::hides_effect(id, packet, transcript.refreshed_effect) => {
+            return false;
+        }
         play_out::PLAYER_COMBAT_END if transcript.hide_combat_end => return false,
         id if combat::handles(id) => combat::shown(id, reader),
         play_out::UPDATE_ADVANCEMENTS => masked_advancements(reader),
@@ -221,14 +260,22 @@ pub fn play_packet(
             transcript.container = reader.varint().expect("container id");
             let kind = reader.varint().expect("menu type");
             match crate::summon::masked_entity_title(reader.rest()) {
-                Some(title) => format!("open_screen {} {kind} entity uuid masked {title}", transcript.container),
+                Some(title) => format!(
+                    "open_screen {} {kind} entity uuid masked {title}",
+                    transcript.container
+                ),
                 None => hex(packet),
             }
         }
         play_out::BLOCK_EVENT => {
             let position = reader.bytes(8).expect("block event position").to_vec();
             let event = reader.rest().to_vec();
-            if transcript.block_events.insert(position, event.clone()).as_ref() == Some(&event) {
+            if transcript
+                .block_events
+                .insert(position, event.clone())
+                .as_ref()
+                == Some(&event)
+            {
                 return false;
             }
             hex(packet)
@@ -271,17 +318,41 @@ pub fn play_packet(
             let masked = crate::withers::masked_boss_bar(reader.rest());
             masked.unwrap_or_else(|| format!("boss_event {}", hex(reader.rest())))
         }
-        play_out::LEVEL_PARTICLES if transcript.mask_trails && crate::creakings::masked_trail(packet).is_some() => crate::creakings::masked_trail(packet).unwrap_or_default(),
-        play_out::LEVEL_PARTICLES if crate::squids::inked(packet).is_some() => crate::squids::inked(packet).unwrap_or_default(),
-        play_out::LEVEL_PARTICLES if scattered_particles(packet).is_some() => scattered_particles(packet).unwrap_or_default(),
-        play_out::SET_PLAYER_TEAM if transcript.mask_team_members && crate::block_hits::masked_members(packet).is_some() => crate::block_hits::masked_members(packet).unwrap_or_default(),
-        play_out::SOUND if (!transcript.exact_pitches && ambient_mob_sound(packet)) || phase_timed_sound(packet) => return false,
+        play_out::LEVEL_PARTICLES
+            if transcript.mask_trails && crate::creakings::masked_trail(packet).is_some() =>
+        {
+            crate::creakings::masked_trail(packet).unwrap_or_default()
+        }
+        play_out::LEVEL_PARTICLES if crate::squids::inked(packet).is_some() => {
+            crate::squids::inked(packet).unwrap_or_default()
+        }
+        play_out::LEVEL_PARTICLES if scattered_particles(packet).is_some() => {
+            scattered_particles(packet).unwrap_or_default()
+        }
+        play_out::SET_PLAYER_TEAM
+            if transcript.mask_team_members
+                && crate::block_hits::masked_members(packet).is_some() =>
+        {
+            crate::block_hits::masked_members(packet).unwrap_or_default()
+        }
+        play_out::SOUND
+            if (!transcript.exact_pitches && ambient_mob_sound(packet))
+                || phase_timed_sound(packet) =>
+        {
+            return false;
+        }
         play_out::SOUND => masked_sound(packet, reader, transcript.exact_pitches),
         play_out::EXPLODE => masked_explode(packet, reader),
-        play_out::LEVEL_EVENT if transcript.mask_plant_ages => hex(&plant_ages::masked_event(packet).unwrap_or_else(|| packet.to_vec())),
-        play_out::LEVEL_PARTICLES if transcript.mask_note_colors => masked_note(reader).unwrap_or_else(|| hex(packet)),
+        play_out::LEVEL_EVENT if transcript.mask_plant_ages => {
+            hex(&plant_ages::masked_event(packet).unwrap_or_else(|| packet.to_vec()))
+        }
+        play_out::LEVEL_PARTICLES if transcript.mask_note_colors => {
+            masked_note(reader).unwrap_or_else(|| hex(packet))
+        }
         play_out::SOUND_ENTITY => masked_entity_sound(packet, reader, transcript.exact_pitches),
-        play_out::MAP_ITEM_DATA if transcript.mask_map_rotations => masked_rotations(reader).unwrap_or_else(|| hex(packet)),
+        play_out::MAP_ITEM_DATA if transcript.mask_map_rotations => {
+            masked_rotations(reader).unwrap_or_else(|| hex(packet))
+        }
         play_out::ADD_ENTITY if transcript.scattered_kinds.contains(&spawned_kind(packet)) => {
             note_spawned(transcript, packet);
             masked_scatter(packet)
@@ -290,28 +361,58 @@ pub fn play_packet(
             note_spawned(transcript, packet);
             masked_drift(packet)
         }
-        play_out::ADD_ENTITY if transcript.mask_player_heads || transcript.mask_mob_heads || transcript.mask_hatched => {
+        play_out::ADD_ENTITY
+            if transcript.mask_player_heads
+                || transcript.mask_mob_heads
+                || transcript.mask_hatched =>
+        {
             note_spawned(transcript, packet);
-            let every = (transcript.mask_mob_heads || transcript.mask_hatched, transcript.mask_hatched);
+            let every = (
+                transcript.mask_mob_heads || transcript.mask_hatched,
+                transcript.mask_hatched,
+            );
             if transcript.mask_hatched && !is_player(spawned_kind(packet)) {
                 transcript.hatched_heads.insert(moved_entity(packet));
             }
             let drops = transcript.drops();
-            masked_head(packet, reader, (&mut transcript.item_entities, &mut transcript.fresh_heads), drops, every)
+            masked_head(
+                packet,
+                reader,
+                (&mut transcript.item_entities, &mut transcript.fresh_heads),
+                drops,
+                every,
+            )
         }
         play_out::ADD_ENTITY => {
             note_spawned(transcript, packet);
             let drops = transcript.drops();
-            masked_add_entity(packet, reader, (&mut transcript.item_entities, &mut transcript.fresh_heads), drops)
+            masked_add_entity(
+                packet,
+                reader,
+                (&mut transcript.item_entities, &mut transcript.fresh_heads),
+                drops,
+            )
         }
-        play_out::SET_EQUIPMENT if transcript.mask_equipment => format!("set_equipment {} masked", moved_entity(packet)),
+        play_out::SET_EQUIPMENT if transcript.mask_equipment => {
+            format!("set_equipment {} masked", moved_entity(packet))
+        }
         play_out::SET_EQUIPMENT => sorted_equipment(packet).unwrap_or_else(|| hex(packet)),
         play_out::ROTATE_HEAD if transcript.mask_player_heads => return false,
-        play_out::ROTATE_HEAD if transcript.hidden_movers.contains(&moved_entity(packet)) => return false,
-        play_out::ROTATE_HEAD if transcript.fresh_heads.remove(&moved_entity(packet)) => return false,
-        play_out::ROTATE_HEAD if transcript.hatched_heads.contains(&moved_entity(packet)) => return false,
-        play_out::REMOVE_ENTITIES if removes_only_lightning(packet, &transcript.spawned) => return false,
-        play_out::REMOVE_ENTITIES => masked_remove_entities(packet, reader, &transcript.item_entities),
+        play_out::ROTATE_HEAD if transcript.hidden_movers.contains(&moved_entity(packet)) => {
+            return false;
+        }
+        play_out::ROTATE_HEAD if transcript.fresh_heads.remove(&moved_entity(packet)) => {
+            return false;
+        }
+        play_out::ROTATE_HEAD if transcript.hatched_heads.contains(&moved_entity(packet)) => {
+            return false;
+        }
+        play_out::REMOVE_ENTITIES if removes_only_lightning(packet, &transcript.spawned) => {
+            return false;
+        }
+        play_out::REMOVE_ENTITIES => {
+            masked_remove_entities(packet, reader, &transcript.item_entities)
+        }
         play_out::PLAYER_CHAT if transcript.hide_player_chat => return false,
         play_out::PLAYER_CHAT => {
             let (shown, signature) = masked_chat(reader);
@@ -320,7 +421,10 @@ pub fn play_packet(
         }
         _ => hex(packet),
     };
-    if let Some(prefix) = [RULE_ENTRY, combat::REMOVED_EFFECT].into_iter().find(|prefix| shown.starts_with(prefix)) {
+    if let Some(prefix) = [RULE_ENTRY, combat::REMOVED_EFFECT]
+        .into_iter()
+        .find(|prefix| shown.starts_with(prefix))
+    {
         let run = transcript
             .packets
             .iter()
@@ -338,7 +442,13 @@ fn mask_data_entry(shown: &str, index: u8) -> String {
     let prefix = format!("{index}=");
     shown
         .split(' ')
-        .map(|entry| if entry.starts_with(&prefix) { format!("{prefix}masked") } else { entry.to_owned() })
+        .map(|entry| {
+            if entry.starts_with(&prefix) {
+                format!("{prefix}masked")
+            } else {
+                entry.to_owned()
+            }
+        })
         .collect::<Vec<_>>()
         .join(" ")
 }
@@ -348,19 +458,26 @@ fn drop_data_entries(shown: String, indices: &[u8]) -> String {
         return shown;
     }
     let prefixes: Vec<String> = indices.iter().map(|index| format!("{index}=")).collect();
-    shown.split(' ').filter(|entry| !prefixes.iter().any(|prefix| entry.starts_with(prefix))).collect::<Vec<_>>().join(" ")
+    shown
+        .split(' ')
+        .filter(|entry| !prefixes.iter().any(|prefix| entry.starts_with(prefix)))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 fn resolve_teleport(earlier: Option<&Position>, change: &Position) -> Position {
     let flag = |bit: i32| change.relatives & bit != 0;
-    let base = |bit: i32, value: fn(&Position) -> f64| earlier.filter(|_| flag(bit)).map_or(0.0, value);
-    let turn = |bit: i32, value: fn(&Position) -> f32| earlier.filter(|_| flag(bit)).map_or(0.0, value);
+    let base =
+        |bit: i32, value: fn(&Position) -> f64| earlier.filter(|_| flag(bit)).map_or(0.0, value);
+    let turn =
+        |bit: i32, value: fn(&Position) -> f32| earlier.filter(|_| flag(bit)).map_or(0.0, value);
     Position {
         x: base(RELATIVE_X, |position| position.x) + change.x,
         y: base(RELATIVE_Y, |position| position.y) + change.y,
         z: base(RELATIVE_Z, |position| position.z) + change.z,
         yaw: turn(RELATIVE_Y_ROT, |position| position.yaw) + change.yaw,
-        pitch: (turn(RELATIVE_X_ROT, |position| position.pitch) + change.pitch).clamp(-MAX_PITCH, MAX_PITCH),
+        pitch: (turn(RELATIVE_X_ROT, |position| position.pitch) + change.pitch)
+            .clamp(-MAX_PITCH, MAX_PITCH),
         relatives: 0,
     }
 }
@@ -385,8 +502,13 @@ fn batch_order(transcript: &mut Transcript) -> String {
         dx * dx + dz * dz
     };
     let mut batch = std::mem::take(&mut transcript.batch);
-    let sorted = batch.windows(2).all(|pair| distance(&pair[0]) <= distance(&pair[1]));
+    let sorted = batch
+        .windows(2)
+        .all(|pair| distance(&pair[0]) <= distance(&pair[1]));
     batch.sort_by_key(|position| (distance(position), *position));
     let positions: Vec<String> = batch.iter().map(|(x, z)| format!("{x},{z}")).collect();
-    format!("chunk batch nearest first {sorted}: {}", positions.join(" "))
+    format!(
+        "chunk batch nearest first {sorted}: {}",
+        positions.join(" ")
+    )
 }

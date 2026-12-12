@@ -18,8 +18,11 @@ impl Crown {
     }
 
     fn corner_cut(&self, dx: i32, dz: i32, radius: i32, partial: bool) -> i32 {
-        let small_corner =
-            if self.flip { dx > 0 && dz > 0 || dz < 0 && dx < 0 } else { dx > 0 && dz < 0 || dz > 0 && dx < 0 };
+        let small_corner = if self.flip {
+            dx > 0 && dz > 0 || dz < 0 && dx < 0
+        } else {
+            dx > 0 && dz < 0 || dz > 0 && dx < 0
+        };
         if small_corner {
             radius - 1
         } else if partial {
@@ -31,7 +34,8 @@ impl Crown {
 
     fn cells(&self, radius: i32) -> impl Iterator<Item = (i32, i32)> {
         let extra = i32::from(self.double_trunk);
-        (-radius..=radius + extra).flat_map(move |dx| (-radius..=radius + extra).map(move |dz| (dx, dz)))
+        (-radius..=radius + extra)
+            .flat_map(move |dx| (-radius..=radius + extra).map(move |dz| (dx, dz)))
     }
 }
 
@@ -59,15 +63,26 @@ impl<L: FeatureLevel> Grower<'_, L> {
         for (dx, dz) in crown.cells(radius) {
             let (abs_dx, abs_dz) = (dx.abs(), dz.abs());
             let cut = crown.corner_cut(dx, dz, radius, crown.partial(y));
-            let on_axis = abs_dz == 0 && radius - abs_dx >= 4 || abs_dx == 0 && radius - abs_dz >= 4;
+            let on_axis =
+                abs_dz == 0 && radius - abs_dx >= 4 || abs_dx == 0 && radius - abs_dz >= 4;
             if !within(radius, abs_dx, abs_dz, cut, 2) || !on_axis {
                 continue;
             }
             let position = offset(origin, dx, y, dz);
-            let axis = if abs_dz == 0 { Direction::East } else { Direction::South };
-            let leaves = self.def.foliage_provider.state(&mut *self.level, self.random, position);
+            let axis = if abs_dz == 0 {
+                Direction::East
+            } else {
+                Direction::South
+            };
+            let leaves = self
+                .def
+                .foliage_provider
+                .state(&mut *self.level, self.random, position);
             if self.level.block(position) == leaves {
-                let log = self.def.trunk_provider.state(&mut *self.level, self.random, position);
+                let log = self
+                    .def
+                    .trunk_provider
+                    .state(&mut *self.level, self.random, position);
                 self.set_foliage(position, try_axis(log, axis));
             }
         }
@@ -82,7 +97,12 @@ pub fn create<L: FeatureLevel>(
     double_trunk: bool,
     side_hole: f32,
 ) {
-    let crown = Crown { height, flip: tree.random.next_boolean(), double_trunk, side_hole };
+    let crown = Crown {
+        height,
+        flip: tree.random.next_boolean(),
+        double_trunk,
+        side_hole,
+    };
     tree.poplar_row(&crown, origin, radius - 2, height - 1);
     tree.poplar_row(&crown, origin, radius - 1, height - 2);
     tree.poplar_row(&crown, origin, radius - 1, height - 3);

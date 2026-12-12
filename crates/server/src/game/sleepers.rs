@@ -1,12 +1,12 @@
 use crate::outbox::Outbox;
-use calcite_data::game_rule_ids::{ADVANCE_TIME, ADVANCE_WEATHER, PLAYERS_SLEEPING_PERCENTAGE, UNIVERSAL_ANGER};
+use calcite_data::game_rule_ids::{
+    ADVANCE_TIME, ADVANCE_WEATHER, PLAYERS_SLEEPING_PERCENTAGE, UNIVERSAL_ANGER,
+};
 use calcite_data::{RestRule, entity_types};
 use calcite_protocol::play;
 use calcite_world::GameRules;
 
 use calcite_nbt::Tag;
-
-
 
 use super::entities::mob::{VILLAGER, sleeping_pos_of};
 use super::play::{PlayListener, rest_area};
@@ -51,8 +51,14 @@ impl SleepStatus {
         let message = if self.enough_sleeping(percentage) {
             compound(vec![("translate", Tag::String(SKIPPING_NIGHT.to_owned()))])
         } else {
-            let arguments = vec![Tag::Int(self.sleeping), Tag::Int(self.sleepers_needed(percentage))];
-            compound(vec![("translate", Tag::String(PLAYERS_SLEEPING.to_owned())), ("with", Tag::List(arguments))])
+            let arguments = vec![
+                Tag::Int(self.sleeping),
+                Tag::Int(self.sleepers_needed(percentage)),
+            ];
+            compound(vec![
+                ("translate", Tag::String(PLAYERS_SLEEPING.to_owned())),
+                ("with", Tag::List(arguments)),
+            ])
         };
         Some(play::system_chat(&message, true))
     }
@@ -82,9 +88,16 @@ impl<'a> Dormitory<'a> {
         }
     }
 
-    pub fn update(&mut self, commands: &Outbox, sleeping: bool, rules: &GameRules) -> Option<Vec<u8>> {
+    pub fn update(
+        &mut self,
+        commands: &Outbox,
+        sleeping: bool,
+        rules: &GameRules,
+    ) -> Option<Vec<u8>> {
         let sleepers = self.others_sleeping + i32::from(sleeping);
-        let announced = self.status.announcement(self.others_active + 1, sleepers, rules);
+        let announced = self
+            .status
+            .announcement(self.others_active + 1, sleepers, rules);
         if let Some(packet) = &announced {
             send(commands, packet.clone());
         }
@@ -94,7 +107,10 @@ impl<'a> Dormitory<'a> {
 
 impl Game {
     pub(super) fn roommates(&self, id: ConnectionId, level: usize) -> Roommates {
-        let mut roommates = Roommates { active: 0, sleeping: 0 };
+        let mut roommates = Roommates {
+            active: 0,
+            sleeping: 0,
+        };
         for (other, player) in self.in_game() {
             if other != id && player.level_index() == level && !player.is_spectator() {
                 roommates.active += 1;
@@ -104,7 +120,12 @@ impl Game {
         roommates
     }
 
-    pub(in crate::game) fn announce_to_roommates(&self, id: ConnectionId, level: usize, packet: &[u8]) {
+    pub(in crate::game) fn announce_to_roommates(
+        &self,
+        id: ConnectionId,
+        level: usize,
+        packet: &[u8],
+    ) {
         for (other, player) in self.in_game() {
             if other != id && player.level_index() == level {
                 send(&self.peers[&other].commands, packet.to_vec());
@@ -112,15 +133,27 @@ impl Game {
         }
     }
 
-    pub(super) fn rest_blockers(&self, level: usize, pos: [i32; 3], sleeper: Option<u128>) -> Vec<Aabb> {
+    pub(super) fn rest_blockers(
+        &self,
+        level: usize,
+        pos: [i32; 3],
+        sleeper: Option<u128>,
+    ) -> Vec<Aabb> {
         let entities = &self.entities[level];
         let area = rest_area(pos).inflate([1.0, 0.0, 1.0]);
         let game_time = self.shared.world.levels[level].game_time();
         let universal_anger = self.shared.world.rules.boolean(UNIVERSAL_ANGER);
         let peaceful = self.shared.world.difficulty == PEACEFUL;
-        let blocks = |entity: &super::entities::Entity| match super::entities::mob::zombified_piglin::piglin_of(entity) {
-            Some(piglin) => !peaceful && sleeper.is_some_and(|sleeper| piglin.angry_at_player(sleeper, game_time, universal_anger)),
-            None => entity_types()[entity.kind].rest == RestRule::Blocks,
+        let blocks = |entity: &super::entities::Entity| {
+            match super::entities::mob::zombified_piglin::piglin_of(entity) {
+                Some(piglin) => {
+                    !peaceful
+                        && sleeper.is_some_and(|sleeper| {
+                            piglin.angry_at_player(sleeper, game_time, universal_anger)
+                        })
+                }
+                None => entity_types()[entity.kind].rest == RestRule::Blocks,
+            }
         };
         entities
             .search(&area)
@@ -138,7 +171,9 @@ impl Game {
             .search(&area)
             .into_iter()
             .filter_map(|id| entities.get(id))
-            .filter(|entity| entity.definition().name == VILLAGER && sleeping_pos_of(&entity.data).is_some())
+            .filter(|entity| {
+                entity.definition().name == VILLAGER && sleeping_pos_of(&entity.data).is_some()
+            })
             .map(|entity| (entity.id, entity.bounding_box()))
             .collect()
     }
@@ -161,7 +196,11 @@ impl Game {
             .map(PlayListener::is_sleeping)
             .collect();
         let sleeping = present.iter().filter(|&&sleeping| sleeping).count() as i32;
-        let Some(packet) = self.sleep_status[level].announcement(present.len() as i32, sleeping, &self.shared.world.rules) else {
+        let Some(packet) = self.sleep_status[level].announcement(
+            present.len() as i32,
+            sleeping,
+            &self.shared.world.rules,
+        ) else {
             return;
         };
         for (id, player) in self.in_game() {
@@ -182,7 +221,10 @@ impl Game {
         if !self.sleep_status[level].enough_sleeping(percentage) || deep < needed {
             return;
         }
-        let clock = self.shared.world.levels[level].dimension_type.default_clock.and_then(|name| self.shared.world.clocks.id_of(name));
+        let clock = self.shared.world.levels[level]
+            .dimension_type
+            .default_clock
+            .and_then(|name| self.shared.world.clocks.id_of(name));
         if let Some(clock) = clock.filter(|_| self.shared.world.rules.boolean(ADVANCE_TIME)) {
             self.move_to_time_marker(clock, WAKE_UP_FROM_SLEEP);
         }
@@ -224,7 +266,12 @@ impl Game {
         if let Some(peer) = self.peers.get_mut(&id)
             && let Listener::Play(player) = &mut peer.listener
         {
-            player.end_sleep((forceful, risen), Some(&mut dormitory), &peer.commands, &mut self.shared);
+            player.end_sleep(
+                (forceful, risen),
+                Some(&mut dormitory),
+                &peer.commands,
+                &mut self.shared,
+            );
         }
         self.flush_signals(id);
     }

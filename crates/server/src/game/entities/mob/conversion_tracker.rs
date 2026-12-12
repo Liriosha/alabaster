@@ -21,7 +21,11 @@ pub struct ConversionTracker {
 
 impl ConversionTracker {
     pub fn new(rule: &'static TrackerRule) -> ConversionTracker {
-        ConversionTracker { rule, affliction_time: 0, conversion_time: 0 }
+        ConversionTracker {
+            rule,
+            affliction_time: 0,
+            conversion_time: 0,
+        }
     }
 
     pub fn converting(&self, data: &SynchedData) -> bool {
@@ -55,8 +59,22 @@ impl ConversionTracker {
     }
 
     pub fn save(&self, data: &SynchedData, afflicted: bool, put: &mut impl FnMut(&str, Tag)) {
-        put(self.rule.conversion_tag, Tag::Int(if self.converting(data) { self.conversion_time } else { NOT_CONVERTING }));
-        put(self.rule.affliction_tag, Tag::Int(if afflicted { self.affliction_time } else { NOT_CONVERTING }));
+        put(
+            self.rule.conversion_tag,
+            Tag::Int(if self.converting(data) {
+                self.conversion_time
+            } else {
+                NOT_CONVERTING
+            }),
+        );
+        put(
+            self.rule.affliction_tag,
+            Tag::Int(if afflicted {
+                self.affliction_time
+            } else {
+                NOT_CONVERTING
+            }),
+        );
     }
 
     pub fn load(&mut self, tag: &Compound, data: &mut SynchedData) {

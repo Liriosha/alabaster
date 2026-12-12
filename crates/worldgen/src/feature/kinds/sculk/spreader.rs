@@ -32,7 +32,14 @@ impl SculkSpreader {
         }
     }
 
-    pub fn update_cursors<L: SculkLevel>(&mut self, level: &mut L, random: &mut L::Random, origin: [i32; 3], spread_veins: bool, config: &SculkConfig) {
+    pub fn update_cursors<L: SculkLevel>(
+        &mut self,
+        level: &mut L,
+        random: &mut L::Random,
+        origin: [i32; 3],
+        spread_veins: bool,
+        config: &SculkConfig,
+    ) {
         if self.cursors.is_empty() {
             return;
         }
@@ -55,7 +62,10 @@ impl SculkSpreader {
                     mergeable.insert(position, processed.len());
                     processed.push(cursor);
                 }
-                Some(existing) if !config.world_generation && cursor.charge + processed[existing].charge <= MAX_CHARGE => {
+                Some(existing)
+                    if !config.world_generation
+                        && cursor.charge + processed[existing].charge <= MAX_CHARGE =>
+                {
                     processed[existing].merge_with(&mut cursor);
                 }
                 Some(existing) => {
@@ -68,12 +78,20 @@ impl SculkSpreader {
             }
         }
         for (&BlockPosKey(position), &charge) in charges.iter() {
-            let faces = mergeable.get(&position).and_then(|&index| processed[index].facings);
+            let faces = mergeable
+                .get(&position)
+                .and_then(|&index| processed[index].facings);
             if let Some(faces) = faces
                 && charge > 0
             {
-                let particles = (calcite_math::log1p(f64::from(charge)) / f64::from(PARTICLE_DIVISOR)) as i32 + 1;
-                level.level_event(CHARGE_EVENT, position, (particles << PARTICLE_SHIFT) + i32::from(faces));
+                let particles = (calcite_math::log1p(f64::from(charge))
+                    / f64::from(PARTICLE_DIVISOR)) as i32
+                    + 1;
+                level.level_event(
+                    CHARGE_EVENT,
+                    position,
+                    (particles << PARTICLE_SHIFT) + i32::from(faces),
+                );
             }
         }
         self.cursors = processed;

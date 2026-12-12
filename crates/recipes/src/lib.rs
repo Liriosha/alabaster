@@ -42,9 +42,14 @@ fn typed<'a>(kind: &str, members: &'a Members) -> DataResult<'a, Decoded> {
         "minecraft:crafting_transmute" => crafting::transmute(members),
         "minecraft:crafting_dye" => crafting::dye(members),
         "minecraft:crafting_imbue" => crafting::imbue(members),
-        "minecraft:smelting" | "minecraft:blasting" | "minecraft:smoking" | "minecraft:campfire_cooking" => stations::cooking(kind, members),
+        "minecraft:smelting"
+        | "minecraft:blasting"
+        | "minecraft:smoking"
+        | "minecraft:campfire_cooking" => stations::cooking(kind, members),
         "minecraft:stonecutting" => stations::stonecutting(members),
-        "minecraft:smithing_transform" | "minecraft:smithing_trim" => stations::smithing(kind, members),
+        "minecraft:smithing_transform" | "minecraft:smithing_trim" => {
+            stations::smithing(kind, members)
+        }
         "minecraft:brewing" => brewing::brewing(members),
         special => special::decode(special, members),
     }
@@ -61,14 +66,26 @@ pub fn decode(input: &JsonElement) -> Result<Decoded, Vec<String>> {
 
 pub fn load_vanilla() {
     let prefix = "recipe/";
-    let mut files: Vec<_> = vanilla_pack_files().iter().filter(|file| file.path.starts_with(prefix)).collect();
+    let mut files: Vec<_> = vanilla_pack_files()
+        .iter()
+        .filter(|file| file.path.starts_with(prefix))
+        .collect();
     files.sort_by_key(|file| file.path);
     let mut recipes = Vec::new();
     for file in files {
-        let path = file.path.trim_start_matches(prefix).trim_end_matches(".json");
+        let path = file
+            .path
+            .trim_start_matches(prefix)
+            .trim_end_matches(".json");
         let id = format!("minecraft:{path}");
-        let json = parse_strict(file.text).unwrap_or_else(|error| panic!("vanilla's {id} is not JSON: {}", error.cause()));
-        let recipe = decode(&json).unwrap_or_else(|exception| panic!("vanilla's recipe {id} does not decode: {}", exception.join("; ")));
+        let json = parse_strict(file.text)
+            .unwrap_or_else(|error| panic!("vanilla's {id} is not JSON: {}", error.cause()));
+        let recipe = decode(&json).unwrap_or_else(|exception| {
+            panic!(
+                "vanilla's recipe {id} does not decode: {}",
+                exception.join("; ")
+            )
+        });
         recipes.push((id, recipe));
     }
     install_recipes(finalize(recipes).data);

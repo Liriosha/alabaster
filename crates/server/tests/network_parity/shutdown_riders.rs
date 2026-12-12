@@ -20,7 +20,11 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn command(party: &mut Party, actor: &str, command: &str) {
-    party.step(actor, &format!("/{command}"), &[play::chat_command(command)]);
+    party.step(
+        actor,
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+    );
 }
 
 fn plot(party: &mut Party) {

@@ -15,7 +15,11 @@ impl<D, T: ?Sized> Snapshot<D, T> {
 
 impl<D, T: ?Sized> Clone for Snapshot<D, T> {
     fn clone(&self) -> Snapshot<D, T> {
-        Snapshot { data: self.data.clone(), index: self.index, get: self.get }
+        Snapshot {
+            data: self.data.clone(),
+            index: self.index,
+            get: self.get,
+        }
     }
 }
 

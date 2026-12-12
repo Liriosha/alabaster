@@ -33,8 +33,15 @@ const SOAKED: &[&str] = &[
     r#"summon frostbite 11.5 -59 6.5 {NoAI:1b,Silent:1b,UUID:[I;7,26,4,2],Tags:["soaked"]}"#,
     "execute as @e[tag=soaked] run data merge entity @s {DrownedConversionTime:2}",
 ];
-const CONVERTED: &[&str] = &["execute unless entity @e[type=frostbite,tag=soaked]", "execute if entity @e[type=zombie,tag=soaked]", "kill @e[tag=soaked]", "fill 11 -59 5 11 -58 7 air"];
-const SNOWED: &[&str] = &[r#"summon frostbite 14.5 -60 -4.5 {NoAI:1b,Silent:1b,UUID:[I;7,26,4,3],Tags:["snowed"],TicksFrozen:200}"#];
+const CONVERTED: &[&str] = &[
+    "execute unless entity @e[type=frostbite,tag=soaked]",
+    "execute if entity @e[type=zombie,tag=soaked]",
+    "kill @e[tag=soaked]",
+    "fill 11 -59 5 11 -58 7 air",
+];
+const SNOWED: &[&str] = &[
+    r#"summon frostbite 14.5 -60 -4.5 {NoAI:1b,Silent:1b,UUID:[I;7,26,4,3],Tags:["snowed"],TicksFrozen:200}"#,
+];
 const FROZEN: &[&str] = &[
     "execute if entity @e[type=frostbite,tag=snowed]",
     "data get entity @e[tag=snowed,limit=1] TicksFrozen",
@@ -53,7 +60,13 @@ const THROWER: &[&str] = &[
     "gamemode survival",
     r#"summon frostbite 8.5 -60 0.5 {Silent:1b,PersistenceRequired:1b,UUID:[I;7,26,4,5],Tags:["thrower"],equipment:{mainhand:{id:"minecraft:ice_ball",count:1}},attributes:[{id:"minecraft:movement_speed",base:0.0d}]}"#,
 ];
-const AFTER: &[&str] = &["data get entity @s Health", "gamemode creative", "kill @e[tag=thrower]", "kill @e[type=ice_ball]", "gamerule natural_health_regeneration true"];
+const AFTER: &[&str] = &[
+    "data get entity @s Health",
+    "gamemode creative",
+    "kill @e[tag=thrower]",
+    "kill @e[type=ice_ball]",
+    "gamerule natural_health_regeneration true",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, bite)])

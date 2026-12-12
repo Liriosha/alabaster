@@ -37,7 +37,12 @@ impl Game {
             return;
         };
         let config = spawner.active_config(ominous);
-        let tracked: Vec<u128> = spawner.current_mobs.iter().copied().filter(|&uuid| self.keeps_trial_mob(level, pos, uuid)).collect();
+        let tracked: Vec<u128> = spawner
+            .current_mobs
+            .iter()
+            .copied()
+            .filter(|&uuid| self.keeps_trial_mob(level, pos, uuid))
+            .collect();
         let game_time = self.shared.world.levels[level].game_time();
         if let Some(spawner) = self.shared.world.levels[level].trial_spawner_mut(pos)
             && tracked.len() != spawner.current_mobs.len()
@@ -45,7 +50,12 @@ impl Game {
             spawner.current_mobs = tracked;
             spawner.next_mob_spawns_at = game_time + i64::from(config.ticks_between_spawn());
         }
-        let tick = Tick { pos, ominous, state, config };
+        let tick = Tick {
+            pos,
+            ominous,
+            state,
+            config,
+        };
         let next = self.next_trial_state(level, &tick);
         if next != state {
             self.shared.world.levels[level].set_trial_state(pos, next);
@@ -58,27 +68,44 @@ impl Game {
         store
             .entity_with_uuid(uuid)
             .and_then(|id| store.get(id))
-            .is_some_and(|entity| entity.is_alive() && distance_sqr(entity.body.block_position(), pos) <= MAX_TRACKING_DISTANCE_SQR)
+            .is_some_and(|entity| {
+                entity.is_alive()
+                    && distance_sqr(entity.body.block_position(), pos) <= MAX_TRACKING_DISTANCE_SQR
+            })
     }
 
     fn trial_spawns_here(&self) -> bool {
         let rules = &self.shared.world.rules;
-        rules.boolean(SPAWNER_BLOCKS_WORK) && self.shared.difficulty() != PEACEFUL && rules.boolean(SPAWN_MOBS)
+        rules.boolean(SPAWNER_BLOCKS_WORK)
+            && self.shared.difficulty() != PEACEFUL
+            && rules.boolean(SPAWN_MOBS)
     }
 
     fn next_trial_state(&mut self, level: usize, tick: &Tick) -> TrialState {
         match tick.state {
-            TrialState::Inactive if self.show_trial_mob(level, tick.pos, tick.ominous) => TrialState::WaitingForPlayers,
+            TrialState::Inactive if self.show_trial_mob(level, tick.pos, tick.ominous) => {
+                TrialState::WaitingForPlayers
+            }
             TrialState::Inactive => TrialState::Inactive,
             TrialState::WaitingForPlayers | TrialState::Active if !self.trial_spawns_here() => {
                 self.with_trial(level, tick.pos, |spawner| spawner.reset_statistics());
                 TrialState::WaitingForPlayers
             }
-            TrialState::WaitingForPlayers | TrialState::Active if !self.has_trial_mob(level, tick) => TrialState::Inactive,
+            TrialState::WaitingForPlayers | TrialState::Active
+                if !self.has_trial_mob(level, tick) =>
+            {
+                TrialState::Inactive
+            }
             TrialState::WaitingForPlayers => {
                 self.detect_trial_players(level, tick);
-                let detected = self.with_trial(level, tick.pos, |spawner| !spawner.registered_players.is_empty());
-                if detected == Some(true) { TrialState::Active } else { TrialState::WaitingForPlayers }
+                let detected = self.with_trial(level, tick.pos, |spawner| {
+                    !spawner.registered_players.is_empty()
+                });
+                if detected == Some(true) {
+                    TrialState::Active
+                } else {
+                    TrialState::WaitingForPlayers
+                }
             }
             TrialState::Active => self.tick_active_trial(level, tick),
             TrialState::WaitingForRewardEjection => self.open_trial_shutter(level, tick),
@@ -87,8 +114,15 @@ impl Game {
         }
     }
 
-    fn with_trial<T>(&mut self, level: usize, pos: Pos, change: impl FnOnce(&mut crate::world::block_entities::TrialSpawner) -> T) -> Option<T> {
-        self.shared.world.levels[level].trial_spawner_mut(pos).map(change)
+    fn with_trial<T>(
+        &mut self,
+        level: usize,
+        pos: Pos,
+        change: impl FnOnce(&mut crate::world::block_entities::TrialSpawner) -> T,
+    ) -> Option<T> {
+        self.shared.world.levels[level]
+            .trial_spawner_mut(pos)
+            .map(change)
     }
 
     fn has_trial_mob(&mut self, level: usize, tick: &Tick) -> bool {
@@ -97,10 +131,14 @@ impl Game {
     }
 
     fn tick_active_trial(&mut self, level: usize, tick: &Tick) -> TrialState {
-        let detected = self.with_trial(level, tick.pos, |spawner| spawner.registered_players.len()).unwrap_or(0);
+        let detected = self
+            .with_trial(level, tick.pos, |spawner| spawner.registered_players.len())
+            .unwrap_or(0);
         if detected == 0 {
             let [x, y, z] = tick.pos;
-            log::error(&format!("Trial Spawner at BlockPos{{x={x}, y={y}, z={z}}} has no detected players"));
+            log::error(&format!(
+                "Trial Spawner at BlockPos{{x={x}, y={y}, z={z}}} has no detected players"
+            ));
         }
         let additional = detected.saturating_sub(1);
         self.detect_trial_players(level, tick);
@@ -123,14 +161,20 @@ impl Game {
             });
             return TrialState::WaitingForRewardEjection;
         }
-        let ready = game_time >= spawner.next_mob_spawns_at && (spawner.current_mobs.len() as i32) < tick.config.target_simultaneous_mobs(additional);
-        if ready && let Some(uuid) = self.spawn_trial_mob(level, tick.pos, tick.ominous, &tick.config) {
+        let ready = game_time >= spawner.next_mob_spawns_at
+            && (spawner.current_mobs.len() as i32)
+                < tick.config.target_simultaneous_mobs(additional);
+        if ready
+            && let Some(uuid) = self.spawn_trial_mob(level, tick.pos, tick.ominous, &tick.config)
+        {
             self.with_trial(level, tick.pos, |spawner| {
                 spawner.current_mobs.push(uuid);
                 spawner.total_mobs_spawned += 1;
-                spawner.next_mob_spawns_at = game_time + i64::from(tick.config.ticks_between_spawn());
+                spawner.next_mob_spawns_at =
+                    game_time + i64::from(tick.config.ticks_between_spawn());
             });
-            self.shared.world.levels[level].repick_trial_spawn_data(tick.pos, tick.config.spawn_potentials());
+            self.shared.world.levels[level]
+                .repick_trial_spawn_data(tick.pos, tick.config.spawn_potentials());
         }
         tick.state
     }
@@ -143,12 +187,16 @@ impl Game {
         let range = f64::from(spawner.player_range);
         let center = block_center(pos);
         self.in_game()
-            .filter(|(_, player)| player.level_index() == level && !player.is_creative() && !player.is_spectator())
+            .filter(|(_, player)| {
+                player.level_index() == level && !player.is_creative() && !player.is_spectator()
+            })
             .filter(|(_, player)| {
                 let block = player.position().map(|axis| axis.floor() as i32);
                 (distance_sqr(block, pos) as f64) < range * range
             })
-            .filter(|(_, player)| !sight || here.trial_line_of_sight(center, player.eye_position(&self.shared, true)))
+            .filter(|(_, player)| {
+                !sight || here.trial_line_of_sight(center, player.eye_position(&self.shared, true))
+            })
             .map(|(_, player)| player.profile.id)
             .collect()
     }
@@ -165,12 +213,19 @@ impl Game {
             return;
         }
         let sighted = self.trial_players(level, tick.pos, true);
-        let became = !ominous && !sighted.is_empty() && self.turn_trial_ominous(level, tick.pos, &sighted);
+        let became =
+            !ominous && !sighted.is_empty() && self.turn_trial_ominous(level, tick.pos, &sighted);
         if cooling && !became {
             return;
         }
-        let first = self.shared.world.levels[level].trial_spawner(tick.pos).is_some_and(|spawner| spawner.registered_players.is_empty());
-        let found = if first { sighted } else { self.trial_players(level, tick.pos, false) };
+        let first = self.shared.world.levels[level]
+            .trial_spawner(tick.pos)
+            .is_some_and(|spawner| spawner.registered_players.is_empty());
+        let found = if first {
+            sighted
+        } else {
+            self.trial_players(level, tick.pos, false)
+        };
         let Some(spawner) = self.shared.world.levels[level].trial_spawner_mut(tick.pos) else {
             return;
         };
@@ -184,11 +239,17 @@ impl Game {
         if detected == before {
             return;
         }
-        spawner.next_mob_spawns_at = spawner.next_mob_spawns_at.max(game_time + FIRST_SPAWN_DELAY);
+        spawner.next_mob_spawns_at = spawner
+            .next_mob_spawns_at
+            .max(game_time + FIRST_SPAWN_DELAY);
         if became {
             return;
         }
-        let event = if ominous { OMINOUS_DETECTED_EVENT } else { DETECTED_EVENT };
+        let event = if ominous {
+            OMINOUS_DETECTED_EVENT
+        } else {
+            DETECTED_EVENT
+        };
         self.shared.world.levels[level].level_event(event, tick.pos, detected as i32);
     }
 
@@ -218,14 +279,18 @@ impl Game {
         }
         if spawner.registered_players.is_empty() {
             here.trial_shutter(tick.pos, false);
-            self.with_trial(level, tick.pos, |spawner| spawner.ejecting_loot_table = None);
+            self.with_trial(level, tick.pos, |spawner| {
+                spawner.ejecting_loot_table = None
+            });
             return TrialState::Cooldown;
         }
         let table = match spawner.ejecting_loot_table.clone() {
             Some(table) => Some(table),
             None => {
                 let picked = here.pick_trial_loot(tick.config.loot_tables());
-                self.with_trial(level, tick.pos, |spawner| spawner.ejecting_loot_table.clone_from(&picked));
+                self.with_trial(level, tick.pos, |spawner| {
+                    spawner.ejecting_loot_table.clone_from(&picked)
+                });
                 picked
             }
         };
@@ -233,7 +298,11 @@ impl Game {
             self.eject_trial_reward(level, tick.pos, &table);
         }
         self.with_trial(level, tick.pos, |spawner| {
-            let hashes: Vec<i32> = spawner.registered_players.iter().map(|&uuid| uuid_hash(uuid)).collect();
+            let hashes: Vec<i32> = spawner
+                .registered_players
+                .iter()
+                .map(|&uuid| uuid_hash(uuid))
+                .collect();
             if let Some(&first) = hash_map_order(&hashes).first() {
                 spawner.registered_players.remove(first);
             }
@@ -256,7 +325,9 @@ impl Game {
             return TrialState::Active;
         }
         let here = &mut self.shared.world.levels[level];
-        let finished = here.trial_spawner(pos).is_some_and(|spawner| here.game_time() >= spawner.cooldown_ends_at);
+        let finished = here
+            .trial_spawner(pos)
+            .is_some_and(|spawner| here.game_time() >= spawner.cooldown_ends_at);
         if !finished {
             return TrialState::Cooldown;
         }

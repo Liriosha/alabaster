@@ -53,8 +53,12 @@ const CELLS: &[&str] = &[
 ];
 const SWARM: &str = r#"summon vex 20.5 -60 4.5 {NoAI:1b,NoGravity:1b,Silent:1b,Rotation:[0f,0f],Passengers:[{id:"minecraft:vex",NoAI:1b,NoGravity:1b,Silent:1b},{id:"minecraft:vex",NoAI:1b,NoGravity:1b,Silent:1b},{id:"minecraft:vex",NoAI:1b,NoGravity:1b,Silent:1b},{id:"minecraft:vex",NoAI:1b,NoGravity:1b,Silent:1b},{id:"minecraft:vex",NoAI:1b,NoGravity:1b,Silent:1b},{id:"minecraft:vex",NoAI:1b,NoGravity:1b,Silent:1b},{id:"minecraft:vex",NoAI:1b,NoGravity:1b,Silent:1b}]}"#;
 const SWARM_TICKS: u64 = 3;
-const PROVOKE: &[&str] = &["gamemode survival", "damage @e[tag=spellcaster,limit=1] 1 minecraft:generic by @s"];
-const EVOKER: &str = r#"summon evoker 20.5 -60 0.5 {Rotation:[90f,0f],PersistenceRequired:1b,Tags:["spellcaster"]}"#;
+const PROVOKE: &[&str] = &[
+    "gamemode survival",
+    "damage @e[tag=spellcaster,limit=1] 1 minecraft:generic by @s",
+];
+const EVOKER: &str =
+    r#"summon evoker 20.5 -60 0.5 {Rotation:[90f,0f],PersistenceRequired:1b,Tags:["spellcaster"]}"#;
 const ILLUSIONER: &str = r#"summon illusioner 20.5 -60 0.5 {Rotation:[90f,0f],PersistenceRequired:1b,Tags:["spellcaster"]}"#;
 const CAST_TICKS: u64 = 90;
 const THAW: &[&str] = &["tick unfreeze"];
@@ -71,7 +75,17 @@ const CAST_LOOKS: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "evokers", &[(OPERATOR, still), (OPERATOR, fangs), (OPERATOR, mirror), (OPERATOR, summons)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "evokers",
+        &[
+            (OPERATOR, still),
+            (OPERATOR, fangs),
+            (OPERATOR, mirror),
+            (OPERATOR, summons),
+        ],
+    )
 }
 
 fn still(session: &mut Session) {

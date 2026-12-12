@@ -123,15 +123,21 @@ impl<'a> StringReader<'a> {
     }
 
     pub fn read_long<M: From<BuiltIn>>(&mut self) -> Result<i64, SyntaxError<M>> {
-        self.read_number(BuiltIn::ExpectedLong, |value| BuiltIn::InvalidLong { value })
+        self.read_number(BuiltIn::ExpectedLong, |value| BuiltIn::InvalidLong {
+            value,
+        })
     }
 
     pub fn read_double<M: From<BuiltIn>>(&mut self) -> Result<f64, SyntaxError<M>> {
-        self.read_number(BuiltIn::ExpectedDouble, |value| BuiltIn::InvalidDouble { value })
+        self.read_number(BuiltIn::ExpectedDouble, |value| BuiltIn::InvalidDouble {
+            value,
+        })
     }
 
     pub fn read_float<M: From<BuiltIn>>(&mut self) -> Result<f32, SyntaxError<M>> {
-        self.read_number(BuiltIn::ExpectedFloat, |value| BuiltIn::InvalidFloat { value })
+        self.read_number(BuiltIn::ExpectedFloat, |value| BuiltIn::InvalidFloat {
+            value,
+        })
     }
 
     pub fn read_unquoted_string(&mut self) -> &'a str {

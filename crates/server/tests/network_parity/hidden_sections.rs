@@ -24,7 +24,12 @@ const SCRIPT: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "hidden_sections", &[(OPERATOR, hide)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "hidden_sections",
+        &[(OPERATOR, hide)],
+    )
 }
 
 fn hide(session: &mut Session) {
@@ -34,8 +39,17 @@ fn hide(session: &mut Session) {
     }
     let stand = last_spawned(session, ARMOR_STAND);
     commands::run(session, &[SCRIPT[SHOWN]]);
-    let reach = play::interact(&InteractRequest { entity: stand, hand: 0, location: [0.0, 0.5, 0.0], secondary: false });
-    session.step("hits and uses the hidden stand by its id", &[play::attack(stand), reach], STEP);
+    let reach = play::interact(&InteractRequest {
+        entity: stand,
+        hand: 0,
+        location: [0.0, 0.5, 0.0],
+        secondary: false,
+    });
+    session.step(
+        "hits and uses the hidden stand by its id",
+        &[play::attack(stand), reach],
+        STEP,
+    );
     for command in &SCRIPT[SHOWN + 1..] {
         commands::run(session, &[command]);
     }

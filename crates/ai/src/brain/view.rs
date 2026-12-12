@@ -126,16 +126,27 @@ pub trait BrainMob: Seer + CombatView {
 }
 
 pub fn targetable<C: BrainMob>(mob: &mut C, target: &Living) -> bool {
-    let attacking = mob.memories().is_value(ATTACK_TARGET, &EntityRef(target.id()));
+    let attacking = mob
+        .memories()
+        .is_value(ATTACK_TARGET, &EntityRef(target.id()));
     let mut conditions = Targeting::non_combat().range(mob.sensor_range());
     if attacking {
         conditions = conditions.ignore_invisibility_testing();
     }
-    conditions.test(mob, &target.glimpse, target.seen_by_anyone, target.visibility)
+    conditions.test(
+        mob,
+        &target.glimpse,
+        target.seen_by_anyone,
+        target.visibility,
+    )
 }
 
 fn visible_one<C: Seer>(mob: &mut C, target: &Living) -> bool {
-    if let Some(tested) = mob.memories().get(NEAREST_VISIBLE_LIVING_ENTITIES).and_then(|visible| visible.tested(target.id())) {
+    if let Some(tested) = mob
+        .memories()
+        .get(NEAREST_VISIBLE_LIVING_ENTITIES)
+        .and_then(|visible| visible.tested(target.id()))
+    {
         return tested;
     }
     let visible = mob.sees(target);
@@ -145,16 +156,31 @@ fn visible_one<C: Seer>(mob: &mut C, target: &Living) -> bool {
     visible
 }
 
-pub fn visible_closest<C: Seer>(mob: &mut C, filter: impl Fn(&mut C, &Living) -> bool) -> Option<Living> {
+pub fn visible_closest<C: Seer>(
+    mob: &mut C,
+    filter: impl Fn(&mut C, &Living) -> bool,
+) -> Option<Living> {
     closest_visible(mob, None, filter)
 }
 
-pub fn visible_closest_of_kind<C: Seer>(mob: &mut C, kind: u32, filter: impl Fn(&mut C, &Living) -> bool) -> Option<Living> {
+pub fn visible_closest_of_kind<C: Seer>(
+    mob: &mut C,
+    kind: u32,
+    filter: impl Fn(&mut C, &Living) -> bool,
+) -> Option<Living> {
     closest_visible(mob, Some(kind), filter)
 }
 
-fn closest_visible<C: Seer>(mob: &mut C, kind: Option<u32>, filter: impl Fn(&mut C, &Living) -> bool) -> Option<Living> {
-    let nearby = mob.memories().get(NEAREST_VISIBLE_LIVING_ENTITIES)?.nearby.clone();
+fn closest_visible<C: Seer>(
+    mob: &mut C,
+    kind: Option<u32>,
+    filter: impl Fn(&mut C, &Living) -> bool,
+) -> Option<Living> {
+    let nearby = mob
+        .memories()
+        .get(NEAREST_VISIBLE_LIVING_ENTITIES)?
+        .nearby
+        .clone();
     for id in nearby {
         if kind.is_some_and(|kind| mob.kind_of(id) != Some(kind)) {
             continue;
@@ -173,12 +199,24 @@ pub fn visible_all<C: Seer>(mob: &mut C, filter: impl Fn(&mut C, &Living) -> boo
     all_visible(mob, None, filter)
 }
 
-pub fn visible_all_of_kind<C: Seer>(mob: &mut C, kind: u32, filter: impl Fn(&mut C, &Living) -> bool) -> Vec<Living> {
+pub fn visible_all_of_kind<C: Seer>(
+    mob: &mut C,
+    kind: u32,
+    filter: impl Fn(&mut C, &Living) -> bool,
+) -> Vec<Living> {
     all_visible(mob, Some(kind), filter)
 }
 
-fn all_visible<C: Seer>(mob: &mut C, kind: Option<u32>, filter: impl Fn(&mut C, &Living) -> bool) -> Vec<Living> {
-    let Some(nearby) = mob.memories().get(NEAREST_VISIBLE_LIVING_ENTITIES).map(|visible| visible.nearby.clone()) else {
+fn all_visible<C: Seer>(
+    mob: &mut C,
+    kind: Option<u32>,
+    filter: impl Fn(&mut C, &Living) -> bool,
+) -> Vec<Living> {
+    let Some(nearby) = mob
+        .memories()
+        .get(NEAREST_VISIBLE_LIVING_ENTITIES)
+        .map(|visible| visible.nearby.clone())
+    else {
         return Vec::new();
     };
     let mut found = Vec::new();
@@ -197,18 +235,34 @@ fn all_visible<C: Seer>(mob: &mut C, kind: Option<u32>, filter: impl Fn(&mut C, 
 }
 
 pub fn is_visible<C: Seer>(mob: &mut C, id: i32) -> bool {
-    let listed = mob.memories().get(NEAREST_VISIBLE_LIVING_ENTITIES).is_some_and(|visible| visible.nearby.contains(&id));
-    listed && mob.living(id).is_some_and(|living| visible_one(mob, &living))
+    let listed = mob
+        .memories()
+        .get(NEAREST_VISIBLE_LIVING_ENTITIES)
+        .is_some_and(|visible| visible.nearby.contains(&id));
+    listed
+        && mob
+            .living(id)
+            .is_some_and(|living| visible_one(mob, &living))
 }
 
 pub fn tracker_position<C: BrainMob>(mob: &C, tracker: PositionTracker) -> Option<[f64; 3]> {
     match tracker {
         PositionTracker::Block(block) => Some(block.map(|axis| f64::from(axis) + 0.5)),
         PositionTracker::Point(point) => Some(point),
-        PositionTracker::Entity { id, track_eye_height, .. } => {
+        PositionTracker::Entity {
+            id,
+            track_eye_height,
+            ..
+        } => {
             let living = mob.living(id);
-            let glimpse = living.map(|living| living.glimpse).or_else(|| mob.glimpse(id))?;
-            let lift = if track_eye_height { glimpse.eye_y - glimpse.position[1] } else { 0.0 };
+            let glimpse = living
+                .map(|living| living.glimpse)
+                .or_else(|| mob.glimpse(id))?;
+            let lift = if track_eye_height {
+                glimpse.eye_y - glimpse.position[1]
+            } else {
+                0.0
+            };
             let [x, y, z] = glimpse.position;
             Some([x, y + lift, z])
         }
@@ -219,8 +273,15 @@ pub fn tracker_block<C: BrainMob>(mob: &C, tracker: PositionTracker) -> Option<[
     match tracker {
         PositionTracker::Block(block) => Some(block),
         PositionTracker::Point(point) => Some(point.map(|axis| axis.floor() as i32)),
-        PositionTracker::Entity { id, target_eye_height, .. } => {
-            let glimpse = mob.living(id).map(|living| living.glimpse).or_else(|| mob.glimpse(id))?;
+        PositionTracker::Entity {
+            id,
+            target_eye_height,
+            ..
+        } => {
+            let glimpse = mob
+                .living(id)
+                .map(|living| living.glimpse)
+                .or_else(|| mob.glimpse(id))?;
             let [x, y, z] = glimpse.position;
             let y = if target_eye_height { glimpse.eye_y } else { y };
             Some([x, y, z].map(|axis| axis.floor() as i32))

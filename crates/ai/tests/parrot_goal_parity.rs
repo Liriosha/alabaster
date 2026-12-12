@@ -3,8 +3,9 @@ use crate::support;
 use std::collections::HashSet;
 
 use calcite_ai::{
-    BodyRotationControl, Controlled, Controls, FloatGoal, FollowMobGoal, FollowOwnerGoal, Goal, LandOnOwnersShoulderGoal, LookAtPlayerGoal, MobView,
-    MoveStyle, Selectors, Sensing, SitWhenOrderedToGoal, WaterAvoidingRandomFlyingGoal, server_ai_step,
+    BodyRotationControl, Controlled, Controls, FloatGoal, FollowMobGoal, FollowOwnerGoal, Goal,
+    LandOnOwnersShoulderGoal, LookAtPlayerGoal, MobView, MoveStyle, Selectors, Sensing,
+    SitWhenOrderedToGoal, WaterAvoidingRandomFlyingGoal, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -15,18 +16,39 @@ use support::{TestMob, angle, bits, offset};
 
 const SEEDS: [i64; 4] = [12, 345, 6789, -1011];
 const TICKS: i32 = 3000;
-const GOALS: [&str; 7] = ["float", "lookAtPlayer", "sit", "followOwner", "wander", "shoulder", "followMob"];
+const GOALS: [&str; 7] = [
+    "float",
+    "lookAtPlayer",
+    "sit",
+    "followOwner",
+    "wander",
+    "shoulder",
+    "followMob",
+];
 const OWNER_SPREAD: f64 = 16.0;
 const OWNER_REACH_SQR: f64 = 132.25;
 const PIGS: i32 = 2;
 const FOLLOW_RANGE: f64 = 16.0;
 
 fn player(id: i32, x: f64, z: f64) -> Player {
-    Player { id, position: [x, 0.0, z], rotation: [0.0; 2], spectator: false, alive: true, visibility: 1.0, hands: [0, 0], creative: false }
+    Player {
+        id,
+        position: [x, 0.0, z],
+        rotation: [0.0; 2],
+        spectator: false,
+        alive: true,
+        visibility: 1.0,
+        hands: [0, 0],
+        creative: false,
+    }
 }
 
 fn owner_mut(world: &mut World) -> &mut Player {
-    world.players.iter_mut().find(|player| player.id == OWNER).expect("the owner plays")
+    world
+        .players
+        .iter_mut()
+        .find(|player| player.id == OWNER)
+        .expect("the owner plays")
 }
 
 fn place_owner(world: &mut World, spread: f64) {
@@ -92,7 +114,11 @@ fn change(world: &mut World) {
             let index = pig_index(world);
             let at_parrot = world.script.next_boolean();
             let pig = &mut world.hunt.flock.pigs[index];
-            pig.look_wanted = if at_parrot { world.body.position } else { [pig.position[0], 0.0, pig.position[2]] };
+            pig.look_wanted = if at_parrot {
+                world.body.position
+            } else {
+                [pig.position[0], 0.0, pig.position[2]]
+            };
         }
         19 => world.no_action_time = 0,
         20 => place_owner(world, 0.6),
@@ -128,7 +154,10 @@ fn setup(seed: i64) -> World {
         .collect();
     players.push(player(OWNER, 0.0, 0.0));
     let mut controls = Controls::default();
-    controls.movement.style = MoveStyle::Flying { max_turn: 10, hovers_in_place: false };
+    controls.movement.style = MoveStyle::Flying {
+        max_turn: 10,
+        hovers_in_place: false,
+    };
     let mut world = World {
         id: 7,
         tick_count: 0,
@@ -158,7 +187,14 @@ fn setup(seed: i64) -> World {
         placed: Default::default(),
         lava: false,
         in_lava: false,
-        hunt: Hunt { follow_range: Some(FOLLOW_RANGE), flock: Flock { flying: true, ..Flock::default() }, ..Hunt::default() },
+        hunt: Hunt {
+            follow_range: Some(FOLLOW_RANGE),
+            flock: Flock {
+                flying: true,
+                ..Flock::default()
+            },
+            ..Hunt::default()
+        },
         thinking: Default::default(),
     };
     world.hunt.den.tame = true;
@@ -167,7 +203,12 @@ fn setup(seed: i64) -> World {
     for index in 0..PIGS {
         let x = offset(&mut world.script, 12.0);
         let z = offset(&mut world.script, 12.0);
-        world.hunt.flock.pigs.push(Flier { id: 40 + index, position: [x, 0.0, z], invisible: false, look_wanted: [0.0; 3] });
+        world.hunt.flock.pigs.push(Flier {
+            id: 40 + index,
+            position: [x, 0.0, z],
+            invisible: false,
+            look_wanted: [0.0; 3],
+        });
     }
     offset(&mut world.script, 6.0);
     offset(&mut world.script, 6.0);
@@ -205,7 +246,10 @@ fn ours(seed: i64) -> Vec<String> {
             world.body.position = [x, y, z];
         }
         body.tick(&mut world.body);
-        let running: Vec<&str> = (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| GOALS[index]).collect();
+        let running: Vec<&str> = (0..selectors.goals.len())
+            .filter(|&index| selectors.goals.is_running(index))
+            .map(|index| GOALS[index])
+            .collect();
         let mob = &world.body;
         lines.push(format!(
             "{seed} {tick} {} {} {} {} {} {} {} {} {} {} {} {} {} | {}",
@@ -234,7 +278,12 @@ fn parrot_goals_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/ParrotGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/ParrotGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

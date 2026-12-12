@@ -13,7 +13,9 @@ const TICK_COUNTED: [&str; 5] = [
 ];
 
 pub fn masked_stats(mut reader: Reader) -> String {
-    let custom = registry(STAT_TYPES).and_then(|types| types.id_of(CUSTOM)).expect("the custom stat type exists");
+    let custom = registry(STAT_TYPES)
+        .and_then(|types| types.id_of(CUSTOM))
+        .expect("the custom stat type exists");
     let names = registry(CUSTOM_STATS).expect("custom stats are a registry");
     let count = reader.varint().expect("stat count");
     let stats: Vec<String> = (0..count)
@@ -21,8 +23,15 @@ pub fn masked_stats(mut reader: Reader) -> String {
             let kind = reader.varint().expect("stat type") as usize;
             let value = reader.varint().expect("stat value") as usize;
             let amount = reader.varint().expect("stat amount");
-            let ticks = kind == custom && names.name_of(value).is_some_and(|name| TICK_COUNTED.contains(&name));
-            let shown = if ticks { "ticks".to_owned() } else { amount.to_string() };
+            let ticks = kind == custom
+                && names
+                    .name_of(value)
+                    .is_some_and(|name| TICK_COUNTED.contains(&name));
+            let shown = if ticks {
+                "ticks".to_owned()
+            } else {
+                amount.to_string()
+            };
             format!("{kind}:{value}={shown}")
         })
         .collect();

@@ -9,7 +9,10 @@ use calcite_worldgen::seeding::AnyRandom;
 use calcite_worldgen::template::classes::is_randomizable_container;
 use calcite_worldgen::template::geometry::{Mirror, Rotation};
 use calcite_worldgen::template::processor::Processor;
-use calcite_worldgen::template::{Bystanders, PlaceSettings, SettingsRandom, SpawnedEntity, Target, TemplateLevel, place_in_world, template_id};
+use calcite_worldgen::template::{
+    Bystanders, PlaceSettings, SettingsRandom, SpawnedEntity, Target, TemplateLevel,
+    place_in_world, template_id,
+};
 
 use super::super::Level;
 use super::super::block_entities::Loading;
@@ -32,8 +35,20 @@ pub struct TemplatePlacement {
 }
 
 impl Level {
-    pub fn place_template(&mut self, id: &str, position: Pos, placement: &mut TemplatePlacement, random: &mut LegacyRandom) -> Option<Vec<Compound>> {
-        let rot = placement.integrity.as_ref().map(|&(integrity, _)| Processor::BlockRot { rottable: None, integrity });
+    pub fn place_template(
+        &mut self,
+        id: &str,
+        position: Pos,
+        placement: &mut TemplatePlacement,
+        random: &mut LegacyRandom,
+    ) -> Option<Vec<Compound>> {
+        let rot = placement
+            .integrity
+            .as_ref()
+            .map(|&(integrity, _)| Processor::BlockRot {
+                rottable: None,
+                integrity,
+            });
         let settings = PlaceSettings {
             mirror: placement.mirror,
             rotation: placement.rotation,
@@ -51,8 +66,20 @@ impl Level {
         };
         let flags = placement.flags;
         self.with_own_random(random, |level, random| {
-            let mut target = Target { level: &mut *level, random, settings_random, spawning: None };
-            let placed = place_in_world(template_id(id), position, position, &settings, &mut target, flags);
+            let mut target = Target {
+                level: &mut *level,
+                random,
+                settings_random,
+                spawning: None,
+            };
+            let placed = place_in_world(
+                template_id(id),
+                position,
+                position,
+                &settings,
+                &mut target,
+                flags,
+            );
             placed.then(|| level.take_template_entities())
         })
     }
@@ -60,10 +87,18 @@ impl Level {
 
 impl TemplateLevel for Growing<'_> {
     fn set_barrier(&mut self, random: &mut LegacyRandom, pos: Pos) {
-        self.with_random(random, |level| level.set_block(pos, BARRIER.default_state(), BARRIER_FLAGS));
+        self.with_random(random, |level| {
+            level.set_block(pos, BARRIER.default_state(), BARRIER_FLAGS)
+        });
     }
 
-    fn load_block_entity(&mut self, pos: Pos, _state: BlockState, mut tag: Compound, loot_seed: &mut dyn FnMut() -> i64) {
+    fn load_block_entity(
+        &mut self,
+        pos: Pos,
+        _state: BlockState,
+        mut tag: Compound,
+        loot_seed: &mut dyn FnMut() -> i64,
+    ) {
         let level = self.level();
         let Some(entity) = level.block_entity_mut(pos) else {
             return;
@@ -75,8 +110,16 @@ impl TemplateLevel for Growing<'_> {
         level.loaded_in_level(pos);
     }
 
-    fn place_liquid(&mut self, random: &mut LegacyRandom, pos: Pos, state: BlockState, fluid: Fluid) -> bool {
-        self.with_random(random, |level| level.place_liquid(pos, state, fluid_state(fluid)))
+    fn place_liquid(
+        &mut self,
+        random: &mut LegacyRandom,
+        pos: Pos,
+        state: BlockState,
+        fluid: Fluid,
+    ) -> bool {
+        self.with_random(random, |level| {
+            level.place_liquid(pos, state, fluid_state(fluid))
+        })
     }
 
     fn update_neighbors_at(&mut self, random: &mut LegacyRandom, pos: Pos, block: Block) {
@@ -102,7 +145,11 @@ impl TemplateLevel for Growing<'_> {
         self.bystanders().join(entity)
     }
 
-    fn with_level_random<T>(&mut self, random: &mut LegacyRandom, draw: impl FnOnce(&mut AnyRandom) -> T) -> T {
+    fn with_level_random<T>(
+        &mut self,
+        random: &mut LegacyRandom,
+        draw: impl FnOnce(&mut AnyRandom) -> T,
+    ) -> T {
         self.with_shared_random(random, |shared| {
             let mut wrapped = AnyRandom::Legacy(mem::replace(shared, LegacyRandom::new(0)));
             let drawn = draw(&mut wrapped);
@@ -115,10 +162,16 @@ impl TemplateLevel for Growing<'_> {
     }
 
     fn inhabited_time(&self, pos: Pos) -> i64 {
-        self.level_ref().chunk_without_loading(pos[0] >> 4, pos[2] >> 4).map_or(0, |chunk| chunk.kept.inhabited_time)
+        self.level_ref()
+            .chunk_without_loading(pos[0] >> 4, pos[2] >> 4)
+            .map_or(0, |chunk| chunk.kept.inhabited_time)
     }
 
-    fn with_bystanders<T>(&mut self, random: &mut LegacyRandom, draw: impl FnOnce(&mut AnyRandom, &dyn Bystanders) -> T) -> T {
+    fn with_bystanders<T>(
+        &mut self,
+        random: &mut LegacyRandom,
+        draw: impl FnOnce(&mut AnyRandom, &dyn Bystanders) -> T,
+    ) -> T {
         let bystanders = self.bystanders();
         self.with_level_random(random, |level_random| draw(level_random, bystanders))
     }
@@ -134,5 +187,9 @@ fn fluid_state(fluid: Fluid) -> FluidState {
         FluidKind::Water => crate::world::fluids::water(),
         FluidKind::Lava => crate::world::fluids::lava(),
     };
-    if fluid.source { kind.source_state() } else { kind.flowing_state(fluid.amount) }
+    if fluid.source {
+        kind.source_state()
+    } else {
+        kind.flowing_state(fluid.amount)
+    }
 }

@@ -80,14 +80,49 @@ fn graveyard(party: &mut Party<'_>) {
         horses.extend(commands(party, &[summon.as_str(), SYNC_STEP], SETTLE));
     }
     commands(party, FIRST_STEP, SETTLE);
-    party.step_for(OPERATOR, "offers the wild skeleton horse wheat", &[select(WHEAT), use_on(horses[0])], SETTLE);
-    party.step_for(OPERATOR, "feeds the wild zombie horse a mushroom", &[select(MUSHROOM), use_on(horses[2])], SETTLE);
-    party.step_for(OPERATOR, "offers it a stick", &[select(STICK), use_on(horses[2])], SETTLE);
-    party.step_for(OPERATOR, "saddles the tame skeleton horse", &[select(SADDLE), use_on(horses[1])], SETTLE);
-    party.step_for(OPERATOR, "mounts it", &[select(EMPTY), use_on(horses[1])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "offers the wild skeleton horse wheat",
+        &[select(WHEAT), use_on(horses[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "feeds the wild zombie horse a mushroom",
+        &[select(MUSHROOM), use_on(horses[2])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "offers it a stick",
+        &[select(STICK), use_on(horses[2])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "saddles the tame skeleton horse",
+        &[select(SADDLE), use_on(horses[1])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "mounts it",
+        &[select(EMPTY), use_on(horses[1])],
+        SETTLE,
+    );
     commands(party, DISMOUNT, SETTLE);
-    party.step_for(OPERATOR, "armors the tame zombie horse", &[select(ARMOR), use_on(horses[3])], SETTLE);
-    party.step_for(OPERATOR, "leashes the ridden zombie horse", &[select(LEAD), use_on(horses[8])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "armors the tame zombie horse",
+        &[select(ARMOR), use_on(horses[3])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "leashes the ridden zombie horse",
+        &[select(LEAD), use_on(horses[8])],
+        SETTLE,
+    );
     commands(party, FOAL_RIDES, SETTLE);
     commands(party, LATER_STEP, SETTLE);
     commands(party, LOOKS, SETTLE);

@@ -14,7 +14,11 @@ fn print(path: &str, tag: &Tag, out: &mut Vec<String>) {
             let mut keys: Vec<&str> = compound.keys().collect();
             keys.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
             for key in keys {
-                print(&format!("{path}/{key}"), compound.get(key).expect("listed key"), out);
+                print(
+                    &format!("{path}/{key}"),
+                    compound.get(key).expect("listed key"),
+                    out,
+                );
             }
         }
         Tag::List(items) => {
@@ -35,8 +39,22 @@ fn value(tag: &Tag) -> String {
         Tag::Short(value) => format!("{value}s"),
         Tag::Int(value) => format!("{value}i"),
         Tag::Long(value) => format!("{value}L"),
-        Tag::Float(value) => format!("f{:x}", if value.is_nan() { 0x7fc0_0000 } else { value.to_bits() }),
-        Tag::Double(value) => format!("d{:x}", if value.is_nan() { 0x7ff8_0000_0000_0000 } else { value.to_bits() }),
+        Tag::Float(value) => format!(
+            "f{:x}",
+            if value.is_nan() {
+                0x7fc0_0000
+            } else {
+                value.to_bits()
+            }
+        ),
+        Tag::Double(value) => format!(
+            "d{:x}",
+            if value.is_nan() {
+                0x7ff8_0000_0000_0000
+            } else {
+                value.to_bits()
+            }
+        ),
         Tag::String(text) => quote(text),
         Tag::ByteArray(values) => format!("B[{}]", join(values)),
         Tag::IntArray(values) => format!("I[{}]", join(values)),
@@ -46,7 +64,11 @@ fn value(tag: &Tag) -> String {
 }
 
 fn join<T: ToString>(values: &[T]) -> String {
-    values.iter().map(ToString::to_string).collect::<Vec<_>>().join(",")
+    values
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 fn quote(text: &str) -> String {

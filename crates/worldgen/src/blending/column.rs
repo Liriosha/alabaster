@@ -1,7 +1,7 @@
 use calcite_data::{Block, BlockState};
 use calcite_physics::{BlockGetter, CollisionContext, collision_shape};
 
-use super::data::{BlendingData, INSIDE_MAX, OUTSIDE_MAX, NO_VALUE, inside_index, outside_index};
+use super::data::{BlendingData, INSIDE_MAX, NO_VALUE, OUTSIDE_MAX, inside_index, outside_index};
 use super::{EAST, NORTH, NORTH_EAST, NORTH_WEST, SOUTH, SOUTH_EAST, Sides, WEST};
 use crate::biome::Biome;
 use crate::mth::floor_f32;
@@ -38,16 +38,25 @@ struct Ground {
 impl Ground {
     fn new() -> Ground {
         Ground {
-            surface: SURFACE_BLOCKS.iter().filter_map(|name| Block::from_name(name)).collect(),
+            surface: SURFACE_BLOCKS
+                .iter()
+                .filter_map(|name| Block::from_name(name))
+                .collect(),
             leaves: BlockTag::load("minecraft:leaves"),
             logs: BlockTag::load("minecraft:logs"),
-            mushrooms: [Block::from_name("minecraft:brown_mushroom_block"), Block::from_name("minecraft:red_mushroom_block")],
+            mushrooms: [
+                Block::from_name("minecraft:brown_mushroom_block"),
+                Block::from_name("minecraft:red_mushroom_block"),
+            ],
         }
     }
 
     fn is_ground(&self, chunk: &dyn OldChunk, pos: [i32; 3]) -> bool {
         let state = chunk.block_state(pos);
-        if state.is_air() || self.leaves.contains(state.block()) || self.logs.contains(state.block()) {
+        if state.is_air()
+            || self.leaves.contains(state.block())
+            || self.logs.contains(state.block())
+        {
             return false;
         }
         if self.mushrooms.contains(&Some(state.block())) {
@@ -72,7 +81,9 @@ impl BlockGetter for Getter<'_> {
 impl BlendingData {
     pub fn calculate(&mut self, chunk: &dyn OldChunk, new_sides: Sides) {
         let ground = Ground::new();
-        let add = |data: &mut BlendingData, index: usize, x: i32, z: i32| data.add_column(&ground, chunk, index, [x, z]);
+        let add = |data: &mut BlendingData, index: usize, x: i32, z: i32| {
+            data.add_column(&ground, chunk, index, [x, z])
+        };
         if new_sides.any(NORTH | WEST | NORTH_WEST) {
             add(self, inside_index(0, 0), 0, 0);
         }
@@ -104,21 +115,33 @@ impl BlendingData {
         }
     }
 
-    fn add_column(&mut self, ground: &Ground, chunk: &dyn OldChunk, index: usize, [x, z]: [i32; 2]) {
+    fn add_column(
+        &mut self,
+        ground: &Ground,
+        chunk: &dyn OldChunk,
+        index: usize,
+        [x, z]: [i32; 2],
+    ) {
         if self.heights[index] == NO_VALUE {
             self.heights[index] = self.height_at(ground, chunk, x, z) as f32;
         }
-        self.densities[index] = Some(self.density_column(ground, chunk, [x, z], floor_f32(self.heights[index])));
+        self.densities[index] =
+            Some(self.density_column(ground, chunk, [x, z], floor_f32(self.heights[index])));
         self.biomes[index] = Some(self.biome_column(chunk, x, z));
     }
 
     fn height_at(&self, ground: &Ground, chunk: &dyn OldChunk, x: i32, z: i32) -> i32 {
         let max_y = self.area.max_y();
-        let top = chunk.primed_world_surface_wg(x, z).map_or(max_y, |height| height.min(max_y));
+        let top = chunk
+            .primed_world_surface_wg(x, z)
+            .map_or(max_y, |height| height.min(max_y));
         let min_y = self.area.min_y;
         let mut y = top;
         while y > min_y {
-            if ground.surface.contains(&chunk.block_state([x, y, z]).block()) {
+            if ground
+                .surface
+                .contains(&chunk.block_state([x, y, z]).block())
+            {
                 return y;
             }
             y -= 1;
@@ -126,12 +149,22 @@ impl BlendingData {
         min_y
     }
 
-    fn density_column(&self, ground: &Ground, chunk: &dyn OldChunk, [x, z]: [i32; 2], height: i32) -> Vec<f32> {
+    fn density_column(
+        &self,
+        ground: &Ground,
+        chunk: &dyn OldChunk,
+        [x, z]: [i32; 2],
+        height: i32,
+    ) -> Vec<f32> {
         let mut densities = vec![-1.0f32; self.cell_count_per_column() as usize];
         let mut y = self.area.max_y() + 1;
         let mut read1 = || {
             y -= 1;
-            if ground.is_ground(chunk, [x, y, z]) { 1.0f32 } else { -1.0 }
+            if ground.is_ground(chunk, [x, y, z]) {
+                1.0f32
+            } else {
+                -1.0
+            }
         };
         let mut last7 = read7(&mut read1);
         for cell in (0..densities.len().saturating_sub(1)).rev() {

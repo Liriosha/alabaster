@@ -49,9 +49,21 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 fn spiked(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, SETUP);
-    run(session, &[&format!("item replace entity @s hotbar.0 with potion[{SPIKE}]")]);
+    run(
+        session,
+        &[&format!(
+            "item replace entity @s hotbar.0 with potion[{SPIKE}]"
+        )],
+    );
     let hand = Sequence::default();
-    session.step("pours spiked water into a cauldron", &[select(SPIKED), hand.click(MAIN_HAND, CAULDRON, Direction::Up, TOP)], SETTLE);
+    session.step(
+        "pours spiked water into a cauldron",
+        &[
+            select(SPIKED),
+            hand.click(MAIN_HAND, CAULDRON, Direction::Up, TOP),
+        ],
+        SETTLE,
+    );
     session.step("stops drinking", &[select(EMPTY)], STEP);
     let poured = synced_command(session, POUR, SETTLE);
     step_ticks_in_phase(session, poured, SPLASH_TICKS);

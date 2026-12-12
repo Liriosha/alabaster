@@ -1,16 +1,15 @@
-use calcite_math::JavaFloat;
-use crate::outbox::Outbox;
 use crate::clock::Moment;
+use crate::outbox::Outbox;
+use calcite_math::JavaFloat;
 
-use calcite_loot::EntityParams;
 use calcite_data::game_rule_ids::{NATURAL_HEALTH_REGENERATION, SHOW_ADVANCEMENT_MESSAGES};
+use calcite_loot::EntityParams;
 use calcite_protocol::Component;
 use calcite_protocol::play;
 
-
 use super::pickup::Toucher;
-use crate::game::sleepers::Dormitory;
 use crate::game::entities::{Hearing, Reach};
+use crate::game::sleepers::Dormitory;
 
 use super::advancements::{Announcer, Broadcast, PlayerAdvancements, Rewards};
 use super::chatting::Followup;
@@ -18,9 +17,9 @@ use super::combat::Arena;
 use super::enchanted_location::Grounds;
 use super::food::Regeneration;
 use super::item_use::UseContext;
-use super::sight::Signal;
 use super::pose::{Pose, Stance, Surroundings, player_pose};
 use super::scores::Scores;
+use super::sight::Signal;
 use super::stats::Custom;
 use super::{CREATIVE, MILLIS_PER_MINUTE, PlayListener, SPECTATOR, accepts_system_chat};
 use crate::game::scoreboard::Scoreboard;
@@ -70,7 +69,9 @@ impl PlayListener {
         self.timers.tick_common();
         self.timers.tick_warden_tracker();
         self.tick_damage_cooldown();
-        if let Err(thrown) = self.broadcast_inventory_or_throw(commands, shared, scores.board, announcements) {
+        if let Err(thrown) =
+            self.broadcast_inventory_or_throw(commands, shared, scores.board, announcements)
+        {
             crate::crash_report::crash(crate::crash_report::TICKING_ENTITY, thrown);
         }
         self.close_invalid_menu(commands, shared, scores, followups);
@@ -85,7 +86,9 @@ impl PlayListener {
         vehicle_in_lava: bool,
     ) {
         let board = &*scores.board;
-        let levitated = self.levitation_start.map(|(start, since)| (start, self.timers.age as i32 - since));
+        let levitated = self
+            .levitation_start
+            .map(|(start, since)| (start, self.timers.age as i32 - since));
         let position = self.movement.body.position;
         let fell = self.take_fall();
         let blasted = self.track_start_falling();
@@ -121,7 +124,12 @@ impl PlayListener {
         }
     }
 
-    pub fn begin_tick(&mut self, commands: &Outbox, shared: &mut Shared, dormitory: Option<&mut Dormitory>) {
+    pub fn begin_tick(
+        &mut self,
+        commands: &Outbox,
+        shared: &mut Shared,
+        dormitory: Option<&mut Dormitory>,
+    ) {
         self.send_block_ack(commands);
         self.movement.begin_tick();
         if self.spectating_unloaded(shared, commands) {
@@ -141,13 +149,22 @@ impl PlayListener {
         scores: &mut Scores,
         reach: &mut Reach,
     ) -> Option<Component> {
-        if let Some(reason) = self.finish_tick_player(halfway, commands, shared, (announcements, followups), scores, reach) {
+        if let Some(reason) = self.finish_tick_player(
+            halfway,
+            commands,
+            shared,
+            (announcements, followups),
+            scores,
+            reach,
+        ) {
             return Some(reason);
         }
         let interval = shared.settings.keep_alive_millis;
-        let timeout = self.keep_alive.tick(shared.millis(Moment::now()), interval, |challenge| {
-            send(commands, play::keep_alive(challenge));
-        });
+        let timeout = self
+            .keep_alive
+            .tick(shared.millis(Moment::now()), interval, |challenge| {
+                send(commands, play::keep_alive(challenge));
+            });
         if timeout.is_some() {
             return timeout;
         }
@@ -189,16 +206,33 @@ impl PlayListener {
             }
             Stage::Equipped(used) => {
                 if self.timers.age.is_multiple_of(COMBAT_RECHECK_INTERVAL) {
-                    self.recheck_combat(&Arena { commands, shared, scores });
+                    self.recheck_combat(&Arena {
+                        commands,
+                        shared,
+                        scores,
+                    });
                 }
                 Stage::Rechecked(used)
             }
-            Stage::Rechecked(used) => Stage::Inside(self.tick_until_inside(used, commands, shared, announcements, scores, reach)),
+            Stage::Rechecked(used) => Stage::Inside(self.tick_until_inside(
+                used,
+                commands,
+                shared,
+                announcements,
+                scores,
+                reach,
+            )),
             Stage::Paused(halfway) | Stage::Inside(halfway) => Stage::Inside(halfway),
         }
     }
 
-    fn tick_enchanted(&mut self, commands: &Outbox, shared: &mut Shared, scores: &mut Scores, reach: &mut Reach) -> Stage {
+    fn tick_enchanted(
+        &mut self,
+        commands: &Outbox,
+        shared: &mut Shared,
+        scores: &mut Scores,
+        reach: &mut Reach,
+    ) -> Stage {
         let old_position = self.movement.body.position;
         let regeneration = Regeneration {
             peaceful: shared.difficulty() == PEACEFUL,
@@ -207,18 +241,53 @@ impl PlayListener {
         };
         if self.spectating_unloaded(shared, commands) {
             let before_travel = self.bounding_box(shared);
-            return Stage::Paused(Halfway { regeneration, before_travel, ai: false, paused: true });
+            return Stage::Paused(Halfway {
+                regeneration,
+                before_travel,
+                ai: false,
+                paused: true,
+            });
         }
-        self.tick_enchantments(&mut Grounds { commands, shared, scores, obstacles: reach.obstacles });
-        Stage::Ticked(Used { old_position, regeneration })
+        self.tick_enchantments(&mut Grounds {
+            commands,
+            shared,
+            scores,
+            obstacles: reach.obstacles,
+        });
+        Stage::Ticked(Used {
+            old_position,
+            regeneration,
+        })
     }
 
-    fn tick_until_placed(&mut self, commands: &Outbox, shared: &mut Shared, scores: &mut Scores, reach: &mut Reach) {
+    fn tick_until_placed(
+        &mut self,
+        commands: &Outbox,
+        shared: &mut Shared,
+        scores: &mut Scores,
+        reach: &mut Reach,
+    ) {
         self.tick_fluids(shared, commands);
-        self.burn(&mut Arena { commands, shared, scores });
+        self.burn(&mut Arena {
+            commands,
+            shared,
+            scores,
+        });
         self.timers.tick_base(&mut self.entity_data);
-        self.check_below_world(&mut Arena { commands, shared, scores });
-        self.tick_placed(&mut Grounds { commands, shared, scores, obstacles: reach.obstacles }, reach.entities);
+        self.check_below_world(&mut Arena {
+            commands,
+            shared,
+            scores,
+        });
+        self.tick_placed(
+            &mut Grounds {
+                commands,
+                shared,
+                scores,
+                obstacles: reach.obstacles,
+            },
+            reach.entities,
+        );
     }
 
     fn tick_until_used(
@@ -229,26 +298,62 @@ impl PlayListener {
         scores: &mut Scores,
         reach: &mut Reach,
     ) {
-        self.tick_living(&mut Arena { commands, shared, scores }, reach.entities);
+        self.tick_living(
+            &mut Arena {
+                commands,
+                shared,
+                scores,
+            },
+            reach.entities,
+        );
         self.end_first_tick();
-        let hearing = Some(Hearing { hearers: reach.hearers, outlets: reach.outlets });
+        let hearing = Some(Hearing {
+            hearers: reach.hearers,
+            outlets: reach.outlets,
+        });
         let entities = Some(&mut *reach.entities);
-        self.tick_using_item(&mut UseContext { commands, shared, scores, announcements, hearing, entities });
+        self.tick_using_item(&mut UseContext {
+            commands,
+            shared,
+            scores,
+            announcements,
+            hearing,
+            entities,
+        });
     }
 
-    fn tick_equipment(&mut self, commands: &Outbox, shared: &mut Shared, scores: &mut Scores, reach: &mut Reach) {
+    fn tick_equipment(
+        &mut self,
+        commands: &Outbox,
+        shared: &mut Shared,
+        scores: &mut Scores,
+        reach: &mut Reach,
+    ) {
         self.timers.decay_arrows(&mut self.entity_data);
         self.timers.decay_stingers(&mut self.entity_data);
-        let detected = self.equipment.detect_changes(self.entity_id, &self.inventory, &mut self.attributes);
+        let detected =
+            self.equipment
+                .detect_changes(self.entity_id, &self.inventory, &mut self.attributes);
         for packet in &detected.packets {
             reach.send_to_trackers(self.entity_id, packet);
         }
-        self.relocate_equipment(&detected.changed, &mut Grounds { commands, shared, scores, obstacles: reach.obstacles });
+        self.relocate_equipment(
+            &detected.changed,
+            &mut Grounds {
+                commands,
+                shared,
+                scores,
+                obstacles: reach.obstacles,
+            },
+        );
     }
 
     fn tick_until_inside(
         &mut self,
-        Used { old_position, regeneration }: Used,
+        Used {
+            old_position,
+            regeneration,
+        }: Used,
         commands: &Outbox,
         shared: &mut Shared,
         announcements: &mut Vec<Broadcast>,
@@ -258,10 +363,19 @@ impl PlayListener {
         let ai = !self.is_removed();
         let before_travel = self.bounding_box(shared);
         if !ai {
-            return Halfway { regeneration, before_travel, ai, paused: false };
+            return Halfway {
+                regeneration,
+                before_travel,
+                ai,
+                paused: false,
+            };
         }
-        self.food
-            .regenerate_peacefully(self.timers.age, &regeneration, self.max_health(), &mut self.entity_data);
+        self.food.regenerate_peacefully(
+            self.timers.age,
+            &regeneration,
+            self.max_health(),
+            &mut self.entity_data,
+        );
         self.tick_inventory(&mut shared.world, reach.carriers);
         self.update_fall_flying(commands, shared, scores);
         let airborne = self.game_mode == SPECTATOR || self.vehicle.is_some();
@@ -269,7 +383,9 @@ impl PlayListener {
         let climbed_off = self.situated_loading(shared, commands, |movement, situation| {
             if airborne {
                 let context = movement.body.collision_context(&situation.physique);
-                movement.body.set_on_ground(&situation.place, &context, false);
+                movement
+                    .body
+                    .set_on_ground(&situation.place, &context, false);
             }
             let (place, physique) = (&situation.place, &situation.physique);
             let climbed_off = movement.body.glide_ends_climbing(place, physique);
@@ -279,15 +395,29 @@ impl PlayListener {
         if climbed_off {
             self.entity_data.stop_fall_flying();
         }
-        self.hit_wall(&mut Arena { commands, shared, scores });
+        self.hit_wall(&mut Arena {
+            commands,
+            shared,
+            scores,
+        });
         self.count_fall_flying();
         self.apply_block_effects((commands, shared, scores), announcements, old_position);
-        Halfway { regeneration, before_travel, ai, paused: false }
+        Halfway {
+            regeneration,
+            before_travel,
+            ai,
+            paused: false,
+        }
     }
 
     fn finish_tick_player(
         &mut self,
-        Halfway { regeneration, before_travel, ai, paused }: Halfway,
+        Halfway {
+            regeneration,
+            before_travel,
+            ai,
+            paused,
+        }: Halfway,
         commands: &Outbox,
         shared: &mut Shared,
         (announcements, followups): (&mut Vec<Broadcast>, &mut Vec<Followup>),
@@ -295,7 +425,19 @@ impl PlayListener {
         reach: &mut Reach,
     ) -> Option<Component> {
         if !paused {
-            self.finish_player_tick(&before_travel, ai, &regeneration, (commands, &mut *shared, &mut *scores, &mut *announcements, followups), reach);
+            self.finish_player_tick(
+                &before_travel,
+                ai,
+                &regeneration,
+                (
+                    commands,
+                    &mut *shared,
+                    &mut *scores,
+                    &mut *announcements,
+                    followups,
+                ),
+                reach,
+            );
         }
         self.send_map_updates(commands, &mut shared.world.maps.lock());
         self.vitals
@@ -312,7 +454,10 @@ impl PlayListener {
     }
 
     fn spectating_unloaded(&mut self, shared: &Shared, commands: &Outbox) -> bool {
-        self.game_mode == SPECTATOR && self.situated(shared, commands, |movement, situation| movement.body.touching_unloaded_chunk(&situation.place))
+        self.game_mode == SPECTATOR
+            && self.situated(shared, commands, |movement, situation| {
+                movement.body.touching_unloaded_chunk(&situation.place)
+            })
     }
 
     fn finish_player_tick(
@@ -320,24 +465,45 @@ impl PlayListener {
         before_travel: &crate::physics::Aabb,
         ai: bool,
         regeneration: &Regeneration,
-        (commands, shared, scores, announcements, followups): (&Outbox, &mut Shared, &mut Scores, &mut Vec<Broadcast>, &mut Vec<Followup>),
+        (commands, shared, scores, announcements, followups): (
+            &Outbox,
+            &mut Shared,
+            &mut Scores,
+            &mut Vec<Broadcast>,
+            &mut Vec<Followup>,
+        ),
         reach: &mut Reach,
     ) {
         if ai {
-            self.finish_ai_step(before_travel, (commands, &mut *shared, &mut *scores, &mut *announcements), reach);
+            self.finish_ai_step(
+                before_travel,
+                (commands, &mut *shared, &mut *scores, &mut *announcements),
+                reach,
+            );
         }
         self.refresh_dirty_attributes();
         self.timers.tick_impulse_grace();
         self.clamp_to_world_edge();
         self.tick_attacking();
-        self.tick_turtle_helmet(&mut Arena { commands, shared, scores });
+        self.tick_turtle_helmet(&mut Arena {
+            commands,
+            shared,
+            scores,
+        });
         for packet in self.item_use.tick_cooldowns() {
             send(commands, packet);
         }
         self.update_pose(shared);
         self.close_invalid_menu(commands, shared, scores, followups);
-        if self.food.tick(regeneration, self.max_health(), &mut self.entity_data) {
-            self.starve(&mut Arena { commands, shared, scores });
+        if self
+            .food
+            .tick(regeneration, self.max_health(), &mut self.entity_data)
+        {
+            self.starve(&mut Arena {
+                commands,
+                shared,
+                scores,
+            });
         }
         self.award_tick_stats(commands, scores);
     }
@@ -353,15 +519,33 @@ impl PlayListener {
     fn finish_ai_step(
         &mut self,
         before_travel: &crate::physics::Aabb,
-        (commands, shared, scores, announcements): (&Outbox, &mut Shared, &mut Scores, &mut Vec<Broadcast>),
+        (commands, shared, scores, announcements): (
+            &Outbox,
+            &mut Shared,
+            &mut Scores,
+            &mut Vec<Broadcast>,
+        ),
         reach: &mut Reach,
     ) {
-        self.tick_freezing(&mut Arena { commands, shared, scores });
+        self.tick_freezing(&mut Arena {
+            commands,
+            shared,
+            scores,
+        });
         let after_travel = self.bounding_box(shared);
-        if let Some(strike) = self.tick_spin(before_travel, &after_travel, (reach.entities, reach.rivals)) {
+        if let Some(strike) =
+            self.tick_spin(before_travel, &after_travel, (reach.entities, reach.rivals))
+        {
             self.signal(Signal::SpinAttack(strike));
         }
-        self.push_entities(&mut Arena { commands, shared, scores }, reach);
+        self.push_entities(
+            &mut Arena {
+                commands,
+                shared,
+                scores,
+            },
+            reach,
+        );
         self.movement.body.head = self.movement.body.rotation[0];
         self.attributes.read_movement_speed();
         let mut toucher = Toucher {
@@ -381,7 +565,13 @@ impl PlayListener {
         board: &'a Scoreboard,
         announcements: &'a mut Vec<Broadcast>,
     ) -> (&'a mut PlayerAdvancements, Rewards<'a>) {
-        let player = self.advancements.has_player_conditions().then(|| EntityParams { this: self.loot_facts(shared), ..EntityParams::default() });
+        let player = self
+            .advancements
+            .has_player_conditions()
+            .then(|| EntityParams {
+                this: self.loot_facts(shared),
+                ..EntityParams::default()
+            });
         let rewards = Rewards {
             recipe_book: &mut self.recipe_book,
             vitals: &mut self.vitals,
@@ -415,7 +605,10 @@ impl PlayListener {
         if !self.advancements.listens_to_location() {
             return;
         }
-        let player = EntityParams { this: self.loot_facts(shared), ..EntityParams::default() };
+        let player = EntityParams {
+            this: self.loot_facts(shared),
+            ..EntityParams::default()
+        };
         let (advancements, mut rewards) = self.rewards(commands, shared, board, announcements);
         advancements.location(&player, &mut rewards);
     }

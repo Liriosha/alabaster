@@ -28,7 +28,8 @@ const HOPPER_PLACING: &[&str] = &[
 ];
 const SPILLED: [i32; 3] = [4, -60, -2];
 const SPILLING: &str = r#"setblock 4 -60 -2 barrel[facing=up]{Items:[{Slot:4b,id:"minecraft:coal",count:9},{Slot:7b,id:"minecraft:flint",count:3}]}"#;
-const REPLACEMENT: &str = r#"setblock 4 -60 4 dispenser[facing=up]{Items:[{Slot:0b,id:"minecraft:gold_ingot",count:5}]}"#;
+const REPLACEMENT: &str =
+    r#"setblock 4 -60 4 dispenser[facing=up]{Items:[{Slot:0b,id:"minecraft:gold_ingot",count:5}]}"#;
 const TOP: [f32; 3] = [0.5, 1.0, 0.5];
 
 const PLACING: &[&str] = &[
@@ -52,7 +53,14 @@ fn use_block(hand: &Sequence, pos: [i32; 3]) -> Vec<u8> {
     hand.click(MAIN_HAND, pos, Direction::Up, TOP)
 }
 
-pub fn click(party: &mut Party, actor: &str, label: &str, slot: i16, button: i8, input: ClickInput) {
+pub fn click(
+    party: &mut Party,
+    actor: &str,
+    label: &str,
+    slot: i16,
+    button: i8,
+    input: ClickInput,
+) {
     let session = party.session(actor);
     let packet = play::container_click(&ContainerClick {
         container: session.transcript.container,
@@ -72,7 +80,11 @@ pub fn close(party: &mut Party, actor: &str, label: &str) {
 }
 
 pub fn command(party: &mut Party, actor: &str, command: &str) {
-    party.step(actor, &format!("/{command}"), &[play::chat_command(command)]);
+    party.step(
+        actor,
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+    );
 }
 
 fn chests(party: &mut Party) {
@@ -89,47 +101,124 @@ fn chests(party: &mut Party) {
     party.step(OPERATOR, "opens the chest", &[use_block(&keeper, SINGLE)]);
     click(party, OPERATOR, "takes the diamonds", 0, 0, Pickup);
     click(party, OPERATOR, "puts them in the inventory", 30, 0, Pickup);
-    click(party, OPERATOR, "shifts stone into the chest", 54, 0, QuickMove);
+    click(
+        party,
+        OPERATOR,
+        "shifts stone into the chest",
+        54,
+        0,
+        QuickMove,
+    );
     click(party, OPERATOR, "shifts sticks out", 13, 0, QuickMove);
-    party.step(PEEKER, "opens the same chest", &[use_block(&peeker, SINGLE)]);
+    party.step(
+        PEEKER,
+        "opens the same chest",
+        &[use_block(&peeker, SINGLE)],
+    );
     click(party, PEEKER, "takes the stone", 0, 0, Pickup);
     click(party, PEEKER, "drops it in another slot", 20, 0, Pickup);
     close(party, OPERATOR, "closes the chest");
     close(party, PEEKER, "closes it too");
-    party.step(OPERATOR, "opens the double chest", &[use_block(&keeper, DOUBLE)]);
+    party.step(
+        OPERATOR,
+        "opens the double chest",
+        &[use_block(&keeper, DOUBLE)],
+    );
     click(party, OPERATOR, "takes the apples", 26, 0, Pickup);
     click(party, OPERATOR, "puts them in the left half", 40, 0, Pickup);
     click(party, OPERATOR, "shifts cobblestone in", 83, 0, QuickMove);
-    party.step(PEEKER, "opens the other half", &[use_block(&peeker, DOUBLE_LEFT)]);
+    party.step(
+        PEEKER,
+        "opens the other half",
+        &[use_block(&peeker, DOUBLE_LEFT)],
+    );
     close(party, PEEKER, "closes the other half");
-    party.step(PEEKER, "opens the ender chest", &[use_block(&peeker, ENDER)]);
+    party.step(
+        PEEKER,
+        "opens the ender chest",
+        &[use_block(&peeker, ENDER)],
+    );
     click(party, PEEKER, "takes the emeralds", 4, 0, Pickup);
     click(party, PEEKER, "puts them back further on", 10, 0, Pickup);
-    party.step(OPERATOR, "opens the barrel over the chest", &[use_block(&keeper, BARREL)]);
-    party.step(PEEKER, "opens the double chest over the ender chest", &[use_block(&peeker, DOUBLE)]);
+    party.step(
+        OPERATOR,
+        "opens the barrel over the chest",
+        &[use_block(&keeper, BARREL)],
+    );
+    party.step(
+        PEEKER,
+        "opens the double chest over the ender chest",
+        &[use_block(&peeker, DOUBLE)],
+    );
     party.leave(PEEKER);
     click(party, OPERATOR, "shifts the coal out", 4, 0, QuickMove);
     close(party, OPERATOR, "closes the barrel");
-    party.step(OPERATOR, "opens the shulker box", &[use_block(&keeper, SHULKER)]);
-    click(party, OPERATOR, "tries to put a box in a box", 55, 0, QuickMove);
+    party.step(
+        OPERATOR,
+        "opens the shulker box",
+        &[use_block(&keeper, SHULKER)],
+    );
+    click(
+        party,
+        OPERATOR,
+        "tries to put a box in a box",
+        55,
+        0,
+        QuickMove,
+    );
     click(party, OPERATOR, "takes the iron", 1, 0, Pickup);
-    click(party, OPERATOR, "puts the iron back elsewhere", 2, 0, Pickup);
+    click(
+        party,
+        OPERATOR,
+        "puts the iron back elsewhere",
+        2,
+        0,
+        Pickup,
+    );
     close(party, OPERATOR, "closes the shulker box");
-    party.step(OPERATOR, "opens the dispenser", &[use_block(&keeper, DISPENSER)]);
+    party.step(
+        OPERATOR,
+        "opens the dispenser",
+        &[use_block(&keeper, DISPENSER)],
+    );
     click(party, OPERATOR, "shifts the arrows out", 4, 0, QuickMove);
-    party.step(OPERATOR, "opens the dropper", &[use_block(&keeper, DROPPER)]);
+    party.step(
+        OPERATOR,
+        "opens the dropper",
+        &[use_block(&keeper, DROPPER)],
+    );
     click(party, OPERATOR, "shifts the arrows in", 44, 0, QuickMove);
     close(party, OPERATOR, "closes the dropper");
-    party.step(OPERATOR, "opens the trapped chest", &[use_block(&keeper, TRAPPED)]);
+    party.step(
+        OPERATOR,
+        "opens the trapped chest",
+        &[use_block(&keeper, TRAPPED)],
+    );
     close(party, OPERATOR, "closes the trapped chest");
     command(party, OPERATOR, "setblock 2 -59 0 stone");
-    party.step(OPERATOR, "opens the blocked chest", &[keeper.click(MAIN_HAND, SINGLE, Direction::West, [0.0, 0.5, 0.5])]);
+    party.step(
+        OPERATOR,
+        "opens the blocked chest",
+        &[keeper.click(MAIN_HAND, SINGLE, Direction::West, [0.0, 0.5, 0.5])],
+    );
     command(party, OPERATOR, "setblock 0 -59 -3 stone");
-    party.step(OPERATOR, "opens the blocked shulker box", &[keeper.click(MAIN_HAND, SHULKER, Direction::West, [0.0, 0.5, 0.5])]);
+    party.step(
+        OPERATOR,
+        "opens the blocked shulker box",
+        &[keeper.click(MAIN_HAND, SHULKER, Direction::West, [0.0, 0.5, 0.5])],
+    );
     command(party, OPERATOR, "setblock 2 -59 0 air");
-    party.step(OPERATOR, "opens the chest again", &[use_block(&keeper, SINGLE)]);
+    party.step(
+        OPERATOR,
+        "opens the chest again",
+        &[use_block(&keeper, SINGLE)],
+    );
     command(party, OPERATOR, "setblock 2 -60 0 air");
-    party.step(OPERATOR, "opens the double chest last", &[use_block(&keeper, DOUBLE)]);
+    party.step(
+        OPERATOR,
+        "opens the double chest last",
+        &[use_block(&keeper, DOUBLE)],
+    );
     close(party, OPERATOR, "closes the double chest");
     for line in HOPPER_PLACING {
         command(party, OPERATOR, line);
@@ -141,13 +230,28 @@ fn chests(party: &mut Party) {
     click(party, OPERATOR, "puts it in the last slot", 4, 0, Pickup);
     close(party, OPERATOR, "closes the hopper");
     command(party, OPERATOR, SPILLING);
-    party.step(OPERATOR, "opens a full barrel", &[use_block(&keeper, SPILLED)]);
+    party.step(
+        OPERATOR,
+        "opens a full barrel",
+        &[use_block(&keeper, SPILLED)],
+    );
     party.session(OPERATOR).transcript.scattered_drops = true;
     command(party, OPERATOR, "setblock 4 -60 -2 air destroy");
     command(party, OPERATOR, REPLACEMENT);
-    party.step(OPERATOR, "opens the dispenser again", &[use_block(&keeper, DISPENSER)]);
+    party.step(
+        OPERATOR,
+        "opens the dispenser again",
+        &[use_block(&keeper, DISPENSER)],
+    );
     command(party, OPERATOR, "clone 4 -60 4 4 -60 4 -2 -60 0");
-    click(party, OPERATOR, "clicks the replaced dispenser", 0, 0, Pickup);
+    click(
+        party,
+        OPERATOR,
+        "clicks the replaced dispenser",
+        0,
+        0,
+        Pickup,
+    );
     party.leave(OPERATOR);
 }
 

@@ -30,11 +30,19 @@ fn ours(seed: i64) -> Vec<String> {
         let [x, y, z] = mob.position;
         match script.next_int_bounded(12) {
             0 => {
-                let wanted = [x + offset(&mut script, 16.0), mob.eye_y() + offset(&mut script, 4.0), z + offset(&mut script, 16.0)];
+                let wanted = [
+                    x + offset(&mut script, 16.0),
+                    mob.eye_y() + offset(&mut script, 4.0),
+                    z + offset(&mut script, 16.0),
+                ];
                 controls.look.set_look_at(&mob, wanted);
             }
             1 => {
-                let wanted = [x + offset(&mut script, 16.0), mob.eye_y() + offset(&mut script, 4.0), z + offset(&mut script, 16.0)];
+                let wanted = [
+                    x + offset(&mut script, 16.0),
+                    mob.eye_y() + offset(&mut script, 4.0),
+                    z + offset(&mut script, 16.0),
+                ];
                 let speed = script.next_float() * 30.0;
                 let angle = script.next_float() * 90.0;
                 controls.look.set_look_at_with(wanted, speed, angle);
@@ -44,7 +52,9 @@ fn ours(seed: i64) -> Vec<String> {
                 let wanted_y = y + f64::from(script.next_int_bounded(3) - 1);
                 let wanted_z = z + offset(&mut script, 10.0);
                 let speed = 0.5 + script.next_double();
-                controls.movement.set_wanted_position([wanted_x, wanted_y, wanted_z], speed);
+                controls
+                    .movement
+                    .set_wanted_position([wanted_x, wanted_y, wanted_z], speed);
             }
             4 => {
                 let forwards = script.next_float() * 2.0 - 1.0;
@@ -87,7 +97,12 @@ fn controls_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/ControlParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/ControlParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

@@ -5,35 +5,102 @@ use crate::fixes::shared::{fix_component_ids, remove_block_entities, rename_attr
 use crate::id::namespaced;
 use crate::layout::Ty;
 use crate::read::reread;
-use crate::tag::{number_byte, as_double, as_string, boolean, compound, get, get_mut, plain_translation_key, remove, rename_field, set, stream, string, text, update};
+use crate::tag::{
+    as_double, as_string, boolean, compound, get, get_mut, number_byte, plain_translation_key,
+    remove, rename_field, set, stream, string, text, update,
+};
 
 const SIDES: [&str; 4] = ["back", "left", "right", "front"];
 
 const EXPLORER_MAPS: [(&str, &str, &str); 11] = [
-    ("minecraft:mansion", "minecraft:woodland_explorer_map", "filled_map.mansion"),
-    ("minecraft:monument", "minecraft:ocean_explorer_map", "filled_map.monument"),
-    ("minecraft:trial_chambers", "minecraft:trial_explorer_map", "filled_map.trial_chambers"),
-    ("minecraft:jungle_temple", "minecraft:jungle_explorer_map", "filled_map.explorer_jungle"),
-    ("minecraft:swamp_hut", "minecraft:swamp_explorer_map", "filled_map.explorer_swamp"),
-    ("minecraft:village_desert", "minecraft:desert_village_map", "filled_map.village_desert"),
-    ("minecraft:village_plains", "minecraft:plains_village_map", "filled_map.village_plains"),
-    ("minecraft:village_savanna", "minecraft:savanna_village_map", "filled_map.village_savanna"),
-    ("minecraft:village_snowy", "minecraft:snowy_village_map", "filled_map.village_snowy"),
-    ("minecraft:village_taiga", "minecraft:taiga_village_map", "filled_map.village_taiga"),
-    ("minecraft:red_x", "minecraft:buried_treasure_map", "filled_map.buried_treasure"),
+    (
+        "minecraft:mansion",
+        "minecraft:woodland_explorer_map",
+        "filled_map.mansion",
+    ),
+    (
+        "minecraft:monument",
+        "minecraft:ocean_explorer_map",
+        "filled_map.monument",
+    ),
+    (
+        "minecraft:trial_chambers",
+        "minecraft:trial_explorer_map",
+        "filled_map.trial_chambers",
+    ),
+    (
+        "minecraft:jungle_temple",
+        "minecraft:jungle_explorer_map",
+        "filled_map.explorer_jungle",
+    ),
+    (
+        "minecraft:swamp_hut",
+        "minecraft:swamp_explorer_map",
+        "filled_map.explorer_swamp",
+    ),
+    (
+        "minecraft:village_desert",
+        "minecraft:desert_village_map",
+        "filled_map.village_desert",
+    ),
+    (
+        "minecraft:village_plains",
+        "minecraft:plains_village_map",
+        "filled_map.village_plains",
+    ),
+    (
+        "minecraft:village_savanna",
+        "minecraft:savanna_village_map",
+        "filled_map.village_savanna",
+    ),
+    (
+        "minecraft:village_snowy",
+        "minecraft:snowy_village_map",
+        "filled_map.village_snowy",
+    ),
+    (
+        "minecraft:village_taiga",
+        "minecraft:taiga_village_map",
+        "filled_map.village_taiga",
+    ),
+    (
+        "minecraft:red_x",
+        "minecraft:buried_treasure_map",
+        "filled_map.buried_treasure",
+    ),
 ];
 
 const EXPLORER_MAP_RENAMES: [(&str, &str); 5] = [
-    ("minecraft:ocean_explorer_map", "minecraft:ocean_monument_map"),
+    (
+        "minecraft:ocean_explorer_map",
+        "minecraft:ocean_monument_map",
+    ),
     ("minecraft:swamp_explorer_map", "minecraft:swamp_hut_map"),
-    ("minecraft:trial_explorer_map", "minecraft:buried_trial_chambers_map"),
-    ("minecraft:woodland_explorer_map", "minecraft:woodland_mansion_map"),
-    ("minecraft:jungle_explorer_map", "minecraft:jungle_pyramid_map"),
+    (
+        "minecraft:trial_explorer_map",
+        "minecraft:buried_trial_chambers_map",
+    ),
+    (
+        "minecraft:woodland_explorer_map",
+        "minecraft:woodland_mansion_map",
+    ),
+    (
+        "minecraft:jungle_explorer_map",
+        "minecraft:jungle_pyramid_map",
+    ),
 ];
 
 pub fn register(out: &mut Vec<(u32, FixFn)>) {
     out.push((48850, |cx| remove_block_entities(cx, &["minecraft:bed"])));
-    out.push((48880, |cx| rename_attributes(cx, false, |id| if id == "minecraft:nameplate_distance" { "minecraft:name_tag_distance".to_owned() } else { id.to_owned() })));
+    out.push((48880, |cx| {
+        rename_attributes(cx, false, |id| {
+            if id == "minecraft:nameplate_distance" {
+                "minecraft:name_tag_distance".to_owned()
+            } else {
+                id.to_owned()
+            }
+        })
+    }));
     out.push((49960, |cx| {
         let output = cx.output();
         cx.each(Ty::DataComponents, |components| {
@@ -51,7 +118,9 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     }));
     out.push((50020, |cx| {
         for sign in ["minecraft:sign", "minecraft:hanging_sign"] {
-            cx.block_entity(sign, |block_entity| set(block_entity, "allow_op_features", boolean(true)));
+            cx.block_entity(sign, |block_entity| {
+                set(block_entity, "allow_op_features", boolean(true))
+            });
         }
     }));
     out.push((50060, |cx| {
@@ -61,20 +130,49 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
         });
     }));
     out.push((50070, |cx| {
-        cx.each(Ty::DataComponents, |components| fix_component_ids(components, &split_swing_animation, true));
+        cx.each(Ty::DataComponents, |components| {
+            fix_component_ids(components, &split_swing_animation, true)
+        });
     }));
     out.push((50080, explorer_map_items));
     out.push((50080, |cx| {
-        cx.each(Ty::DataComponents, |components| fix_component_ids(components, &|id| if id == "minecraft:map_color" { Vec::new() } else { vec![id.to_owned()] }, true));
+        cx.each(Ty::DataComponents, |components| {
+            fix_component_ids(
+                components,
+                &|id| {
+                    if id == "minecraft:map_color" {
+                        Vec::new()
+                    } else {
+                        vec![id.to_owned()]
+                    }
+                },
+                true,
+            )
+        });
     }));
     out.push((50090, |cx| {
         cx.each(Ty::Chunk, |chunk| {
             if let Some(blending) = get_mut(chunk, "blending_data") {
-                update(blending, "heights", |heights| Tag::List(stream(&heights).unwrap_or_default().iter().map(height_value).collect()));
+                update(blending, "heights", |heights| {
+                    Tag::List(
+                        stream(&heights)
+                            .unwrap_or_default()
+                            .iter()
+                            .map(height_value)
+                            .collect(),
+                    )
+                });
             }
         });
     }));
-    out.push((50120, |cx| cx.rename(Ty::ItemName, |id| EXPLORER_MAP_RENAMES.iter().find(|(old, _)| *old == id).map(|(_, new)| *new))));
+    out.push((50120, |cx| {
+        cx.rename(Ty::ItemName, |id| {
+            EXPLORER_MAP_RENAMES
+                .iter()
+                .find(|(old, _)| *old == id)
+                .map(|(_, new)| *new)
+        })
+    }));
     out.push((50130, |cx| cx.each(Ty::Chunk, merge_terrain_status)));
     out.push((50140, |cx| {
         cx.each(Ty::DataComponents, |components| {
@@ -87,21 +185,36 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
                 && let Some(name) = get_mut(components, "minecraft:item_name")
                 && plain_translation_key(name) == Some("filled_map.buried_treasure")
             {
-                set(name, "translate", string("item.minecraft.buried_treasure_map"));
+                set(
+                    name,
+                    "translate",
+                    string("item.minecraft.buried_treasure_map"),
+                );
             }
         });
     }));
 }
 
 fn split_swing_animation(id: &str) -> Vec<String> {
-    if id == "minecraft:swing_animation" { vec!["minecraft:attack_animation".to_owned(), "minecraft:interact_animation".to_owned()] } else { vec![id.to_owned()] }
+    if id == "minecraft:swing_animation" {
+        vec![
+            "minecraft:attack_animation".to_owned(),
+            "minecraft:interact_animation".to_owned(),
+        ]
+    } else {
+        vec![id.to_owned()]
+    }
 }
 
 fn unpack_decorations(original: Tag) -> Tag {
-    let Some(ids) = stream(&original) else { return original };
+    let Some(ids) = stream(&original) else {
+        return original;
+    };
     let mut sides = Compound::new();
     for (index, side) in SIDES.iter().enumerate() {
-        let id = ids.get(index).map_or("minecraft:brick", |id| text(Some(id)).unwrap_or("minecraft:brick"));
+        let id = ids.get(index).map_or("minecraft:brick", |id| {
+            text(Some(id)).unwrap_or("minecraft:brick")
+        });
         if id.is_empty() {
             return original;
         }
@@ -112,18 +225,34 @@ fn unpack_decorations(original: Tag) -> Tag {
 
 fn height_value(height: &Tag) -> Tag {
     let value = as_double(Some(height), f64::MAX);
-    Tag::Float(if value == f64::MAX { f32::MAX } else { value as f32 })
+    Tag::Float(if value == f64::MAX {
+        f32::MAX
+    } else {
+        value as f32
+    })
 }
 
 fn explorer_map_items(cx: &mut Cx) {
     cx.items("minecraft:filled_map", |stack| {
-        let Some(components) = get(stack, "components") else { return };
-        let Some(decoration) = get(components, "minecraft:map_decorations").and_then(|decorations| get(decorations, "+")) else { return };
+        let Some(components) = get(stack, "components") else {
+            return;
+        };
+        let Some(decoration) = get(components, "minecraft:map_decorations")
+            .and_then(|decorations| get(decorations, "+"))
+        else {
+            return;
+        };
         let kind = namespaced(&as_string(get(decoration, "type"), ""));
-        let Some((_, item, legacy_name)) = EXPLORER_MAPS.iter().find(|(decoration, _, _)| *decoration == kind) else { return };
+        let Some((_, item, legacy_name)) = EXPLORER_MAPS
+            .iter()
+            .find(|(decoration, _, _)| *decoration == kind)
+        else {
+            return;
+        };
         set(stack, "id", string(item));
         if let Some(components) = get_mut(stack, "components")
-            && get(components, "minecraft:item_name").and_then(plain_translation_key) == Some(legacy_name)
+            && get(components, "minecraft:item_name").and_then(plain_translation_key)
+                == Some(legacy_name)
         {
             remove(components, "minecraft:item_name");
         }
@@ -141,7 +270,10 @@ fn merge_terrain_status(chunk: &mut Tag) {
     set(chunk, "Status", string(&fixed(&old_status)));
     let mut old_target = None;
     if let Some(retrogen) = get_mut(chunk, "below_zero_retrogen") {
-        let target = namespaced(&as_string(get(retrogen, "target_status"), "minecraft:empty"));
+        let target = namespaced(&as_string(
+            get(retrogen, "target_status"),
+            "minecraft:empty",
+        ));
         set(retrogen, "target_status", string(&fixed(&target)));
         old_target = Some(target);
     }

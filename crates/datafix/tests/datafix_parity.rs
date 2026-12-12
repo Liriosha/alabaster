@@ -13,7 +13,11 @@ fn documents(lines: &[String]) -> Vec<(String, Vec<String>)> {
     for line in lines {
         match line.strip_prefix("# ") {
             Some(label) => documents.push((label.to_owned(), Vec::new())),
-            None => documents.last_mut().expect("a document header first").1.push(line.clone()),
+            None => documents
+                .last_mut()
+                .expect("a document header first")
+                .1
+                .push(line.clone()),
         }
     }
     documents
@@ -37,7 +41,10 @@ fn shape(line: &str) -> String {
     out
 }
 
-fn first_difference<'a>(vanilla: &'a [String], ours: &'a [String]) -> Option<(Option<&'a String>, Option<&'a String>)> {
+fn first_difference<'a>(
+    vanilla: &'a [String],
+    ours: &'a [String],
+) -> Option<(Option<&'a String>, Option<&'a String>)> {
     let index = (0..vanilla.len().max(ours.len())).find(|&i| vanilla.get(i) != ours.get(i))?;
     Some((vanilla.get(index), ours.get(index)))
 }
@@ -68,11 +75,23 @@ fn check(version: &str) {
         if let Some((want, got)) = first_difference(expected, &actual) {
             let key = shape(want.or(got).map_or("", String::as_str));
             *shapes.entry(key).or_default() += 1;
-            failures.push(format!("{label}\n  vanilla: {}\n  ours:    {}", want.map_or("<end>", String::as_str), got.map_or("<end>", String::as_str)));
+            failures.push(format!(
+                "{label}\n  vanilla: {}\n  ours:    {}",
+                want.map_or("<end>", String::as_str),
+                got.map_or("<end>", String::as_str)
+            ));
         }
     }
-    let missing: Vec<&String> = ours.keys().filter(|label| !vanilla.iter().any(|(l, _)| l == *label)).collect();
-    let mut report = format!("{version}: {} of {} documents differ, {} extra\n", failures.len(), vanilla.len(), missing.len());
+    let missing: Vec<&String> = ours
+        .keys()
+        .filter(|label| !vanilla.iter().any(|(l, _)| l == *label))
+        .collect();
+    let mut report = format!(
+        "{version}: {} of {} documents differ, {} extra\n",
+        failures.len(),
+        vanilla.len(),
+        missing.len()
+    );
     let mut by_count: Vec<(&String, &usize)> = shapes.iter().collect();
     by_count.sort_by(|a, b| b.1.cmp(a.1));
     for (shape, count) in by_count.iter().take(SHOWN) {

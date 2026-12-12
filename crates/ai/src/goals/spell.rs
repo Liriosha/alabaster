@@ -99,7 +99,11 @@ fn look_at_glimpse<C: SpellcasterView>(mob: &mut C, id: i32) {
     };
     let (body, controls) = mob.parts();
     let (y_max, x_max) = (body.max_head_y_rot() as f32, body.max_head_x_rot() as f32);
-    controls.look.set_look_at_with([target.position[0], target.eye_y, target.position[2]], y_max, x_max);
+    controls.look.set_look_at_with(
+        [target.position[0], target.eye_y, target.position[2]],
+        y_max,
+        x_max,
+    );
 }
 
 pub struct SpellcasterCastingSpellGoal {
@@ -108,11 +112,15 @@ pub struct SpellcasterCastingSpellGoal {
 
 impl SpellcasterCastingSpellGoal {
     pub fn evoker() -> SpellcasterCastingSpellGoal {
-        SpellcasterCastingSpellGoal { name: "EvokerCastingSpellGoal" }
+        SpellcasterCastingSpellGoal {
+            name: "EvokerCastingSpellGoal",
+        }
     }
 
     pub fn illusioner() -> SpellcasterCastingSpellGoal {
-        SpellcasterCastingSpellGoal { name: "SpellcasterCastingSpellGoal" }
+        SpellcasterCastingSpellGoal {
+            name: "SpellcasterCastingSpellGoal",
+        }
     }
 }
 
@@ -155,19 +163,31 @@ pub struct SpellcasterUseSpellGoal {
 
 impl SpellcasterUseSpellGoal {
     pub fn new(spell: Spell) -> SpellcasterUseSpellGoal {
-        SpellcasterUseSpellGoal { spell, warmup_delay: 0, next_attack_tick: 0, last_target: 0 }
+        SpellcasterUseSpellGoal {
+            spell,
+            warmup_delay: 0,
+            next_attack_tick: 0,
+            last_target: 0,
+        }
     }
 
     fn living_target<C: SpellcasterView>(mob: &C) -> Option<i32> {
-        mob.target().filter(|&id| mob.glimpse(id).is_some_and(|target| target.alive))
+        mob.target()
+            .filter(|&id| mob.glimpse(id).is_some_and(|target| target.alive))
     }
 
     fn ready<C: SpellcasterView>(&self, mob: &C) -> bool {
-        Self::living_target(mob).is_some() && !mob.casting() && mob.tick_count() >= self.next_attack_tick
+        Self::living_target(mob).is_some()
+            && !mob.casting()
+            && mob.tick_count() >= self.next_attack_tick
     }
 
     fn pick_wololo_target<C: SpellcasterView>(&self, mob: &mut C) -> bool {
-        if mob.target().is_some() || mob.casting() || mob.tick_count() < self.next_attack_tick || !mob.mob_griefing() {
+        if mob.target().is_some()
+            || mob.casting()
+            || mob.tick_count() < self.next_attack_tick
+            || !mob.mob_griefing()
+        {
             return false;
         }
         let sheep = mob.blue_sheep_nearby();
@@ -192,9 +212,18 @@ impl<C: SpellcasterView> Goal<C> for SpellcasterUseSpellGoal {
     fn can_use(&mut self, mob: &mut C) -> bool {
         match self.spell {
             Spell::Wololo => self.pick_wololo_target(mob),
-            Spell::SummonVex => self.ready(mob) && mob.random().next_int_bounded(VEX_ROLL) + 1 > mob.vexes_nearby() as i32,
+            Spell::SummonVex => {
+                self.ready(mob)
+                    && mob.random().next_int_bounded(VEX_ROLL) + 1 > mob.vexes_nearby() as i32
+            }
             Spell::Disappear => self.ready(mob) && !mob.invisible_by_effect(),
-            Spell::Blindness => self.ready(mob) && mob.target().is_some_and(|target| target != self.last_target) && mob.harder_than_normal(),
+            Spell::Blindness => {
+                self.ready(mob)
+                    && mob
+                        .target()
+                        .is_some_and(|target| target != self.last_target)
+                    && mob.harder_than_normal()
+            }
             Spell::Fangs | Spell::None => self.ready(mob),
         }
     }

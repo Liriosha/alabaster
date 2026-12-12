@@ -1,14 +1,21 @@
 use crate::chunk::{ChunkCache, LightChunkGetter};
 use crate::data_layer::DataLayer;
 use crate::node_set::NodeSet;
-use crate::pos::{Direction, Node, block_node, column_node, index_neighbor, section_node, section_x, section_y, section_z};
+use crate::pos::{
+    Direction, Node, block_node, column_node, index_neighbor, section_node, section_x, section_y,
+    section_z,
+};
 use crate::queue::{Queue, from_level, is_increase_from_emission};
 use crate::storage::{LayerStorage, SectionStorage};
 
 const CHECK_CAPACITY: usize = 512;
 
 pub(crate) trait LayerKind: LayerStorage {
-    fn check_node<G: LightChunkGetter>(engine: &mut LightEngine<Self>, chunks: &mut ChunkCache<G>, node: i64);
+    fn check_node<G: LightChunkGetter>(
+        engine: &mut LightEngine<Self>,
+        chunks: &mut ChunkCache<G>,
+        node: i64,
+    );
 
     fn propagate_increase<G: LightChunkGetter>(
         engine: &mut LightEngine<Self>,
@@ -65,20 +72,34 @@ impl<K: LayerKind> LightEngine<K> {
 
     fn source(&mut self, packed: i64) -> Source {
         let node = Node::unpack(packed);
-        Source { node, slot: self.storage.slot(node.section()), index: node.index() }
+        Source {
+            node,
+            slot: self.storage.slot(node.section()),
+            index: node.index(),
+        }
     }
 
-    pub(crate) fn neighbor(&mut self, from: &Source, direction: Direction) -> (Node, Option<(u32, usize)>) {
+    pub(crate) fn neighbor(
+        &mut self,
+        from: &Source,
+        direction: Direction,
+    ) -> (Node, Option<(u32, usize)>) {
         let to = from.node.step(direction);
         let at = match index_neighbor(from.index, direction) {
             Some(index) => from.slot.map(|slot| (slot, index)),
-            None => self.storage.slot(to.section()).map(|slot| (slot, to.index())),
+            None => self
+                .storage
+                .slot(to.section())
+                .map(|slot| (slot, to.index())),
         };
         (to, at)
     }
 
     pub(crate) fn has_light_work(&self) -> bool {
-        self.storage.has_inconsistencies || !self.to_check.is_empty() || !self.decreases.is_empty() || !self.increases.is_empty()
+        self.storage.has_inconsistencies
+            || !self.to_check.is_empty()
+            || !self.decreases.is_empty()
+            || !self.increases.is_empty()
     }
 
     pub(crate) fn run_light_updates<G: LightChunkGetter>(&mut self, getter: &G) -> usize {
@@ -101,7 +122,9 @@ impl<K: LayerKind> LightEngine<K> {
         while let Some((node, entry)) = self.increases.pop() {
             count += 1;
             let from = self.source(node);
-            let slot = from.slot.expect("light is only read in sections that store it");
+            let slot = from
+                .slot
+                .expect("light is only read in sections that store it");
             let target = from_level(entry);
             let mut level = self.storage.level(slot, from.index);
             if is_increase_from_emission(entry) && level < target {
@@ -118,7 +141,8 @@ impl<K: LayerKind> LightEngine<K> {
     }
 
     pub(crate) fn update_section_status(&mut self, x: i32, y: i32, z: i32, empty: bool) {
-        self.storage.update_section_status(section_node(x, y, z), empty);
+        self.storage
+            .update_section_status(section_node(x, y, z), empty);
     }
 
     pub(crate) fn queue_section_data(&mut self, x: i32, y: i32, z: i32, data: Option<DataLayer>) {
@@ -126,7 +150,8 @@ impl<K: LayerKind> LightEngine<K> {
     }
 
     pub(crate) fn retain_data(&mut self, chunk_x: i32, chunk_z: i32, retain: bool) {
-        self.storage.retain_data(column_node(chunk_x, chunk_z), retain);
+        self.storage
+            .retain_data(column_node(chunk_x, chunk_z), retain);
     }
 
     pub(crate) fn data_layer(&self, x: i32, y: i32, z: i32) -> Option<&DataLayer> {

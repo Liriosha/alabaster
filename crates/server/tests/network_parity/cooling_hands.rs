@@ -22,7 +22,11 @@ const SETUP: &[&str] = &[
     "summon cow 0.5 -60 -1.5 {NoAI:1b,UUID:[I;9,9,9,1]}",
     "summon interaction 1.5 -60 0.5 {UUID:[I;9,9,9,2],width:1f,height:1f}",
 ];
-const LOOKS: &[&str] = &["data get entity @e[type=interaction,limit=1]", "data get entity @s Inventory", "gamemode creative"];
+const LOOKS: &[&str] = &[
+    "data get entity @e[type=interaction,limit=1]",
+    "data get entity @s Inventory",
+    "gamemode creative",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, cooling)])
@@ -34,8 +38,20 @@ fn cooling(session: &mut Session) {
     let cow = last_spawned(session, "minecraft:cow");
     let box_id = last_spawned(session, "minecraft:interaction");
     let hand = Sequence::default();
-    session.step("fills a bucket that cools its group", &[hand.use_item(MAIN_HAND, AT_THE_WATER)], SETTLE);
-    session.step("milks the cow with a cooling bucket", &[use_on(cow)], SETTLE);
-    session.step("uses the interaction with a cooling bucket", &[use_on(box_id)], SETTLE);
+    session.step(
+        "fills a bucket that cools its group",
+        &[hand.use_item(MAIN_HAND, AT_THE_WATER)],
+        SETTLE,
+    );
+    session.step(
+        "milks the cow with a cooling bucket",
+        &[use_on(cow)],
+        SETTLE,
+    );
+    session.step(
+        "uses the interaction with a cooling bucket",
+        &[use_on(box_id)],
+        SETTLE,
+    );
     run(session, LOOKS);
 }

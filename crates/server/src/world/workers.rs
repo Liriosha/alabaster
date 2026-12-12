@@ -6,7 +6,6 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
 use std::time::Duration;
 
-
 use crate::crash_report::Crash;
 use crate::log;
 use crate::performance::{self, Area, Performance};
@@ -117,7 +116,9 @@ impl Dispatch {
 
 impl Dispatcher {
     fn queues(&self) -> MutexGuard<'_, Queues> {
-        self.queues.lock().expect("no thread panics while it hands out chunk work")
+        self.queues
+            .lock()
+            .expect("no thread panics while it hands out chunk work")
     }
 
     fn limit(&self, area: Area) -> usize {
@@ -160,15 +161,21 @@ pub struct Results {
 
 impl Results {
     fn receiver(&self) -> MutexGuard<'_, Receiver<Sent>> {
-        self.receiver.lock().expect("no thread panics while it waits for chunk results")
+        self.receiver
+            .lock()
+            .expect("no thread panics while it waits for chunk results")
     }
 
     fn stash(&self) -> MutexGuard<'_, VecDeque<Background>> {
-        self.stash.lock().expect("no thread panics while it keeps chunk results")
+        self.stash
+            .lock()
+            .expect("no thread panics while it keeps chunk results")
     }
 
     fn delayed(&self) -> MutexGuard<'_, Option<Box<dyn Any + Send>>> {
-        self.delayed.lock().expect("no thread panics while it keeps a worker's crash")
+        self.delayed
+            .lock()
+            .expect("no thread panics while it keeps a worker's crash")
     }
 
     fn keep(&self, sent: Sent) -> Option<Background> {
@@ -188,7 +195,11 @@ impl Results {
         }
     }
 
-    fn take(&self, crashes: Crashes, receive: impl FnOnce(&Receiver<Sent>) -> Option<Sent>) -> Option<Background> {
+    fn take(
+        &self,
+        crashes: Crashes,
+        receive: impl FnOnce(&Receiver<Sent>) -> Option<Sent>,
+    ) -> Option<Background> {
         if crashes == Crashes::Surface {
             self.throw_delayed();
         }
@@ -230,12 +241,23 @@ pub struct Workers {
 }
 
 impl Workers {
-    pub fn start(dimensions: Vec<Source>, seed: i64, threads: usize, wake: &Wake, performance: Arc<Performance>) -> std::io::Result<Workers> {
+    pub fn start(
+        dimensions: Vec<Source>,
+        seed: i64,
+        threads: usize,
+        wake: &Wake,
+        performance: Arc<Performance>,
+    ) -> std::io::Result<Workers> {
         let (work, waiting) = channel::<Work>();
         let (finished, results) = channel();
         let waiting = Arc::new(Mutex::new(waiting));
         let dimensions = Arc::new(dimensions);
-        let work = Dispatch(Arc::new(Dispatcher { work, queues: Mutex::default(), threads, performance }));
+        let work = Dispatch(Arc::new(Dispatcher {
+            work,
+            queues: Mutex::default(),
+            threads,
+            performance,
+        }));
         for index in 0..threads {
             let waiting = Arc::clone(&waiting);
             let finished = finished.clone();
@@ -244,9 +266,18 @@ impl Workers {
             let dispatch = work.clone();
             thread::Builder::new()
                 .name(format!("Worker-Main-{index}"))
-                .spawn(move || work_loop(&waiting, (&finished, &dispatch), &dimensions, seed, &wake))?;
+                .spawn(move || {
+                    work_loop(&waiting, (&finished, &dispatch), &dimensions, seed, &wake)
+                })?;
         }
-        Ok(Workers { work, results: Arc::new(Results { receiver: Mutex::new(results), stash: Mutex::default(), delayed: Mutex::default() }) })
+        Ok(Workers {
+            work,
+            results: Arc::new(Results {
+                receiver: Mutex::new(results),
+                stash: Mutex::default(),
+                delayed: Mutex::default(),
+            }),
+        })
     }
 
     pub fn sender(&self) -> Dispatch {
@@ -258,15 +289,23 @@ impl Workers {
     }
 
     pub fn try_next(&self, crashes: Crashes) -> Option<Background> {
-        self.results.take(crashes, |receiver| receiver.try_recv().ok())
+        self.results
+            .take(crashes, |receiver| receiver.try_recv().ok())
     }
 
     pub fn wait(&self, timeout: Duration, crashes: Crashes) -> Option<Background> {
-        self.results.take(crashes, |receiver| receiver.recv_timeout(timeout).ok())
+        self.results
+            .take(crashes, |receiver| receiver.recv_timeout(timeout).ok())
     }
 }
 
-fn work_loop(waiting: &Mutex<Receiver<Work>>, (finished, dispatch): (&Sender<Sent>, &Dispatch), dimensions: &[Source], seed: i64, wake: &Wake) {
+fn work_loop(
+    waiting: &Mutex<Receiver<Work>>,
+    (finished, dispatch): (&Sender<Sent>, &Dispatch),
+    dimensions: &[Source],
+    seed: i64,
+    wake: &Wake,
+) {
     loop {
         let next = waiting.lock().expect("a worker thread panicked").recv();
         let area = next.as_ref().ok().map(Work::area);
@@ -291,7 +330,10 @@ fn work_loop(waiting: &Mutex<Receiver<Work>>, (finished, dispatch): (&Sender<Sen
         if let Some(panic) = &crash {
             report_caught(panic.as_ref());
         }
-        let sent = result.map(Sent::Done).into_iter().chain(crash.map(Sent::Crashed));
+        let sent = result
+            .map(Sent::Done)
+            .into_iter()
+            .chain(crash.map(Sent::Crashed));
         for message in sent {
             if finished.send(message).is_err() {
                 return;
@@ -308,5 +350,10 @@ fn report_caught(panic: &(dyn Any + Send)) {
     let current = thread::current();
     let name = current.name().unwrap_or_default();
     let trace = Crash::of(panic).trace();
-    log::error_from(name, &format!("Caught exception in thread Thread[#{JAVA_THREAD_ID},{name},{JAVA_PRIORITY},{JAVA_GROUP}]\n{trace}"));
+    log::error_from(
+        name,
+        &format!(
+            "Caught exception in thread Thread[#{JAVA_THREAD_ID},{name},{JAVA_PRIORITY},{JAVA_GROUP}]\n{trace}"
+        ),
+    );
 }

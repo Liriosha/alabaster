@@ -6,11 +6,17 @@ use crate::fix::Cx;
 use crate::id::try_parse;
 use crate::layout::Ty;
 use crate::read::reread;
-use crate::tables::{SPECIAL_OBJECTIVE_CRITERIA, STATS_CUSTOM, STATS_ENTITIES, STATS_ENTITY_KEYS, STATS_ITEM_KEYS, STATS_SKIP};
+use crate::tables::{
+    SPECIAL_OBJECTIVE_CRITERIA, STATS_CUSTOM, STATS_ENTITIES, STATS_ENTITY_KEYS, STATS_ITEM_KEYS,
+    STATS_SKIP,
+};
 use crate::tag::{get, get_mut, is_number, string, text};
 
 fn lookup(table: &'static [(&'static str, &'static str)], key: &str) -> Option<&'static str> {
-    table.iter().find(|(from, _)| *from == key).map(|(_, to)| *to)
+    table
+        .iter()
+        .find(|(from, _)| *from == key)
+        .map(|(_, to)| *to)
 }
 
 fn unpack_legacy_key(key: &str) -> Option<(String, String)> {
@@ -48,7 +54,9 @@ pub fn stats_counter(cx: &mut Cx) {
         let mut grouped: Vec<(String, Compound)> = Vec::new();
         if let Tag::Compound(entries) = &*stats {
             for (key, value) in entries.iter().filter(|(_, value)| is_number(value)) {
-                let Some((kind, id)) = unpack_legacy_key(key) else { continue };
+                let Some((kind, id)) = unpack_legacy_key(key) else {
+                    continue;
+                };
                 match grouped.iter_mut().find(|(group, _)| *group == kind) {
                     Some((_, group)) => {
                         group.insert(id, value.clone());
@@ -57,8 +65,15 @@ pub fn stats_counter(cx: &mut Cx) {
                 }
             }
         }
-        let groups: Compound = grouped.into_iter().map(|(kind, group)| (kind, Tag::Compound(group))).collect();
-        *stats = Tag::Compound([("stats".to_owned(), Tag::Compound(groups))].into_iter().collect());
+        let groups: Compound = grouped
+            .into_iter()
+            .map(|(kind, group)| (kind, Tag::Compound(group)))
+            .collect();
+        *stats = Tag::Compound(
+            [("stats".to_owned(), Tag::Compound(groups))]
+                .into_iter()
+                .collect(),
+        );
         reread(output, Ty::Stats, stats);
     });
     cx.each(Ty::Objective, |objective| {
@@ -77,9 +92,14 @@ pub fn stats_counter(cx: &mut Cx) {
 pub fn rename_custom_stats(cx: &mut Cx, renames: &'static [(&'static str, &'static str)]) {
     let rename = |id: &str| lookup(renames, id).map_or_else(|| id.to_owned(), str::to_owned);
     cx.each(Ty::Stats, |stats| {
-        if let Some(Tag::Compound(custom)) = get_mut(stats, "stats").and_then(|stats| get_mut(stats, "minecraft:custom")) {
+        if let Some(Tag::Compound(custom)) =
+            get_mut(stats, "stats").and_then(|stats| get_mut(stats, "minecraft:custom"))
+        {
             let old = std::mem::take(custom);
-            *custom = old.into_iter().map(|(id, value)| (rename(&id), value)).collect();
+            *custom = old
+                .into_iter()
+                .map(|(id, value)| (rename(&id), value))
+                .collect();
         }
     });
     cx.each(Ty::Objective, |objective| {
@@ -103,7 +123,11 @@ pub fn display_names_to_components(cx: &mut Cx, ty: Ty) {
 pub fn objective_render_types(cx: &mut Cx) {
     cx.each(Ty::Objective, |objective| {
         if text(get(objective, "RenderType")).is_none() {
-            let render = if text(get(objective, "CriteriaName")) == Some("health") { "hearts" } else { "integer" };
+            let render = if text(get(objective, "CriteriaName")) == Some("health") {
+                "hearts"
+            } else {
+                "integer"
+            };
             crate::tag::set(objective, "RenderType", string(render));
         }
     });

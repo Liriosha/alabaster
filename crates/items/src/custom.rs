@@ -4,7 +4,10 @@ use calcite_nbt::{Tag, write_any};
 use calcite_protocol::{DecodeError, Reader, write_varint};
 
 use crate::components::shared::TEMPLATE;
-use crate::decode::{Context, Stored, compound as compound_tag, decode, identifier, lookup_built_in, map_entries, pair};
+use crate::decode::{
+    Context, Stored, compound as compound_tag, decode, identifier, lookup_built_in, map_entries,
+    pair,
+};
 use crate::hash::hash;
 use crate::read::{read, tag};
 use crate::registries;
@@ -25,8 +28,15 @@ impl Color {
     }
 
     fn pack(&self, channels: &[f32]) -> i32 {
-        let alpha = if self.alpha { channel(channels[CHANNELS]) } else { 0xFF };
-        (alpha << 24) | (channel(channels[0]) << 16) | (channel(channels[1]) << 8) | channel(channels[2])
+        let alpha = if self.alpha {
+            channel(channels[CHANNELS])
+        } else {
+            0xFF
+        };
+        (alpha << 24)
+            | (channel(channels[0]) << 16)
+            | (channel(channels[1]) << 8)
+            | channel(channels[2])
     }
 }
 
@@ -35,7 +45,8 @@ impl Custom for Color {
         let size = self.channels();
         let vector = || {
             codec::list(tag, codec::float).flat_map(|mut channels| {
-                let message = || Message::new(move || format!("Input is not a list of {size} elements"));
+                let message =
+                    || Message::new(move || format!("Input is not a list of {size} elements"));
                 if channels.len() < size {
                     return DataResult::Error(message(), None);
                 }
@@ -101,7 +112,9 @@ impl Custom for TypedEntityData {
             let rest = rest.into_java_order();
             identifier(&id)
                 .flat_map(|name| lookup_built_in(registry, name))
-                .map(|id| Value::Record(vec![Value::Reference(id), Value::Nbt(Tag::Compound(rest))]))
+                .map(|id| {
+                    Value::Record(vec![Value::Reference(id), Value::Nbt(Tag::Compound(rest))])
+                })
                 .detach()
         })
     }
@@ -133,7 +146,10 @@ impl Custom for TypedEntityData {
         match tag(reader)? {
             Tag::Compound(mut data) => {
                 data.remove("id");
-                Ok(Value::Record(vec![Value::Reference(id), Value::Nbt(Tag::Compound(data.into_java_order()))]))
+                Ok(Value::Record(vec![
+                    Value::Reference(id),
+                    Value::Nbt(Tag::Compound(data.into_java_order())),
+                ]))
             }
             _ => Err(DecodeError::BadNbt),
         }
@@ -215,7 +231,11 @@ impl Custom for Container {
         let count = reader.length(MAX_SLOTS)?;
         let mut items = Vec::with_capacity(count);
         for _ in 0..count {
-            items.push(if reader.bool()? { read(&TEMPLATE, reader)? } else { Value::Absent });
+            items.push(if reader.bool()? {
+                read(&TEMPLATE, reader)?
+            } else {
+                Value::Absent
+            });
         }
         Ok(Value::List(items))
     }
@@ -248,11 +268,14 @@ fn debug_stick_entry<'a>(key: &'a str, value: &'a Tag) -> DataResult<'a, (Value,
         DataResult::Success(id) => {
             let name = registries::name_of(BLOCK, id);
             let property = codec::string(value).flat_map(move |property| {
-                let known = Block::from_name(name).is_some_and(|block| block.property(&property).is_some());
+                let known =
+                    Block::from_name(name).is_some_and(|block| block.property(&property).is_some());
                 if known {
                     DataResult::Success(Value::String(property))
                 } else {
-                    DataResult::error(move || format!("No property on {name} with name: {property}"))
+                    DataResult::error(move || {
+                        format!("No property on {name} with name: {property}")
+                    })
                 }
             });
             pair(DataResult::Success(Value::Reference(id)), property)
@@ -278,7 +301,9 @@ pub struct DebugStick;
 
 impl Custom for DebugStick {
     fn decode<'a>(&self, _: &dyn Context, tag: &'a Tag) -> DataResult<'a, Value> {
-        codec::map(tag).flat_map(|entries| map_entries(entries, debug_stick_entry, describe_block).map(Value::Map))
+        codec::map(tag).flat_map(|entries| {
+            map_entries(entries, debug_stick_entry, describe_block).map(Value::Map)
+        })
     }
 
     fn write(&self, value: &Value, out: &mut Vec<u8>) {
@@ -305,6 +330,8 @@ impl Custom for DebugStick {
 
     fn read(&self, reader: &mut Reader) -> Result<Value, DecodeError> {
         let data = tag(reader)?;
-        self.decode(&Stored, &data).into_result().map_err(|_| DecodeError::BadNbt)
+        self.decode(&Stored, &data)
+            .into_result()
+            .map_err(|_| DecodeError::BadNbt)
     }
 }

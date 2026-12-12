@@ -11,7 +11,12 @@ const POI_RADIUS: i32 = 64;
 const RAID_TRIGGER: &str = "minecraft:raid_trigger";
 
 impl Game {
-    pub(in crate::game) fn create_or_extend_raid(&mut self, id: ConnectionId, origin: [i32; 3], amplifier: i32) {
+    pub(in crate::game) fn create_or_extend_raid(
+        &mut self,
+        id: ConnectionId,
+        origin: [i32; 3],
+        amplifier: i32,
+    ) {
         let Some(player) = self.player(id) else {
             return;
         };
@@ -33,8 +38,11 @@ impl Game {
             Some(found) => found,
             None => raids.add(Raid::new(center, difficulty)),
         };
-        let found = raids.get_mut(raid).expect("the raid was just found or added");
-        let absorbed = (!found.started || found.omen_level < MAX_OMEN_LEVEL).then(|| found.absorb_omen(amplifier));
+        let found = raids
+            .get_mut(raid)
+            .expect("the raid was just found or added");
+        let absorbed = (!found.started || found.omen_level < MAX_OMEN_LEVEL)
+            .then(|| found.absorb_omen(amplifier));
         raids.set_dirty();
         if absorbed == Some(true) {
             let mut others = Vec::new();
@@ -48,7 +56,11 @@ impl Game {
 }
 
 fn village_center(level: &crate::world::Level, origin: [i32; 3]) -> [i32; 3] {
-    let records = level.poi.borrow_mut().in_range(&is_village_poi, origin, POI_RADIUS, Occupancy::IsOccupied);
+    let records =
+        level
+            .poi
+            .borrow_mut()
+            .in_range(&is_village_poi, origin, POI_RADIUS, Occupancy::IsOccupied);
     if records.is_empty() {
         return origin;
     }

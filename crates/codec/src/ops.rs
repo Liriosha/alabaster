@@ -112,16 +112,21 @@ pub fn string(tag: &Tag) -> DataResult<'_, String> {
 }
 
 pub fn enum_name<'a>(tag: &'a Tag, names: &[&str]) -> DataResult<'a, usize> {
-    let position = names.iter().position(|known| matches!(tag, Tag::String(name) if name == known));
+    let position = names
+        .iter()
+        .position(|known| matches!(tag, Tag::String(name) if name == known));
     match position {
         Some(index) => DataResult::Success(index),
-        None => string(tag).flat_map(|name| DataResult::error(move || format!("Unknown element name: {name}"))),
+        None => string(tag)
+            .flat_map(|name| DataResult::error(move || format!("Unknown element name: {name}"))),
     }
 }
 
 pub fn map(tag: &Tag) -> DataResult<'_, &Compound> {
     match (tag, json_nbt::node(tag)) {
-        (_, Some(node)) if node.kind == Kind::Null => DataResult::error(move || format!("Not a JSON object: {}", node.text)),
+        (_, Some(node)) if node.kind == Kind::Null => {
+            DataResult::error(move || format!("Not a JSON object: {}", node.text))
+        }
         (Tag::Compound(compound), _) => DataResult::Success(compound),
         (_, Some(node)) => DataResult::error(move || format!("Not a JSON object: {}", node.text)),
         (other, None) => DataResult::error(move || format!("Not a map: {other}")),
@@ -175,7 +180,10 @@ pub fn lenient_optional_field<'a, T>(
     }
 }
 
-pub fn list<'a, T>(tag: &'a Tag, mut element: impl for<'b> FnMut(&'b Tag) -> DataResult<'b, T>) -> DataResult<'a, Vec<T>> {
+pub fn list<'a, T>(
+    tag: &'a Tag,
+    mut element: impl for<'b> FnMut(&'b Tag) -> DataResult<'b, T>,
+) -> DataResult<'a, Vec<T>> {
     let mut decoded = Vec::new();
     let mut messages: Vec<Message<'a>> = Vec::new();
     let mut accept = |result: DataResult<'a, T>| match result {
@@ -187,9 +195,15 @@ pub fn list<'a, T>(tag: &'a Tag, mut element: impl for<'b> FnMut(&'b Tag) -> Dat
     };
     match tag {
         Tag::List(values) => values.iter().for_each(|value| accept(element(value))),
-        Tag::ByteArray(values) => values.iter().for_each(|value| accept(element(&Tag::Byte(*value)).detach())),
-        Tag::IntArray(values) => values.iter().for_each(|value| accept(element(&Tag::Int(*value)).detach())),
-        Tag::LongArray(values) => values.iter().for_each(|value| accept(element(&Tag::Long(*value)).detach())),
+        Tag::ByteArray(values) => values
+            .iter()
+            .for_each(|value| accept(element(&Tag::Byte(*value)).detach())),
+        Tag::IntArray(values) => values
+            .iter()
+            .for_each(|value| accept(element(&Tag::Int(*value)).detach())),
+        Tag::LongArray(values) => values
+            .iter()
+            .for_each(|value| accept(element(&Tag::Long(*value)).detach())),
         other => return not_a_list(other),
     }
     match messages.into_iter().rev().reduce(Message::append) {
@@ -215,8 +229,12 @@ pub fn int_stream(tag: &Tag) -> DataResult<'_, Vec<i32>> {
     let elements: Vec<&Tag> = match tag {
         Tag::IntArray(values) => return DataResult::Success(values.clone()),
         Tag::List(values) => values.iter().collect(),
-        Tag::ByteArray(values) => return DataResult::Success(values.iter().map(|value| i32::from(*value)).collect()),
-        Tag::LongArray(values) => return DataResult::Success(values.iter().map(|value| *value as i32).collect()),
+        Tag::ByteArray(values) => {
+            return DataResult::Success(values.iter().map(|value| i32::from(*value)).collect());
+        }
+        Tag::LongArray(values) => {
+            return DataResult::Success(values.iter().map(|value| *value as i32).collect());
+        }
         _ => return DataResult::fixed("Not a list"),
     };
     let numbers: Option<Vec<i32>> = elements
@@ -231,7 +249,9 @@ pub fn int_stream(tag: &Tag) -> DataResult<'_, Vec<i32>> {
 
 pub fn fixed_ints<const SIZE: usize>(tag: &Tag) -> DataResult<'_, [i32; SIZE]> {
     int_stream(tag).flat_map(|ints| {
-        let head = ints.get(..SIZE).map(|head| <[i32; SIZE]>::try_from(head).expect("the slice has SIZE ints"));
+        let head = ints
+            .get(..SIZE)
+            .map(|head| <[i32; SIZE]>::try_from(head).expect("the slice has SIZE ints"));
         let message = || Message::new(|| format!("Input is not a list of {SIZE} ints"));
         match head {
             Some(head) if ints.len() == SIZE => DataResult::Success(head),
@@ -241,14 +261,21 @@ pub fn fixed_ints<const SIZE: usize>(tag: &Tag) -> DataResult<'_, [i32; SIZE]> {
 }
 
 pub fn uuid(tag: &Tag) -> DataResult<'_, u128> {
-    fixed_ints::<UUID_INTS>(tag).map(|ints| ints.iter().fold(0u128, |uuid, part| uuid << 32 | u128::from(*part as u32)))
+    fixed_ints::<UUID_INTS>(tag).map(|ints| {
+        ints.iter()
+            .fold(0u128, |uuid, part| uuid << 32 | u128::from(*part as u32))
+    })
 }
 
 fn json_int_stream(tag: &Tag) -> DataResult<'_, Vec<i32>> {
     let Tag::List(elements) = tag else {
         return not_a_list(tag);
     };
-    match elements.iter().map(|element| number(element).into_result().ok().map(Number::int_value)).collect() {
+    match elements
+        .iter()
+        .map(|element| number(element).into_result().ok().map(Number::int_value))
+        .collect()
+    {
         Some(numbers) => DataResult::Success(numbers),
         None => {
             let shown = json_nbt::shown(tag);

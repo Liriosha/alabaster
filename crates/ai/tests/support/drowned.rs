@@ -33,7 +33,9 @@ impl World {
         let searching = self.hunt.reef.searching;
         let target = self.target().and_then(|id| self.combatant(id));
         let wants_to_swim = searching || target.is_some_and(|target| target.in_water);
-        let rising = target.is_some_and(|target| target.glimpse.position[1] > self.body.position[1]) || searching;
+        let rising = target
+            .is_some_and(|target| target.glimpse.position[1] > self.body.position[1])
+            || searching;
         let swimming = wants_to_swim && self.in_water();
         self.controls.movement.style = MoveStyle::Drowned(DrownedSteering { swimming, rising });
     }
@@ -65,7 +67,8 @@ impl DrownedView for World {
     }
 
     fn path_target(&self) -> Option<[i32; 3]> {
-        self.navigating.then(|| self.target.map(|axis| axis.floor() as i32))
+        self.navigating
+            .then(|| self.target.map(|axis| axis.floor() as i32))
     }
 
     fn start_using_main_hand(&mut self) {

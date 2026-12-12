@@ -1,12 +1,12 @@
-use calcite_math::JavaFloat;
 use calcite_java::mth;
+use calcite_math::JavaFloat;
 use calcite_random::RandomSource;
 use calcite_world::HeightmapKind;
 
-use super::soaring::{center_distance_sqr, podium_top};
-use super::{Arena, Me, Part, Phase};
 use super::DragonAct;
+use super::soaring::{center_distance_sqr, podium_top};
 use super::walls::Walls;
+use super::{Arena, Me, Part, Phase};
 use crate::game::entities::entity::{Behavior, Entity};
 use crate::game::entities::game_event;
 use crate::game::entities::mob::gaze::{dot, normalize};
@@ -59,7 +59,8 @@ fn flapping(old: f32, now: f32) -> bool {
 }
 
 pub fn ai_step(entity: &mut Entity, arena: &Arena, effects: &mut Vec<Effect>) {
-    if steer(entity, arena, effects) && super::dragon_of(entity).is_some_and(|dragon| dragon.fight) {
+    if steer(entity, arena, effects) && super::dragon_of(entity).is_some_and(|dragon| dragon.fight)
+    {
         effects.push(super::life::seen(entity));
     }
 }
@@ -81,7 +82,10 @@ fn steer(entity: &mut Entity, arena: &Arena, effects: &mut Vec<Effect>) -> bool 
     if !me.dragon.fight && arena.fight.is_some_and(|fight| fight.dragon == Some(uuid)) {
         me.dragon.fight = true;
     }
-    let arena = &Arena { fight: arena.fight.filter(|_| me.dragon.fight), ..*arena };
+    let arena = &Arena {
+        fight: arena.fight.filter(|_| me.dragon.fight),
+        ..*arena
+    };
     me.dragon.o_flap_time = me.dragon.flap_time;
     if dying {
         for _ in 0..3 {
@@ -126,7 +130,11 @@ fn steer(entity: &mut Entity, arena: &Arena, effects: &mut Vec<Effect>) -> bool 
 
 fn check_crystals(me: &mut Me, arena: &Arena, area: Aabb) {
     if let Some(crystal) = me.dragon.nearest_crystal {
-        if arena.store.get(crystal).is_none_or(|crystal| crystal.removed) {
+        if arena
+            .store
+            .get(crystal)
+            .is_none_or(|crystal| crystal.removed)
+        {
             me.dragon.nearest_crystal = None;
         } else if me.tick_count % HEAL_INTERVAL == 0 {
             let health = health(me.data);
@@ -142,7 +150,11 @@ fn check_crystals(me: &mut Me, arena: &Arena, area: Aabb) {
     let mut nearest = None;
     let mut closest = f64::MAX;
     for id in arena.store.search(&area) {
-        let Some(crystal) = arena.store.get(id).filter(|entity| matches!(entity.behavior, Behavior::Crystal)) else {
+        let Some(crystal) = arena
+            .store
+            .get(id)
+            .filter(|entity| matches!(entity.behavior, Behavior::Crystal))
+        else {
             continue;
         };
         let [x, y, z] = crystal.body.position;
@@ -188,13 +200,22 @@ fn fly(me: &mut Me) {
         me.body.rotation[0] += me.dragon.y_rot_a * TURN_STEP;
     }
     let span = (2.0 / (distance + 1.0)) as f32;
-    me.body.move_relative(THRUST * (alignment * span + (1.0 - span)), [0.0, 0.0, -1.0]);
-    let scale = if me.dragon.in_wall { f64::from(WALL_DRAG) } else { 1.0 };
+    me.body
+        .move_relative(THRUST * (alignment * span + (1.0 - span)), [0.0, 0.0, -1.0]);
+    let scale = if me.dragon.in_wall {
+        f64::from(WALL_DRAG)
+    } else {
+        1.0
+    };
     let step = me.body.delta.map(|axis| axis * scale);
     me.body.position = [0, 1, 2].map(|axis| me.body.position[axis] + step[axis]);
     let actual = normalize(me.body.delta);
     let slide = SLIDE_BASE + SLIDE_SCALE * (dot(actual, facing) + 1.0) / 2.0;
-    me.body.delta = [me.body.delta[0] * slide, me.body.delta[1] * f64::from(VERTICAL_DRAG), me.body.delta[2] * slide];
+    me.body.delta = [
+        me.body.delta[0] * slide,
+        me.body.delta[1] * f64::from(VERTICAL_DRAG),
+        me.body.delta[2] * slide,
+    ];
 }
 
 fn set_part(me: &mut Me, part: Part, [dx, dy, dz]: [f64; 3]) {
@@ -215,30 +236,75 @@ fn place_parts(me: &mut Me, effects: &mut Vec<Effect>) {
     let (cc_tilt, ss_tilt) = (cos(tilt), sin(tilt));
     let rot1 = me.y_rot() * mth::DEG_TO_RAD;
     let (ss1, cc1) = (sin(rot1), cos(rot1));
-    set_part(me, Part::Body, [f64::from(ss1 * 0.5), 0.0, f64::from(-cc1 * 0.5)]);
-    set_part(me, Part::Wing1, [f64::from(cc1 * 4.5), 2.0, f64::from(ss1 * 4.5)]);
-    set_part(me, Part::Wing2, [f64::from(cc1 * -4.5), 2.0, f64::from(ss1 * -4.5)]);
+    set_part(
+        me,
+        Part::Body,
+        [f64::from(ss1 * 0.5), 0.0, f64::from(-cc1 * 0.5)],
+    );
+    set_part(
+        me,
+        Part::Wing1,
+        [f64::from(cc1 * 4.5), 2.0, f64::from(ss1 * 4.5)],
+    );
+    set_part(
+        me,
+        Part::Wing2,
+        [f64::from(cc1 * -4.5), 2.0, f64::from(ss1 * -4.5)],
+    );
     if me.living.hurt_time <= 0 {
         let sitting = me.dragon.phases.current().sitting();
         let body = me.dragon.part_box(Part::Body);
-        let center = [(body.min[0] + body.max[0]) / 2.0, (body.min[2] + body.max[2]) / 2.0];
+        let center = [
+            (body.min[0] + body.max[0]) / 2.0,
+            (body.min[2] + body.max[2]) / 2.0,
+        ];
         for wing in [Part::Wing1, Part::Wing2] {
-            let area = me.dragon.part_box(wing).inflate(WING_REACH).moved(WING_DROP);
-            effects.push(Effect::Dragon(DragonAct::Wing { area, center, sitting }));
+            let area = me
+                .dragon
+                .part_box(wing)
+                .inflate(WING_REACH)
+                .moved(WING_DROP);
+            effects.push(Effect::Dragon(DragonAct::Wing {
+                area,
+                center,
+                sitting,
+            }));
         }
         for part in [Part::Head, Part::Neck] {
-            effects.push(Effect::Dragon(DragonAct::Bite(me.dragon.part_box(part).inflate(BITE_REACH))));
+            effects.push(Effect::Dragon(DragonAct::Bite(
+                me.dragon.part_box(part).inflate(BITE_REACH),
+            )));
         }
     }
     let turn = me.y_rot() * mth::DEG_TO_RAD - me.dragon.y_rot_a * 0.01;
     let (ss2, cc2) = (sin(turn), cos(turn));
     let lift = head_y_offset(me);
-    set_part(me, Part::Head, [f64::from(ss2 * 6.5 * cc_tilt), f64::from(lift + ss_tilt * 6.5), f64::from(-cc2 * 6.5 * cc_tilt)]);
-    set_part(me, Part::Neck, [f64::from(ss2 * 5.5 * cc_tilt), f64::from(lift + ss_tilt * 5.5), f64::from(-cc2 * 5.5 * cc_tilt)]);
+    set_part(
+        me,
+        Part::Head,
+        [
+            f64::from(ss2 * 6.5 * cc_tilt),
+            f64::from(lift + ss_tilt * 6.5),
+            f64::from(-cc2 * 6.5 * cc_tilt),
+        ],
+    );
+    set_part(
+        me,
+        Part::Neck,
+        [
+            f64::from(ss2 * 5.5 * cc_tilt),
+            f64::from(lift + ss_tilt * 5.5),
+            f64::from(-cc2 * 5.5 * cc_tilt),
+        ],
+    );
     let p1 = me.dragon.history.get(5);
-    for (index, part) in [Part::Tail1, Part::Tail2, Part::Tail3].into_iter().enumerate() {
+    for (index, part) in [Part::Tail1, Part::Tail2, Part::Tail3]
+        .into_iter()
+        .enumerate()
+    {
         let p0 = me.dragon.history.get(12 + index as i32 * 2);
-        let rot = me.y_rot() * mth::DEG_TO_RAD + mth::wrap_degrees_double(f64::from(p0.y_rot - p1.y_rot)) as f32 * mth::DEG_TO_RAD;
+        let rot = me.y_rot() * mth::DEG_TO_RAD
+            + mth::wrap_degrees_double(f64::from(p0.y_rot - p1.y_rot)) as f32 * mth::DEG_TO_RAD;
         let (ss, cc) = (sin(rot), cos(rot));
         let reach = (index as f32 + 1.0) * 2.0;
         let x = -(ss1 * 1.5 + ss * reach) * cc_tilt;

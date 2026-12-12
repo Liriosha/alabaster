@@ -1,9 +1,13 @@
+mod broken_regions;
+mod feature_order;
+mod forced;
 #[path = "../creation_parity/launch.rs"]
 mod launch;
 #[path = "../../../datafix/tests/support/old_worlds.rs"]
 mod old_worlds;
 #[path = "../network_parity/regions.rs"]
 mod regions;
+mod resume;
 #[path = "../network_parity/saved.rs"]
 mod saved;
 #[path = "../../../datafix/tests/support/scenes.rs"]
@@ -11,10 +15,6 @@ mod scenes;
 #[allow(dead_code)]
 #[path = "../creation_parity/startup.rs"]
 mod startup;
-mod broken_regions;
-mod feature_order;
-mod forced;
-mod resume;
 mod storage;
 mod ticking_race;
 mod timing;
@@ -32,10 +32,16 @@ const REGENERATED: [&str; 2] = ["1.16.5", "1.12.2"];
 const FORCE_UPGRADE: &str = "--forceUpgrade";
 const FLATTENED: [&str; 1] = ["1.12.2"];
 const TICKING_RACE: [&str; 2] = ["1.16.5", "1.12.2"];
-const PROPERTIES: &str = "online-mode=false\nserver-ip=127.0.0.1\nserver-port=0\nsync-chunk-writes=false\n";
+const PROPERTIES: &str =
+    "online-mode=false\nserver-ip=127.0.0.1\nserver-port=0\nsync-chunk-writes=false\n";
 
 fn copy_world(from: &Path, to: &Path) {
-    let status = Command::new("cp").arg("-r").arg(from).arg(to.join("world")).status().expect("cp runs");
+    let status = Command::new("cp")
+        .arg("-r")
+        .arg(from)
+        .arg(to.join("world"))
+        .status()
+        .expect("cp runs");
     assert!(status.success(), "cannot copy {}", from.display());
     let _ = std::fs::remove_file(to.join("world/session.lock"));
 }
@@ -62,7 +68,12 @@ struct Case {
 }
 
 fn check(version: &'static str) {
-    run(&Case { version, args: &["nogui"], forced: Forced::Spawn, prepare: None });
+    run(&Case {
+        version,
+        args: &["nogui"],
+        forced: Forced::Spawn,
+        prepare: None,
+    });
 }
 
 fn run(case: &Case) {
@@ -71,8 +82,16 @@ fn run(case: &Case) {
         Forced::Sites => old_worlds::sites_world(),
         _ => old_worlds::world(version),
     };
-    let prepared = if case.prepare.is_some() { "-prepared" } else { "" };
-    let sites = if case.forced == Forced::Sites { "-sites" } else { "" };
+    let prepared = if case.prepare.is_some() {
+        "-prepared"
+    } else {
+        ""
+    };
+    let sites = if case.forced == Forced::Sites {
+        "-sites"
+    } else {
+        ""
+    };
     let name = format!("{version}{}{prepared}{sites}", case.args.join(""));
     let vanilla_dir = scratch_dir(&format!("upgrade-{name}-vanilla"));
     let our_dir = scratch_dir(&format!("upgrade-{name}-ours"));
@@ -91,9 +110,17 @@ fn run(case: &Case) {
         }
     }
     let listed = thread::scope(|scope| {
-        let vanilla = scope.spawn(|| launch::vanilla_start_and_stop(&vanilla_dir, case.args, true, || upgrader::last_listed(&vanilla_dir)));
-        scope.spawn(|| launch::start_and_stop(second(&our_dir, case.args), &our_dir, "our server", true));
-        vanilla.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+        let vanilla = scope.spawn(|| {
+            launch::vanilla_start_and_stop(&vanilla_dir, case.args, true, || {
+                upgrader::last_listed(&vanilla_dir)
+            })
+        });
+        scope.spawn(|| {
+            launch::start_and_stop(second(&our_dir, case.args), &our_dir, "our server", true)
+        });
+        vanilla
+            .join()
+            .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
     });
     for dir in [&vanilla_dir, &our_dir] {
         timing::drop_throttled_progress(dir);
@@ -119,44 +146,86 @@ fn run(case: &Case) {
     let mut failures = startup::compare(&vanilla_dir, &our_dir, &upgrader::THREADS);
     failures.extend(storage::compare_layout(&vanilla_dir, &our_dir));
     failures.extend(saved::compare(&vanilla_dir, &our_dir));
-    failures.extend(regions::compare(&vanilla_dir, &our_dir, regions::View::Saved, None));
+    failures.extend(regions::compare(
+        &vanilla_dir,
+        &our_dir,
+        regions::View::Saved,
+        None,
+    ));
     failures.extend(storage::compare_chunks(&vanilla_dir, &our_dir, "poi"));
     if case.forced == Forced::Nothing {
         failures.extend(storage::compare_chunks(&vanilla_dir, &our_dir, "entities"));
     }
-    assert!(failures.is_empty(), "{name}: {} differences
-{}", failures.len(), failures.join("
-"));
+    assert!(
+        failures.is_empty(),
+        "{name}: {} differences
+{}",
+        failures.len(),
+        failures.join(
+            "
+"
+        )
+    );
 }
 
 #[test]
 fn force_upgrade_1_20_4() {
-    run(&Case { version: "1.20.4", args: &["nogui", "--forceUpgrade"], forced: Forced::Nothing, prepare: None });
+    run(&Case {
+        version: "1.20.4",
+        args: &["nogui", "--forceUpgrade"],
+        forced: Forced::Nothing,
+        prepare: None,
+    });
 }
 
 #[test]
 fn erase_cache_1_19_4() {
-    run(&Case { version: "1.19.4", args: &["nogui", "--forceUpgrade", "--eraseCache"], forced: Forced::Nothing, prepare: None });
+    run(&Case {
+        version: "1.19.4",
+        args: &["nogui", "--forceUpgrade", "--eraseCache"],
+        forced: Forced::Nothing,
+        prepare: None,
+    });
 }
 
 #[test]
 fn recreate_region_files_1_21_4() {
-    run(&Case { version: "1.21.4", args: &["nogui", "--recreateRegionFiles"], forced: Forced::Nothing, prepare: None });
+    run(&Case {
+        version: "1.21.4",
+        args: &["nogui", "--recreateRegionFiles"],
+        forced: Forced::Nothing,
+        prepare: None,
+    });
 }
 
 #[test]
 fn broken_regions_1_21_4() {
-    run(&Case { version: "1.21.4", args: &["nogui", "--recreateRegionFiles"], forced: Forced::Nothing, prepare: Some(broken_regions::add) });
+    run(&Case {
+        version: "1.21.4",
+        args: &["nogui", "--recreateRegionFiles"],
+        forced: Forced::Nothing,
+        prepare: Some(broken_regions::add),
+    });
 }
 
 #[test]
 fn resume_file_fix_1_21_4() {
-    run(&Case { version: "1.21.4", args: &["nogui"], forced: Forced::Nothing, prepare: Some(resume::leave_mid_fix) });
+    run(&Case {
+        version: "1.21.4",
+        args: &["nogui"],
+        forced: Forced::Nothing,
+        prepare: Some(resume::leave_mid_fix),
+    });
 }
 
 #[test]
 fn force_upgrade_1_12_2() {
-    run(&Case { version: "1.12.2", args: &["nogui", "--forceUpgrade"], forced: Forced::Nothing, prepare: None });
+    run(&Case {
+        version: "1.12.2",
+        args: &["nogui", "--forceUpgrade"],
+        forced: Forced::Nothing,
+        prepare: None,
+    });
 }
 
 #[test]
@@ -186,5 +255,10 @@ fn from_1_12_2() {
 
 #[test]
 fn surface_sites_1_16_5() {
-    run(&Case { version: scenes::SITES_VERSION, args: &["nogui"], forced: Forced::Sites, prepare: None });
+    run(&Case {
+        version: scenes::SITES_VERSION,
+        args: &["nogui"],
+        forced: Forced::Sites,
+        prepare: None,
+    });
 }

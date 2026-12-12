@@ -9,8 +9,8 @@ use crate::layout::Ty;
 use crate::read::reread;
 use crate::tables::{ATTRIBUTE_MODIFIER_NAMES, ATTRIBUTE_MODIFIER_UUIDS, TRIAL_SPAWNER_CONFIGS};
 use crate::tag::{
-    as_double, compound, get, get_mut, ints, is_number, list_of, number_float, number_int, number_long, remove, rename_and_fix, rename_field, set, stream, string,
-    text, update,
+    as_double, compound, get, get_mut, ints, is_number, list_of, number_float, number_int,
+    number_long, remove, rename_and_fix, rename_field, set, stream, string, text, update,
 };
 
 pub fn register(out: &mut Vec<(u32, FixFn)>) {
@@ -22,15 +22,19 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             }
         });
     }));
-    out.push((39390, |cx| remove_feature_flags(cx, &["minecraft:update_1_21"])));
+    out.push((39390, |cx| {
+        remove_feature_flags(cx, &["minecraft:update_1_21"])
+    }));
     out.push((39450, |cx| {
         cx.each(Ty::ItemStack, |stack| {
             if let Some(components) = get_mut(stack, "components")
                 && let Some(attributes) = get_mut(components, "minecraft:attribute_modifiers")
             {
-                update(attributes, "modifiers", |modifiers| match stream(&modifiers) {
-                    Some(items) => Tag::List(merge_modifiers(items)),
-                    None => modifiers,
+                update(attributes, "modifiers", |modifiers| {
+                    match stream(&modifiers) {
+                        Some(items) => Tag::List(merge_modifiers(items)),
+                        None => modifiers,
+                    }
                 });
             }
         });
@@ -39,7 +43,8 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     out.push((39450, |cx| cx.each(Ty::Player, entity_attributes)));
     out.push((39450, |cx| {
         cx.block_entity("minecraft:jukebox", |jukebox| {
-            let ticks = number_long(get(jukebox, "TickCount"), 0).wrapping_sub(number_long(get(jukebox, "RecordStartTick"), 0));
+            let ticks = number_long(get(jukebox, "TickCount"), 0)
+                .wrapping_sub(number_long(get(jukebox, "RecordStartTick"), 0));
             for key in ["IsPlaying", "TickCount", "RecordStartTick"] {
                 remove(jukebox, key);
             }
@@ -52,7 +57,9 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
         cx.block_entity("minecraft:banner", ominous_banner);
         cx.items("minecraft:white_banner", ominous_banner);
     }));
-    out.push((40550, |cx| rename_attributes(cx, true, attribute_without_prefix)));
+    out.push((40550, |cx| {
+        rename_attributes(cx, true, attribute_without_prefix)
+    }));
     out.push((40590, |cx| {
         let output = cx.output();
         cx.each(Ty::DataComponents, |components| {
@@ -61,13 +68,22 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             }
         });
     }));
-    out.push((40610, |cx| cx.block_entity("minecraft:trial_spawner", trial_spawner_configs)));
+    out.push((40610, |cx| {
+        cx.block_entity("minecraft:trial_spawner", trial_spawner_configs)
+    }));
     out.push((40640, |cx| {
-        fix_component(cx, "minecraft:fire_resistant", "minecraft:damage_resistant", |_| Some(compound([("types", string("#minecraft:is_fire"))])));
+        fix_component(
+            cx,
+            "minecraft:fire_resistant",
+            "minecraft:damage_resistant",
+            |_| Some(compound([("types", string("#minecraft:is_fire"))])),
+        );
     }));
     out.push((40670, |cx| cx.each(Ty::Entity, split_boat)));
     out.push((40670, |cx| remove_feature_flags(cx, &["minecraft:bundle"])));
-    out.push((40680, |cx| fix_component(cx, "minecraft:lock", "minecraft:lock", lock_predicate)));
+    out.push((40680, |cx| {
+        fix_component(cx, "minecraft:lock", "minecraft:lock", lock_predicate)
+    }));
     out.push((40680, |cx| {
         cx.each(Ty::BlockEntity, |block_entity| {
             if let Some(lock) = remove(block_entity, "Lock")
@@ -84,7 +100,11 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             }
         });
     }));
-    out.push((41730, |cx| cx.entity("minecraft:tnt_minecart", |minecart| rename_field(minecart, "TNTFuse", "fuse"))));
+    out.push((41730, |cx| {
+        cx.entity("minecraft:tnt_minecart", |minecart| {
+            rename_field(minecart, "TNTFuse", "fuse")
+        })
+    }));
     out.push((41750, |cx| {
         cx.each(Ty::DataComponents, |components| {
             if let Some(equippable) = get_mut(components, "minecraft:equippable") {
@@ -95,7 +115,11 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     out.push((41750, |cx| {
         cx.each(Ty::DataComponents, |components| {
             update(components, "minecraft:custom_model_data", |data| {
-                let value = if is_number(&data) { number_float(Some(&data), 0.0) } else { 0.0 };
+                let value = if is_number(&data) {
+                    number_float(Some(&data), 0.0)
+                } else {
+                    0.0
+                };
                 compound([("floats", Tag::List(vec![Tag::Float(value)]))])
             });
         });
@@ -107,8 +131,14 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             }
         });
     }));
-    out.push((41760, |cx| fix_component(cx, "minecraft:lock", "minecraft:lock", |lock| (!broken_lock(&lock)).then_some(lock))));
-    out.push((41800, |cx| remove_feature_flags(cx, &["minecraft:winter_drop"])));
+    out.push((41760, |cx| {
+        fix_component(cx, "minecraft:lock", "minecraft:lock", |lock| {
+            (!broken_lock(&lock)).then_some(lock)
+        })
+    }));
+    out.push((41800, |cx| {
+        remove_feature_flags(cx, &["minecraft:winter_drop"])
+    }));
     out.push((41810, |cx| furnace_burn_time(cx, "minecraft:furnace")));
     out.push((41810, |cx| furnace_burn_time(cx, "minecraft:smoker")));
     out.push((41810, |cx| furnace_burn_time(cx, "minecraft:blast_furnace")));
@@ -116,7 +146,9 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     out.push((41870, |cx| base_value(cx, "minecraft:bee", 48.0, 16.0)));
     out.push((41870, |cx| base_value(cx, "minecraft:allay", 48.0, 16.0)));
     out.push((41870, |cx| base_value(cx, "minecraft:llama", 40.0, 16.0)));
-    out.push((41870, |cx| base_value(cx, "minecraft:piglin_brute", 16.0, 12.0)));
+    out.push((41870, |cx| {
+        base_value(cx, "minecraft:piglin_brute", 16.0, 12.0)
+    }));
     out.push((41870, |cx| base_value(cx, "minecraft:warden", 16.0, 24.0)));
 }
 
@@ -143,19 +175,32 @@ fn merge_modifiers(modifiers: Vec<Tag>) -> Vec<Tag> {
     for mut modifier in modifiers {
         let uuid = modifier_uuid(&modifier);
         let name = text(get(&modifier, "name")).unwrap_or("").to_owned();
-        let by_uuid = uuid.and_then(|uuid| ATTRIBUTE_MODIFIER_UUIDS.iter().find(|(known, _)| *known == uuid)).map(|(_, id)| *id);
-        let by_name = ATTRIBUTE_MODIFIER_NAMES.iter().find(|(known, _)| *known == name).map(|(_, id)| *id);
+        let by_uuid = uuid
+            .and_then(|uuid| {
+                ATTRIBUTE_MODIFIER_UUIDS
+                    .iter()
+                    .find(|(known, _)| *known == uuid)
+            })
+            .map(|(_, id)| *id);
+        let by_name = ATTRIBUTE_MODIFIER_NAMES
+            .iter()
+            .find(|(known, _)| *known == name)
+            .map(|(_, id)| *id);
         let id = match (by_uuid, by_name) {
             (Some(id), _) => id.to_owned(),
             (None, Some(id)) => {
                 if let Some((_, earlier)) = merged.iter_mut().find(|(known, _)| known == id) {
-                    let total = as_double(get(earlier, "amount"), 0.0) + as_double(get(&modifier, "amount"), 0.0);
+                    let total = as_double(get(earlier, "amount"), 0.0)
+                        + as_double(get(&modifier, "amount"), 0.0);
                     set(earlier, "amount", Tag::Double(total));
                     continue;
                 }
                 id.to_owned()
             }
-            (None, None) => format!("minecraft:{}", uuid.map_or("unknown".to_owned(), calcite_java::uuid::uuid_to_string)),
+            (None, None) => format!(
+                "minecraft:{}",
+                uuid.map_or("unknown".to_owned(), calcite_java::uuid::uuid_to_string)
+            ),
         };
         set(&mut modifier, "id", string(&id));
         remove(&mut modifier, "uuid");
@@ -166,19 +211,31 @@ fn merge_modifiers(modifiers: Vec<Tag>) -> Vec<Tag> {
 }
 
 fn entity_attributes(entity: &mut Tag) {
-    rename_and_fix(entity, "Attributes", "attributes", |attributes| match stream(&attributes) {
-        Some(items) => Tag::List(items.into_iter().map(attribute).collect()),
-        None => attributes,
-    });
+    rename_and_fix(
+        entity,
+        "Attributes",
+        "attributes",
+        |attributes| match stream(&attributes) {
+            Some(items) => Tag::List(items.into_iter().map(attribute).collect()),
+            None => attributes,
+        },
+    );
 }
 
 fn attribute(mut attribute: Tag) -> Tag {
     rename_field(&mut attribute, "Name", "id");
     rename_field(&mut attribute, "Base", "base");
-    rename_and_fix(&mut attribute, "Modifiers", "modifiers", |modifiers| match stream(&modifiers) {
-        Some(items) => Tag::List(merge_modifiers(items.into_iter().map(entity_modifier).collect())),
-        None => modifiers,
-    });
+    rename_and_fix(
+        &mut attribute,
+        "Modifiers",
+        "modifiers",
+        |modifiers| match stream(&modifiers) {
+            Some(items) => Tag::List(merge_modifiers(
+                items.into_iter().map(entity_modifier).collect(),
+            )),
+            None => modifiers,
+        },
+    );
     attribute
 }
 
@@ -198,13 +255,23 @@ fn entity_modifier(mut modifier: Tag) -> Tag {
 }
 
 fn ominous_banner(holder: &mut Tag) {
-    let Some(components) = get_mut(holder, "components") else { return };
+    let Some(components) = get_mut(holder, "components") else {
+        return;
+    };
     let ominous = text(get(components, "minecraft:item_name")).is_some_and(|name| {
         let translation = calcite_java::json::parse_lenient(name).ok();
-        translation.as_ref().and_then(|json| json.get("translate")).and_then(|key| key.as_str()) == Some("block.minecraft.ominous_banner")
+        translation
+            .as_ref()
+            .and_then(|json| json.get("translate"))
+            .and_then(|key| key.as_str())
+            == Some("block.minecraft.ominous_banner")
     });
     if ominous {
-        set(components, "minecraft:item_name", string(r#"{"translate":"block.minecraft.ominous_banner"}"#));
+        set(
+            components,
+            "minecraft:item_name",
+            string(r#"{"translate":"block.minecraft.ominous_banner"}"#),
+        );
         set(components, "minecraft:rarity", string("uncommon"));
     }
 }
@@ -220,15 +287,23 @@ fn attribute_without_prefix(id: &str) -> String {
 }
 
 fn food_to_consumable(components: &mut Tag) -> bool {
-    let Some(mut food) = get(components, "minecraft:food").cloned() else { return false };
+    let Some(mut food) = get(components, "minecraft:food").cloned() else {
+        return false;
+    };
     let seconds = number_float(get(&food, "eat_seconds"), 1.6);
     let effects = list_of(get(&food, "effects"))
         .into_iter()
         .map(|effect| {
             compound([
                 ("type", string("minecraft:apply_effects")),
-                ("effects", Tag::List(get(&effect, "effect").cloned().into_iter().collect())),
-                ("probability", Tag::Float(number_float(get(&effect, "probability"), 1.0))),
+                (
+                    "effects",
+                    Tag::List(get(&effect, "effect").cloned().into_iter().collect()),
+                ),
+                (
+                    "probability",
+                    Tag::Float(number_float(get(&effect, "probability"), 1.0)),
+                ),
             ])
         })
         .collect();
@@ -239,16 +314,42 @@ fn food_to_consumable(components: &mut Tag) -> bool {
         remove(&mut food, key);
     }
     set(components, "minecraft:food", food);
-    set(components, "minecraft:consumable", compound([("consume_seconds", Tag::Float(seconds)), ("on_consume_effects", Tag::List(effects))]));
+    set(
+        components,
+        "minecraft:consumable",
+        compound([
+            ("consume_seconds", Tag::Float(seconds)),
+            ("on_consume_effects", Tag::List(effects)),
+        ]),
+    );
     true
 }
 
 fn trial_spawner_configs(spawner: &mut Tag) {
-    let (Some(normal), Some(ominous)) = (get(spawner, "normal_config"), get(spawner, "ominous_config")) else { return };
-    let Some((name, _, _)) = trial_configs().iter().rev().find(|(_, known, variants)| known == normal && variants.contains(ominous)) else { return };
+    let (Some(normal), Some(ominous)) = (
+        get(spawner, "normal_config"),
+        get(spawner, "ominous_config"),
+    ) else {
+        return;
+    };
+    let Some((name, _, _)) = trial_configs()
+        .iter()
+        .rev()
+        .find(|(_, known, variants)| known == normal && variants.contains(ominous))
+    else {
+        return;
+    };
     let name = format!("minecraft:{name}");
-    set(spawner, "normal_config", Tag::String(format!("{name}/normal")));
-    set(spawner, "ominous_config", Tag::String(format!("{name}/ominous")));
+    set(
+        spawner,
+        "normal_config",
+        Tag::String(format!("{name}/normal")),
+    );
+    set(
+        spawner,
+        "ominous_config",
+        Tag::String(format!("{name}/ominous")),
+    );
 }
 
 fn trial_configs() -> &'static [(&'static str, Tag, [Tag; 3])] {
@@ -271,19 +372,30 @@ fn trial_configs() -> &'static [(&'static str, Tag, [Tag; 3])] {
 
 fn snbt(text: &str) -> Tag {
     let mut reader = calcite_brigadier::StringReader::new(text);
-    calcite_snbt::parse::<calcite_snbt::Problem>(&mut reader).unwrap_or_else(|_| panic!("vanilla's trial spawner config parses: {text}"))
+    calcite_snbt::parse::<calcite_snbt::Problem>(&mut reader)
+        .unwrap_or_else(|_| panic!("vanilla's trial spawner config parses: {text}"))
 }
 
 fn merge(into: &mut Tag, from: &Tag) {
-    let (Tag::Compound(into), Tag::Compound(from)) = (into, from) else { return };
+    let (Tag::Compound(into), Tag::Compound(from)) = (into, from) else {
+        return;
+    };
     for (key, value) in from.iter() {
         into.insert(key.to_owned(), value.clone());
     }
 }
 
 fn remove_spawner_defaults(config: &mut Tag) {
-    let int = |config: &Tag, key: &str| get(config, key).filter(|value| is_number(value)).map_or(0, |value| number_int(Some(value), 0));
-    let float = |config: &Tag, key: &str| get(config, key).filter(|value| is_number(value)).map_or(0.0, |value| number_float(Some(value), 0.0));
+    let int = |config: &Tag, key: &str| {
+        get(config, key)
+            .filter(|value| is_number(value))
+            .map_or(0, |value| number_int(Some(value), 0))
+    };
+    let float = |config: &Tag, key: &str| {
+        get(config, key)
+            .filter(|value| is_number(value))
+            .map_or(0.0, |value| number_float(Some(value), 0.0))
+    };
     let defaults: [(&str, bool, f32); 6] = [
         ("spawn_range", true, 4.0),
         ("total_mobs", false, 6.0),
@@ -293,7 +405,11 @@ fn remove_spawner_defaults(config: &mut Tag) {
         ("ticks_between_spawn", true, 40.0),
     ];
     for (key, whole, default) in defaults {
-        let at_default = if whole { int(config, key) as f32 == default } else { float(config, key) == default };
+        let at_default = if whole {
+            int(config, key) as f32 == default
+        } else {
+            float(config, key) == default
+        };
         if at_default {
             remove(config, key);
         }
@@ -303,7 +419,10 @@ fn remove_spawner_defaults(config: &mut Tag) {
 fn lock_predicate(lock: Tag) -> Option<Tag> {
     let name = text(Some(&lock)).filter(|name| !name.is_empty())?;
     let quoted = format!("\"{}\"", name.replace('\\', "\\\\").replace('"', "\\\""));
-    Some(compound([("components", compound([("minecraft:custom_name", Tag::String(quoted))]))]))
+    Some(compound([(
+        "components",
+        compound([("minecraft:custom_name", Tag::String(quoted))]),
+    )]))
 }
 
 fn single<'a>(tag: &'a Tag, key: &str) -> Option<&'a Tag> {
@@ -314,7 +433,9 @@ fn single<'a>(tag: &'a Tag, key: &str) -> Option<&'a Tag> {
 }
 
 fn broken_lock(lock: &Tag) -> bool {
-    single(lock, "components").and_then(|components| single(components, "minecraft:custom_name")).is_some_and(|name| text(Some(name)) == Some("\"\""))
+    single(lock, "components")
+        .and_then(|components| single(components, "minecraft:custom_name"))
+        .is_some_and(|name| text(Some(name)) == Some("\"\""))
 }
 
 fn split_boat(entity: &mut Tag) {
@@ -326,7 +447,13 @@ fn split_boat(entity: &mut Tag) {
     let id = match (wood.as_deref(), chest) {
         (Some("bamboo"), false) => "minecraft:bamboo_raft".to_owned(),
         (Some("bamboo"), true) => "minecraft:bamboo_chest_raft".to_owned(),
-        (Some(wood @ ("spruce" | "birch" | "jungle" | "acacia" | "cherry" | "dark_oak" | "mangrove")), chest) => boat_id(wood, chest),
+        (
+            Some(
+                wood @ ("spruce" | "birch" | "jungle" | "acacia" | "cherry" | "dark_oak"
+                | "mangrove"),
+            ),
+            chest,
+        ) => boat_id(wood, chest),
         (_, chest) => boat_id("oak", chest),
     };
     remove(entity, "Type");
@@ -334,7 +461,11 @@ fn split_boat(entity: &mut Tag) {
 }
 
 fn boat_id(wood: &str, chest: bool) -> String {
-    if chest { format!("minecraft:{wood}_chest_boat") } else { format!("minecraft:{wood}_boat") }
+    if chest {
+        format!("minecraft:{wood}_chest_boat")
+    } else {
+        format!("minecraft:{wood}_boat")
+    }
 }
 
 fn furnace_burn_time(cx: &mut Cx, id: &str) {
@@ -354,9 +485,15 @@ fn base_value(cx: &mut Cx, id: &str, from: f64, to: f64) {
             let fixed = list_of(Some(&attributes))
                 .into_iter()
                 .map(|mut attribute| {
-                    if namespaced(text(get(&attribute, "id")).unwrap_or("")) == "minecraft:follow_range" {
+                    if namespaced(text(get(&attribute, "id")).unwrap_or(""))
+                        == "minecraft:follow_range"
+                    {
                         let base = as_double(get(&attribute, "base"), 0.0);
-                        set(&mut attribute, "base", Tag::Double(if base == from { to } else { base }));
+                        set(
+                            &mut attribute,
+                            "base",
+                            Tag::Double(if base == from { to } else { base }),
+                        );
                     }
                     attribute
                 })
@@ -365,4 +502,3 @@ fn base_value(cx: &mut Cx, id: &str, from: f64, to: f64) {
         });
     });
 }
-

@@ -16,12 +16,24 @@ fn java_compare(value: f64, bound: f64) -> Ordering {
 }
 
 fn corners(bb: &BoundingBox, which: Corners) -> Vec<[i32; 3]> {
-    let top = [[bb.max_x, bb.max_y, bb.max_z], [bb.min_x, bb.max_y, bb.max_z], [bb.max_x, bb.max_y, bb.min_z], [bb.min_x, bb.max_y, bb.min_z]];
-    let bottom = [[bb.max_x, bb.min_y, bb.max_z], [bb.min_x, bb.min_y, bb.max_z], [bb.max_x, bb.min_y, bb.min_z], [bb.min_x, bb.min_y, bb.min_z]];
+    let top = [
+        [bb.max_x, bb.max_y, bb.max_z],
+        [bb.min_x, bb.max_y, bb.max_z],
+        [bb.max_x, bb.max_y, bb.min_z],
+        [bb.min_x, bb.max_y, bb.min_z],
+    ];
+    let bottom = [
+        [bb.max_x, bb.min_y, bb.max_z],
+        [bb.min_x, bb.min_y, bb.max_z],
+        [bb.max_x, bb.min_y, bb.min_z],
+        [bb.min_x, bb.min_y, bb.min_z],
+    ];
     match which {
         Corners::Top => top.to_vec(),
         Corners::Bottom => bottom.to_vec(),
-        Corners::All => vec![top[0], top[1], bottom[0], bottom[1], top[2], top[3], bottom[2], bottom[3]],
+        Corners::All => vec![
+            top[0], top[1], bottom[0], bottom[1], top[2], top[3], bottom[2], bottom[3],
+        ],
     }
 }
 
@@ -47,11 +59,21 @@ fn accepts(samplers: &CornerSamplers, predicate: &DensityPredicate, bb: &Boundin
     true
 }
 
-pub fn meets_corner_constraint(dimension: &Dimension, element: &ElementDef, bb: &BoundingBox) -> bool {
+pub fn meets_corner_constraint(
+    dimension: &Dimension,
+    element: &ElementDef,
+    bb: &BoundingBox,
+) -> bool {
     let Some(constraint) = element.corner_constraint() else {
         return true;
     };
-    let predicates = constraint.predicates.expect("pool elements carry their density predicates");
-    let samplers = dimension.corners.expect("dimensions that place jigsaws carry their corner samplers");
-    predicates.iter().all(|predicate| accepts(samplers, predicate, bb))
+    let predicates = constraint
+        .predicates
+        .expect("pool elements carry their density predicates");
+    let samplers = dimension
+        .corners
+        .expect("dimensions that place jigsaws carry their corner samplers");
+    predicates
+        .iter()
+        .all(|predicate| accepts(samplers, predicate, bb))
 }

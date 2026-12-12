@@ -57,13 +57,18 @@ fn change(game: &mut Game, context: &Ctx, area: bool, add: bool) -> Result<i32, 
     let to = if area { column(context, TO) } else { from };
     let [min_x, min_z] = [from[0].min(to[0]), from[1].min(to[1])];
     let [max_x, max_z] = [from[0].max(to[0]), from[1].max(to[1])];
-    if min_x < -WORLD_LIMIT || min_z < -WORLD_LIMIT || max_x >= WORLD_LIMIT || max_z >= WORLD_LIMIT {
+    if min_x < -WORLD_LIMIT || min_z < -WORLD_LIMIT || max_x >= WORLD_LIMIT || max_z >= WORLD_LIMIT
+    {
         return Err(failure(OUT_OF_WORLD, Vec::new()));
     }
     let (min, max) = ((min_x >> 4, min_z >> 4), (max_x >> 4, max_z >> 4));
-    let count = (i64::from(max.0) - i64::from(min.0) + 1) * (i64::from(max.1) - i64::from(min.1) + 1);
+    let count =
+        (i64::from(max.0) - i64::from(min.0) + 1) * (i64::from(max.1) - i64::from(min.1) + 1);
     if count > MAX_CHUNKS {
-        return Err(failure("commands.forceload.toobig", vec![Tag::Int(MAX_CHUNKS as i32), Tag::Long(count)]));
+        return Err(failure(
+            "commands.forceload.toobig",
+            vec![Tag::Int(MAX_CHUNKS as i32), Tag::Long(count)],
+        ));
     }
     let world = &mut game.shared.world;
     let level = context.source.level;
@@ -82,9 +87,17 @@ fn change(game: &mut Game, context: &Ctx, area: bool, add: bool) -> Result<i32, 
         game.add_worldgen_entities(level);
     }
     let (single, multiple, none) = if add {
-        ("commands.forceload.added.single", "commands.forceload.added.multiple", "commands.forceload.added.failure")
+        (
+            "commands.forceload.added.single",
+            "commands.forceload.added.multiple",
+            "commands.forceload.added.failure",
+        )
     } else {
-        ("commands.forceload.removed.single", "commands.forceload.removed.multiple", "commands.forceload.removed.failure")
+        (
+            "commands.forceload.removed.single",
+            "commands.forceload.removed.multiple",
+            "commands.forceload.removed.failure",
+        )
     };
     let dimension = dimension(game, context);
     let message = match changed[..] {
@@ -92,7 +105,12 @@ fn change(game: &mut Game, context: &Ctx, area: bool, add: bool) -> Result<i32, 
         [only] => Text::translatable(single, vec![chunk_text(only), dimension]),
         _ => Text::translatable(
             multiple,
-            vec![Tag::Int(changed.len() as i32), dimension, chunk_text(min), chunk_text(max)],
+            vec![
+                Tag::Int(changed.len() as i32),
+                dimension,
+                chunk_text(min),
+                chunk_text(max),
+            ],
         ),
     };
     game.send_success(&context.source, || message.into_tag(), true);
@@ -104,13 +122,18 @@ fn remove_all(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     for pos in chunk_map.forced() {
         chunk_map.set_forced(pos, false);
     }
-    let message = Text::translatable("commands.forceload.removed.all", vec![dimension(game, context)]);
+    let message = Text::translatable(
+        "commands.forceload.removed.all",
+        vec![dimension(game, context)],
+    );
     game.send_success(&context.source, || message.into_tag(), true);
     Ok(0)
 }
 
 fn list(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
-    let forced = game.shared.world.levels[context.source.level].chunk_map.forced();
+    let forced = game.shared.world.levels[context.source.level]
+        .chunk_map
+        .forced();
     let dimension = dimension(game, context);
     let names: Vec<String> = forced.iter().map(|(x, z)| format!("[{x}, {z}]")).collect();
     let listed = string(&names.join(", "));
@@ -120,11 +143,15 @@ fn list(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
             game.send_failure(&context.source, message.into_tag());
         }
         1 => {
-            let message = Text::translatable("commands.forceload.list.single", vec![dimension, listed]);
+            let message =
+                Text::translatable("commands.forceload.list.single", vec![dimension, listed]);
             game.send_success(&context.source, || message.into_tag(), false);
         }
         count => {
-            let message = Text::translatable("commands.forceload.list.multiple", vec![Tag::Int(count as i32), dimension, listed]);
+            let message = Text::translatable(
+                "commands.forceload.list.multiple",
+                vec![Tag::Int(count as i32), dimension, listed],
+            );
             game.send_success(&context.source, || message.into_tag(), false);
         }
     }
@@ -135,10 +162,20 @@ fn query(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let [x, z] = column(context, POS);
     let chunk = (x >> 4, z >> 4);
     let dimension = dimension(game, context);
-    if !game.shared.world.levels[context.source.level].chunk_map.forced().contains(&chunk) {
-        return Err(failure("commands.forceload.query.failure", vec![chunk_text(chunk), dimension]));
+    if !game.shared.world.levels[context.source.level]
+        .chunk_map
+        .forced()
+        .contains(&chunk)
+    {
+        return Err(failure(
+            "commands.forceload.query.failure",
+            vec![chunk_text(chunk), dimension],
+        ));
     }
-    let message = Text::translatable("commands.forceload.query.success", vec![chunk_text(chunk), dimension]);
+    let message = Text::translatable(
+        "commands.forceload.query.success",
+        vec![chunk_text(chunk), dimension],
+    );
     game.send_success(&context.source, || message.into_tag(), false);
     Ok(1)
 }

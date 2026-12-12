@@ -5,7 +5,6 @@ use crate::container::{Container, Kind, Palette, ceil_log2};
 
 const LAYER_BLOCKS: u16 = 256;
 
-
 impl Section {
     pub fn set_block(&mut self, [x, y, z]: [usize; 3], state: BlockState) -> BlockState {
         let index = ((y << 4 | z) << 4) | x;
@@ -14,7 +13,15 @@ impl Section {
             .blocks
             .get_and_set(Kind::Blocks, global_bits, index, u32::from(state.id()));
         let old = state_of(old);
-        let [non_air, fluids, ticking_blocks, ticking_fluids, odd_shapes, inside_effects, comparators] = weights(old);
+        let [
+            non_air,
+            fluids,
+            ticking_blocks,
+            ticking_fluids,
+            odd_shapes,
+            inside_effects,
+            comparators,
+        ] = weights(old);
         self.non_air -= non_air;
         self.fluids -= fluids;
         self.ticking_blocks -= ticking_blocks;
@@ -22,7 +29,15 @@ impl Section {
         self.odd_shapes -= odd_shapes;
         self.inside_effects -= inside_effects;
         self.comparators -= comparators;
-        let [non_air, fluids, ticking_blocks, ticking_fluids, odd_shapes, inside_effects, comparators] = weights(state);
+        let [
+            non_air,
+            fluids,
+            ticking_blocks,
+            ticking_fluids,
+            odd_shapes,
+            inside_effects,
+            comparators,
+        ] = weights(state);
         self.non_air += non_air;
         self.fluids += fluids;
         self.ticking_blocks += ticking_blocks;
@@ -37,11 +52,29 @@ impl Section {
         let indices = y << 8..(y + 1) << 8;
         let removed = match self.blocks.palette {
             Palette::Single(value) => weights(state_of(value)).map(|weight| weight * LAYER_BLOCKS),
-            _ => indices.clone().map(|index| weights(state_of(self.blocks.get(index)))).fold([0; 7], |sum, weight| [0, 1, 2, 3, 4, 5, 6].map(|field| sum[field] + weight[field])),
+            _ => indices
+                .clone()
+                .map(|index| weights(state_of(self.blocks.get(index))))
+                .fold([0; 7], |sum, weight| {
+                    [0, 1, 2, 3, 4, 5, 6].map(|field| sum[field] + weight[field])
+                }),
         };
-        self.blocks.fill(Kind::Blocks, ceil_log2(BlockState::count()), indices, u32::from(state.id()));
+        self.blocks.fill(
+            Kind::Blocks,
+            ceil_log2(BlockState::count()),
+            indices,
+            u32::from(state.id()),
+        );
         let added = weights(state).map(|weight| weight * LAYER_BLOCKS);
-        let counts = [&mut self.non_air, &mut self.fluids, &mut self.ticking_blocks, &mut self.ticking_fluids, &mut self.odd_shapes, &mut self.inside_effects, &mut self.comparators];
+        let counts = [
+            &mut self.non_air,
+            &mut self.fluids,
+            &mut self.ticking_blocks,
+            &mut self.ticking_fluids,
+            &mut self.odd_shapes,
+            &mut self.inside_effects,
+            &mut self.comparators,
+        ];
         for (field, count) in counts.into_iter().enumerate() {
             *count = *count - removed[field] + added[field];
         }
@@ -67,7 +100,12 @@ impl Chunk {
                         let index = (((y << 4) | z) << 4) | x;
                         let current = section.biomes.get(index);
                         let block = [min_x + x as i32, min_y + y as i32, min_z + z as i32];
-                        fresh.get_and_set(Kind::Biomes, global_bits, index, resolve(block, current));
+                        fresh.get_and_set(
+                            Kind::Biomes,
+                            global_bits,
+                            index,
+                            resolve(block, current),
+                        );
                     }
                 }
             }
@@ -81,7 +119,9 @@ impl HeightmapKind {
         match self {
             HeightmapKind::WorldSurface => !state.is_air(),
             HeightmapKind::OceanFloor => state.blocks_motion_in_heightmap(),
-            HeightmapKind::MotionBlocking => state.blocks_motion_in_heightmap() || state.has_fluid(),
+            HeightmapKind::MotionBlocking => {
+                state.blocks_motion_in_heightmap() || state.has_fluid()
+            }
             HeightmapKind::MotionBlockingNoLeaves => {
                 state.blocks_motion_in_heightmap_no_leaves() || state.has_fluid()
             }
@@ -129,7 +169,14 @@ impl Chunk {
         self.sections[index].fill_layer((y & 15) as usize, state);
     }
 
-    fn update_heightmap(&mut self, kind: HeightmapKind, x: usize, y: i32, z: usize, state: BlockState) {
+    fn update_heightmap(
+        &mut self,
+        kind: HeightmapKind,
+        x: usize,
+        y: i32,
+        z: usize,
+        state: BlockState,
+    ) {
         let first_available = self.height(kind, x, z) + 1;
         if y <= first_available - 2 {
             return;
@@ -152,6 +199,10 @@ impl Chunk {
 
     fn set_height(&mut self, kind: HeightmapKind, x: usize, z: usize, height: i32) {
         let packing = self.height_packing();
-        packing.set(&mut self.heightmaps[kind as usize], x + z * 16, (height - self.min_y) as u64);
+        packing.set(
+            &mut self.heightmaps[kind as usize],
+            x + z * 16,
+            (height - self.min_y) as u64,
+        );
     }
 }

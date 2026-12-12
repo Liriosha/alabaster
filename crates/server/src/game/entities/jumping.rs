@@ -7,7 +7,14 @@ impl Game {
             self.affect_mob(level, id, |entity, place, _| {
                 let physique = super::mob::physique(entity);
                 let size = entity.size();
-                entity.body.jump_from_ground(&Place { world: place.world, level: place.level, size }, &physique);
+                entity.body.jump_from_ground(
+                    &Place {
+                        world: place.world,
+                        level: place.level,
+                        size,
+                    },
+                    &physique,
+                );
             });
         }
     }

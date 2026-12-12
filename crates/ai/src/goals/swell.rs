@@ -32,7 +32,8 @@ impl<C: SwellerView> Goal<C> for SwellGoal {
         let Some(target) = mob.target().and_then(|id| mob.glimpse(id)) else {
             return false;
         };
-        !mob.dead_or_dying(target.id) && mob.distance_to_sqr(target.position) < START_DISTANCE_SQUARED
+        !mob.dead_or_dying(target.id)
+            && mob.distance_to_sqr(target.position) < START_DISTANCE_SQUARED
     }
 
     fn start(&mut self, mob: &mut C) {
@@ -53,11 +54,17 @@ impl<C: SwellerView> Goal<C> for SwellGoal {
     }
 
     fn tick(&mut self, mob: &mut C) {
-        let Some(target) = self.target.and_then(|id| mob.glimpse(id)).filter(|target| !mob.dead_or_dying(target.id)) else {
+        let Some(target) = self
+            .target
+            .and_then(|id| mob.glimpse(id))
+            .filter(|target| !mob.dead_or_dying(target.id))
+        else {
             mob.set_swell_dir(SHRINKING);
             return;
         };
-        if mob.distance_to_sqr(target.position) > GIVE_UP_DISTANCE_SQUARED || !mob.has_line_of_sight(&target) {
+        if mob.distance_to_sqr(target.position) > GIVE_UP_DISTANCE_SQUARED
+            || !mob.has_line_of_sight(&target)
+        {
             mob.set_swell_dir(SHRINKING);
         } else {
             mob.set_swell_dir(SWELLING);

@@ -33,7 +33,8 @@ const MUNCH: &[&str] = &[
     "data merge entity @e[tag=forager,limit=1] {Silent:1b}",
     "tick step 6",
 ];
-const DANDELION: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:golden_dandelion 2"];
+const DANDELION: &[&str] =
+    &["item replace entity @s weapon.mainhand with minecraft:golden_dandelion 2"];
 const LOCKED: &[&str] = &[
     "data get entity @e[tag=cub,limit=1] AgeLocked",
     "data get entity @e[tag=cub,limit=1] PersistenceRequired",
@@ -61,20 +62,55 @@ fn grove(party: &mut Party<'_>) {
     commands(party, SETUP, SETTLE);
     freeze(party);
     let pandas = commands(party, GROVE, SETTLE);
-    party.step_for(OPERATOR, "feeds a panda", &[select(BAMBOO), use_on(pandas[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "feeds a panda",
+        &[select(BAMBOO), use_on(pandas[0])],
+        SETTLE,
+    );
     party.step_for(OPERATOR, "feeds a cub", &[use_on(pandas[1])], SETTLE);
-    party.step_for(OPERATOR, "feeds a panda that can't breed", &[use_on(pandas[2])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "feeds a panda that can't breed",
+        &[use_on(pandas[2])],
+        SETTLE,
+    );
     party.step_for(OPERATOR, "feeds another", &[use_on(pandas[3])], SETTLE);
-    party.step_for(OPERATOR, "taps a sitting panda", &[select(EMPTY), use_on(pandas[2])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "taps a sitting panda",
+        &[select(EMPTY), use_on(pandas[2])],
+        SETTLE,
+    );
     commands(party, BLOWS, SETTLE);
     commands(party, KILLS, DYING);
     commands(party, LOOT, SETTLE);
     commands(party, MUNCH, SETTLE);
-    party.step_for(OPERATOR, "feeds the forager", &[select(BAMBOO), use_on(pandas[5])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "feeds the forager",
+        &[select(BAMBOO), use_on(pandas[5])],
+        SETTLE,
+    );
     commands(party, LOOKS, SETTLE);
     commands(party, DANDELION, SETTLE);
-    party.step_for(OPERATOR, "locks the cub's age", &[use_on(pandas[1])], SETTLE);
-    party.step_for(OPERATOR, "can't lock it again while it sparkles", &[use_on(pandas[1])], SETTLE);
-    party.step_for(OPERATOR, "offers a golden dandelion to a grown panda", &[use_on(pandas[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "locks the cub's age",
+        &[use_on(pandas[1])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "can't lock it again while it sparkles",
+        &[use_on(pandas[1])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "offers a golden dandelion to a grown panda",
+        &[use_on(pandas[0])],
+        SETTLE,
+    );
     commands(party, LOCKED, SETTLE);
 }

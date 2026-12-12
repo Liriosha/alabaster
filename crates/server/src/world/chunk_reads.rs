@@ -41,7 +41,10 @@ impl Default for Trace {
 
 impl Trace {
     fn new() -> Trace {
-        Trace { reads: [None; TRACED], exact: true }
+        Trace {
+            reads: [None; TRACED],
+            exact: true,
+        }
     }
 
     fn note(&mut self, read: Read, steady: bool) {
@@ -131,7 +134,9 @@ impl ChunkReads {
 
     fn note(&self, read: Read) {
         if self.tracing.get() {
-            self.trace.borrow_mut().note(read, self.muted.get() == self.trace_muted.get());
+            self.trace
+                .borrow_mut()
+                .note(read, self.muted.get() == self.trace_muted.get());
         }
     }
 
@@ -166,7 +171,10 @@ impl ChunkReads {
 
     pub fn miss(&self, pos: ChunkPos) {
         self.note(Read::Miss(pos));
-        if self.recording.get() && self.missed.get().is_none() && !self.attempted.borrow().contains(&pos) {
+        if self.recording.get()
+            && self.missed.get().is_none()
+            && !self.attempted.borrow().contains(&pos)
+        {
             self.missed.set(Some(pos));
         }
     }

@@ -26,11 +26,23 @@ const SETUP: &[&str] = &[
     "setblock 40 -60 163 white_bed[facing=east,part=foot]",
     "setblock 41 -60 163 white_bed[facing=east,part=head]",
 ];
-const NIGHT: &[&str] = &["tp @s 40.9 -59.4375 0.5 -90 0", "tp Medic 40.9 -59.4375 163.5 -90 0", "time set 18000"];
-const DAY_CHECKS: &[&str] = &["time query daytime", "data get entity @s SleepTimer", "data get entity Medic SleepTimer"];
+const NIGHT: &[&str] = &[
+    "tp @s 40.9 -59.4375 0.5 -90 0",
+    "tp Medic 40.9 -59.4375 163.5 -90 0",
+    "time set 18000",
+];
+const DAY_CHECKS: &[&str] = &[
+    "time query daytime",
+    "data get entity @s SleepTimer",
+    "data get entity Medic SleepTimer",
+];
 const HALF_ENOUGH: &str = "gamerule players_sleeping_percentage 50";
 const ALL_NEEDED: &str = "gamerule players_sleeping_percentage 100";
-const ON_THE_GROUND: &[&str] = &["gamemode survival Medic", "tp @s 38.5 -60 0.5 -90 0", "tp Medic 38.5 -60 163.5 -90 0"];
+const ON_THE_GROUND: &[&str] = &[
+    "gamemode survival Medic",
+    "tp @s 38.5 -60 0.5 -90 0",
+    "tp Medic 38.5 -60 163.5 -90 0",
+];
 const DONE: &[&str] = &[
     "gamerule block_drops false",
     "fill 40 -60 0 41 -60 0 air",
@@ -45,7 +57,12 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn lie_down(party: &mut Party<'_>, (who, hand): (&str, &Sequence), bed: [i32; 3], label: &str) {
-    party.step_for(who, label, &[hand.click(MAIN_HAND, bed, Direction::Up, TOP)], NIGHT_PASSING);
+    party.step_for(
+        who,
+        label,
+        &[hand.click(MAIN_HAND, bed, Direction::Up, TOP)],
+        NIGHT_PASSING,
+    );
 }
 
 fn sleep_together(party: &mut Party<'_>) {
@@ -57,21 +74,56 @@ fn sleep_together(party: &mut Party<'_>) {
     let medic = Sequence::default();
     commands(party, SETUP, SETTLE);
     commands(party, NIGHT, SETTLE);
-    lie_down(party, (OPERATOR, &operator), OPERATOR_BED, "lies down while the other stays up");
-    lie_down(party, (MEDIC, &medic), MEDIC_BED, "lies down too, so the night passes");
+    lie_down(
+        party,
+        (OPERATOR, &operator),
+        OPERATOR_BED,
+        "lies down while the other stays up",
+    );
+    lie_down(
+        party,
+        (MEDIC, &medic),
+        MEDIC_BED,
+        "lies down too, so the night passes",
+    );
     commands(party, DAY_CHECKS, SETTLE);
     commands(party, NIGHT, SETTLE);
-    lie_down(party, (OPERATOR, &operator), OPERATOR_BED, "lies down again");
-    party.step_for(MEDIC, "joins the sleeper", &[medic.click(MAIN_HAND, MEDIC_BED, Direction::Up, TOP)], SETTLE);
-    party.step_for(MEDIC, "gets up before morning", &[play::player_command(ANY_ENTITY, PlayerAction::StopSleeping)], NIGHT_PASSING);
+    lie_down(
+        party,
+        (OPERATOR, &operator),
+        OPERATOR_BED,
+        "lies down again",
+    );
+    party.step_for(
+        MEDIC,
+        "joins the sleeper",
+        &[medic.click(MAIN_HAND, MEDIC_BED, Direction::Up, TOP)],
+        SETTLE,
+    );
+    party.step_for(
+        MEDIC,
+        "gets up before morning",
+        &[play::player_command(ANY_ENTITY, PlayerAction::StopSleeping)],
+        NIGHT_PASSING,
+    );
     commands(party, DAY_CHECKS, SETTLE);
     commands(party, &[HALF_ENOUGH], SETTLE);
     commands(party, NIGHT, SETTLE);
-    lie_down(party, (OPERATOR, &operator), OPERATOR_BED, "lies down alone when half the players are enough");
+    lie_down(
+        party,
+        (OPERATOR, &operator),
+        OPERATOR_BED,
+        "lies down alone when half the players are enough",
+    );
     commands(party, DAY_CHECKS, SETTLE);
     commands(party, &[ALL_NEEDED, "gamemode spectator Medic"], SETTLE);
     commands(party, NIGHT, SETTLE);
-    lie_down(party, (OPERATOR, &operator), OPERATOR_BED, "lies down beside a spectator");
+    lie_down(
+        party,
+        (OPERATOR, &operator),
+        OPERATOR_BED,
+        "lies down beside a spectator",
+    );
     commands(party, DAY_CHECKS, SETTLE);
     commands(party, ON_THE_GROUND, SETTLE);
     commands(party, DONE, SETTLE);

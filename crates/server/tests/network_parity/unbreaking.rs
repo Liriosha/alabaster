@@ -36,14 +36,23 @@ const LOOKS: &[&str] = &[
     "data get entity @s equipment",
     "data get entity @e[type=zombie,limit=1] Health",
 ];
-const CLEANUP: &[&str] = &["kill @e[type=zombie]", "clear @s", "effect clear @s", "tick unfreeze"];
+const CLEANUP: &[&str] = &[
+    "kill @e[type=zombie]",
+    "clear @s",
+    "effect clear @s",
+    "tick unfreeze",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, wear)])
 }
 
 fn run(session: &mut Session, command: &str) {
-    session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+    session.step(
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+        SETTLE,
+    );
 }
 
 fn wear(session: &mut Session) {
@@ -52,11 +61,31 @@ fn wear(session: &mut Session) {
         run(session, command);
     }
     let kind = type_id(ZOMBIE);
-    let zombie = session.transcript.spawned.iter().rev().find(|(_, spawned)| *spawned == kind).map(|(id, _)| *id).expect("the zombie was summoned");
-    let stand = MovePlayer { position: Some(STAND), rotation: None, on_ground: true, horizontal_collision: false };
-    session.step("stands still", &[play::move_player(&stand), play::client_tick_end()], SETTLE);
+    let zombie = session
+        .transcript
+        .spawned
+        .iter()
+        .rev()
+        .find(|(_, spawned)| *spawned == kind)
+        .map(|(id, _)| *id)
+        .expect("the zombie was summoned");
+    let stand = MovePlayer {
+        position: Some(STAND),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    };
+    session.step(
+        "stands still",
+        &[play::move_player(&stand), play::client_tick_end()],
+        SETTLE,
+    );
     for hit in 0..HITS {
-        session.step(&format!("hits the zombie with the Unbreaking sword ({hit})"), &[play::attack(zombie), punch()], SETTLE);
+        session.step(
+            &format!("hits the zombie with the Unbreaking sword ({hit})"),
+            &[play::attack(zombie), punch()],
+            SETTLE,
+        );
         run(session, RECOVER);
     }
     for _ in 0..BLOWS {

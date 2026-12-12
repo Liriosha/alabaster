@@ -13,7 +13,12 @@ pub fn light_update(engine: &LevelLightEngine, (x, z): (i32, i32), filters: &Fil
     packet.finish()
 }
 
-pub fn write_light_data(packet: &mut PacketWriter, engine: &LevelLightEngine, (x, z): (i32, i32), filters: Option<&Filters>) {
+pub fn write_light_data(
+    packet: &mut PacketWriter,
+    engine: &LevelLightEngine,
+    (x, z): (i32, i32),
+    filters: Option<&Filters>,
+) {
     let count = (engine.max_light_section() - engine.min_light_section()) as usize;
     let mut masks: [SectionBits; 4] = Default::default();
     let mut layers: [Vec<&DataLayer>; 2] = [Vec::new(), Vec::new()];

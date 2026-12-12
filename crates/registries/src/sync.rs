@@ -11,8 +11,15 @@ pub struct PackedRegistry {
     pub entries: Vec<(String, Option<Tag>)>,
 }
 
-pub fn pack_registries(registries: &[LoadedRegistry], known: &HashSet<KnownPack>) -> Vec<PackedRegistry> {
-    registries.iter().filter(|registry| registry.data.synced).map(|registry| pack_registry(registry, known)).collect()
+pub fn pack_registries(
+    registries: &[LoadedRegistry],
+    known: &HashSet<KnownPack>,
+) -> Vec<PackedRegistry> {
+    registries
+        .iter()
+        .filter(|registry| registry.data.synced)
+        .map(|registry| pack_registry(registry, known))
+        .collect()
 }
 
 fn pack_registry(registry: &LoadedRegistry, known: &HashSet<KnownPack>) -> PackedRegistry {
@@ -20,10 +27,22 @@ fn pack_registry(registry: &LoadedRegistry, known: &HashSet<KnownPack>) -> Packe
     let entries = registry
         .entries
         .iter()
-        .map(|entry| match entry.known.as_ref().is_some_and(|pack| known.contains(pack)) {
-            true => (entry.id.clone(), None),
-            false => (entry.id.clone(), Some(encode(schema, &entry.value).into_java_order())),
+        .map(|entry| {
+            match entry
+                .known
+                .as_ref()
+                .is_some_and(|pack| known.contains(pack))
+            {
+                true => (entry.id.clone(), None),
+                false => (
+                    entry.id.clone(),
+                    Some(encode(schema, &entry.value).into_java_order()),
+                ),
+            }
         })
         .collect();
-    PackedRegistry { name: registry.data.name, entries }
+    PackedRegistry {
+        name: registry.data.name,
+        entries,
+    }
 }

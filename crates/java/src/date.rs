@@ -21,7 +21,10 @@ impl JavaDate {
     }
 
     pub fn of(time: Timestamp) -> JavaDate {
-        JavaDate(time.as_second().saturating_mul(MILLIS_PER_SECOND) + i64::from(time.subsec_nanosecond()).div_euclid(NANOS_PER_MILLI))
+        JavaDate(
+            time.as_second().saturating_mul(MILLIS_PER_SECOND)
+                + i64::from(time.subsec_nanosecond()).div_euclid(NANOS_PER_MILLI),
+        )
     }
 
     pub fn millis(self) -> i64 {
@@ -39,7 +42,11 @@ pub fn date_to_string(time: &Zoned) -> String {
 
 pub fn stored_date_at(millis: i64) -> String {
     let time = Timestamp::from_millisecond(millis).unwrap_or(Timestamp::UNIX_EPOCH);
-    strtime::format("%Y-%m-%d %H:%M:%S %z", &time.to_zoned(crate::time_zone::default_zone())).unwrap_or_default()
+    strtime::format(
+        "%Y-%m-%d %H:%M:%S %z",
+        &time.to_zoned(crate::time_zone::default_zone()),
+    )
+    .unwrap_or_default()
 }
 
 pub fn parse_stored_date(text: &str) -> Option<Timestamp> {
@@ -68,7 +75,10 @@ impl Default for ListDateFormat {
 impl ListDateFormat {
     pub fn in_zone(rules: TimeZone) -> ListDateFormat {
         let zone = JavaZone::of(rules);
-        ListDateFormat { default_row: zone.row, zone }
+        ListDateFormat {
+            default_row: zone.row,
+            zone,
+        }
     }
 
     pub fn parse(&mut self, text: &str) -> Option<JavaDate> {
@@ -80,8 +90,12 @@ impl ListDateFormat {
                 let row = zone.row()?;
                 let saving = if found.index >= 3 { row.dst_millis } else { 0 };
                 let Offsets { raw, dst } = zone.offsets_by_wall(parsed.wall);
-                let ruled = row.same_name_both_ways(found.index) || (found.index >= 3 && saving == 0);
-                let millis = parsed.wall.wrapping_sub(raw.wrapping_add(if ruled { dst } else { saving }));
+                let ruled =
+                    row.same_name_both_ways(found.index) || (found.index >= 3 && saving == 0);
+                let millis =
+                    parsed
+                        .wall
+                        .wrapping_sub(raw.wrapping_add(if ruled { dst } else { saving }));
                 self.zone = zone;
                 millis
             }
@@ -124,15 +138,25 @@ pub struct JavaInstant {
 impl JavaInstant {
     pub fn of(time: Timestamp) -> JavaInstant {
         let nanos = i64::from(time.subsec_nanosecond());
-        JavaInstant { seconds: time.as_second() + nanos.div_euclid(NANOS_PER_SECOND), nanos: nanos.rem_euclid(NANOS_PER_SECOND) }
+        JavaInstant {
+            seconds: time.as_second() + nanos.div_euclid(NANOS_PER_SECOND),
+            nanos: nanos.rem_euclid(NANOS_PER_SECOND),
+        }
     }
 
     pub fn of_date(date: JavaDate) -> JavaInstant {
-        JavaInstant { seconds: date.0.div_euclid(MILLIS_PER_SECOND), nanos: date.0.rem_euclid(MILLIS_PER_SECOND) * NANOS_PER_MILLI }
+        JavaInstant {
+            seconds: date.0.div_euclid(MILLIS_PER_SECOND),
+            nanos: date.0.rem_euclid(MILLIS_PER_SECOND) * NANOS_PER_MILLI,
+        }
     }
 
     pub fn date(self) -> JavaDate {
-        JavaDate(self.seconds.wrapping_mul(MILLIS_PER_SECOND).wrapping_add(self.nanos / NANOS_PER_MILLI))
+        JavaDate(
+            self.seconds
+                .wrapping_mul(MILLIS_PER_SECOND)
+                .wrapping_add(self.nanos / NANOS_PER_MILLI),
+        )
     }
 
     pub fn truncated_to_millis(self) -> JavaInstant {
@@ -141,7 +165,8 @@ impl JavaInstant {
 
     pub fn java_hash(self) -> i32 {
         let seconds = self.seconds;
-        ((seconds ^ ((seconds as u64) >> 32) as i64) as i32).wrapping_add(51i32.wrapping_mul(self.nanos as i32))
+        ((seconds ^ ((seconds as u64) >> 32) as i64) as i32)
+            .wrapping_add(51i32.wrapping_mul(self.nanos as i32))
     }
 
     pub fn iso(self) -> String {
@@ -162,7 +187,10 @@ impl JavaInstant {
         } else {
             format!(".{:09}", self.nanos)
         };
-        format!("{year}-{:02}-{:02}T{:02}:{:02}:{:02}{fraction}Z", time.month, time.day, time.hour, time.minute, time.second)
+        format!(
+            "{year}-{:02}-{:02}T{:02}:{:02}:{:02}{fraction}Z",
+            time.month, time.day, time.hour, time.minute, time.second
+        )
     }
 }
 

@@ -52,7 +52,11 @@ pub fn resting(data: &SynchedData) -> bool {
 }
 
 fn flags_with(flags: u8, value: bool) -> u8 {
-    if value { flags | RESTING } else { flags & !RESTING }
+    if value {
+        flags | RESTING
+    } else {
+        flags & !RESTING
+    }
 }
 
 fn set_resting(data: &mut SynchedData, value: bool) {
@@ -107,19 +111,26 @@ pub fn tick_end(entity: &mut Entity) {
         entity.body.delta = [0.0; 3];
         let [x, y, z] = entity.body.position;
         let height = f64::from(entity.size().height);
-        entity.body.set_position([x, f64::from(floor(y)) + 1.0 - height, z]);
+        entity
+            .body
+            .set_position([x, f64::from(floor(y)) + 1.0 - height, z]);
     } else {
         entity.body.delta[1] *= AWAKE_DRAG_Y;
     }
 }
 
 fn signum(value: f64) -> f64 {
-    if value == 0.0 || value.is_nan() { value } else { value.signum() }
+    if value == 0.0 || value.is_nan() {
+        value
+    } else {
+        value.signum()
+    }
 }
 
 fn wake(ctx: &mut MobCtx<'_>, block: [i32; 3]) {
     let flags = flags_with(ctx.data.byte(BAT_DATA_ID_FLAGS), false);
-    ctx.synched.push((BAT_DATA_ID_FLAGS, EntityValue::Byte(flags)));
+    ctx.synched
+        .push((BAT_DATA_ID_FLAGS, EntityValue::Byte(flags)));
     if !ctx.data.boolean(SILENT) {
         ctx.effects.push(Effect::LevelEvent(WAKE_EVENT, block, 0));
     }
@@ -138,22 +149,31 @@ fn rest(ctx: &mut MobCtx<'_>, block: [i32; 3], above: [i32; 3]) {
         ctx.me.body.head = ctx.random.next_int_bounded(HEAD_TURNS) as f32;
     }
     let position = ctx.me.body.position;
-    if Targeting::non_combat().range(WAKE_RANGE).nearest_player(ctx, position, |_| true).is_some() {
+    if Targeting::non_combat()
+        .range(WAKE_RANGE)
+        .nearest_player(ctx, position, |_| true)
+        .is_some()
+    {
         wake(ctx, block);
     }
 }
 
 fn arrived(target: [i32; 3], position: [f64; 3]) -> bool {
-    let distance: f64 = (0..3).map(|axis| f64::from(target[axis]) + 0.5 - position[axis]).map(|delta| delta * delta).sum();
+    let distance: f64 = (0..3)
+        .map(|axis| f64::from(target[axis]) + 0.5 - position[axis])
+        .map(|delta| delta * delta)
+        .sum();
     distance < ARRIVED_DISTANCE * ARRIVED_DISTANCE
 }
 
 fn next_target(ctx: &mut MobCtx<'_>) -> [i32; 3] {
     let [x, y, z] = ctx.me.body.position;
     let random = &mut *ctx.random;
-    let nx = x + f64::from(random.next_int_bounded(SPREAD)) - f64::from(random.next_int_bounded(SPREAD));
+    let nx =
+        x + f64::from(random.next_int_bounded(SPREAD)) - f64::from(random.next_int_bounded(SPREAD));
     let ny = y + f64::from(random.next_int_bounded(RISE_SPREAD)) - RISE_OFFSET;
-    let nz = z + f64::from(random.next_int_bounded(SPREAD)) - f64::from(random.next_int_bounded(SPREAD));
+    let nz =
+        z + f64::from(random.next_int_bounded(SPREAD)) - f64::from(random.next_int_bounded(SPREAD));
     [floor(nx), floor(ny), floor(nz)]
 }
 
@@ -163,7 +183,11 @@ fn steer(axis: f64, speed: f64, current: f64) -> f64 {
 
 fn fly(ctx: &mut MobCtx<'_>, above: [i32; 3]) {
     let level = &ctx.me.world.levels[ctx.me.level];
-    let stale = ctx.bat.as_deref().and_then(|bat| bat.target).is_some_and(|target| !level.block(target).is_air() || target[1] <= level.min_y());
+    let stale = ctx
+        .bat
+        .as_deref()
+        .and_then(|bat| bat.target)
+        .is_some_and(|target| !level.block(target).is_air() || target[1] <= level.min_y());
     if stale && let Some(bat) = ctx.bat.as_deref_mut() {
         bat.target = None;
     }
@@ -171,9 +195,15 @@ fn fly(ctx: &mut MobCtx<'_>, above: [i32; 3]) {
     let current = ctx.bat.as_deref().and_then(|bat| bat.target);
     let retarget = match current {
         None => true,
-        Some(target) => ctx.random.next_int_bounded(RETARGET_ONE_IN) == 0 || arrived(target, position),
+        Some(target) => {
+            ctx.random.next_int_bounded(RETARGET_ONE_IN) == 0 || arrived(target, position)
+        }
     };
-    let target = if retarget { next_target(ctx) } else { current.expect("a kept target exists") };
+    let target = if retarget {
+        next_target(ctx)
+    } else {
+        current.expect("a kept target exists")
+    };
     if let Some(bat) = ctx.bat.as_deref_mut() {
         bat.target = Some(target);
     }
@@ -182,7 +212,11 @@ fn fly(ctx: &mut MobCtx<'_>, above: [i32; 3]) {
     let dy = f64::from(target[1]) + TARGET_LIFT - y;
     let dz = f64::from(target[2]) + 0.5 - z;
     let [mx, my, mz] = ctx.me.body.delta;
-    let moved = [mx + steer(dx, HORIZONTAL_SPEED, mx), my + steer(dy, f64::from(VERTICAL_SPEED), my), mz + steer(dz, HORIZONTAL_SPEED, mz)];
+    let moved = [
+        mx + steer(dx, HORIZONTAL_SPEED, mx),
+        my + steer(dy, f64::from(VERTICAL_SPEED), my),
+        mz + steer(dz, HORIZONTAL_SPEED, mz),
+    ];
     ctx.me.body.delta = moved;
     let y_rot_d = rad_to_deg(atan2(moved[2], moved[0])) as f32 - RIGHT_ANGLE;
     let yaw = ctx.me.body.rotation[0];
@@ -191,7 +225,8 @@ fn fly(ctx: &mut MobCtx<'_>, above: [i32; 3]) {
     ctx.me.set_y_rot(yaw + turn);
     if ctx.random.next_int_bounded(PERCH_ONE_IN) == 0 && conducts(ctx, above, above) {
         let flags = flags_with(ctx.data.byte(BAT_DATA_ID_FLAGS), true);
-        ctx.synched.push((BAT_DATA_ID_FLAGS, EntityValue::Byte(flags)));
+        ctx.synched
+            .push((BAT_DATA_ID_FLAGS, EntityValue::Byte(flags)));
     }
 }
 

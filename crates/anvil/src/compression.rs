@@ -82,11 +82,16 @@ thread_local! {
 fn deflate(data: &[u8], out: &mut Vec<u8>, level: u8) {
     DEFLATERS.with_borrow_mut(|compressors| {
         let compressor = compressors[usize::from(level)].get_or_insert_with(|| {
-            Compressor::new(CompressionLvl::new(i32::from(level)).expect("deflate levels are checked at startup"))
+            Compressor::new(
+                CompressionLvl::new(i32::from(level))
+                    .expect("deflate levels are checked at startup"),
+            )
         });
         let start = out.len();
         out.resize(start + compressor.zlib_compress_bound(data.len()), 0);
-        let written = compressor.zlib_compress(data, &mut out[start..]).expect("the bound always fits the compressed chunk");
+        let written = compressor
+            .zlib_compress(data, &mut out[start..])
+            .expect("the bound always fits the compressed chunk");
         out.truncate(start + written);
     });
 }

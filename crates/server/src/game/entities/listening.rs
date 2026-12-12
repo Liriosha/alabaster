@@ -6,7 +6,8 @@ use super::Entities;
 use super::entity::Entity;
 
 const JUKEBOX_PLAY: &str = "minecraft:jukebox_play";
-const ALLAY_LISTENERS: [EntityListener; 2] = [EntityListener::AllayVibration, EntityListener::AllayJukebox];
+const ALLAY_LISTENERS: [EntityListener; 2] =
+    [EntityListener::AllayVibration, EntityListener::AllayJukebox];
 const WARDEN_LISTENERS: [EntityListener; 1] = [EntityListener::WardenVibration];
 
 type Section = (i32, i32, i32);
@@ -74,7 +75,11 @@ impl Listening {
         let listed = self.sections.entry(section).or_default();
         listed.extend(listeners.iter().map(|&listener| (entity.id, listener)));
         if let Some(announced) = &mut self.announced {
-            announced.extend(listeners.iter().map(|listener| (entity.id, listener.radius())));
+            announced.extend(
+                listeners
+                    .iter()
+                    .map(|listener| (entity.id, listener.radius())),
+            );
         }
     }
 
@@ -121,6 +126,10 @@ impl Entities {
     }
 
     pub fn take_announced_listeners(&mut self) -> Vec<(i32, i32)> {
-        self.listening.announced.as_mut().map(std::mem::take).unwrap_or_default()
+        self.listening
+            .announced
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default()
     }
 }

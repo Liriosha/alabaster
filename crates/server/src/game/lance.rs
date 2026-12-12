@@ -27,7 +27,11 @@ fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
 }
 
 impl Game {
-    pub(super) fn player_lance(&self, origin: crate::messages::ConnectionId, weapon: &calcite_items::ItemStack) -> Option<Lance> {
+    pub(super) fn player_lance(
+        &self,
+        origin: crate::messages::ConnectionId,
+        weapon: &calcite_items::ItemStack,
+    ) -> Option<Lance> {
         let player = self.player(origin)?;
         let range = player.attack_range(weapon);
         let [y_rot, x_rot] = player.rotation();
@@ -44,10 +48,17 @@ impl Game {
         })
     }
 
-    pub(super) fn mob_lance(&self, level: usize, id: i32, weapon: &calcite_items::ItemStack) -> Option<Lance> {
+    pub(super) fn mob_lance(
+        &self,
+        level: usize,
+        id: i32,
+        weapon: &calcite_items::ItemStack,
+    ) -> Option<Lance> {
         let entity = self.entities[level].get(id)?;
         let living = &mob::state(entity)?.living;
-        let range = AttackRange::of(weapon).unwrap_or_else(|| AttackRange::of_reach(living.attributes.value(ENTITY_INTERACTION_RANGE) as f32));
+        let range = AttackRange::of(weapon).unwrap_or_else(|| {
+            AttackRange::of_reach(living.attributes.value(ENTITY_INTERACTION_RANGE) as f32)
+        });
         let head_look = view_vector(entity.body.rotation[1], entity.body.head);
         let [x, y, z] = entity.body.position;
         Some(Lance {
@@ -67,19 +78,28 @@ impl Game {
             return [0.0; 3];
         };
         match self.player_controller(level, id) {
-            Some(connection) if !entity.removed => self.player(connection).map_or([0.0; 3], |player| player.known_movement()),
+            Some(connection) if !entity.removed => self
+                .player(connection)
+                .map_or([0.0; 3], |player| player.known_movement()),
             _ => entity.body.delta,
         }
     }
 
-    pub(super) fn player_controller(&self, level: usize, id: i32) -> Option<crate::messages::ConnectionId> {
+    pub(super) fn player_controller(
+        &self,
+        level: usize,
+        id: i32,
+    ) -> Option<crate::messages::ConnectionId> {
         let store = &self.entities[level];
         store
             .get(id)?
             .passengers
             .iter()
             .filter_map(|&passenger| store.player_connection(passenger))
-            .find(|&connection| self.player(connection).is_some_and(|player| player.controlled_vehicle(store) == Some(id)))
+            .find(|&connection| {
+                self.player(connection)
+                    .is_some_and(|player| player.controlled_vehicle(store) == Some(id))
+            })
     }
 
     fn graph_root(&self, level: usize, member: Member) -> Member {
@@ -89,16 +109,22 @@ impl Game {
             player => player,
         };
         let vehicle = match member {
-            Member::Player(connection) => self.player(connection).and_then(|player| player.vehicle()),
+            Member::Player(connection) => {
+                self.player(connection).and_then(|player| player.vehicle())
+            }
             Member::Entity(id) => store.get(id).and_then(|entity| entity.vehicle),
         };
-        vehicle.map_or(member, |vehicle| Member::Entity(store.root_vehicle(vehicle)))
+        vehicle.map_or(member, |vehicle| {
+            Member::Entity(store.root_vehicle(vehicle))
+        })
     }
 
     fn piercable_player(&self, lance: &Lance, target: crate::messages::ConnectionId) -> bool {
         match lance.jabber {
             Member::Player(origin) => origin != target && self.jabbable(origin, target),
-            Member::Entity(_) => self.player(target).is_some_and(|victim| !victim.is_invulnerable() && victim.is_alive() && !victim.is_spectator()),
+            Member::Entity(_) => self.player(target).is_some_and(|victim| {
+                !victim.is_invulnerable() && victim.is_alive() && !victim.is_spectator()
+            }),
         }
     }
 
@@ -108,19 +134,26 @@ impl Game {
         let eye = lance.eye;
         let look = lance.head_look;
         let from = [0, 1, 2].map(|axis| eye[axis] + look[axis] * f64::from(min));
-        let mut to = [0, 1, 2].map(|axis| eye[axis] + look[axis] * (f64::from(max) + lance.along.max(0.0)));
+        let mut to =
+            [0, 1, 2].map(|axis| eye[axis] + look[axis] * (f64::from(max) + lance.along.max(0.0)));
         let world = &self.shared.world.levels[level];
         let block = clip_including_border(world, eye, to, &lance.context);
         if !block.miss {
             to = block.location;
-            let squared = |point: [f64; 3]| (0..3).map(|axis| (point[axis] - eye[axis]).powi(2)).sum::<f64>();
+            let squared = |point: [f64; 3]| {
+                (0..3)
+                    .map(|axis| (point[axis] - eye[axis]).powi(2))
+                    .sum::<f64>()
+            };
             if squared(to) < squared(from) {
                 return Vec::new();
             }
         }
         let half = f64::from(lance.margin) / 2.0;
         let start = Aabb::new(from.map(|axis| axis - half), from.map(|axis| axis + half));
-        let search = start.expand_towards([0, 1, 2].map(|axis| to[axis] - from[axis])).inflate([SEARCH_REACH; 3]);
+        let search = start
+            .expand_towards([0, 1, 2].map(|axis| to[axis] - from[axis]))
+            .inflate([SEARCH_REACH; 3]);
         let marks = self.player_marks(level);
         let airspace = lance_airspace(world, &self.entities[level], &marks);
         let root = self.graph_root(level, lance.jabber);
@@ -131,14 +164,36 @@ impl Game {
                     Member::Entity(id) => {
                         let store = &self.entities[level];
                         match store.get(id) {
-                            Some(entity) if matches!(entity.behavior, Behavior::Interaction(_)) => !mob::invulnerable_to_piercing_weapon(entity),
-                            Some(entity) => !mob::invulnerable_to_piercing_weapon(entity) && self.graph_root(level, target) != root,
-                            None => store.part_owner(id).is_some() && self.graph_root(level, target) != root,
+                            Some(entity) if matches!(entity.behavior, Behavior::Interaction(_)) => {
+                                !mob::invulnerable_to_piercing_weapon(entity)
+                            }
+                            Some(entity) => {
+                                !mob::invulnerable_to_piercing_weapon(entity)
+                                    && self.graph_root(level, target) != root
+                            }
+                            None => {
+                                store.part_owner(id).is_some()
+                                    && self.graph_root(level, target) != root
+                            }
                         }
                     }
-                    Member::Player(connection) => self.piercable_player(lance, connection) && self.graph_root(level, target) != root,
+                    Member::Player(connection) => {
+                        self.piercable_player(lance, connection)
+                            && self.graph_root(level, target) != root
+                    }
                 }
         };
-        hits_on_path(&airspace, (from, to), &search, lance.margin, &lance.context, true, can_hit).into_iter().map(|hit| hit.struck.target).collect()
+        hits_on_path(
+            &airspace,
+            (from, to),
+            &search,
+            lance.margin,
+            &lance.context,
+            true,
+            can_hit,
+        )
+        .into_iter()
+        .map(|hit| hit.struck.target)
+        .collect()
     }
 }

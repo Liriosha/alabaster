@@ -1,7 +1,7 @@
 use calcite_data::{BlockState, Direction};
-use calcite_loot::loot_table;
 use calcite_items::ItemStack;
 use calcite_java::{hash_map_order, uuid_hash};
+use calcite_loot::loot_table;
 use calcite_loot::{EntityParams, LootParams, roll};
 use calcite_random::RandomSource;
 
@@ -53,7 +53,10 @@ impl Level {
         if game_time % DISPLAY_PERIOD == 0 && current == ACTIVE {
             self.cycle_vault_display(pos, current);
         }
-        if self.vault_mut(pos).is_some_and(|vault| game_time >= vault.server.resumes_at) {
+        if self
+            .vault_mut(pos)
+            .is_some_and(|vault| game_time >= vault.server.resumes_at)
+        {
             let to = self.next_vault_state(pos, current, game_time);
             let next = with(state, STATE, to);
             if next != state {
@@ -74,11 +77,19 @@ impl Level {
         }
     }
 
-    fn next_vault_state(&mut self, pos: Pos, current: &'static str, game_time: i64) -> &'static str {
+    fn next_vault_state(
+        &mut self,
+        pos: Pos,
+        current: &'static str,
+        game_time: i64,
+    ) -> &'static str {
         let Some(vault) = self.vault_mut(pos) else {
             return current;
         };
-        let (activation, deactivation) = (vault.config.activation_range, vault.config.deactivation_range);
+        let (activation, deactivation) = (
+            vault.config.activation_range,
+            vault.config.deactivation_range,
+        );
         match current {
             INACTIVE => self.vault_state_for_players(pos, activation, game_time),
             ACTIVE => self.vault_state_for_players(pos, deactivation, game_time),
@@ -112,7 +123,11 @@ impl Level {
             return INACTIVE;
         };
         pause_vault(vault, game_time + STATE_DELAY);
-        if vault.shared.connected_players.is_empty() { INACTIVE } else { ACTIVE }
+        if vault.shared.connected_players.is_empty() {
+            INACTIVE
+        } else {
+            ACTIVE
+        }
     }
 
     pub(in crate::world) fn connect_vault_players(&mut self, pos: Pos, range: f64) {
@@ -120,21 +135,32 @@ impl Level {
             .block_entity_rules
             .players
             .iter()
-            .filter(|player| closer_than(player.position.map(|axis| axis.floor() as i32), pos, range))
+            .filter(|player| {
+                closer_than(player.position.map(|axis| axis.floor() as i32), pos, range)
+            })
             .map(|player| player.uuid)
             .collect();
         let Some(vault) = self.vault_mut(pos) else {
             return;
         };
         let mut connected: Vec<u128> = Vec::new();
-        for uuid in near.into_iter().filter(|uuid| !vault.server.rewarded_players.contains(uuid)) {
+        for uuid in near
+            .into_iter()
+            .filter(|uuid| !vault.server.rewarded_players.contains(uuid))
+        {
             if !connected.contains(&uuid) {
                 connected.push(uuid);
             }
         }
         let hashes: Vec<i32> = connected.iter().map(|&uuid| uuid_hash(uuid)).collect();
-        let ordered: Vec<u128> = hash_map_order(&hashes).into_iter().map(|index| connected[index]).collect();
-        let same = ordered.len() == vault.shared.connected_players.len() && ordered.iter().all(|uuid| vault.shared.connected_players.contains(uuid));
+        let ordered: Vec<u128> = hash_map_order(&hashes)
+            .into_iter()
+            .map(|index| connected[index])
+            .collect();
+        let same = ordered.len() == vault.shared.connected_players.len()
+            && ordered
+                .iter()
+                .all(|uuid| vault.shared.connected_players.contains(uuid));
         if !same {
             vault.shared.connected_players = ordered;
             vault.shared.dirty = true;
@@ -155,7 +181,10 @@ impl Level {
                 self.level_event(DEACTIVATE_EVENT, pos, i32::from(ominous));
             }
             ACTIVE => {
-                if self.vault_mut(pos).is_some_and(|vault| vault.shared.display_item.is_none()) {
+                if self
+                    .vault_mut(pos)
+                    .is_some_and(|vault| vault.shared.display_item.is_none())
+                {
                     self.cycle_vault_display(pos, ACTIVE);
                 }
                 self.level_event(ACTIVATE_EVENT, pos, i32::from(ominous));
@@ -173,7 +202,11 @@ impl Level {
             set_display(vault, None);
             return;
         }
-        let table = vault.config.display_table.clone().unwrap_or_else(|| vault.config.loot_table.clone());
+        let table = vault
+            .config
+            .display_table
+            .clone()
+            .unwrap_or_else(|| vault.config.loot_table.clone());
         let shown = self.random_display_item(pos, &table);
         if let Some(vault) = self.vault_mut(pos) {
             set_display(vault, shown);
@@ -208,7 +241,12 @@ impl Level {
 
     fn eject_vault_item(&mut self, pos: Pos, item: ItemStack, progress: f32) {
         let [x, y, z] = pos.map(f64::from);
-        self.spawn_item_from([x + 0.5, y + EJECT_HEIGHT, z + 0.5], Direction::Up, EJECT_ACCURACY, item);
+        self.spawn_item_from(
+            [x + 0.5, y + EJECT_HEIGHT, z + 0.5],
+            Direction::Up,
+            EJECT_ACCURACY,
+            item,
+        );
         self.level_event(EJECT_EVENT, pos, 0);
         self.play_sound(sound_event(EJECT_ITEM), pos, 1.0, 0.8 + 0.4 * progress);
     }
@@ -217,7 +255,13 @@ impl Level {
         self.vault_mut(pos).is_some()
     }
 
-    pub fn try_insert_vault_key(&mut self, pos: Pos, player: u128, stack: &ItemStack, opener: &EntityParams) -> Option<i32> {
+    pub fn try_insert_vault_key(
+        &mut self,
+        pos: Pos,
+        player: u128,
+        stack: &ItemStack,
+        opener: &EntityParams,
+    ) -> Option<i32> {
         let state = self.block(pos);
         let current = value(state, STATE).unwrap_or(INACTIVE);
         let game_time = self.game_time();
@@ -234,7 +278,11 @@ impl Level {
             self.vault_fail_sound(pos, REJECT_REWARDED, game_time);
             return None;
         }
-        let (key_count, table, deactivation) = (key.count, vault.config.loot_table.clone(), vault.config.deactivation_range);
+        let (key_count, table, deactivation) = (
+            key.count,
+            vault.config.loot_table.clone(),
+            vault.config.deactivation_range,
+        );
         let items = self.vault_rewards(pos, &table, stack, opener);
         if items.is_empty() {
             return None;
@@ -242,7 +290,10 @@ impl Level {
         self.unlock_vault(pos, state, items, game_time);
         if let Some(vault) = self.vault_mut(pos) {
             if vault.server.rewarded_players.contains(&player) {
-                vault.server.rewarded_players.retain(|rewarded| *rewarded != player);
+                vault
+                    .server
+                    .rewarded_players
+                    .retain(|rewarded| *rewarded != player);
             }
             vault.server.rewarded_players.push(player);
             if vault.server.rewarded_players.len() > MAX_REWARDED {
@@ -264,7 +315,13 @@ impl Level {
         }
     }
 
-    fn vault_rewards(&mut self, pos: Pos, table: &str, key: &ItemStack, opener: &EntityParams) -> Vec<ItemStack> {
+    fn vault_rewards(
+        &mut self,
+        pos: Pos,
+        table: &str,
+        key: &ItemStack,
+        opener: &EntityParams,
+    ) -> Vec<ItemStack> {
         let Some(table) = loot_table(table) else {
             return Vec::new();
         };
@@ -285,7 +342,11 @@ impl Level {
             enchantment: None,
         };
         let items = match &table.random_sequence {
-            Some(sequence) => crate::uncaught::uncaught(roll(&table, &params, &mut sequences.lock().get(sequence, self.world_seed))),
+            Some(sequence) => crate::uncaught::uncaught(roll(
+                &table,
+                &params,
+                &mut sequences.lock().get(sequence, self.world_seed),
+            )),
             None => crate::uncaught::uncaught(roll(&table, &params, &mut random)),
         };
         self.random = random;
@@ -329,6 +390,8 @@ fn ejection_progress(vault: &Vault) -> f32 {
 }
 
 fn closer_than(from: Pos, to: Pos, range: f64) -> bool {
-    let distance: i64 = (0..3).map(|axis| i64::from(from[axis] - to[axis]).pow(2)).sum();
+    let distance: i64 = (0..3)
+        .map(|axis| i64::from(from[axis] - to[axis]).pow(2))
+        .sum();
     (distance as f64) < range * range
 }

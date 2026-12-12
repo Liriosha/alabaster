@@ -63,10 +63,13 @@ impl Waypoints {
             let Some(receiver) = (lookout.receiver)(player) else {
                 continue;
             };
-            let connected = self.connections.get_mut(&player).is_some_and(|row| match row.find(&waypoint) {
-                Ok(at) => row.refresh(lookout, player, at, &source, &receiver),
-                Err(_) => false,
-            });
+            let connected =
+                self.connections
+                    .get_mut(&player)
+                    .is_some_and(|row| match row.find(&waypoint) {
+                        Ok(at) => row.refresh(lookout, player, at, &source, &receiver),
+                        Err(_) => false,
+                    });
             if !connected {
                 unconnected.push((player, receiver));
             }
@@ -95,7 +98,9 @@ impl Waypoints {
         for waypoint in self.waypoints.clone() {
             self.connect(lookout, player, waypoint);
         }
-        if (lookout.source)(Transmitter::Player(player)).is_some_and(|source| source.transmit_range > 0.0) {
+        if (lookout.source)(Transmitter::Player(player))
+            .is_some_and(|source| source.transmit_range > 0.0)
+        {
             self.track_waypoint(lookout, Transmitter::Player(player));
         }
     }
@@ -112,7 +117,9 @@ impl Waypoints {
             while at < row.0.len() {
                 let waypoint = row.0[at].0;
                 let kept = match (lookout.source)(waypoint) {
-                    Some(source) if waypoint != Transmitter::Player(player) => row.refresh(lookout, player, at, &source, &receiver),
+                    Some(source) if waypoint != Transmitter::Player(player) => {
+                        row.refresh(lookout, player, at, &source, &receiver)
+                    }
                     _ => true,
                 };
                 if kept {
@@ -171,11 +178,17 @@ impl Waypoints {
     }
 
     fn connected_to(&self, player: ConnectionId) -> Vec<Transmitter> {
-        self.connections.get(&player).map(Row::keys).unwrap_or_default()
+        self.connections
+            .get(&player)
+            .map(Row::keys)
+            .unwrap_or_default()
     }
 
     fn connected_to_all(&self, player: ConnectionId) -> bool {
-        let connected = self.connections.get(&player).map_or(&[][..], |row| row.0.as_slice());
+        let connected = self
+            .connections
+            .get(&player)
+            .map_or(&[][..], |row| row.0.as_slice());
         let mut at = 0;
         for &waypoint in &self.sorted {
             if waypoint == Transmitter::Player(player) {
@@ -208,14 +221,26 @@ impl Waypoints {
         self.create_connection(lookout, player, waypoint, &source, &receiver);
     }
 
-    fn create_connection(&mut self, lookout: &Lookout, player: ConnectionId, waypoint: Transmitter, source: &WaypointSource, receiver: &WaypointReceiver) {
+    fn create_connection(
+        &mut self,
+        lookout: &Lookout,
+        player: ConnectionId,
+        waypoint: Transmitter,
+        source: &WaypointSource,
+        receiver: &WaypointReceiver,
+    ) {
         if Transmitter::Player(player) == waypoint || !lookout.locator_bar {
             return;
         }
-        match Connection::make(source, receiver, lookout.tuning, &|| (lookout.emblem)(waypoint)) {
+        match Connection::make(source, receiver, lookout.tuning, &|| {
+            (lookout.emblem)(waypoint)
+        }) {
             Some(connection) => {
                 (lookout.send)(player, connection.connect(source, lookout.tuning));
-                self.connections.entry(player).or_default().insert(waypoint, connection);
+                self.connections
+                    .entry(player)
+                    .or_default()
+                    .insert(waypoint, connection);
             }
             None => {
                 if self.disconnect(player, waypoint).is_some() {
@@ -250,7 +275,14 @@ impl Row {
         Some(self.0.remove(index).1)
     }
 
-    fn refresh(&mut self, lookout: &Lookout, player: ConnectionId, at: usize, source: &WaypointSource, receiver: &WaypointReceiver) -> bool {
+    fn refresh(
+        &mut self,
+        lookout: &Lookout,
+        player: ConnectionId,
+        at: usize,
+        source: &WaypointSource,
+        receiver: &WaypointReceiver,
+    ) -> bool {
         let (waypoint, connection) = &mut self.0[at];
         if !connection.is_broken(source, receiver, lookout.tuning) {
             if let Some(packet) = connection.update(source, receiver, lookout.tuning) {
@@ -259,7 +291,9 @@ impl Row {
             return true;
         }
         let waypoint = *waypoint;
-        match Connection::make(source, receiver, lookout.tuning, &|| (lookout.emblem)(waypoint)) {
+        match Connection::make(source, receiver, lookout.tuning, &|| {
+            (lookout.emblem)(waypoint)
+        }) {
             Some(fresh) => {
                 (lookout.send)(player, fresh.connect(source, lookout.tuning));
                 *connection = fresh;

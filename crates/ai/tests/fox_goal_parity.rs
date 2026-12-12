@@ -3,10 +3,12 @@ use crate::support;
 use std::collections::{HashMap, HashSet};
 
 use calcite_ai::{
-    BodyRotationControl, ClimbOnTopOfPowderSnowGoal, CombatView, Combatant, Controlled, Controls, DefendTrustedTargetGoal, FaceplantGoal, FoxAvoidGoal,
-    FoxBreedGoal, FoxEatBerriesGoal, FoxFloatGoal, FoxFollowParentGoal, FoxLookAtPlayerGoal, FoxMeleeAttackGoal, FoxPanicGoal, FoxPounceGoal,
-    FoxSearchForItemsGoal, FoxStrollThroughVillageGoal, Goal, LeapAtTargetGoal, NearestAttackableTargetGoal, PerchAndSearchGoal, Prey, RandomStrollGoal,
-    SeekShelterGoal, Selectors, Sensing, SleepGoal, StalkPreyGoal, Threats, server_ai_step,
+    BodyRotationControl, ClimbOnTopOfPowderSnowGoal, CombatView, Combatant, Controlled, Controls,
+    DefendTrustedTargetGoal, FaceplantGoal, FoxAvoidGoal, FoxBreedGoal, FoxEatBerriesGoal,
+    FoxFloatGoal, FoxFollowParentGoal, FoxLookAtPlayerGoal, FoxMeleeAttackGoal, FoxPanicGoal,
+    FoxPounceGoal, FoxSearchForItemsGoal, FoxStrollThroughVillageGoal, Goal, LeapAtTargetGoal,
+    NearestAttackableTargetGoal, PerchAndSearchGoal, Prey, RandomStrollGoal, SeekShelterGoal,
+    Selectors, Sensing, SleepGoal, StalkPreyGoal, Threats, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -19,8 +21,27 @@ use support::{TestMob, angle, bits, offset, pitch};
 const SEEDS: [i64; 4] = [3, 58, 2114, -907];
 const TICKS: i32 = 4000;
 const LABELS: [&str; 21] = [
-    "float", "climb", "faceplant", "panic", "breed", "avoidPlayer", "avoidWolf", "avoidBear", "stalk", "pounce", "shelter", "melee", "sleep", "followParent",
-    "village", "berries", "leap", "stroll", "items", "lookAtPlayer", "perch",
+    "float",
+    "climb",
+    "faceplant",
+    "panic",
+    "breed",
+    "avoidPlayer",
+    "avoidWolf",
+    "avoidBear",
+    "stalk",
+    "pounce",
+    "shelter",
+    "melee",
+    "sleep",
+    "followParent",
+    "village",
+    "berries",
+    "leap",
+    "stroll",
+    "items",
+    "lookAtPlayer",
+    "perch",
 ];
 const TARGETS: [&str; 4] = ["defend", "land", "turtle", "fish"];
 const PREY: &[&str] = &[CHICKEN, "minecraft:rabbit"];
@@ -55,7 +76,10 @@ fn change(world: &mut World) {
         }
         4 => {
             world.hunt.last_hurt_by = match script.next_int_bounded(3) {
-                0 => Some((world.players[script.next_int_bounded(2) as usize].id, world.tick_count)),
+                0 => Some((
+                    world.players[script.next_int_bounded(2) as usize].id,
+                    world.tick_count,
+                )),
                 _ => None,
             };
         }
@@ -79,7 +103,13 @@ fn change(world: &mut World) {
             let player = &mut world.players[script.next_int_bounded(2) as usize];
             player.creative = script.next_int_bounded(5) == 0;
         }
-        10 => world.age = if script.next_int_bounded(3) == 0 { BABY_AGE } else { 0 },
+        10 => {
+            world.age = if script.next_int_bounded(3) == 0 {
+                BABY_AGE
+            } else {
+                0
+            }
+        }
         11 => {
             let other = &mut world.pigs[script.next_int_bounded(3) as usize];
             let x = other.position[0] + offset(script, 3.0);
@@ -93,7 +123,11 @@ fn change(world: &mut World) {
         13 => world.hunt.peaceful = script.next_int_bounded(8) == 0,
         14 | 15 => {
             let hen = &mut world.hunt.monsters[script.next_int_bounded(2) as usize];
-            let (base, spread) = if script.next_int_bounded(4) == 0 { (own, 24.0) } else { (hen.position, 2.0) };
+            let (base, spread) = if script.next_int_bounded(4) == 0 {
+                (own, 24.0)
+            } else {
+                (hen.position, 2.0)
+            };
             let x = base[0] + offset(script, spread);
             let z = base[2] + offset(script, spread);
             hen.position = [x, 0.0, z];
@@ -154,14 +188,29 @@ fn setup(seed: i64) -> World {
     body.set_y_rot(angle(&mut script));
     body.y_head_rot = angle(&mut script);
     body.y_body_rot = angle(&mut script);
-    let age = if script.next_int_bounded(3) == 0 { BABY_AGE } else { 0 };
+    let age = if script.next_int_bounded(3) == 0 {
+        BABY_AGE
+    } else {
+        0
+    };
     let trusted = script.next_boolean().then_some(TRUSTED);
-    let center = [script.next_int_bounded(5) - 2, 0, script.next_int_bounded(5) - 2];
+    let center = [
+        script.next_int_bounded(5) - 2,
+        0,
+        script.next_int_bounded(5) - 2,
+    ];
     let pigs = (0..3)
         .map(|index| {
             let x = offset(&mut script, 12.0);
             let z = offset(&mut script, 12.0);
-            Pig { id: 10 + index, position: [x, 0.0, z], age: if index == 1 { -100 } else { 0 }, in_love: false, alive: true, panicking: false }
+            Pig {
+                id: 10 + index,
+                position: [x, 0.0, z],
+                age: if index == 1 { -100 } else { 0 },
+                in_love: false,
+                alive: true,
+                panicking: false,
+            }
         })
         .collect();
     let players = (0..2)
@@ -170,7 +219,16 @@ fn setup(seed: i64) -> World {
             let z = offset(&mut script, 20.0);
             let y_rot = angle(&mut script);
             let x_rot = pitch((script.next_float() - 0.5) * 180.0);
-            Player { id: 20 + index, position: [x, 0.0, z], rotation: [y_rot, x_rot], spectator: false, alive: true, visibility: 1.0, hands: [0, 0], creative: false }
+            Player {
+                id: 20 + index,
+                position: [x, 0.0, z],
+                rotation: [y_rot, x_rot],
+                spectator: false,
+                alive: true,
+                visibility: 1.0,
+                hands: [0, 0],
+                creative: false,
+            }
         })
         .collect();
     let hens = (0..2)
@@ -217,7 +275,10 @@ fn setup(seed: i64) -> World {
     world.hunt.follow_range = Some(FOLLOW_RANGE);
     world.hunt.walk_shift = WALK_SHIFT;
     world.hunt.monsters = hens;
-    world.hunt.loot.items.push(Item { id: ITEM, position: [item_x, 0.0, item_z] });
+    world.hunt.loot.items.push(Item {
+        id: ITEM,
+        position: [item_x, 0.0, item_z],
+    });
     world.hunt.town.centers.push(center);
     world.hunt.town.level_random = Some(LegacyRandom::new(seed + 2));
     world.hunt.skulk.on = true;
@@ -233,9 +294,18 @@ fn selectors(world: &mut World) -> Goals {
     goals.add_goal(1, Box::new(FaceplantGoal::default()));
     goals.add_goal(2, Box::new(FoxPanicGoal::new(2.2)));
     goals.add_goal(3, Box::new(FoxBreedGoal::new(1.0)));
-    goals.add_goal(4, Box::new(FoxAvoidGoal::new(Threats::Players, 16.0, 1.6, 1.4)));
-    goals.add_goal(4, Box::new(FoxAvoidGoal::new(Threats::Wolves, 8.0, 1.6, 1.4)));
-    goals.add_goal(4, Box::new(FoxAvoidGoal::new(Threats::PolarBears, 8.0, 1.6, 1.4)));
+    goals.add_goal(
+        4,
+        Box::new(FoxAvoidGoal::new(Threats::Players, 16.0, 1.6, 1.4)),
+    );
+    goals.add_goal(
+        4,
+        Box::new(FoxAvoidGoal::new(Threats::Wolves, 8.0, 1.6, 1.4)),
+    );
+    goals.add_goal(
+        4,
+        Box::new(FoxAvoidGoal::new(Threats::PolarBears, 8.0, 1.6, 1.4)),
+    );
     goals.add_goal(5, Box::new(StalkPreyGoal));
     goals.add_goal(6, Box::new(FoxPounceGoal));
     goals.add_goal(6, Box::new(SeekShelterGoal::new(1.25)));
@@ -251,9 +321,33 @@ fn selectors(world: &mut World) -> Goals {
     goals.add_goal(13, Box::new(PerchAndSearchGoal::default()));
     let targets = &mut selectors.targets;
     targets.add_goal(3, Box::new(DefendTrustedTargetGoal::new(FOLLOW_RANGE)));
-    targets.add_goal(4, Box::new(NearestAttackableTargetGoal::with(Prey::Kinds(PREY), 10, false, None)));
-    targets.add_goal(4, Box::new(NearestAttackableTargetGoal::with(Prey::Kinds(TURTLES), 10, false, Some(baby_on_land))));
-    targets.add_goal(6, Box::new(NearestAttackableTargetGoal::with(Prey::Class("AbstractSchoolingFish"), 20, false, None)));
+    targets.add_goal(
+        4,
+        Box::new(NearestAttackableTargetGoal::with(
+            Prey::Kinds(PREY),
+            10,
+            false,
+            None,
+        )),
+    );
+    targets.add_goal(
+        4,
+        Box::new(NearestAttackableTargetGoal::with(
+            Prey::Kinds(TURTLES),
+            10,
+            false,
+            Some(baby_on_land),
+        )),
+    );
+    targets.add_goal(
+        6,
+        Box::new(NearestAttackableTargetGoal::with(
+            Prey::Class("AbstractSchoolingFish"),
+            20,
+            false,
+            None,
+        )),
+    );
     selectors
 }
 
@@ -273,7 +367,11 @@ fn travel(world: &mut World) {
             delta = [0.0, REST, 0.0];
         } else {
             world.body.ground = false;
-            delta = [delta[0] * DRAG, (delta[1] - GRAVITY) * AIR_DRAG, delta[2] * DRAG];
+            delta = [
+                delta[0] * DRAG,
+                (delta[1] - GRAVITY) * AIR_DRAG,
+                delta[2] * DRAG,
+            ];
         }
     } else if world.body.zza != 0.0 {
         if world.navigating {
@@ -302,8 +400,12 @@ fn ours(seed: i64) -> Vec<String> {
         world.fox_after();
         travel(&mut world);
         body.tick(&mut world.body);
-        let goals = (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| LABELS[index]);
-        let targets = (0..selectors.targets.len()).filter(|&index| selectors.targets.is_running(index)).map(|index| TARGETS[index]);
+        let goals = (0..selectors.goals.len())
+            .filter(|&index| selectors.goals.is_running(index))
+            .map(|index| LABELS[index]);
+        let targets = (0..selectors.targets.len())
+            .filter(|&index| selectors.targets.is_running(index))
+            .map(|index| TARGETS[index]);
         let running: Vec<&str> = goals.chain(targets).collect();
         let mob = &world.body;
         let movement = &world.controls.movement;
@@ -344,7 +446,12 @@ fn fox_goals_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/FoxGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/FoxGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

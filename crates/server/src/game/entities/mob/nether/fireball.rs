@@ -14,8 +14,20 @@ pub struct Fireball {
 }
 
 impl Fireball {
-    pub fn new(name: &str, position: [f64; 3], direction: [f64; 3], rotation: [f32; 2]) -> Option<Fireball> {
-        Some(Fireball { kind: entity_type_id(name)?, position, direction, rotation, explosion_power: None, dangerous: false })
+    pub fn new(
+        name: &str,
+        position: [f64; 3],
+        direction: [f64; 3],
+        rotation: [f32; 2],
+    ) -> Option<Fireball> {
+        Some(Fireball {
+            kind: entity_type_id(name)?,
+            position,
+            direction,
+            rotation,
+            explosion_power: None,
+            dangerous: false,
+        })
     }
 
     pub fn movement(&self, acceleration: f64) -> [f64; 3] {
@@ -24,6 +36,10 @@ impl Fireball {
         if length < NEAR {
             return [0.0; 3];
         }
-        [x / length * acceleration, y / length * acceleration, z / length * acceleration]
+        [
+            x / length * acceleration,
+            y / length * acceleration,
+            z / length * acceleration,
+        ]
     }
 }

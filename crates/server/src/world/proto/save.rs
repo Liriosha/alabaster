@@ -5,7 +5,12 @@ use calcite_world::{STATUS, SavedParts, serialize};
 
 use super::Proto;
 
-pub fn serialize_proto(proto: &Proto, structures: Compound, dimension: &DimensionType, game_time: i64) -> Compound {
+pub fn serialize_proto(
+    proto: &Proto,
+    structures: Compound,
+    dimension: &DimensionType,
+    game_time: i64,
+) -> Compound {
     let ticks = |kept: &Option<Tag>| match kept {
         Some(Tag::List(ticks)) => ticks
             .iter()
@@ -25,16 +30,27 @@ pub fn serialize_proto(proto: &Proto, structures: Compound, dimension: &Dimensio
         noise_biomes: proto.noise_biomes().map(<[_]>::to_vec),
     };
     let mut tag = serialize(&proto.chunk, dimension, parts, game_time);
-    tag.insert(STATUS.to_owned(), Tag::String(proto.status.name().to_owned()));
+    tag.insert(
+        STATUS.to_owned(),
+        Tag::String(proto.status.name().to_owned()),
+    );
     let mut heightmaps = Compound::new();
     for (kind, longs) in proto.present_heightmaps() {
-        heightmaps.insert(kind.key().to_owned(), Tag::LongArray(longs.iter().map(|&long| long as i64).collect()));
+        heightmaps.insert(
+            kind.key().to_owned(),
+            Tag::LongArray(longs.iter().map(|&long| long as i64).collect()),
+        );
     }
     tag.insert("Heightmaps".to_owned(), Tag::Compound(heightmaps));
     if let Some(retrogen) = &proto.retrogen {
         retrogen.write(&mut tag);
     }
-    let entities = proto.entities().iter().cloned().map(Tag::Compound).collect();
+    let entities = proto
+        .entities()
+        .iter()
+        .cloned()
+        .map(Tag::Compound)
+        .collect();
     tag.insert("entities".to_owned(), Tag::List(entities));
     if let Some(post_processing) = proto.post_processing() {
         tag.insert("PostProcessing".to_owned(), post_processing.clone());

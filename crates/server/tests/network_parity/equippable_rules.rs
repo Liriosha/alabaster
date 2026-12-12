@@ -22,16 +22,38 @@ const SETUP: &[&str] = &[
     "item replace entity @s armor.head with leather_helmet",
 ];
 const HELD: &[(&str, &str)] = &[
-    ("uses a head stick that can't be swapped", r#"item replace entity @s weapon.mainhand with stick[equippable={slot:"head",swappable:false}]"#),
-    ("uses a head stick only zombies can wear", r#"item replace entity @s weapon.mainhand with stick[equippable={slot:"head",allowed_entities:"minecraft:zombie"}]"#),
-    ("uses a head stick that swaps", r#"item replace entity @s weapon.mainhand with stick[equippable={slot:"head"}]"#),
+    (
+        "uses a head stick that can't be swapped",
+        r#"item replace entity @s weapon.mainhand with stick[equippable={slot:"head",swappable:false}]"#,
+    ),
+    (
+        "uses a head stick only zombies can wear",
+        r#"item replace entity @s weapon.mainhand with stick[equippable={slot:"head",allowed_entities:"minecraft:zombie"}]"#,
+    ),
+    (
+        "uses a head stick that swaps",
+        r#"item replace entity @s weapon.mainhand with stick[equippable={slot:"head"}]"#,
+    ),
 ];
-const ZOMBIE: &str = "summon zombie 2.5 -60 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f]}";
+const ZOMBIE: &str =
+    "summon zombie 2.5 -60 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f]}";
 const TARGETED: &[(&str, &str)] = &[
-    ("puts a skeleton-only stick on a zombie", r#"item replace entity @s weapon.mainhand with stick[equippable={slot:"head",equip_on_interact:true,allowed_entities:"minecraft:skeleton"}]"#),
-    ("puts a stick that doesn't equip on interact on a zombie", r#"item replace entity @s weapon.mainhand with stick[equippable={slot:"head"}]"#),
-    ("puts a stick on a zombie", r#"item replace entity @s weapon.mainhand with stick[equippable={slot:"head",equip_on_interact:true}]"#),
-    ("puts a second stick on the same zombie", r#"item replace entity @s weapon.mainhand with blaze_rod[equippable={slot:"head",equip_on_interact:true}]"#),
+    (
+        "puts a skeleton-only stick on a zombie",
+        r#"item replace entity @s weapon.mainhand with stick[equippable={slot:"head",equip_on_interact:true,allowed_entities:"minecraft:skeleton"}]"#,
+    ),
+    (
+        "puts a stick that doesn't equip on interact on a zombie",
+        r#"item replace entity @s weapon.mainhand with stick[equippable={slot:"head"}]"#,
+    ),
+    (
+        "puts a stick on a zombie",
+        r#"item replace entity @s weapon.mainhand with stick[equippable={slot:"head",equip_on_interact:true}]"#,
+    ),
+    (
+        "puts a second stick on the same zombie",
+        r#"item replace entity @s weapon.mainhand with blaze_rod[equippable={slot:"head",equip_on_interact:true}]"#,
+    ),
 ];
 const DISPENSERS: &[&str] = &[
     "summon armor_stand 4.5 -60 4.5",
@@ -52,7 +74,12 @@ const LOOKS: &[&str] = &[
     "execute as @e[type=armor_stand] run data get entity @s equipment",
     "execute if entity @e[type=item]",
 ];
-const CLEARED: &[&str] = &["kill @e[type=!player]", "clear", "gamemode creative", "effect give @s instant_health 1 5"];
+const CLEARED: &[&str] = &[
+    "kill @e[type=!player]",
+    "clear",
+    "gamemode creative",
+    "effect give @s instant_health 1 5",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scattered_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, equip)])
@@ -68,13 +95,22 @@ fn equip(session: &mut Session) {
     }
     run(session, &["clear", ZOMBIE]);
     let zombie = last_spawned(session, "minecraft:zombie");
-    let request = InteractRequest { entity: zombie, hand: 0, location: [0.0, 1.5, 0.0], secondary: false };
+    let request = InteractRequest {
+        entity: zombie,
+        hand: 0,
+        location: [0.0, 1.5, 0.0],
+        secondary: false,
+    };
     for (label, command) in TARGETED {
         run(session, &[command]);
         session.step(label, &[play::interact(&request)], SETTLE);
     }
     run(session, DISPENSERS);
-    session.step("lets the dispensers fire", &[play::client_tick_end()], SETTLE);
+    session.step(
+        "lets the dispensers fire",
+        &[play::client_tick_end()],
+        SETTLE,
+    );
     run(session, ARMORED);
     run(session, LOOKS);
     run(session, CLEARED);

@@ -9,7 +9,14 @@ const RANGE: i32 = 4;
 const TAU: f32 = std::f64::consts::TAU as f32;
 const PI: f32 = std::f64::consts::PI as f32;
 
-pub fn carve(def: &CanyonDef, generation: &Generation, random: &mut LegacyRandom, chunk: [i32; 2], source: [i32; 2], mask: &mut CarvingMask) {
+pub fn carve(
+    def: &CanyonDef,
+    generation: &Generation,
+    random: &mut LegacyRandom,
+    chunk: [i32; 2],
+    source: [i32; 2],
+    mask: &mut CarvingMask,
+) {
     let max_distance = (RANGE * 2 - 1) * 16;
     let x = f64::from((source[0] << 4) + random.next_int_bounded(16));
     let y = def.y.sample(random, generation);
@@ -21,7 +28,18 @@ pub fn carve(def: &CanyonDef, generation: &Generation, random: &mut LegacyRandom
     let distance = (max_distance as f32 * def.distance_factor.sample(random)) as i32;
     let seed = random.next_long();
     let start = [x, f64::from(y), z];
-    carve_canyon(def, generation, chunk, seed, start, thickness, [horizontal_rotation, vertical_rotation], distance, y_scale, mask);
+    carve_canyon(
+        def,
+        generation,
+        chunk,
+        seed,
+        start,
+        thickness,
+        [horizontal_rotation, vertical_rotation],
+        distance,
+        y_scale,
+        mask,
+    );
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -42,10 +60,17 @@ fn carve_canyon(
     let mut y_rotation_speed = 0.0f32;
     let mut x_rotation_speed = 0.0f32;
     for current in 0..distance {
-        let mut horizontal_radius = 1.5 + f64::from(sin(f64::from(current as f32 * PI / distance as f32)) * thickness);
+        let mut horizontal_radius =
+            1.5 + f64::from(sin(f64::from(current as f32 * PI / distance as f32)) * thickness);
         let vertical_radius = horizontal_radius * y_scale;
         horizontal_radius *= f64::from(def.horizontal_radius_factor.sample(&mut random));
-        let vertical_radius = scaled_vertical_radius(def, &mut random, vertical_radius, distance as f32, current as f32);
+        let vertical_radius = scaled_vertical_radius(
+            def,
+            &mut random,
+            vertical_radius,
+            distance as f32,
+            current as f32,
+        );
         let cos_x = cos(f64::from(vertical_rotation));
         let sin_x = sin(f64::from(vertical_rotation));
         x += f64::from(cos(f64::from(horizontal_rotation)) * cos_x);
@@ -66,7 +91,14 @@ fn carve_canyon(
                 let index = (world_y - generation.min_y) as usize;
                 (xd * xd + zd * zd) * f64::from(widths[index - 1]) + yd * yd / 6.0 >= 1.0
             };
-            carve_ellipsoid(chunk, [x, y, z], horizontal_radius, vertical_radius, mask, skip);
+            carve_ellipsoid(
+                chunk,
+                [x, y, z],
+                horizontal_radius,
+                vertical_radius,
+                mask,
+                skip,
+            );
         }
     }
 }
@@ -83,8 +115,15 @@ fn width_factors(def: &CanyonDef, generation: &Generation, random: &mut LegacyRa
         .collect()
 }
 
-fn scaled_vertical_radius(def: &CanyonDef, random: &mut LegacyRandom, radius: f64, distance: f32, current: f32) -> f64 {
+fn scaled_vertical_radius(
+    def: &CanyonDef,
+    random: &mut LegacyRandom,
+    radius: f64,
+    distance: f32,
+    current: f32,
+) -> f64 {
     let multiplier = 1.0 - (0.5 - current / distance).abs() * 2.0;
-    let factor = def.vertical_radius_default_factor + def.vertical_radius_center_factor * multiplier;
+    let factor =
+        def.vertical_radius_default_factor + def.vertical_radius_center_factor * multiplier;
     f64::from(factor) * radius * f64::from(random.next_float() * (1.0 - 0.75) + 0.75)
 }

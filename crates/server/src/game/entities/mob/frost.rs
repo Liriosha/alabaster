@@ -12,14 +12,25 @@ use crate::game::play::DamageSource;
 
 pub fn tick_freezing(entity: &mut Entity, place: &HurtPlace, effects: &mut Vec<Effect>) {
     let freezing_effect = mob_mut(&mut entity.behavior).living.effects.has(FREEZING);
-    let chill = Chill { in_powder_snow: entity.in_powder_snow, freezing_effect };
+    let chill = Chill {
+        in_powder_snow: entity.in_powder_snow,
+        freezing_effect,
+    };
     let before = entity.data.int(TICKS_FROZEN);
     let frozen = thawed(before, &chill, || entity.can_freeze());
     if frozen != before {
         entity.data.set(TICKS_FROZEN, EntityValue::Int(frozen));
     }
     update_slowdown(&mut mob_mut(&mut entity.behavior).living.attributes, frozen);
-    if let Some(amount) = damage(i64::from(entity.tick_count), frozen, &chill, || entity.can_freeze()) {
-        hurt(entity, &DamageSource::of(FREEZE.get()), amount, place, effects);
+    if let Some(amount) = damage(i64::from(entity.tick_count), frozen, &chill, || {
+        entity.can_freeze()
+    }) {
+        hurt(
+            entity,
+            &DamageSource::of(FREEZE.get()),
+            amount,
+            place,
+            effects,
+        );
     }
 }

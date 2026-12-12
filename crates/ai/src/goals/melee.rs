@@ -2,8 +2,8 @@ use calcite_random::RandomSource;
 
 use crate::combat::CombatView;
 use crate::flags::{Flag, Flags};
-use crate::mob::Glimpse;
 use crate::goals::random_pos::within_home;
+use crate::mob::Glimpse;
 use crate::selector::{Goal, adjusted_tick_delay};
 
 const CAN_USE_COOLDOWN: i64 = 20;
@@ -60,15 +60,24 @@ impl MeleeAttackGoal {
     }
 
     pub fn biting(self) -> MeleeAttackGoal {
-        MeleeAttackGoal { strike: Strike::Bite, ..self }
+        MeleeAttackGoal {
+            strike: Strike::Bite,
+            ..self
+        }
     }
 
     pub fn rearing(self) -> MeleeAttackGoal {
-        MeleeAttackGoal { strike: Strike::Rear, ..self }
+        MeleeAttackGoal {
+            strike: Strike::Rear,
+            ..self
+        }
     }
 
     pub fn as_weapon(self) -> MeleeAttackGoal {
-        MeleeAttackGoal { weapon: true, ..self }
+        MeleeAttackGoal {
+            weapon: true,
+            ..self
+        }
     }
 
     pub fn zombie(speed: f64, following_even_if_not_seen: bool) -> MeleeAttackGoal {
@@ -78,7 +87,11 @@ impl MeleeAttackGoal {
         }
     }
 
-    pub fn ranged_zombie(speed: f64, following_even_if_not_seen: bool, attack_interval: i32) -> MeleeAttackGoal {
+    pub fn ranged_zombie(
+        speed: f64,
+        following_even_if_not_seen: bool,
+        attack_interval: i32,
+    ) -> MeleeAttackGoal {
         MeleeAttackGoal {
             attack_interval,
             ranged_zombie: true,
@@ -134,12 +147,21 @@ impl MeleeAttackGoal {
         let Some(target) = mob.glimpse(id) else {
             return;
         };
-        mob.controls().look.set_look_at_with([target.position[0], target.eye_y, target.position[2]], LOOK_SPEED, LOOK_SPEED);
-        self.ticks_until_next_path_recalculation = (self.ticks_until_next_path_recalculation - 1).max(0);
+        mob.controls().look.set_look_at_with(
+            [target.position[0], target.eye_y, target.position[2]],
+            LOOK_SPEED,
+            LOOK_SPEED,
+        );
+        self.ticks_until_next_path_recalculation =
+            (self.ticks_until_next_path_recalculation - 1).max(0);
         let seen = self.following_even_if_not_seen || mob.has_line_of_sight(&target);
-        if seen && self.ticks_until_next_path_recalculation <= 0 && self.target_moved(mob, target.position) {
+        if seen
+            && self.ticks_until_next_path_recalculation <= 0
+            && self.target_moved(mob, target.position)
+        {
             self.pathed_target = target.position;
-            self.ticks_until_next_path_recalculation = REPATH_MIN + mob.random().next_int_bounded(REPATH_SPREAD);
+            self.ticks_until_next_path_recalculation =
+                REPATH_MIN + mob.random().next_int_bounded(REPATH_SPREAD);
             let distance = mob.distance_to_sqr(target.position);
             if distance > FAR {
                 self.ticks_until_next_path_recalculation += FAR_DELAY;
@@ -149,7 +171,8 @@ impl MeleeAttackGoal {
             if !mob.move_to_entity_within(id, 0, self.speed) {
                 self.ticks_until_next_path_recalculation += UNREACHABLE_DELAY;
             }
-            self.ticks_until_next_path_recalculation = adjusted_tick_delay(true, self.ticks_until_next_path_recalculation);
+            self.ticks_until_next_path_recalculation =
+                adjusted_tick_delay(true, self.ticks_until_next_path_recalculation);
         }
         self.ticks_until_next_attack = (self.ticks_until_next_attack - 1).max(0);
         self.check_and_perform_attack(mob, id);

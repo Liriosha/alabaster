@@ -7,7 +7,9 @@ pub mod social;
 use std::collections::HashMap;
 
 use calcite_ai::brain::mobs::villager::{PoiKinds, VillagerFacts, VillagerView};
-use calcite_ai::brain::{BrainBody, BrainView, Living, Seer, GlobalPos, MemoryKind, MemoryValue, Mind, PackedMemory};
+use calcite_ai::brain::{
+    BrainBody, BrainView, GlobalPos, Living, MemoryKind, MemoryValue, Mind, PackedMemory, Seer,
+};
 use calcite_random::{LegacyRandom, RandomSource};
 
 pub const OVERWORLD: &str = "minecraft:overworld";
@@ -68,13 +70,25 @@ impl Townie {
     }
 
     fn facts(&self) -> VillagerFacts {
-        VillagerFacts { profession: self.profession, xp: self.xp, level: self.tier }
+        VillagerFacts {
+            profession: self.profession,
+            xp: self.xp,
+            level: self.tier,
+        }
     }
 
     fn touches_block(&self, pos: [i32; 3]) -> bool {
         let half = f64::from(HALF_WIDTH);
-        let low = [self.position[0] - half, self.position[1], self.position[2] - half];
-        let high = [self.position[0] + half, self.position[1] + f64::from(HEIGHT), self.position[2] + half];
+        let low = [
+            self.position[0] - half,
+            self.position[1],
+            self.position[2] - half,
+        ];
+        let high = [
+            self.position[0] + half,
+            self.position[1] + f64::from(HEIGHT),
+            self.position[2] + half,
+        ];
         (0..3).all(|axis| low[axis] < f64::from(pos[axis] + 1) && high[axis] > f64::from(pos[axis]))
     }
 }
@@ -109,15 +123,27 @@ impl Town {
     pub fn read_kinds(vanilla: &[String]) -> HashMap<u16, KindFacts> {
         let mut kinds = HashMap::new();
         for line in vanilla.iter().filter(|line| line.starts_with("kind ")) {
-            let fields: Vec<i64> = line.split(' ').skip(1).map(|field| field.parse().expect("kind lines hold numbers")).collect();
-            let facts = KindFacts { hash: fields[1] as i32, max_tickets: fields[2] as i32, valid_range: fields[3] as i32 };
+            let fields: Vec<i64> = line
+                .split(' ')
+                .skip(1)
+                .map(|field| field.parse().expect("kind lines hold numbers"))
+                .collect();
+            let facts = KindFacts {
+                hash: fields[1] as i32,
+                max_tickets: fields[2] as i32,
+                valid_range: fields[3] as i32,
+            };
             kinds.insert(fields[0] as u16, facts);
         }
         kinds
     }
 
     pub fn add_poi(&mut self, pos: [i32; 3], kind: u16, occupied: bool) {
-        let free = if occupied { 0 } else { self.kinds[&kind].max_tickets };
+        let free = if occupied {
+            0
+        } else {
+            self.kinds[&kind].max_tickets
+        };
         self.pois.push(Poi { pos, kind, free });
     }
 
@@ -126,7 +152,11 @@ impl Town {
     }
 
     fn townie(&self, id: i32) -> Option<&Townie> {
-        if id == self.body.id { Some(&self.body) } else { self.neighbour(id) }
+        if id == self.body.id {
+            Some(&self.body)
+        } else {
+            self.neighbour(id)
+        }
     }
 
     fn here(&self, at: &GlobalPos) -> bool {
@@ -138,15 +168,26 @@ impl Town {
         let mut found = Vec::new();
         for z in chunk(center[2]) - reach..=chunk(center[2]) + reach {
             for x in chunk(center[0]) - reach..=chunk(center[0]) + reach {
-                let mut in_chunk: Vec<&Poi> = self.pois.iter().filter(|poi| chunk(poi.pos[0]) == x && chunk(poi.pos[2]) == z).collect();
+                let mut in_chunk: Vec<&Poi> = self
+                    .pois
+                    .iter()
+                    .filter(|poi| chunk(poi.pos[0]) == x && chunk(poi.pos[2]) == z)
+                    .collect();
                 in_chunk.sort_by_key(|poi| chunk(poi.pos[1]));
                 found.extend(in_chunk.into_iter().filter(|poi| test(poi)));
             }
         }
         found
             .into_iter()
-            .filter(|poi| (poi.pos[0] - center[0]).abs() <= radius && (poi.pos[2] - center[2]).abs() <= radius)
-            .filter(|poi| (0..3).map(|axis| (poi.pos[axis] - center[axis]).pow(2)).sum::<i32>() <= radius * radius)
+            .filter(|poi| {
+                (poi.pos[0] - center[0]).abs() <= radius && (poi.pos[2] - center[2]).abs() <= radius
+            })
+            .filter(|poi| {
+                (0..3)
+                    .map(|axis| (poi.pos[axis] - center[axis]).pow(2))
+                    .sum::<i32>()
+                    <= radius * radius
+            })
             .collect()
     }
 }
@@ -193,11 +234,19 @@ impl Seer for Town {
     }
 
     fn remember_for(&mut self, other: i32, kind: MemoryKind, value: Option<MemoryValue>) {
-        let Some(townie) = self.neighbours.iter_mut().find(|neighbour| neighbour.id == other) else {
+        let Some(townie) = self
+            .neighbours
+            .iter_mut()
+            .find(|neighbour| neighbour.id == other)
+        else {
             return;
         };
         match value {
-            Some(value) => townie.mind.memories.restore(PackedMemory { kind, value, time_to_live: None }),
+            Some(value) => townie.mind.memories.restore(PackedMemory {
+                kind,
+                value,
+                time_to_live: None,
+            }),
             None => townie.mind.memories.erase(kind),
         }
     }
@@ -230,7 +279,12 @@ impl VillagerView for Town {
 
     fn memory_of(&self, other: i32, kind: MemoryKind) -> Option<MemoryValue> {
         let townie = self.townie(other)?;
-        townie.mind.memories.values().find(|(held, _, _)| *held == kind).map(|(_, value, _)| value.clone())
+        townie
+            .mind
+            .memories
+            .values()
+            .find(|(held, _, _)| *held == kind)
+            .map(|(_, value, _)| value.clone())
     }
 
     fn unemployed(&self, profession: u32) -> bool {
@@ -250,7 +304,8 @@ impl VillagerView for Town {
     }
 
     fn holds_job_site(&self, profession: u32, kind: u16) -> bool {
-        (profession == FARMER && kind == COMPOSTER) || (profession == ARMORER && kind == BLAST_FURNACE)
+        (profession == FARMER && kind == COMPOSTER)
+            || (profession == ARMORER && kind == BLAST_FURNACE)
     }
 
     fn profession_holding(&self, kind: u16) -> Option<u32> {
@@ -266,21 +321,39 @@ impl VillagerView for Town {
         self.body.log.push("refresh".to_owned());
     }
 
-    fn pois_with_space(&mut self, kinds: &PoiKinds, center: [i32; 3], radius: i32) -> Vec<([i32; 3], u16)> {
-        self.in_range(center, radius, |poi| kinds.test(poi.kind) && poi.free > 0).into_iter().map(|poi| (poi.pos, poi.kind)).collect()
+    fn pois_with_space(
+        &mut self,
+        kinds: &PoiKinds,
+        center: [i32; 3],
+        radius: i32,
+    ) -> Vec<([i32; 3], u16)> {
+        self.in_range(center, radius, |poi| kinds.test(poi.kind) && poi.free > 0)
+            .into_iter()
+            .map(|poi| (poi.pos, poi.kind))
+            .collect()
     }
 
     fn poi_type(&mut self, at: &GlobalPos) -> Option<u16> {
         if !self.here(at) {
             return None;
         }
-        self.pois.iter().find(|poi| poi.pos == at.pos).map(|poi| poi.kind)
+        self.pois
+            .iter()
+            .find(|poi| poi.pos == at.pos)
+            .map(|poi| poi.kind)
     }
 
     fn take_poi(&mut self, kinds: &PoiKinds, pos: [i32; 3]) {
-        let taken = self.pois_with_space(kinds, pos, 1).into_iter().find(|(found, _)| *found == pos);
+        let taken = self
+            .pois_with_space(kinds, pos, 1)
+            .into_iter()
+            .find(|(found, _)| *found == pos);
         if taken.is_some() {
-            let poi = self.pois.iter_mut().find(|poi| poi.pos == pos && kinds.test(poi.kind) && poi.free > 0).expect("a poi with space was found");
+            let poi = self
+                .pois
+                .iter_mut()
+                .find(|poi| poi.pos == pos && kinds.test(poi.kind) && poi.free > 0)
+                .expect("a poi with space was found");
             poi.free -= 1;
         }
     }
@@ -322,11 +395,17 @@ impl VillagerView for Town {
     }
 
     fn path_reaches_for(&mut self, other: i32, [x, y, z]: [i32; 3], accuracy: i32) -> bool {
-        let Some(townie) = self.neighbours.iter_mut().find(|neighbour| neighbour.id == other) else {
+        let Some(townie) = self
+            .neighbours
+            .iter_mut()
+            .find(|neighbour| neighbour.id == other)
+        else {
             return false;
         };
         let outcome = townie.path_script.next_int_bounded(3);
-        townie.log.push(format!("path {x},{y},{z} {accuracy} -> {outcome}"));
+        townie
+            .log
+            .push(format!("path {x},{y},{z} {accuracy} -> {outcome}"));
         outcome == 2
     }
 
@@ -335,11 +414,16 @@ impl VillagerView for Town {
     }
 
     fn villager_sleeping_in(&self, pos: [i32; 3]) -> bool {
-        std::iter::once(&self.body).chain(&self.neighbours).any(|townie| townie.sleeping && townie.touches_block(pos))
+        std::iter::once(&self.body)
+            .chain(&self.neighbours)
+            .any(|townie| townie.sleeping && townie.touches_block(pos))
     }
 
     fn entity_event(&mut self, entity: i32, event: u8) {
-        if let Some(townie) = std::iter::once(&mut self.body).chain(self.neighbours.iter_mut()).find(|townie| townie.id == entity) {
+        if let Some(townie) = std::iter::once(&mut self.body)
+            .chain(self.neighbours.iter_mut())
+            .find(|townie| townie.id == entity)
+        {
             townie.log.push(format!("event {event}"));
         }
     }

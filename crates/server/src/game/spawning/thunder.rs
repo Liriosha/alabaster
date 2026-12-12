@@ -24,8 +24,12 @@ const LIGHTNING_ROD_POI: &str = "minecraft:lightning_rod";
 const LIGHTNING_BOLT: &str = "minecraft:lightning_bolt";
 const SKELETON_HORSE: &str = "minecraft:skeleton_horse";
 
-static ROD_POI: LazyLock<Option<u16>> =
-    LazyLock::new(|| poi_types().iter().position(|kind| kind.name == LIGHTNING_ROD_POI).map(|index| index as u16));
+static ROD_POI: LazyLock<Option<u16>> = LazyLock::new(|| {
+    poi_types()
+        .iter()
+        .position(|kind| kind.name == LIGHTNING_ROD_POI)
+        .map(|index| index as u16)
+});
 
 pub struct ThunderRules<'a> {
     pub difficulty: u8,
@@ -40,7 +44,10 @@ fn block_of(position: [f64; 3]) -> [i32; 3] {
 impl Spawning<'_> {
     pub fn tick_thunder(&mut self, (chunk_x, chunk_z): (i32, i32), rules: &ThunderRules) {
         let level = &mut *self.level;
-        if !(level.weather.is_raining() && is_thundering(level) && level.random.next_int_bounded(THUNDER_ONE_IN) == 0) {
+        if !(level.weather.is_raining()
+            && is_thundering(level)
+            && level.random.next_int_bounded(THUNDER_ONE_IN) == 0)
+        {
             return;
         }
         let start = level.block_random_pos([chunk_x << 4, 0, chunk_z << 4]);
@@ -48,10 +55,13 @@ impl Spawning<'_> {
         if !self.level.is_raining_at(pos) {
             return;
         }
-        let trap = rules.spawn_mobs && self.level.random.next_double() < f64::from(self.effective_difficulty(pos, rules)) * TRAP_SCALE && {
-            let below = self.level.block([pos[0], pos[1] - 1, pos[2]]);
-            !in_block_tag(LIGHTNING_RODS, below)
-        };
+        let trap = rules.spawn_mobs
+            && self.level.random.next_double()
+                < f64::from(self.effective_difficulty(pos, rules)) * TRAP_SCALE
+            && {
+                let below = self.level.block([pos[0], pos[1] - 1, pos[2]]);
+                !in_block_tag(LIGHTNING_RODS, below)
+            };
         if trap {
             self.spawn_trap_horse(pos);
         }
@@ -59,11 +69,14 @@ impl Spawning<'_> {
     }
 
     fn effective_difficulty(&self, pos: [i32; 3], rules: &ThunderRules) -> f32 {
-        self.level.effective_difficulty(rules.difficulty, rules.clocks, pos)
+        self.level
+            .effective_difficulty(rules.difficulty, rules.clocks, pos)
     }
 
     fn spawn_trap_horse(&mut self, [x, y, z]: [i32; 3]) {
-        let Some(mut horse) = entity_type_id(SKELETON_HORSE).and_then(|kind| create_entity(kind, next_id(self.ids))) else {
+        let Some(mut horse) =
+            entity_type_id(SKELETON_HORSE).and_then(|kind| create_entity(kind, next_id(self.ids)))
+        else {
             return;
         };
         arm_trap(&mut horse);
@@ -93,22 +106,41 @@ impl Spawning<'_> {
         let level = &*self.level;
         let center = [x, level.height(HeightmapKind::MotionBlocking, x, z), z];
         let kind = *ROD_POI;
-        let surface = |[rx, ry, rz]: [i32; 3]| ry == level.height(HeightmapKind::WorldSurface, rx, rz) - 1;
-        let rod = level.poi.borrow_mut().find_closest(&|found| Some(found) == kind, surface, center, ROD_RANGE, Occupancy::Any);
+        let surface =
+            |[rx, ry, rz]: [i32; 3]| ry == level.height(HeightmapKind::WorldSurface, rx, rz) - 1;
+        let rod = level.poi.borrow_mut().find_closest(
+            &|found| Some(found) == kind,
+            surface,
+            center,
+            ROD_RANGE,
+            Occupancy::Any,
+        );
         if let Some([rx, ry, rz]) = rod {
             return [rx, ry + 1, rz];
         }
         let max_y = level.min_y() + level.dimension_type.height - 1;
         let area = Aabb {
-            min: [f64::from(x) - SEARCH_MARGIN, f64::from(center[1]) - SEARCH_MARGIN, f64::from(z) - SEARCH_MARGIN],
-            max: [f64::from(x + 1) + SEARCH_MARGIN, f64::from(max_y + 2) + SEARCH_MARGIN, f64::from(z + 1) + SEARCH_MARGIN],
+            min: [
+                f64::from(x) - SEARCH_MARGIN,
+                f64::from(center[1]) - SEARCH_MARGIN,
+                f64::from(z) - SEARCH_MARGIN,
+            ],
+            max: [
+                f64::from(x + 1) + SEARCH_MARGIN,
+                f64::from(max_y + 2) + SEARCH_MARGIN,
+                f64::from(z + 1) + SEARCH_MARGIN,
+            ],
         };
         let targets = self.living_under_sky(&area);
         if !targets.is_empty() {
             let index = self.level.random.next_int_bounded(targets.len() as i32) as usize;
             return targets[index];
         }
-        if center[1] == self.level.min_y() - 1 { [x, center[1] + 2, z] } else { center }
+        if center[1] == self.level.min_y() - 1 {
+            [x, center[1] + 2, z]
+        } else {
+            center
+        }
     }
 
     fn living_under_sky(&self, area: &Aabb) -> Vec<[i32; 3]> {
@@ -120,12 +152,20 @@ impl Spawning<'_> {
                     .players
                     .all()
                     .iter()
-                    .find(|player| player.connection == Some(connection) && player.alive && player.area.intersects(area))
+                    .find(|player| {
+                        player.connection == Some(connection)
+                            && player.alive
+                            && player.area.intersects(area)
+                    })
                     .map(|player| block_of(player.position)),
                 Member::Entity(id) => self
                     .entities
                     .get(id)
-                    .filter(|entity| matches!(entity.behavior, Behavior::Mob(_)) && !entity.removed && !dead_or_dying(entity))
+                    .filter(|entity| {
+                        matches!(entity.behavior, Behavior::Mob(_))
+                            && !entity.removed
+                            && !dead_or_dying(entity)
+                    })
                     .filter(|entity| entity.body.area(entity.size()).intersects(area))
                     .map(|entity| block_of(entity.body.position)),
             };

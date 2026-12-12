@@ -8,7 +8,8 @@ use super::scenario::compare_scenarios;
 pub const GROUP: &str = "hive-fires";
 
 const BLAST_TICKS: u64 = 8;
-const BEE: &str = "{entity_data:{id:\"minecraft:bee\",NoAI:1b,Silent:1b},ticks_in_hive:0,min_ticks_in_hive:2400}";
+const BEE: &str =
+    "{entity_data:{id:\"minecraft:bee\",NoAI:1b,Silent:1b},ticks_in_hive:0,min_ticks_in_hive:2400}";
 
 const FIELD: &[&str] = &[
     "gamerule random_tick_speed 0",
@@ -61,6 +62,9 @@ fn burn(session: &mut Session) {
     run(session, BESIDE_FIRE);
     run(session, &[&hive(PLACED_BESIDE, 1)]);
     run(session, BESIDE_CHECKS);
-    run(session, &[&format!("data merge block 6 -60 7 {{bees:[{BEE}]}}")]);
+    run(
+        session,
+        &[&format!("data merge block 6 -60 7 {{bees:[{BEE}]}}")],
+    );
     run(session, MERGE_CHECKS);
 }

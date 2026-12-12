@@ -3,8 +3,8 @@ use std::time::Duration;
 
 use calcite_protocol::play;
 
-use super::dragon_limbs as limbs;
 use super::commands::{self as console, step_ticks_in_phase, synced_command};
+use super::dragon_limbs as limbs;
 use super::interaction::{Sequence, select};
 use super::join::Session;
 use super::players::OPERATOR;
@@ -68,10 +68,22 @@ const SCARS: &[&str] = &[
     "data get entity @e[tag=boss,limit=1] Health",
     "data get entity @e[tag=boss,limit=1] DragonPhase",
 ];
-const LEDGE: &[&str] = &["setblock 0 -1 2 minecraft:stone", "tp @s 0.5 0 2.5 180 0", "gamemode survival @s"];
-const WOUNDS: &[&str] = &["data get entity @e[tag=boss,limit=1] Health", "gamemode creative @s", "setblock 0 -1 2 minecraft:air"];
+const LEDGE: &[&str] = &[
+    "setblock 0 -1 2 minecraft:stone",
+    "tp @s 0.5 0 2.5 180 0",
+    "gamemode survival @s",
+];
+const WOUNDS: &[&str] = &[
+    "data get entity @e[tag=boss,limit=1] Health",
+    "gamemode creative @s",
+    "setblock 0 -1 2 minecraft:air",
+];
 const DART: &str = "summon arrow 0.5 1.5 -6 {Motion:[0d,0d,1d],NoGravity:1b,UUID:[I;7,24,3,2]}";
-const DART_LOOKS: &[&str] = &["data get entity @e[type=arrow,limit=1] Fire", "data get entity @e[type=arrow,limit=1] Motion", "data get entity @e[tag=boss,limit=1] Health"];
+const DART_LOOKS: &[&str] = &[
+    "data get entity @e[type=arrow,limit=1] Fire",
+    "data get entity @e[type=arrow,limit=1] Motion",
+    "data get entity @e[tag=boss,limit=1] Health",
+];
 const HOVERER: &str = r#"summon ender_dragon 60.5 -40 0.5 {Silent:1b,UUID:[I;7,24,4,1],Rotation:[0f,0f],Tags:["boss"]}"#;
 const DRIFTED: &[&str] = &[
     "data get entity @e[tag=boss,limit=1] Pos",
@@ -80,8 +92,14 @@ const DRIFTED: &[&str] = &[
     "data get entity @e[tag=boss,limit=1] DragonPhase",
 ];
 const DOOMED: &str = r#"summon ender_dragon 40.5 -50 0.5 {NoAI:1b,Silent:1b,Health:1f,UUID:[I;7,24,5,1],Rotation:[0f,0f],Tags:["boss"]}"#;
-const DOOM: &[&str] = &["damage @e[tag=boss,limit=1] 5 minecraft:explosion", "data merge entity @e[tag=boss,limit=1] {Silent:0b}"];
-const DEATH_LOOKS: &[&str] = &["data get entity @e[tag=boss,limit=1] DragonDeathTime", "data get entity @e[tag=boss,limit=1] Pos"];
+const DOOM: &[&str] = &[
+    "damage @e[tag=boss,limit=1] 5 minecraft:explosion",
+    "data merge entity @e[tag=boss,limit=1] {Silent:0b}",
+];
+const DEATH_LOOKS: &[&str] = &[
+    "data get entity @e[tag=boss,limit=1] DragonDeathTime",
+    "data get entity @e[tag=boss,limit=1] Pos",
+];
 const GONE: &[&str] = &["execute if entity @e[tag=boss]"];
 const LIMBED: &str = r#"summon ender_dragon 40.5 -50 0.5 {NoAI:1b,Silent:1b,UUID:[I;7,24,7,1],Rotation:[0f,0f],Tags:["boss"]}"#;
 pub(super) const LIMB_TICKS: u64 = 2;
@@ -186,7 +204,10 @@ const PORTAL_LOOKS: &[&str] = &[
     "execute in minecraft:the_end if entity @e[type=minecraft:end_crystal,distance=..8]",
     "execute in minecraft:the_end if block 0 40 0 minecraft:dragon_egg",
 ];
-const GATEWAY_GONE: &[&str] = &["execute in minecraft:the_end if block -92 75 -30 minecraft:end_gateway", "execute in minecraft:the_end run setblock -92 75 -30 minecraft:air"];
+const GATEWAY_GONE: &[&str] = &[
+    "execute in minecraft:the_end if block -92 75 -30 minecraft:end_gateway",
+    "execute in minecraft:the_end run setblock -92 75 -30 minecraft:air",
+];
 const EMBERS: &[&str] = &[
     "execute at @e[type=minecraft:end_crystal] run summon minecraft:marker ~ ~ ~ {Tags:[\"ember\"]}",
     "execute at @e[type=minecraft:end_crystal] run setblock ~ ~ ~ minecraft:air",
@@ -206,7 +227,8 @@ const COLD: &[&str] = &[
 ];
 
 pub fn unsettled_light(dimension: &str, x: i32, z: i32) -> bool {
-    portals::unsettled_end_light(dimension, x, z) || (dimension.ends_with("the_end") && (x, z) == SKY_DROPPED_ON_LOAD)
+    portals::unsettled_end_light(dimension, x, z)
+        || (dimension.ends_with("the_end") && (x, z) == SKY_DROPPED_ON_LOAD)
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
@@ -214,13 +236,33 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
         (vanilla, None),
         (ours, None),
         GROUP,
-        &[(OPERATOR, fields), (OPERATOR, parts), (OPERATOR, limbs), (OPERATOR, limbs::seats), (OPERATOR, limbs::watched), (OPERATOR, limbs::strays), (OPERATOR, limbs::triggers), (OPERATOR, limbs::blocked), (OPERATOR, melee), (OPERATOR, drift), (OPERATOR, dying), (OPERATOR, respawn)],
+        &[
+            (OPERATOR, fields),
+            (OPERATOR, parts),
+            (OPERATOR, limbs),
+            (OPERATOR, limbs::seats),
+            (OPERATOR, limbs::watched),
+            (OPERATOR, limbs::strays),
+            (OPERATOR, limbs::triggers),
+            (OPERATOR, limbs::blocked),
+            (OPERATOR, melee),
+            (OPERATOR, drift),
+            (OPERATOR, dying),
+            (OPERATOR, respawn),
+        ],
     )
 }
 
 fn dragon_id(session: &Session) -> i32 {
     let dragon = type_id(DRAGON);
-    session.transcript.spawned.iter().rev().find(|(_, kind)| *kind == dragon).map(|(id, _)| *id).expect("the dragon was spawned")
+    session
+        .transcript
+        .spawned
+        .iter()
+        .rev()
+        .find(|(_, kind)| *kind == dragon)
+        .map(|(id, _)| *id)
+        .expect("the dragon was spawned")
 }
 
 pub(super) fn finish(session: &mut Session) {
@@ -264,8 +306,16 @@ fn melee(session: &mut Session) {
     let summoned = synced_command(session, TARGET, SETTLE);
     let dragon = dragon_id(session);
     console::run(session, LEDGE);
-    session.step("punches the dragon's head", &[play::attack(dragon + HEAD), punch()], SWING);
-    session.step("punches its wing", &[play::attack(dragon + WING), punch()], SWING);
+    session.step(
+        "punches the dragon's head",
+        &[play::attack(dragon + HEAD), punch()],
+        SWING,
+    );
+    session.step(
+        "punches its wing",
+        &[play::attack(dragon + WING), punch()],
+        SWING,
+    );
     console::run(session, WOUNDS);
     synced_command(session, DART, SETTLE);
     step_ticks_in_phase(session, summoned, ARROW_TICKS);
@@ -307,7 +357,11 @@ fn respawn(session: &mut Session) {
         synced_command(session, crystal, SETTLE);
     }
     let hand = Sequence::default();
-    session.step("sets the last crystal on the exit portal", &[select(CRYSTAL_SLOT), hand.place_on_top(LAST_CRYSTAL_ON)], SETTLE);
+    session.step(
+        "sets the last crystal on the exit portal",
+        &[select(CRYSTAL_SLOT), hand.place_on_top(LAST_CRYSTAL_ON)],
+        SETTLE,
+    );
     for _ in 0..RESPAWN_STEPS {
         step_ticks_in_phase(session, summoned, RESPAWN_TICKS);
     }

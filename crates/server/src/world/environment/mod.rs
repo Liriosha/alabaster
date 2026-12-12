@@ -4,10 +4,13 @@ mod weather;
 use std::cell::{OnceCell, RefCell};
 
 use calcite_data::{
-    AttributeEntry, AttributeTrack, DimensionType, EnvValue, TimelineData, attribute_default, attributes_provided_by_biomes, entity_types, every_biome_attribute,
-    env_ids, environment_attributes, timelines,
+    AttributeEntry, AttributeTrack, DimensionType, EnvValue, TimelineData, attribute_default,
+    attributes_provided_by_biomes, entity_types, env_ids, environment_attributes,
+    every_biome_attribute, timelines,
 };
-use calcite_world::{Clocks, apply_modifier, sample_attribute_track, sanitize_attribute, state_change_lerp};
+use calcite_world::{
+    Clocks, apply_modifier, sample_attribute_track, sanitize_attribute, state_change_lerp,
+};
 
 pub use reading::{AttributeBiomes, block_center};
 use weather::WeatherEntries;
@@ -15,8 +18,14 @@ use weather::WeatherEntries;
 enum Layer {
     Constant(&'static AttributeEntry),
     Biome,
-    Timeline { timeline: usize, track: &'static AttributeTrack },
-    Weather { rain: Option<AttributeEntry>, thunder: Option<AttributeEntry> },
+    Timeline {
+        timeline: usize,
+        track: &'static AttributeTrack,
+    },
+    Weather {
+        rain: Option<AttributeEntry>,
+        thunder: Option<AttributeEntry>,
+    },
 }
 
 struct Sampler {
@@ -32,7 +41,10 @@ pub struct Weather {
 }
 
 impl Weather {
-    pub const CLEAR: Weather = Weather { rain: 0.0, thunder: 0.0 };
+    pub const CLEAR: Weather = Weather {
+        rain: 0.0,
+        thunder: 0.0,
+    };
 }
 
 pub struct Environment {
@@ -50,13 +62,24 @@ fn timeline(name: &str) -> Option<&'static TimelineData> {
 fn push_timelines(layers: &mut [Vec<Layer>], timelines: &[&'static TimelineData], first: usize) {
     for (index, timeline) in timelines.iter().enumerate() {
         for track in &timeline.tracks {
-            layers[track.attribute].push(Layer::Timeline { timeline: first + index, track });
+            layers[track.attribute].push(Layer::Timeline {
+                timeline: first + index,
+                track,
+            });
         }
     }
 }
 
-fn layers_by_attribute(dimension: &'static DimensionType, timelines: &[&'static TimelineData], weather: bool, extra: &[&'static TimelineData]) -> Vec<Vec<Layer>> {
-    let mut layers: Vec<Vec<Layer>> = environment_attributes().iter().map(|_| Vec::new()).collect();
+fn layers_by_attribute(
+    dimension: &'static DimensionType,
+    timelines: &[&'static TimelineData],
+    weather: bool,
+    extra: &[&'static TimelineData],
+) -> Vec<Vec<Layer>> {
+    let mut layers: Vec<Vec<Layer>> = environment_attributes()
+        .iter()
+        .map(|_| Vec::new())
+        .collect();
     for entry in &dimension.attributes {
         layers[entry.attribute].push(Layer::Constant(entry));
     }
@@ -67,8 +90,15 @@ fn layers_by_attribute(dimension: &'static DimensionType, timelines: &[&'static 
     if weather {
         let entries = WeatherEntries::new();
         for attribute in entries.attributes() {
-            let find = |list: &[AttributeEntry]| list.iter().find(|entry| entry.attribute == attribute).cloned();
-            layers[attribute].push(Layer::Weather { rain: find(&entries.rain), thunder: find(&entries.thunder) });
+            let find = |list: &[AttributeEntry]| {
+                list.iter()
+                    .find(|entry| entry.attribute == attribute)
+                    .cloned()
+            };
+            layers[attribute].push(Layer::Weather {
+                rain: find(&entries.rain),
+                thunder: find(&entries.thunder),
+            });
         }
     }
     push_timelines(&mut layers, extra, timelines.len());
@@ -87,7 +117,12 @@ fn bake(attribute: usize, layers: Vec<Layer>) -> Option<Sampler> {
     }
     let layers: Vec<Layer> = layers.collect();
     let positional = layers.iter().any(|layer| matches!(layer, Layer::Biome));
-    Some(Sampler { attribute, base, layers, positional })
+    Some(Sampler {
+        attribute,
+        base,
+        layers,
+        positional,
+    })
 }
 
 fn mark_spawn_costs(value: &EnvValue, costed: &mut [bool]) {
@@ -118,9 +153,18 @@ impl Environment {
         Environment::with_extra_timelines(dimension, can_have_weather, &[])
     }
 
-    pub fn with_extra_timelines(dimension: &'static DimensionType, can_have_weather: bool, extra: &[String]) -> Environment {
-        let own: Vec<&'static TimelineData> = dimension.timelines().iter().filter_map(|name| timeline(name)).collect();
-        let extra: Vec<&'static TimelineData> = extra.iter().filter_map(|name| timeline(name)).collect();
+    pub fn with_extra_timelines(
+        dimension: &'static DimensionType,
+        can_have_weather: bool,
+        extra: &[String],
+    ) -> Environment {
+        let own: Vec<&'static TimelineData> = dimension
+            .timelines()
+            .iter()
+            .filter_map(|name| timeline(name))
+            .collect();
+        let extra: Vec<&'static TimelineData> =
+            extra.iter().filter_map(|name| timeline(name)).collect();
         Environment::with_layers(dimension, own, can_have_weather, extra)
     }
 
@@ -128,7 +172,12 @@ impl Environment {
         Environment::with_layers(dimension, Vec::new(), false, Vec::new())
     }
 
-    fn with_layers(dimension: &'static DimensionType, mut timelines: Vec<&'static TimelineData>, weather: bool, extra: Vec<&'static TimelineData>) -> Environment {
+    fn with_layers(
+        dimension: &'static DimensionType,
+        mut timelines: Vec<&'static TimelineData>,
+        weather: bool,
+        extra: Vec<&'static TimelineData>,
+    ) -> Environment {
         let samplers = layers_by_attribute(dimension, &timelines, weather, &extra)
             .into_iter()
             .enumerate()
@@ -147,7 +196,9 @@ impl Environment {
     pub fn may_cost_spawn(&self, kind: usize) -> bool {
         let costs = self.spawn_costs.get_or_init(|| {
             let mut costed = vec![false; entity_types().len()];
-            self.each_source(env_ids::NATURAL_MOB_SPAWNS, |value| mark_spawn_costs(value, &mut costed));
+            self.each_source(env_ids::NATURAL_MOB_SPAWNS, |value| {
+                mark_spawn_costs(value, &mut costed)
+            });
             costed
         });
         costs.get(kind).copied().unwrap_or(true)
@@ -162,41 +213,66 @@ impl Environment {
         for layer in &sampler.layers {
             match layer {
                 Layer::Constant(entry) => see(&entry.argument),
-                Layer::Timeline { track, .. } => track.keyframes.iter().for_each(|(_, value)| see(value)),
-                Layer::Weather { rain, thunder } => rain.iter().chain(thunder).for_each(|entry| see(&entry.argument)),
-                Layer::Biome => every_biome_attribute().filter(|entry| entry.attribute == attribute).for_each(|entry| see(&entry.argument)),
+                Layer::Timeline { track, .. } => {
+                    track.keyframes.iter().for_each(|(_, value)| see(value))
+                }
+                Layer::Weather { rain, thunder } => rain
+                    .iter()
+                    .chain(thunder)
+                    .for_each(|entry| see(&entry.argument)),
+                Layer::Biome => every_biome_attribute()
+                    .filter(|entry| entry.attribute == attribute)
+                    .for_each(|entry| see(&entry.argument)),
             }
         }
     }
 
     pub fn invalidate(&self, clocks: &Clocks) {
-        self.cache.borrow_mut().iter_mut().for_each(|value| *value = None);
+        self.cache
+            .borrow_mut()
+            .iter_mut()
+            .for_each(|value| *value = None);
         let mut ticks = self.timeline_ticks.borrow_mut();
         for (slot, timeline) in ticks.iter_mut().zip(&self.timelines) {
-            *slot = clocks.id_of(timeline.clock).map(|clock| clocks.state(clock).total_ticks);
+            *slot = clocks
+                .id_of(timeline.clock)
+                .map(|clock| clocks.state(clock).total_ticks);
         }
     }
 
     fn timeline_value(&self, timeline: usize, track: &AttributeTrack) -> Option<EnvValue> {
         let ticks = self.timeline_ticks.borrow()[timeline]?;
-        Some(sample_attribute_track(track, self.timelines[timeline].period_ticks, ticks))
+        Some(sample_attribute_track(
+            track,
+            self.timelines[timeline].period_ticks,
+            ticks,
+        ))
     }
 
-    fn compute(&self, sampler: &Sampler, weather: &Weather, position: Option<([f64; 3], &dyn AttributeBiomes)>) -> EnvValue {
+    fn compute(
+        &self,
+        sampler: &Sampler,
+        weather: &Weather,
+        position: Option<([f64; 3], &dyn AttributeBiomes)>,
+    ) -> EnvValue {
         let mut result = sampler.base.clone();
         for layer in &sampler.layers {
             result = match layer {
                 Layer::Constant(entry) => apply_modifier(entry.operation, &result, &entry.argument),
-                Layer::Timeline { timeline, track } => match self.timeline_value(*timeline, track) {
-                    Some(argument) => apply_modifier(track.operation, &result, &argument),
-                    None => result,
-                },
+                Layer::Timeline { timeline, track } => {
+                    match self.timeline_value(*timeline, track) {
+                        Some(argument) => apply_modifier(track.operation, &result, &argument),
+                        None => result,
+                    }
+                }
                 Layer::Weather { rain, thunder } => {
                     let rained = weathered(result, weather.rain - weather.thunder, rain.as_ref());
                     weathered(rained, weather.thunder, thunder.as_ref())
                 }
                 Layer::Biome => match position {
-                    Some((pos, biomes)) => reading::biome_layer(sampler.attribute, result, pos, biomes),
+                    Some((pos, biomes)) => {
+                        reading::biome_layer(sampler.attribute, result, pos, biomes)
+                    }
                     None => result,
                 },
             };
@@ -216,7 +292,13 @@ impl Environment {
         value
     }
 
-    pub fn value(&self, attribute: usize, pos: [f64; 3], weather: &Weather, biomes: &dyn AttributeBiomes) -> EnvValue {
+    pub fn value(
+        &self,
+        attribute: usize,
+        pos: [f64; 3],
+        weather: &Weather,
+        biomes: &dyn AttributeBiomes,
+    ) -> EnvValue {
         match &self.samplers[attribute] {
             None => attribute_default(attribute).clone(),
             Some(sampler) if !sampler.positional => self.dimension_value(attribute, weather),

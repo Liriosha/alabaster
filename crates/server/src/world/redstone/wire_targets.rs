@@ -16,7 +16,11 @@ pub(super) struct ReadChunks {
 
 impl ReadChunks {
     pub(super) fn around([x, _, z]: Pos) -> ReadChunks {
-        ReadChunks { origin: (x >> 4, z >> 4), steps: 0, count: 0 }
+        ReadChunks {
+            origin: (x >> 4, z >> 4),
+            steps: 0,
+            count: 0,
+        }
     }
 
     fn step(self, (x, z): ChunkPos) -> Option<u64> {
@@ -48,8 +52,13 @@ impl ReadChunks {
 }
 
 pub(super) fn read_bit(center: Pos, read: Pos) -> Option<u128> {
-    let [x, y, z] = [read[0] - center[0], read[1] - center[1], read[2] - center[2]];
-    (x.abs() + y.abs() + z.abs() <= REACH).then(|| 1 << (((x + REACH) * SPAN + y + REACH) * SPAN + z + REACH))
+    let [x, y, z] = [
+        read[0] - center[0],
+        read[1] - center[1],
+        read[2] - center[2],
+    ];
+    (x.abs() + y.abs() + z.abs() <= REACH)
+        .then(|| 1 << (((x + REACH) * SPAN + y + REACH) * SPAN + z + REACH))
 }
 
 #[derive(Clone, Copy)]
@@ -68,8 +77,17 @@ pub(super) struct Targets {
 
 impl Default for Targets {
     fn default() -> Targets {
-        let empty = Target { pos: [0; 3], rewrites: 0, target: 0, read: 0, chunks: ReadChunks::around([0; 3]) };
-        Targets { known: vec![empty; TARGETS].into(), newest: 0 }
+        let empty = Target {
+            pos: [0; 3],
+            rewrites: 0,
+            target: 0,
+            read: 0,
+            chunks: ReadChunks::around([0; 3]),
+        };
+        Targets {
+            known: vec![empty; TARGETS].into(),
+            newest: 0,
+        }
     }
 }
 
@@ -79,8 +97,21 @@ impl Targets {
         (known.rewrites == rewrites && known.pos == pos).then_some(known)
     }
 
-    pub(super) fn remember(&mut self, pos: Pos, rewrites: u64, target: i32, read: u128, chunks: ReadChunks) {
-        self.restore(Target { pos, rewrites, target: target as u8, read, chunks });
+    pub(super) fn remember(
+        &mut self,
+        pos: Pos,
+        rewrites: u64,
+        target: i32,
+        read: u128,
+        chunks: ReadChunks,
+    ) {
+        self.restore(Target {
+            pos,
+            rewrites,
+            target: target as u8,
+            read,
+            chunks,
+        });
     }
 
     pub(super) fn restore(&mut self, target: Target) {
@@ -120,7 +151,10 @@ impl Target {
 }
 
 fn mix([x, y, z]: Pos) -> u32 {
-    (x as u32).wrapping_mul(0x9E37_79B1).wrapping_add((z as u32).wrapping_mul(0x85EB_CA77)).wrapping_add((y as u32).wrapping_mul(0xC2B2_AE3D))
+    (x as u32)
+        .wrapping_mul(0x9E37_79B1)
+        .wrapping_add((z as u32).wrapping_mul(0x85EB_CA77))
+        .wrapping_add((y as u32).wrapping_mul(0xC2B2_AE3D))
 }
 
 fn slot_of(mixed: u32) -> usize {

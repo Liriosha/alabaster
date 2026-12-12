@@ -21,7 +21,12 @@ const ATTACK: &str = "damage @e[type=pig,limit=1] 20 minecraft:player_attack by 
 const FAR_PIG: &str = "summon pig -40 -55 -20 {NoAI:1b,NoGravity:1b,Silent:1b}";
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "catalysts", &[(OPERATOR, bloom)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "catalysts",
+        &[(OPERATOR, bloom)],
+    )
 }
 
 fn bloom(session: &mut Session) {
@@ -29,11 +34,20 @@ fn bloom(session: &mut Session) {
     run(session, SETUP);
     session.listen("the catalysts settle", SETTLING);
     run(session, &[FLOATING_PIG, KILL]);
-    session.listen("the nearer catalyst blooms and its cursor fades in the air", SETTLING);
+    session.listen(
+        "the nearer catalyst blooms and its cursor fades in the air",
+        SETTLING,
+    );
     run(session, &[FLOATING_PIG, ATTACK]);
-    session.listen("a pig the operator kills feeds the catalyst and earns the advancement", SETTLING);
+    session.listen(
+        "a pig the operator kills feeds the catalyst and earns the advancement",
+        SETTLING,
+    );
     run(session, &[FLOATING_PIGLET, KILL]);
-    session.listen("a piglet gives no charge but still blooms the catalyst", SETTLING);
+    session.listen(
+        "a piglet gives no charge but still blooms the catalyst",
+        SETTLING,
+    );
     run(session, &[FAR_PIG, KILL]);
     session.listen("a pig out of reach blooms nothing", SETTLING);
 }

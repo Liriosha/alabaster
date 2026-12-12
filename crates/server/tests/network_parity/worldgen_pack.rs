@@ -36,9 +36,24 @@ pub fn drive_reloaded(pair: &Pair) -> Vec<String> {
 
 fn thin(party: &mut Party<'_>) {
     party.join(OPERATOR);
-    party.step_awaiting(OPERATOR, "lists the packs, which finds the new one", &[play::chat_command(LIST)], answered);
-    party.step_awaiting(OPERATOR, "enables a pack that empties the steppe's ore tag", &[play::chat_command(THIN)], reloaded);
-    party.step_while_generating(OPERATOR, "force-loads a steppe chunk made after the reload", &[play::chat_command(HIDDEN_AFTER_RELOAD)], GENERATION);
+    party.step_awaiting(
+        OPERATOR,
+        "lists the packs, which finds the new one",
+        &[play::chat_command(LIST)],
+        answered,
+    );
+    party.step_awaiting(
+        OPERATOR,
+        "enables a pack that empties the steppe's ore tag",
+        &[play::chat_command(THIN)],
+        reloaded,
+    );
+    party.step_while_generating(
+        OPERATOR,
+        "force-loads a steppe chunk made after the reload",
+        &[play::chat_command(HIDDEN_AFTER_RELOAD)],
+        GENERATION,
+    );
     party.leave(OPERATOR);
 }
 
@@ -54,10 +69,34 @@ fn explore(party: &mut Party<'_>) {
     party.join(OPERATOR);
     party.step(OPERATOR, "shortens view", &[short_view()]);
     party.confirm_teleports(OPERATOR);
-    party.step(OPERATOR, "flies", &[play::chat_command("gamemode spectator")]);
-    party.step_while_generating(OPERATOR, "enters the wilds", &[play::chat_command(WILDS)], GENERATION);
-    party.step_while_generating(OPERATOR, "crosses to the board", &[play::chat_command(BOARD)], GENERATION);
-    party.step_while_generating(OPERATOR, "crosses to the sheet", &[play::chat_command(SHEET)], GENERATION);
-    party.step_while_generating(OPERATOR, "force-loads a chunk where no player can go", &[play::chat_command(HIDDEN)], GENERATION);
+    party.step(
+        OPERATOR,
+        "flies",
+        &[play::chat_command("gamemode spectator")],
+    );
+    party.step_while_generating(
+        OPERATOR,
+        "enters the wilds",
+        &[play::chat_command(WILDS)],
+        GENERATION,
+    );
+    party.step_while_generating(
+        OPERATOR,
+        "crosses to the board",
+        &[play::chat_command(BOARD)],
+        GENERATION,
+    );
+    party.step_while_generating(
+        OPERATOR,
+        "crosses to the sheet",
+        &[play::chat_command(SHEET)],
+        GENERATION,
+    );
+    party.step_while_generating(
+        OPERATOR,
+        "force-loads a chunk where no player can go",
+        &[play::chat_command(HIDDEN)],
+        GENERATION,
+    );
     party.leave(OPERATOR);
 }

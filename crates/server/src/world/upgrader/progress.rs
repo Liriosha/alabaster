@@ -28,15 +28,32 @@ pub struct Progress(Mutex<State>);
 
 impl Progress {
     pub fn new() -> Progress {
-        Progress(Mutex::new(State { status: Status::Counting, kind: None, total_chunks: 0, converted: 0, skipped: 0, finished: false }))
+        Progress(Mutex::new(State {
+            status: Status::Counting,
+            kind: None,
+            total_chunks: 0,
+            converted: 0,
+            skipped: 0,
+            finished: false,
+        }))
     }
 
     pub fn update(&self, change: impl FnOnce(&mut State)) {
-        change(&mut self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner()));
+        change(
+            &mut self
+                .0
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()),
+        );
     }
 
     pub fn read<T>(&self, view: impl FnOnce(&State) -> T) -> T {
-        view(&self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner()))
+        view(
+            &self
+                .0
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()),
+        )
     }
 
     pub fn reset(&self, kind: Kind) {
@@ -49,7 +66,13 @@ impl Progress {
     }
 
     pub fn count(&self, converted: bool) {
-        self.update(|state| if converted { state.converted += 1 } else { state.skipped += 1 });
+        self.update(|state| {
+            if converted {
+                state.converted += 1
+            } else {
+                state.skipped += 1
+            }
+        });
     }
 }
 

@@ -5,8 +5,8 @@ use super::Level;
 use super::block_entities::{Crafter, Data};
 use super::blocks::{Pos, UPDATE_ALL, UPDATE_CLIENTS};
 use super::interaction::{Effect, is_true, orientation_front, with_bool};
-use crate::crafting;
 use super::maps::post_process;
+use crate::crafting;
 
 const TRIGGERED: &str = "triggered";
 const CRAFTING: &str = "crafting";
@@ -69,7 +69,11 @@ impl Level {
             self.schedule_tick(pos, state.block(), TRIGGER_DELAY);
             self.set_block(pos, with_bool(state, TRIGGERED, true), UPDATE_CLIENTS);
         } else if !should_trigger && triggered {
-            self.set_block(pos, with_bool(with_bool(state, TRIGGERED, false), CRAFTING, false), UPDATE_CLIENTS);
+            self.set_block(
+                pos,
+                with_bool(with_bool(state, TRIGGERED, false), CRAFTING, false),
+                UPDATE_CLIENTS,
+            );
         } else {
             return;
         }
@@ -100,7 +104,9 @@ impl Level {
         let items = crafter.container.items.clone();
         let grid = crafting::grid(&items, WIDTH, WIDTH);
         let found = crafting::find_cached(&grid, &mut *self.maps.lock());
-        let Some((recipe, mut result)) = found.and_then(|recipe| Some((recipe, crafting::assemble(recipe, &grid)?))).filter(|(_, result)| !result.is_empty())
+        let Some((recipe, mut result)) = found
+            .and_then(|recipe| Some((recipe, crafting::assemble(recipe, &grid)?)))
+            .filter(|(_, result)| !result.is_empty())
         else {
             self.level_event(FAIL_EVENT, pos, 0);
             return;
@@ -112,7 +118,11 @@ impl Level {
         self.set_block(pos, with_bool(state, CRAFTING, true), UPDATE_CLIENTS);
         post_process(&mut result, &mut self.maps.lock());
         self.dispense_crafted(pos, state, result, (recipe, &items));
-        for remainder in remainders.into_iter().flatten().filter(|stack| !stack.is_empty()) {
+        for remainder in remainders
+            .into_iter()
+            .flatten()
+            .filter(|stack| !stack.is_empty())
+        {
             self.dispense_crafted(pos, state, remainder, (recipe, &items));
         }
         if let Some(crafter) = self.crafter_mut(pos) {
@@ -128,7 +138,13 @@ impl Level {
         self.block_entity_changed(pos);
     }
 
-    fn dispense_crafted(&mut self, pos: Pos, state: BlockState, result: ItemStack, (recipe, items): (u16, &[Option<ItemStack>])) {
+    fn dispense_crafted(
+        &mut self,
+        pos: Pos,
+        state: BlockState,
+        result: ItemStack,
+        (recipe, items): (u16, &[Option<ItemStack>]),
+    ) {
         let direction = front(state);
         let mut remaining = result.clone();
         let own = self.hopper_inventory(pos);
@@ -137,7 +153,10 @@ impl Level {
             if self.is_crafter(direction.relative(pos)) || result.count > limit {
                 while !remaining.is_empty() {
                     let one = remaining.copy_with_count(1);
-                    if self.add_item(own, &mut into, one, Some(direction.opposite())).is_some() {
+                    if self
+                        .add_item(own, &mut into, one, Some(direction.opposite()))
+                        .is_some()
+                    {
                         break;
                     }
                     remaining.count -= 1;
@@ -145,7 +164,9 @@ impl Level {
             } else {
                 while !remaining.is_empty() {
                     let before = remaining.count;
-                    remaining = self.add_item(own, &mut into, remaining, Some(direction.opposite())).unwrap_or_else(|| result.copy_with_count(0));
+                    remaining = self
+                        .add_item(own, &mut into, remaining, Some(direction.opposite()))
+                        .unwrap_or_else(|| result.copy_with_count(0));
                     if before == remaining.count {
                         break;
                     }
@@ -156,8 +177,15 @@ impl Level {
             return;
         }
         self.spawn_item(pos, direction, remaining);
-        let ingredients = items.iter().map(|stack| stack.clone().unwrap_or_else(ItemStack::empty)).collect();
-        self.queue_effect(Effect::Crafted(Crafted { pos, recipe, ingredients }));
+        let ingredients = items
+            .iter()
+            .map(|stack| stack.clone().unwrap_or_else(ItemStack::empty))
+            .collect();
+        self.queue_effect(Effect::Crafted(Crafted {
+            pos,
+            recipe,
+            ingredients,
+        }));
         self.level_event(CRAFT_EVENT, pos, 0);
         self.level_event(SMOKE_EVENT, pos, direction as i32);
     }

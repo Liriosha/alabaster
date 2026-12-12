@@ -36,7 +36,12 @@ const RANDOMS: &[&str] = &[
     "random reset corner:dice 3 true false",
     "random roll 1..100 corner:dice",
 ];
-const SOUNDS: &[&str] = &["playsound minecraft:block.note_block.harp record @s", "stopsound @s *", "stopsound @s * minecraft:block.note_block.harp", "stopsound @s"];
+const SOUNDS: &[&str] = &[
+    "playsound minecraft:block.note_block.harp record @s",
+    "stopsound @s *",
+    "stopsound @s * minecraft:block.note_block.harp",
+    "stopsound @s",
+];
 const FACING: &[&str] = &[
     r#"summon armor_stand 6.5 -60 0.5 {NoGravity:1b,Tags:["mark"]}"#,
     "tp @s 0.5 -60 0.5 facing 0.5 -55 10.5",

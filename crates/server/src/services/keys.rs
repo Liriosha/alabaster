@@ -1,7 +1,7 @@
+use calcite_java::base64;
 use rsa::PublicKey;
 use rsa::pkcs8::DecodePublicKey;
 use serde_json::Value;
-use calcite_java::base64;
 
 pub struct KeySet {
     pub profile_keys: Vec<PublicKey>,
@@ -62,10 +62,13 @@ fn key_data(entry: &Value) -> Result<Option<Vec<u8>>, ()> {
 fn parse_keys(keys: Vec<Option<Vec<u8>>>) -> Result<Vec<PublicKey>, KeySetProblem> {
     keys.into_iter()
         .map(|key| {
-            let key = key.ok_or_else(|| KeySetProblem::Malformed("java.lang.NullPointerException".to_owned()))?;
+            let key = key.ok_or_else(|| {
+                KeySetProblem::Malformed("java.lang.NullPointerException".to_owned())
+            })?;
             PublicKey::from_public_key_der(&key).map_err(|_| {
                 KeySetProblem::Malformed(
-                    "java.lang.IllegalArgumentException: Invalid Minecraft Services public key!".to_owned(),
+                    "java.lang.IllegalArgumentException: Invalid Minecraft Services public key!"
+                        .to_owned(),
                 )
             })
         })

@@ -62,7 +62,11 @@ impl<C: AnimalView> Goal<C> for FollowParentGoal {
         if mob.age() >= 0 {
             return false;
         }
-        let Some(parent) = self.parent.and_then(|id| mob.glimpse(id)).filter(|parent| parent.alive) else {
+        let Some(parent) = self
+            .parent
+            .and_then(|id| mob.glimpse(id))
+            .filter(|parent| parent.alive)
+        else {
             return false;
         };
         let distance = mob.distance_to_sqr(parent.position);
@@ -108,7 +112,9 @@ impl BreedGoal {
     }
 
     fn free_partner<C: AnimalView>(mob: &mut C) -> Option<i32> {
-        let targeting = Targeting::non_combat().range(PARTNER_RANGE).ignore_line_of_sight();
+        let targeting = Targeting::non_combat()
+            .range(PARTNER_RANGE)
+            .ignore_line_of_sight();
         let inflate = [PARTNER_RANGE; 3];
         let mut nearest = f64::MAX;
         let mut partner = None;
@@ -116,7 +122,12 @@ impl BreedGoal {
             let Some(candidate) = mob.animal(id) else {
                 continue;
             };
-            if !targeting.test(mob, &candidate.glimpse, candidate.seen_by_anyone, candidate.visibility) {
+            if !targeting.test(
+                mob,
+                &candidate.glimpse,
+                candidate.seen_by_anyone,
+                candidate.visibility,
+            ) {
                 continue;
             }
             let distance = mob.distance_to_sqr(candidate.glimpse.position);
@@ -145,7 +156,12 @@ impl<C: AnimalView> Goal<C> for BreedGoal {
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
         self.partner
             .and_then(|id| mob.animal(id))
-            .is_some_and(|partner| partner.glimpse.alive && partner.in_love && self.love_time < LOVE_TICKS && !partner.panicking)
+            .is_some_and(|partner| {
+                partner.glimpse.alive
+                    && partner.in_love
+                    && self.love_time < LOVE_TICKS
+                    && !partner.panicking
+            })
     }
 
     fn stop(&mut self, _mob: &mut C) {
@@ -160,10 +176,14 @@ impl<C: AnimalView> Goal<C> for BreedGoal {
         let (body, controls) = mob.parts();
         let angle = body.max_head_x_rot() as f32;
         let wanted = [partner.position[0], partner.eye_y, partner.position[2]];
-        controls.look.set_look_at_with(wanted, PARTNER_LOOK_SPEED, angle);
+        controls
+            .look
+            .set_look_at_with(wanted, PARTNER_LOOK_SPEED, angle);
         mob.move_to_entity(partner.id, self.speed_modifier);
         self.love_time += 1;
-        if self.love_time >= adjusted_tick_delay(false, LOVE_TICKS) && mob.distance_to_sqr(partner.position) < TOO_CLOSE_SQR {
+        if self.love_time >= adjusted_tick_delay(false, LOVE_TICKS)
+            && mob.distance_to_sqr(partner.position) < TOO_CLOSE_SQR
+        {
             mob.breed(partner.id);
         }
     }

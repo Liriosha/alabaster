@@ -5,9 +5,9 @@ use calcite_random::RandomSource;
 
 use super::living::set_health;
 use super::{add_effect, mob_mut, remove_all_effects, remove_effect};
-use crate::game::entities::entity::Entity;
-use crate::game::entities::Scatter;
 use crate::game::entities::HeldStep;
+use crate::game::entities::Scatter;
+use crate::game::entities::entity::Entity;
 use crate::game::entities::tick::Effect;
 use crate::game::play::{DamageSource, EffectInstance, held_sound};
 
@@ -17,7 +17,11 @@ const PROTECTED_EVENT: u8 = 35;
 const SAVED_HEALTH: f32 = 1.0;
 const BLOCK_CENTER: f64 = 0.5;
 
-pub fn check_totem_death_protection(entity: &mut Entity, source: &DamageSource, effects: &mut Vec<Effect>) -> bool {
+pub fn check_totem_death_protection(
+    entity: &mut Entity,
+    source: &DamageSource,
+    effects: &mut Vec<Effect>,
+) -> bool {
     if source.is(BYPASSES_INVULNERABILITY) {
         return false;
     }
@@ -29,14 +33,20 @@ pub fn check_totem_death_protection(entity: &mut Entity, source: &DamageSource, 
     for effect in protection.death_effects().into_iter().flatten() {
         apply_consume_effect(entity, effect, effects);
     }
-    effects.push(Effect::ToTrackers(play::entity_event(entity.id, PROTECTED_EVENT)));
+    effects.push(Effect::ToTrackers(play::entity_event(
+        entity.id,
+        PROTECTED_EVENT,
+    )));
     true
 }
 
 fn take_death_protection(entity: &mut Entity) -> Option<ItemStack> {
     let equipment = &mut mob_mut(&mut entity.behavior).equipment;
     for slot in HANDS {
-        let Some(stack) = equipment.get(slot).filter(|stack| stack.death_effects().is_some()) else {
+        let Some(stack) = equipment
+            .get(slot)
+            .filter(|stack| stack.death_effects().is_some())
+        else {
             continue;
         };
         let protection = stack.clone();
@@ -48,9 +58,16 @@ fn take_death_protection(entity: &mut Entity) -> Option<ItemStack> {
     None
 }
 
-pub(super) fn apply_consume_effect(entity: &mut Entity, effect: ConsumeEffect, effects: &mut Vec<Effect>) {
+pub(super) fn apply_consume_effect(
+    entity: &mut Entity,
+    effect: ConsumeEffect,
+    effects: &mut Vec<Effect>,
+) {
     match effect {
-        ConsumeEffect::ApplyEffects { effects: added, probability } => {
+        ConsumeEffect::ApplyEffects {
+            effects: added,
+            probability,
+        } => {
             if entity.random.next_float() >= probability {
                 return;
             }
@@ -73,8 +90,22 @@ pub(super) fn apply_consume_effect(entity: &mut Entity, effect: ConsumeEffect, e
         ConsumeEffect::PlaySound(sound) => {
             let position = entity.body.position.map(|axis| axis.floor() + BLOCK_CENTER);
             let source = mob_mut(&mut entity.behavior).sound_source();
-            effects.push(HeldStep { sound: held_sound(sound), volume: 1.0, pitch: 1.0, position }.effect(source));
+            effects.push(
+                HeldStep {
+                    sound: held_sound(sound),
+                    volume: 1.0,
+                    pitch: 1.0,
+                    position,
+                }
+                .effect(source),
+            );
         }
-        ConsumeEffect::TeleportRandomly { diameter, directional } => effects.push(Effect::Scatter(Scatter { diameter, directional })),
+        ConsumeEffect::TeleportRandomly {
+            diameter,
+            directional,
+        } => effects.push(Effect::Scatter(Scatter {
+            diameter,
+            directional,
+        })),
     }
 }

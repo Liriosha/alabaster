@@ -23,7 +23,11 @@ const SLOW_FALL_GRAVITY: f64 = 0.01;
 impl Body {
     pub(super) fn effective_gravity(&self, physique: &Physique) -> f64 {
         let gravity = self.gravity(physique);
-        if self.delta[Y] <= 0.0 && physique.afflicted.slow_falling { gravity.min(SLOW_FALL_GRAVITY) } else { gravity }
+        if self.delta[Y] <= 0.0 && physique.afflicted.slow_falling {
+            gravity.min(SLOW_FALL_GRAVITY)
+        } else {
+            gravity
+        }
     }
 
     pub fn move_relative(&mut self, speed: f32, input: [f32; 3]) {
@@ -31,7 +35,13 @@ impl Body {
         self.delta = [0, 1, 2].map(|axis| self.delta[axis] + push[axis]);
     }
 
-    pub(super) fn travel_in_fluid(&mut self, place: &Place, physique: &Physique, input: [f32; 3], speed: f32) {
+    pub(super) fn travel_in_fluid(
+        &mut self,
+        place: &Place,
+        physique: &Physique,
+        input: [f32; 3],
+        speed: f32,
+    ) {
         let falling = self.delta[Y] <= 0.0;
         let old_y = self.position[Y];
         let gravity = self.effective_gravity(physique);
@@ -43,8 +53,19 @@ impl Body {
         self.jump_out_of_fluid(place, physique, old_y);
     }
 
-    fn travel_in_water(&mut self, place: &Place, physique: &Physique, (input, speed): ([f32; 3], f32), gravity: f64, falling: bool) {
-        let mut slow_down = if physique.sprinting { SPRINT_WATER_SLOW_DOWN } else { physique.water_slow_down };
+    fn travel_in_water(
+        &mut self,
+        place: &Place,
+        physique: &Physique,
+        (input, speed): ([f32; 3], f32),
+        gravity: f64,
+        falling: bool,
+    ) {
+        let mut slow_down = if physique.sprinting {
+            SPRINT_WATER_SLOW_DOWN
+        } else {
+            physique.water_slow_down
+        };
         let mut push_speed = FLUID_SPEED;
         let mut walker = physique.water_efficiency;
         if !self.on_ground {
@@ -64,16 +85,31 @@ impl Body {
             movement[Y] = CLIMB_SPEED;
         }
         let slow_down = f64::from(slow_down);
-        let movement = [movement[0] * slow_down, movement[Y] * f64::from(FLUID_VERTICAL_DRAG), movement[2] * slow_down];
+        let movement = [
+            movement[0] * slow_down,
+            movement[Y] * f64::from(FLUID_VERTICAL_DRAG),
+            movement[2] * slow_down,
+        ];
         self.delta = fluid_falling(movement, gravity, falling, physique.sprinting);
     }
 
-    fn travel_in_lava(&mut self, place: &Place, physique: &Physique, input: [f32; 3], gravity: f64, falling: bool) {
+    fn travel_in_lava(
+        &mut self,
+        place: &Place,
+        physique: &Physique,
+        input: [f32; 3],
+        gravity: f64,
+        falling: bool,
+    ) {
         self.move_relative(FLUID_SPEED, input);
         self.move_by(place, physique, self.delta);
         let [x, y, z] = self.delta;
         self.delta = if physique.immersion.shallow_lava {
-            let damped = [x * LAVA_DRAG, y * f64::from(FLUID_VERTICAL_DRAG), z * LAVA_DRAG];
+            let damped = [
+                x * LAVA_DRAG,
+                y * f64::from(FLUID_VERTICAL_DRAG),
+                z * LAVA_DRAG,
+            ];
             fluid_falling(damped, gravity, falling, physique.sprinting)
         } else {
             [x * LAVA_DRAG, y * LAVA_DRAG, z * LAVA_DRAG]
@@ -96,7 +132,13 @@ impl Body {
 
     fn is_free(&self, place: &Place, physique: &Physique, offset: [f64; 3]) -> bool {
         let area = self.area(place.size).moved(offset);
-        no_collision_at(place.world, place.level, (area, self.position), &self.collision_context(physique), &self.colliders) && !contains_any_liquid(place.world, place.level, &area)
+        no_collision_at(
+            place.world,
+            place.level,
+            (area, self.position),
+            &self.collision_context(physique),
+            &self.colliders,
+        ) && !contains_any_liquid(place.world, place.level, &area)
     }
 }
 
@@ -105,6 +147,8 @@ fn fluid_falling([x, y, z]: [f64; 3], gravity: f64, falling: bool, sprinting: bo
         return [x, y, z];
     }
     let share = gravity / FLUID_GRAVITY_SHARE;
-    let settled = falling && (y - FALL_SETTLE).abs() >= FALL_SETTLE_RANGE && (y - share).abs() < FALL_SETTLE_RANGE;
+    let settled = falling
+        && (y - FALL_SETTLE).abs() >= FALL_SETTLE_RANGE
+        && (y - share).abs() < FALL_SETTLE_RANGE;
     [x, if settled { FALL_SETTLED } else { y - share }, z]
 }

@@ -22,8 +22,12 @@ const MORE_ENCHANTMENTS_BOUND: i32 = 50;
 
 pub fn compatible(enchantment: u32, other: u32) -> bool {
     enchantment != other
-        && !enchantment_rules(enchantment).exclusive_set.contains(ENCHANTMENT_REGISTRY, other)
-        && !enchantment_rules(other).exclusive_set.contains(ENCHANTMENT_REGISTRY, enchantment)
+        && !enchantment_rules(enchantment)
+            .exclusive_set
+            .contains(ENCHANTMENT_REGISTRY, other)
+        && !enchantment_rules(other)
+            .exclusive_set
+            .contains(ENCHANTMENT_REGISTRY, enchantment)
 }
 
 pub fn is_primary_item(enchantment: u32, stack: &ItemStack) -> bool {
@@ -54,7 +58,9 @@ impl ItemStack {
     }
 
     pub fn can_enchant(&self, enchantment: u32) -> bool {
-        enchantment_rules(enchantment).supported_items.contains(ITEMS, self.item)
+        enchantment_rules(enchantment)
+            .supported_items
+            .contains(ITEMS, self.item)
     }
 
     pub fn enchantments_for_crafting(&self) -> Vec<(u32, i32)> {
@@ -133,7 +139,8 @@ fn enchantable_value(stack: &ItemStack) -> Option<i32> {
 }
 
 pub fn is_enchantable(stack: &ItemStack) -> bool {
-    enchantable_value(stack).is_some() && matches!(stack.component(ENCHANTMENTS), Some(Value::Map(entries)) if entries.is_empty())
+    enchantable_value(stack).is_some()
+        && matches!(stack.component(ENCHANTMENTS), Some(Value::Map(entries)) if entries.is_empty())
 }
 
 pub trait EnchantRandom {
@@ -152,7 +159,12 @@ impl<R: RandomSource> EnchantRandom for R {
     }
 }
 
-pub fn enchantment_cost<R: RandomSource>(random: &mut R, slot: i32, bookcases: i32, stack: &ItemStack) -> i32 {
+pub fn enchantment_cost<R: RandomSource>(
+    random: &mut R,
+    slot: i32,
+    bookcases: i32,
+    stack: &ItemStack,
+) -> i32 {
     if enchantable_value(stack).is_none() {
         return 0;
     }
@@ -174,15 +186,23 @@ fn available_results(value: i32, stack: &ItemStack, source: &[u32]) -> Vec<(u32,
         .filter_map(|&enchantment| {
             (MIN_LEVEL..=enchantment_rules(enchantment).max_level)
                 .rev()
-                .find(|&level| value >= min_cost(enchantment, level) && value <= max_cost(enchantment, level))
+                .find(|&level| {
+                    value >= min_cost(enchantment, level) && value <= max_cost(enchantment, level)
+                })
                 .map(|level| (enchantment, level))
         })
         .collect()
 }
 
-fn weighted_pick<R: EnchantRandom + ?Sized>(random: &mut R, choices: &[(u32, i32)]) -> Option<(u32, i32)> {
+fn weighted_pick<R: EnchantRandom + ?Sized>(
+    random: &mut R,
+    choices: &[(u32, i32)],
+) -> Option<(u32, i32)> {
     let weight = |enchantment: u32| enchantment_rules(enchantment).weight;
-    let total: i32 = choices.iter().map(|&(enchantment, _)| weight(enchantment)).sum();
+    let total: i32 = choices
+        .iter()
+        .map(|&(enchantment, _)| weight(enchantment))
+        .sum();
     if total == 0 {
         return None;
     }
@@ -193,7 +213,12 @@ fn weighted_pick<R: EnchantRandom + ?Sized>(random: &mut R, choices: &[(u32, i32
     })
 }
 
-pub fn select_enchantments<R: EnchantRandom + ?Sized>(random: &mut R, stack: &ItemStack, cost: i32, source: &[u32]) -> Vec<(u32, i32)> {
+pub fn select_enchantments<R: EnchantRandom + ?Sized>(
+    random: &mut R,
+    stack: &ItemStack,
+    cost: i32,
+    source: &[u32],
+) -> Vec<(u32, i32)> {
     let mut results = Vec::new();
     let Some(value) = enchantable_value(stack) else {
         return results;

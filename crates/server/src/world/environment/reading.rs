@@ -13,11 +13,19 @@ fn floored(pos: [f64; 3]) -> [i32; 3] {
     pos.map(calcite_java::mth::floor)
 }
 
-pub fn biome_layer(attribute: usize, base: EnvValue, pos: [f64; 3], biomes: &dyn AttributeBiomes) -> EnvValue {
+pub fn biome_layer(
+    attribute: usize,
+    base: EnvValue,
+    pos: [f64; 3],
+    biomes: &dyn AttributeBiomes,
+) -> EnvValue {
     let Some(biome) = biomes.attribute_biome(floored(pos)) else {
         return base;
     };
-    match biome_attributes(biome).iter().find(|entry| entry.attribute == attribute) {
+    match biome_attributes(biome)
+        .iter()
+        .find(|entry| entry.attribute == attribute)
+    {
         Some(entry) => calcite_world::apply_modifier(entry.operation, &base, &entry.argument),
         None => base,
     }
@@ -31,15 +39,20 @@ impl AttributeBiomes for Level {
 
 impl Level {
     fn attribute_weather(&self) -> Weather {
-        Weather { rain: self.weather.rain_level(), thunder: self.weather.thunder_level() }
+        Weather {
+            rain: self.weather.rain_level(),
+            thunder: self.weather.thunder_level(),
+        }
     }
 
     pub fn dimension_attribute(&self, attribute: usize) -> EnvValue {
-        self.environment.dimension_value(attribute, &self.attribute_weather())
+        self.environment
+            .dimension_value(attribute, &self.attribute_weather())
     }
 
     pub fn attribute(&self, attribute: usize, pos: [f64; 3]) -> EnvValue {
-        self.environment.value(attribute, pos, &self.attribute_weather(), self)
+        self.environment
+            .value(attribute, pos, &self.attribute_weather(), self)
     }
 
     pub fn block_attribute(&self, attribute: usize, pos: Pos) -> EnvValue {

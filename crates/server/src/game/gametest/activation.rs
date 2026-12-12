@@ -11,17 +11,30 @@ const RAIN_TIME: i32 = 100_000;
 
 pub enum Activation {
     AllOf(Vec<Activation>),
-    ClockTime { clock: usize, previous: i64 },
+    ClockTime {
+        clock: usize,
+        previous: i64,
+    },
     Difficulty(u8),
-    Functions { level: usize, teardown: Option<String> },
+    Functions {
+        level: usize,
+        teardown: Option<String>,
+    },
     GameRules(Vec<(usize, RuleValue)>),
-    Timelines { level: usize, previous: Box<crate::world::environment::Environment> },
+    Timelines {
+        level: usize,
+        previous: Box<crate::world::environment::Environment>,
+    },
     Weather(WeatherKind),
     Unknown,
 }
 
 impl Game {
-    pub(in crate::game) fn activate_environment(&mut self, definition: &EnvironmentDef, level: usize) -> Activation {
+    pub(in crate::game) fn activate_environment(
+        &mut self,
+        definition: &EnvironmentDef,
+        level: usize,
+    ) -> Activation {
         match definition {
             EnvironmentDef::AllOf(definitions) => Activation::AllOf(
                 definitions
@@ -32,14 +45,19 @@ impl Game {
                     })
                     .collect(),
             ),
-            EnvironmentDef::ClockTime { clock, time } => match self.shared.world.clocks.id_of(clock) {
-                Some(id) => {
-                    let previous = self.shared.world.clocks.state(id).total_ticks;
-                    self.set_clock_ticks(id, i64::from(*time));
-                    Activation::ClockTime { clock: id, previous }
+            EnvironmentDef::ClockTime { clock, time } => {
+                match self.shared.world.clocks.id_of(clock) {
+                    Some(id) => {
+                        let previous = self.shared.world.clocks.state(id).total_ticks;
+                        self.set_clock_ticks(id, i64::from(*time));
+                        Activation::ClockTime {
+                            clock: id,
+                            previous,
+                        }
+                    }
+                    None => Activation::Unknown,
                 }
-                None => Activation::Unknown,
-            },
+            }
             EnvironmentDef::Difficulty(difficulty) => {
                 let previous = self.shared.difficulty();
                 self.set_environment_difficulty(*difficulty);
@@ -49,10 +67,16 @@ impl Game {
                 if let Some(function) = setup {
                     self.run_environment_function(level, function);
                 }
-                Activation::Functions { level, teardown: teardown.clone() }
+                Activation::Functions {
+                    level,
+                    teardown: teardown.clone(),
+                }
             }
             EnvironmentDef::GameRules(rules) => {
-                let previous = rules.iter().filter_map(|&(id, _)| self.shared.world.rules.get(id).map(|value| (id, value))).collect();
+                let previous = rules
+                    .iter()
+                    .filter_map(|&(id, _)| self.shared.world.rules.get(id).map(|value| (id, value)))
+                    .collect();
                 for &(id, value) in rules {
                     self.set_game_rule(id, value);
                 }
@@ -61,7 +85,11 @@ impl Game {
             EnvironmentDef::Timelines(timelines) => {
                 let world = &mut self.shared.world;
                 let place = &mut world.levels[level];
-                let replaced = crate::world::environment::Environment::with_extra_timelines(place.dimension_type, place.weather.can_have_weather, timelines);
+                let replaced = crate::world::environment::Environment::with_extra_timelines(
+                    place.dimension_type,
+                    place.weather.can_have_weather,
+                    timelines,
+                );
                 replaced.invalidate(&world.clocks);
                 let previous = Box::new(std::mem::replace(&mut place.environment, replaced));
                 Activation::Timelines { level, previous }
@@ -103,7 +131,9 @@ impl Game {
                 weather.set(weather.clear_weather_time(), 0, 0, false, false);
                 self.apply_weather(previous);
             }
-            Activation::Timelines { level, previous } => self.shared.world.levels[level].environment = *previous,
+            Activation::Timelines { level, previous } => {
+                self.shared.world.levels[level].environment = *previous
+            }
             Activation::Unknown => {}
         }
     }

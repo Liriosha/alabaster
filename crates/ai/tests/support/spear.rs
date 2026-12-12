@@ -18,7 +18,11 @@ impl SpearUserView for World {
     }
 
     fn charge_speed_modifier(&self) -> f32 {
-        if self.hunt.lance.slow { SLOW_CHARGE } else { 1.0 }
+        if self.hunt.lance.slow {
+            SLOW_CHARGE
+        } else {
+            1.0
+        }
     }
 
     fn is_passenger(&self) -> bool {

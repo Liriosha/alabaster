@@ -1,8 +1,8 @@
 mod discovery;
 mod fetch;
 pub(crate) mod http;
-mod ordered_json;
 mod keys;
+mod ordered_json;
 mod profiles;
 mod session;
 
@@ -11,10 +11,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use discovery::{Discovery, Service};
-use sha1::{Digest, Sha1};
 use fetch::{Fetched, THREAD, Task};
 use http::{Failure, Http, current_thread};
 use keys::{KeySet, KeySetProblem};
+use sha1::{Digest, Sha1};
 
 use crate::config::Services as ServicesConfig;
 use crate::log;
@@ -94,7 +94,10 @@ impl Services {
 
     pub fn offline(config: &ServicesConfig) -> Services {
         Services {
-            http: Http::new(Duration::from_millis(config.connect_timeout_millis), Duration::from_millis(config.read_timeout_millis)),
+            http: Http::new(
+                Duration::from_millis(config.connect_timeout_millis),
+                Duration::from_millis(config.read_timeout_millis),
+            ),
             discovery: Arc::new(Fetched::unavailable()),
             keys: Arc::new(Fetched::unavailable()),
         }
@@ -107,7 +110,10 @@ impl Services {
     }
 
     pub fn validate_profile_key(&self, payload: &[u8], signature: &[u8]) -> Option<bool> {
-        let keys = self.keys.get().filter(|keys| !keys.profile_keys.is_empty())?;
+        let keys = self
+            .keys
+            .get()
+            .filter(|keys| !keys.profile_keys.is_empty())?;
         let digest = Sha1::digest(payload);
         Some(keys.profile_keys.iter().any(|key| {
             key.pkcs1v15_verify_prehash::<Sha1>(&digest, signature)
@@ -127,13 +133,14 @@ impl Services {
 }
 
 fn environment(config: &ServicesConfig) -> (String, String) {
-    let named = env::var(ENVIRONMENT_VARIABLE).ok().and_then(|name| {
-        match name.to_lowercase().as_str() {
-            "prod" => Some((config.prod_discovery_url.clone(), "PROD".to_owned())),
-            "staging" => Some((config.staging_discovery_url.clone(), "STAGING".to_owned())),
-            _ => None,
-        }
-    });
+    let named =
+        env::var(ENVIRONMENT_VARIABLE)
+            .ok()
+            .and_then(|name| match name.to_lowercase().as_str() {
+                "prod" => Some((config.prod_discovery_url.clone(), "PROD".to_owned())),
+                "staging" => Some((config.staging_discovery_url.clone(), "STAGING".to_owned())),
+                _ => None,
+            });
     named
         .or_else(|| {
             env::var(DISCOVERY_VARIABLE)
@@ -143,7 +150,11 @@ fn environment(config: &ServicesConfig) -> (String, String) {
         .unwrap_or_else(|| (config.prod_discovery_url.clone(), "PROD".to_owned()))
 }
 
-fn endpoint(discovery: &Fetched<Discovery>, service: Service, key: &str) -> Result<String, Failure> {
+fn endpoint(
+    discovery: &Fetched<Discovery>,
+    service: Service,
+    key: &str,
+) -> Result<String, Failure> {
     let unavailable = || Failure::Unavailable("Services are unavailable".to_owned());
     let service_name = service.java_name();
     let Some(discovery) = discovery.get().filter(|discovery| !discovery.offline) else {

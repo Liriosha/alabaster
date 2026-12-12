@@ -3,6 +3,7 @@ use calcite_data::{BlockState, Direction, UseRule};
 use calcite_loot::EntityParams;
 use calcite_nbt::Tag;
 
+use super::PlayListener;
 use super::advancements::Broadcast;
 use super::block_item::Used;
 use super::chat::{compound, text};
@@ -10,7 +11,6 @@ use super::chatting::Followup;
 use super::menu::{Acting, Kind, Station, Storage};
 use super::scores::Scores;
 use super::sight::Signal;
-use super::PlayListener;
 use crate::game::component;
 use crate::game::scoreboard::Scoreboard;
 use crate::game::{Shared, send};
@@ -51,10 +51,16 @@ const OPEN_STATS: [(&str, &str); 11] = [
     ("minecraft:dispenser", "minecraft:inspect_dispenser"),
     ("minecraft:dropper", "minecraft:inspect_dropper"),
     ("minecraft:furnace", "minecraft:interact_with_furnace"),
-    ("minecraft:blast_furnace", "minecraft:interact_with_blast_furnace"),
+    (
+        "minecraft:blast_furnace",
+        "minecraft:interact_with_blast_furnace",
+    ),
     ("minecraft:smoker", "minecraft:interact_with_smoker"),
     ("minecraft:hopper", "minecraft:inspect_hopper"),
-    ("minecraft:brewing_stand", "minecraft:interact_with_brewingstand"),
+    (
+        "minecraft:brewing_stand",
+        "minecraft:interact_with_brewingstand",
+    ),
 ];
 const CRAFTING_STAT: &str = "minecraft:interact_with_crafting_table";
 const ENDER_CHEST_STAT: &str = "minecraft:open_enderchest";
@@ -80,7 +86,10 @@ fn entity_type(level: &Level, pos: Pos) -> Option<&'static str> {
 }
 
 fn lookup(table: &[(&str, &'static str)], key: &str) -> &'static str {
-    table.iter().find(|(name, _)| *name == key).map_or("", |(_, value)| value)
+    table
+        .iter()
+        .find(|(name, _)| *name == key)
+        .map_or("", |(_, value)| value)
 }
 
 fn container_title(level: &Level, pos: Pos) -> Option<Tag> {
@@ -92,28 +101,39 @@ fn container_title(level: &Level, pos: Pos) -> Option<Tag> {
 }
 
 fn custom_title(level: &Level, pos: Pos) -> Option<Tag> {
-    level.block_entity(pos)?.custom_name()?.map(component::encode)
+    level
+        .block_entity(pos)?
+        .custom_name()?
+        .map(component::encode)
 }
 
 fn looted(level: &Level, positions: &[Pos]) -> Vec<Pos> {
     positions
         .iter()
         .copied()
-        .filter(|&pos| level.block_entity(pos).and_then(BlockEntity::container).is_some_and(|container| container.loot.is_some()))
+        .filter(|&pos| {
+            level
+                .block_entity(pos)
+                .and_then(BlockEntity::container)
+                .is_some_and(|container| container.loot.is_some())
+        })
         .collect()
 }
 
 fn chest_storage(level: &Level, state: BlockState, pos: Pos) -> Option<Storage> {
     level.container_items(pos)?;
-    Some(match chest_halves(level, state, pos, |pos| chest_blocked(level, pos))? {
-        ChestHalves::Single(pos) => Storage::Block(pos),
-        ChestHalves::Double(first, second) => Storage::Double(first, second),
-    })
+    Some(
+        match chest_halves(level, state, pos, |pos| chest_blocked(level, pos))? {
+            ChestHalves::Single(pos) => Storage::Block(pos),
+            ChestHalves::Double(first, second) => Storage::Double(first, second),
+        },
+    )
 }
 
 fn between(level: &Level, first: Pos) -> [f64; 3] {
     let [x, y, z] = block_center(first);
-    let [dx, _, dz] = chest_connected_direction(level.block(first)).map_or([0, 0, 0], Direction::offset);
+    let [dx, _, dz] =
+        chest_connected_direction(level.block(first)).map_or([0, 0, 0], Direction::offset);
     [x + f64::from(dx) / 2.0, y, z + f64::from(dz) / 2.0]
 }
 
@@ -156,8 +176,15 @@ fn provider(level: &Level, state: BlockState, pos: Pos) -> Option<Provider> {
             }),
             storage => {
                 let below = Direction::Down.relative(pos);
-                let jukebox = level.block_entity(below).filter(|_| level.has_jukebox(below)).map(|entity| (below, entity.serial));
-                single(Kind::Chest { rows: CHEST_ROWS, storage, jukebox })
+                let jukebox = level
+                    .block_entity(below)
+                    .filter(|_| level.has_jukebox(below))
+                    .map(|entity| (below, entity.serial));
+                single(Kind::Chest {
+                    rows: CHEST_ROWS,
+                    storage,
+                    jukebox,
+                })
             }
         },
         UseRule::Barrel => single(Kind::Chest {
@@ -191,10 +218,12 @@ fn provider(level: &Level, state: BlockState, pos: Pos) -> Option<Provider> {
         rule if Station::of(rule).is_some() => {
             let station = Station::of(rule)?;
             let title = match station {
-                Station::Enchanting | Station::Beacon => match level.block_entity(pos)?.custom_name()? {
-                    Some(name) => component::encode(name),
-                    None => translatable(station.title()),
-                },
+                Station::Enchanting | Station::Beacon => {
+                    match level.block_entity(pos)?.custom_name()? {
+                        Some(name) => component::encode(name),
+                        None => translatable(station.title()),
+                    }
+                }
                 _ => translatable(station.title()),
             };
             Some(Provider {
@@ -202,12 +231,18 @@ fn provider(level: &Level, state: BlockState, pos: Pos) -> Option<Provider> {
                 title,
                 stat: station.stat(),
                 looted: Vec::new(),
-                locks: if station == Station::Beacon { vec![pos] } else { Vec::new() },
+                locks: if station == Station::Beacon {
+                    vec![pos]
+                } else {
+                    Vec::new()
+                },
                 center: block_center(pos),
             })
         }
         UseRule::Furnace => {
-            let cooking = level.block_entity(pos).and_then(|entity| cooking_kind(entity.kind))?;
+            let cooking = level
+                .block_entity(pos)
+                .and_then(|entity| cooking_kind(entity.kind))?;
             single(Kind::Furnace { pos, cooking })
         }
         _ => None,
@@ -306,8 +341,14 @@ impl PlayListener {
 
     pub(super) fn refuse_spectator(&mut self, acting: &mut Acting) {
         self.refuse_menu(acting);
-        let message = compound(vec![("translate", text(SPECTATOR_CANT_OPEN)), ("color", text("red"))]);
-        send(acting.commands, calcite_protocol::play::system_chat(&message, true));
+        let message = compound(vec![
+            ("translate", text(SPECTATOR_CANT_OPEN)),
+            ("color", text("red")),
+        ]);
+        send(
+            acting.commands,
+            calcite_protocol::play::system_chat(&message, true),
+        );
     }
 
     fn open_provided(
@@ -331,7 +372,13 @@ impl PlayListener {
         for &pos in positions {
             let board = &*acting.scores.board;
             let mut announcements = Vec::new();
-            self.unpack_with_trigger(pos, acting.commands, acting.shared, board, &mut announcements);
+            self.unpack_with_trigger(
+                pos,
+                acting.commands,
+                acting.shared,
+                board,
+                &mut announcements,
+            );
             acting.others.extend(announcements);
         }
     }
@@ -345,7 +392,11 @@ impl PlayListener {
         announcements: &mut Vec<Broadcast>,
     ) {
         let level = &shared.world.levels[self.level];
-        let Some(table) = level.block_entity(pos).and_then(BlockEntity::container).and_then(|container| container.loot.as_ref()) else {
+        let Some(table) = level
+            .block_entity(pos)
+            .and_then(BlockEntity::container)
+            .and_then(|container| container.loot.as_ref())
+        else {
             return;
         };
         let table = table.table.clone();
@@ -361,7 +412,10 @@ impl PlayListener {
         board: &Scoreboard,
         announcements: &mut Vec<Broadcast>,
     ) -> EntityParams {
-        let opener = EntityParams { luck: self.luck(), ..self.loot_user(shared) };
+        let opener = EntityParams {
+            luck: self.luck(),
+            ..self.loot_user(shared)
+        };
         let (advancements, mut rewards) = self.rewards(commands, shared, board, announcements);
         advancements.generates_container_loot(table, &mut rewards);
         opener

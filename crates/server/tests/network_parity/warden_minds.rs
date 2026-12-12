@@ -89,7 +89,11 @@ const PROVOKE: &[&str] = &[
     "data get entity 00000007-0000-0016-0000-000200000003 Health",
 ];
 const ROARER_ANGER: &[&str] = &["data get entity 00000007-0000-0016-0000-000200000003 anger"];
-const BOOMED: &[&str] = &["data get entity @s Health", "data get entity @s Motion", "data get entity 00000007-0000-0016-0000-000200000003 anger"];
+const BOOMED: &[&str] = &[
+    "data get entity @s Health",
+    "data get entity @s Motion",
+    "data get entity 00000007-0000-0016-0000-000200000003 anger",
+];
 
 const DARKENER: &str = r#"summon warden 220.5 -60 40.5 {Silent:1b,UUID:[I;7,22,2,7],Rotation:[-90f,0f],DeathLootTable:"minecraft:empty",Brain:{memories:{"minecraft:dig_cooldown":{value:{},ttl:1200L},"minecraft:sniff_cooldown":{value:{},ttl:100000L}}}}"#;
 const DARKENED: &[&str] = &["data get entity @s active_effects"];
@@ -107,7 +111,10 @@ const SNIFFING: &[&str] = &[
     "data get entity 00000007-0000-0016-0000-000200000006 anger",
     r#"data get entity 00000007-0000-0016-0000-000200000006 Brain.memories."minecraft:is_sniffing""#,
 ];
-const SNIFFED: &[&str] = &["data get entity 00000007-0000-0016-0000-000200000006 anger", "data get entity 00000007-0000-0016-0000-000200000006 Brain.memories"];
+const SNIFFED: &[&str] = &[
+    "data get entity 00000007-0000-0016-0000-000200000006 anger",
+    "data get entity 00000007-0000-0016-0000-000200000006 Brain.memories",
+];
 
 fn cell(session: &mut Session, extra: &[&str]) {
     session.transcript.confirm_teleports = true;
@@ -192,7 +199,11 @@ pub fn hears(session: &mut Session) {
     step_ticks_in_phase(session, summoned, 20);
     commands::run(session, HEARD);
     step_ticks_in_phase(session, summoned, 40);
-    session.step("places a block the warden hears", &[operator.place_beside(PLACED_ON, Direction::Up, SIDE)], STEP);
+    session.step(
+        "places a block the warden hears",
+        &[operator.place_beside(PLACED_ON, Direction::Up, SIDE)],
+        STEP,
+    );
     step_ticks_in_phase(session, summoned, 20);
     commands::run(session, HEARD);
     clear(session, summoned);

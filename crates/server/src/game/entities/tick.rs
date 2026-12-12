@@ -1,18 +1,18 @@
 use calcite_ai::{Glimpse, PlayerGlimpse};
-use calcite_random::RandomSource;
 use calcite_data::game_rule_ids::{ENTITY_DROPS, TNT_EXPLODES};
+use calcite_random::RandomSource;
 
 pub use super::effect::{DeathNotice, Effect, Heard, HeldStep, Onlookers, particle_id};
 use super::entity::{Behavior, Entity};
 use super::orb::Presence;
 use super::portaling::Riders;
 use super::pushing::Crowd;
-use crate::game::scoreboard::Scoreboard;
 use super::{Entities, cloud, falling, flying, game_event_on, item, mob, orb, tnt};
 use crate::game::Game;
 use crate::game::play::body::{Footstep, Motion, bounce_sound};
-use crate::game::sounds::{BLOCKS, NEUTRAL};
 use crate::game::play::{PlayListener, chunk_of};
+use crate::game::scoreboard::Scoreboard;
+use crate::game::sounds::{BLOCKS, NEUTRAL};
 use crate::world::World;
 
 const PEACEFUL: u8 = 0;
@@ -30,7 +30,9 @@ struct Ticked {
 
 impl Game {
     pub(in crate::game) fn experimental_carts(&self) -> bool {
-        self.packs.features.intersects(super::minecart::experiment())
+        self.packs
+            .features
+            .intersects(super::minecart::experiment())
     }
 
     pub(in crate::game) fn tick_entities(&mut self, level: usize, runs: bool) {
@@ -54,9 +56,11 @@ impl Game {
             self.profiler.push("checkDespawn");
             let rest = self.rest_idle(level, id);
             let despawns = rest.is_none()
-                && self.entities[level]
-                    .unmoved_mut(id)
-                    .is_some_and(|entity| !entity.removed && (mob::check_despawn(entity, &onlookers.glimpses, peaceful) || peaceful && super::projectile::bullet::bullet_of(entity).is_some()));
+                && self.entities[level].unmoved_mut(id).is_some_and(|entity| {
+                    !entity.removed
+                        && (mob::check_despawn(entity, &onlookers.glimpses, peaceful)
+                            || peaceful && super::projectile::bullet::bullet_of(entity).is_some())
+                });
             self.profiler.pop();
             match rest {
                 Some(Rest::Outside) => continue,
@@ -106,30 +110,57 @@ impl Game {
         if !rests_in_place(entity) {
             return None;
         }
-        if !world_level.chunk_map.in_entity_ticking_range(chunk_of(entity.body.position)) {
+        if !world_level
+            .chunk_map
+            .in_entity_ticking_range(chunk_of(entity.body.position))
+        {
             return Some(Rest::Outside);
         }
         tick_idle(entity, world_level.dimension_type.min_y).then_some(Rest::Rested)
     }
 
     pub(in crate::game) fn refresh_sitting_cats(&mut self, level: usize) {
-        let cats = self.entities[level].of_kinds(mob::is_cat).filter(|entity| mob::sitting_cat(entity)).map(Entity::bounding_box).collect();
+        let cats = self.entities[level]
+            .of_kinds(mob::is_cat)
+            .filter(|entity| mob::sitting_cat(entity))
+            .map(Entity::bounding_box)
+            .collect();
         self.shared.world.levels[level].sitting_cats = cats;
     }
 
     fn sight<'s>(&mut self, level: usize, sighting: &'s mut Sighting) -> &'s Onlookers {
-        if sighting.as_ref().is_some_and(|(_, pulse)| *pulse != self.players_pulse()) {
+        if sighting
+            .as_ref()
+            .is_some_and(|(_, pulse)| *pulse != self.players_pulse())
+        {
             *sighting = None;
         }
         if sighting.is_none() {
             self.place_players();
         }
         let pulse = self.players_pulse();
-        &sighting.get_or_insert_with(|| (Onlookers { presences: self.presences(), glimpses: self.player_glimpses(level), pushees: self.player_pushees(level), keepers: self.player_keepers(level), strays: self.player_strays(level), veils: self.player_veils(level) }, pulse)).0
+        &sighting
+            .get_or_insert_with(|| {
+                (
+                    Onlookers {
+                        presences: self.presences(),
+                        glimpses: self.player_glimpses(level),
+                        pushees: self.player_pushees(level),
+                        keepers: self.player_keepers(level),
+                        strays: self.player_strays(level),
+                        veils: self.player_veils(level),
+                    },
+                    pulse,
+                )
+            })
+            .0
     }
 
     fn tick_passengers(&mut self, level: usize, vehicle: i32, sighting: &mut Sighting) {
-        let passengers = self.entities[level].get(vehicle).map(|entity| entity.passengers.clone()).unwrap_or_default();
+        let passengers = self.entities[level]
+            .get(vehicle)
+            .map(|entity| entity.passengers.clone())
+            .unwrap_or_default();
         for id in passengers {
             if let Some(connection) = self.entities[level].player_connection(id) {
                 self.tick_riding_player(level, vehicle, connection);
@@ -149,9 +180,15 @@ impl Game {
             self.tick_one(level, id, sighting, true);
             self.profiler.pop();
             let game_time = self.shared.world.levels[level].game_time();
-            let seat = self.entities[level].get(id).map(|entity| entity.body.position);
+            let seat = self.entities[level]
+                .get(id)
+                .map(|entity| entity.body.position);
             self.entities[level].position_rider(vehicle, id, game_time);
-            if self.entities[level].get(id).map(|entity| entity.body.position) != seat {
+            if self.entities[level]
+                .get(id)
+                .map(|entity| entity.body.position)
+                != seat
+            {
                 self.update_entity_waypoint(level, id);
             }
             self.entities[level].follow_controlled_vehicle(id);
@@ -161,7 +198,11 @@ impl Game {
 
     fn profile_entity(&mut self, level: usize, id: i32, counter: &str) {
         let entities = &self.entities[level];
-        self.profiler.push_with(|| entities.get(id).map_or_else(String::new, |entity| calcite_data::entity_types()[entity.kind].name.to_owned()));
+        self.profiler.push_with(|| {
+            entities.get(id).map_or_else(String::new, |entity| {
+                calcite_data::entity_types()[entity.kind].name.to_owned()
+            })
+        });
         self.profiler.count(counter);
     }
 
@@ -172,9 +213,15 @@ impl Game {
         }
         self.restore_leash(level, id);
         self.begin_boat_tick(level, id);
-        let colliders = if self.entities[level].collidables() { self.entity_colliders(level, id) } else { Vec::new() };
+        let colliders = if self.entities[level].collidables() {
+            self.entity_colliders(level, id)
+        } else {
+            Vec::new()
+        };
         let own_texts = match self.entities[level].get(id) {
-            Some(entity) if mob::sheds_soon(entity) => self.own_texts(crate::game::commands::Target::Entity(level, id)),
+            Some(entity) if mob::sheds_soon(entity) => {
+                self.own_texts(crate::game::commands::Target::Entity(level, id))
+            }
             _ => Vec::new(),
         };
         if riding {
@@ -187,7 +234,10 @@ impl Game {
         entity.body.colliders = colliders;
         entity.loot_texts = own_texts;
         entity.wetness.controller_motion = controller_motion;
-        entity.wetness.vehicle_cover = entity.vehicle.and_then(|vehicle| self.entities[level].get(vehicle)).and_then(super::boat::passenger_cover);
+        entity.wetness.vehicle_cover = entity
+            .vehicle
+            .and_then(|vehicle| self.entities[level].get(vehicle))
+            .and_then(super::boat::passenger_cover);
         if riding {
             entity.body.delta = [0.0; 3];
         }
@@ -200,13 +250,39 @@ impl Game {
         }
         let before = entity.body.position;
         let rider = self.cart_rider(level, &entity);
-        let marks = if matches!(entity.behavior, Behavior::Projectile(_) | Behavior::Arrow(_) | Behavior::Hook(_)) { self.player_marks(level) } else { Vec::new() };
+        let marks = if matches!(
+            entity.behavior,
+            Behavior::Projectile(_) | Behavior::Arrow(_) | Behavior::Hook(_)
+        ) {
+            self.player_marks(level)
+        } else {
+            Vec::new()
+        };
         let shooter = self.arrow_shooter(&entity);
         let experimental_carts = self.experimental_carts();
         let onlookers = self.sight(level, sighting);
-        let Game { entities, shared, scoreboard, .. } = self;
-        let around = Around { onlookers, marks: &marks, shooter: shooter.as_ref(), board: scoreboard, rider, experimental_carts };
-        let ticked = tick_entity(&mut entity, &mut entities[level], &mut shared.world, level, &around, entity_drops);
+        let Game {
+            entities,
+            shared,
+            scoreboard,
+            ..
+        } = self;
+        let around = Around {
+            onlookers,
+            marks: &marks,
+            shooter: shooter.as_ref(),
+            board: scoreboard,
+            rider,
+            experimental_carts,
+        };
+        let ticked = tick_entity(
+            &mut entity,
+            &mut entities[level],
+            &mut shared.world,
+            level,
+            &around,
+            entity_drops,
+        );
         let (removed, position) = (entity.removed, entity.body.position);
         let departed = removed
             .then(|| super::minecart::state_mut(&mut entity).and_then(|cart| cart.spawner.take()))
@@ -237,7 +313,10 @@ impl Game {
             };
             (discarded, removed, paused) = finished;
         }
-        if let Some(villager) = self.entities[level].get_mut(id).and_then(mob::villager_of_mut) {
+        if let Some(villager) = self.entities[level]
+            .get_mut(id)
+            .and_then(mob::villager_of_mut)
+        {
             villager.trade_facts = None;
         }
         if removed && !discarded {
@@ -256,52 +335,116 @@ impl Game {
         self.keep_pearl_loaded(level, id, before);
     }
 
-    fn finish_paused_tick(&mut self, level: usize, id: i32, onlookers: &Onlookers, paused: Paused) -> Option<(bool, bool, Option<Paused>)> {
+    fn finish_paused_tick(
+        &mut self,
+        level: usize,
+        id: i32,
+        onlookers: &Onlookers,
+        paused: Paused,
+    ) -> Option<(bool, bool, Option<Paused>)> {
         let mut entity = self.take_related(level, id)?;
-        let Game { entities, shared, scoreboard, .. } = self;
-        let around = Around { onlookers, marks: &[], shooter: None, board: scoreboard, rider: None, experimental_carts: false };
-        let (effects, paused) = finish_paused(&mut entity, &mut entities[level], &mut shared.world, level, &around, paused);
+        let Game {
+            entities,
+            shared,
+            scoreboard,
+            ..
+        } = self;
+        let around = Around {
+            onlookers,
+            marks: &[],
+            shooter: None,
+            board: scoreboard,
+            rider: None,
+            experimental_carts: false,
+        };
+        let (effects, paused) = finish_paused(
+            &mut entity,
+            &mut entities[level],
+            &mut shared.world,
+            level,
+            &around,
+            paused,
+        );
         let (removed, position) = (entity.removed, entity.body.position);
         self.entities[level].restore(entity);
         self.apply_tracking_changes(level);
-        Some((self.apply_entity_effects(level, id, position, effects), removed, paused))
+        Some((
+            self.apply_entity_effects(level, id, position, effects),
+            removed,
+            paused,
+        ))
     }
 
     fn controller_motion(&self, level: usize, id: i32) -> Option<[f64; 3]> {
         let store = &self.entities[level];
-        let entity = store.get(id).filter(|entity| !entity.passengers.is_empty())?;
-        let player_of = |id: i32| store.player_connection(id).and_then(|connection| self.player(connection));
-        let controller = super::controlling::controlling_passenger(entity, store, |id| player_of(id).map(|player| player.hand_items()))?;
-        player_of(controller).map(|player| player.motion()).or_else(|| store.get(controller).map(|rider| rider.body.delta))
+        let entity = store
+            .get(id)
+            .filter(|entity| !entity.passengers.is_empty())?;
+        let player_of = |id: i32| {
+            store
+                .player_connection(id)
+                .and_then(|connection| self.player(connection))
+        };
+        let controller = super::controlling::controlling_passenger(entity, store, |id| {
+            player_of(id).map(|player| player.hand_items())
+        })?;
+        player_of(controller)
+            .map(|player| player.motion())
+            .or_else(|| store.get(controller).map(|rider| rider.body.delta))
     }
 
     fn portal_riders(&self, level: usize, entity: &Entity) -> Riders {
         let store = &self.entities[level];
-        let player = |id: &i32| store.player_connection(*id).and_then(|connection| self.player(connection));
+        let player = |id: &i32| {
+            store
+                .player_connection(*id)
+                .and_then(|connection| self.player(connection))
+        };
         Riders {
-            player_first: entity.passengers.first().is_some_and(|id| store.has_player(*id)),
-            uncredited_player: entity.passengers.iter().filter_map(player).any(|player| !player.seen_credits()) || self.pearl_owner_uncredited(entity),
+            player_first: entity
+                .passengers
+                .first()
+                .is_some_and(|id| store.has_player(*id)),
+            uncredited_player: entity
+                .passengers
+                .iter()
+                .filter_map(player)
+                .any(|player| !player.seen_credits())
+                || self.pearl_owner_uncredited(entity),
         }
     }
 
     pub(super) fn player_keepers(&self, level: usize) -> Vec<mob::Keeper> {
-        self.in_game().filter(|(_, player)| player.level_index() == level).map(|(_, player)| player.keeper()).collect()
+        self.in_game()
+            .filter(|(_, player)| player.level_index() == level)
+            .map(|(_, player)| player.keeper())
+            .collect()
     }
 
     fn players_pulse(&self) -> u32 {
-        self.in_game().fold(0, |pulse, (_, player)| pulse.wrapping_add(player.pulse()))
+        self.in_game()
+            .fold(0, |pulse, (_, player)| pulse.wrapping_add(player.pulse()))
     }
 
     pub(in crate::game) fn player_glimpses(&self, level: usize) -> Vec<PlayerGlimpse> {
-        self.in_game().filter(|(_, player)| player.level_index() == level).map(|(_, player)| self.player_glimpse(player)).collect()
+        self.in_game()
+            .filter(|(_, player)| player.level_index() == level)
+            .map(|(_, player)| self.player_glimpse(player))
+            .collect()
     }
 
     fn player_veils(&self, level: usize) -> Vec<mob::Veil> {
-        self.in_game().filter(|(_, player)| player.level_index() == level).filter_map(|(_, player)| player.veil()).collect()
+        self.in_game()
+            .filter(|(_, player)| player.level_index() == level)
+            .filter_map(|(_, player)| player.veil())
+            .collect()
     }
 
     pub(super) fn player_strays(&self, level: usize) -> Vec<PlayerGlimpse> {
-        self.in_game().filter(|(_, player)| player.level_index() != level).map(|(_, player)| self.player_glimpse(player)).collect()
+        self.in_game()
+            .filter(|(_, player)| player.level_index() != level)
+            .map(|(_, player)| self.player_glimpse(player))
+            .collect()
     }
 
     pub(in crate::game) fn player_glimpse(&self, player: &PlayListener) -> PlayerGlimpse {
@@ -368,16 +511,25 @@ impl Game {
     }
 
     fn mark_team(&self, player: &PlayListener) -> Option<(String, bool)> {
-        self.scoreboard.team_of(player.profile_name()).map(|team| (team.name.clone(), team.friendly_fire))
+        self.scoreboard
+            .team_of(player.profile_name())
+            .map(|team| (team.name.clone(), team.friendly_fire))
     }
 
-    pub(in crate::game) fn arrow_shooter(&self, entity: &Entity) -> Option<super::shooting::Shooter> {
+    pub(in crate::game) fn arrow_shooter(
+        &self,
+        entity: &Entity,
+    ) -> Option<super::shooting::Shooter> {
         let owner = match &entity.behavior {
             Behavior::Arrow(_) => super::arrow::state_of(entity).owner?,
             _ => return None,
         };
-        let player = self.player_by_uuid(owner).and_then(|connection| self.player(connection))?;
-        Some(super::shooting::Shooter { team: self.mark_team(player) })
+        let player = self
+            .player_by_uuid(owner)
+            .and_then(|connection| self.player(connection))?;
+        Some(super::shooting::Shooter {
+            team: self.mark_team(player),
+        })
     }
 
     fn presences(&self) -> Vec<Presence> {
@@ -403,24 +555,40 @@ fn tick_entity(
     around: &Around,
     entity_drops: bool,
 ) -> Ticked {
-    let (players, glimpses, marks) = (&around.onlookers.presences[..], &around.onlookers.glimpses[..], around.marks);
+    let (players, glimpses, marks) = (
+        &around.onlookers.presences[..],
+        &around.onlookers.glimpses[..],
+        around.marks,
+    );
     begin_tick(entity);
     let mut discarded = Vec::new();
     if matches!(&entity.behavior, Behavior::Item(item) if item.stack.is_empty()) {
         entity.removed = true;
-        return Ticked { discarded, effects: Vec::new(), item_rest: None, paused: None };
+        return Ticked {
+            discarded,
+            effects: Vec::new(),
+            item_rest: None,
+            paused: None,
+        };
     }
     let mut portaled = Vec::new();
     if portals_at_base_tick(&entity.behavior) && !flying::portals_after_move(entity) {
         entity.handle_portal(world, level, &mut portaled);
-        if matches!(entity.behavior, Behavior::Item(_)) && portaled.iter().any(Effect::portaled_within) {
+        if matches!(entity.behavior, Behavior::Item(_))
+            && portaled.iter().any(Effect::portaled_within)
+        {
             item::merge_with_neighbours(entity, store, &mut discarded);
         }
         if entity.removed && !matches!(entity.behavior, Behavior::Item(_)) {
             if let Behavior::Orb(_) = entity.behavior {
                 discarded = orb::scan_for_merges(entity, store);
             }
-            return Ticked { discarded, effects: portaled, item_rest: None, paused: None };
+            return Ticked {
+                discarded,
+                effects: portaled,
+                item_rest: None,
+                paused: None,
+            };
         }
     }
     let mut effects = Vec::new();
@@ -431,16 +599,36 @@ fn tick_entity(
             let rest = tick_item(entity, world, level, &mut effects);
             item_rest = (!entity.removed).then_some(rest);
         }
-        Behavior::Orb(_) => discarded = orb::tick(entity, store, world, level, players, &mut effects),
+        Behavior::Orb(_) => {
+            discarded = orb::tick(entity, store, world, level, players, &mut effects)
+        }
         Behavior::Falling(_) => effects = falling::tick(entity, world, level, entity_drops),
         Behavior::Tnt(_) => effects = tnt::tick(entity, world, level),
         Behavior::Mob(_) => {
             mob::probe_treasure(entity, &mut world.levels[level]);
-            let mut level_random = std::mem::replace(&mut *world.levels[level].random, calcite_random::LegacyRandom::new(0));
-            let crowd = Crowd { store, players: &around.onlookers.pushees, board: around.board, world, level };
+            let mut level_random = std::mem::replace(
+                &mut *world.levels[level].random,
+                calcite_random::LegacyRandom::new(0),
+            );
+            let crowd = Crowd {
+                store,
+                players: &around.onlookers.pushees,
+                board: around.board,
+                world,
+                level,
+            };
             let veiled = mob::veiled_glimpses(glimpses, &around.onlookers.veils, entity.kind);
             let glimpses = veiled.as_deref().unwrap_or(glimpses);
-            let (mob_effects, mob_paused) = mob::tick(entity, &crowd, (glimpses, &around.onlookers.keepers, &around.onlookers.strays), &mut level_random);
+            let (mob_effects, mob_paused) = mob::tick(
+                entity,
+                &crowd,
+                (
+                    glimpses,
+                    &around.onlookers.keepers,
+                    &around.onlookers.strays,
+                ),
+                &mut level_random,
+            );
             (effects, paused) = (mob_effects, mob_paused.map(Paused::Mob));
             *world.levels[level].random = level_random;
         }
@@ -458,7 +646,9 @@ fn tick_entity(
             entity.base_tick(&world.levels[level], &mut effects);
             cloud::tick(entity, &mut effects);
         }
-        Behavior::Arrow(_) => effects = super::shooting::tick(entity, store, (world, level), (marks, around.shooter)),
+        Behavior::Arrow(_) => {
+            effects = super::shooting::tick(entity, store, (world, level), (marks, around.shooter))
+        }
         Behavior::Hook(_) => effects = super::fishing::tick(entity, store, (world, level), marks),
         Behavior::Knot(_) => effects = super::knot::tick(entity, world, level),
         Behavior::Cushion(_) => effects = super::cushion::tick(entity, world, level, entity_drops),
@@ -468,16 +658,38 @@ fn tick_entity(
         Behavior::Fangs(_) => effects = super::fangs::tick(entity, world, level),
         Behavior::ItemSpawner(_) => effects = super::ominous_spawner::tick(entity, world, level),
         Behavior::Eye(_) => effects = super::eye::tick(entity, world, level),
-        Behavior::Frame(_) | Behavior::Painting(_) => effects = super::hanging::tick(entity, world, level, store, entity_drops),
+        Behavior::Frame(_) | Behavior::Painting(_) => {
+            effects = super::hanging::tick(entity, world, level, store, entity_drops)
+        }
         Behavior::Boat(_) => {
-            let around = super::leash::Around { store, players: glimpses, world, level, entity_drops };
+            let around = super::leash::Around {
+                store,
+                players: glimpses,
+                world,
+                level,
+                entity_drops,
+            };
             super::boat::tick(entity, &around, &mut effects);
         }
         Behavior::Minecart(_) => {
             let tnt_explodes = world.rules.boolean(TNT_EXPLODES);
-            let max_minecart_speed = world.rules.int(calcite_data::game_rule_ids::MAX_MINECART_SPEED);
-            let contacts = std::cell::RefCell::new(super::minecart::Contacts { store, players: &around.onlookers.pushees, board: around.board });
-            let cart = super::minecart::CartAround { world, level, rider: around.rider, tnt_explodes, experimental: around.experimental_carts, max_minecart_speed, contacts: &contacts };
+            let max_minecart_speed = world
+                .rules
+                .int(calcite_data::game_rule_ids::MAX_MINECART_SPEED);
+            let contacts = std::cell::RefCell::new(super::minecart::Contacts {
+                store,
+                players: &around.onlookers.pushees,
+                board: around.board,
+            });
+            let cart = super::minecart::CartAround {
+                world,
+                level,
+                rider: around.rider,
+                tnt_explodes,
+                experimental: around.experimental_carts,
+                max_minecart_speed,
+                contacts: &contacts,
+            };
             paused = super::minecart::tick(entity, &cart, &mut effects).map(Paused::Cart);
         }
     }
@@ -485,7 +697,12 @@ fn tick_entity(
         effects.extend(motion_effects(entity));
     }
     portaled.extend(effects);
-    Ticked { discarded, effects: portaled, item_rest, paused }
+    Ticked {
+        discarded,
+        effects: portaled,
+        item_rest,
+        paused,
+    }
 }
 
 enum Paused {
@@ -493,7 +710,14 @@ enum Paused {
     Cart(super::minecart::Resume),
 }
 
-fn finish_paused(entity: &mut Entity, store: &mut Entities, world: &mut World, level: usize, around: &Around, paused: Paused) -> (Vec<Effect>, Option<Paused>) {
+fn finish_paused(
+    entity: &mut Entity,
+    store: &mut Entities,
+    world: &mut World,
+    level: usize,
+    around: &Around,
+    paused: Paused,
+) -> (Vec<Effect>, Option<Paused>) {
     let paused = match paused {
         Paused::Mob(paused) => paused,
         Paused::Cart(resume) => {
@@ -510,11 +734,34 @@ fn finish_paused(entity: &mut Entity, store: &mut Entities, world: &mut World, l
             return (effects, None);
         }
     }
-    let mut level_random = std::mem::replace(&mut *world.levels[level].random, calcite_random::LegacyRandom::new(0));
-    let crowd = Crowd { store, players: &around.onlookers.pushees, board: around.board, world, level };
-    let veiled = mob::veiled_glimpses(&around.onlookers.glimpses, &around.onlookers.veils, entity.kind);
+    let mut level_random = std::mem::replace(
+        &mut *world.levels[level].random,
+        calcite_random::LegacyRandom::new(0),
+    );
+    let crowd = Crowd {
+        store,
+        players: &around.onlookers.pushees,
+        board: around.board,
+        world,
+        level,
+    };
+    let veiled = mob::veiled_glimpses(
+        &around.onlookers.glimpses,
+        &around.onlookers.veils,
+        entity.kind,
+    );
     let glimpses = veiled.as_deref().unwrap_or(&around.onlookers.glimpses);
-    let (resumed, paused) = mob::resume_tick(entity, &crowd, (glimpses, &around.onlookers.keepers, &around.onlookers.strays), &mut level_random, paused);
+    let (resumed, paused) = mob::resume_tick(
+        entity,
+        &crowd,
+        (
+            glimpses,
+            &around.onlookers.keepers,
+            &around.onlookers.strays,
+        ),
+        &mut level_random,
+        paused,
+    );
     effects.extend(resumed);
     let paused = paused.map(Paused::Mob);
     *world.levels[level].random = level_random;
@@ -524,10 +771,29 @@ fn finish_paused(entity: &mut Entity, store: &mut Entities, world: &mut World, l
     (effects, paused)
 }
 
-pub(super) fn tick_item(entity: &mut Entity, world: &World, level: usize, effects: &mut Vec<Effect>) -> item::Rest {
+pub(super) fn tick_item(
+    entity: &mut Entity,
+    world: &World,
+    level: usize,
+    effects: &mut Vec<Effect>,
+) -> item::Rest {
     if calcite_ai::tracing() {
         let ([x, y, z], [dx, dy, dz]) = (entity.body.position, entity.body.delta);
-        eprintln!("ITEMTRACE {} {} {:016x} {:016x} {:016x} {:016x} {:016x} {:016x} {} {:016x}", entity.id, entity.tick_count, x.to_bits(), y.to_bits(), z.to_bits(), dx.to_bits(), dy.to_bits(), dz.to_bits(), entity.in_water(), entity.fluid_height(calcite_data::FluidType::is_water).to_bits());
+        eprintln!(
+            "ITEMTRACE {} {} {:016x} {:016x} {:016x} {:016x} {:016x} {:016x} {} {:016x}",
+            entity.id,
+            entity.tick_count,
+            x.to_bits(),
+            y.to_bits(),
+            z.to_bits(),
+            dx.to_bits(),
+            dy.to_bits(),
+            dz.to_bits(),
+            entity.in_water(),
+            entity
+                .fluid_height(calcite_data::FluidType::is_water)
+                .to_bits()
+        );
     }
     entity.base_tick(&world.levels[level], effects);
     item::tick_motion(entity, world, level, effects)
@@ -547,8 +813,20 @@ enum Rest {
 }
 
 fn rests_in_place(entity: &Entity) -> bool {
-    let still = matches!(entity.behavior, Behavior::Cushion(_) | Behavior::Frame(_) | Behavior::Painting(_) | Behavior::Marker | Behavior::Interaction(_) | Behavior::Display(_));
-    still && !entity.removed && entity.vehicle.is_none() && entity.passengers.is_empty() && !entity.body.has_motions()
+    let still = matches!(
+        entity.behavior,
+        Behavior::Cushion(_)
+            | Behavior::Frame(_)
+            | Behavior::Painting(_)
+            | Behavior::Marker
+            | Behavior::Interaction(_)
+            | Behavior::Display(_)
+    );
+    still
+        && !entity.removed
+        && entity.vehicle.is_none()
+        && entity.passengers.is_empty()
+        && !entity.body.has_motions()
 }
 
 fn tick_idle(entity: &mut Entity, min_y: i32) -> bool {
@@ -573,19 +851,40 @@ pub fn motion_effects(entity: &mut Entity) -> Vec<Effect> {
     let mut effects = Vec::new();
     for motion in motions {
         match motion {
-            Motion::Bounced(pos) if !muffled => effects.push(Effect::Sound(bounce_sound(pos), BLOCKS)),
+            Motion::Bounced(pos) if !muffled => {
+                effects.push(Effect::Sound(bounce_sound(pos), BLOCKS))
+            }
             Motion::Stepped(step) if !silent => effects.push(Effect::Sound(step, NEUTRAL)),
             Motion::Swam { volume, position } => {
-                let pitch = 1.0 + (entity.random.next_float() - entity.random.next_float()) * SWIM_PITCH_SPREAD;
+                let pitch = 1.0
+                    + (entity.random.next_float() - entity.random.next_float()) * SWIM_PITCH_SPREAD;
                 if !silent {
-                    effects.push(Effect::Sound(Footstep { sound: mob::sound_id(GENERIC_SWIM).into(), volume, pitch, position }, NEUTRAL));
+                    effects.push(Effect::Sound(
+                        Footstep {
+                            sound: mob::sound_id(GENERIC_SWIM).into(),
+                            volume,
+                            pitch,
+                            position,
+                        },
+                        NEUTRAL,
+                    ));
                 }
             }
             Motion::Chimed(position) => {
-                let chime = entity.body.chime(entity.tick_count, position, || entity.random.next_float());
-                effects.extend(chime.filter(|_| !silent).map(|chime| Effect::Sound(chime, NEUTRAL)));
+                let chime = entity
+                    .body
+                    .chime(entity.tick_count, position, || entity.random.next_float());
+                effects.extend(
+                    chime
+                        .filter(|_| !silent)
+                        .map(|chime| Effect::Sound(chime, NEUTRAL)),
+                );
             }
-            Motion::Vibrated { event, position, affected } => effects.push(game_event_on(entity, event, position, affected)),
+            Motion::Vibrated {
+                event,
+                position,
+                affected,
+            } => effects.push(game_event_on(entity, event, position, affected)),
             _ => {}
         }
     }
@@ -604,6 +903,15 @@ struct Around<'a> {
 fn portals_at_base_tick(behavior: &Behavior) -> bool {
     matches!(
         behavior,
-        Behavior::Item(_) | Behavior::Orb(_) | Behavior::Projectile(_) | Behavior::Arrow(_) | Behavior::Cloud(_) | Behavior::Hook(_) | Behavior::Lightning(_) | Behavior::Boat(_) | Behavior::Minecart(_) | Behavior::Eye(_)
+        Behavior::Item(_)
+            | Behavior::Orb(_)
+            | Behavior::Projectile(_)
+            | Behavior::Arrow(_)
+            | Behavior::Cloud(_)
+            | Behavior::Hook(_)
+            | Behavior::Lightning(_)
+            | Behavior::Boat(_)
+            | Behavior::Minecart(_)
+            | Behavior::Eye(_)
     )
 }

@@ -23,7 +23,11 @@ impl ResourceOrTag {
     }
 }
 
-pub fn parse_resource_or_tag(reader: &mut StringReader, registry: &str, known: impl Fn(&str) -> bool) -> Result<ResourceOrTag, CommandError> {
+pub fn parse_resource_or_tag(
+    reader: &mut StringReader,
+    registry: &str,
+    known: impl Fn(&str) -> bool,
+) -> Result<ResourceOrTag, CommandError> {
     if reader.peek() == Some(TAG_START) {
         let start = reader.cursor();
         reader.skip();
@@ -31,7 +35,11 @@ pub fn parse_resource_or_tag(reader: &mut StringReader, registry: &str, known: i
             if calcite_data::tags().get(registry, &tag).is_some() {
                 Ok(ResourceOrTag::Tag(tag))
             } else {
-                Err(failure_at("argument.resource_tag.not_found", vec![string_tag(&tag), string_tag(registry)], reader))
+                Err(failure_at(
+                    "argument.resource_tag.not_found",
+                    vec![string_tag(&tag), string_tag(registry)],
+                    reader,
+                ))
             }
         });
         if parsed.is_err() {
@@ -47,7 +55,11 @@ pub fn parse_resource_or_tag(reader: &mut StringReader, registry: &str, known: i
     Ok(ResourceOrTag::Resource(id))
 }
 
-pub fn suggest_resource_or_tag<'s>(registry: &str, entries: impl Iterator<Item = &'s str>, builder: &mut Builder) {
+pub fn suggest_resource_or_tag<'s>(
+    registry: &str,
+    entries: impl Iterator<Item = &'s str>,
+    builder: &mut Builder,
+) {
     let tags = calcite_data::tags();
     suggest_resources(tags.names(registry), builder, "#");
     suggest_resources(entries, builder, "");

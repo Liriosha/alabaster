@@ -36,7 +36,10 @@ pub struct Leash {
 
 impl Leash {
     pub fn held(id: i32, anchor: Anchor) -> Leash {
-        Leash { tether: Tether::Held { id, anchor }, angular_momentum: 0.0 }
+        Leash {
+            tether: Tether::Held { id, anchor },
+            angular_momentum: 0.0,
+        }
     }
 
     pub fn holder(&self) -> Option<i32> {
@@ -85,7 +88,10 @@ impl Leash {
             },
             _ => return None,
         };
-        Some(Leash { tether: Tether::Delayed(anchor), angular_momentum: 0.0 })
+        Some(Leash {
+            tether: Tether::Delayed(anchor),
+            angular_momentum: 0.0,
+        })
     }
 }
 
@@ -99,7 +105,11 @@ pub fn drop_leash(entity: &mut Entity, packet: bool, lead: bool) -> Option<Unlea
     if let Behavior::Mob(mob) = &mut entity.behavior {
         mob.home = None;
     }
-    Some(Unleashed { holder, lead_at: lead.then_some(entity.body.position), packet })
+    Some(Unleashed {
+        holder,
+        lead_at: lead.then_some(entity.body.position),
+        packet,
+    })
 }
 
 pub fn attach(entity: &mut Entity, holder: i32, anchor: Anchor) -> Option<i32> {
@@ -113,7 +123,12 @@ pub fn attach(entity: &mut Entity, holder: i32, anchor: Anchor) -> Option<i32> {
 
 pub fn can_be_leashed(entity: &Entity, store: &super::Entities, game_time: i64) -> bool {
     match &entity.behavior {
-        Behavior::Mob(mob) => mob.can_be_leashed() && super::mob::equine::can_be_leashed(entity, store) && super::mob::nautilus::can_be_leashed(entity, store) && !super::mob::fauna::refuses_leash(entity, game_time),
+        Behavior::Mob(mob) => {
+            mob.can_be_leashed()
+                && super::mob::equine::can_be_leashed(entity, store)
+                && super::mob::nautilus::can_be_leashed(entity, store)
+                && !super::mob::fauna::refuses_leash(entity, game_time)
+        }
         Behavior::Boat(_) => true,
         _ => false,
     }
@@ -121,16 +136,27 @@ pub fn can_be_leashed(entity: &Entity, store: &super::Entities, game_time: i64) 
 
 pub fn within_snap(entity: &Entity, holder_center: [f64; 3]) -> bool {
     let center = entity.bounding_box().center();
-    let distance = (0..3).map(|axis| (holder_center[axis] - center[axis]) * (holder_center[axis] - center[axis])).sum::<f64>().sqrt();
+    let distance = (0..3)
+        .map(|axis| (holder_center[axis] - center[axis]) * (holder_center[axis] - center[axis]))
+        .sum::<f64>()
+        .sqrt();
     distance <= snap_distance(entity)
 }
 
 pub fn snap_distance(entity: &Entity) -> f64 {
-    if long_leashed(entity) { super::mob::HAPPY_GHAST_LEASH_SNAP } else { SNAP_DISTANCE }
+    if long_leashed(entity) {
+        super::mob::HAPPY_GHAST_LEASH_SNAP
+    } else {
+        SNAP_DISTANCE
+    }
 }
 
 pub fn elastic_distance(entity: &Entity) -> f64 {
-    if long_leashed(entity) { super::mob::HAPPY_GHAST_LEASH_ELASTIC } else { ELASTIC_DISTANCE }
+    if long_leashed(entity) {
+        super::mob::HAPPY_GHAST_LEASH_ELASTIC
+    } else {
+        ELASTIC_DISTANCE
+    }
 }
 
 fn long_leashed(entity: &Entity) -> bool {
@@ -138,7 +164,9 @@ fn long_leashed(entity: &Entity) -> bool {
 }
 
 pub fn supports_quad(entity: &Entity) -> bool {
-    super::boat::state(entity).is_some() || super::mob::is_sniffer(entity) || super::mob::equine::equine(entity).is_some_and(|equine| !equine.breed.llama())
+    super::boat::state(entity).is_some()
+        || super::mob::is_sniffer(entity)
+        || super::mob::equine::equine(entity).is_some_and(|equine| !equine.breed.llama())
 }
 
 pub fn holds_quad(entity: &Entity) -> bool {

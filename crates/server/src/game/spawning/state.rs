@@ -1,4 +1,3 @@
-
 use calcite_data::{entity_types, env_ids, mob_categories, mob_category};
 
 use super::tuning::tuning;
@@ -39,21 +38,39 @@ impl NearPlayers {
         NearPlayers::with(Default::default(), Vec::new(), players)
     }
 
-    fn with(natural: crate::world::pos_hash::PosSet<ChunkPos>, order: Vec<ChunkPos>, players: Vec<SpawnPlayer>) -> NearPlayers {
+    fn with(
+        natural: crate::world::pos_hash::PosSet<ChunkPos>,
+        order: Vec<ChunkPos>,
+        players: Vec<SpawnPlayer>,
+    ) -> NearPlayers {
         let mut grid: crate::world::pos_hash::PosMap<ChunkPos, Vec<usize>> = Default::default();
-        for (index, player) in players.iter().enumerate().filter(|(_, player)| !player.spectator) {
-            let cell = [0, 2].map(|axis| (calcite_java::mth::floor(player.position[axis]) >> 4) >> GRID_SHIFT);
+        for (index, player) in players
+            .iter()
+            .enumerate()
+            .filter(|(_, player)| !player.spectator)
+        {
+            let cell = [0, 2]
+                .map(|axis| (calcite_java::mth::floor(player.position[axis]) >> 4) >> GRID_SHIFT);
             grid.entry((cell[0], cell[1])).or_default().push(index);
         }
-        let reach_chunks = (tuning().natural.spawn_block_distance_sqr.sqrt() / 16.0).ceil() as i32 + 1;
+        let reach_chunks =
+            (tuning().natural.spawn_block_distance_sqr.sqrt() / 16.0).ceil() as i32 + 1;
         let span = (reach_chunks >> GRID_SHIFT) + 1;
-        NearPlayers { natural, order, players, grid, span }
+        NearPlayers {
+            natural,
+            order,
+            players,
+            grid,
+            span,
+        }
     }
 
     fn nearby(&self, (x, z): ChunkPos) -> impl Iterator<Item = usize> + '_ {
         let (cell_x, cell_z) = (x >> GRID_SHIFT, z >> GRID_SHIFT);
         (cell_x - self.span..=cell_x + self.span)
-            .flat_map(move |grid_x| (cell_z - self.span..=cell_z + self.span).map(move |grid_z| (grid_x, grid_z)))
+            .flat_map(move |grid_x| {
+                (cell_z - self.span..=cell_z + self.span).map(move |grid_z| (grid_x, grid_z))
+            })
             .filter_map(|cell| self.grid.get(&cell))
             .flatten()
             .copied()
@@ -85,14 +102,18 @@ impl NearPlayers {
     }
 
     pub fn any_close(&self, chunk: ChunkPos) -> bool {
-        self.nearby(chunk).any(|index| NearPlayers::player_close(&self.players[index], chunk))
+        self.nearby(chunk)
+            .any(|index| NearPlayers::player_close(&self.players[index], chunk))
     }
 
     fn close(&self, chunk: ChunkPos) -> Vec<usize> {
         if !self.natural.contains(&chunk) {
             return Vec::new();
         }
-        let mut close: Vec<usize> = self.nearby(chunk).filter(|&index| NearPlayers::player_close(&self.players[index], chunk)).collect();
+        let mut close: Vec<usize> = self
+            .nearby(chunk)
+            .filter(|&index| NearPlayers::player_close(&self.players[index], chunk))
+            .collect();
         close.sort_unstable();
         close
     }
@@ -106,7 +127,11 @@ struct LocalCaps {
 impl LocalCaps {
     fn add(&mut self, players: &NearPlayers, chunk: ChunkPos, category: usize) {
         let LocalCaps { near, counts } = self;
-        for &player in near.entry(chunk).or_insert_with(|| players.close(chunk)).iter() {
+        for &player in near
+            .entry(chunk)
+            .or_insert_with(|| players.close(chunk))
+            .iter()
+        {
             if counts.len() <= player {
                 counts.resize(player + 1, None);
             }
@@ -117,7 +142,12 @@ impl LocalCaps {
     fn can_spawn(&mut self, players: &NearPlayers, chunk: ChunkPos, category: usize) -> bool {
         let LocalCaps { near, counts } = self;
         let near = near.entry(chunk).or_insert_with(|| players.close(chunk));
-        near.iter().any(|&player| counts.get(player).and_then(Option::as_ref).is_none_or(|counts| counts[category] < mob_categories()[category].max))
+        near.iter().any(|&player| {
+            counts
+                .get(player)
+                .and_then(Option::as_ref)
+                .is_none_or(|counts| counts[category] < mob_categories()[category].max)
+        })
     }
 }
 
@@ -147,12 +177,19 @@ pub fn spawn_charge(level: &Level, kind: usize, block: [i32; 3]) -> Option<(f64,
 }
 
 impl SpawnState {
-    pub fn new(level: &Level, players: &NearPlayers, counted: impl Iterator<Item = Counted>) -> SpawnState {
+    pub fn new(
+        level: &Level,
+        players: &NearPlayers,
+        counted: impl Iterator<Item = Counted>,
+    ) -> SpawnState {
         let mut state = SpawnState {
             chunk_count: players.chunk_count(),
             counts: vec![0; mob_categories().len()],
             charges: Vec::new(),
-            caps: LocalCaps { near: Default::default(), counts: Vec::new() },
+            caps: LocalCaps {
+                near: Default::default(),
+                counts: Vec::new(),
+            },
             last_checked: None,
             last_charge: 0.0,
         };
@@ -186,17 +223,27 @@ impl SpawnState {
         for &([px, py, pz], point) in &self.charges {
             let [dx, dy, dz] = [f64::from(px - x), f64::from(py - y), f64::from(pz - z)];
             let distance = dx * dx + dy * dy + dz * dz;
-            change += if distance == 0.0 { f64::INFINITY } else { point / distance.sqrt() };
+            change += if distance == 0.0 {
+                f64::INFINITY
+            } else {
+                point / distance.sqrt()
+            };
         }
         change * charge
     }
 
     pub fn can_spawn_global(&self, category: usize) -> bool {
-        let max = mob_categories()[category].max * self.chunk_count / tuning().natural.cap_chunk_area;
+        let max =
+            mob_categories()[category].max * self.chunk_count / tuning().natural.cap_chunk_area;
         self.counts[category] < max
     }
 
-    pub fn can_spawn_local(&mut self, players: &NearPlayers, category: usize, chunk: ChunkPos) -> bool {
+    pub fn can_spawn_local(
+        &mut self,
+        players: &NearPlayers,
+        category: usize,
+        chunk: ChunkPos,
+    ) -> bool {
         self.caps.can_spawn(players, chunk, category)
     }
 
@@ -210,8 +257,15 @@ impl SpawnState {
         self.energy_change(block, charge) <= budget
     }
 
-    pub fn after_spawn(&mut self, level: &Level, players: &NearPlayers, kind: usize, block: [i32; 3]) {
-        let category = mob_category(entity_types()[kind].category).expect("every entity type has a category");
+    pub fn after_spawn(
+        &mut self,
+        level: &Level,
+        players: &NearPlayers,
+        kind: usize,
+        block: [i32; 3],
+    ) {
+        let category =
+            mob_category(entity_types()[kind].category).expect("every entity type has a category");
         let charge = if self.last_checked == Some((block, kind)) {
             self.last_charge
         } else {
@@ -219,6 +273,7 @@ impl SpawnState {
         };
         self.add_charge(block, charge);
         self.counts[category] += 1;
-        self.caps.add(players, (block[0] >> 4, block[2] >> 4), category);
+        self.caps
+            .add(players, (block[0] >> 4, block[2] >> 4), category);
     }
 }

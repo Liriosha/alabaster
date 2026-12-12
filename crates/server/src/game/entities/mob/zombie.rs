@@ -1,6 +1,8 @@
-use calcite_data::effect_ids::{FREEZING, HUNGER};
 use calcite_data::attribute_ids::MOVEMENT_SPEED;
-use calcite_data::entity_data_ids::{ZOMBIE_DATA_BABY_ID, ZOMBIE_DATA_DROWNED_CONVERSION_ID, ZOMBIE_DATA_FROSTBITE_CONVERSION_ID};
+use calcite_data::effect_ids::{FREEZING, HUNGER};
+use calcite_data::entity_data_ids::{
+    ZOMBIE_DATA_BABY_ID, ZOMBIE_DATA_DROWNED_CONVERSION_ID, ZOMBIE_DATA_FROSTBITE_CONVERSION_ID,
+};
 use calcite_items::ItemStack;
 use calcite_nbt::{Compound, Tag};
 use calcite_protocol::play::EntityValue;
@@ -149,7 +151,9 @@ impl Zombie {
     pub fn baby_vehicle_attachment(&self) -> [f64; 3] {
         let height = match self.breed {
             Breed::Villager => VILLAGER_BABY_SEAT_HEIGHT,
-            Breed::Zombie | Breed::Husk | Breed::Drowned | Breed::Piglin | Breed::Frostbite => BABY_SEAT_HEIGHT,
+            Breed::Zombie | Breed::Husk | Breed::Drowned | Breed::Piglin | Breed::Frostbite => {
+                BABY_SEAT_HEIGHT
+            }
         };
         [0.0, height, 0.0]
     }
@@ -157,14 +161,25 @@ impl Zombie {
     pub fn set_baby(&mut self, data: &mut SynchedData, living: &mut Living, baby: bool) {
         self.baby = baby;
         data.set(ZOMBIE_DATA_BABY_ID, EntityValue::Bool(baby));
-        living.attributes.remove_modifier(MOVEMENT_SPEED, BABY_SPEED);
+        living
+            .attributes
+            .remove_modifier(MOVEMENT_SPEED, BABY_SPEED);
         if baby {
-            living.attributes.replace_modifier(MOVEMENT_SPEED, BABY_SPEED, BABY_SPEED_BONUS, ADD_MULTIPLIED_BASE);
+            living.attributes.replace_modifier(
+                MOVEMENT_SPEED,
+                BABY_SPEED,
+                BABY_SPEED_BONUS,
+                ADD_MULTIPLIED_BASE,
+            );
         }
     }
 
     pub fn experience(&self, base: i32) -> i32 {
-        if self.baby { (f64::from(base) * BABY_EXPERIENCE_SCALE) as i32 } else { base }
+        if self.baby {
+            (f64::from(base) * BABY_EXPERIENCE_SCALE) as i32
+        } else {
+            base
+        }
     }
 
     pub fn voice(&self, voice: Voice, in_water: bool) -> Option<u32> {
@@ -177,7 +192,9 @@ impl Zombie {
             (Breed::Husk, Voice::Hurt) => "minecraft:entity.husk.hurt",
             (Breed::Husk, Voice::Death) => "minecraft:entity.husk.death",
             (Breed::Husk, Voice::Step) => "minecraft:entity.husk.step",
-            (Breed::Drowned, Voice::Ambient) if in_water => "minecraft:entity.drowned.ambient_water",
+            (Breed::Drowned, Voice::Ambient) if in_water => {
+                "minecraft:entity.drowned.ambient_water"
+            }
             (Breed::Drowned, Voice::Hurt) if in_water => "minecraft:entity.drowned.hurt_water",
             (Breed::Drowned, Voice::Death) if in_water => "minecraft:entity.drowned.death_water",
             (Breed::Drowned, Voice::Ambient) => "minecraft:entity.drowned.ambient",
@@ -203,14 +220,18 @@ impl Zombie {
 
     pub fn step_sound(&self) -> StepSound {
         StepSound::Fixed {
-            sound: self.voice(Voice::Step, false).expect("zombies have a step sound").into(),
+            sound: self
+                .voice(Voice::Step, false)
+                .expect("zombies have a step sound")
+                .into(),
             volume: STEP_VOLUME,
             pitch: STEP_PITCH,
         }
     }
 
     pub fn wants_to_pick_up(&self, stack: &ItemStack, passenger: bool) -> bool {
-        let item = calcite_data::registry("minecraft:item").and_then(|items| items.id_of(GLOW_INK_SAC));
+        let item =
+            calcite_data::registry("minecraft:item").and_then(|items| items.id_of(GLOW_INK_SAC));
         let glow_ink_refused = self.breed != Breed::Piglin && item == Some(stack.item as usize);
         if glow_ink_refused || self.drowned() && super::ageable::in_item_tag(stack.item, SPEARS) {
             return false;
@@ -218,7 +239,13 @@ impl Zombie {
         !(self.baby && passenger && super::ageable::in_item_tag(stack.item, EGGS))
     }
 
-    pub fn on_hit(&self, random: &mut impl RandomSource, difficulty: f32, empty_hand: bool, on_fire: bool) -> Hit {
+    pub fn on_hit(
+        &self,
+        random: &mut impl RandomSource,
+        difficulty: f32,
+        empty_hand: bool,
+        on_fire: bool,
+    ) -> Hit {
         let mut hit = Hit::default();
         if empty_hand && on_fire && random.next_float() < difficulty * IGNITE_CHANCE {
             let seconds = (IGNITE_SECONDS * difficulty as i32) as f32;
@@ -235,33 +262,64 @@ impl Zombie {
 
     pub fn drowning(&self) -> Option<Converting> {
         match self.breed {
-            Breed::Zombie => Some(Converting { into: DROWNED, event: ZOMBIE_CONVERSION_EVENT }),
-            Breed::Husk => Some(Converting { into: ZOMBIE, event: HUSK_CONVERSION_EVENT }),
-            Breed::Frostbite => Some(Converting { into: ZOMBIE, event: FROSTBITE_TO_ZOMBIE_EVENT }),
+            Breed::Zombie => Some(Converting {
+                into: DROWNED,
+                event: ZOMBIE_CONVERSION_EVENT,
+            }),
+            Breed::Husk => Some(Converting {
+                into: ZOMBIE,
+                event: HUSK_CONVERSION_EVENT,
+            }),
+            Breed::Frostbite => Some(Converting {
+                into: ZOMBIE,
+                event: FROSTBITE_TO_ZOMBIE_EVENT,
+            }),
             Breed::Drowned | Breed::Villager | Breed::Piglin => None,
         }
     }
 
     pub fn freezing(&self) -> Option<Converting> {
         match self.breed {
-            Breed::Zombie => Some(Converting { into: FROSTBITE, event: ZOMBIE_TO_FROSTBITE_EVENT }),
-            Breed::Husk => Some(Converting { into: ZOMBIE, event: HUSK_CONVERSION_EVENT }),
-            Breed::Drowned => Some(Converting { into: ZOMBIE, event: DROWNED_TO_ZOMBIE_EVENT }),
+            Breed::Zombie => Some(Converting {
+                into: FROSTBITE,
+                event: ZOMBIE_TO_FROSTBITE_EVENT,
+            }),
+            Breed::Husk => Some(Converting {
+                into: ZOMBIE,
+                event: HUSK_CONVERSION_EVENT,
+            }),
+            Breed::Drowned => Some(Converting {
+                into: ZOMBIE,
+                event: DROWNED_TO_ZOMBIE_EVENT,
+            }),
             Breed::Frostbite | Breed::Villager | Breed::Piglin => None,
         }
     }
 
-    pub fn track_drowning(&mut self, data: &mut SynchedData, eyes_in_water: bool) -> Option<Converting> {
+    pub fn track_drowning(
+        &mut self,
+        data: &mut SynchedData,
+        eyes_in_water: bool,
+    ) -> Option<Converting> {
         let drowning = self.drowning()?;
-        self.drowning_tracker.tick(data, eyes_in_water).then_some(drowning)
+        self.drowning_tracker
+            .tick(data, eyes_in_water)
+            .then_some(drowning)
     }
 
     pub fn track_freezing(&mut self, data: &mut SynchedData, freezing: bool) -> Option<Converting> {
         let conversion = self.freezing()?;
-        self.freezing_tracker.tick(data, freezing).then_some(conversion)
+        self.freezing_tracker
+            .tick(data, freezing)
+            .then_some(conversion)
     }
 
-    pub fn save(&self, data: &SynchedData, (eyes_in_water, freezing): (bool, bool), put: &mut impl FnMut(&str, Tag)) {
+    pub fn save(
+        &self,
+        data: &SynchedData,
+        (eyes_in_water, freezing): (bool, bool),
+        put: &mut impl FnMut(&str, Tag),
+    ) {
         put(IS_BABY, Tag::Byte(i8::from(self.baby)));
         put(CAN_BREAK_DOORS, Tag::Byte(i8::from(self.can_break_doors)));
         if self.drowning().is_some() {
@@ -295,21 +353,35 @@ impl Zombie {
 
 const HARD: u8 = 3;
 
-pub fn reinforcement_call(entity: &mut crate::game::entities::entity::Entity, source: &crate::game::play::DamageSource, place: &super::hurt::Place) -> Option<crate::game::entities::tick::Effect> {
+pub fn reinforcement_call(
+    entity: &mut crate::game::entities::entity::Entity,
+    source: &crate::game::play::DamageSource,
+    place: &super::hurt::Place,
+) -> Option<crate::game::entities::tick::Effect> {
     let mob = super::state(entity)?;
     if !matches!(mob.kind, super::MobKind::Zombie(_)) {
         return None;
     }
-    let target = mob.target.or_else(|| source.causing.as_ref().filter(|culprit| culprit.living()).map(|culprit| culprit.entity_id))?;
+    let target = mob.target.or_else(|| {
+        source
+            .causing
+            .as_ref()
+            .filter(|culprit| culprit.living())
+            .map(|culprit| culprit.entity_id)
+    })?;
     if place.world.difficulty != HARD {
         return None;
     }
-    let chance = mob.living.attributes.value(calcite_data::attribute_ids::SPAWN_REINFORCEMENTS);
+    let chance = mob
+        .living
+        .attributes
+        .value(calcite_data::attribute_ids::SPAWN_REINFORCEMENTS);
     if f64::from(entity.random.next_float()) >= chance {
         return None;
     }
     let rules = &place.world.rules;
-    let spawning = rules.boolean(calcite_data::game_rule_ids::SPAWN_MOBS) && rules.boolean(calcite_data::game_rule_ids::SPAWN_MONSTERS);
+    let spawning = rules.boolean(calcite_data::game_rule_ids::SPAWN_MOBS)
+        && rules.boolean(calcite_data::game_rule_ids::SPAWN_MONSTERS);
     spawning.then_some(crate::game::entities::tick::Effect::Reinforce(target))
 }
 
@@ -325,7 +397,12 @@ pub fn aim_reinforcement(entity: &mut crate::game::entities::entity::Entity, tar
 
 pub fn charge_callee(entity: &mut crate::game::entities::entity::Entity) {
     let attributes = &mut super::mob_mut(&mut entity.behavior).living.attributes;
-    attributes.add_permanent_modifier(calcite_data::attribute_ids::SPAWN_REINFORCEMENTS, CALLEE_CHARGE, f64::from(CALLEE_CHARGE_AMOUNT), ADD_VALUE);
+    attributes.add_permanent_modifier(
+        calcite_data::attribute_ids::SPAWN_REINFORCEMENTS,
+        CALLEE_CHARGE,
+        f64::from(CALLEE_CHARGE_AMOUNT),
+        ADD_VALUE,
+    );
 }
 
 pub fn charge_caller(entity: &mut crate::game::entities::entity::Entity) {
@@ -333,5 +410,10 @@ pub fn charge_caller(entity: &mut crate::game::entities::entity::Entity) {
     let attributes = &mut super::mob_mut(&mut entity.behavior).living.attributes;
     let existing = attributes.modifier(attribute, CALLER_CHARGE).unwrap_or(0.0);
     attributes.remove_modifier(attribute, CALLER_CHARGE);
-    attributes.add_permanent_modifier(attribute, CALLER_CHARGE, existing + CALLER_CHARGE_STEP, ADD_VALUE);
+    attributes.add_permanent_modifier(
+        attribute,
+        CALLER_CHARGE,
+        existing + CALLER_CHARGE_STEP,
+        ADD_VALUE,
+    );
 }

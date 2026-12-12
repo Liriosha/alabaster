@@ -30,11 +30,21 @@ const DONE: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, leap_gliding)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, leap_gliding)],
+    )
 }
 
 fn at(position: [f64; 3]) -> [Vec<u8>; 2] {
-    let movement = MovePlayer { position: Some(position), rotation: None, on_ground: false, horizontal_collision: false };
+    let movement = MovePlayer {
+        position: Some(position),
+        rotation: None,
+        on_ground: false,
+        horizontal_collision: false,
+    };
     [play::move_player(&movement), play::client_tick_end()]
 }
 
@@ -42,7 +52,14 @@ fn leap_gliding(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, SETUP);
     session.step("jumps up", &at(RISEN), STEP);
-    session.step("spreads its wings", &[play::player_command(ANY_ENTITY, PlayerAction::StartFallFlying)], STEP);
+    session.step(
+        "spreads its wings",
+        &[play::player_command(
+            ANY_ENTITY,
+            PlayerAction::StartFallFlying,
+        )],
+        STEP,
+    );
     session.step("leaps with the check on", &at(FIRST_LEAP), STEP);
     run(session, LOOKS);
     run(session, CHECK_OFF);

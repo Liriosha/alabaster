@@ -27,7 +27,9 @@ pub fn condition(checker: &mut Checker<'_>, scope: &Scope, condition: &LootCondi
                 bounds(checker, &scope.keyed("scores", name), range, int);
             }
         }
-        LootCondition::TimeCheck { range, .. } => bounds(checker, &scope.field("value"), range, int),
+        LootCondition::TimeCheck { range, .. } => {
+            bounds(checker, &scope.field("value"), range, int)
+        }
         LootCondition::SurvivesExplosion
         | LootCondition::MatchBlock(_)
         | LootCondition::TableBonus { .. }
@@ -46,22 +48,41 @@ pub fn condition(checker: &mut Checker<'_>, scope: &Scope, condition: &LootCondi
     }
 }
 
-pub fn constant_checked(checker: &mut Checker<'_>, scope: &Scope, condition: &LootCondition) -> Option<bool> {
+pub fn constant_checked(
+    checker: &mut Checker<'_>,
+    scope: &Scope,
+    condition: &LootCondition,
+) -> Option<bool> {
     let value = constant(checker.data, scope, condition);
     match value {
-        Some(false) => checker.warn_each(scope, format!("Condition is always false in context {}", scope.label)),
-        Some(true) => checker.warn_each(scope, format!("Condition is always true in context {}", scope.label)),
+        Some(false) => checker.warn_each(
+            scope,
+            format!("Condition is always false in context {}", scope.label),
+        ),
+        Some(true) => checker.warn_each(
+            scope,
+            format!("Condition is always true in context {}", scope.label),
+        ),
         None => {}
     }
     value
 }
 
-pub fn can_pass(checker: &mut Checker<'_>, scope: &Scope, name: &str, found: &LootCondition) -> bool {
+pub fn can_pass(
+    checker: &mut Checker<'_>,
+    scope: &Scope,
+    name: &str,
+    found: &LootCondition,
+) -> bool {
     self::condition(checker, &scope.field(name), found);
     constant_checked(checker, scope, found) != Some(false)
 }
 
-pub fn optional_can_pass(checker: &mut Checker<'_>, scope: &Scope, found: Option<&LootCondition>) -> bool {
+pub fn optional_can_pass(
+    checker: &mut Checker<'_>,
+    scope: &Scope,
+    found: Option<&LootCondition>,
+) -> bool {
     found.is_none_or(|found| can_pass(checker, scope, "condition", found))
 }
 
@@ -73,7 +94,9 @@ pub fn value(checker: &mut Checker<'_>, scope: &Scope, found: &LootCondition) {
 }
 
 fn predicate(checker: &mut Checker<'_>, scope: &Scope, id: &str) {
-    checker.reference(scope, PREDICATES, id, |checker, scope| named(checker, scope, id));
+    checker.reference(scope, PREDICATES, id, |checker, scope| {
+        named(checker, scope, id)
+    });
 }
 
 fn named(checker: &mut Checker<'_>, scope: &Scope, id: &str) {
@@ -83,7 +106,12 @@ fn named(checker: &mut Checker<'_>, scope: &Scope, id: &str) {
     }
 }
 
-fn bounds<T>(checker: &mut Checker<'_>, scope: &Scope, range: &RangeTest<T>, validate: fn(&mut Checker<'_>, &Scope, &T)) {
+fn bounds<T>(
+    checker: &mut Checker<'_>,
+    scope: &Scope,
+    range: &RangeTest<T>,
+    validate: fn(&mut Checker<'_>, &Scope, &T),
+) {
     match range {
         RangeTest::Point(value) => validate(checker, scope, value),
         RangeTest::Line { min, max } => {

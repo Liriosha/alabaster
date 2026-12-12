@@ -49,18 +49,35 @@ fn root_owner(pet: u128, owner: u128, find: &dyn Fn(u128) -> Option<Bond>) -> Op
 }
 
 pub fn tame_owner(entity: &Entity) -> Option<u128> {
-    (entity_is(entity.kind, TAMABLE) && mob::is_tame(&entity.data)).then(|| mob::pet_owner(&entity.data)).flatten()
+    (entity_is(entity.kind, TAMABLE) && mob::is_tame(&entity.data))
+        .then(|| mob::pet_owner(&entity.data))
+        .flatten()
 }
 
-fn team_with_owner<T>(uuid: u128, tame_owner: Option<u128>, team_of: impl Fn(&str) -> Option<T>, find: &dyn Fn(u128) -> Option<Bond>) -> Option<T> {
+fn team_with_owner<T>(
+    uuid: u128,
+    tame_owner: Option<u128>,
+    team_of: impl Fn(&str) -> Option<T>,
+    find: &dyn Fn(u128) -> Option<Bond>,
+) -> Option<T> {
     if let Some(team) = team_of(&uuid_to_string(uuid)) {
         return Some(team);
     }
     team_of(&root_owner(uuid, tame_owner?, find)?)
 }
 
-pub fn mirrored_team_of(uuid: u128, tame_owner: Option<u128>, store: &Entities, teams: &ScoreMirror) -> Option<String> {
-    let find = |owner: u128| teams.online_name(owner).map(Bond::Root).or_else(|| store.get(store.entity_with_uuid(owner)?).and_then(bond));
+pub fn mirrored_team_of(
+    uuid: u128,
+    tame_owner: Option<u128>,
+    store: &Entities,
+    teams: &ScoreMirror,
+) -> Option<String> {
+    let find = |owner: u128| {
+        teams
+            .online_name(owner)
+            .map(Bond::Root)
+            .or_else(|| store.get(store.entity_with_uuid(owner)?).and_then(bond))
+    };
     team_with_owner(uuid, tame_owner, |holder| teams.team(holder), &find)
 }
 
@@ -73,13 +90,20 @@ impl Game {
         if self.scoreboard.team_count() == 0 {
             return None;
         }
-        team_with_owner(entity.uuid, tame_owner(entity), |holder| self.scoreboard.team_of(holder), &|uuid| self.bond_in_any_level(uuid))
+        team_with_owner(
+            entity.uuid,
+            tame_owner(entity),
+            |holder| self.scoreboard.team_of(holder),
+            &|uuid| self.bond_in_any_level(uuid),
+        )
     }
 
     fn bond_in_any_level(&self, uuid: u128) -> Option<Bond> {
         if let Some((_, player)) = self.in_game().find(|(_, player)| player.profile.id == uuid) {
             return (!player.is_removed()).then(|| Bond::Root(player.profile.name.clone()));
         }
-        self.entities.iter().find_map(|store| store.get(store.entity_with_uuid(uuid)?).and_then(bond))
+        self.entities
+            .iter()
+            .find_map(|store| store.get(store.entity_with_uuid(uuid)?).and_then(bond))
     }
 }

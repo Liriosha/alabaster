@@ -7,7 +7,11 @@ use super::scenario::compare_scenarios;
 
 pub const GROUP: &str = "block-experience";
 
-const FIELD: &[&str] = &["gamerule random_tick_speed 0", "tp @s 0.5 -60 0.5 0 0", "tick freeze"];
+const FIELD: &[&str] = &[
+    "gamerule random_tick_speed 0",
+    "tp @s 0.5 -60 0.5 0 0",
+    "tick freeze",
+];
 const DESTROYED: &[&str] = &[
     "setblock 6 -60 2 minecraft:sculk",
     "setblock 6 -60 2 minecraft:air destroy",

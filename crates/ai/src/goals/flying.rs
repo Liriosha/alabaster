@@ -19,8 +19,22 @@ const PERCH_PROBABILITY: f32 = 0.001;
 
 pub fn flying_position<C: MobView>(mob: &mut C) -> Option<[f64; 3]> {
     let [x, _, z] = tick_start_view_vector(mob.body());
-    hover_pos(mob, [WANDER_DISTANCE, HOVER_VERTICAL], [x, z], SPREAD, [HOVER_MAX_HEIGHT, HOVER_MIN_HEIGHT])
-        .or_else(|| air_and_water_pos(mob, [WANDER_DISTANCE, AIR_VERTICAL], AIR_FLYING_HEIGHT, [x, z], SPREAD))
+    hover_pos(
+        mob,
+        [WANDER_DISTANCE, HOVER_VERTICAL],
+        [x, z],
+        SPREAD,
+        [HOVER_MAX_HEIGHT, HOVER_MIN_HEIGHT],
+    )
+    .or_else(|| {
+        air_and_water_pos(
+            mob,
+            [WANDER_DISTANCE, AIR_VERTICAL],
+            AIR_FLYING_HEIGHT,
+            [x, z],
+            SPREAD,
+        )
+    })
 }
 
 pub struct WaterAvoidingRandomFlyingGoal {
@@ -29,7 +43,9 @@ pub struct WaterAvoidingRandomFlyingGoal {
 
 impl WaterAvoidingRandomFlyingGoal {
     pub fn new(speed_modifier: f64) -> WaterAvoidingRandomFlyingGoal {
-        WaterAvoidingRandomFlyingGoal { stroll: RandomStrollGoal::water_avoiding(speed_modifier) }
+        WaterAvoidingRandomFlyingGoal {
+            stroll: RandomStrollGoal::water_avoiding(speed_modifier),
+        }
     }
 
     pub fn trigger(&mut self) {
@@ -80,7 +96,9 @@ pub struct ParrotWanderGoal {
 
 impl ParrotWanderGoal {
     pub fn new(speed_modifier: f64) -> ParrotWanderGoal {
-        ParrotWanderGoal { stroll: RandomStrollGoal::water_avoiding(speed_modifier) }
+        ParrotWanderGoal {
+            stroll: RandomStrollGoal::water_avoiding(speed_modifier),
+        }
     }
 }
 

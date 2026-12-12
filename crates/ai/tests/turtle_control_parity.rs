@@ -20,11 +20,19 @@ fn change(script: &mut LegacyRandom, mob: &mut TestMob, controls: &mut Controls)
     let [x, y, z] = mob.position;
     match script.next_int_bounded(14) {
         0 => {
-            let wanted = [x + offset(script, 16.0), mob.eye_y() + offset(script, 4.0), z + offset(script, 16.0)];
+            let wanted = [
+                x + offset(script, 16.0),
+                mob.eye_y() + offset(script, 4.0),
+                z + offset(script, 16.0),
+            ];
             controls.look.set_look_at(mob, wanted);
         }
         1..=3 => {
-            let wanted = [x + offset(script, 10.0), y + offset(script, 6.0), z + offset(script, 10.0)];
+            let wanted = [
+                x + offset(script, 10.0),
+                y + offset(script, 6.0),
+                z + offset(script, 10.0),
+            ];
             let speed = 0.5 + script.next_double();
             controls.movement.set_wanted_position(wanted, speed);
         }
@@ -32,7 +40,11 @@ fn change(script: &mut LegacyRandom, mob: &mut TestMob, controls: &mut Controls)
         5 => mob.ground = script.next_boolean(),
         6 => mob.water = script.next_int_bounded(3) != 0,
         7 => {
-            let home = [script.next_int_bounded(49) - 24, script.next_int_bounded(9) - 4, script.next_int_bounded(49) - 24];
+            let home = [
+                script.next_int_bounded(49) - 24,
+                script.next_int_bounded(9) - 4,
+                script.next_int_bounded(49) - 24,
+            ];
             steering(controls).home = home;
         }
         8 => steering(controls).baby = script.next_int_bounded(3) == 0,
@@ -95,7 +107,12 @@ fn turtle_move_control_matches_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/TurtleControlParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/TurtleControlParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

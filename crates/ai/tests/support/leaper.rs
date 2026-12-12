@@ -1,5 +1,7 @@
 use calcite_ai::brain::behaviors::{JumpSound, JumperView, RamView, java_shuffle};
-use calcite_ai::brain::keys::{LONG_JUMP_COOLDOWN_TICKS, LONG_JUMP_MID_JUMP, RAM_COOLDOWN_TICKS, RAM_TARGET};
+use calcite_ai::brain::keys::{
+    LONG_JUMP_COOLDOWN_TICKS, LONG_JUMP_MID_JUMP, RAM_COOLDOWN_TICKS, RAM_TARGET,
+};
 use calcite_ai::brain::{BrainBody, BrainView, Seer};
 use calcite_ai::{CombatTargeting, Combatant, Controlled};
 use calcite_random::RandomSource;
@@ -21,7 +23,11 @@ const SOUND_PITCH: f32 = 1.0;
 
 impl World {
     pub(super) fn sound(&mut self, name: &str, volume: f32, pitch: f32) {
-        self.events.push(format!("sound {name} {} {}", volume.to_bits() as i32, pitch.to_bits() as i32));
+        self.events.push(format!(
+            "sound {name} {} {}",
+            volume.to_bits() as i32,
+            pitch.to_bits() as i32
+        ));
     }
 
     fn voice_pitch(&mut self) -> f32 {
@@ -79,8 +85,16 @@ impl JumperView for World {
     }
 
     fn set_long_jumping(&mut self, long_jumping: bool) {
-        let pose = if long_jumping { "LONG_JUMPING" } else { "STANDING" };
-        self.thinking.pond.pose = if long_jumping { LONG_JUMPING_POSE } else { STANDING_POSE };
+        let pose = if long_jumping {
+            "LONG_JUMPING"
+        } else {
+            "STANDING"
+        };
+        self.thinking.pond.pose = if long_jumping {
+            LONG_JUMPING_POSE
+        } else {
+            STANDING_POSE
+        };
         self.events.push(format!("pose {pose}"));
     }
 
@@ -96,7 +110,12 @@ impl JumperView for World {
             for y in min_y.floor() as i32..=max_y.floor() as i32 {
                 for z in min_z.floor() as i32..=max_z.floor() as i32 {
                     let [low_x, low_y, low_z] = [x, y, z].map(f64::from);
-                    let touches = min_x < low_x + 1.0 && max_x > low_x && min_y < low_y + 1.0 && max_y > low_y && min_z < low_z + 1.0 && max_z > low_z;
+                    let touches = min_x < low_x + 1.0
+                        && max_x > low_x
+                        && min_y < low_y + 1.0
+                        && max_y > low_y
+                        && min_z < low_z + 1.0
+                        && max_z > low_z;
                     if self.stone([x, y, z]) && touches {
                         return false;
                     }
@@ -110,9 +129,16 @@ impl JumperView for World {
         self.stone(block)
     }
 
-    fn path_with_length(&mut self, [x, y, z]: [i32; 3], accuracy: i32, max_length: i32) -> Option<bool> {
+    fn path_with_length(
+        &mut self,
+        [x, y, z]: [i32; 3],
+        accuracy: i32,
+        max_length: i32,
+    ) -> Option<bool> {
         let found = self.script.next_int_bounded(PATH_ODDS) != 0;
-        self.events.push(format!("createPath {x} {y} {z} {accuracy} {max_length} {found}"));
+        self.events.push(format!(
+            "createPath {x} {y} {z} {accuracy} {max_length} {found}"
+        ));
         found.then_some(self.thinking.reaches)
     }
 
@@ -156,10 +182,15 @@ pub fn leaps(world: &World) -> String {
     format!(
         " jumpcool={} mid={} ramcool={} ram={} active={} delta={}",
         numbered(memories.get_copy(LONG_JUMP_COOLDOWN_TICKS)),
-        memories.get_copy(LONG_JUMP_MID_JUMP).map_or("-".to_owned(), |mid| mid.to_string()),
+        memories
+            .get_copy(LONG_JUMP_MID_JUMP)
+            .map_or("-".to_owned(), |mid| mid.to_string()),
         numbered(memories.get_copy(RAM_COOLDOWN_TICKS)),
         memories.get_copy(RAM_TARGET).map_or("-".to_owned(), vector),
-        world.mind().active_non_core_activity().map_or("-", |activity| activity.name()),
+        world
+            .mind()
+            .active_non_core_activity()
+            .map_or("-", |activity| activity.name()),
         vector(world.body.delta_movement()),
     )
 }

@@ -194,7 +194,9 @@ impl Block {
     }
 
     pub fn turns_into(self) -> Option<Block> {
-        u16::try_from(self.rules().turns_into).ok().and_then(Block::from_id)
+        u16::try_from(self.rules().turns_into)
+            .ok()
+            .and_then(Block::from_id)
     }
 
     pub fn destroy_event(self) -> Option<i32> {
@@ -225,7 +227,8 @@ impl BlockState {
     }
 
     pub fn is_suffocating(self) -> bool {
-        self.rule_flag(SUFFOCATING) || self.rule_flag(SUFFOCATING_BY_TAG) && self.tag_flag(tag_flags::CAUSES_SUFFOCATION)
+        self.rule_flag(SUFFOCATING)
+            || self.rule_flag(SUFFOCATING_BY_TAG) && self.tag_flag(tag_flags::CAUSES_SUFFOCATION)
     }
 
     pub fn has_block_entity(self) -> bool {
@@ -412,6 +415,8 @@ impl Direction {
     }
 
     pub fn from_name(name: &str) -> Option<Direction> {
-        Direction::ALL.into_iter().find(|direction| direction.name() == name)
+        Direction::ALL
+            .into_iter()
+            .find(|direction| direction.name() == name)
     }
 }

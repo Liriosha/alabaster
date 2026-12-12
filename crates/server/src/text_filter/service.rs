@@ -104,10 +104,22 @@ impl PlayerFilter {
 
     pub fn process(&self, ticket: u64, messages: Vec<String>) -> Option<Vec<FilteredText>> {
         let Some(last) = messages.iter().rposition(|message| !message.is_empty()) else {
-            return Some(messages.into_iter().map(FilteredText::pass_through).collect());
+            return Some(
+                messages
+                    .into_iter()
+                    .map(FilteredText::pass_through)
+                    .collect(),
+            );
         };
-        let results = Arc::new(Mutex::new(vec![FilteredText::pass_through(String::new()); messages.len()]));
-        for (index, message) in messages.into_iter().enumerate().filter(|(_, message)| !message.is_empty()) {
+        let results = Arc::new(Mutex::new(vec![
+            FilteredText::pass_through(String::new());
+            messages.len()
+        ]));
+        for (index, message) in messages
+            .into_iter()
+            .enumerate()
+            .filter(|(_, message)| !message.is_empty())
+        {
             let service = Arc::clone(&self.service);
             let results = Arc::clone(&results);
             let (id, name) = (self.id.clone(), self.name.clone());
@@ -118,7 +130,10 @@ impl PlayerFilter {
                     let mut results = results.lock().expect("one request runs at a time");
                     results[index] = filtered;
                     if index == last {
-                        let _ = service.events.send(Event::TextFiltered { ticket, texts: std::mem::take(&mut *results) });
+                        let _ = service.events.send(Event::TextFiltered {
+                            ticket,
+                            texts: std::mem::take(&mut *results),
+                        });
                     }
                 }),
             );
@@ -152,14 +167,23 @@ impl Service {
                 ("language", Value::Text(ANY_LANGUAGE)),
             ])
         };
-        let mask = self.post(&settings.chat_url, body).and_then(|(status, text)| {
-            let result = if status == NO_CONTENT { Vec::new() } else { response_object(&text)? };
-            self.mask(&message, &result)
-        });
+        let mask = self
+            .post(&settings.chat_url, body)
+            .and_then(|(status, text)| {
+                let result = if status == NO_CONTENT {
+                    Vec::new()
+                } else {
+                    response_object(&text)?
+                };
+                self.mask(&message, &result)
+            });
         match mask {
             Ok(mask) => FilteredText { raw: message, mask },
             Err(exception) => {
-                log::warn_from(&thread_name(), &format!("Failed to validate message '{message}'\n{exception}"));
+                log::warn_from(
+                    &thread_name(),
+                    &format!("Failed to validate message '{message}'\n{exception}"),
+                );
                 FilteredText::fully_filtered(message)
             }
         }
@@ -177,7 +201,11 @@ impl Service {
             .map_err(exception)?;
         let status = response.status();
         if !SUCCESSES.contains(&status.as_u16()) {
-            return Err(format!("{REQUEST_FAILED}: {} {}", status.as_u16(), status.canonical_reason().unwrap_or("null")));
+            return Err(format!(
+                "{REQUEST_FAILED}: {} {}",
+                status.as_u16(),
+                status.canonical_reason().unwrap_or("null")
+            ));
         }
         let text = response.body_mut().read_to_string().map_err(exception)?;
         Ok((status.as_u16(), text))
@@ -189,7 +217,12 @@ impl Service {
             Some(JsonElement::Bool(flag)) => *flag,
             Some(JsonElement::String(text)) => text.eq_ignore_ascii_case("true"),
             Some(JsonElement::Number(_)) => false,
-            Some(other) => return Err(format!("{SYNTAX}: Expected response to be a Boolean, was {}", gson_type(other))),
+            Some(other) => {
+                return Err(format!(
+                    "{SYNTAX}: Expected response to be a Boolean, was {}",
+                    gson_type(other)
+                ));
+            }
         };
         if passes {
             return Ok(FilterMask::PassThrough);
@@ -197,12 +230,26 @@ impl Service {
         match member(result, "hashed") {
             None => return Ok(FilterMask::FullyFiltered),
             Some(JsonElement::String(_) | JsonElement::Number(_) | JsonElement::Bool(_)) => {}
-            Some(other) => return Err(format!("{SYNTAX}: Expected hashed to be a string, was {}", gson_type(other))),
+            Some(other) => {
+                return Err(format!(
+                    "{SYNTAX}: Expected hashed to be a string, was {}",
+                    gson_type(other)
+                ));
+            }
         }
         let removed = match member(result, "hashes") {
-            None => return Err(format!("{SYNTAX}: Missing hashes, expected to find a JsonArray")),
+            None => {
+                return Err(format!(
+                    "{SYNTAX}: Missing hashes, expected to find a JsonArray"
+                ));
+            }
             Some(JsonElement::Array(removed)) => removed,
-            Some(other) => return Err(format!("{SYNTAX}: Expected hashes to be a JsonArray, was {}", gson_type(other))),
+            Some(other) => {
+                return Err(format!(
+                    "{SYNTAX}: Expected hashes to be a JsonArray, was {}",
+                    gson_type(other)
+                ));
+            }
         };
         if removed.is_empty() {
             return Ok(FilterMask::PassThrough);
@@ -216,7 +263,10 @@ impl Service {
         if ignored {
             return Ok(FilterMask::FullyFiltered);
         }
-        let indices = removed.iter().map(index).collect::<Result<Vec<usize>, String>>()?;
+        let indices = removed
+            .iter()
+            .map(index)
+            .collect::<Result<Vec<usize>, String>>()?;
         Ok(FilterMask::of(&indices))
     }
 }
@@ -224,17 +274,31 @@ impl Service {
 fn index(element: &JsonElement) -> Result<usize, String> {
     let value = match element {
         JsonElement::Number(_) => java_int(element),
-        JsonElement::String(text) => text.parse().map_err(|_| format!("java.lang.NumberFormatException: For input string: \"{text}\""))?,
-        other => return Err(format!("java.lang.UnsupportedOperationException: {}", gson_type(other))),
+        JsonElement::String(text) => text.parse().map_err(|_| {
+            format!("java.lang.NumberFormatException: For input string: \"{text}\"")
+        })?,
+        other => {
+            return Err(format!(
+                "java.lang.UnsupportedOperationException: {}",
+                gson_type(other)
+            ));
+        }
     };
-    usize::try_from(value).map_err(|_| format!("java.lang.IndexOutOfBoundsException: bitIndex < 0: {value}"))
+    usize::try_from(value)
+        .map_err(|_| format!("java.lang.IndexOutOfBoundsException: bitIndex < 0: {value}"))
 }
 
 fn response_object(text: &str) -> Result<Vec<(String, JsonElement)>, String> {
     match parse_lenient(text) {
         Ok(JsonElement::Object(members)) => Ok(members),
-        Ok(other) => Err(format!("java.lang.IllegalStateException: Not a JSON Object: {other}")),
-        Err(error) => Err(format!("{}\nCaused by: {}", error.syntax_exception(), error.cause())),
+        Ok(other) => Err(format!(
+            "java.lang.IllegalStateException: Not a JSON Object: {other}"
+        )),
+        Err(error) => Err(format!(
+            "{}\nCaused by: {}",
+            error.syntax_exception(),
+            error.cause()
+        )),
     }
 }
 
@@ -258,7 +322,9 @@ fn object(members: &[(&str, Value)]) -> String {
 fn exception(error: ureq::Error) -> String {
     match error {
         ureq::Error::Timeout(_) => "java.net.SocketTimeoutException: Read timed out".to_owned(),
-        ureq::Error::Io(error) if error.kind() == ErrorKind::ConnectionRefused => "java.net.ConnectException: Connection refused".to_owned(),
+        ureq::Error::Io(error) if error.kind() == ErrorKind::ConnectionRefused => {
+            "java.net.ConnectException: Connection refused".to_owned()
+        }
         other => format!("java.io.IOException: {other}"),
     }
 }

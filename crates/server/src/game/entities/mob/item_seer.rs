@@ -7,7 +7,11 @@ use crate::world::interaction::within_bounds;
 
 impl MobCtx<'_> {
     pub(super) fn block_within_border(&self, [x, _, z]: [i32; 3]) -> bool {
-        within_bounds(&self.me.world.levels[self.me.level].border, f64::from(x), f64::from(z))
+        within_bounds(
+            &self.me.world.levels[self.me.level].border,
+            f64::from(x),
+            f64::from(z),
+        )
     }
 }
 
@@ -18,7 +22,10 @@ impl ItemSeer for MobCtx<'_> {
             .search(&area)
             .into_iter()
             .filter_map(|id| self.store.get(id))
-            .filter(|entity| matches!(entity.behavior, Behavior::Item(_)) && entity.bounding_box().intersects(&area))
+            .filter(|entity| {
+                matches!(entity.behavior, Behavior::Item(_))
+                    && entity.bounding_box().intersects(&area)
+            })
             .map(entity_glimpse)
             .collect()
     }
@@ -35,11 +42,22 @@ impl ItemSeer for MobCtx<'_> {
         }
         match self.allay.as_deref() {
             Some(allay) => {
-                let griefing = self.me.world.rules.boolean(calcite_data::game_rule_ids::MOB_GRIEFING);
-                super::allay::wants_to_pick_up(allay, self.equipment.get(calcite_items::EquipmentSlot::MainHand), griefing, &item.stack)
+                let griefing = self
+                    .me
+                    .world
+                    .rules
+                    .boolean(calcite_data::game_rule_ids::MOB_GRIEFING);
+                super::allay::wants_to_pick_up(
+                    allay,
+                    self.equipment.get(calcite_items::EquipmentSlot::MainHand),
+                    griefing,
+                    &item.stack,
+                )
             }
             None => match self.villager.as_deref() {
-                Some(villager) => super::villager::wants_to_pick_up(villager, self.data, &item.stack),
+                Some(villager) => {
+                    super::villager::wants_to_pick_up(villager, self.data, &item.stack)
+                }
                 None => (self.loot_rule)(&item.stack),
             },
         }
@@ -47,7 +65,13 @@ impl ItemSeer for MobCtx<'_> {
 
     fn can_pick_up_loot(&self) -> bool {
         match self.allay {
-            Some(_) => !super::allay::cooling_down(self.mind.as_deref().map(|mind| &mind.memories)) && self.equipment.get(calcite_items::EquipmentSlot::MainHand).is_some(),
+            Some(_) => {
+                !super::allay::cooling_down(self.mind.as_deref().map(|mind| &mind.memories))
+                    && self
+                        .equipment
+                        .get(calcite_items::EquipmentSlot::MainHand)
+                        .is_some()
+            }
             None => self.can_pick_up_loot,
         }
     }

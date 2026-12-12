@@ -9,7 +9,10 @@ use super::suggestions::{Builder, Suggester, matching};
 use super::{Ctx, Executor};
 
 pub const EXECUTORS: &[(&str, Executor)] = &[("op targets", op), ("deop targets", deop)];
-pub const SUGGESTERS: &[(&str, Suggester)] = &[("op targets", suggest_non_operators), ("deop targets", suggest_operators)];
+pub const SUGGESTERS: &[(&str, Suggester)] = &[
+    ("op targets", suggest_non_operators),
+    ("deop targets", suggest_operators),
+];
 
 fn suggest_non_operators(game: &Game, _: &Ctx, builder: Builder) -> Suggestions<Message> {
     let players = &game.shared.players;
@@ -39,7 +42,13 @@ fn op(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         count += 1;
         game.send_success(
             &context.source,
-            || Text::translatable("commands.op.success", vec![Tag::String(target.name.clone())]).into_tag(),
+            || {
+                Text::translatable(
+                    "commands.op.success",
+                    vec![Tag::String(target.name.clone())],
+                )
+                .into_tag()
+            },
             true,
         );
     }
@@ -64,7 +73,13 @@ fn deop(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         count += 1;
         game.send_success(
             &context.source,
-            || Text::translatable("commands.deop.success", vec![Tag::String(target.name.clone())]).into_tag(),
+            || {
+                Text::translatable(
+                    "commands.deop.success",
+                    vec![Tag::String(target.name.clone())],
+                )
+                .into_tag()
+            },
             true,
         );
     }

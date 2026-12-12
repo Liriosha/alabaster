@@ -34,7 +34,12 @@ fn key([x, _, z]: [i32; 3]) -> [i32; 2] {
     [x, z]
 }
 
-fn find_surface<L: FeatureLevel>(def: &CrevasseDef, region: &L, [x, y, z]: [i32; 3], range: i32) -> Option<([i32; 3], BlockState)> {
+fn find_surface<L: FeatureLevel>(
+    def: &CrevasseDef,
+    region: &L,
+    [x, y, z]: [i32; 3],
+    range: i32,
+) -> Option<([i32; 3], BlockState)> {
     let top = y + range / 2;
     let mut above_empty = region.block([x, top + 1, z]).is_air();
     let min_y = region.min_y().max(top - range);
@@ -54,12 +59,18 @@ fn steep_neighbor(columns: &Columns, column: &CarveColumn) -> bool {
     HORIZONTAL.iter().any(|direction| {
         columns
             .get(&key(direction.relative(column.surface)))
-            .is_some_and(|neighbor| (column.surface[1] - neighbor.surface[1]).abs() > MAX_STEP_HEIGHT_DIFFERENCE)
+            .is_some_and(|neighbor| {
+                (column.surface[1] - neighbor.surface[1]).abs() > MAX_STEP_HEIGHT_DIFFERENCE
+            })
     })
 }
 
 fn keep_connected(columns: &mut Columns, origin: [i32; 3]) {
-    let Some(origin_column) = columns.get(&key(origin)).copied().filter(|column| !steep_neighbor(columns, column)) else {
+    let Some(origin_column) = columns
+        .get(&key(origin))
+        .copied()
+        .filter(|column| !steep_neighbor(columns, column))
+    else {
         columns.clear();
         return;
     };
@@ -80,7 +91,10 @@ fn keep_connected(columns: &mut Columns, origin: [i32; 3]) {
         }
         index += 1;
     }
-    *columns = connected.into_iter().map(|column| (key(column.surface), column)).collect();
+    *columns = connected
+        .into_iter()
+        .map(|column| (key(column.surface), column))
+        .collect();
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -103,11 +117,17 @@ fn append_branch<L: FeatureLevel>(
         cursor_z += calcite_math::sin(f64::from(yaw));
         let turn_direction = random.next_gaussian() as f32;
         let turn_magnitude = random.next_float();
-        yaw_acceleration = yaw_acceleration * 0.5 + turn_direction * turn_magnitude * def.twistiness;
+        yaw_acceleration =
+            yaw_acceleration * 0.5 + turn_direction * turn_magnitude * def.twistiness;
         yaw += yaw_acceleration * def.turn_factor;
         let block_x = floor(cursor_x);
         let block_z = floor(cursor_z);
-        let Some((surface, _)) = find_surface(def, region, [block_x, previous_surface_y, block_z], def.cursor_search_range) else {
+        let Some((surface, _)) = find_surface(
+            def,
+            region,
+            [block_x, previous_surface_y, block_z],
+            def.cursor_search_range,
+        ) else {
             continue;
         };
         let progress = step as f32 / length as f32;
@@ -122,7 +142,9 @@ fn append_branch<L: FeatureLevel>(
                 if dx * dx + dz * dz > radius_squared || columns.contains_key(&[x, z]) {
                     continue;
                 }
-                let Some((column_surface, original)) = find_surface(def, region, [x, surface[1], z], def.column_search_range) else {
+                let Some((column_surface, original)) =
+                    find_surface(def, region, [x, surface[1], z], def.column_search_range)
+                else {
                     continue;
                 };
                 let mut depth = 1;
@@ -131,7 +153,14 @@ fn append_branch<L: FeatureLevel>(
                     test[1] -= 1;
                     depth += 1;
                 }
-                columns.insert([x, z], CarveColumn { surface: column_surface, original_surface: original, depth: depth - 1 });
+                columns.insert(
+                    [x, z],
+                    CarveColumn {
+                        surface: column_surface,
+                        original_surface: original,
+                        depth: depth - 1,
+                    },
+                );
             }
         }
         previous_surface_y = surface[1];
@@ -139,16 +168,29 @@ fn append_branch<L: FeatureLevel>(
 }
 
 fn exposes_side_liquid<L: FeatureLevel>(region: &L, position: [i32; 3]) -> bool {
-    HORIZONTAL.iter().any(|direction| !region.fluid(direction.relative(position)).is_empty())
+    HORIZONTAL
+        .iter()
+        .any(|direction| !region.fluid(direction.relative(position)).is_empty())
 }
 
-fn seal_sides<L: FeatureLevel>(def: &CrevasseDef, region: &mut L, random: &mut L::Random, columns: &Columns, column: &CarveColumn, position: [i32; 3], placed: Block) {
+fn seal_sides<L: FeatureLevel>(
+    def: &CrevasseDef,
+    region: &mut L,
+    random: &mut L::Random,
+    columns: &Columns,
+    column: &CarveColumn,
+    position: [i32; 3],
+    placed: Block,
+) {
     for direction in HORIZONTAL {
         let neighbor = direction.relative(position);
         if def.barrier.test(region, neighbor) {
             continue;
         }
-        if columns.get(&key(neighbor)).is_some_and(|other| other.contains_y(position[1])) {
+        if columns
+            .get(&key(neighbor))
+            .is_some_and(|other| other.contains_y(position[1]))
+        {
             continue;
         }
         if region.block(neighbor).block() != placed {
@@ -157,7 +199,14 @@ fn seal_sides<L: FeatureLevel>(def: &CrevasseDef, region: &mut L, random: &mut L
     }
 }
 
-fn carve<L: FeatureLevel>(def: &CrevasseDef, region: &mut L, random: &mut L::Random, columns: &Columns, column: &CarveColumn, fill_level: i32) {
+fn carve<L: FeatureLevel>(
+    def: &CrevasseDef,
+    region: &mut L,
+    random: &mut L::Random,
+    columns: &Columns,
+    column: &CarveColumn,
+    fill_level: i32,
+) {
     let bottom = column.bottom_y();
     let mut carved = false;
     let mut position = column.surface;
@@ -168,7 +217,15 @@ fn carve<L: FeatureLevel>(def: &CrevasseDef, region: &mut L, random: &mut L::Ran
             break;
         }
         let state = fill.unwrap_or(BlockState::AIR);
-        seal_sides(def, region, random, columns, column, position, state.block());
+        seal_sides(
+            def,
+            region,
+            random,
+            columns,
+            column,
+            position,
+            state.block(),
+        );
         region.set_block(random, position, state, UPDATE_CLIENTS);
         if fill.is_some() && position[1] == bottom {
             let below = Direction::Down.relative(position);
@@ -184,7 +241,12 @@ fn carve<L: FeatureLevel>(def: &CrevasseDef, region: &mut L, random: &mut L::Ran
     }
 }
 
-pub fn place<L: FeatureLevel>(def: &CrevasseDef, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn place<L: FeatureLevel>(
+    def: &CrevasseDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     let carve_depth = def.carve_depth.sample(random);
     if origin[1] <= region.min_y() + carve_depth {
         return false;
@@ -194,13 +256,26 @@ pub fn place<L: FeatureLevel>(def: &CrevasseDef, region: &mut L, random: &mut L:
     let fill_depth = def.fill_depth.sample(random);
     let mut columns = Columns::new();
     for direction in 0..2 {
-        append_branch(def, &mut columns, region, random, origin, length, carve_depth, yaw + direction as f32 * std::f64::consts::PI as f32);
+        append_branch(
+            def,
+            &mut columns,
+            region,
+            random,
+            origin,
+            length,
+            carve_depth,
+            yaw + direction as f32 * std::f64::consts::PI as f32,
+        );
     }
     keep_connected(&mut columns, origin);
     if (columns.len() as i32) < def.min_footprint {
         return false;
     }
-    let lowest = columns.values().map(|column| column.surface[1]).min().expect("the footprint is not empty");
+    let lowest = columns
+        .values()
+        .map(|column| column.surface[1])
+        .min()
+        .expect("the footprint is not empty");
     let fill_level = (origin[1] - fill_depth).min(lowest - 1);
     let mut ordered: Vec<CarveColumn> = columns.values().copied().collect();
     ordered.sort_by_key(|column| (column.surface[0], column.surface[2]));

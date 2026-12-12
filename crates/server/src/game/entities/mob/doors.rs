@@ -24,7 +24,12 @@ impl DoorView for MobCtx<'_> {
     fn path_nodes_ahead(&self) -> Option<Vec<[i32; 3]>> {
         let path = self.navigation.path.path().filter(|path| !path.is_done())?;
         let count = (path.next_node_index() + 2).min(path.node_count());
-        Some((0..count).map(|index| path.node(index)).map(|node| [node.x, node.y, node.z]).collect())
+        Some(
+            (0..count)
+                .map(|index| path.node(index))
+                .map(|node| [node.x, node.y, node.z])
+                .collect(),
+        )
     }
 
     fn is_wooden_door(&self, block: [i32; 3]) -> bool {
@@ -64,7 +69,10 @@ impl DoorBreakerView for MobCtx<'_> {
     }
 
     fn door_progress(&mut self, door: [i32; 3], progress: i32) {
-        self.effects.push(Effect::BlockProgress(play::block_destruction(self.id, door, progress), door));
+        self.effects.push(Effect::BlockProgress(
+            play::block_destruction(self.id, door, progress),
+            door,
+        ));
     }
 
     fn break_door(&mut self, door: [i32; 3]) {

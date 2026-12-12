@@ -27,14 +27,22 @@ const CHAIN_CHECKS: &[&str] = &[
     "execute if data block 2 -60 2 LastOutput",
     "scoreboard players get #chain runs",
 ];
-const SELF_REPLACING: &str = r#"setblock 6 -60 8 command_block{Command:"setblock ~ ~ ~ chain_command_block",auto:1b}"#;
-const REPLACED_CHECKS: &[&str] = &["data get block 6 -60 8 SuccessCount", "execute if data block 6 -60 8 LastOutput", "setblock 6 -60 8 air"];
+const SELF_REPLACING: &str =
+    r#"setblock 6 -60 8 command_block{Command:"setblock ~ ~ ~ chain_command_block",auto:1b}"#;
+const REPLACED_CHECKS: &[&str] = &[
+    "data get block 6 -60 8 SuccessCount",
+    "execute if data block 6 -60 8 LastOutput",
+    "setblock 6 -60 8 air",
+];
 const REPEATING: &[&str] = &[
     r#"setblock -2 -60 4 repeating_command_block[facing=east]{Command:"scoreboard players add #reps runs 1",auto:1b}"#,
     "setblock -1 -60 4 comparator[facing=west]",
     "setblock 0 -60 4 redstone_lamp",
 ];
-const STOP_REPEATING: &[&str] = &["data merge block -2 -60 4 {auto:0b}", "scoreboard players get #reps runs"];
+const STOP_REPEATING: &[&str] = &[
+    "data merge block -2 -60 4 {auto:0b}",
+    "scoreboard players get #reps runs",
+];
 const RING: &[&str] = &[
     r#"setblock 0 -60 6 command_block[facing=east]{Command:"scoreboard players add #ring runs 1"}"#,
     r#"setblock 1 -60 6 chain_command_block[facing=north]{Command:"scoreboard players add #ring runs 1",auto:1b}"#,
@@ -90,7 +98,12 @@ const CART_CHECKS: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "command-blocks", &[(OPERATOR, run_command_blocks)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "command-blocks",
+        &[(OPERATOR, run_command_blocks)],
+    )
 }
 
 fn run_command_blocks(session: &mut Session) {

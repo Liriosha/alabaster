@@ -2,17 +2,21 @@ use calcite_protocol::Component;
 
 use super::entities::pushing::Pushee;
 use super::entities::{Hearer, Outlets, Reach, Rival};
-use crate::physics::Aabb;
 use super::login::Verification;
 use super::play::{MapCarrier, PlayListener, Scores, Stage, StoreFacts};
 use super::sleepers::Dormitory;
 use super::{Game, Listener, Peer, translatable};
 use crate::messages::ConnectionId;
+use crate::physics::Aabb;
 
 impl Game {
     pub(super) fn tick_connections(&mut self, now: u64) {
         let ids: Vec<ConnectionId> = self.peers.keys().copied().collect();
-        let outlets: Outlets = self.peers.iter().map(|(id, peer)| (*id, peer.commands.clone())).collect();
+        let outlets: Outlets = self
+            .peers
+            .iter()
+            .map(|(id, peer)| (*id, peer.commands.clone()))
+            .collect();
         let hearers: Vec<Hearer> = self
             .in_game()
             .map(|(id, player)| Hearer {
@@ -23,7 +27,10 @@ impl Game {
                 accepts_chat: player.accepts_system_chat(),
             })
             .collect();
-        let mut carriers: Vec<MapCarrier> = self.in_game().map(|(_, player)| player.map_carrier()).collect();
+        let mut carriers: Vec<MapCarrier> = self
+            .in_game()
+            .map(|(_, player)| player.map_carrier())
+            .collect();
         let online: Vec<u128> = self.in_game().map(|(_, player)| player.uuid()).collect();
         let mut announcements = Vec::new();
         'peers: for id in ids {
@@ -32,7 +39,12 @@ impl Game {
             let mut sleeper = self
                 .player(id)
                 .filter(|player| player.is_sleeping())
-                .map(|player| (player.level_index(), self.roommates(id, player.level_index())));
+                .map(|player| {
+                    (
+                        player.level_index(),
+                        self.roommates(id, player.level_index()),
+                    )
+                });
             let Some(peer) = self.peers.get_mut(&id) else {
                 continue;
             };
@@ -56,7 +68,9 @@ impl Game {
                     configuration.tick(now, &peer.commands, &mut self.shared)
                 }
                 Listener::Play(player) => {
-                    let mut dormitory = sleeper.take().map(|(level, mates)| Dormitory::new(&mut self.sleep_status[level], mates));
+                    let mut dormitory = sleeper
+                        .take()
+                        .map(|(level, mates)| Dormitory::new(&mut self.sleep_status[level], mates));
                     player.begin_tick(&peer.commands, &mut self.shared, dormitory.as_mut());
                     playing = true;
                     None
@@ -71,8 +85,16 @@ impl Game {
                 let halfway = loop {
                     let starting = matches!(stage, Stage::Start);
                     let next = {
-                        let mut scores = Scores { board: &mut self.scoreboard, to_others: &mut others };
-                        let Some(Peer { listener: Listener::Play(player), commands, .. }) = self.peers.get_mut(&id) else {
+                        let mut scores = Scores {
+                            board: &mut self.scoreboard,
+                            to_others: &mut others,
+                        };
+                        let Some(Peer {
+                            listener: Listener::Play(player),
+                            commands,
+                            ..
+                        }) = self.peers.get_mut(&id)
+                        else {
                             continue 'peers;
                         };
                         let mut reach = Reach {
@@ -86,7 +108,14 @@ impl Game {
                             carriers: &carriers,
                             online: &online,
                         };
-                        player.tick_stage(stage, commands, &mut self.shared, &mut packets, &mut scores, &mut reach)
+                        player.tick_stage(
+                            stage,
+                            commands,
+                            &mut self.shared,
+                            &mut packets,
+                            &mut scores,
+                            &mut reach,
+                        )
                     };
                     self.add_all_worldgen_entities();
                     match next {
@@ -99,14 +128,24 @@ impl Game {
                             self.send_level_events(prepared.level);
                         }
                         Stage::Rechecked(_) => {
-                            if self.player(id).is_some_and(|player| player.lost_bed(&self.shared)) {
+                            if self
+                                .player(id)
+                                .is_some_and(|player| player.lost_bed(&self.shared))
+                            {
                                 self.end_sleep(id, true, false);
                             }
                         }
-                        Stage::Start | Stage::Ticked(_) | Stage::Placed(_) | Stage::Equipped(_) => self.flush_enchanted(id),
+                        Stage::Start | Stage::Ticked(_) | Stage::Placed(_) | Stage::Equipped(_) => {
+                            self.flush_enchanted(id)
+                        }
                     }
                     let used = match self.peers.get_mut(&id) {
-                        Some(Peer { listener: Listener::Play(player), .. }) if starting && matches!(next, Stage::Ticked(_)) => player.handle_portal(&self.shared),
+                        Some(Peer {
+                            listener: Listener::Play(player),
+                            ..
+                        }) if starting && matches!(next, Stage::Ticked(_)) => {
+                            player.handle_portal(&self.shared)
+                        }
                         _ => None,
                     };
                     if let Some(used) = used {
@@ -125,10 +164,17 @@ impl Game {
                 if let Some(player) = self.player_mut(id) {
                     player.set_store_facts(StoreFacts::default());
                 }
-                if self.player_mut(id).is_some_and(PlayListener::take_credits_due) {
+                if self
+                    .player_mut(id)
+                    .is_some_and(PlayListener::take_credits_due)
+                {
                     self.show_end_credits(id);
                 }
-                for outcome in self.player_mut(id).map(PlayListener::take_inside_outcomes).unwrap_or_default() {
+                for outcome in self
+                    .player_mut(id)
+                    .map(PlayListener::take_inside_outcomes)
+                    .unwrap_or_default()
+                {
                     self.apply_inside_outcome(level, None, outcome);
                 }
                 let colliders = self.player_colliders(id, None);
@@ -140,7 +186,12 @@ impl Game {
                     board: &mut self.scoreboard,
                     to_others: &mut others,
                 };
-                let Some(Peer { listener: Listener::Play(player), commands, .. }) = self.peers.get_mut(&id) else {
+                let Some(Peer {
+                    listener: Listener::Play(player),
+                    commands,
+                    ..
+                }) = self.peers.get_mut(&id)
+                else {
                     continue;
                 };
                 let mut reach = Reach {
@@ -154,7 +205,14 @@ impl Game {
                     carriers: &carriers,
                     online: &online,
                 };
-                let reason = player.tick_connection((now, halfway), commands, &mut self.shared, (&mut packets, &mut followups), &mut scores, &mut reach);
+                let reason = player.tick_connection(
+                    (now, halfway),
+                    commands,
+                    &mut self.shared,
+                    (&mut packets, &mut followups),
+                    &mut scores,
+                    &mut reach,
+                );
                 player.set_colliders(Vec::new());
                 carriers.retain(|carrier| carrier.entity_id() != player.entity_id());
                 carriers.extend(reason.is_none().then(|| player.map_carrier()));
@@ -201,7 +259,12 @@ impl Game {
         let Listener::Login(login) = &mut peer.listener else {
             return None;
         };
-        match login.check(peer.address, players_in_game, &peer.commands, &mut self.shared) {
+        match login.check(
+            peer.address,
+            players_in_game,
+            &peer.commands,
+            &mut self.shared,
+        ) {
             Verification::Refused(reason) => return Some(reason),
             Verification::Failed(exception) => {
                 self.fail_packet_handling(id, exception);
@@ -243,13 +306,17 @@ impl Game {
             .map(|(id, _)| id)
             .collect();
         for &duplicate in &duplicates {
-            self.disconnect(duplicate, translatable("multiplayer.disconnect.duplicate_login"));
+            self.disconnect(
+                duplicate,
+                translatable("multiplayer.disconnect.duplicate_login"),
+            );
         }
         !duplicates.is_empty()
     }
 
     fn in_world(&self, profile_id: u128) -> bool {
-        self.in_game().any(|(_, player)| player.profile.id == profile_id)
+        self.in_game()
+            .any(|(_, player)| player.profile.id == profile_id)
     }
 
     fn prepare_player_tick(&mut self, id: ConnectionId) -> Option<PlayerTickSetup> {
@@ -263,14 +330,21 @@ impl Game {
         }
         let pushees = self.player_pushees(level);
         let colliders = self.player_colliders(id, None);
-        let brushing = self.player(id).is_some_and(|player| player.is_using_item() && player.holds_brush());
+        let brushing = self
+            .player(id)
+            .is_some_and(|player| player.is_using_item() && player.holds_brush());
         let store_facts = self.store_facts(id, None, brushing);
         if let Some(player) = self.player_mut(id) {
             player.set_colliders(colliders);
             player.set_store_facts(store_facts);
             player.set_view_pickables(pickables);
         }
-        Some(PlayerTickSetup { level, obstacles, rivals, pushees })
+        Some(PlayerTickSetup {
+            level,
+            obstacles,
+            rivals,
+            pushees,
+        })
     }
 }
 

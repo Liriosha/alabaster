@@ -34,17 +34,25 @@ impl Breeze {
 }
 
 pub fn is_breeze(entity: &Entity) -> bool {
-    matches!(state(entity).map(|mob| &mob.kind), Some(MobKind::Hostile(Hostile::Breeze(_))))
+    matches!(
+        state(entity).map(|mob| &mob.kind),
+        Some(MobKind::Hostile(Hostile::Breeze(_)))
+    )
 }
 
-static BREEZE_KIND: std::sync::LazyLock<Option<usize>> = std::sync::LazyLock::new(|| calcite_data::entity_type_id(BREEZE));
+static BREEZE_KIND: std::sync::LazyLock<Option<usize>> =
+    std::sync::LazyLock::new(|| calcite_data::entity_type_id(BREEZE));
 
 pub fn is_breeze_kind(kind: usize) -> bool {
     *BREEZE_KIND == Some(kind)
 }
 
 pub fn immune_to(entity: &Entity, source: &DamageSource) -> bool {
-    is_breeze(entity) && source.causing.as_ref().is_some_and(|causing| is_breeze_kind(causing.kind))
+    is_breeze(entity)
+        && source
+            .causing
+            .as_ref()
+            .is_some_and(|causing| is_breeze_kind(causing.kind))
 }
 
 pub fn lands_loudly(fall_distance: f64) -> bool {
@@ -58,7 +66,9 @@ pub fn register_goals(mob: &mut MobState) {
 
 pub fn tick_start(entity: &mut Entity) {
     let pose = entity.data.pose();
-    let Entity { random, behavior, .. } = entity;
+    let Entity {
+        random, behavior, ..
+    } = entity;
     let MobKind::Hostile(Hostile::Breeze(breeze)) = &mut mob_mut(behavior).kind else {
         return;
     };
@@ -66,7 +76,11 @@ pub fn tick_start(entity: &mut Entity) {
         random.next_int_bounded(IDLE_PARTICLES_BOUND);
     }
     let (min, max) = WHIRL_SOUND_FREQUENCY;
-    breeze.sound_tick = if breeze.sound_tick == 0 { random.next_int_between_inclusive(min, max) } else { breeze.sound_tick - 1 };
+    breeze.sound_tick = if breeze.sound_tick == 0 {
+        random.next_int_between_inclusive(min, max)
+    } else {
+        breeze.sound_tick - 1
+    };
     if breeze.sound_tick == 0 {
         random.next_float();
         random.next_float();

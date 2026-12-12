@@ -3,10 +3,11 @@ use calcite_items::{EquipmentSlot, ItemStack};
 use super::super::PlayListener;
 use super::super::slots::equipment_slot_for;
 use super::furnace::furnace_moves;
-use super::{Acting, Station};
-use super::layout::{Rule, 
-    ARMOR_END, ARMOR_START, CRAFT_START, HOTBAR_END, HOTBAR_START, Kind, MAIN_END, MAIN_START, OFFHAND_SLOT, RESULT_SLOT,
+use super::layout::{
+    ARMOR_END, ARMOR_START, CRAFT_START, HOTBAR_END, HOTBAR_START, Kind, MAIN_END, MAIN_START,
+    OFFHAND_SLOT, RESULT_SLOT, Rule,
 };
+use super::{Acting, Station};
 
 const LAST_ARMOR_SLOT: usize = 8;
 const CRAFTING_GRID_END: usize = 10;
@@ -24,7 +25,11 @@ fn armor_index(slot: EquipmentSlot) -> Option<usize> {
 }
 
 impl PlayListener {
-    pub(super) fn quick_move_stack(&mut self, index: usize, acting: &mut Acting) -> Option<ItemStack> {
+    pub(super) fn quick_move_stack(
+        &mut self,
+        index: usize,
+        acting: &mut Acting,
+    ) -> Option<ItemStack> {
         match self.menus.active().kind {
             Kind::Brewing(_) => return self.quick_move_brewing(index, acting),
             Kind::Mount { .. } => return self.quick_move_mount(index, acting),
@@ -39,10 +44,9 @@ impl PlayListener {
             self.craft_in_slot(index, &mut stack, acting);
         }
         let ranges = self.quick_move_ranges(kind, index, &clicked, acting);
-        if !ranges
-            .into_iter()
-            .any(|(start, end, backwards)| self.move_item_stack_to(&mut stack, start, end, backwards, acting))
-        {
+        if !ranges.into_iter().any(|(start, end, backwards)| {
+            self.move_item_stack_to(&mut stack, start, end, backwards, acting)
+        }) {
             return None;
         }
         if !stack.is_empty()
@@ -63,14 +67,23 @@ impl PlayListener {
         if stack.is_empty() {
             self.set_by_player_from(index, None, Some(&clicked), acting);
         }
-        if matches!(kind, Kind::Chest { .. } | Kind::ShulkerBox(_) | Kind::Hopper(_) | Kind::HopperCart(_)) {
+        if matches!(
+            kind,
+            Kind::Chest { .. } | Kind::ShulkerBox(_) | Kind::Hopper(_) | Kind::HopperCart(_)
+        ) {
             return Some(clicked);
         }
         if stack.count == clicked.count {
             return None;
         }
         self.on_take(index, &mut stack, acting);
-        if matches!(kind, Kind::Station { station: Station::Cartography, .. }) {
+        if matches!(
+            kind,
+            Kind::Station {
+                station: Station::Cartography,
+                ..
+            }
+        ) {
             self.broadcast_open_menu(acting);
         }
         if crafted || self.rule(index) == Rule::Product(Station::Stonecutter) {
@@ -79,7 +92,13 @@ impl PlayListener {
         Some(clicked)
     }
 
-    fn quick_move_ranges(&self, kind: Kind, index: usize, clicked: &ItemStack, acting: &Acting) -> Vec<(usize, usize, bool)> {
+    fn quick_move_ranges(
+        &self,
+        kind: Kind,
+        index: usize,
+        clicked: &ItemStack,
+        acting: &Acting,
+    ) -> Vec<(usize, usize, bool)> {
         let size = kind.container_size();
         let all = kind.slot_count();
         match kind {
@@ -87,15 +106,24 @@ impl PlayListener {
             Kind::Crafting(_) => match index {
                 RESULT_SLOT => vec![(CRAFTING_GRID_END, CRAFTING_END, true)],
                 CRAFTING_GRID_END..CRAFTING_HOTBAR_START => {
-                    vec![(CRAFT_START, CRAFTING_GRID_END, false), (CRAFTING_HOTBAR_START, CRAFTING_END, false)]
+                    vec![
+                        (CRAFT_START, CRAFTING_GRID_END, false),
+                        (CRAFTING_HOTBAR_START, CRAFTING_END, false),
+                    ]
                 }
                 CRAFTING_HOTBAR_START..CRAFTING_END => {
-                    vec![(CRAFT_START, CRAFTING_GRID_END, false), (CRAFTING_GRID_END, CRAFTING_HOTBAR_START, false)]
+                    vec![
+                        (CRAFT_START, CRAFTING_GRID_END, false),
+                        (CRAFTING_GRID_END, CRAFTING_HOTBAR_START, false),
+                    ]
                 }
                 _ => vec![(CRAFTING_GRID_END, CRAFTING_END, false)],
             },
             Kind::Furnace { cooking, .. } => vec![furnace_moves(cooking, index, clicked)],
-            Kind::Station { station, .. } => self.station_moves(station, index, clicked).into_iter().collect(),
+            Kind::Station { station, .. } => self
+                .station_moves(station, index, clicked)
+                .into_iter()
+                .collect(),
             Kind::Lectern(_) => Vec::new(),
             Kind::Crafter(_) => vec![super::crafter::crafter_moves(index)],
             _ if index < size => vec![(size, all, true)],
@@ -103,7 +131,12 @@ impl PlayListener {
         }
     }
 
-    fn inventory_move(&self, index: usize, clicked: &ItemStack, acting: &Acting) -> (usize, usize, bool) {
+    fn inventory_move(
+        &self,
+        index: usize,
+        clicked: &ItemStack,
+        acting: &Acting,
+    ) -> (usize, usize, bool) {
         let equipment = equipment_slot_for(clicked);
         let armor = armor_index(equipment).map(|armor| LAST_ARMOR_SLOT - armor);
         match index {
@@ -113,7 +146,9 @@ impl PlayListener {
                 let slot = armor.expect("checked above");
                 (slot, slot + 1, false)
             }
-            _ if equipment == EquipmentSlot::OffHand && self.menu_item(acting, OFFHAND_SLOT).is_none() => {
+            _ if equipment == EquipmentSlot::OffHand
+                && self.menu_item(acting, OFFHAND_SLOT).is_none() =>
+            {
                 (OFFHAND_SLOT, OFFHAND_SLOT + 1, false)
             }
             MAIN_START..MAIN_END => (HOTBAR_START, HOTBAR_END, false),
@@ -169,7 +204,9 @@ impl PlayListener {
             return changed;
         }
         for &destination in &order {
-            if self.menu_item(acting, destination).is_none() && self.may_place(destination, stack, acting) {
+            if self.menu_item(acting, destination).is_none()
+                && self.may_place(destination, stack, acting)
+            {
                 let max = self.slot_max_stack_size(destination, stack);
                 let part = stack.split(stack.count.min(max));
                 self.set_by_player(destination, Some(part), acting);

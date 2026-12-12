@@ -14,7 +14,9 @@ pub const WORLDGEN_HEIGHTMAP_KEYS: [&str; 2] = ["OCEAN_FLOOR_WG", "WORLD_SURFACE
 const PLAINS: &str = "minecraft:plains";
 const BIOMES: &str = "minecraft:worldgen/biome";
 pub const NOISE_BIOMES: &str = "noise_biomes";
-static COMPARATOR: LazyLock<Block> = LazyLock::new(|| Block::from_name("minecraft:comparator").expect("comparators are vanilla blocks"));
+static COMPARATOR: LazyLock<Block> = LazyLock::new(|| {
+    Block::from_name("minecraft:comparator").expect("comparators are vanilla blocks")
+});
 
 #[derive(Clone)]
 pub struct Section {
@@ -31,13 +33,31 @@ pub struct Section {
 
 impl Section {
     fn new(blocks: Container, biomes: Container) -> Section {
-        let mut section = Section { blocks: Container::single(0), biomes, non_air: 0, fluids: 0, ticking_blocks: 0, ticking_fluids: 0, odd_shapes: 0, inside_effects: 0, comparators: 0 };
+        let mut section = Section {
+            blocks: Container::single(0),
+            biomes,
+            non_air: 0,
+            fluids: 0,
+            ticking_blocks: 0,
+            ticking_fluids: 0,
+            odd_shapes: 0,
+            inside_effects: 0,
+            comparators: 0,
+        };
         section.replace_blocks(blocks);
         section
     }
 
     pub fn replace_blocks(&mut self, blocks: Container) {
-        [self.non_air, self.fluids, self.ticking_blocks, self.ticking_fluids, self.odd_shapes, self.inside_effects, self.comparators] = blocks.counts(|id| weights(state(id)));
+        [
+            self.non_air,
+            self.fluids,
+            self.ticking_blocks,
+            self.ticking_fluids,
+            self.odd_shapes,
+            self.inside_effects,
+            self.comparators,
+        ] = blocks.counts(|id| weights(state(id)));
         self.blocks = blocks;
     }
 
@@ -173,7 +193,9 @@ impl Chunk {
     pub fn biome(&self, [x, y, z]: [i32; 3]) -> u32 {
         let y = y.clamp(self.min_y, self.min_y + self.sections.len() as i32 * 16 - 1);
         let section = &self.sections[((y - self.min_y) >> 4) as usize];
-        section.biomes.get((((y & 15) << 8) | ((z & 15) << 4) | (x & 15)) as usize)
+        section
+            .biomes
+            .get((((y & 15) << 8) | ((z & 15) << 4) | (x & 15)) as usize)
     }
 
     #[inline]
@@ -281,9 +303,16 @@ fn parse_full(
                 Container::unpack(Kind::Blocks, block_bits, palette, data)?
             }
         };
-        let biomes = biome_container(section, "biomes", Kind::Biomes, position, recoverable)?.unwrap_or(Container::single(plains));
+        let biomes = biome_container(section, "biomes", Kind::Biomes, position, recoverable)?
+            .unwrap_or(Container::single(plains));
         sections[index] = Some(Section::new(blocks, biomes));
-        noise_biomes[index] = biome_container(section, NOISE_BIOMES, Kind::NoiseBiomes, position, recoverable)?;
+        noise_biomes[index] = biome_container(
+            section,
+            NOISE_BIOMES,
+            Kind::NoiseBiomes,
+            position,
+            recoverable,
+        )?;
     }
     let sections = sections
         .into_iter()
@@ -318,7 +347,9 @@ fn parse_full(
         block_ticks: nbt.get("block_ticks").cloned(),
         fluid_ticks: nbt.get("fluid_ticks").cloned(),
         post_processing: nbt.get("PostProcessing").cloned(),
-        upgrade_data: nbt.compound("UpgradeData").map(|tag| UpgradeData::read(tag, dimension.section_count())),
+        upgrade_data: nbt
+            .compound("UpgradeData")
+            .map(|tag| UpgradeData::read(tag, dimension.section_count())),
         worldgen_heightmaps: WORLDGEN_HEIGHTMAP_KEYS.map(|key| {
             stored_heightmaps
                 .filter(|_| nbt.string(STATUS).map(qualified).as_deref() == Some(FULL))
@@ -327,11 +358,23 @@ fn parse_full(
                 .map(|longs| longs.iter().map(|&long| long as u64).collect())
         }),
     };
-    let noise_biomes = noise_biomes
-        .iter()
-        .any(Option::is_some)
-        .then(|| noise_biomes.into_iter().map(|container| container.unwrap_or(Container::single(plains))).collect());
-    let chunk = Chunk { x, z, min_y: dimension.min_y, sections, sky_light, block_light, heightmaps, block_entities, kept };
+    let noise_biomes = noise_biomes.iter().any(Option::is_some).then(|| {
+        noise_biomes
+            .into_iter()
+            .map(|container| container.unwrap_or(Container::single(plains)))
+            .collect()
+    });
+    let chunk = Chunk {
+        x,
+        z,
+        min_y: dimension.min_y,
+        sections,
+        sky_light,
+        block_light,
+        heightmaps,
+        block_entities,
+        kept,
+    };
     Ok((chunk, noise_biomes))
 }
 
@@ -348,19 +391,27 @@ fn biome_container(
     let biomes = biome_registry();
     let plains = plains();
     let (palette, data) = palette_entries(states).ok_or("Missing palette for biomes")?;
-    let palette = palette.iter().map(|entry| biome_entry(entry, biomes, plains, position, recoverable)).collect();
+    let palette = palette
+        .iter()
+        .map(|entry| biome_entry(entry, biomes, plains, position, recoverable))
+        .collect();
     Container::unpack(kind, ceil_log2(biomes.len()), palette, data).map(Some)
 }
 
 fn plains() -> u32 {
-    biome_registry().iter().position(|name| *name == PLAINS).expect("plains is a biome") as u32
+    biome_registry()
+        .iter()
+        .position(|name| *name == PLAINS)
+        .expect("plains is a biome") as u32
 }
 
 fn light_layer(section: &Compound, key: &str) -> Result<Option<Arc<[u8; LIGHT_BYTES]>>, String> {
     match section.byte_array(key) {
         None => Ok(None),
         Some(bytes) if bytes.len() == LIGHT_BYTES => {
-            Ok(Some(Arc::new(std::array::from_fn(|index| bytes[index] as u8))))
+            Ok(Some(Arc::new(std::array::from_fn(|index| {
+                bytes[index] as u8
+            }))))
         }
         Some(bytes) => Err(format!(
             "DataLayer should be 2048 bytes not: {}",

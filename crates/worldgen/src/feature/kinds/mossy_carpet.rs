@@ -16,15 +16,31 @@ fn side(state: BlockState, direction: Direction) -> &'static str {
 }
 
 pub fn has_faces(state: BlockState) -> bool {
-    flag(state, "bottom") || HORIZONTAL.iter().any(|&direction| side(state, direction) != "none")
+    flag(state, "bottom")
+        || HORIZONTAL
+            .iter()
+            .any(|&direction| side(state, direction) != "none")
 }
 
-pub fn can_survive<L: LevelReader + ?Sized>(state: BlockState, region: &L, position: [i32; 3]) -> bool {
+pub fn can_survive<L: LevelReader + ?Sized>(
+    state: BlockState,
+    region: &L,
+    position: [i32; 3],
+) -> bool {
     let below = region.block(Direction::Down.relative(position));
-    if flag(state, "bottom") { !below.is_air() } else { below.block() == carpet() && flag(below, "bottom") }
+    if flag(state, "bottom") {
+        !below.is_air()
+    } else {
+        below.block() == carpet() && flag(below, "bottom")
+    }
 }
 
-pub fn updated<L: LevelReader + ?Sized>(mut state: BlockState, region: &L, position: [i32; 3], create_sides: bool) -> BlockState {
+pub fn updated<L: LevelReader + ?Sized>(
+    mut state: BlockState,
+    region: &L,
+    position: [i32; 3],
+    create_sides: bool,
+) -> BlockState {
     let create_sides = create_sides || flag(state, "bottom");
     let mut above = None;
     let mut below = None;
@@ -39,11 +55,13 @@ pub fn updated<L: LevelReader + ?Sized>(mut state: BlockState, region: &L, posit
         };
         if value == "low" {
             let over = *above.get_or_insert_with(|| region.block(Direction::Up.relative(position)));
-            if over.block() == carpet() && side(over, direction) != "none" && !flag(over, "bottom") {
+            if over.block() == carpet() && side(over, direction) != "none" && !flag(over, "bottom")
+            {
                 value = "tall";
             }
             if !flag(state, "bottom") {
-                let under = *below.get_or_insert_with(|| region.block(Direction::Down.relative(position)));
+                let under =
+                    *below.get_or_insert_with(|| region.block(Direction::Down.relative(position)));
                 if under.block() == carpet() && side(under, direction) == "none" {
                     value = "none";
                 }
@@ -54,11 +72,19 @@ pub fn updated<L: LevelReader + ?Sized>(mut state: BlockState, region: &L, posit
     state
 }
 
-fn topper<L: FeatureLevel>(region: &mut L, random: &mut L::Random, position: [i32; 3]) -> BlockState {
+fn topper<L: FeatureLevel>(
+    region: &mut L,
+    random: &mut L::Random,
+    position: [i32; 3],
+) -> BlockState {
     topper_with(region, position, |region| region.next_level_boolean(random))
 }
 
-pub fn topper_with<L: LevelReader>(level: &mut L, position: [i32; 3], mut side_survives: impl FnMut(&mut L) -> bool) -> BlockState {
+pub fn topper_with<L: LevelReader>(
+    level: &mut L,
+    position: [i32; 3],
+    mut side_survives: impl FnMut(&mut L) -> bool,
+) -> BlockState {
     let above = Direction::Up.relative(position);
     let previous = level.block(above);
     let carpet_above = previous.block() == carpet();
@@ -72,7 +98,11 @@ pub fn topper_with<L: LevelReader>(level: &mut L, position: [i32; 3], mut side_s
             state = with(state, direction.name(), "none");
         }
     }
-    if has_faces(state) && state != previous { state } else { BlockState::AIR }
+    if has_faces(state) && state != previous {
+        state
+    } else {
+        BlockState::AIR
+    }
 }
 
 pub fn place_at<L: FeatureLevel>(region: &mut L, random: &mut L::Random, position: [i32; 3]) {
@@ -80,7 +110,12 @@ pub fn place_at<L: FeatureLevel>(region: &mut L, random: &mut L::Random, positio
     region.set_block(random, position, adjusted, UPDATE_CLIENTS);
     let top = topper(region, random, position);
     if !top.is_air() {
-        region.set_block(random, Direction::Up.relative(position), top, UPDATE_CLIENTS);
+        region.set_block(
+            random,
+            Direction::Up.relative(position),
+            top,
+            UPDATE_CLIENTS,
+        );
         let bottom = updated(adjusted, region, position, true);
         region.set_block(random, position, bottom, UPDATE_CLIENTS);
     }

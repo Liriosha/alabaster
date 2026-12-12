@@ -7,7 +7,8 @@ use super::tags::{BLOCK_REGISTRY, Tag};
 const DRAGON_TRANSPARENT: &str = "minecraft:dragon_transparent";
 const DRAGON_IMMUNE: &str = "minecraft:dragon_immune";
 
-static TRANSPARENT_BLOCKS: LazyLock<Tag> = LazyLock::new(|| Tag::load(BLOCK_REGISTRY, DRAGON_TRANSPARENT));
+static TRANSPARENT_BLOCKS: LazyLock<Tag> =
+    LazyLock::new(|| Tag::load(BLOCK_REGISTRY, DRAGON_TRANSPARENT));
 static IMMUNE_BLOCKS: LazyLock<Tag> = LazyLock::new(|| Tag::load(BLOCK_REGISTRY, DRAGON_IMMUNE));
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

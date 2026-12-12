@@ -1,91 +1,91 @@
 mod aftermath;
 mod allays;
-mod tridents;
+mod alliance;
 pub mod arrow;
 mod arrow_kills;
 mod attacks;
+mod award;
 mod block_strikes;
 pub mod boat;
-pub mod controlling;
 mod breeding;
 pub mod bullets;
 mod carried_blocks;
 mod celebrations;
 mod cloud;
-mod award;
+pub mod controlling;
 mod converting;
 mod copper_golems;
-mod zombie_villagers;
 mod crossing;
 mod crystal;
-pub mod cushion;
-pub mod display;
 mod cube_offspring;
 mod cube_strikes;
+pub mod cushion;
 mod data;
-mod alliance;
+pub mod display;
 mod team_bond;
+mod tridents;
+mod zombie_villagers;
 pub use team_bond::{mirrored_team, mirrored_team_of, tame_owner};
+mod deflecting;
+mod departed;
 mod effect_hooks;
 mod loaded_anger;
-mod departed;
-mod deflecting;
 pub use data::{SILENT, default_stack};
 mod dismount;
+mod dragon_parts;
+mod dragons;
 mod drop;
 mod entity;
 mod entity_load;
-pub(crate) mod load_codecs;
 pub mod eye;
 mod falling;
-mod fangs;
-pub mod ominous_spawner;
 pub mod falling_land;
-mod flying;
-mod level_airspace;
-mod foxes;
-mod jumping;
+mod fangs;
 pub mod fishing;
-mod grazing;
+mod flying;
+mod foxes;
 mod golem_spawns;
-mod withers;
-mod dragons;
-mod dragon_parts;
+mod grazing;
 mod guardian_hits;
-mod hatchlings;
 pub mod hanging;
+mod hatchlings;
 mod hurt;
-pub mod interaction;
 mod inside;
+pub mod interaction;
 mod item;
-mod slot_writes;
-mod swings;
+mod jockeys;
+mod jumping;
 mod knot;
 mod landing;
 pub mod leash;
+mod level_airspace;
 mod lingering;
 pub mod listening;
-pub mod minecart;
+mod llamas;
+pub(crate) mod load_codecs;
 mod loading;
 pub mod loot_facts;
-pub mod slot_items;
 mod marks;
-pub mod tag_index;
-pub mod tag_set;
 mod members;
 mod merchants;
+pub mod minecart;
 pub mod mob;
-pub mod mob_sleep;
-mod mob_problems;
-mod mob_minds;
-mod piglin_anger;
-mod mob_teleport;
-mod mob_shots;
 pub mod mob_crossbow;
-mod llamas;
-mod witch_throws;
+mod mob_minds;
+mod mob_problems;
+mod mob_shots;
+pub mod mob_sleep;
+mod mob_teleport;
+pub mod ominous_spawner;
+mod piglin_anger;
+pub mod slot_items;
+mod slot_writes;
 mod soaking;
-mod jockeys;
+mod swings;
+pub mod tag_index;
+pub mod tag_set;
+mod witch_throws;
+mod withers;
 pub use jockeys::{StoreHost, seat};
 mod arrivals;
 pub use arrivals::Arrivals;
@@ -94,59 +94,65 @@ mod motion;
 mod naming;
 mod owners;
 pub use owners::{ownable_owner, shot_owner_id, traceable_owner};
-pub mod projectile;
 pub(in crate::game) mod orb;
 mod pearls;
 mod pets;
 pub mod pick_result;
 mod picking;
+pub mod projectile;
 pub use picking::{attackable, collidable, pickable};
-pub mod pushing;
 mod pistoned;
 mod puffer_stings;
+pub mod pushing;
 pub mod resize;
 mod visibility;
 mod wardens;
 pub mod wire_values;
-pub use pistoned::{ignores_pistons, move_by_piston as move_entity_by_piston, move_by_shulker as move_entity_by_shulker, simulated_on_both_sides};
+pub use pistoned::{
+    ignores_pistons, move_by_piston as move_entity_by_piston,
+    move_by_shulker as move_entity_by_shulker, simulated_on_both_sides,
+};
+mod box_slots;
+mod cells;
 mod portaling;
 mod produce;
 mod ramming;
-mod box_slots;
-mod cells;
 pub use box_slots::NO_SLOT;
 mod reach;
 mod riding;
 mod rockets;
 mod save;
 pub use save::Fields;
-pub mod untouched;
-mod save_problems;
-mod roar;
-mod spells;
-mod splashing;
-mod stinging;
-mod sulfur_contacts;
+mod effect;
 mod hives;
-mod stack_components;
+pub mod lightning;
+mod roar;
+mod save_problems;
 mod sections;
 mod shooting;
+mod shulkers;
+mod skeleton_trap;
+mod spells;
+mod splashing;
+mod stack_components;
 mod states;
+mod stinging;
 mod storage;
-mod tnt;
-pub mod wetness;
+mod sulfur_contacts;
 mod sync;
 mod teleport;
-pub mod lightning;
 mod thunder;
-mod skeleton_trap;
-mod shulkers;
-mod effect;
 mod tick;
 mod ticking;
-mod vibrations;
+mod tnt;
+pub mod untouched;
 pub mod vehicle;
-pub use vibrations::{ENTITY_DAMAGE, ENTITY_DIE, PROJECTILE_LAND, attributed_event, killed_event, block_landed, game_event, game_event_on, projectile_land, projectile_owner, shot, vibration_source};
+mod vibrations;
+pub mod wetness;
+pub use vibrations::{
+    ENTITY_DAMAGE, ENTITY_DIE, PROJECTILE_LAND, attributed_event, block_landed, game_event,
+    game_event_on, killed_event, projectile_land, projectile_owner, shot, vibration_source,
+};
 mod worldgen;
 
 use std::collections::HashMap;
@@ -157,42 +163,51 @@ use calcite_data::{entity_type_id, entity_types};
 use calcite_random::RandomSource;
 
 use super::Game;
+use super::sounds::{PlacedSound, SoundEvent, sound_packet};
 use crate::messages::ConnectionId;
 use crate::physics::Aabb;
-use super::sounds::{PlacedSound, SoundEvent, sound_packet};
 use crate::world::falling::Fall;
-use crate::world::tnt::Primed;
 use crate::world::interaction::SOUND_SOURCE_BLOCKS;
+use crate::world::tnt::Primed;
 use sections::{Sections, block_of, section_key};
 
-pub use dismount::{Alighting, Dismounted, dismount_location};
-pub use drop::{Dropped, throw_movement};
-pub use riding::{can_add_passenger, can_ride, could_accept_passenger, turned};
-pub use tnt::prime;
-pub use slot_writes::SlotWritten;
-pub use crossing::{Arriving, Crossing};
-pub use crystal::{CrystalLoss, blast as crystal_blast};
-pub use crystal::hide_bottom as hide_crystal_bottom;
-pub use entity::{Behavior, Entity, insecure_uuid};
-pub use naming::Title;
-pub use tick::Effect;
-pub use flying::lance_airspace;
-use falling::FallingState;
-use projectile::{ProjectileState, Throwable};
-use tnt::TntState;
 use cloud::CloudState;
 pub use cloud::{owner as cloud_owner, resize as resize_cloud};
+pub use crossing::{Arriving, Crossing};
+pub use crystal::hide_bottom as hide_crystal_bottom;
+pub use crystal::{CrystalLoss, blast as crystal_blast};
 use data::SynchedData;
-pub use item::ItemState;
-pub use knot::{knot_kind, knot_pos, place as place_knot, position as knot_position, push as push_knot, size as knot_size, tied as knot_tied, untied as knot_untied};
-pub use loading::{ENTITY_TYPE_LOGGER, LoadHost, ids_taken, load_merged, load_tree, load_tree_reporting, read_kind, report_problems};
-pub use worldgen::{NO_INHABITED_TIME, create_structure_entity, finalize_placed, finalize_structure_entity, placed_circumstances};
-pub use members::{Member, player_kind};
+pub use dismount::{Alighting, Dismounted, dismount_location};
 pub use dragon_parts::DragonPart;
-pub use orb::{OrbAwards, OrbState, awarded, unstick_orb};
-pub use reach::{Hearer, Hearing, Outlets, Reach, Rival};
-pub use tick::{DeathNotice, Heard, HeldStep};
+pub use drop::{Dropped, throw_movement};
 pub use effect_hooks::{DeathHooks, Dying};
+pub use entity::{Behavior, Entity, insecure_uuid};
+use falling::FallingState;
+pub use flying::lance_airspace;
+pub use item::ItemState;
+pub use knot::{
+    knot_kind, knot_pos, place as place_knot, position as knot_position, push as push_knot,
+    size as knot_size, tied as knot_tied, untied as knot_untied,
+};
+pub use loading::{
+    ENTITY_TYPE_LOGGER, LoadHost, ids_taken, load_merged, load_tree, load_tree_reporting,
+    read_kind, report_problems,
+};
+pub use members::{Member, player_kind};
+pub use naming::Title;
+pub use orb::{OrbAwards, OrbState, awarded, unstick_orb};
+use projectile::{ProjectileState, Throwable};
+pub use reach::{Hearer, Hearing, Outlets, Reach, Rival};
+pub use riding::{can_add_passenger, can_ride, could_accept_passenger, turned};
+pub use slot_writes::SlotWritten;
+pub use tick::Effect;
+pub use tick::{DeathNotice, Heard, HeldStep};
+use tnt::TntState;
+pub use tnt::prime;
+pub use worldgen::{
+    NO_INHABITED_TIME, create_structure_entity, finalize_placed, finalize_structure_entity,
+    placed_circumstances,
+};
 
 const ITEM_ENTITY: &str = "minecraft:item";
 
@@ -256,9 +271,20 @@ impl Entities {
     }
 
     pub fn of_kinds(&self, wanted: impl Fn(usize) -> bool) -> impl Iterator<Item = &Entity> {
-        let chosen: Vec<bool> = self.kind_counts.iter().enumerate().map(|(kind, &count)| count > 0 && wanted(kind)).collect();
-        let present = if chosen.contains(&true) { usize::MAX } else { 0 };
-        self.all().take(present).filter(move |entity| chosen[entity.kind])
+        let chosen: Vec<bool> = self
+            .kind_counts
+            .iter()
+            .enumerate()
+            .map(|(kind, &count)| count > 0 && wanted(kind))
+            .collect();
+        let present = if chosen.contains(&true) {
+            usize::MAX
+        } else {
+            0
+        };
+        self.all()
+            .take(present)
+            .filter(move |entity| chosen[entity.kind])
     }
 
     pub(in crate::game) fn all_mut(&mut self) -> impl Iterator<Item = &mut Entity> {
@@ -277,8 +303,13 @@ impl Entities {
         self.members.get_mut(&id).map(|entity| &mut **entity)
     }
 
-    pub(in crate::game) fn tracked_mut(&mut self, id: i32) -> Option<&mut dyn crate::game::tracking::Subject> {
-        self.members.get_mut(&id).map(|entity| &mut **entity as &mut dyn crate::game::tracking::Subject)
+    pub(in crate::game) fn tracked_mut(
+        &mut self,
+        id: i32,
+    ) -> Option<&mut dyn crate::game::tracking::Subject> {
+        self.members
+            .get_mut(&id)
+            .map(|entity| &mut **entity as &mut dyn crate::game::tracking::Subject)
     }
 
     pub fn has_uuid(&self, uuid: u128) -> bool {
@@ -288,11 +319,20 @@ impl Entities {
     pub(in crate::game) fn insert(&mut self, mut entity: Entity) {
         entity.section = section_key(block_of(entity.body.position));
         entity.slot = self.reaches.claim();
-        let group = self.sections.insert(entity.section, entity.id, entity.slot, entity.kind);
+        let group = self
+            .sections
+            .insert(entity.section, entity.id, entity.slot, entity.kind);
         self.reaches.join(entity.slot, group);
-        self.order.push(members::Listed { id: entity.id, kind: entity.kind as u32 });
+        self.order.push(members::Listed {
+            id: entity.id,
+            kind: entity.kind as u32,
+        });
         self.order_version += 1;
-        self.tag_index.get_mut().appended((self.order_version - 1, self.order_version), entity.id, Some(entity.tags.iter()));
+        self.tag_index.get_mut().appended(
+            (self.order_version - 1, self.order_version),
+            entity.id,
+            Some(entity.tags.iter()),
+        );
         self.start_ticking_in(entity.id, entity.section);
         self.index_parts(&entity);
         let id = entity.id;
@@ -331,7 +371,9 @@ impl Entities {
         let section = section_key(block_of(entity.body.position));
         if section != entity.section {
             self.sections.remove(entity.section, entity.id);
-            let group = self.sections.insert(section, entity.id, entity.slot, entity.kind);
+            let group = self
+                .sections
+                .insert(section, entity.id, entity.slot, entity.kind);
             self.reaches.join(entity.slot, group);
             self.follow_section(entity.id, entity.section, section);
             entity.section = section;
@@ -350,7 +392,9 @@ impl Entities {
             self.kind_counts[entity.kind] -= 1;
             self.collidable_count -= u32::from(collidable_kind(entity.kind));
             self.unindex_uuid(entity.uuid, id);
-            self.tag_index.get_mut().forgotten(self.order_version, id, entity.tags.iter());
+            self.tag_index
+                .get_mut()
+                .forgotten(self.order_version, id, entity.tags.iter());
             self.unindex_parts(&entity);
             self.stop_listening(id);
             self.departed.depart(&entity);
@@ -359,7 +403,8 @@ impl Entities {
             self.stop_ticking(id);
             self.forgotten.push(id);
             if self.forgotten.len() >= FORGOTTEN_SLACK {
-                let forgotten: crate::world::pos_hash::PosSet<i32> = self.forgotten.drain(..).collect();
+                let forgotten: crate::world::pos_hash::PosSet<i32> =
+                    self.forgotten.drain(..).collect();
                 self.drop_absent_from_order(|id| forgotten.contains(id));
             }
             self.last_forgotten = Some(entity);
@@ -367,7 +412,9 @@ impl Entities {
     }
 
     pub fn last_forgotten(&self, id: i32) -> Option<&Entity> {
-        self.last_forgotten.as_deref().filter(|entity| entity.id == id)
+        self.last_forgotten
+            .as_deref()
+            .filter(|entity| entity.id == id)
     }
 
     pub(super) fn drop_absent_from_order(&mut self, candidate: impl Fn(&i32) -> bool) {
@@ -382,7 +429,9 @@ impl Entities {
         });
         if !removed.is_empty() {
             self.order_version += 1;
-            self.tag_index.get_mut().removed((self.order_version - 1, self.order_version), &removed);
+            self.tag_index
+                .get_mut()
+                .removed((self.order_version - 1, self.order_version), &removed);
         }
     }
 
@@ -396,14 +445,17 @@ impl Entities {
 
     pub fn search_with_players(&self, area: &Aabb) -> Vec<i32> {
         let mut found = Vec::new();
-        self.sections.visit(area, |section, group, ids, slots, index| {
-            let accessible = self.accessible_section(section) && self.section_reaches(group, ids, slots, area);
-            self.each_candidate((section, group), (ids, slots), index, area, |at| {
-                if slots[at] == NO_SLOT || accessible && self.reaches(ids[at], slots[at], area) {
-                    found.push(ids[at]);
-                }
+        self.sections
+            .visit(area, |section, group, ids, slots, index| {
+                let accessible = self.accessible_section(section)
+                    && self.section_reaches(group, ids, slots, area);
+                self.each_candidate((section, group), (ids, slots), index, area, |at| {
+                    if slots[at] == NO_SLOT || accessible && self.reaches(ids[at], slots[at], area)
+                    {
+                        found.push(ids[at]);
+                    }
+                });
             });
-        });
         found
     }
 
@@ -411,27 +463,37 @@ impl Entities {
         let mut known = vec![None; calcite_data::entity_types().len()];
         let wanted = |kind: usize| *known[kind].get_or_insert_with(|| wanted(kind));
         let mut found = Vec::new();
-        self.sections.visit_wanted(area, wanted, |section, group, ids, slots, kinds, wanted| {
-            let accessible = self.accessible_section(section) && self.section_reaches(group, ids, slots, area);
-            for ((&id, &slot), &kind) in ids.iter().zip(slots).zip(kinds) {
-                if wanted(usize::from(kind)) && (slot == NO_SLOT || accessible && self.reaches(id, slot, area)) {
-                    found.push(id);
+        self.sections
+            .visit_wanted(area, wanted, |section, group, ids, slots, kinds, wanted| {
+                let accessible = self.accessible_section(section)
+                    && self.section_reaches(group, ids, slots, area);
+                for ((&id, &slot), &kind) in ids.iter().zip(slots).zip(kinds) {
+                    if wanted(usize::from(kind))
+                        && (slot == NO_SLOT || accessible && self.reaches(id, slot, area))
+                    {
+                        found.push(id);
+                    }
                 }
-            }
-        });
+            });
         found
     }
 
     pub fn search_touching(&self, area: &Aabb, rivals: &[Rival]) -> Vec<Member> {
         let mut found = Vec::new();
         self.sections.visit(area, |section, group, ids, slots, _| {
-            let accessible = self.accessible_section(section) && self.section_reaches(group, ids, slots, area);
+            let accessible =
+                self.accessible_section(section) && self.section_reaches(group, ids, slots, area);
             found.extend(ids.iter().zip(slots).filter_map(|(&id, &slot)| {
                 if slot == NO_SLOT {
                     rivals
                         .iter()
                         .find(|rival| rival.entity_id == id)
-                        .and_then(|rival| rival.area.intersects(area).then_some(Member::Player(rival.connection)))
+                        .and_then(|rival| {
+                            rival
+                                .area
+                                .intersects(area)
+                                .then_some(Member::Player(rival.connection))
+                        })
                 } else {
                     (accessible && self.reaches(id, slot, area)).then_some(Member::Entity(id))
                 }
@@ -442,22 +504,25 @@ impl Entities {
 
     pub fn search(&self, area: &Aabb) -> Vec<i32> {
         let mut found = Vec::new();
-        self.sections.visit(area, |section, group, ids, slots, index| {
-            if self.accessible_section(section) && self.section_reaches(group, ids, slots, area) {
-                self.each_candidate((section, group), (ids, slots), index, area, |at| {
-                    if self.reaches(ids[at], slots[at], area) {
-                        found.push(ids[at]);
-                    }
-                });
-            }
-        });
+        self.sections
+            .visit(area, |section, group, ids, slots, index| {
+                if self.accessible_section(section) && self.section_reaches(group, ids, slots, area)
+                {
+                    self.each_candidate((section, group), (ids, slots), index, area, |at| {
+                        if self.reaches(ids[at], slots[at], area) {
+                            found.push(ids[at]);
+                        }
+                    });
+                }
+            });
         found
     }
 
     pub fn search_around(&self, area: &Aabb, me: i32) -> Vec<i32> {
         let mut found = Vec::new();
         self.sections.visit(area, |section, group, ids, slots, _| {
-            let accessible = self.accessible_section(section) && self.section_reaches(group, ids, slots, area);
+            let accessible =
+                self.accessible_section(section) && self.section_reaches(group, ids, slots, area);
             found.extend(
                 ids.iter()
                     .zip(slots)
@@ -502,7 +567,12 @@ pub fn create_entity(kind: usize, id: i32) -> Option<Entity> {
             }
             Some(entity)
         }
-        knot::LEASH_KNOT => Some(Entity::new(id, kind, Behavior::Knot(knot::KnotState::new()), data::SynchedData::of_type(kind)?)),
+        knot::LEASH_KNOT => Some(Entity::new(
+            id,
+            kind,
+            Behavior::Knot(knot::KnotState::new()),
+            data::SynchedData::of_type(kind)?,
+        )),
         END_CRYSTAL => {
             let mut crystal = Entity::new(id, kind, Behavior::Crystal, SynchedData::of_type(kind)?);
             let _time = crystal.random.next_int_bounded(CRYSTAL_TIME_BOUND);
@@ -518,28 +588,68 @@ pub fn create_entity(kind: usize, id: i32) -> Option<Entity> {
             Some(Entity::new(id, kind, Behavior::Fangs(fangs), data))
         }
         ominous_spawner::OMINOUS_ITEM_SPAWNER => {
-            let mut spawner = Entity::new(id, kind, Behavior::ItemSpawner(ominous_spawner::SpawnerState::new()), SynchedData::of_type(kind)?);
+            let mut spawner = Entity::new(
+                id,
+                kind,
+                Behavior::ItemSpawner(ominous_spawner::SpawnerState::new()),
+                SynchedData::of_type(kind)?,
+            );
             spawner.no_physics = true;
             Some(spawner)
         }
         interaction::INTERACTION => {
-            let mut entity = Entity::new(id, kind, Behavior::Interaction(interaction::InteractionState::new()), SynchedData::of_type(kind)?);
+            let mut entity = Entity::new(
+                id,
+                kind,
+                Behavior::Interaction(interaction::InteractionState::new()),
+                SynchedData::of_type(kind)?,
+            );
             entity.no_physics = true;
             Some(entity)
         }
         name @ (display::BLOCK_DISPLAY | display::ITEM_DISPLAY | display::TEXT_DISPLAY) => {
-            let mut entity = Entity::new(id, kind, Behavior::Display(display::create(name)?), SynchedData::of_type(kind)?);
+            let mut entity = Entity::new(
+                id,
+                kind,
+                Behavior::Display(display::create(name)?),
+                SynchedData::of_type(kind)?,
+            );
             entity.no_physics = true;
             Some(entity)
         }
-        cushion::CUSHION => Some(Entity::new(id, kind, Behavior::Cushion(cushion::CushionState::new()), SynchedData::of_type(kind)?)),
-        eye::EYE_OF_ENDER => Some(Entity::new(id, kind, Behavior::Eye(eye::EyeState::new()), SynchedData::of_type(kind)?)),
-        hanging::frame::ITEM_FRAME => Some(Entity::new(id, kind, Behavior::Frame(hanging::frame::FrameState::new(false)), SynchedData::of_type(kind)?)),
+        cushion::CUSHION => Some(Entity::new(
+            id,
+            kind,
+            Behavior::Cushion(cushion::CushionState::new()),
+            SynchedData::of_type(kind)?,
+        )),
+        eye::EYE_OF_ENDER => Some(Entity::new(
+            id,
+            kind,
+            Behavior::Eye(eye::EyeState::new()),
+            SynchedData::of_type(kind)?,
+        )),
+        hanging::frame::ITEM_FRAME => Some(Entity::new(
+            id,
+            kind,
+            Behavior::Frame(hanging::frame::FrameState::new(false)),
+            SynchedData::of_type(kind)?,
+        )),
         hanging::PAINTING => {
             let data = SynchedData::of_type(kind)?;
-            Some(Entity::new(id, kind, Behavior::Painting(hanging::painting::PaintingState::new(&data)), data))
+            Some(Entity::new(
+                id,
+                kind,
+                Behavior::Painting(hanging::painting::PaintingState::new(&data)),
+                data,
+            ))
         }
-        hanging::frame::GLOW_ITEM_FRAME => Some(Entity::new(id, kind, Behavior::Frame(hanging::frame::FrameState::new(true)), SynchedData::of_type(kind)?)),
+        hanging::frame::GLOW_ITEM_FRAME => Some(Entity::new(
+            id,
+            kind,
+            Behavior::Frame(hanging::frame::FrameState::new(true)),
+            SynchedData::of_type(kind)?,
+        )),
         FISHING_BOBBER => {
             let (hook, data) = fishing::HookState::new(kind)?;
             Some(Entity::new(id, kind, Behavior::Hook(Box::new(hook)), data))
@@ -556,7 +666,12 @@ pub fn create_entity(kind: usize, id: i32) -> Option<Entity> {
             None if arrow::ArrowKind::of(name).is_some() => {
                 let arrow_kind = arrow::ArrowKind::of(name)?;
                 let (state, data) = arrow::ArrowState::new(arrow_kind, kind)?;
-                Some(Entity::new(id, kind, Behavior::Arrow(Box::new(state)), data))
+                Some(Entity::new(
+                    id,
+                    kind,
+                    Behavior::Arrow(Box::new(state)),
+                    data,
+                ))
             }
             None => mob::create_mob(kind, id),
         },
@@ -586,16 +701,33 @@ impl Game {
     }
 
     fn play_primed_sound(&self, level: usize, position: [f64; 3], seed: i64) {
-        let event = SoundEvent { name: TNT_PRIMED, source: SOUND_SOURCE_BLOCKS };
+        let event = SoundEvent {
+            name: TNT_PRIMED,
+            source: SOUND_SOURCE_BLOCKS,
+        };
         let packet = sound_packet(&event, position, 1.0, 1.0, seed);
-        self.send_sound(&PlacedSound { range: None, level, position, volume: 1.0, packet }, None);
+        self.send_sound(
+            &PlacedSound {
+                range: None,
+                level,
+                position,
+                volume: 1.0,
+                packet,
+            },
+            None,
+        );
     }
 
     pub(super) fn spawn_entity(&mut self, level: usize, entity: Entity) {
         self.spawn_entity_seen(level, entity, None);
     }
 
-    pub(in crate::game) fn spawn_entity_seen(&mut self, level: usize, entity: Entity, seen: Option<ConnectionId>) {
+    pub(in crate::game) fn spawn_entity_seen(
+        &mut self,
+        level: usize,
+        entity: Entity,
+        seen: Option<ConnectionId>,
+    ) {
         if let Some(id) = self.admit_entity(level, entity) {
             self.start_admitted(level, id, seen);
         }
@@ -621,7 +753,9 @@ impl Game {
     pub(super) fn confirm_admitted(&mut self, level: usize, id: i32, name: &str) -> bool {
         let removed = self.grow_loaded(level, id);
         if removed {
-            crate::log::warn(&format!("Tried to add entity {name} but it was marked as removed already"));
+            crate::log::warn(&format!(
+                "Tried to add entity {name} but it was marked as removed already"
+            ));
         }
         !removed
     }
@@ -636,7 +770,9 @@ impl Game {
     }
 
     pub(in crate::game) fn add_with_uuid(&mut self, level: usize, entity: Entity) -> bool {
-        let player = self.in_game().any(|(_, player)| player.level_index() == level && player.uuid() == entity.uuid);
+        let player = self
+            .in_game()
+            .any(|(_, player)| player.level_index() == level && player.uuid() == entity.uuid);
         if player || self.entities[level].has_uuid(entity.uuid) {
             let described = entity.described(&self.shared.world.data.level_name);
             crate::log::warn(&format!("UUID of added entity already exists: {described}"));
@@ -698,17 +834,23 @@ impl Game {
             return;
         };
         for stack in std::mem::take(&mut item.spilled) {
-            if let Some(spilled) = crate::game::block_drops::item_entity(&self.shared, position, None, stack, 0) {
+            if let Some(spilled) =
+                crate::game::block_drops::item_entity(&self.shared, position, None, stack, 0)
+            {
                 self.spawn_entity(level, spilled);
             }
         }
     }
 
     pub(in crate::game) fn entity_ticking(&self, level: usize, chunk: (i32, i32)) -> bool {
-        self.shared.world.levels[level].chunk_map.in_entity_ticking_range(chunk)
+        self.shared.world.levels[level]
+            .chunk_map
+            .in_entity_ticking_range(chunk)
     }
 }
 
 fn collidable_kind(kind: usize) -> bool {
-    boat::is_boat(kind) || minecart::is_minecart(kind) || [mob::SHULKER, mob::HAPPY_GHAST].contains(&calcite_data::entity_types()[kind].name)
+    boat::is_boat(kind)
+        || minecart::is_minecart(kind)
+        || [mob::SHULKER, mob::HAPPY_GHAST].contains(&calcite_data::entity_types()[kind].name)
 }

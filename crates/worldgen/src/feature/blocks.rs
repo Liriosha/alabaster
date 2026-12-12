@@ -7,7 +7,12 @@ use crate::tags::BlockTag;
 
 pub use calcite_random::shuffle;
 
-pub const HORIZONTAL: [Direction; 4] = [Direction::North, Direction::East, Direction::South, Direction::West];
+pub const HORIZONTAL: [Direction; 4] = [
+    Direction::North,
+    Direction::East,
+    Direction::South,
+    Direction::West,
+];
 
 pub fn tag(name: &'static str) -> &'static BlockTag {
     static TAGS: LazyLock<Mutex<NameMap<&'static BlockTag>>> = LazyLock::new(Default::default);
@@ -17,7 +22,8 @@ pub fn tag(name: &'static str) -> &'static BlockTag {
     LOCAL.with_borrow_mut(|local| {
         *local.entry(name).or_insert_with(|| {
             let mut tags = TAGS.lock().expect("the tag cache is never poisoned");
-            tags.entry(name).or_insert_with(|| Box::leak(Box::new(BlockTag::load(name))))
+            tags.entry(name)
+                .or_insert_with(|| Box::leak(Box::new(BlockTag::load(name))))
         })
     })
 }
@@ -36,11 +42,17 @@ pub fn flag(state: BlockState, name: &str) -> bool {
 }
 
 pub fn with(state: BlockState, name: &str, value: &str) -> BlockState {
-    state.with_named(name, value).unwrap_or_else(|| panic!("{} has the property {name}={value}", state.block().name()))
+    state
+        .with_named(name, value)
+        .unwrap_or_else(|| panic!("{} has the property {name}={value}", state.block().name()))
 }
 
 pub fn try_with(state: BlockState, name: &str, value: &str) -> BlockState {
-    if state.block().property(name).is_some() { with(state, name, value) } else { state }
+    if state.block().property(name).is_some() {
+        with(state, name, value)
+    } else {
+        state
+    }
 }
 
 pub fn with_flag(state: BlockState, name: &str, value: bool) -> BlockState {

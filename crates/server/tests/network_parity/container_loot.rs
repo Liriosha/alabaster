@@ -42,12 +42,37 @@ fn looting(party: &mut Party<'_>) {
     party.session(OPERATOR).transcript.confirm_teleports = true;
     commands(party, SETUP, SETTLE);
     let hand = Sequence::default();
-    party.step_for(OPERATOR, "places a seeded loot chest", &[select(SEEDED_CHEST), hand.place_on_top(ground(2, 0))], SETTLE);
-    party.step_for(OPERATOR, "places an unseeded loot barrel", &[select(UNSEEDED_BARREL), hand.place_on_top(ground(-2, 0))], SETTLE);
-    party.step_for(OPERATOR, "places a seeded loot shulker box", &[select(SHULKER_BOX), hand.place_on_top(ground(0, 2))], SETTLE);
-    party.step_for(OPERATOR, "opens the loot chest", &[hand.click(MAIN_HAND, CHEST, Direction::Up, TOP)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "places a seeded loot chest",
+        &[select(SEEDED_CHEST), hand.place_on_top(ground(2, 0))],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "places an unseeded loot barrel",
+        &[select(UNSEEDED_BARREL), hand.place_on_top(ground(-2, 0))],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "places a seeded loot shulker box",
+        &[select(SHULKER_BOX), hand.place_on_top(ground(0, 2))],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "opens the loot chest",
+        &[hand.click(MAIN_HAND, CHEST, Direction::Up, TOP)],
+        SETTLE,
+    );
     let container = party.session(OPERATOR).transcript.container;
-    party.step_for(OPERATOR, "closes the chest", &[play::container_close(container)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "closes the chest",
+        &[play::container_close(container)],
+        SETTLE,
+    );
     commands(party, DRAINING, SETTLE);
     commands(party, LOOKS, SETTLE);
 }

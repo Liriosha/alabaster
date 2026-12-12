@@ -44,18 +44,26 @@ fn rewrite(dir: &Path, mask: impl Fn(&mut Compound)) {
     for (region_x, region_z) in regions(&folder) {
         for local in 0..1024 {
             let (x, z) = (region_x * 32 + local % 32, region_z * 32 + local / 32);
-            let Ok(Some(mut chunk)) = storage.read(x, z) else { continue };
+            let Ok(Some(mut chunk)) = storage.read(x, z) else {
+                continue;
+            };
             mask(&mut chunk);
-            storage.write(x, z, &chunk).expect("the chunk can be written");
+            storage
+                .write(x, z, &chunk)
+                .expect("the chunk can be written");
         }
     }
     storage.close().expect("the regions close");
 }
 
 fn mask_sections(chunk: &mut Compound) {
-    let Some(Tag::List(sections)) = chunk.get_mut("sections") else { return };
+    let Some(Tag::List(sections)) = chunk.get_mut("sections") else {
+        return;
+    };
     for section in sections.iter_mut() {
-        let Tag::Compound(section) = section else { continue };
+        let Tag::Compound(section) = section else {
+            continue;
+        };
         if section.byte("Y").is_some_and(|y| y < 0) {
             for key in ["block_states", "BlockLight", "SkyLight"] {
                 section.remove(key);
@@ -75,7 +83,9 @@ fn uniform(section: &Compound, key: &str, value: i8) -> bool {
 }
 
 fn mask_post_processing(chunk: &mut Compound) {
-    let Some(Tag::List(lists)) = chunk.get_mut("PostProcessing") else { return };
+    let Some(Tag::List(lists)) = chunk.get_mut("PostProcessing") else {
+        return;
+    };
     for (index, list) in lists.iter_mut().enumerate() {
         if (index as i32) + MIN_SECTION < 0
             && let Tag::List(marks) = list
@@ -88,7 +98,9 @@ fn mask_post_processing(chunk: &mut Compound) {
 fn mask_ticks(chunk: &mut Compound) {
     let mut lists: Vec<(&str, Vec<Compound>)> = Vec::new();
     for list in TICK_LISTS {
-        let Some(Tag::List(ticks)) = chunk.get(list) else { continue };
+        let Some(Tag::List(ticks)) = chunk.get(list) else {
+            continue;
+        };
         let kept = ticks
             .iter()
             .filter_map(|tick| match tick {
@@ -98,7 +110,11 @@ fn mask_ticks(chunk: &mut Compound) {
             .collect();
         lists.push((list, kept));
     }
-    let earliest = lists.iter().flat_map(|(_, ticks)| ticks.iter().filter_map(|tick| tick.int("t"))).min().unwrap_or(0);
+    let earliest = lists
+        .iter()
+        .flat_map(|(_, ticks)| ticks.iter().filter_map(|tick| tick.int("t")))
+        .min()
+        .unwrap_or(0);
     for (list, mut ticks) in lists {
         for tick in &mut ticks {
             if let Some(delay) = tick.int("t") {
@@ -118,5 +134,8 @@ fn key(tick: &Compound) -> (String, [i32; 5]) {
         Some(Tag::String(id)) => id.clone(),
         _ => String::new(),
     };
-    (id, ["x", "y", "z", "t", "p"].map(|field| tick.int(field).unwrap_or(0)))
+    (
+        id,
+        ["x", "y", "z", "t", "p"].map(|field| tick.int(field).unwrap_or(0)),
+    )
 }

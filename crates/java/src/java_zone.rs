@@ -1,6 +1,6 @@
+use jiff::Timestamp;
 use jiff::civil::DateTime;
 use jiff::tz::{AmbiguousOffset, Offset, TimeZone};
-use jiff::Timestamp;
 
 use crate::time_zone;
 use crate::zone_names::{self, ZoneRow};
@@ -26,8 +26,14 @@ pub(crate) struct Offsets {
 impl JavaZone {
     pub fn of_row(row: usize) -> Option<JavaZone> {
         let zone: &ZoneRow = zone_names::row(row)?;
-        let rules = time_zone::zone(&zone.rules_id).unwrap_or_else(|| TimeZone::fixed(offset(zone.raw_millis)));
-        Some(JavaZone { row: Some(row), rules, raw_millis: zone.raw_millis, dst_millis: zone.dst_millis })
+        let rules = time_zone::zone(&zone.rules_id)
+            .unwrap_or_else(|| TimeZone::fixed(offset(zone.raw_millis)));
+        Some(JavaZone {
+            row: Some(row),
+            rules,
+            raw_millis: zone.raw_millis,
+            dst_millis: zone.dst_millis,
+        })
     }
 
     pub fn of(rules: TimeZone) -> JavaZone {
@@ -37,8 +43,17 @@ impl JavaZone {
         }
         let now = rules.to_offset_info(Timestamp::now());
         let total = i64::from(now.offset().seconds()) * 1000;
-        let raw_millis = if now.dst().is_dst() { total - HOUR_MILLIS } else { total };
-        JavaZone { row: None, rules, raw_millis, dst_millis: HOUR_MILLIS }
+        let raw_millis = if now.dst().is_dst() {
+            total - HOUR_MILLIS
+        } else {
+            total
+        };
+        JavaZone {
+            row: None,
+            rules,
+            raw_millis,
+            dst_millis: HOUR_MILLIS,
+        }
     }
 
     pub fn rules_name(&self) -> String {
@@ -76,7 +91,10 @@ impl JavaZone {
     }
 
     fn standard(&self) -> Offsets {
-        Offsets { raw: self.raw_millis, dst: 0 }
+        Offsets {
+            raw: self.raw_millis,
+            dst: 0,
+        }
     }
 
     fn split(&self, total: i64, dst: bool) -> Offsets {
@@ -84,13 +102,23 @@ impl JavaZone {
             return self.standard();
         }
         if self.dst_millis != 0 && total == self.raw_millis + self.dst_millis {
-            return Offsets { raw: self.raw_millis, dst: self.dst_millis };
+            return Offsets {
+                raw: self.raw_millis,
+                dst: self.dst_millis,
+            };
         }
         if !dst {
             return Offsets { raw: total, dst: 0 };
         }
-        let saving = if self.dst_millis == 0 { HOUR_MILLIS } else { self.dst_millis };
-        Offsets { raw: total - saving, dst: saving }
+        let saving = if self.dst_millis == 0 {
+            HOUR_MILLIS
+        } else {
+            self.dst_millis
+        };
+        Offsets {
+            raw: total - saving,
+            dst: saving,
+        }
     }
 }
 
@@ -102,7 +130,12 @@ fn repeating(millis: i64) -> i64 {
 }
 
 fn civil_of(wall: i64) -> Option<DateTime> {
-    Some(Timestamp::from_millisecond(wall).ok()?.to_zoned(TimeZone::UTC).datetime())
+    Some(
+        Timestamp::from_millisecond(wall)
+            .ok()?
+            .to_zoned(TimeZone::UTC)
+            .datetime(),
+    )
 }
 
 fn millis(offset: Offset) -> i64 {

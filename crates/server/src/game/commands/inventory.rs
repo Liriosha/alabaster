@@ -7,7 +7,8 @@ use super::{COMMANDS, node_paths};
 fn missing(id: usize) -> Vec<String> {
     let node = &COMMAND_NODES[id];
     let mut gaps = Vec::new();
-    if node.executable && COMMANDS.executor(id).is_none() && COMMANDS.custom_executor(id).is_none() {
+    if node.executable && COMMANDS.executor(id).is_none() && COMMANDS.custom_executor(id).is_none()
+    {
         gaps.push("executor".to_owned());
     }
     if node.suggests && COMMANDS.suggester(id).is_none() {
@@ -27,11 +28,18 @@ fn print_command_inventory() {
         *totals.entry(root).or_default() += 1;
         let gaps = missing(id);
         if !gaps.is_empty() {
-            by_command.entry(root).or_default().push(format!("{path}: {}", gaps.join(", ")));
+            by_command
+                .entry(root)
+                .or_default()
+                .push(format!("{path}: {}", gaps.join(", ")));
         }
     }
     for (command, lines) in &by_command {
-        println!("== {command} ({} of {} nodes)", lines.len(), totals[command]);
+        println!(
+            "== {command} ({} of {} nodes)",
+            lines.len(),
+            totals[command]
+        );
         for line in lines {
             println!("  {line}");
         }

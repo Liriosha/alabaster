@@ -69,7 +69,13 @@ const DRIPLEAF: &[&str] = &[
     "setblock ~-14 ~ ~-6 minecraft:big_dripleaf",
     r#"summon item ~-14 ~1.2 ~-6 {Item:{id:"minecraft:feather"},Tags:["leaf"]}"#,
 ];
-const RELEASING: &[&str] = &["kill @e[tag=oak]", "kill @e[tag=mob]", "kill @e[tag=weighted,limit=1]", "kill @e[tag=weighted]", "kill @e[tag=wire]"];
+const RELEASING: &[&str] = &[
+    "kill @e[tag=oak]",
+    "kill @e[tag=mob]",
+    "kill @e[tag=weighted,limit=1]",
+    "kill @e[tag=weighted]",
+    "kill @e[tag=wire]",
+];
 const WADING: &[&str] = &[
     "effect give @s minecraft:water_breathing infinite 0 true",
     "fill ~2 ~-2 ~-12 ~2 ~-1 ~-12 minecraft:water",
@@ -78,11 +84,20 @@ const WADING: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "insides", &[(OPERATOR, inside)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "insides",
+        &[(OPERATOR, inside)],
+    )
 }
 
 fn inside(session: &mut Session) {
-    session.step("/gamerule random_tick_speed 0", &[play::chat_command("gamerule random_tick_speed 0")], SETTLE);
+    session.step(
+        "/gamerule random_tick_speed 0",
+        &[play::chat_command("gamerule random_tick_speed 0")],
+        SETTLE,
+    );
     run(session, HAZARDS, BURN);
     run(session, WEBS, BURN);
     run(session, SNOW, FREEZE);
@@ -92,12 +107,24 @@ fn inside(session: &mut Session) {
     }
     run(session, WADING, SETTLE);
     run(session, DRIPLEAF, TILTING);
-    session.step("/kill @e[tag=leaf]", &[play::chat_command("kill @e[tag=leaf]")], UNTILTING);
+    session.step(
+        "/kill @e[tag=leaf]",
+        &[play::chat_command("kill @e[tag=leaf]")],
+        UNTILTING,
+    );
 }
 
 fn run(session: &mut Session, commands: &[&str], wait: Duration) {
     for (index, command) in commands.iter().enumerate() {
-        let pause = if index + 1 == commands.len() || command.starts_with("summon") { wait } else { SET };
-        session.step(&format!("/{command}"), &[play::chat_command(command)], pause);
+        let pause = if index + 1 == commands.len() || command.starts_with("summon") {
+            wait
+        } else {
+            SET
+        };
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            pause,
+        );
     }
 }

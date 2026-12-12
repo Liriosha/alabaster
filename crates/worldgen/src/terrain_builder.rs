@@ -11,12 +11,12 @@ use crate::chunk::ProtoChunk;
 use crate::context::SamplerContext;
 use crate::material::{Context, state};
 use crate::mth::floor;
-use calcite_math::java_min;
 use crate::random_state::RandomState;
 use crate::tags::BlockTag;
 use crate::temperature::melts_iceberg_slightly;
 use crate::terrain::NoiseTerrain;
 use crate::volume::Volume;
+use calcite_math::java_min;
 
 const BADLANDS_PILLAR_BASE: f64 = 64.0;
 const UNCARVABLE: &str = "minecraft:uncarvable";
@@ -54,7 +54,8 @@ struct Carved<'m> {
 
 impl Carved<'_> {
     fn at(&self, y: i32) -> bool {
-        self.mask.is_some_and(|mask| mask.is_carved(self.x, y, self.z))
+        self.mask
+            .is_some_and(|mask| mask.is_carved(self.x, y, self.z))
     }
 }
 
@@ -64,14 +65,31 @@ pub(crate) struct TerrainBuilder<'r, 'c> {
 }
 
 impl<'r, 'c> TerrainBuilder<'r, 'c> {
-    pub(crate) fn new(state: &'r RandomState, samplers: &'r mut SamplerContext<'c>, expected: Volume, chunk: &ProtoChunk) -> TerrainBuilder<'r, 'c> {
+    pub(crate) fn new(
+        state: &'r RandomState,
+        samplers: &'r mut SamplerContext<'c>,
+        expected: Volume,
+        chunk: &ProtoChunk,
+    ) -> TerrainBuilder<'r, 'c> {
         let mut possible = BiomeMask::empty();
         chunk.add_possible_biomes(&mut possible);
-        let context = Context::new(state.materials(), state, samplers, chunk.biome_view(), expected, Some(&possible));
+        let context = Context::new(
+            state.materials(),
+            state,
+            samplers,
+            chunk.biome_view(),
+            expected,
+            Some(&possible),
+        );
         TerrainBuilder { state, context }
     }
 
-    pub(crate) fn fill_chunk(mut self, terrain: &mut NoiseTerrain, chunk: &mut ProtoChunk, mask: Option<&CarvingMask>) {
+    pub(crate) fn fill_chunk(
+        mut self,
+        terrain: &mut NoiseTerrain,
+        chunk: &mut ProtoChunk,
+        mask: Option<&CarvingMask>,
+    ) {
         let known = known();
         let volume = terrain.volume;
         let mut column = NoiseColumn::new(volume.min_y, volume.size_y as usize);
@@ -89,17 +107,31 @@ impl<'r, 'c> TerrainBuilder<'r, 'c> {
                 self.fill_column(chunk, &column, [block_x, block_z], &carved, terrain);
                 if surface_biome == known.frozen_ocean || surface_biome == known.deep_frozen_ocean {
                     let min_surface = self.context.min_surface_level();
-                    self.extend_frozen_ocean(chunk, &carved, (min_surface, surface_biome), [block_x, block_z], initial_height);
+                    self.extend_frozen_ocean(
+                        chunk,
+                        &carved,
+                        (min_surface, surface_biome),
+                        [block_x, block_z],
+                        initial_height,
+                    );
                 }
             }
         }
     }
 
-    fn fill_column(&mut self, chunk: &mut ProtoChunk, column: &NoiseColumn, [block_x, block_z]: [i32; 2], carved: &Carved, terrain: &mut NoiseTerrain) {
+    fn fill_column(
+        &mut self,
+        chunk: &mut ProtoChunk,
+        column: &NoiseColumn,
+        [block_x, block_z]: [i32; 2],
+        carved: &Carved,
+        terrain: &mut NoiseTerrain,
+    ) {
         let known = known();
         let root = self.context.system.root;
         let (min_y, max_y) = (chunk.generation_min_y(), chunk.generation_max_y());
-        self.context.update_xz(block_x, block_z, column.gradient[0], column.gradient[1]);
+        self.context
+            .update_xz(block_x, block_z, column.gradient[0], column.gradient[1]);
         let mut solid_above = 0;
         let mut fluid_height = i32::MIN;
         let mut next_ceiling = i32::MAX;
@@ -142,15 +174,26 @@ impl<'r, 'c> TerrainBuilder<'r, 'c> {
                     let mut block = match span {
                         Some((low, block)) if block_y >= low => block,
                         _ => {
-                            self.context.update_y((solid_above, solid_below), fluid_height, [block_y, bottom_y]);
+                            self.context.update_y(
+                                (solid_above, solid_below),
+                                fluid_height,
+                                [block_y, bottom_y],
+                            );
                             let (block, low) = self.context.apply_span(root);
                             span = Some((low, block));
                             block
                         }
                     };
-                    if is_carved && block.is_none_or(|block| !known.uncarvable.contains(block.block())) {
+                    if is_carved
+                        && block.is_none_or(|block| !known.uncarvable.contains(block.block()))
+                    {
                         let position = [block_x, block_y, block_z];
-                        match terrain.aquifer.compute_substance(self.state, self.context.samplers(), position, 0.0) {
+                        match terrain.aquifer.compute_substance(
+                            self.state,
+                            self.context.samplers(),
+                            position,
+                            0.0,
+                        ) {
                             Some(BlockState::AIR) => {
                                 carved_top |= solid_above == 1;
                                 continue;
@@ -168,7 +211,11 @@ impl<'r, 'c> TerrainBuilder<'r, 'c> {
                     }
                     if carved_top {
                         if block.is_some_and(|block| block.block() == known.dirt) {
-                            self.context.update_y((1, solid_below), fluid_height, [block_y, bottom_y]);
+                            self.context.update_y(
+                                (1, solid_below),
+                                fluid_height,
+                                [block_y, bottom_y],
+                            );
                             block = self.context.apply_span(root).0;
                         }
                         carved_top = false;
@@ -193,8 +240,10 @@ impl<'r, 'c> TerrainBuilder<'r, 'c> {
         if buffer <= 0.0 {
             return;
         }
-        let floor_height = (f64::from(noises.badlands_pillar_roof.get(x * 0.75, 0.0, z * 0.75)) * 1.5).abs();
-        let top = BADLANDS_PILLAR_BASE + java_min(buffer * buffer * 2.5, (floor_height * 50.0).ceil() + 24.0);
+        let floor_height =
+            (f64::from(noises.badlands_pillar_roof.get(x * 0.75, 0.0, z * 0.75)) * 1.5).abs();
+        let top = BADLANDS_PILLAR_BASE
+            + java_min(buffer * buffer * 2.5, (floor_height * 50.0).ceil() + 24.0);
         let start_y = floor(top).min(column.max_y());
         if column.top_block_y() + 1 > start_y {
             return;
@@ -251,7 +300,10 @@ impl<'r, 'c> TerrainBuilder<'r, 'c> {
         for y in (min_surface..=height.max(top + 1)).rev() {
             let old = chunk.block_state(block_x, y, block_z);
             let replace = (old.is_air() && y < top && random.next_double() > 0.01)
-                || (old.block() == known.water && y > bottom && y < sea_level && random.next_double() > 0.15);
+                || (old.block() == known.water
+                    && y > bottom
+                    && y < sea_level
+                    && random.next_double() > 0.15);
             if !replace {
                 continue;
             }

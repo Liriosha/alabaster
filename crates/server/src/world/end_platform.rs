@@ -17,7 +17,9 @@ impl World {
     pub fn create_end_platform(&mut self, level: usize, origin: Pos) {
         let low = [(origin[0] - REACH) >> 4, (origin[2] - REACH) >> 4];
         let high = [(origin[0] + REACH) >> 4, (origin[2] + REACH) >> 4];
-        let chunks: Vec<(i32, i32)> = (low[0]..=high[0]).flat_map(|x| (low[1]..=high[1]).map(move |z| (x, z))).collect();
+        let chunks: Vec<(i32, i32)> = (low[0]..=high[0])
+            .flat_map(|x| (low[1]..=high[1]).map(move |z| (x, z)))
+            .collect();
         self.load_full_now(level, &chunks);
         let level = &mut self.levels[level];
         for dz in -REACH..=REACH {

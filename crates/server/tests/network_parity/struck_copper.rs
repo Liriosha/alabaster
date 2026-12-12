@@ -34,14 +34,22 @@ const DONE: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, strike_copper)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, strike_copper)],
+    )
 }
 
 fn strike_copper(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, SETUP);
     for (difficulty, strike) in STRIKES {
-        run(session, &[format!("difficulty {difficulty}").as_str(), strike]);
+        run(
+            session,
+            &[format!("difficulty {difficulty}").as_str(), strike],
+        );
         step_ticks_at_once(session, STRIKE_TICKS);
     }
     run(session, DONE);

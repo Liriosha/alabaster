@@ -22,7 +22,9 @@ fn falls(session: &mut Session) {
     session.transcript.mask_mob_heads = true;
     run(session, FIELD);
     let owner = uuid_array(OPERATOR);
-    let pet = format!("summon wolf 2.5 -60 0.5 {{UUID:[I;7,47,1,1],Owner:{owner},Sitting:1b,NoGravity:1b,Silent:1b,PersistenceRequired:1b,Tags:[\"grassy\"]}}");
+    let pet = format!(
+        "summon wolf 2.5 -60 0.5 {{UUID:[I;7,47,1,1],Owner:{owner},Sitting:1b,NoGravity:1b,Silent:1b,PersistenceRequired:1b,Tags:[\"grassy\"]}}"
+    );
     run(session, &[&pet]);
     step_ticks_at_once(session, CLIMB_TICKS);
     run(session, FALL);

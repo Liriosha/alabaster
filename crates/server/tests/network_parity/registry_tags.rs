@@ -12,14 +12,41 @@ pub const FILES: &[(&str, &str)] = &[(
     "allowed_symlinks.txt",
     "# the packs the scene links into the world\n\n[regex].*/datapacks/tags/later/linkedpack\n[glob]**/tags/later/{late,l[a-b]te}.zip\n",
 )];
-const LINKS: [(&str, &str); 4] = [("linkedpack", "linked"), ("late.zip", "linkedzip.zip"), ("filtered", "forbidden"), ("linkedpack", "haslink/data/inner")];
-const LATER_PACKS: [&str; 9] = ["moretags", "late.zip", "filtered", "badfilter", "badjson", "nullmeta", "listmeta", "emptymeta", "haslink"];
+const LINKS: [(&str, &str); 4] = [
+    ("linkedpack", "linked"),
+    ("late.zip", "linkedzip.zip"),
+    ("filtered", "forbidden"),
+    ("linkedpack", "haslink/data/inner"),
+];
+const LATER_PACKS: [&str; 9] = [
+    "moretags",
+    "late.zip",
+    "filtered",
+    "badfilter",
+    "badjson",
+    "nullmeta",
+    "listmeta",
+    "emptymeta",
+    "haslink",
+];
 
 const CHANGED_FILES: [(&str, &str); 4] = [
-    ("tagtest/data/tagtest/tags/block/stones.json", "{\"values\": [\"minecraft:dirt\"]}\n"),
-    ("tagtest/data/tagtest/tags/block/late_blocks.json", "{\"values\": [\"minecraft:stone\"]}\n"),
-    ("tagtest/data/tagtest/tags/block/unreadable.json", "{\"values\": 5}\n"),
-    ("tagtest/data/tagtest/tags/block/malformed.json", "{\"values\": [\"minecraft:dirt\",]}\n"),
+    (
+        "tagtest/data/tagtest/tags/block/stones.json",
+        "{\"values\": [\"minecraft:dirt\"]}\n",
+    ),
+    (
+        "tagtest/data/tagtest/tags/block/late_blocks.json",
+        "{\"values\": [\"minecraft:stone\"]}\n",
+    ),
+    (
+        "tagtest/data/tagtest/tags/block/unreadable.json",
+        "{\"values\": 5}\n",
+    ),
+    (
+        "tagtest/data/tagtest/tags/block/malformed.json",
+        "{\"values\": [\"minecraft:dirt\",]}\n",
+    ),
 ];
 
 const START_COMMANDS: &[&str] = &[
@@ -104,13 +131,21 @@ const RELOADED_COMMANDS: &[&str] = &[
     "datapack list",
 ];
 
-const RELOADED_SUGGESTIONS: &[&str] = &["/execute if block 5 -62 5 #tagtest:", "/execute if block 5 -62 5 #moretags:"];
+const RELOADED_SUGGESTIONS: &[&str] = &[
+    "/execute if block 5 -62 5 #tagtest:",
+    "/execute if block 5 -62 5 #moretags:",
+];
 
 pub fn compare(pair: &mut Pair) -> Vec<String> {
     let (vanilla, ours) = pair.addresses();
     let dirs = [pair.vanilla.dir.clone(), pair.ours.dir.clone()];
     let servers: [&Path; 2] = [dirs[0].as_path(), dirs[1].as_path()];
-    let mut failures = compare_scenarios((vanilla, None), (ours, None), "tags", &[(OPERATOR, started)]);
+    let mut failures = compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "tags",
+        &[(OPERATOR, started)],
+    );
     for pack in LATER_PACKS {
         add_later(GROUP, pack, servers);
     }
@@ -120,7 +155,12 @@ pub fn compare(pair: &mut Pair) -> Vec<String> {
     for (path, text) in CHANGED_FILES {
         write_file(servers, path, text);
     }
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "reloaded tags", &[(OPERATOR, reloaded)]));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "reloaded tags",
+        &[(OPERATOR, reloaded)],
+    ));
     failures
 }
 

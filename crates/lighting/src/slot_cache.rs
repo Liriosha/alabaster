@@ -8,7 +8,11 @@ struct Entry {
     generation: u32,
 }
 
-const EMPTY: Entry = Entry { section: 0, slot: MISSING, generation: 0 };
+const EMPTY: Entry = Entry {
+    section: 0,
+    slot: MISSING,
+    generation: 0,
+};
 
 pub(crate) struct SlotCache {
     entries: Box<[Entry; ENTRIES]>,
@@ -17,7 +21,10 @@ pub(crate) struct SlotCache {
 
 impl SlotCache {
     pub(crate) fn new() -> SlotCache {
-        SlotCache { entries: Box::new([EMPTY; ENTRIES]), generation: 1 }
+        SlotCache {
+            entries: Box::new([EMPTY; ENTRIES]),
+            generation: 1,
+        }
     }
 
     fn position(section: i64) -> usize {
@@ -26,12 +33,16 @@ impl SlotCache {
 
     pub(crate) fn get(&self, section: i64) -> Option<Option<u32>> {
         let entry = &self.entries[Self::position(section)];
-        (entry.generation == self.generation && entry.section == section).then_some((entry.slot != MISSING).then_some(entry.slot))
+        (entry.generation == self.generation && entry.section == section)
+            .then_some((entry.slot != MISSING).then_some(entry.slot))
     }
 
     pub(crate) fn put(&mut self, section: i64, slot: Option<u32>) {
-        self.entries[Self::position(section)] =
-            Entry { section, slot: slot.unwrap_or(MISSING), generation: self.generation };
+        self.entries[Self::position(section)] = Entry {
+            section,
+            slot: slot.unwrap_or(MISSING),
+            generation: self.generation,
+        };
     }
 
     pub(crate) fn invalidate(&mut self) {

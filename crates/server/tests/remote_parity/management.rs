@@ -7,7 +7,11 @@ pub const SECRET: &str = "ParitySecret0123456789abcdefABCDEFghijkl";
 pub const READY: &str = "Json-RPC Management connection listening on";
 pub const PROPERTIES: &str = "management-server-enabled=true\nmanagement-server-tls-enabled=false\nmanagement-server-secret=ParitySecret0123456789abcdefABCDEFghijkl\nmanagement-server-allowed-origins=http://allowed.example,http://other.example\n";
 pub const USER_CACHE: &str = r#"[{"name":"Alice","uuid":"11111111-2222-4333-8444-555555555555","expiresOn":"2099-01-01 00:00:00 +0000"},{"name":"Bob","uuid":"66666666-7777-4888-9999-aaaaaaaaaaaa","expiresOn":"2099-01-01 00:00:00 +0000"}]"#;
-const SILENT: [&str; 3] = [r#""result":{"ok""#, r#""result":1}"#, r#""error":{"code":1"#];
+const SILENT: [&str; 3] = [
+    r#""result":{"ok""#,
+    r#""result":1}"#,
+    r#""error":{"code":1"#,
+];
 const SYNC: &str = r#"{"jsonrpc":"2.0","id":"sync","method":"minecraft:serversettings/motd"}"#;
 const SYNC_MARKER: &str = r#""id":"sync""#;
 const IDLE_LIMIT: Duration = Duration::from_secs(12);
@@ -118,15 +122,39 @@ pub fn transcript(port: u16) -> Vec<String> {
         exchange(&mut client, &mut lines, request);
     }
     for (setting, value) in SETTINGS {
-        exchange(&mut client, &mut lines, &format!(r#"{{"jsonrpc":"2.0","id":"get","method":"minecraft:serversettings/{setting}"}}"#));
-        exchange(&mut client, &mut lines, &format!(r#"{{"jsonrpc":"2.0","id":"set","method":"minecraft:serversettings/{setting}/set","params":[{value}]}}"#));
+        exchange(
+            &mut client,
+            &mut lines,
+            &format!(
+                r#"{{"jsonrpc":"2.0","id":"get","method":"minecraft:serversettings/{setting}"}}"#
+            ),
+        );
+        exchange(
+            &mut client,
+            &mut lines,
+            &format!(
+                r#"{{"jsonrpc":"2.0","id":"set","method":"minecraft:serversettings/{setting}/set","params":[{value}]}}"#
+            ),
+        );
     }
     heartbeat(&mut client, &mut lines);
     frame_checks(port, &mut client, &mut lines);
-    lines.push(format!("unmasked frame: {:?}", violation(port, &[0x81, 0x02, b'h', b'i'])));
-    lines.push(format!("reserved opcode: {:?}", violation(port, &ws::frame(3, true, b"x"))));
-    lines.push(format!("bad utf-8: {:?}", violation(port, &ws::frame(1, true, &[0xff, 0xfe]))));
-    lines.push(format!("batch of numbers: {:?}", violation(port, &ws::frame(1, true, b"[1,2]"))));
+    lines.push(format!(
+        "unmasked frame: {:?}",
+        violation(port, &[0x81, 0x02, b'h', b'i'])
+    ));
+    lines.push(format!(
+        "reserved opcode: {:?}",
+        violation(port, &ws::frame(3, true, b"x"))
+    ));
+    lines.push(format!(
+        "bad utf-8: {:?}",
+        violation(port, &ws::frame(1, true, &[0xff, 0xfe]))
+    ));
+    lines.push(format!(
+        "batch of numbers: {:?}",
+        violation(port, &ws::frame(1, true, b"[1,2]"))
+    ));
     lines
 }
 
@@ -150,12 +178,19 @@ fn exchange(client: &mut Client, lines: &mut Vec<String>, request: &str) {
     client.send(request);
     lines.push(format!("> {request}"));
     if expects_reply(request) {
-        let reply = client.next().map_or_else(|| "<closed>".to_owned(), |(opcode, payload)| ws::describe(opcode, &payload));
+        let reply = client.next().map_or_else(
+            || "<closed>".to_owned(),
+            |(opcode, payload)| ws::describe(opcode, &payload),
+        );
         lines.push(format!("< {}", sorted_rules(&reply)));
     }
     client.send(SYNC);
     let frames = client.until(SYNC_MARKER);
-    lines.extend(frames.into_iter().map(|frame| format!("< {}", sorted_rules(&frame))));
+    lines.extend(
+        frames
+            .into_iter()
+            .map(|frame| format!("< {}", sorted_rules(&frame))),
+    );
 }
 
 fn sorted_rules(frame: &str) -> String {
@@ -168,7 +203,11 @@ fn sorted_rules(frame: &str) -> String {
         *rule = rule.trim_start_matches('{').trim_end_matches('}');
     }
     rules.sort_unstable();
-    format!("{}{{{}}}]}}", &frame[..start + r#""result":["#.len()], rules.join("},{"))
+    format!(
+        "{}{{{}}}]}}",
+        &frame[..start + r#""result":["#.len()],
+        rules.join("},{")
+    )
 }
 
 fn http_checks(port: u16) -> Vec<String> {
@@ -176,32 +215,93 @@ fn http_checks(port: u16) -> Vec<String> {
     let protocol = format!("minecraft-v1, {SECRET}");
     let cases: Vec<(&str, String)> = vec![
         ("no key", upgrade_request("/", &[])),
-        ("wrong key", upgrade_request("/", &[("Authorization", "Bearer wrong")])),
-        ("empty bearer", upgrade_request("/", &[("Authorization", "Bearer ")])),
-        ("protocol without origin", upgrade_request("/", &[("Sec-WebSocket-Protocol", &protocol)])),
-        ("protocol bad origin", upgrade_request("/", &[("Sec-WebSocket-Protocol", &protocol), ("Origin", "http://evil.example")])),
-        ("protocol good origin", upgrade_request("/", &[("Sec-WebSocket-Protocol", &protocol), ("Origin", "http://other.example")])),
-        ("missing key", format!("GET / HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nAuthorization: {bearer}\r\n\r\n")),
-        ("post", format!("POST / HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nContent-Length: 0\r\nAuthorization: {bearer}\r\n\r\n")),
-        ("no upgrade", format!("GET / HTTP/1.1\r\nHost: x\r\nConnection: keep-alive\r\nSec-WebSocket-Version: 13\r\nAuthorization: {bearer}\r\n\r\n")),
+        (
+            "wrong key",
+            upgrade_request("/", &[("Authorization", "Bearer wrong")]),
+        ),
+        (
+            "empty bearer",
+            upgrade_request("/", &[("Authorization", "Bearer ")]),
+        ),
+        (
+            "protocol without origin",
+            upgrade_request("/", &[("Sec-WebSocket-Protocol", &protocol)]),
+        ),
+        (
+            "protocol bad origin",
+            upgrade_request(
+                "/",
+                &[
+                    ("Sec-WebSocket-Protocol", &protocol),
+                    ("Origin", "http://evil.example"),
+                ],
+            ),
+        ),
+        (
+            "protocol good origin",
+            upgrade_request(
+                "/",
+                &[
+                    ("Sec-WebSocket-Protocol", &protocol),
+                    ("Origin", "http://other.example"),
+                ],
+            ),
+        ),
+        (
+            "missing key",
+            format!(
+                "GET / HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nAuthorization: {bearer}\r\n\r\n"
+            ),
+        ),
+        (
+            "post",
+            format!(
+                "POST / HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nContent-Length: 0\r\nAuthorization: {bearer}\r\n\r\n"
+            ),
+        ),
+        (
+            "no upgrade",
+            format!(
+                "GET / HTTP/1.1\r\nHost: x\r\nConnection: keep-alive\r\nSec-WebSocket-Version: 13\r\nAuthorization: {bearer}\r\n\r\n"
+            ),
+        ),
         ("garbage", "BLAH\r\n\r\n".to_owned()),
     ];
     let mut lines = Vec::new();
     for (name, request) in cases {
         let mut stream = connect(port);
-        lines.push(format!("{name}: {:?}", http_exchange(&mut stream, &request)));
+        lines.push(format!(
+            "{name}: {:?}",
+            http_exchange(&mut stream, &request)
+        ));
     }
     let mut stream = connect(port);
     let authorized = [("Authorization", bearer.as_str())];
-    lines.push(format!("other path: {:?}", http_exchange(&mut stream, &upgrade_request("/other", &authorized))));
-    lines.push(format!("then version 99: {:?}", http_exchange(&mut stream, &upgrade_request("/", &authorized).replace("Version: 13", "Version: 99"))));
-    lines.push(format!("then upgrade: {:?}", http_exchange(&mut stream, &upgrade_request("/", &authorized))));
+    lines.push(format!(
+        "other path: {:?}",
+        http_exchange(&mut stream, &upgrade_request("/other", &authorized))
+    ));
+    lines.push(format!(
+        "then version 99: {:?}",
+        http_exchange(
+            &mut stream,
+            &upgrade_request("/", &authorized).replace("Version: 13", "Version: 99")
+        )
+    ));
+    lines.push(format!(
+        "then upgrade: {:?}",
+        http_exchange(&mut stream, &upgrade_request("/", &authorized))
+    ));
     lines
 }
 
 fn frame_checks(port: u16, client: &mut Client, lines: &mut Vec<String>) {
     client.send_raw(&ws::frame(9, true, b"ping!"));
-    client.send_raw(&ws::frame(2, true, br#"{"jsonrpc":"2.0","id":60,"method":"minecraft:players"}"#));
+    client.send_raw(&ws::frame(
+        2,
+        true,
+        br#"{"jsonrpc":"2.0","id":60,"method":"minecraft:players"}"#,
+    ));
     client.send_raw(&ws::frame(1, false, br#"{"jsonrpc":"2.0","id":61,"#));
     client.send_raw(&ws::frame(0, true, br#""method":"minecraft:players"}"#));
     client.send(SYNC);
@@ -228,20 +328,33 @@ pub fn shutdown_watch(port: u16) -> Client {
 }
 
 pub fn shutdown_transcript(mut client: Client) -> Vec<String> {
-    client.rest().into_iter().map(|frame| format!("at stop: {frame}")).collect()
+    client
+        .rest()
+        .into_iter()
+        .map(|frame| format!("at stop: {frame}"))
+        .collect()
 }
 
 pub fn idle_transcript(port: u16) -> Vec<String> {
     let mut upgraded = Client::open(port, SECRET);
     let mut idle = connect(port);
-    idle.set_read_timeout(Some(IDLE_LIMIT)).expect("the timeout is valid");
+    idle.set_read_timeout(Some(IDLE_LIMIT))
+        .expect("the timeout is valid");
     let mut byte = [0u8; 1];
     let ending = match idle.read(&mut byte) {
         Ok(0) => "closed".to_owned(),
         Ok(_) => "answered".to_owned(),
-        Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => "still open".to_owned(),
+        Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
+            "still open".to_owned()
+        }
         Err(error) => format!("{:?}", error.kind()),
     };
     upgraded.send(SYNC);
-    vec![format!("idle: {ending}"), format!("upgraded after the idle wait: {:?}", upgraded.until(SYNC_MARKER))]
+    vec![
+        format!("idle: {ending}"),
+        format!(
+            "upgraded after the idle wait: {:?}",
+            upgraded.until(SYNC_MARKER)
+        ),
+    ]
 }

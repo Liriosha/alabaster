@@ -46,7 +46,11 @@ fn potential(tag: &Tag) -> Read<Tag> {
         }
     };
     let weight = required(entry, WEIGHT, &mut errors, non_negative_int);
-    settled(data.zip(weight).map(|(data, weight)| weighted_entry(Tag::Compound(data), weight)), &errors)
+    settled(
+        data.zip(weight)
+            .map(|(data, weight)| weighted_entry(Tag::Compound(data), weight)),
+        &errors,
+    )
 }
 
 fn spawn_entry(tag: &Tag) -> Read<Compound> {
@@ -59,7 +63,15 @@ fn spawn_entry(tag: &Tag) -> Read<Compound> {
         Some(Tag::Compound(_)) => {}
         Some(other) => errors.push(format!("Not a compound tag: {other}")),
     }
-    errors.extend(data.get(CUSTOM_SPAWN_RULES).map(|rules| LightLimits::decode(rules).1).unwrap_or_default());
-    errors.extend(data.get(EQUIPMENT).map(|equipment| EquipmentTable::decode(equipment).1).unwrap_or_default());
+    errors.extend(
+        data.get(CUSTOM_SPAWN_RULES)
+            .map(|rules| LightLimits::decode(rules).1)
+            .unwrap_or_default(),
+    );
+    errors.extend(
+        data.get(EQUIPMENT)
+            .map(|equipment| EquipmentTable::decode(equipment).1)
+            .unwrap_or_default(),
+    );
     settled(spawn_data(data), &errors)
 }

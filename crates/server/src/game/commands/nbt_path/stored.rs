@@ -10,7 +10,10 @@ use super::{NbtPath, Slot};
 pub(crate) fn check_loot_path(text: &str) -> Result<(), String> {
     match NbtPath::parse(&mut StringReader::new(text)) {
         Ok(_) => Ok(()),
-        Err(error) => Err(format!("Failed to parse path {text}: {}", exception_text(&error))),
+        Err(error) => Err(format!(
+            "Failed to parse path {text}: {}",
+            exception_text(&error)
+        )),
     }
 }
 
@@ -22,7 +25,11 @@ pub(crate) fn stored_number(root: &Tag, path: &str) -> Option<Tag> {
     }
 }
 
-pub(crate) fn copy_custom_data(operations: &[CopyOperation], source: &Tag, current: Option<&Compound>) -> Option<Compound> {
+pub(crate) fn copy_custom_data(
+    operations: &[CopyOperation],
+    source: &Tag,
+    current: Option<&Compound>,
+) -> Option<Compound> {
     let mut target: Option<Tag> = None;
     for operation in operations {
         let (Ok(from), Ok(to)) = (parsed(&operation.source), parsed(&operation.target)) else {
@@ -34,7 +41,9 @@ pub(crate) fn copy_custom_data(operations: &[CopyOperation], source: &Tag, curre
         if found.is_empty() {
             continue;
         }
-        let root = target.get_or_insert_with(|| Tag::Compound(current.map_or_else(Compound::new, Compound::copy)));
+        let root = target.get_or_insert_with(|| {
+            Tag::Compound(current.map_or_else(Compound::new, Compound::copy))
+        });
         let sources: Vec<Tag> = found.into_iter().map(|tag| tag.into_owned()).collect();
         merge(operation.strategy, root, &to, &sources);
     }
@@ -56,14 +65,20 @@ fn merge(strategy: MergeStrategy, root: &mut Tag, path: &NbtPath, sources: &[Tag
             }
         }
         MergeStrategy::Append => {
-            for slot in path.get_or_create(root, &|| Tag::List(Vec::new())).unwrap_or_default() {
+            for slot in path
+                .get_or_create(root, &|| Tag::List(Vec::new()))
+                .unwrap_or_default()
+            {
                 if let Slot::Live(Tag::List(list)) = slot {
                     list.extend(sources.iter().cloned());
                 }
             }
         }
         MergeStrategy::Merge => {
-            for slot in path.get_or_create(root, &|| Tag::Compound(Compound::new())).unwrap_or_default() {
+            for slot in path
+                .get_or_create(root, &|| Tag::Compound(Compound::new()))
+                .unwrap_or_default()
+            {
                 if let Slot::Live(Tag::Compound(compound)) = slot {
                     for source in sources {
                         if let Tag::Compound(source) = source {

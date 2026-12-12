@@ -5,7 +5,6 @@ use std::net::SocketAddr;
 use calcite_protocol::Component;
 use calcite_protocol::login::{COMPRESSION, login_finished, setup_compression};
 
-
 use super::{Shared, translatable};
 use crate::messages::{Command, Profile, requested_compression};
 
@@ -64,7 +63,12 @@ impl LoginListener {
         let Stage::Verifying(profile) = &self.stage else {
             return Verification::Unchanged;
         };
-        match shared.players.can_login(address, profile, players_in_game, shared.properties.white_list) {
+        match shared.players.can_login(
+            address,
+            profile,
+            players_in_game,
+            shared.properties.white_list,
+        ) {
             Ok(Some(reason)) => return Verification::Refused(reason),
             Ok(None) => {}
             Err(exception) => return Verification::Failed(exception),
@@ -103,7 +107,11 @@ impl LoginListener {
             &profile.name,
             &profile.properties,
             shared.session_id(),
-            if requested_compression(shared.settings.compression_threshold).is_some() { COMPRESSION } else { 0 },
+            if requested_compression(shared.settings.compression_threshold).is_some() {
+                COMPRESSION
+            } else {
+                0
+            },
         )
         .expect("player names are at most 16 characters");
         let _ = commands.send(Command::FinishLogin(finished));

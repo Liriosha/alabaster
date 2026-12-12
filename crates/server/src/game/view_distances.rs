@@ -15,7 +15,9 @@ impl Game {
         }
         let players: Vec<ConnectionId> = self.in_game().map(|(id, _)| id).collect();
         for id in players {
-            self.with_player(id, |player, commands, shared| player.update_chunks(commands, shared));
+            self.with_player(id, |player, commands, shared| {
+                player.update_chunks(commands, shared)
+            });
         }
     }
 

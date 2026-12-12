@@ -4,8 +4,8 @@ mod edges;
 mod entities;
 pub mod final_state;
 mod fluids;
-mod hanging;
 pub mod geometry;
+mod hanging;
 mod jigsaws;
 mod level;
 mod place;
@@ -19,7 +19,10 @@ use calcite_nbt::Compound;
 use calcite_random::{LegacyRandom, RandomSource, position_seed};
 
 pub use decode::{Decoded, decode, decode_file, ordered, upgraded};
-pub use entities::{Bystanders, Conditions, Finalize, FinalizeEntity, Nobody, Site, SpawnedEntity, draw_finalize, finalize_spawn, placed_entity};
+pub use entities::{
+    Bystanders, Conditions, Finalize, FinalizeEntity, Nobody, Site, SpawnedEntity, draw_finalize,
+    finalize_spawn, placed_entity,
+};
 pub use jigsaws::JigsawInfo;
 pub use level::TemplateLevel;
 pub use place::{PlaceSettings, SettingsRandom, Spawning, Target, place_in_world};
@@ -65,8 +68,15 @@ pub struct Template {
 }
 
 impl Template {
-    pub fn new(size: [i32; 3], palettes: Vec<Vec<TemplateBlock>>, entities: Vec<TemplateEntity>) -> Template {
-        let mut template = Template { size, ..Template::default() };
+    pub fn new(
+        size: [i32; 3],
+        palettes: Vec<Vec<TemplateBlock>>,
+        entities: Vec<TemplateEntity>,
+    ) -> Template {
+        let mut template = Template {
+            size,
+            ..Template::default()
+        };
         for palette in palettes {
             let mut blocks = Vec::with_capacity(palette.len());
             let mut jigsaws = Vec::new();
@@ -77,21 +87,31 @@ impl Template {
                     }
                     template.push_tag(nbt, block.state)
                 });
-                blocks.push(BlockInfo { pos: block.pos, state: block.state, tag });
+                blocks.push(BlockInfo {
+                    pos: block.pos,
+                    state: block.state,
+                    tag,
+                });
             }
             template.palettes.push(blocks);
             template.jigsaws.push(jigsaws);
         }
         for entity in entities {
             let tag = template.push_tag(entity.nbt, BlockState::AIR);
-            template.entities.push(EntityInfo { pos: entity.pos, block_pos: entity.block_pos, tag });
+            template.entities.push(EntityInfo {
+                pos: entity.pos,
+                block_pos: entity.block_pos,
+                tag,
+            });
         }
         template
     }
 
     fn push_tag(&mut self, nbt: Compound, state: BlockState) -> u16 {
         let final_state = (state.block() == crate::block!("minecraft:jigsaw"))
-            .then(|| final_state::parse_for_block(nbt.string("final_state").unwrap_or("minecraft:air")))
+            .then(|| {
+                final_state::parse_for_block(nbt.string("final_state").unwrap_or("minecraft:air"))
+            })
             .flatten();
         self.final_states.push(final_state);
         self.tags.push(nbt);
@@ -126,9 +146,26 @@ impl Template {
         let palettes = self
             .palettes
             .iter()
-            .map(|palette| palette.iter().map(|info| TemplateBlock { pos: info.pos, state: info.state, nbt: info.tag.map(|tag| self.tag(tag).clone()) }).collect())
+            .map(|palette| {
+                palette
+                    .iter()
+                    .map(|info| TemplateBlock {
+                        pos: info.pos,
+                        state: info.state,
+                        nbt: info.tag.map(|tag| self.tag(tag).clone()),
+                    })
+                    .collect()
+            })
             .collect();
-        let entities = self.entities.iter().map(|entity| TemplateEntity { pos: entity.pos, block_pos: entity.block_pos, nbt: self.tag(entity.tag).clone() }).collect();
+        let entities = self
+            .entities
+            .iter()
+            .map(|entity| TemplateEntity {
+                pos: entity.pos,
+                block_pos: entity.block_pos,
+                nbt: self.tag(entity.tag).clone(),
+            })
+            .collect();
         (palettes, entities)
     }
 }

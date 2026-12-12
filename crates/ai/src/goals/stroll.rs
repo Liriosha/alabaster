@@ -26,7 +26,11 @@ impl RandomStrollGoal {
         RandomStrollGoal::with(speed_modifier, DEFAULT_INTERVAL, true)
     }
 
-    pub fn with(speed_modifier: f64, interval: i32, check_no_action_time: bool) -> RandomStrollGoal {
+    pub fn with(
+        speed_modifier: f64,
+        interval: i32,
+        check_no_action_time: bool,
+    ) -> RandomStrollGoal {
         RandomStrollGoal {
             wanted: [0.0; 3],
             speed_modifier,
@@ -56,7 +60,11 @@ impl RandomStrollGoal {
         self.interval = interval;
     }
 
-    pub(super) fn try_start<C: MobView>(&mut self, mob: &mut C, position: impl FnOnce(&mut C) -> Option<[f64; 3]>) -> bool {
+    pub(super) fn try_start<C: MobView>(
+        &mut self,
+        mob: &mut C,
+        position: impl FnOnce(&mut C) -> Option<[f64; 3]>,
+    ) -> bool {
         if mob.has_controlling_passenger() {
             return false;
         }
@@ -64,7 +72,11 @@ impl RandomStrollGoal {
             if self.check_no_action_time && mob.no_action_time() >= IDLE_LIMIT {
                 return false;
             }
-            if mob.random().next_int_bounded(reduced_tick_delay(self.interval)) != 0 {
+            if mob
+                .random()
+                .next_int_bounded(reduced_tick_delay(self.interval))
+                != 0
+            {
                 return false;
             }
         }
@@ -82,7 +94,8 @@ fn stroll_position<C: MobView>(water_avoiding: Option<f32>, mob: &mut C) -> Opti
         return default_random_pos(mob, HORIZONTAL, VERTICAL);
     };
     if mob.in_water() {
-        land_random_pos(mob, HORIZONTAL_IN_WATER, VERTICAL).or_else(|| default_random_pos(mob, HORIZONTAL, VERTICAL))
+        land_random_pos(mob, HORIZONTAL_IN_WATER, VERTICAL)
+            .or_else(|| default_random_pos(mob, HORIZONTAL, VERTICAL))
     } else if mob.random().next_float() >= probability {
         land_random_pos(mob, HORIZONTAL, VERTICAL)
     } else {
@@ -92,7 +105,11 @@ fn stroll_position<C: MobView>(water_avoiding: Option<f32>, mob: &mut C) -> Opti
 
 impl<C: MobView> Goal<C> for RandomStrollGoal {
     fn debug_name(&self) -> &'static str {
-        if self.water_avoiding.is_some() { "WaterAvoidingRandomStrollGoal" } else { "RandomStrollGoal" }
+        if self.water_avoiding.is_some() {
+            "WaterAvoidingRandomStrollGoal"
+        } else {
+            "RandomStrollGoal"
+        }
     }
 
     fn flags(&self) -> Flags {

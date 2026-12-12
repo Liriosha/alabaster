@@ -10,7 +10,9 @@ pub struct BlockPosKey(pub Pos);
 impl JavaHash for BlockPosKey {
     fn java_hash(&self) -> i32 {
         let [x, y, z] = self.0;
-        y.wrapping_add(z.wrapping_mul(31)).wrapping_mul(31).wrapping_add(x)
+        y.wrapping_add(z.wrapping_mul(31))
+            .wrapping_mul(31)
+            .wrapping_add(x)
     }
 }
 
@@ -26,7 +28,12 @@ const CLOCK_SPAN: u64 = 1 << 32;
 
 impl Default for BlockEntities {
     fn default() -> BlockEntities {
-        BlockEntities { index: OpenHashMap::default(), entities: Vec::new(), revisions: Vec::new(), clock: CLOCKS.fetch_add(CLOCK_SPAN, Ordering::Relaxed) }
+        BlockEntities {
+            index: OpenHashMap::default(),
+            entities: Vec::new(),
+            revisions: Vec::new(),
+            clock: CLOCKS.fetch_add(CLOCK_SPAN, Ordering::Relaxed),
+        }
     }
 }
 
@@ -41,7 +48,11 @@ impl BlockEntities {
         Some(&mut self.entities[at])
     }
 
-    pub fn get_mut_unrevised(&mut self, pos: Pos, hint: usize) -> Option<(&mut BlockEntity, usize)> {
+    pub fn get_mut_unrevised(
+        &mut self,
+        pos: Pos,
+        hint: usize,
+    ) -> Option<(&mut BlockEntity, usize)> {
         let at = self.slot_of(pos, hint)?;
         Some((&mut self.entities[at], at))
     }
@@ -51,13 +62,21 @@ impl BlockEntities {
         Some((&self.entities[at], at, self.revisions[at]))
     }
 
-    pub fn pair_mut_unrevised(&mut self, first: usize, second: usize) -> Option<(&mut BlockEntity, &mut BlockEntity)> {
+    pub fn pair_mut_unrevised(
+        &mut self,
+        first: usize,
+        second: usize,
+    ) -> Option<(&mut BlockEntity, &mut BlockEntity)> {
         if first == second || first.max(second) >= self.entities.len() {
             return None;
         }
         let (low, high) = self.entities.split_at_mut(first.max(second));
         let (low, high) = (&mut low[first.min(second)], &mut high[0]);
-        Some(if first < second { (low, high) } else { (high, low) })
+        Some(if first < second {
+            (low, high)
+        } else {
+            (high, low)
+        })
     }
 
     pub fn revise(&mut self, at: usize) {
@@ -111,7 +130,10 @@ impl BlockEntities {
 
     pub fn in_save_order(&self) -> Vec<&BlockEntity> {
         let entities: Vec<&BlockEntity> = self.iter().collect();
-        let hashes: Vec<i32> = entities.iter().map(|entity| BlockPosKey(entity.pos).java_hash()).collect();
+        let hashes: Vec<i32> = entities
+            .iter()
+            .map(|entity| BlockPosKey(entity.pos).java_hash())
+            .collect();
         let capacity = grown_capacity(new_set_capacity(), entities.len());
         hash_map_order_in(&hashes, capacity)
             .into_iter()

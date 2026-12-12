@@ -28,7 +28,8 @@ const UNTEAM: &str = "team remove calm";
 const AWAY: &[&str] = &["tp @s 0.5 -60 -20 0 0"];
 const BACK: &[&str] = &[HOME, UNTEAM];
 const PLAIN: &str = r#"summon piglin 2.5 -60 0.5 {UUID:[I;7,7,9,1],NoAI:1b,Rotation:[90f,0f],Inventory:[{id:"minecraft:gold_nugget",count:3},{id:"minecraft:porkchop",count:1}],Tags:["plain"]}"#;
-const BABY: &str = r#"summon piglin -1.5 -60 0.5 {UUID:[I;7,7,9,2],NoAI:1b,IsBaby:1b,Tags:["baby"]}"#;
+const BABY: &str =
+    r#"summon piglin -1.5 -60 0.5 {UUID:[I;7,7,9,2],NoAI:1b,IsBaby:1b,Tags:["baby"]}"#;
 const KINDS: &[&str] = &[
     r#"summon piglin -3.5 -60 -3.5 {UUID:[I;7,7,9,3],NoAI:1b,Silent:1b,IsImmuneToZombification:1b,CannotHunt:1b,TimeInOverworld:7,Tags:["immune"]}"#,
 ];
@@ -61,7 +62,12 @@ const SLAIN: &[&str] = &[
     "damage @e[tag=plain,limit=1] 100 minecraft:generic",
     "damage @e[tag=baby,limit=1] 100 minecraft:player_attack by @s",
 ];
-const CLEAR: &[&str] = &["gamerule mob_drops false", "kill @e[type=piglin]", "kill @e[type=item]", "kill @e[type=experience_orb]"];
+const CLEAR: &[&str] = &[
+    "gamerule mob_drops false",
+    "kill @e[type=piglin]",
+    "kill @e[type=item]",
+    "kill @e[type=experience_orb]",
+];
 
 const CELL: &[&str] = &[
     "gamerule random_tick_speed 0",
@@ -87,7 +93,8 @@ const HELMET: &[&str] = &[
     r#"summon item 0.5 -60 5.5 {Item:{id:"minecraft:golden_helmet",count:1},PickupDelay:0s}"#,
     r#"summon item -5.5 -60 5.5 {Item:{id:"minecraft:golden_horse_armor",count:1},PickupDelay:0s}"#,
 ];
-const NUGGETS: &[&str] = &[r#"summon item 0.5 -60 5.5 {Item:{id:"minecraft:gold_nugget",count:5},PickupDelay:0s}"#];
+const NUGGETS: &[&str] =
+    &[r#"summon item 0.5 -60 5.5 {Item:{id:"minecraft:gold_nugget",count:5},PickupDelay:0s}"#];
 const PICKING: u64 = 10;
 const ADMIRING: u64 = 125;
 const ADMIRED: &[&str] = &[
@@ -99,7 +106,12 @@ const ADMIRED: &[&str] = &[
 ];
 const COLLECTING: u64 = 45;
 const COLLECTED: &[&str] = &["clear @s minecraft:soul_torch"];
-const TRADE_GONE: &[&str] = &["kill @e[type=piglin]", "kill @e[type=item]", "attribute @s minecraft:knockback_resistance base reset", UNTEAM];
+const TRADE_GONE: &[&str] = &[
+    "kill @e[type=piglin]",
+    "kill @e[type=item]",
+    "attribute @s minecraft:knockback_resistance base reset",
+    UNTEAM,
+];
 const DYING_TICKS: u64 = 25;
 
 const PENS: &[&str] = &[
@@ -137,14 +149,24 @@ const CONVERTED: &[&str] = &[
     "execute if entity @e[type=piglin,x=20,y=-60,z=18,distance=..2]",
 ];
 const THAW: &[&str] = &["tick unfreeze"];
-const PENS_GONE: &[&str] = &["kill @e[type=zombified_piglin]", "kill @e[type=piglin]", "kill @e[type=item]"];
+const PENS_GONE: &[&str] = &[
+    "kill @e[type=zombified_piglin]",
+    "kill @e[type=piglin]",
+    "kill @e[type=item]",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scattered_scenarios(
         (vanilla, None),
         (ours, None),
         "piglins",
-        &[(OPERATOR, herd), (OPERATOR, trade), (OPERATOR, conversion), (OPERATOR, guards), (OPERATOR, riders)],
+        &[
+            (OPERATOR, herd),
+            (OPERATOR, trade),
+            (OPERATOR, conversion),
+            (OPERATOR, guards),
+            (OPERATOR, riders),
+        ],
     )
 }
 
@@ -154,7 +176,12 @@ fn summon(session: &mut Session, commands: &[&str]) -> i32 {
 }
 
 fn use_on(target: i32) -> Vec<u8> {
-    play::interact(&play::InteractRequest { entity: target, hand: 0, location: [0.0, 0.5, 0.0], secondary: false })
+    play::interact(&play::InteractRequest {
+        entity: target,
+        hand: 0,
+        location: [0.0, 0.5, 0.0],
+        secondary: false,
+    })
 }
 
 fn herd(session: &mut Session) {
@@ -167,7 +194,11 @@ fn herd(session: &mut Session) {
     commands::run(session, GOLD);
     session.step("gives a piglin gold", &[use_on(plain)], SETTLE);
     session.step("offers gold to a baby piglin", &[use_on(baby)], SETTLE);
-    session.step("offers gold to an admiring piglin", &[use_on(plain)], SETTLE);
+    session.step(
+        "offers gold to an admiring piglin",
+        &[use_on(plain)],
+        SETTLE,
+    );
     commands::run(session, EMPTY);
     commands::run(session, KINDS);
     commands::run(session, RECORDS);

@@ -17,7 +17,12 @@ const BRUSH_WEAR: i32 = 16;
 const CHEST_PITCH_SPREAD: f32 = 0.2;
 
 impl Game {
-    fn mobs_in(&self, level: usize, area: &Aabb, wanted: impl Fn(&super::entities::Entity) -> bool) -> Vec<i32> {
+    fn mobs_in(
+        &self,
+        level: usize,
+        area: &Aabb,
+        wanted: impl Fn(&super::entities::Entity) -> bool,
+    ) -> Vec<i32> {
         self.entities[level]
             .members_near(area)
             .into_iter()
@@ -25,22 +30,38 @@ impl Game {
                 Member::Entity(id) => Some(id),
                 Member::Player(_) => None,
             })
-            .filter(|id| self.entities[level].get(*id).is_some_and(|entity| entity.bounding_box().intersects(area) && wanted(entity)))
+            .filter(|id| {
+                self.entities[level]
+                    .get(*id)
+                    .is_some_and(|entity| entity.bounding_box().intersects(area) && wanted(entity))
+            })
             .collect()
     }
 
-    pub(super) fn chest_from_dispenser(&mut self, level: usize, source: Source, stack: &mut ItemStack) -> Outcome {
+    pub(super) fn chest_from_dispenser(
+        &mut self,
+        level: usize,
+        source: Source,
+        stack: &mut ItemStack,
+    ) -> Outcome {
         let target = source.target();
-        for id in self.mobs_in(level, &block_area(target), mob::equine::takes_dispensed_chest) {
+        for id in self.mobs_in(
+            level,
+            &block_area(target),
+            mob::equine::takes_dispensed_chest,
+        ) {
             let Some(entity) = self.entities[level].get_mut(id) else {
                 continue;
             };
-            if mob::equine::set_steed_slot(entity, mob::equine::CHEST_SLOT, stack.clone()) != Some(true) {
+            if mob::equine::set_steed_slot(entity, mob::equine::CHEST_SLOT, stack.clone())
+                != Some(true)
+            {
                 continue;
             }
             let sound = mob::equine::chest_sound(entity);
             let world = &mut self.shared.world.levels[level];
-            let pitch = (world.random.next_float() - world.random.next_float()) * CHEST_PITCH_SPREAD + 1.0;
+            let pitch =
+                (world.random.next_float() - world.random.next_float()) * CHEST_PITCH_SPREAD + 1.0;
             if let Some(sound) = sound {
                 world.play_sound(sound, target, 1.0, pitch);
             }
@@ -50,10 +71,19 @@ impl Game {
         Outcome::Failure
     }
 
-    pub(super) fn brush_from_dispenser(&mut self, level: usize, source: Source, stack: &mut ItemStack) -> Outcome {
+    pub(super) fn brush_from_dispenser(
+        &mut self,
+        level: usize,
+        source: Source,
+        stack: &mut ItemStack,
+    ) -> Outcome {
         let armadillos = self.mobs_in(level, &block_area(source.target()), mob::is_mob);
         let tool = stack.clone();
-        let brushed = armadillos.into_iter().any(|id| self.affect_mob(level, id, |entity, _, effects| mob::brush_by_dispenser(entity, &tool, effects)) == Some(true));
+        let brushed = armadillos.into_iter().any(|id| {
+            self.affect_mob(level, id, |entity, _, effects| {
+                mob::brush_by_dispenser(entity, &tool, effects)
+            }) == Some(true)
+        });
         if !brushed {
             return Outcome::Failure;
         }
@@ -61,7 +91,13 @@ impl Game {
         Outcome::Success
     }
 
-    pub(super) fn transform_from_dispenser(&mut self, level: usize, source: Source, stack: &mut ItemStack, transformer: u32) -> Outcome {
+    pub(super) fn transform_from_dispenser(
+        &mut self,
+        level: usize,
+        source: Source,
+        stack: &mut ItemStack,
+        transformer: u32,
+    ) -> Outcome {
         let pos = source.target();
         let face = source.facing.opposite();
         let obstacles = self.building_blockers(level, &block_area(pos));
@@ -73,11 +109,22 @@ impl Game {
             let Some(state) = optional_state(data, world, pos, &obstacles) else {
                 continue;
             };
-            let updated = if data.update_from_neighbors { world.update_from_neighbour_shapes_ticking(state, pos) } else { state };
+            let updated = if data.update_from_neighbors {
+                world.update_from_neighbour_shapes_ticking(state, pos)
+            } else {
+                state
+            };
             let old = world.block(pos);
             if let Some(table) = data.loot.and_then(loot_table) {
                 let face = (data.drop_strategy == DropStrategy::ClickedFace).then_some(face);
-                let drop = InteractDrop { table, state: old, pos, face, tool: stack.clone(), user: EntityParams::default() };
+                let drop = InteractDrop {
+                    table,
+                    state: old,
+                    pos,
+                    face,
+                    tool: stack.clone(),
+                    user: EntityParams::default(),
+                };
                 for entity in interact_drops(&mut self.shared, level, &drop) {
                     self.spawn_entity(level, entity);
                 }

@@ -5,13 +5,17 @@ use crate::engine::{LayerKind, LightEngine, Source};
 use crate::occlusion::{opacity, shape_occludes};
 use crate::pos::{Direction, Node, block_node, section_node};
 use crate::queue::{
-    decrease_skip_one_direction, from_level, increase_only_one_direction, increase_skip_one_direction, is_from_empty_shape,
-    propagates,
+    decrease_skip_one_direction, from_level, increase_only_one_direction,
+    increase_skip_one_direction, is_from_empty_shape, propagates,
 };
 use crate::sky_storage::SkyLayer;
 
 impl LayerKind for SkyLayer {
-    fn check_node<G: LightChunkGetter>(engine: &mut LightEngine<Self>, chunks: &mut ChunkCache<G>, node: i64) {
+    fn check_node<G: LightChunkGetter>(
+        engine: &mut LightEngine<Self>,
+        chunks: &mut ChunkCache<G>,
+        node: i64,
+    ) {
         engine.check_sky_node(chunks, node);
     }
 
@@ -41,7 +45,11 @@ impl LayerKind for SkyLayer {
                 continue;
             }
             let from_light = *from_state.get_or_insert_with(|| {
-                if is_from_empty_shape(entry) { BlockState::AIR.light() } else { chunks.state(from.node).light() }
+                if is_from_empty_shape(entry) {
+                    BlockState::AIR.light()
+                } else {
+                    chunks.state(from.node).light()
+                }
             });
             if shape_occludes(from_light, to_state, direction) {
                 continue;
@@ -51,7 +59,11 @@ impl LayerKind for SkyLayer {
             if new_level > 1 {
                 engine.enqueue_increase(
                     to.pack(),
-                    increase_skip_one_direction(new_level, to_state.is_empty_shape(), direction.opposite()),
+                    increase_skip_one_direction(
+                        new_level,
+                        to_state.is_empty_shape(),
+                        direction.opposite(),
+                    ),
                 );
             }
             engine.propagate_from_empty_sections(to, direction, new_level, true, empty_below);
@@ -79,10 +91,16 @@ impl LayerKind for SkyLayer {
             }
             if to_level < old_level {
                 engine.storage.set_level(slot, to_index, 0);
-                engine.enqueue_decrease(to.pack(), decrease_skip_one_direction(to_level, direction.opposite()));
+                engine.enqueue_decrease(
+                    to.pack(),
+                    decrease_skip_one_direction(to_level, direction.opposite()),
+                );
                 engine.propagate_from_empty_sections(to, direction, to_level, false, empty_below);
             } else {
-                engine.enqueue_increase(to.pack(), increase_only_one_direction(to_level, false, direction.opposite()));
+                engine.enqueue_increase(
+                    to.pack(),
+                    increase_only_one_direction(to_level, false, direction.opposite()),
+                );
             }
         }
     }
@@ -101,15 +119,26 @@ impl LightEngine<SkyLayer> {
         }
         let (section_x, section_y, section_z) = (x >> 4, y >> 4, z >> 4);
         let mut empty = 0;
-        while !self.storage.storing(section_node(section_x, section_y - empty - 1, section_z))
-            && self.storage.has_light_data_at_or_below(section_y - empty - 1)
+        while !self
+            .storage
+            .storing(section_node(section_x, section_y - empty - 1, section_z))
+            && self
+                .storage
+                .has_light_data_at_or_below(section_y - empty - 1)
         {
             empty += 1;
         }
         empty
     }
 
-    fn propagate_from_empty_sections(&mut self, to: Node, direction: Direction, level: u8, increase: bool, empty_below: i32) {
+    fn propagate_from_empty_sections(
+        &mut self,
+        to: Node,
+        direction: Direction,
+        level: u8,
+        increase: bool,
+        empty_below: i32,
+    ) {
         if empty_below == 0 {
             return;
         }
@@ -120,18 +149,27 @@ impl LightEngine<SkyLayer> {
         let mut section_y = (to.y >> 4) - 1;
         let bottom = section_y - empty_below + 1;
         while section_y >= bottom {
-            if self.storage.storing(section_node(x >> 4, section_y, z >> 4)) {
+            if self
+                .storage
+                .storing(section_node(x >> 4, section_y, z >> 4))
+            {
                 let min_y = section_y << 4;
                 for local_y in (0..16).rev() {
                     let node = block_node(x, min_y + local_y, z);
                     if increase {
                         self.storage.set_stored_level(node, level);
                         if level > 1 {
-                            self.enqueue_increase(node, increase_skip_one_direction(level, true, direction.opposite()));
+                            self.enqueue_increase(
+                                node,
+                                increase_skip_one_direction(level, true, direction.opposite()),
+                            );
                         }
                     } else {
                         self.storage.set_stored_level(node, 0);
-                        self.enqueue_decrease(node, decrease_skip_one_direction(level, direction.opposite()));
+                        self.enqueue_decrease(
+                            node,
+                            decrease_skip_one_direction(level, direction.opposite()),
+                        );
                     }
                 }
             }

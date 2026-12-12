@@ -31,7 +31,9 @@ fn input_name(input: ClickInput) -> &'static str {
 }
 
 fn changed_slots(changed: &[(i16, Option<HashedItem>)]) -> String {
-    let size = ((changed.len() as f64 / LOAD_FACTOR).ceil() as usize).next_power_of_two().max(2);
+    let size = ((changed.len() as f64 / LOAD_FACTOR).ceil() as usize)
+        .next_power_of_two()
+        .max(2);
     let mask = size - 1;
     let mut table: Vec<Option<(i32, Option<&HashedItem>)>> = vec![None; size];
     let mut zero = None;
@@ -49,8 +51,13 @@ fn changed_slots(changed: &[(i16, Option<HashedItem>)]) -> String {
         }
         table[position] = Some((key, item.as_ref()));
     }
-    let entries = zero.map(|item| (0, item)).into_iter().chain(table.into_iter().rev().flatten());
-    let texts: Vec<String> = entries.map(|(key, item)| format!("{key}=>{}", hashed(item))).collect();
+    let entries = zero
+        .map(|item| (0, item))
+        .into_iter()
+        .chain(table.into_iter().rev().flatten());
+    let texts: Vec<String> = entries
+        .map(|(key, item)| format!("{key}=>{}", hashed(item)))
+        .collect();
     format!("{{{}}}", texts.join(", "))
 }
 
@@ -64,8 +71,16 @@ fn hashed(item: Option<&HashedItem>) -> String {
         return "<empty>".to_owned();
     };
     let name = registered(ITEMS, item.item);
-    let added: Vec<String> = item.added.iter().map(|(kind, hash)| format!("{}={hash}", registered(COMPONENT_TYPES, *kind))).collect();
-    let removed: Vec<&str> = item.removed.iter().map(|kind| registered(COMPONENT_TYPES, *kind)).collect();
+    let added: Vec<String> = item
+        .added
+        .iter()
+        .map(|(kind, hash)| format!("{}={hash}", registered(COMPONENT_TYPES, *kind)))
+        .collect();
+    let removed: Vec<&str> = item
+        .removed
+        .iter()
+        .map(|kind| registered(COMPONENT_TYPES, *kind))
+        .collect();
     format!(
         "ActualItem[item=Reference{{ResourceKey[{ITEMS} / {name}]={name}}}, count={}, components=HashedPatchMap[addedComponents={{{}}}, removedComponents=[{}]]]",
         item.count,
@@ -75,5 +90,8 @@ fn hashed(item: Option<&HashedItem>) -> String {
 }
 
 fn registered(registry: &str, id: i32) -> &'static str {
-    usize::try_from(id).ok().and_then(|id| calcite_data::registry(registry)?.name_of(id)).unwrap_or_default()
+    usize::try_from(id)
+        .ok()
+        .and_then(|id| calcite_data::registry(registry)?.name_of(id))
+        .unwrap_or_default()
 }

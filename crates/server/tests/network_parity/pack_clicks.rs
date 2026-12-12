@@ -50,13 +50,31 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn summon(session: &mut Session, command: &str, kind: &str) -> i32 {
-    session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
-    let kind = registry("minecraft:entity_type").and_then(|types| types.id_of(kind)).expect("vanilla has pack animals") as i32;
-    session.transcript.spawned.iter().rev().find(|(_, spawned)| *spawned == kind).map(|(id, _)| *id).expect("the pack animal was summoned")
+    session.step(
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+        SETTLE,
+    );
+    let kind = registry("minecraft:entity_type")
+        .and_then(|types| types.id_of(kind))
+        .expect("vanilla has pack animals") as i32;
+    session
+        .transcript
+        .spawned
+        .iter()
+        .rev()
+        .find(|(_, spawned)| *spawned == kind)
+        .map(|(id, _)| *id)
+        .expect("the pack animal was summoned")
 }
 
 fn open(session: &mut Session, label: &str, entity: i32, container: i32) {
-    let request = InteractRequest { entity, hand: 0, location: [0.0, 1.0, 0.0], secondary: true };
+    let request = InteractRequest {
+        entity,
+        hand: 0,
+        location: [0.0, 1.0, 0.0],
+        secondary: true,
+    };
     session.step(label, &[play::interact(&request)], SETTLE);
     session.transcript.container = container;
 }
@@ -64,10 +82,22 @@ fn open(session: &mut Session, label: &str, entity: i32, container: i32) {
 fn shift_clicks(session: &mut Session, container: i32, clicks: &[(&str, i16)]) {
     for &(label, slot) in clicks {
         let state_id = session.transcript.state_id;
-        let packet = play::container_click(&ContainerClick { container, state_id, slot, button: 0, input: ClickInput::QuickMove, changed: Vec::new(), carried: None });
+        let packet = play::container_click(&ContainerClick {
+            container,
+            state_id,
+            slot,
+            button: 0,
+            input: ClickInput::QuickMove,
+            changed: Vec::new(),
+            carried: None,
+        });
         session.step(label, &[packet], SETTLE);
     }
-    session.step("closes the pack", &[play::container_close(container)], SETTLE);
+    session.step(
+        "closes the pack",
+        &[play::container_close(container)],
+        SETTLE,
+    );
 }
 
 fn pack(session: &mut Session) {

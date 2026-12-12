@@ -1,6 +1,6 @@
 use crate::outbox::Outbox;
-use std::mem;
 use crate::world::game_events::Context;
+use std::mem;
 use std::sync::LazyLock;
 
 use calcite_data::attribute_ids::{
@@ -9,9 +9,8 @@ use calcite_data::attribute_ids::{
 use calcite_protocol::play;
 use calcite_random::RandomSource;
 
-
-use super::body::{Footstep, Motion, bounce_sound};
 use super::advancements::Broadcast;
+use super::body::{Footstep, Motion, bounce_sound};
 use super::breaking::BlockDrop;
 use super::chunks::{View, view_distance};
 use super::death::Kill;
@@ -20,18 +19,18 @@ use super::locator::LocatorIcon;
 use super::menu::Drop;
 use super::{CREATIVE, PlayListener, SPECTATOR};
 use crate::game::entities::Entity;
-use crate::game::send;
+use crate::game::explosion::Explosion;
 use crate::game::scoreboard::Scoreboard;
+use crate::game::send;
 use crate::game::tracking::Subject;
 use crate::world::beacon::BeaconEvent;
-use crate::world::crafter::Crafted;
 use crate::world::blocks::Pos;
+use crate::world::crafter::Crafted;
+use crate::world::dispensing::DispenseRequest;
 use crate::world::drops::ItemDrop;
 use crate::world::falling::Fall;
-use crate::world::tnt::Primed;
-use crate::world::dispensing::DispenseRequest;
-use crate::game::explosion::Explosion;
 use crate::world::interaction::Experience;
+use crate::world::tnt::Primed;
 
 const SWIM_PITCH_SPREAD: f32 = 0.4;
 static SWIM_SOUND: LazyLock<u32> = LazyLock::new(|| {
@@ -42,7 +41,11 @@ static SWIM_SOUND: LazyLock<u32> = LazyLock::new(|| {
 
 pub enum Signal {
     BlockedMob(i32),
-    Enchanted(&'static calcite_data::EntityEffect, i32, calcite_items::EquipmentSlot),
+    Enchanted(
+        &'static calcite_data::EntityEffect,
+        i32,
+        calcite_items::EquipmentSlot,
+    ),
     Moved([f64; 3]),
     Pushed(i32, [f64; 3]),
     Stepped(Footstep),
@@ -64,11 +67,18 @@ pub enum Signal {
     Primed(Primed),
     Dispense(Box<DispenseRequest>),
     Explode(Box<Explosion>),
-    Global { kind: i32, pos: Pos, data: i32 },
+    Global {
+        kind: i32,
+        pos: Pos,
+        data: i32,
+    },
     Own(Vec<u8>),
     Experience(Experience),
     Drop(ItemDrop),
-    WakeUp { forceful: bool, risen: bool },
+    WakeUp {
+        forceful: bool,
+        risen: bool,
+    },
     RidingJump(i32),
     OpenVehicleInventory,
     Announce(Broadcast),
@@ -89,7 +99,11 @@ pub enum Signal {
     },
     Removed,
     LeftVehicle(i32),
-    GameEvent(calcite_data::GameEvent, [f64; 3], crate::world::game_events::Context),
+    GameEvent(
+        calcite_data::GameEvent,
+        [f64; 3],
+        crate::world::game_events::Context,
+    ),
     SpinAttack(super::item_use::SpinStrike),
     HurtByPlayer(u128, Box<super::advancements::Hurt>),
     Struck(Box<super::advancements::Hurt>, Option<i32>),
@@ -119,13 +133,23 @@ pub enum Signal {
     AngerBees(Pos),
     AngerPiglins(bool),
     Protector(crate::world::creaking_heart::ProtectorRemoval),
-    NestDestroyed(Box<(calcite_data::BlockState, calcite_items::ItemStack, i32, bool)>),
+    NestDestroyed(
+        Box<(
+            calcite_data::BlockState,
+            calcite_items::ItemStack,
+            i32,
+            bool,
+        )>,
+    ),
     PufferTouch(i32, [f64; 3]),
     CubeTouch(i32, [f64; 3]),
     SulfurPush(i32, [f64; 3]),
     ForgiveDead([i32; 3]),
     ThrownPickup(Box<(calcite_items::ItemStack, u128)>),
-    RaidOmen { origin: [i32; 3], amplifier: i32 },
+    RaidOmen {
+        origin: [i32; 3],
+        amplifier: i32,
+    },
 }
 
 pub enum Hearers {
@@ -220,8 +244,11 @@ impl Subject for PlayListener {
     fn update_data_before_sync(&mut self) {
         if self.entity_data.effects_dirty() {
             let look = crate::game::effect_rules::effect_look(&self.effects);
-            self.entity_data
-                .update_dirty_effects(self.game_mode == SPECTATOR, self.effects.is_empty(), look);
+            self.entity_data.update_dirty_effects(
+                self.game_mode == SPECTATOR,
+                self.effects.is_empty(),
+                look,
+            );
         }
     }
 
@@ -258,7 +285,10 @@ impl Subject for PlayListener {
 
     fn pairing_extras(&self) -> Vec<Vec<u8>> {
         let attributes = self.attributes.syncable(self.entity_id);
-        attributes.into_iter().chain(pairing_packet(self.entity_id, &self.inventory)).collect()
+        attributes
+            .into_iter()
+            .chain(pairing_packet(self.entity_id, &self.inventory))
+            .collect()
     }
 
     fn collisions(&self) -> Option<[bool; 2]> {
@@ -353,7 +383,9 @@ impl PlayListener {
 
     pub fn emblem(&self, board: &Scoreboard, default_style: &str) -> Emblem {
         Emblem {
-            team_color: board.team_of(&self.profile.name).and_then(|team| team.color),
+            team_color: board
+                .team_of(&self.profile.name)
+                .and_then(|team| team.color),
             icon: self.locator_icon(default_style),
         }
     }
@@ -372,7 +404,10 @@ impl PlayListener {
     }
 
     pub fn settle_if_quiet(&mut self) -> bool {
-        if self.movement.body.has_motions() || !self.sight.signals.is_empty() || self.advancements.has_reward_work() {
+        if self.movement.body.has_motions()
+            || !self.sight.signals.is_empty()
+            || self.advancements.has_reward_work()
+        {
             return false;
         }
         self.sight.defers_own = false;
@@ -402,7 +437,10 @@ impl PlayListener {
     }
 
     pub fn awaits_enchanted(&self) -> bool {
-        self.sight.signals.iter().any(|signal| matches!(signal, Signal::Enchanted(..)))
+        self.sight
+            .signals
+            .iter()
+            .any(|signal| matches!(signal, Signal::Enchanted(..)))
     }
 
     pub(super) fn signal(&mut self, signal: Signal) {
@@ -443,15 +481,34 @@ impl PlayListener {
                 Motion::SteppedOn { .. } => {}
                 Motion::Bounced(pos) => signals.push(Signal::Bounced(bounce_sound(pos))),
                 Motion::Swam { volume, position } => {
-                    let pitch = 1.0 + (self.random.next_float() - self.random.next_float()) * SWIM_PITCH_SPREAD;
-                    signals.push(Signal::Stepped(Footstep { sound: (*SWIM_SOUND).into(), volume, pitch, position }));
+                    let pitch = 1.0
+                        + (self.random.next_float() - self.random.next_float()) * SWIM_PITCH_SPREAD;
+                    signals.push(Signal::Stepped(Footstep {
+                        sound: (*SWIM_SOUND).into(),
+                        volume,
+                        pitch,
+                        position,
+                    }));
                 }
                 Motion::Chimed(position) => {
-                    let chime = self.movement.body.chime(self.timers.age as i32, position, || self.random.next_float());
+                    let chime = self
+                        .movement
+                        .body
+                        .chime(self.timers.age as i32, position, || {
+                            self.random.next_float()
+                        });
                     signals.extend(chime.map(Signal::Stepped));
                 }
-                Motion::Vibrated { event, position, affected } => {
-                    signals.push(Signal::GameEvent(event, position, Context::of(Some(source), affected)));
+                Motion::Vibrated {
+                    event,
+                    position,
+                    affected,
+                } => {
+                    signals.push(Signal::GameEvent(
+                        event,
+                        position,
+                        Context::of(Some(source), affected),
+                    ));
                 }
             }
         }

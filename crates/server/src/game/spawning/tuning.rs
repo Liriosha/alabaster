@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
-use serde::Deserialize;
 use calcite_data::{entity_type_id, entity_types, mob_category, spawn_type};
+use serde::Deserialize;
 
 const BUILT_IN: &str = include_str!("../../../data/spawning.toml");
 
@@ -203,17 +203,23 @@ impl Tuning {
 
 fn parse(text: &str) -> Result<Tuning, String> {
     let mut file: File = toml::from_str(text).map_err(|error| error.to_string())?;
-    file.generation.category_index =
-        mob_category(&file.generation.category).ok_or_else(|| format!("{} is not a mob category", file.generation.category))?;
+    file.generation.category_index = mob_category(&file.generation.category)
+        .ok_or_else(|| format!("{} is not a mob category", file.generation.category))?;
     let mut rules = vec![None; entity_types().len()];
     for (name, rule) in file.rules {
         let kind = entity_type_id(&name).ok_or_else(|| format!("{name} is not an entity type"))?;
         if !spawn_type(kind).registered {
             return Err(format!("{name} has a spawn rule but no spawn placement"));
         }
-        let needs_tag = matches!(rule.rule, RuleKind::Animal | RuleKind::BrightOn | RuleKind::SkeletonHorse | RuleKind::BelowTag);
+        let needs_tag = matches!(
+            rule.rule,
+            RuleKind::Animal | RuleKind::BrightOn | RuleKind::SkeletonHorse | RuleKind::BelowTag
+        );
         if needs_tag != rule.tag.is_some() {
-            return Err(format!("{name}'s rule {:?} takes a tag only when it tests the block below", rule.rule));
+            return Err(format!(
+                "{name}'s rule {:?} takes a tag only when it tests the block below",
+                rule.rule
+            ));
         }
         rules[kind] = Some(Rule {
             kind: rule.rule,
@@ -223,8 +229,13 @@ fn parse(text: &str) -> Result<Tuning, String> {
             one_in: rule.one_in,
         });
     }
-    if let Some(missing) = (0..entity_types().len()).find(|&kind| spawn_type(kind).registered && rules[kind].is_none()) {
-        return Err(format!("{} has a spawn placement but no spawn rule", entity_types()[missing].name));
+    if let Some(missing) =
+        (0..entity_types().len()).find(|&kind| spawn_type(kind).registered && rules[kind].is_none())
+    {
+        return Err(format!(
+            "{} has a spawn placement but no spawn rule",
+            entity_types()[missing].name
+        ));
     }
     Ok(Tuning {
         natural: file.natural,
@@ -237,10 +248,13 @@ fn parse(text: &str) -> Result<Tuning, String> {
 }
 
 pub fn check() -> Result<(), String> {
-    parse(BUILT_IN).map(|_| ()).map_err(|error| format!("data/spawning.toml: {error}"))
+    parse(BUILT_IN)
+        .map(|_| ())
+        .map_err(|error| format!("data/spawning.toml: {error}"))
 }
 
 pub fn tuning() -> &'static Tuning {
-    static TUNING: LazyLock<Tuning> = LazyLock::new(|| parse(BUILT_IN).expect("data/spawning.toml was checked at startup"));
+    static TUNING: LazyLock<Tuning> =
+        LazyLock::new(|| parse(BUILT_IN).expect("data/spawning.toml was checked at startup"));
     &TUNING
 }

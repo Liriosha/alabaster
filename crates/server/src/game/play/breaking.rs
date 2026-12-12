@@ -4,7 +4,6 @@ use calcite_data::game_rule_ids::BLOCK_DROPS;
 use calcite_data::{BlockState, DestroyRule, PlayerDestroyRule, WillDestroyRule, registry, tagged};
 use calcite_items::{EquipmentSlot, ItemStack, Patch, Value, item_tag};
 
-
 use super::PlayListener;
 use super::mining::Tool;
 use super::scores::Scores;
@@ -72,7 +71,8 @@ impl PlayListener {
             if item_name(stack.item) == DEBUG_STICK {
                 let mut stick = stack;
                 self.debug_stick(&mut stick, pos, false, commands, shared);
-                self.inventory.set_item_by_slot(EquipmentSlot::MainHand, Some(stick));
+                self.inventory
+                    .set_item_by_slot(EquipmentSlot::MainHand, Some(stick));
                 return false;
             }
             if Tool::of(&stack).is_some_and(|tool| !tool.breaks_in_creative) && instabuild {
@@ -98,9 +98,13 @@ impl PlayListener {
             prevents_drops: instabuild,
             correct_tool: self.has_correct_tool_for_drops(state),
             shatters_pots: self.main_hand().is_some_and(shatters_pots),
-            keeps_bees: self.main_hand().is_some_and(|tool| has_enchantment_tagged(tool, PREVENTS_BEE_SPAWNS)),
+            keeps_bees: self
+                .main_hand()
+                .is_some_and(|tool| has_enchantment_tagged(tool, PREVENTS_BEE_SPAWNS)),
             block_drops: shared.world.rules.boolean(BLOCK_DROPS),
-            shears: self.main_hand().is_some_and(|tool| item_name(tool.item) == SHEARS),
+            shears: self
+                .main_hand()
+                .is_some_and(|tool| item_name(tool.item) == SHEARS),
         };
         if !instabuild && state.block().will_destroy_rule() == WillDestroyRule::DoublePlant {
             self.drop_before_removal(state, pos, shared);
@@ -114,7 +118,9 @@ impl PlayListener {
             self.signal(Signal::AngerPiglins(false));
         }
         let bees = level.beehive_bees(pos);
-        let released = (!instabuild && !breaker.keeps_bees).then(|| level.hive_release(pos, state, ReleaseStatus::Emergency, Some(self.uuid()))).flatten();
+        let released = (!instabuild && !breaker.keeps_bees)
+            .then(|| level.hive_release(pos, state, ReleaseStatus::Emergency, Some(self.uuid())))
+            .flatten();
         let block_entity = level.block_entity(pos).map(BlockEntity::loot);
         let replacement = level.block(pos).fluid_block();
         let changed = level.set_block(pos, replacement, UPDATE_ALL);
@@ -129,26 +135,52 @@ impl PlayListener {
         let correct_tool = self.has_correct_tool_for_drops(adjusted);
         let tool = self.main_hand().cloned();
         let tool_before = tool.clone();
-        self.mine_block(adjusted, &mut Wear { shared, commands, scores });
+        self.mine_block(
+            adjusted,
+            &mut Wear {
+                shared,
+                commands,
+                scores,
+            },
+        );
         if changed && correct_tool {
             self.award_named_stat(MINED, state.block().name(), 1, commands, scores);
-            self.food.cause_exhaustion(MINING_EXHAUSTION, self.abilities.invulnerable());
+            self.food
+                .cause_exhaustion(MINING_EXHAUSTION, self.abilities.invulnerable());
             let rule = state.block().player_destroy_rule();
             let hive = block_entity.is_some() && rule == PlayerDestroyRule::Beehive;
-            let melts = tool.as_ref().is_none_or(|tool| !has_enchantment_tagged(tool, PREVENTS_ICE_MELTING));
+            let melts = tool
+                .as_ref()
+                .is_none_or(|tool| !has_enchantment_tagged(tool, PREVENTS_ICE_MELTING));
             if rule != PlayerDestroyRule::DoublePlant {
-                let miner = calcite_loot::EntityParams { this: self.loot_facts(shared), ..calcite_loot::EntityParams::default() };
-                self.signal(Signal::DropResources(Box::new(BlockDrop { state: adjusted, pos, tool, block_entity, breaker: miner })));
+                let miner = calcite_loot::EntityParams {
+                    this: self.loot_facts(shared),
+                    ..calcite_loot::EntityParams::default()
+                };
+                self.signal(Signal::DropResources(Box::new(BlockDrop {
+                    state: adjusted,
+                    pos,
+                    tool,
+                    block_entity,
+                    breaker: miner,
+                })));
             }
             match rule {
                 PlayerDestroyRule::Ice if melts => {
-                    let melted = state.block().melts_into().expect("an ice block melts into a state");
+                    let melted = state
+                        .block()
+                        .melts_into()
+                        .expect("an ice block melts into a state");
                     self.signal(Signal::MeltBrokenIce(pos, melted));
                 }
                 PlayerDestroyRule::TurtleEgg => self.signal(Signal::CrackEgg(pos, Some(adjusted))),
                 _ => {}
             }
-            let bees = bees.map(|bees| bees - released.as_ref().map_or(0, |release| release.releases.len()));
+            let bees = bees.map(|bees| {
+                bees - released
+                    .as_ref()
+                    .map_or(0, |release| release.releases.len())
+            });
             let releasing = hive && !breaker.keeps_bees && released.is_some();
             if hive && !breaker.keeps_bees {
                 if let Some(release) = released {
@@ -158,17 +190,35 @@ impl PlayListener {
                 self.signal(Signal::AngerBees(pos));
             }
             if let Some(bees) = bees {
-                let with = tool_before.unwrap_or_else(|| ItemStack::new(0, 0, calcite_items::Patch::default()));
-                self.signal(Signal::NestDestroyed(Box::new((state, with, bees as i32, releasing))));
+                let with = tool_before
+                    .unwrap_or_else(|| ItemStack::new(0, 0, calcite_items::Patch::default()));
+                self.signal(Signal::NestDestroyed(Box::new((
+                    state,
+                    with,
+                    bees as i32,
+                    releasing,
+                ))));
             }
         }
         true
     }
 
     fn drop_before_removal(&self, state: BlockState, pos: Pos, shared: &mut Shared) {
-        let tool = self.main_hand().cloned().unwrap_or_else(|| ItemStack::new(0, 0, Patch::default()));
-        let miner = calcite_loot::EntityParams { this: self.loot_facts(shared), ..calcite_loot::EntityParams::default() };
-        shared.world.levels[self.level].drop_block_loot(state, pos, &tool, LootBreaker::Known(&miner), None);
+        let tool = self
+            .main_hand()
+            .cloned()
+            .unwrap_or_else(|| ItemStack::new(0, 0, Patch::default()));
+        let miner = calcite_loot::EntityParams {
+            this: self.loot_facts(shared),
+            ..calcite_loot::EntityParams::default()
+        };
+        shared.world.levels[self.level].drop_block_loot(
+            state,
+            pos,
+            &tool,
+            LootBreaker::Known(&miner),
+            None,
+        );
     }
 
     fn mine_block(&mut self, state: BlockState, wear: &mut Wear) {
@@ -180,7 +230,11 @@ impl PlayListener {
         };
         let item = stack.item;
         let shears = item_name(item) == SHEARS;
-        let wears = if shears { !has_tag(state, FIRE) } else { state.block().destroy_time() != 0.0 };
+        let wears = if shears {
+            !has_tag(state, FIRE)
+        } else {
+            state.block().destroy_time() != 0.0
+        };
         if wears && tool.damage_per_block > 0 {
             self.hurt_equipped(EquipmentSlot::MainHand, tool.damage_per_block, wear);
         }

@@ -22,7 +22,11 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn command(party: &mut Party<'_>, command: &str) {
-    party.step(OPERATOR, &format!("/{command}"), &[play::chat_command(command)]);
+    party.step(
+        OPERATOR,
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+    );
 }
 
 fn joins(party: &mut Party<'_>) {
@@ -39,9 +43,24 @@ fn plot(party: &mut Party<'_>) {
     command(party, HOME);
     command(party, BESIDE);
     command(party, SADDLED);
-    let pig_type = registry(ENTITY_TYPES).and_then(|types| types.id_of(PIG)).expect("vanilla has pigs") as i32;
-    let pig = party.session(OPERATOR).transcript.spawned.iter().rev().find(|(_, kind)| *kind == pig_type).map(|(id, _)| *id).expect("a pig was summoned");
-    let mount = play::interact(&play::InteractRequest { entity: pig, hand: 0, location: [0.0, 0.5, 0.0], secondary: false });
+    let pig_type = registry(ENTITY_TYPES)
+        .and_then(|types| types.id_of(PIG))
+        .expect("vanilla has pigs") as i32;
+    let pig = party
+        .session(OPERATOR)
+        .transcript
+        .spawned
+        .iter()
+        .rev()
+        .find(|(_, kind)| *kind == pig_type)
+        .map(|(id, _)| *id)
+        .expect("a pig was summoned");
+    let mount = play::interact(&play::InteractRequest {
+        entity: pig,
+        hand: 0,
+        location: [0.0, 0.5, 0.0],
+        secondary: false,
+    });
     party.step(OPERATOR, "mounts the pig", &[mount]);
     party.leave(OPERATOR);
     joins(party);
@@ -49,5 +68,10 @@ fn plot(party: &mut Party<'_>) {
     party.step(OPERATOR, "stands up", &[play::player_input(false)]);
     party.leave(OPERATOR);
     joins(party);
-    party.step_for(OPERATOR, &format!("/{CLEARED}"), &[play::chat_command(CLEARED)], DYING);
+    party.step_for(
+        OPERATOR,
+        &format!("/{CLEARED}"),
+        &[play::chat_command(CLEARED)],
+        DYING,
+    );
 }

@@ -43,13 +43,20 @@ const LOOT: &[&str] = &[
     r#"summon item 0.5 -60 6.5 {Item:{id:"minecraft:wheat_seeds",count:5}}"#,
     r#"summon item 0.5 -60 6.5 {Item:{id:"minecraft:stone",count:1}}"#,
 ];
-const STRUCK_BED: &[&str] = &["setblock 29 -60 30 red_bed[facing=east,part=foot,occupied=true]", "setblock 30 -60 30 red_bed[facing=east,part=head,occupied=true]"];
+const STRUCK_BED: &[&str] = &[
+    "setblock 29 -60 30 red_bed[facing=east,part=foot,occupied=true]",
+    "setblock 30 -60 30 red_bed[facing=east,part=head,occupied=true]",
+];
 const STRUCK: &str = r#"summon villager 30.5 -60 30.5 {NoAI:1b,Silent:1b,Tags:["struck"],CustomName:"Zap",sleeping_pos:[I;30,-60,30]}"#;
 const BYSTANDER: &str = r#"summon villager 10.5 -60 -18.5 {NoAI:1b,Silent:1b,Tags:["bystander"]}"#;
 const SURGE_TICKS: u64 = 40;
 
 fn wait(session: &mut Session, command: &str) {
-    session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+    session.step(
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+        SETTLE,
+    );
 }
 
 fn village(session: &mut Session) {
@@ -68,21 +75,56 @@ fn village(session: &mut Session) {
     for command in LOOT {
         wait(session, command);
     }
-    run(session, &["execute as @e[tag=eater] run data get entity @s Inventory"]);
+    run(
+        session,
+        &["execute as @e[tag=eater] run data get entity @s Inventory"],
+    );
     run(session, STRUCK_BED);
     wait(session, STRUCK);
-    run(session, &["tick freeze", "summon minecraft:lightning_bolt 30.5 -60 30.5"]);
+    run(
+        session,
+        &[
+            "tick freeze",
+            "summon minecraft:lightning_bolt 30.5 -60 30.5",
+        ],
+    );
     step_ticks_at_once(session, STRIKE_TICKS);
     run(session, &["kill @e[type=lightning_bolt]"]);
     step_ticks_at_once(session, WAKE_TICKS);
-    run(session, &["execute if entity @e[type=witch] run tellraw @s \"witch\"", "data get entity @e[type=witch,limit=1] sleeping_pos", "gamerule mob_drops false", "kill @e[type=witch]", "fill 29 -60 30 30 -60 30 air"]);
+    run(
+        session,
+        &[
+            "execute if entity @e[type=witch] run tellraw @s \"witch\"",
+            "data get entity @e[type=witch,limit=1] sleeping_pos",
+            "gamerule mob_drops false",
+            "kill @e[type=witch]",
+            "fill 29 -60 30 30 -60 30 air",
+        ],
+    );
     run(session, &["tick unfreeze"]);
     wait(session, BYSTANDER);
-    run(session, &["tick freeze", "summon minecraft:lightning_bolt 10.5 -60 -10.5"]);
+    run(
+        session,
+        &[
+            "tick freeze",
+            "summon minecraft:lightning_bolt 10.5 -60 -10.5",
+        ],
+    );
     step_ticks_at_once(session, SURGE_TICKS);
-    run(session, &["tick unfreeze", "advancement revoke @s only minecraft:adventure/lightning_rod_with_villager_no_fire"]);
+    run(
+        session,
+        &[
+            "tick unfreeze",
+            "advancement revoke @s only minecraft:adventure/lightning_rod_with_villager_no_fire",
+        ],
+    );
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "villager-life", &[(OPERATOR, village)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "villager-life",
+        &[(OPERATOR, village)],
+    )
 }

@@ -1,23 +1,27 @@
 use calcite_ai::{
-    EndermanFreezeWhenLookedAt, EndermanLeaveBlockGoal, EndermanLookForPlayerGoal, EndermanTakeBlockGoal, FloatGoal, HurtByTargetGoal, LookAtPlayerGoal, MeleeAttackGoal,
-    NearestAttackableTargetGoal, Prey, RandomLookAroundGoal, RandomStrollGoal, ResetUniversalAngerTargetGoal,
+    EndermanFreezeWhenLookedAt, EndermanLeaveBlockGoal, EndermanLookForPlayerGoal,
+    EndermanTakeBlockGoal, FloatGoal, HurtByTargetGoal, LookAtPlayerGoal, MeleeAttackGoal,
+    NearestAttackableTargetGoal, Prey, RandomLookAroundGoal, RandomStrollGoal,
+    ResetUniversalAngerTargetGoal,
 };
 use calcite_data::attribute_ids::MOVEMENT_SPEED;
-use calcite_data::entity_data_ids::{ENDERMAN_DATA_CARRY_STATE, ENDERMAN_DATA_CREEPY, ENDERMAN_DATA_STARED_AT};
+use calcite_data::entity_data_ids::{
+    ENDERMAN_DATA_CARRY_STATE, ENDERMAN_DATA_CREEPY, ENDERMAN_DATA_STARED_AT,
+};
 use calcite_data::{BlockState, data_serializers};
 use calcite_nbt::{Compound, Tag};
 use calcite_pathfinding::PathType;
 use calcite_protocol::play::EntityValue;
 
-use super::super::{MobKind, MobState};
 use super::super::fauna::Anger;
 use super::super::voice::{Voice, sound_id};
-use super::endermite::ENDERMITE;
+use super::super::{MobKind, MobState};
 use super::Hostile;
+use super::endermite::ENDERMITE;
 use crate::game::entities::data::SynchedData;
 use crate::game::entities::entity::{Behavior, Entity};
-use crate::game::entities::tick::Effect;
 use crate::game::entities::states::{block_state, encode_state};
+use crate::game::entities::tick::Effect;
 use crate::game::play::attributes::Attributes;
 
 pub const ENDERMAN: &str = "minecraft:enderman";
@@ -66,7 +70,10 @@ impl Enderman {
     }
 
     pub fn load(&mut self, tag: &Compound, data: &mut SynchedData) {
-        let state = tag.get(CARRIED).and_then(|tag| block_state(tag).into_result().ok()).filter(|state| !state.is_air());
+        let state = tag
+            .get(CARRIED)
+            .and_then(|tag| block_state(tag).into_result().ok())
+            .filter(|state| !state.is_air());
         data.set(CARRY_STATE, carried_value(state));
         self.anger.load_kept(tag);
     }
@@ -96,13 +103,21 @@ pub fn carries_block(entity: &Entity) -> bool {
 }
 
 pub fn drop_carried(entity: &Entity, effects: &mut Vec<Effect>) {
-    if let Some(state) = carries_block(entity).then(|| carried(&entity.data)).flatten() {
+    if let Some(state) = carries_block(entity)
+        .then(|| carried(&entity.data))
+        .flatten()
+    {
         effects.push(Effect::DropCarried(state));
     }
 }
 
 pub fn aim_entity(entity: &mut Entity, aimed: bool) {
-    let Entity { data, behavior, tick_count, .. } = entity;
+    let Entity {
+        data,
+        behavior,
+        tick_count,
+        ..
+    } = entity;
     let Behavior::Mob(mob) = behavior else {
         return;
     };
@@ -110,7 +125,12 @@ pub fn aim_entity(entity: &mut Entity, aimed: bool) {
     let MobKind::Hostile(Hostile::Enderman(enderman)) = kind else {
         return;
     };
-    for (slot, value) in aim(&mut enderman.mind, &mut living.attributes, *tick_count, aimed) {
+    for (slot, value) in aim(
+        &mut enderman.mind,
+        &mut living.attributes,
+        *tick_count,
+        aimed,
+    ) {
         data.set(slot, value);
     }
 }
@@ -121,18 +141,33 @@ pub fn is_enderman(entity: &Entity) -> bool {
 
 pub fn carried_value(state: Option<BlockState>) -> EntityValue {
     let wire = i32::from(data_serializers::OPTIONAL_BLOCK_STATE);
-    state.map_or(EntityValue::Empty(wire), |state| EntityValue::Id(wire, i32::from(state.id())))
+    state.map_or(EntityValue::Empty(wire), |state| {
+        EntityValue::Id(wire, i32::from(state.id()))
+    })
 }
 
-pub fn aim(mind: &mut EndermanMind, attributes: &mut Attributes, tick_count: i32, aimed: bool) -> Vec<(u8, EntityValue)> {
+pub fn aim(
+    mind: &mut EndermanMind,
+    attributes: &mut Attributes,
+    tick_count: i32,
+    aimed: bool,
+) -> Vec<(u8, EntityValue)> {
     if !aimed {
         mind.target_change_time = 0;
         attributes.remove_modifier(MOVEMENT_SPEED, ATTACKING);
-        return vec![(CREEPY, EntityValue::Bool(false)), (STARED_AT, EntityValue::Bool(false))];
+        return vec![
+            (CREEPY, EntityValue::Bool(false)),
+            (STARED_AT, EntityValue::Bool(false)),
+        ];
     }
     mind.target_change_time = tick_count;
     if attributes.modifier(MOVEMENT_SPEED, ATTACKING).is_none() {
-        attributes.add_or_update_transient_modifier(MOVEMENT_SPEED, ATTACKING, f64::from(ATTACKING_BONUS), ADD_VALUE);
+        attributes.add_or_update_transient_modifier(
+            MOVEMENT_SPEED,
+            ATTACKING,
+            f64::from(ATTACKING_BONUS),
+            ADD_VALUE,
+        );
     }
     vec![(CREEPY, EntityValue::Bool(true))]
 }
@@ -143,7 +178,13 @@ pub fn register_goals(mob: &mut MobState) {
     goals.add_goal(0, Box::new(FloatGoal::new()));
     goals.add_goal(1, Box::new(EndermanFreezeWhenLookedAt::default()));
     goals.add_goal(2, Box::new(MeleeAttackGoal::new(ATTACK_SPEED, false)));
-    goals.add_goal(7, Box::new(RandomStrollGoal::water_avoiding_with(STROLL_SPEED, STROLL_CHANCE)));
+    goals.add_goal(
+        7,
+        Box::new(RandomStrollGoal::water_avoiding_with(
+            STROLL_SPEED,
+            STROLL_CHANCE,
+        )),
+    );
     goals.add_goal(8, Box::new(LookAtPlayerGoal::new(LOOK_DISTANCE)));
     goals.add_goal(8, Box::new(RandomLookAroundGoal::default()));
     goals.add_goal(10, Box::new(EndermanLeaveBlockGoal));
@@ -152,6 +193,9 @@ pub fn register_goals(mob: &mut MobState) {
     let targets = &mut mob.selectors.targets;
     targets.add_goal(1, Box::new(EndermanLookForPlayerGoal::default()));
     targets.add_goal(2, Box::new(HurtByTargetGoal::new()));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(PREY), true)));
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(PREY), true)),
+    );
     targets.add_goal(4, Box::new(ResetUniversalAngerTargetGoal::new(false)));
 }

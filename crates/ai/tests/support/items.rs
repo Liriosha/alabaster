@@ -28,7 +28,10 @@ impl Item {
     fn area(&self) -> ([f64; 3], [f64; 3]) {
         let [x, y, z] = self.position;
         let half = f64::from(ITEM_SIZE / 2.0);
-        ([x - half, y, z - half], [x + half, y + f64::from(ITEM_SIZE), z + half])
+        (
+            [x - half, y, z - half],
+            [x + half, y + f64::from(ITEM_SIZE), z + half],
+        )
     }
 }
 
@@ -51,14 +54,21 @@ pub struct Loot {
 
 impl Loot {
     pub fn glimpse(&self, id: i32) -> Option<Glimpse> {
-        self.items.iter().find(|item| item.id == id).map(Item::glimpse)
+        self.items
+            .iter()
+            .find(|item| item.id == id)
+            .map(Item::glimpse)
     }
 }
 
 pub fn give_target(world: &mut World) -> Option<PositionTracker> {
     match world.hunt.loot.give {
         GiveTarget::None => None,
-        GiveTarget::Player(id) => Some(PositionTracker::Entity { id, track_eye_height: true, target_eye_height: false }),
+        GiveTarget::Player(id) => Some(PositionTracker::Entity {
+            id,
+            track_eye_height: true,
+            target_eye_height: false,
+        }),
         GiveTarget::Block(block) => Some(PositionTracker::Block(block)),
     }
 }
@@ -72,11 +82,18 @@ pub fn carrying(world: &World) -> bool {
 }
 
 pub fn not_seeing_wanted(world: &World) -> bool {
-    !world.memories().has(calcite_ai::brain::MemoryKind::NearestVisibleWantedItem)
+    !world
+        .memories()
+        .has(calcite_ai::brain::MemoryKind::NearestVisibleWantedItem)
 }
 
 pub fn throw(world: &mut World, [x, y, z]: [f64; 3]) {
-    world.events.push(format!("throw {} {} {}", x.to_bits() as i64, y.to_bits() as i64, z.to_bits() as i64));
+    world.events.push(format!(
+        "throw {} {} {}",
+        x.to_bits() as i64,
+        y.to_bits() as i64,
+        z.to_bits() as i64
+    ));
 }
 
 impl ItemSeer for World {
@@ -84,7 +101,10 @@ impl ItemSeer for World {
         let [x, y, z] = self.body.position;
         let half = f64::from(MOB_SIZE / 2.0);
         let height = f64::from(MOB_SIZE);
-        let (min, max) = ([x - half - dx, y - dy, z - half - dz], [x + half + dx, y + height + dy, z + half + dz]);
+        let (min, max) = (
+            [x - half - dx, y - dy, z - half - dz],
+            [x + half + dx, y + height + dy, z + half + dz],
+        );
         self.hunt
             .loot
             .items

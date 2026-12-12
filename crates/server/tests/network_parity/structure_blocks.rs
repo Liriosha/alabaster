@@ -100,7 +100,12 @@ const CLEAN: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "structure-blocks", &[(OPERATOR, structures)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "structure-blocks",
+        &[(OPERATOR, structures)],
+    )
 }
 
 fn edit(pos: [i32; 3], update: i32, mode: i32, name: &str) -> StructureBlockEdit {
@@ -132,34 +137,95 @@ fn structures(session: &mut Session) {
     session.transcript.attributes_last = true;
     run(session, SETUP);
     run(session, BUILD);
-    send(session, "saves the structure", &edit([0, -60, 0], SAVE_AREA, SAVE, "sharp:test"));
-    send(session, "saves with a bad name", &edit([0, -60, 0], SAVE_AREA, SAVE, "Bad Name!"));
-    send(session, "loads a missing structure", &edit([10, -60, 0], LOAD_AREA, LOAD, "sharp:missing"));
-    send(session, "loads with the wrong size", &StructureBlockEdit { size: [1, 1, 1], ..edit([10, -60, 0], LOAD_AREA, LOAD, "sharp:test") });
+    send(
+        session,
+        "saves the structure",
+        &edit([0, -60, 0], SAVE_AREA, SAVE, "sharp:test"),
+    );
+    send(
+        session,
+        "saves with a bad name",
+        &edit([0, -60, 0], SAVE_AREA, SAVE, "Bad Name!"),
+    );
+    send(
+        session,
+        "loads a missing structure",
+        &edit([10, -60, 0], LOAD_AREA, LOAD, "sharp:missing"),
+    );
+    send(
+        session,
+        "loads with the wrong size",
+        &StructureBlockEdit {
+            size: [1, 1, 1],
+            ..edit([10, -60, 0], LOAD_AREA, LOAD, "sharp:test")
+        },
+    );
     run(session, CHECK_SAVE);
-    send(session, "loads rotated and mirrored", &StructureBlockEdit { rotation: 1, mirror: 1, ..edit([10, -60, 0], LOAD_AREA, LOAD, "sharp:test") });
+    send(
+        session,
+        "loads rotated and mirrored",
+        &StructureBlockEdit {
+            rotation: 1,
+            mirror: 1,
+            ..edit([10, -60, 0], LOAD_AREA, LOAD, "sharp:test")
+        },
+    );
     run(session, PLACED);
-    let decayed = StructureBlockEdit { integrity: 0.5, seed: 12345, ignore_entities: true, ..edit([20, -60, 0], LOAD_AREA, LOAD, "sharp:test") };
+    let decayed = StructureBlockEdit {
+        integrity: 0.5,
+        seed: 12345,
+        ignore_entities: true,
+        ..edit([20, -60, 0], LOAD_AREA, LOAD, "sharp:test")
+    };
     send(session, "loads with integrity", &decayed);
     run(session, DECAYED);
     run(session, SCAN);
-    send(session, "scans the corners", &edit([32, -61, 2], SCAN_AREA, SAVE, "sharp:scan"));
-    run(session, &["data get block 32 -61 2 sizeX", "data get block 32 -61 2 posY"]);
-    send(session, "scans a corner block", &edit([30, -61, 0], SCAN_AREA, CORNER, "sharp:scan"));
-    send(session, "updates only the data", &edit([32, -61, 2], UPDATE_DATA, SAVE, "sharp:other"));
+    send(
+        session,
+        "scans the corners",
+        &edit([32, -61, 2], SCAN_AREA, SAVE, "sharp:scan"),
+    );
+    run(
+        session,
+        &[
+            "data get block 32 -61 2 sizeX",
+            "data get block 32 -61 2 posY",
+        ],
+    );
+    send(
+        session,
+        "scans a corner block",
+        &edit([30, -61, 0], SCAN_AREA, CORNER, "sharp:scan"),
+    );
+    send(
+        session,
+        "updates only the data",
+        &edit([32, -61, 2], UPDATE_DATA, SAVE, "sharp:other"),
+    );
     run(session, TRIGGER);
     session.transcript.mask_mob_heads = true;
     run(session, INSIDE);
     step_ticks_on_sync(session, session.transcript.time_syncs + 1, INSIDE_TICKS);
     run(session, INSIDE_CHECKS);
     run(session, ON_PLATE);
-    step_ticks_on_sync(session, session.transcript.time_syncs + 1, PLATE_PRESS_TICKS);
-    run(session, &["execute if block 66 -60 0 light_weighted_pressure_plate[power=1]"]);
+    step_ticks_on_sync(
+        session,
+        session.transcript.time_syncs + 1,
+        PLATE_PRESS_TICKS,
+    );
+    run(
+        session,
+        &["execute if block 66 -60 0 light_weighted_pressure_plate[power=1]"],
+    );
     step_ticks_on_sync(session, session.transcript.time_syncs + 1, PLATE_WAIT_TICKS);
     run(session, &["setblock 66 -60 4 redstone_block"]);
     step_ticks_on_sync(session, session.transcript.time_syncs + 1, REPEATER_TICKS);
     run(session, ON_PLATE_CHECKS);
-    step_ticks_on_sync(session, session.transcript.time_syncs + 1, PLATE_DRAIN_TICKS);
+    step_ticks_on_sync(
+        session,
+        session.transcript.time_syncs + 1,
+        PLATE_DRAIN_TICKS,
+    );
     session.transcript.mask_mob_heads = false;
     run(session, CLEAN);
 }

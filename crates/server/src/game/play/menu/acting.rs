@@ -17,8 +17,16 @@ pub struct Drop {
 }
 
 pub enum GearChange {
-    Equipped { id: i32, sounded: bool, equipped: bool },
-    Set { id: i32, slot: EquipmentSlot, stack: Option<ItemStack> },
+    Equipped {
+        id: i32,
+        sounded: bool,
+        equipped: bool,
+    },
+    Set {
+        id: i32,
+        slot: EquipmentSlot,
+        stack: Option<ItemStack>,
+    },
 }
 
 pub enum Outgoing {
@@ -70,7 +78,8 @@ impl<'a, 'b> Acting<'a, 'b> {
 
     fn drain(&mut self) {
         if self.captures {
-            self.outgoing.extend(self.commands.take().into_iter().map(Outgoing::Command));
+            self.outgoing
+                .extend(self.commands.take().into_iter().map(Outgoing::Command));
         }
     }
 
@@ -96,7 +105,10 @@ impl<'a, 'b> Acting<'a, 'b> {
             followups.push(Followup::Announce(self.others));
         }
         for name in self.named {
-            followups.push(Followup::Filter { texts: vec![name], awaited: Awaited::Nothing });
+            followups.push(Followup::Filter {
+                texts: vec![name],
+                awaited: Awaited::Nothing,
+            });
         }
     }
 }

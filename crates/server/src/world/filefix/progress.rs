@@ -19,7 +19,12 @@ pub struct Progress {
 
 impl Progress {
     pub fn new(total: usize, notifier: Notifier) -> Progress {
-        Progress { finished: 0, total, last_logged: None, notifier }
+        Progress {
+            finished: 0,
+            total,
+            last_logged: None,
+            notifier,
+        }
     }
 
     pub fn add_operations(&mut self, count: usize) {
@@ -29,12 +34,21 @@ impl Progress {
     pub fn finish_operations(&mut self, count: usize) {
         self.finished += count;
         let now = Instant::now();
-        if self.last_logged.is_some_and(|last| now < last + LOG_INTERVAL) {
+        if self
+            .last_logged
+            .is_some_and(|last| now < last + LOG_INTERVAL)
+        {
             return;
         }
         self.last_logged = Some(now);
         let progress = self.finished as f32 / self.total as f32;
-        log::info_from(MAIN_THREAD, &format!("Upgrading progress: {}%", (progress * 100.0) as i32));
-        self.notifier.notify(PROGRESS_NOTIFICATION, Some(JsonElement::Number(float_to_string(progress))));
+        log::info_from(
+            MAIN_THREAD,
+            &format!("Upgrading progress: {}%", (progress * 100.0) as i32),
+        );
+        self.notifier.notify(
+            PROGRESS_NOTIFICATION,
+            Some(JsonElement::Number(float_to_string(progress))),
+        );
     }
 }

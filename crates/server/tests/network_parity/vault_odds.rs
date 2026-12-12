@@ -37,7 +37,12 @@ const STATES: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, odd_vaults)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, odd_vaults)],
+    )
 }
 
 fn odd_vaults(session: &mut Session) {
@@ -48,19 +53,42 @@ fn odd_vaults(session: &mut Session) {
     run(session, BUILD);
     step_ticks_at_once(session, ACTIVATION_TICKS);
     hold(session, "trial_key 2");
-    session.step("offers a plain key to an ominous vault", &[hand.place_on_top(OMINOUS)], STEP);
-    session.step("offers it again at once", &[hand.place_on_top(OMINOUS)], STEP);
+    session.step(
+        "offers a plain key to an ominous vault",
+        &[hand.place_on_top(OMINOUS)],
+        STEP,
+    );
+    session.step(
+        "offers it again at once",
+        &[hand.place_on_top(OMINOUS)],
+        STEP,
+    );
     step_ticks_at_once(session, FAIL_GAP_TICKS);
     session.step("offers it again later", &[hand.place_on_top(OMINOUS)], STEP);
-    session.step("offers a plain key to the diamond vault", &[hand.place_on_top(DIAMOND)], STEP);
+    session.step(
+        "offers a plain key to the diamond vault",
+        &[hand.place_on_top(DIAMOND)],
+        STEP,
+    );
     hold(session, "ominous_trial_key");
-    session.step("unlocks the ominous vault", &[hand.place_on_top(OMINOUS)], STEP);
+    session.step(
+        "unlocks the ominous vault",
+        &[hand.place_on_top(OMINOUS)],
+        STEP,
+    );
     hold(session, "diamond 3");
-    session.step("unlocks the diamond vault", &[hand.place_on_top(DIAMOND)], STEP);
+    session.step(
+        "unlocks the diamond vault",
+        &[hand.place_on_top(DIAMOND)],
+        STEP,
+    );
     step_ticks_at_once(session, EJECTION_TICKS);
     run(session, CHECKS);
     run(session, &["tp @s -1.5 -60 0.5"]);
     step_ticks_at_once(session, ACTIVATION_TICKS);
     run(session, STATES);
-    run(session, &[KILL_DROPS, CLEAR, "tick unfreeze", "gamemode creative"]);
+    run(
+        session,
+        &[KILL_DROPS, CLEAR, "tick unfreeze", "gamemode creative"],
+    );
 }

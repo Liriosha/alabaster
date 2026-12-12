@@ -18,7 +18,11 @@ pub trait FishView: SwimmerView {
     fn can_random_swim(&self) -> bool;
 }
 
-pub fn random_swimmable_pos<C: SwimmerView>(mob: &mut C, horizontal: i32, vertical: i32) -> Option<[f64; 3]> {
+pub fn random_swimmable_pos<C: SwimmerView>(
+    mob: &mut C,
+    horizontal: i32,
+    vertical: i32,
+) -> Option<[f64; 3]> {
     let mut target = default_random_pos(mob, horizontal, vertical);
     let mut count = 0;
     while let Some(position) = target
@@ -37,7 +41,9 @@ pub struct RandomSwimmingGoal {
 
 impl RandomSwimmingGoal {
     pub fn new(speed_modifier: f64, interval: i32) -> RandomSwimmingGoal {
-        RandomSwimmingGoal { stroll: RandomStrollGoal::with(speed_modifier, interval, true) }
+        RandomSwimmingGoal {
+            stroll: RandomStrollGoal::with(speed_modifier, interval, true),
+        }
     }
 
     pub fn trigger(&mut self) {
@@ -51,7 +57,8 @@ impl<C: SwimmerView> Goal<C> for RandomSwimmingGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        self.stroll.try_start(mob, |mob| random_swimmable_pos(mob, HORIZONTAL, VERTICAL))
+        self.stroll
+            .try_start(mob, |mob| random_swimmable_pos(mob, HORIZONTAL, VERTICAL))
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
@@ -73,7 +80,9 @@ pub struct FishSwimGoal {
 
 impl Default for FishSwimGoal {
     fn default() -> FishSwimGoal {
-        FishSwimGoal { swim: RandomSwimmingGoal::new(FISH_SPEED, FISH_INTERVAL) }
+        FishSwimGoal {
+            swim: RandomSwimmingGoal::new(FISH_SPEED, FISH_INTERVAL),
+        }
     }
 }
 

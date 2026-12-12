@@ -37,7 +37,9 @@ impl Connection<'_> {
     }
 
     fn accepts(&self, intention: &Intention) -> bool {
-        self.state.accepts_connection(Some(&intention.host)).unwrap_or(false)
+        self.state
+            .accepts_connection(Some(&intention.host))
+            .unwrap_or(false)
     }
 
     fn begin(&mut self, intention: &Intention) -> Flow {

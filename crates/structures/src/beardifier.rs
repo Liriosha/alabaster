@@ -64,7 +64,11 @@ impl Beardifier {
                         continue;
                     }
                     let PieceData::Jigsaw(jigsaw) = &piece.data else {
-                        beardifier.rigids.push(Rigid { bb: piece.bb, adjustment, ground_level_delta: 0 });
+                        beardifier.rigids.push(Rigid {
+                            bb: piece.bb,
+                            adjustment,
+                            ground_level_delta: 0,
+                        });
                         include(&piece.bb);
                         continue;
                     };
@@ -115,7 +119,9 @@ impl Beardifier {
             value += match rigid.adjustment {
                 TerrainAdjustment::None => 0.0,
                 TerrainAdjustment::Bury => bury(dx as f32, dy_to_ground as f32 / 2.0, dz as f32),
-                TerrainAdjustment::BeardThin => beard(kernel, dx, dy_to_ground, dz, dy_to_ground) * RIGID_BEARD_WEIGHT,
+                TerrainAdjustment::BeardThin => {
+                    beard(kernel, dx, dy_to_ground, dz, dy_to_ground) * RIGID_BEARD_WEIGHT
+                }
                 TerrainAdjustment::BeardBox => {
                     let dy = 0.max(ground_y.wrapping_sub(y).max(y.wrapping_sub(bb.max_y)));
                     beard(kernel, dx, dy, dz, dy_to_ground) * RIGID_BEARD_WEIGHT
@@ -145,7 +151,9 @@ impl ContextSampler for Beardifier {
     }
 
     fn is_zero_in(&self, volume: &Volume) -> bool {
-        self.affected.as_ref().is_none_or(|affected| !affected.intersects(&covered_by(volume)))
+        self.affected
+            .as_ref()
+            .is_none_or(|affected| !affected.intersects(&covered_by(volume)))
     }
 
     fn sample_volume(&self, out: &mut [f32], volume: &Volume) {
@@ -156,8 +164,11 @@ impl ContextSampler for Beardifier {
         let Some(affected) = &self.affected else {
             return;
         };
-        let first = |min: i32, start: i32, step: i32| 0.max(min.wrapping_sub(start)).div_euclid(step);
-        let last = |max: i32, start: i32, step: i32, size: i32| (size - 1).min(max.wrapping_sub(start).div_euclid(step));
+        let first =
+            |min: i32, start: i32, step: i32| 0.max(min.wrapping_sub(start)).div_euclid(step);
+        let last = |max: i32, start: i32, step: i32, size: i32| {
+            (size - 1).min(max.wrapping_sub(start).div_euclid(step))
+        };
         let [min_x, max_x] = [
             first(affected.min_x, volume.min_x, volume.step_x),
             last(affected.max_x, volume.min_x, volume.step_x, volume.size_x),
@@ -175,7 +186,8 @@ impl ContextSampler for Beardifier {
             for x in min_x..=max_x {
                 let block_x = volume.block_x(x);
                 for y in min_y..=max_y {
-                    out[volume.index(x, y, z)] = self.sample_unchecked(block_x, volume.block_y(y), block_z);
+                    out[volume.index(x, y, z)] =
+                        self.sample_unchecked(block_x, volume.block_y(y), block_z);
                 }
             }
         }
@@ -183,7 +195,14 @@ impl ContextSampler for Beardifier {
 }
 
 fn covered_by(volume: &Volume) -> BoundingBox {
-    BoundingBox::new(volume.min_x, volume.min_y, volume.min_z, volume.max_x(), volume.max_y(), volume.max_z())
+    BoundingBox::new(
+        volume.min_x,
+        volume.min_y,
+        volume.min_z,
+        volume.max_x(),
+        volume.max_y(),
+        volume.max_z(),
+    )
 }
 
 fn bury(dx: f32, dy: f32, dz: f32) -> f32 {
@@ -201,7 +220,8 @@ fn beard(kernel: &[f32; KERNEL_LEN], dx: i32, dy: i32, dz: i32, y_to_ground: i32
         return 0.0;
     }
     let dy_with_offset = y_to_ground as f32 + 0.5;
-    let distance_squared = dx as f32 * dx as f32 + dy_with_offset * dy_with_offset + dz as f32 * dz as f32;
+    let distance_squared =
+        dx as f32 * dx as f32 + dy_with_offset * dy_with_offset + dz as f32 * dz as f32;
     let value = -dy_with_offset * fast_inv_sqrt(f64::from(distance_squared / 2.0)) as f32 / 2.0;
     value * kernel[kernel_index(xi, yi, zi)]
 }
@@ -216,7 +236,8 @@ fn kernel_index(xi: i32, yi: i32, zi: i32) -> usize {
 
 fn fast_inv_sqrt(x: f64) -> f64 {
     let half = 0.5 * x;
-    let estimate = f64::from_bits(INVERSE_SQRT_MAGIC.wrapping_sub((x.to_bits() as i64) >> 1) as u64);
+    let estimate =
+        f64::from_bits(INVERSE_SQRT_MAGIC.wrapping_sub((x.to_bits() as i64) >> 1) as u64);
     estimate * (1.5 - half * estimate * estimate)
 }
 
@@ -227,9 +248,14 @@ pub fn kernel() -> &'static [f32; KERNEL_LEN] {
         for zi in 0..KERNEL_SIZE {
             for xi in 0..KERNEL_SIZE {
                 for yi in 0..KERNEL_SIZE {
-                    let [dx, dy, dz] = [f64::from(xi - KERNEL_RADIUS), f64::from(yi - KERNEL_RADIUS) + 0.5, f64::from(zi - KERNEL_RADIUS)];
+                    let [dx, dy, dz] = [
+                        f64::from(xi - KERNEL_RADIUS),
+                        f64::from(yi - KERNEL_RADIUS) + 0.5,
+                        f64::from(zi - KERNEL_RADIUS),
+                    ];
                     let distance_squared = dx * dx + dy * dy + dz * dz;
-                    kernel[kernel_index(xi, yi, zi)] = calcite_math::pow(std::f64::consts::E, -distance_squared / 16.0) as f32;
+                    kernel[kernel_index(xi, yi, zi)] =
+                        calcite_math::pow(std::f64::consts::E, -distance_squared / 16.0) as f32;
                 }
             }
         }

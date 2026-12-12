@@ -12,13 +12,12 @@ use calcite_random::RandomSource;
 use calcite_worldgen::feature::survive::can_survive;
 
 use super::Level;
-use super::game_events::{BLOCK_DESTROY, Context};
 use super::block_entities::{BlockEntity, Data, MovingPiston};
 use super::blocks::{Pos, UPDATE_CLIENTS, named, sound_event};
+use super::game_events::{BLOCK_DESTROY, Context};
 use super::interaction::{facing, is_true, with, with_bool};
 use super::redstone::{Orientation, with_front};
 use resolver::{Resolver, is_piston, is_pushable};
-
 
 const EXTENDED: &str = "extended";
 const FACING: &str = "facing";
@@ -45,8 +44,8 @@ static MOVING_PISTON: LazyLock<Block> = LazyLock::new(|| named("minecraft:moving
 const BLOCK_ACTIVATE: &str = "minecraft:block_activate";
 const BLOCK_DEACTIVATE: &str = "minecraft:block_deactivate";
 static EXTEND_SOUND: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.piston.extend"));
-static CONTRACT_SOUND: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.piston.contract"));
-
+static CONTRACT_SOUND: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.piston.contract"));
 
 fn is_sticky_piston(state: BlockState) -> bool {
     state.block() == *STICKY_PISTON
@@ -57,7 +56,11 @@ fn kind_of(sticky: bool) -> &'static str {
 }
 
 fn moving_state(direction: Direction, sticky: bool) -> BlockState {
-    with(with(MOVING_PISTON.default_state(), FACING, direction.name()), TYPE, kind_of(sticky))
+    with(
+        with(MOVING_PISTON.default_state(), FACING, direction.name()),
+        TYPE,
+        kind_of(sticky),
+    )
 }
 
 fn step(pos: Pos, direction: Direction, distance: i32) -> Pos {
@@ -77,7 +80,13 @@ impl Level {
         }
     }
 
-    pub(in crate::world) fn head_neighbor_changed(&mut self, state: BlockState, pos: Pos, source: Block, orientation: Option<Orientation>) {
+    pub(in crate::world) fn head_neighbor_changed(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        source: Block,
+        orientation: Option<Orientation>,
+    ) {
         if can_survive(state, self, pos)
             && let Some(facing) = facing(state)
         {
@@ -90,14 +99,20 @@ impl Level {
         self.destroy_fitting_base(state, pos, true);
     }
 
-    pub(in crate::world) fn destroy_fitting_base(&mut self, state: BlockState, pos: Pos, drop: bool) {
+    pub(in crate::world) fn destroy_fitting_base(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        drop: bool,
+    ) {
         let Some(facing) = facing(state) else {
             return;
         };
         let base = facing.opposite().relative(pos);
         let base_state = self.block(base);
         if is_piston(base_state)
-            && is_sticky_piston(base_state) == (super::interaction::value(state, TYPE) == Some(STICKY))
+            && is_sticky_piston(base_state)
+                == (super::interaction::value(state, TYPE) == Some(STICKY))
             && is_true(base_state, EXTENDED)
             && super::interaction::facing(base_state) == Some(facing)
         {
@@ -140,29 +155,41 @@ impl Level {
                 && facing(pushed_state) == Some(direction)
                 && self.moving_piston(pushed).is_some_and(|moving| {
                     moving.extending
-                        && (moving.progress_o < HALF_DONE || self.game_time() == moving.last_ticked || self.handling_tick)
+                        && (moving.progress_o < HALF_DONE
+                            || self.game_time() == moving.last_ticked
+                            || self.handling_tick)
                 });
-            self.block_event(pos, state.block(), if racing { DROP } else { CONTRACT }, direction as u8);
+            self.block_event(
+                pos,
+                state.block(),
+                if racing { DROP } else { CONTRACT },
+                direction as u8,
+            );
         }
     }
 
     fn piston_signal(&self, pos: Pos, push: Direction) -> bool {
-        if Direction::ALL
-            .into_iter()
-            .any(|direction| direction != push && self.has_signal(direction.relative(pos), direction))
-        {
+        if Direction::ALL.into_iter().any(|direction| {
+            direction != push && self.has_signal(direction.relative(pos), direction)
+        }) {
             return true;
         }
         if self.has_signal(pos, Direction::Down) {
             return true;
         }
         let above = Direction::Up.relative(pos);
-        Direction::ALL
-            .into_iter()
-            .any(|direction| direction != Direction::Down && self.has_signal(direction.relative(above), direction))
+        Direction::ALL.into_iter().any(|direction| {
+            direction != Direction::Down && self.has_signal(direction.relative(above), direction)
+        })
     }
 
-    pub(in crate::world) fn piston_triggered(&mut self, state: BlockState, pos: Pos, b0: u8, b1: u8) -> bool {
+    pub(in crate::world) fn piston_triggered(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        b0: u8,
+        b1: u8,
+    ) -> bool {
         let Some(direction) = facing(state) else {
             return false;
         };
@@ -220,14 +247,25 @@ impl Level {
             return;
         }
         let pullable = state.block().push_reaction() == PushReaction::PushPull || is_piston(state);
-        if b0 != CONTRACT || state.is_air() || !is_pushable(self, state, two, direction.opposite(), false, direction) || !pullable {
+        if b0 != CONTRACT
+            || state.is_air()
+            || !is_pushable(self, state, two, direction.opposite(), false, direction)
+            || !pullable
+        {
             self.remove_block(direction.relative(pos));
         } else {
             self.move_blocks(pos, direction, false, true);
         }
     }
 
-    fn place_moving(&mut self, pos: Pos, moved: BlockState, direction: Direction, extending: bool, source: bool) {
+    fn place_moving(
+        &mut self,
+        pos: Pos,
+        moved: BlockState,
+        direction: Direction,
+        extending: bool,
+        source: bool,
+    ) {
         let Some(kind) = self.block(pos).block_entity_type() else {
             return;
         };
@@ -242,7 +280,13 @@ impl Level {
         self.set_block_entity(entity);
     }
 
-    fn move_blocks(&mut self, pos: Pos, direction: Direction, extending: bool, sticky: bool) -> bool {
+    fn move_blocks(
+        &mut self,
+        pos: Pos,
+        direction: Direction,
+        extending: bool,
+        sticky: bool,
+    ) -> bool {
         let arm = direction.relative(pos);
         if !extending && self.block(arm).block() == *PISTON_HEAD {
             self.set_block(arm, BlockState::AIR, RETRACT_FLAGS);
@@ -251,7 +295,11 @@ impl Level {
         if !resolver.resolve() {
             return false;
         }
-        let (to_push, to_destroy, push_direction) = (resolver.to_push, resolver.to_destroy, resolver.push_direction);
+        let (to_push, to_destroy, push_direction) = (
+            resolver.to_push,
+            resolver.to_destroy,
+            resolver.push_direction,
+        );
         let shapes: Vec<BlockState> = to_push.iter().map(|&pushed| self.block(pushed)).collect();
         let mut delete: JavaHashMap<BlockPosKey, BlockState> = JavaHashMap::default();
         for (&pushed, &shape) in to_push.iter().zip(&shapes) {
@@ -274,12 +322,17 @@ impl Level {
             updated.push(state);
         }
         if extending {
-            let head = with(with(PISTON_HEAD.default_state(), FACING, direction.name()), TYPE, kind_of(sticky));
+            let head = with(
+                with(PISTON_HEAD.default_state(), FACING, direction.name()),
+                TYPE,
+                kind_of(sticky),
+            );
             delete.remove(&BlockPosKey(arm));
             self.set_block(arm, moving_state(direction, sticky), SET_MOVING_FLAGS);
             self.place_moving(arm, head, direction, true, true);
         }
-        let delete: Vec<(Pos, BlockState)> = delete.iter().map(|(key, &old)| (key.0, old)).collect();
+        let delete: Vec<(Pos, BlockState)> =
+            delete.iter().map(|(key, &old)| (key.0, old)).collect();
         for &(cleared, _) in &delete {
             self.set_block(cleared, BlockState::AIR, CLEAR_FLAGS);
         }

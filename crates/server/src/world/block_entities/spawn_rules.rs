@@ -17,9 +17,14 @@ fn bounds(min: Option<i32>, max: Option<i32>) -> Option<[i32; 2]> {
 
 fn read_limit(rules: &Compound, key: &str) -> [i32; 2] {
     let range = match rules.get(key) {
-        Some(Tag::List(values)) if values.len() == 2 => bounds(values[0].int_value(), values[1].int_value()),
+        Some(Tag::List(values)) if values.len() == 2 => {
+            bounds(values[0].int_value(), values[1].int_value())
+        }
         Some(Tag::IntArray(values)) if values.len() == 2 => Some([values[0], values[1]]),
-        Some(Tag::Compound(range)) => bounds(range.get(MIN_INCLUSIVE).and_then(Tag::int_value), range.get(MAX_INCLUSIVE).and_then(Tag::int_value)),
+        Some(Tag::Compound(range)) => bounds(
+            range.get(MIN_INCLUSIVE).and_then(Tag::int_value),
+            range.get(MAX_INCLUSIVE).and_then(Tag::int_value),
+        ),
         Some(value) => value.int_value().map(|limit| [limit, limit]),
         None => None,
     };
@@ -30,7 +35,11 @@ fn write_limit(rules: &mut Compound, key: &str, [min, max]: [i32; 2]) {
     if [min, max] == LIGHT_RANGE {
         return;
     }
-    let value = if min == max { Tag::Int(min) } else { Tag::List(vec![Tag::Int(min), Tag::Int(max)]) };
+    let value = if min == max {
+        Tag::Int(min)
+    } else {
+        Tag::List(vec![Tag::Int(min), Tag::Int(max)])
+    };
     rules.insert(key.to_owned(), value);
 }
 
@@ -50,7 +59,10 @@ impl LightLimits {
     }
 
     pub fn read(rules: &Compound) -> LightLimits {
-        LightLimits { block: read_limit(rules, BLOCK_LIGHT_LIMIT), sky: read_limit(rules, SKY_LIGHT_LIMIT) }
+        LightLimits {
+            block: read_limit(rules, BLOCK_LIGHT_LIMIT),
+            sky: read_limit(rules, SKY_LIGHT_LIMIT),
+        }
     }
 
     pub fn write(&self) -> Compound {

@@ -37,21 +37,41 @@ fn flow_scale(level: &Level, kind: calcite_data::FluidType) -> f64 {
     if kind == water() {
         WATER_PUSH
     } else if kind == lava() {
-        if level.dimension_flag(calcite_data::env_ids::FAST_LAVA) { FAST_LAVA_PUSH } else { LAVA_PUSH }
+        if level.dimension_flag(calcite_data::env_ids::FAST_LAVA) {
+            FAST_LAVA_PUSH
+        } else {
+            LAVA_PUSH
+        }
     } else {
         0.0
     }
 }
 
 impl Body {
-    pub fn wade(&mut self, level: &Level, contact: &mut FluidContact, (area, eye_height): (Aabb, f32), wading: &Wading) -> Option<[f64; 3]> {
+    pub fn wade(
+        &mut self,
+        level: &Level,
+        contact: &mut FluidContact,
+        (area, eye_height): (Aabb, f32),
+        wading: &Wading,
+    ) -> Option<[f64; 3]> {
         let [x, y, z] = self.position;
         let eye = [x, y + f64::from(eye_height), z];
         let covered = covered(area.deflate(MARGIN), wading.cover);
-        level.update_fluid_contact(contact, covered.as_ref().map(|covered| (covered, area.min[1])), eye, wading.pushing != Pushing::None, &mut self.fluid_memo);
-        let splashed = (!wading.first_tick && contact.entered().any(|kind| kind == water())).then_some(self.delta);
+        level.update_fluid_contact(
+            contact,
+            covered.as_ref().map(|covered| (covered, area.min[1])),
+            eye,
+            wading.pushing != Pushing::None,
+            &mut self.fluid_memo,
+        );
+        let splashed = (!wading.first_tick && contact.entered().any(|kind| kind == water()))
+            .then_some(self.delta);
         if wading.pushing != Pushing::None
-            && let Some(impulse) = contact.current_impulse(self.delta, wading.pushing == Pushing::Player, |kind| flow_scale(level, kind))
+            && let Some(impulse) =
+                contact.current_impulse(self.delta, wading.pushing == Pushing::Player, |kind| {
+                    flow_scale(level, kind)
+                })
             && impulse.iter().all(|axis| axis.is_finite())
         {
             self.delta = [0, 1, 2].map(|axis| self.delta[axis] + impulse[axis]);

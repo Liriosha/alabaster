@@ -60,7 +60,13 @@ impl BaseCommandBlock {
             success_count: int_or(tag, SUCCESS_COUNT, 0),
             custom_name: custom_name(tag, CUSTOM_NAME),
             track_output,
-            last_output: if track_output { custom_name(tag, LAST_OUTPUT).as_deref().map(component::encode) } else { None },
+            last_output: if track_output {
+                custom_name(tag, LAST_OUTPUT)
+                    .as_deref()
+                    .map(component::encode)
+            } else {
+                None
+            },
             update_last_execution,
             last_execution,
         }
@@ -72,20 +78,28 @@ impl BaseCommandBlock {
         if let Some(name) = &self.custom_name {
             tag.insert(CUSTOM_NAME.to_owned(), component::encode(name));
         }
-        tag.insert(TRACK_OUTPUT.to_owned(), Tag::Byte(i8::from(self.track_output)));
+        tag.insert(
+            TRACK_OUTPUT.to_owned(),
+            Tag::Byte(i8::from(self.track_output)),
+        );
         if self.track_output
             && let Some(output) = &self.last_output
         {
             tag.insert(LAST_OUTPUT.to_owned(), output.clone());
         }
-        tag.insert(UPDATE_LAST_EXECUTION.to_owned(), Tag::Byte(i8::from(self.update_last_execution)));
+        tag.insert(
+            UPDATE_LAST_EXECUTION.to_owned(),
+            Tag::Byte(i8::from(self.update_last_execution)),
+        );
         if self.update_last_execution && self.last_execution != NEVER {
             tag.insert(LAST_EXECUTION.to_owned(), Tag::Long(self.last_execution));
         }
     }
 
     pub fn last_output_or_empty(&self) -> Tag {
-        self.last_output.clone().unwrap_or_else(|| Tag::String(String::new()))
+        self.last_output
+            .clone()
+            .unwrap_or_else(|| Tag::String(String::new()))
     }
 
     pub fn start_perform(&mut self, game_time: i64, enabled: bool) -> Perform {
@@ -117,6 +131,10 @@ impl BaseCommandBlock {
     }
 
     fn mark_executed(&mut self, game_time: i64) {
-        self.last_execution = if self.update_last_execution { game_time } else { NEVER };
+        self.last_execution = if self.update_last_execution {
+            game_time
+        } else {
+            NEVER
+        };
     }
 }

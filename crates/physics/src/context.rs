@@ -98,7 +98,12 @@ impl CollisionContext {
         CollisionContext::Position { y }
     }
 
-    pub fn of(entity: CollidingEntity, descending: bool, bottom: f64, held_item: Option<u32>) -> CollisionContext {
+    pub fn of(
+        entity: CollidingEntity,
+        descending: bool,
+        bottom: f64,
+        held_item: Option<u32>,
+    ) -> CollisionContext {
         CollisionContext::Entity(EntityContext {
             descending,
             placement: false,
@@ -147,9 +152,15 @@ impl CollisionContext {
 
     pub fn same(&self, other: &CollisionContext) -> bool {
         match (self, other) {
-            (CollisionContext::Empty { fluids }, CollisionContext::Empty { fluids: other }) => fluids == other,
-            (CollisionContext::Position { y }, CollisionContext::Position { y: other }) => y.to_bits() == other.to_bits(),
-            (CollisionContext::Entity(first), CollisionContext::Entity(second)) => first.same(second),
+            (CollisionContext::Empty { fluids }, CollisionContext::Empty { fluids: other }) => {
+                fluids == other
+            }
+            (CollisionContext::Position { y }, CollisionContext::Position { y: other }) => {
+                y.to_bits() == other.to_bits()
+            }
+            (CollisionContext::Entity(first), CollisionContext::Entity(second)) => {
+                first.same(second)
+            }
             _ => false,
         }
     }
@@ -192,12 +203,19 @@ impl CollisionContext {
 
     pub fn can_stand_on_fluid(&self, above: FluidState, fluid: FluidState) -> bool {
         match self.entity() {
-            Some(entity) if entity.living => entity.stands_on_lava && fluid.is_in(&tuning().lava) && !above.is_same(fluid),
+            Some(entity) if entity.living => {
+                entity.stands_on_lava && fluid.is_in(&tuning().lava) && !above.is_same(fluid)
+            }
             _ => false,
         }
     }
 
-    pub fn collision_shape(&self, state: BlockState, getter: &impl BlockGetter, pos: [i32; 3]) -> VoxelShape {
+    pub fn collision_shape(
+        &self,
+        state: BlockState,
+        getter: &impl BlockGetter,
+        pos: [i32; 3],
+    ) -> VoxelShape {
         if let CollisionContext::Entity(context) = self
             && context.ignored.contains(&Some(pos))
         {

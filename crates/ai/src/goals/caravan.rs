@@ -43,10 +43,18 @@ pub struct LlamaFollowCaravanGoal {
 
 impl LlamaFollowCaravanGoal {
     pub fn new(speed_modifier: f64) -> LlamaFollowCaravanGoal {
-        LlamaFollowCaravanGoal { speed_modifier, dist_check_counter: 0 }
+        LlamaFollowCaravanGoal {
+            speed_modifier,
+            dist_check_counter: 0,
+        }
     }
 
-    fn closest<C: CaravanView>(mob: &C, llamas: &[Caravaner], closest: &mut f64, eligible: impl Fn(&Caravaner) -> bool) -> Option<Caravaner> {
+    fn closest<C: CaravanView>(
+        mob: &C,
+        llamas: &[Caravaner],
+        closest: &mut f64,
+        eligible: impl Fn(&Caravaner) -> bool,
+    ) -> Option<Caravaner> {
         let mut found = None;
         for candidate in llamas.iter().filter(|candidate| eligible(candidate)) {
             let distance = mob.distance_to_sqr(candidate.glimpse.position);
@@ -70,14 +78,24 @@ impl LlamaFollowCaravanGoal {
 
     fn approach<C: CaravanView>(mob: &C, head: &Glimpse) -> [f64; 3] {
         let [x, y, z] = mob.body().position();
-        let [dx, dy, dz] = [head.position[0] - x, head.position[1] - y, head.position[2] - z];
-        let distance_to = ((dx as f32) * (dx as f32) + (dy as f32) * (dy as f32) + (dz as f32) * (dz as f32)).sqrt();
+        let [dx, dy, dz] = [
+            head.position[0] - x,
+            head.position[1] - y,
+            head.position[2] - z,
+        ];
+        let distance_to =
+            ((dx as f32) * (dx as f32) + (dy as f32) * (dy as f32) + (dz as f32) * (dz as f32))
+                .sqrt();
         let scale = calcite_math::java_max(f64::from(distance_to) - WANTED_DISTANCE, 0.0);
         let length = (dx * dx + dy * dy + dz * dz).sqrt();
         if length < NORMALIZE_EPSILON {
             return [x + 0.0 * scale, y + 0.0 * scale, z + 0.0 * scale];
         }
-        [x + dx / length * scale, y + dy / length * scale, z + dz / length * scale]
+        [
+            x + dx / length * scale,
+            y + dy / length * scale,
+            z + dz / length * scale,
+        ]
     }
 }
 
@@ -92,9 +110,15 @@ impl<C: CaravanView> Goal<C> for LlamaFollowCaravanGoal {
         }
         let llamas = mob.llamas_nearby(SEARCH_INFLATE);
         let mut closest_distance = f64::MAX;
-        let mut closest = LlamaFollowCaravanGoal::closest(mob, &llamas, &mut closest_distance, |llama| llama.head.is_some() && !llama.has_tail);
+        let mut closest =
+            LlamaFollowCaravanGoal::closest(mob, &llamas, &mut closest_distance, |llama| {
+                llama.head.is_some() && !llama.has_tail
+            });
         if closest.is_none() {
-            closest = LlamaFollowCaravanGoal::closest(mob, &llamas, &mut closest_distance, |llama| llama.leashed && !llama.has_tail);
+            closest =
+                LlamaFollowCaravanGoal::closest(mob, &llamas, &mut closest_distance, |llama| {
+                    llama.leashed && !llama.has_tail
+                });
         }
         let Some(closest) = closest else {
             return false;
@@ -110,7 +134,11 @@ impl<C: CaravanView> Goal<C> for LlamaFollowCaravanGoal {
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
-        let Some(head) = mob.caravan_head().and_then(|id| mob.glimpse(id)).filter(|head| head.alive) else {
+        let Some(head) = mob
+            .caravan_head()
+            .and_then(|id| mob.glimpse(id))
+            .filter(|head| head.alive)
+        else {
             return false;
         };
         if !LlamaFollowCaravanGoal::first_is_leashed(mob, Some(head.id), 0) {

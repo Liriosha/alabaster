@@ -37,15 +37,50 @@ const SETUP: &[&str] = &[
 
 const WEAVING: &[Click] = &[
     click("shifts the banner in", 4, 0, QuickMove, &[], ""),
-    click("shifts in red dye that isn't a dye", 5, 0, QuickMove, &[], ""),
+    click(
+        "shifts in red dye that isn't a dye",
+        5,
+        0,
+        QuickMove,
+        &[],
+        "",
+    ),
     click("shifts blue dye in", 6, 0, QuickMove, &[], ""),
-    click("shifts in a pattern that provides three", 7, 0, QuickMove, &[], ""),
+    click(
+        "shifts in a pattern that provides three",
+        7,
+        0,
+        QuickMove,
+        &[],
+        "",
+    ),
 ];
 
 const REWEAVING: &[Click] = &[
-    click("shifts the three-pattern item out", 2, 0, QuickMove, &[], ""),
-    click("shifts in a pattern that provides none", 8, 0, QuickMove, &[], ""),
-    click("shifts in paper that provides the globe", 9, 0, QuickMove, &[], ""),
+    click(
+        "shifts the three-pattern item out",
+        2,
+        0,
+        QuickMove,
+        &[],
+        "",
+    ),
+    click(
+        "shifts in a pattern that provides none",
+        8,
+        0,
+        QuickMove,
+        &[],
+        "",
+    ),
+    click(
+        "shifts in paper that provides the globe",
+        9,
+        0,
+        QuickMove,
+        &[],
+        "",
+    ),
 ];
 
 const TAKING: &[Click] = &[
@@ -56,15 +91,40 @@ const TAKING: &[Click] = &[
 const SMITHING: &[Click] = &[
     click("shifts the trim template in", 10, 0, QuickMove, &[], ""),
     click("shifts the chestplate in", 11, 0, QuickMove, &[], ""),
-    click("shifts in iron that provides diamond", 12, 0, QuickMove, &[], ""),
+    click(
+        "shifts in iron that provides diamond",
+        12,
+        0,
+        QuickMove,
+        &[],
+        "",
+    ),
     click("shifts the iron out", 2, 0, QuickMove, &[], ""),
-    click("shifts in gold that provides nothing", 13, 0, QuickMove, &[], ""),
+    click(
+        "shifts in gold that provides nothing",
+        13,
+        0,
+        QuickMove,
+        &[],
+        "",
+    ),
     click("shifts the chestplate out", 1, 0, QuickMove, &[], ""),
-    click("shifts in a chestplate already trimmed with diamond", 14, 0, QuickMove, &[], ""),
+    click(
+        "shifts in a chestplate already trimmed with diamond",
+        14,
+        0,
+        QuickMove,
+        &[],
+        "",
+    ),
 ];
 
 fn open(session: &mut Session, hand: &Sequence, label: &str, pos: [i32; 3]) {
-    session.step(label, &[hand.click(MAIN_HAND, pos, Direction::Up, SIDE)], STEP);
+    session.step(
+        label,
+        &[hand.click(MAIN_HAND, pos, Direction::Up, SIDE)],
+        STEP,
+    );
 }
 
 fn close(session: &mut Session, label: &str) {
@@ -95,5 +155,10 @@ fn workshop(session: &mut Session) {
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, workshop)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, workshop)],
+    )
 }

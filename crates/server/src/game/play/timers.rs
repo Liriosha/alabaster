@@ -1,7 +1,7 @@
 use calcite_world::{SavedPlayer, SavedWardenTracker};
 
-use super::sleeping::SLEEP_LONG_ENOUGH;
 use super::entity_data::{EntityData, MAX_AIR};
+use super::sleeping::SLEEP_LONG_ENOUGH;
 
 const SLEEP_WAKE_TICKS: i32 = 110;
 const WARNING_DECAY_TICKS: i32 = 12000;
@@ -37,12 +37,15 @@ impl Timers {
         Timers {
             age: 0,
             fire: saved.map_or(0, |saved| saved.fire.map_or(0, i32::from)),
-            has_visual_fire: saved.is_some_and(|saved| saved.kept.boolean("HasVisualFire") == Some(true)),
+            has_visual_fire: saved
+                .is_some_and(|saved| saved.kept.boolean("HasVisualFire") == Some(true)),
             portal_cooldown: saved.and_then(|saved| saved.portal_cooldown).unwrap_or(0),
             invulnerable_time: saved.and_then(|saved| saved.invulnerable_time).unwrap_or(0),
             hurt_time: saved.and_then(|saved| saved.hurt_time).map_or(0, i32::from),
             impulse_grace: saved.and_then(|saved| saved.impulse_grace).unwrap_or(0),
-            sleep_timer: saved.and_then(|saved| saved.sleep_timer).map_or(0, i32::from),
+            sleep_timer: saved
+                .and_then(|saved| saved.sleep_timer)
+                .map_or(0, i32::from),
             warden: saved.and_then(|saved| saved.warden).unwrap_or_default(),
             take_xp_delay: 0,
             in_powder_snow: false,
@@ -57,7 +60,8 @@ impl Timers {
 
     pub fn decay_stingers(&mut self, data: &mut EntityData) {
         let count = data.stinger_count();
-        let (left, time) = crate::game::combat_rules::decay_stuck_arrows(count, self.remove_stinger_time);
+        let (left, time) =
+            crate::game::combat_rules::decay_stuck_arrows(count, self.remove_stinger_time);
         self.remove_stinger_time = time;
         if left != count {
             data.set_stinger_count(left);
@@ -66,7 +70,8 @@ impl Timers {
 
     pub fn decay_arrows(&mut self, data: &mut EntityData) {
         let count = data.arrow_count();
-        let (left, time) = crate::game::combat_rules::decay_stuck_arrows(count, self.remove_arrow_time);
+        let (left, time) =
+            crate::game::combat_rules::decay_stuck_arrows(count, self.remove_arrow_time);
         self.remove_arrow_time = time;
         if left != count {
             data.set_arrow_count(left);

@@ -1,11 +1,10 @@
+use crate::clock::Moment;
 use crate::outbox::Outbox;
 use std::collections::VecDeque;
-use crate::clock::Moment;
 
-use calcite_protocol::Component;
 use calcite_java::uuid::uuid_to_string;
+use calcite_protocol::Component;
 use calcite_protocol::configuration::{self, ClientInformation, ResourcePackPush, Serverbound};
-
 
 use super::client_debug::ClientDebugInfo;
 use super::keep_alive::KeepAlive;
@@ -29,14 +28,29 @@ const PACK_ACTIONS: [&str; 8] = [
     "DISCARDED",
 ];
 const CODE_OF_CONDUCT_PACKET: &str = "ServerboundAcceptCodeOfConductPacket[]";
-const FINISH_PACKET: &str = "net.minecraft.network.protocol.configuration.ServerboundFinishConfigurationPacket@0";
+const FINISH_PACKET: &str =
+    "net.minecraft.network.protocol.configuration.ServerboundFinishConfigurationPacket@0";
 const DOWNLOADED: i32 = 4;
 
-pub(super) fn rejected_pack(name: &str, id: u128, action: i32, shared: &Shared) -> Option<Component> {
-    if action != DECLINED || !shared.properties.server_pack.as_ref().is_some_and(|pack| pack.required) {
+pub(super) fn rejected_pack(
+    name: &str,
+    id: u128,
+    action: i32,
+    shared: &Shared,
+) -> Option<Component> {
+    if action != DECLINED
+        || !shared
+            .properties
+            .server_pack
+            .as_ref()
+            .is_some_and(|pack| pack.required)
+    {
         return None;
     }
-    log::info(&format!("Disconnecting {name} due to resource pack {} rejection", uuid_to_string(id)));
+    log::info(&format!(
+        "Disconnecting {name} due to resource pack {} rejection",
+        uuid_to_string(id)
+    ));
     Some(translatable("multiplayer.requiredTexturePrompt.disconnect"))
 }
 
@@ -90,7 +104,11 @@ impl ConfigurationListener {
         &self.profile
     }
 
-    pub fn new(profile: Profile, started: u64, (code_of_conduct, resource_pack): (bool, bool)) -> ConfigurationListener {
+    pub fn new(
+        profile: Profile,
+        started: u64,
+        (code_of_conduct, resource_pack): (bool, bool),
+    ) -> ConfigurationListener {
         let mut queue = VecDeque::new();
         if code_of_conduct {
             queue.push_back(Task::CodeOfConduct);
@@ -110,16 +128,13 @@ impl ConfigurationListener {
         }
     }
 
-    pub fn tick(
-        &mut self,
-        now: u64,
-        commands: &Outbox,
-        shared: &mut Shared,
-    ) -> Option<Component> {
+    pub fn tick(&mut self, now: u64, commands: &Outbox, shared: &mut Shared) -> Option<Component> {
         let interval = shared.settings.keep_alive_millis;
-        let timeout = self.keep_alive.tick(shared.millis(Moment::now()), interval, |challenge| {
-            send(commands, configuration::keep_alive(challenge));
-        });
+        let timeout = self
+            .keep_alive
+            .tick(shared.millis(Moment::now()), interval, |challenge| {
+                send(commands, configuration::keep_alive(challenge));
+            });
         if timeout.is_some() {
             return timeout;
         }
@@ -164,15 +179,23 @@ impl ConfigurationListener {
                 self.start_current(now, commands, shared);
             }
             Serverbound::SelectKnownPacks(packs) => {
-                let registries = if packs == shared.sync.known_packs { &shared.sync.registries } else { &shared.sync.unknown_client };
+                let registries = if packs == shared.sync.known_packs {
+                    &shared.sync.registries
+                } else {
+                    &shared.sync.unknown_client
+                };
                 for packet in registries {
                     send(commands, packet.clone());
                 }
                 match configuration::update_tags(&calcite_data::tags()) {
                     Ok(packet) => send(commands, packet),
-                    Err(error) => return Reply::Disconnect(internal_exception(&format!("{error:?}"))),
+                    Err(error) => {
+                        return Reply::Disconnect(internal_exception(&format!("{error:?}")));
+                    }
                 }
-                if !self.finish_on_main_thread(Task::SynchronizeRegistries, &known_packs_packet(&packs)) {
+                if !self
+                    .finish_on_main_thread(Task::SynchronizeRegistries, &known_packs_packet(&packs))
+                {
                     return Reply::Disconnect(packet_error());
                 }
                 self.start_current(now, commands, shared);
@@ -185,7 +208,14 @@ impl ConfigurationListener {
             }
             Serverbound::ResourcePack { id, action } => {
                 let rejected = rejected_pack(&self.profile.name, id, action, shared);
-                let failed = action != ACCEPTED && action != DOWNLOADED && !self.finish_resource_pack(&resource_pack_packet(id, action), now, commands, shared);
+                let failed = action != ACCEPTED
+                    && action != DOWNLOADED
+                    && !self.finish_resource_pack(
+                        &resource_pack_packet(id, action),
+                        now,
+                        commands,
+                        shared,
+                    );
                 if let Some(reason) = rejected {
                     return Reply::Disconnect(reason);
                 }
@@ -214,12 +244,7 @@ impl ConfigurationListener {
         }))
     }
 
-    fn start_current(
-        &mut self,
-        now: u64,
-        commands: &Outbox,
-        shared: &mut Shared,
-    ) {
+    fn start_current(&mut self, now: u64, commands: &Outbox, shared: &mut Shared) {
         match self.current {
             Some(Task::PrepareSpawn) => {
                 self.prepare = Some(PrepareSpawn::start(
@@ -233,14 +258,24 @@ impl ConfigurationListener {
                 self.keep_alive.close(now);
             }
             Some(Task::CodeOfConduct) => {
-                let text = code_of_conduct::for_language(&shared.code_of_conduct, &self.information.language).unwrap_or_default();
+                let text = code_of_conduct::for_language(
+                    &shared.code_of_conduct,
+                    &self.information.language,
+                )
+                .unwrap_or_default();
                 if let Ok(packet) = configuration::code_of_conduct(text) {
                     send(commands, packet);
                 }
             }
             Some(Task::ResourcePack) => {
                 if let Some(pack) = &shared.properties.server_pack {
-                    let push = ResourcePackPush { id: pack.id, url: &pack.url, hash: &pack.hash, required: pack.required, prompt: pack.prompt.as_ref() };
+                    let push = ResourcePackPush {
+                        id: pack.id,
+                        url: &pack.url,
+                        hash: &pack.hash,
+                        required: pack.required,
+                        prompt: pack.prompt.as_ref(),
+                    };
                     if let Ok(packet) = configuration::resource_pack_push(&push) {
                         send(commands, packet);
                     }
@@ -250,7 +285,13 @@ impl ConfigurationListener {
         }
     }
 
-    fn finish_resource_pack(&mut self, packet: &str, now: u64, commands: &Outbox, shared: &mut Shared) -> bool {
+    fn finish_resource_pack(
+        &mut self,
+        packet: &str,
+        now: u64,
+        commands: &Outbox,
+        shared: &mut Shared,
+    ) -> bool {
         let finished = self.finish_on_main_thread(Task::ResourcePack, packet);
         if finished {
             self.start_current(now, commands, shared);
@@ -296,12 +337,29 @@ fn default_information() -> ClientInformation {
 }
 
 fn known_packs_packet(packs: &[configuration::KnownPack]) -> String {
-    let packs: Vec<String> =
-        packs.iter().map(|pack| format!("KnownPack[namespace={}, id={}, version={}]", pack.namespace, pack.id, pack.version)).collect();
-    format!("ServerboundSelectKnownPacks[knownPacks=[{}]]", packs.join(", "))
+    let packs: Vec<String> = packs
+        .iter()
+        .map(|pack| {
+            format!(
+                "KnownPack[namespace={}, id={}, version={}]",
+                pack.namespace, pack.id, pack.version
+            )
+        })
+        .collect();
+    format!(
+        "ServerboundSelectKnownPacks[knownPacks=[{}]]",
+        packs.join(", ")
+    )
 }
 
 fn resource_pack_packet(id: u128, action: i32) -> String {
-    let action = usize::try_from(action).ok().and_then(|action| PACK_ACTIONS.get(action)).copied().unwrap_or_default();
-    format!("ServerboundResourcePackPacket[id={}, action={action}]", uuid_to_string(id))
+    let action = usize::try_from(action)
+        .ok()
+        .and_then(|action| PACK_ACTIONS.get(action))
+        .copied()
+        .unwrap_or_default();
+    format!(
+        "ServerboundResourcePackPacket[id={}, action={action}]",
+        uuid_to_string(id)
+    )
 }

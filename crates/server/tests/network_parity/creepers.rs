@@ -28,8 +28,14 @@ const SAVED: &[&str] = &[
     r#"summon creeper ~5 ~ ~-3 {NoAI:1b,Silent:1b,Fuse:7,ExplosionRadius:2.9f,CustomName:"Sss"}"#,
 ];
 const CLEANUP: &[&str] = &["kill @e[type=creeper]"];
-const FUSED: &[&str] = &["summon pig ~9 ~ ~6 {NoAI:1b,Silent:1b}", "summon creeper ~8 ~ ~6 {NoAI:1b,ignited:1b,Fuse:10s}"];
-const CHARGED: &[&str] = &["summon pig ~16 ~ ~-6 {NoAI:1b,Silent:1b,Health:40f}", "summon creeper ~14 ~ ~-6 {NoAI:1b,Silent:1b,ignited:1b,powered:1b,Fuse:5s}"];
+const FUSED: &[&str] = &[
+    "summon pig ~9 ~ ~6 {NoAI:1b,Silent:1b}",
+    "summon creeper ~8 ~ ~6 {NoAI:1b,ignited:1b,Fuse:10s}",
+];
+const CHARGED: &[&str] = &[
+    "summon pig ~16 ~ ~-6 {NoAI:1b,Silent:1b,Health:40f}",
+    "summon creeper ~14 ~ ~-6 {NoAI:1b,Silent:1b,ignited:1b,powered:1b,Fuse:5s}",
+];
 const SKULLED: &[&str] = &[
     "gamerule mob_drops true",
     "summon zombie ~22 ~ ~-6 {NoAI:1b,Silent:1b,Health:1f}",
@@ -45,7 +51,10 @@ const PARKED: &[&str] = &[
     "summon oak_boat ~-16 ~ ~-10",
     "summon creeper ~-15 ~ ~-9 {NoAI:1b,Silent:1b,ignited:1b,Fuse:5s}",
 ];
-const STILL_PARKED: &[&str] = &["execute if entity @e[type=minecart]", "execute if entity @e[type=oak_boat]"];
+const STILL_PARKED: &[&str] = &[
+    "execute if entity @e[type=minecart]",
+    "execute if entity @e[type=oak_boat]",
+];
 const TO_IGNITE: &[&str] = &[
     "summon creeper ~2 ~ ~ {NoAI:1b,Silent:1b,Fuse:100s}",
     "summon creeper ~2 ~ ~1 {NoAI:1b,Fuse:100s}",
@@ -68,7 +77,17 @@ fn hiss(party: &mut Party<'_>) {
     commands(party, PARKED, FUSING);
     commands(party, STILL_PARKED, SETTLE);
     let creepers = commands(party, TO_IGNITE, SETTLE);
-    party.step_for(OPERATOR, "lights a creeper with flint and steel", &[select(FLINT), use_on(creepers[0])], SETTLE);
-    party.step_for(OPERATOR, "lights a creeper with a fire charge", &[select(FIRE_CHARGES), use_on(creepers[1])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "lights a creeper with flint and steel",
+        &[select(FLINT), use_on(creepers[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "lights a creeper with a fire charge",
+        &[select(FIRE_CHARGES), use_on(creepers[1])],
+        SETTLE,
+    );
     commands(party, LEAVE, FUSING);
 }

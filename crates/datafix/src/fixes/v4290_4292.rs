@@ -4,7 +4,9 @@ use crate::fix::FixFn;
 use crate::gson::{lenient_to_nbt, stable_string};
 use crate::layout::Ty;
 use crate::read::reread;
-use crate::tag::{boolean, compound, get, is_number, number_int, remove, rename_field, set, string, text};
+use crate::tag::{
+    boolean, compound, get, is_number, number_int, remove, rename_field, set, string, text,
+};
 
 const HOVER_ACTIONS: [&str; 3] = ["show_text", "show_item", "show_entity"];
 
@@ -32,8 +34,11 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     out.push((42920, |cx| {
         let output = cx.output();
         cx.each(Ty::TextComponent, |component| {
-            let typed_hover = get(component, "hoverEvent").is_some_and(|hover| hover_action(hover).is_some());
-            if !matches!(component, Tag::Compound(_)) || (!typed_hover && get(component, "clickEvent").is_none()) {
+            let typed_hover =
+                get(component, "hoverEvent").is_some_and(|hover| hover_action(hover).is_some());
+            if !matches!(component, Tag::Compound(_))
+                || (!typed_hover && get(component, "clickEvent").is_none())
+            {
                 return;
             }
             if let Some(hover) = remove(component, "hoverEvent") {
@@ -54,7 +59,9 @@ fn hover_action(hover: &Tag) -> Option<&str> {
 }
 
 fn legacy_hover_event(component: &mut Tag) -> bool {
-    let Some(hover) = get(component, "hoverEvent") else { return false };
+    let Some(hover) = get(component, "hoverEvent") else {
+        return false;
+    };
     if get(hover, "value").is_none() {
         return false;
     }
@@ -64,15 +71,26 @@ fn legacy_hover_event(component: &mut Tag) -> bool {
         hover
     } else {
         let placeholder = format!("Legacy hoverEvent: {}", stable_string(hover));
-        compound([("action", string("show_text")), ("contents", compound([("text", Tag::String(placeholder))]))])
+        compound([
+            ("action", string("show_text")),
+            ("contents", compound([("text", Tag::String(placeholder))])),
+        ])
     };
     set(component, "hoverEvent", new);
     true
 }
 
 fn stringified_flags(component: &mut Tag) {
-    let Tag::Compound(fields) = component else { return };
-    for flag in ["bold", "italic", "underlined", "strikethrough", "obfuscated"] {
+    let Tag::Compound(fields) = component else {
+        return;
+    };
+    for flag in [
+        "bold",
+        "italic",
+        "underlined",
+        "strikethrough",
+        "obfuscated",
+    ] {
         if let Some(value) = fields.get_mut(flag)
             && let Tag::String(raw) = value
         {
@@ -108,7 +126,10 @@ fn click_event(mut click: Tag) -> Option<Tag> {
     let value = text(get(&click, "value")).unwrap_or("").to_owned();
     match text(get(&click, "action")).unwrap_or("") {
         "open_url" => {
-            let web = calcite_java::uri::scheme(&value).ok().flatten().is_some_and(|scheme| matches!(scheme.to_lowercase().as_str(), "http" | "https"));
+            let web = calcite_java::uri::scheme(&value)
+                .ok()
+                .flatten()
+                .is_some_and(|scheme| matches!(scheme.to_lowercase().as_str(), "http" | "https"));
             if !web {
                 return None;
             }
@@ -116,14 +137,21 @@ fn click_event(mut click: Tag) -> Option<Tag> {
         }
         "open_file" => rename_field(&mut click, "value", "path"),
         "run_command" | "suggest_command" => {
-            if value.encode_utf16().any(|unit| unit == 167 || unit < 32 || unit == 127) {
+            if value
+                .encode_utf16()
+                .any(|unit| unit == 167 || unit < 32 || unit == 127)
+            {
                 return None;
             }
             rename_field(&mut click, "value", "command");
         }
         "change_page" => {
             let old = get(&click, "value")?;
-            let page = if is_number(old) { number_int(Some(old), 0) } else { calcite_java::parse_decimal_int(text(Some(old)).unwrap_or(""))? };
+            let page = if is_number(old) {
+                number_int(Some(old), 0)
+            } else {
+                calcite_java::parse_decimal_int(text(Some(old)).unwrap_or(""))?
+            };
             remove(&mut click, "value");
             set(&mut click, "page", Tag::Int(page.max(1)));
         }

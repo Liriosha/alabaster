@@ -37,7 +37,8 @@ impl<C: ShoulderRiderView> Goal<C> for LandOnOwnersShoulderGoal {
         let Some(owner) = mob.owner_seat() else {
             return false;
         };
-        let can_be_sat_on = !owner.spectator && !owner.flying && !owner.in_water && !owner.in_powder_snow;
+        let can_be_sat_on =
+            !owner.spectator && !owner.flying && !owner.in_water && !owner.in_powder_snow;
         !mob.ordered_to_sit() && can_be_sat_on && mob.can_sit_on_shoulder()
     }
 

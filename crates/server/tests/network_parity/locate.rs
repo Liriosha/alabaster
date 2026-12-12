@@ -6,8 +6,8 @@ use super::commands::{run, suggest};
 use super::datapacks::{add_later, run_reloading};
 use super::debug_values::{step_with_sorted_values, subscription};
 use super::explorer_maps;
-use super::pair::Pair;
 use super::join::Session;
+use super::pair::Pair;
 use super::players::OPERATOR;
 use super::scenario::compare_scenarios;
 
@@ -31,8 +31,17 @@ const STRUCTURES: &[&str] = &[
     "locate structure",
 ];
 const RESHAPED: &str = "reshaped";
-const RESHAPED_STRUCTURES: &[&str] = &["locate structure minecraft:monument", "locate structure minecraft:village_plains", "locate structure minecraft:mineshaft"];
-const UNSEEN_STRUCTURES: &[&str] = &["locate structure minecraft:village_savanna", "execute positioned 3000 0 3000 run locate structure minecraft:monument", "execute positioned 3000 0 3000 run locate structure minecraft:village_plains", "execute positioned 3000 0 3000 run locate structure minecraft:mineshaft"];
+const RESHAPED_STRUCTURES: &[&str] = &[
+    "locate structure minecraft:monument",
+    "locate structure minecraft:village_plains",
+    "locate structure minecraft:mineshaft",
+];
+const UNSEEN_STRUCTURES: &[&str] = &[
+    "locate structure minecraft:village_savanna",
+    "execute positioned 3000 0 3000 run locate structure minecraft:monument",
+    "execute positioned 3000 0 3000 run locate structure minecraft:village_plains",
+    "execute positioned 3000 0 3000 run locate structure minecraft:mineshaft",
+];
 const BIOMES: &[&str] = &[
     "locate biome minecraft:plains",
     "locate biome #minecraft:is_overworld",
@@ -72,11 +81,17 @@ pub fn set_up(pair: &mut Pair) {
 
 pub fn compare(pair: &mut Pair) -> Vec<String> {
     let (vanilla, ours) = pair.addresses();
-    let mut failures = compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, locate)]);
+    let mut failures =
+        compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, locate)]);
     let dirs = [pair.vanilla.dir.clone(), pair.ours.dir.clone()];
     let servers: [&Path; 2] = [dirs[0].as_path(), dirs[1].as_path()];
     add_later(GROUP, RESHAPED, servers);
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "reshaped tags", &[(OPERATOR, reshape)]));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "reshaped tags",
+        &[(OPERATOR, reshape)],
+    ));
     failures
 }
 
@@ -94,5 +109,11 @@ fn locate(session: &mut Session) {
     run(session, POIS);
     suggest(session, SUGGESTIONS);
     run(session, BESIDE_THE_MINESHAFT);
-    step_with_sorted_values(session, "subscribes to structures", &[play::debug_subscription_request(&[subscription(DEBUG_STRUCTURES)])]);
+    step_with_sorted_values(
+        session,
+        "subscribes to structures",
+        &[play::debug_subscription_request(&[subscription(
+            DEBUG_STRUCTURES,
+        )])],
+    );
 }

@@ -39,7 +39,12 @@ const DONE: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, blow_up_without_decay)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, blow_up_without_decay)],
+    )
 }
 
 fn blow_up_without_decay(session: &mut Session) {
@@ -52,7 +57,11 @@ fn blow_up_without_decay(session: &mut Session) {
             format!("setblock 12 -59 {z} minecraft:gravel"),
         ];
         run(session, &blocks.each_ref().map(String::as_str));
-        let primed = synced_command(session, &format!("summon {kind} 12.5 -59 {}.5 {data}", z + 2), SETTLE);
+        let primed = synced_command(
+            session,
+            &format!("summon {kind} 12.5 -59 {}.5 {data}", z + 2),
+            SETTLE,
+        );
         if kind == "end_crystal" {
             run(session, &[CRYSTAL_HIT]);
         }

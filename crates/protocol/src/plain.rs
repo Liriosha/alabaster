@@ -78,10 +78,15 @@ impl Visitor {
     }
 
     fn other_contents(&mut self, fields: &Compound) {
-        match UNRESOLVED_KINDS.into_iter().find_map(|kind| fields.get(kind).map(|value| (kind, value))) {
+        match UNRESOLVED_KINDS
+            .into_iter()
+            .find_map(|kind| fields.get(kind).map(|value| (kind, value)))
+        {
             Some(("keybind" | "selector", Tag::String(text))) => self.accept(text),
             Some(_) => {}
-            None if fields.get("player").is_some() || fields.get("sprite").is_some() => self.object(fields),
+            None if fields.get("player").is_some() || fields.get("sprite").is_some() => {
+                self.object(fields)
+            }
             None => {}
         }
     }
@@ -99,7 +104,9 @@ impl Visitor {
             (_, Some(Tag::String(sprite))) => {
                 let sprite = short_name(sprite);
                 match fields.get("atlas") {
-                    Some(Tag::String(atlas)) if !is_default_atlas(atlas) => self.accept(&format!("[{sprite}@{}]", short_name(atlas))),
+                    Some(Tag::String(atlas)) if !is_default_atlas(atlas) => {
+                        self.accept(&format!("[{sprite}@{}]", short_name(atlas)))
+                    }
                     _ => self.accept(&format!("[{sprite}]")),
                 }
             }
@@ -187,7 +194,9 @@ fn decompose(template: &str, argument_count: usize) -> Option<Vec<Part<'_>>> {
                     next_argument - 1
                 }
             };
-            let index = usize::try_from(index).ok().filter(|index| *index < argument_count)?;
+            let index = usize::try_from(index)
+                .ok()
+                .filter(|index| *index < argument_count)?;
             parts.push(Part::Argument(index));
         }
         current = end;

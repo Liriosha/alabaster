@@ -27,11 +27,22 @@ impl MobCtx<'_> {
     fn glimpse_area(&self, id: i32) -> Option<Aabb> {
         let glimpse = self.glimpse(id)?;
         let [width, height] = glimpse.size;
-        Some(Dimensions { width, height, eye_height: 0.0 }.area(glimpse.position))
+        Some(
+            Dimensions {
+                width,
+                height,
+                eye_height: 0.0,
+            }
+            .area(glimpse.position),
+        )
     }
 
     fn vex_flags(&self) -> u8 {
-        let pending = self.synched.iter().rev().find(|(slot, _)| *slot == VEX_DATA_FLAGS_ID);
+        let pending = self
+            .synched
+            .iter()
+            .rev()
+            .find(|(slot, _)| *slot == VEX_DATA_FLAGS_ID);
         match pending {
             Some((_, EntityValue::Byte(flags))) => *flags,
             _ => self.data.byte(VEX_DATA_FLAGS_ID),
@@ -50,13 +61,23 @@ impl VexView for MobCtx<'_> {
 
     fn set_charging(&mut self, charging: bool) {
         let flags = self.vex_flags();
-        let flags = if charging { flags | CHARGING } else { flags & !CHARGING };
-        self.synched.push((VEX_DATA_FLAGS_ID, EntityValue::Byte(flags)));
+        let flags = if charging {
+            flags | CHARGING
+        } else {
+            flags & !CHARGING
+        };
+        self.synched
+            .push((VEX_DATA_FLAGS_ID, EntityValue::Byte(flags)));
     }
 
     fn play_charge_sound(&mut self) {
         if !self.data.boolean(SILENT) {
-            let step = Footstep { sound: sound_id(CHARGE_SOUND).into(), volume: 1.0, pitch: 1.0, position: self.me.body.position };
+            let step = Footstep {
+                sound: sound_id(CHARGE_SOUND).into(),
+                volume: 1.0,
+                pitch: 1.0,
+                position: self.me.body.position,
+            };
             self.effects.push(Effect::Sound(step, HOSTILE));
         }
     }
@@ -70,7 +91,8 @@ impl VexView for MobCtx<'_> {
     }
 
     fn touches(&self, target: i32) -> bool {
-        self.glimpse_area(target).is_some_and(|area| self.own_area().intersects(&area))
+        self.glimpse_area(target)
+            .is_some_and(|area| self.own_area().intersects(&area))
     }
 
     fn owner_target(&self) -> Option<i32> {

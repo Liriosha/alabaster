@@ -45,8 +45,14 @@ impl Campfire {
 
     pub fn save(&self, tag: &mut Compound) {
         self.food.save(tag);
-        tag.insert(COOKING_TIMES.to_owned(), Tag::IntArray(self.progress.to_vec()));
-        tag.insert(COOKING_TOTAL_TIMES.to_owned(), Tag::IntArray(self.total.to_vec()));
+        tag.insert(
+            COOKING_TIMES.to_owned(),
+            Tag::IntArray(self.progress.to_vec()),
+        );
+        tag.insert(
+            COOKING_TOTAL_TIMES.to_owned(),
+            Tag::IntArray(self.total.to_vec()),
+        );
     }
 
     pub fn update_tag(&self) -> Compound {

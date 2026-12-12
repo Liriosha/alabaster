@@ -116,7 +116,11 @@ impl ChunkMap {
 
     pub fn set_forced(&mut self, pos: ChunkPos, forced: bool) -> bool {
         let ticket = Ticket::new(KINDS.forced, RULES.levels.entity_ticking);
-        if forced { self.add_now(pos, ticket) } else { self.remove_now(pos, ticket) }
+        if forced {
+            self.add_now(pos, ticket)
+        } else {
+            self.remove_now(pos, ticket)
+        }
     }
 
     pub fn forced(&self) -> Vec<ChunkPos> {
@@ -176,7 +180,10 @@ impl ChunkMap {
     }
 
     pub fn spawn_candidates(&self) -> Vec<ChunkPos> {
-        self.updated_spawn_counter().chunks().map(|(pos, _)| pos).collect()
+        self.updated_spawn_counter()
+            .chunks()
+            .map(|(pos, _)| pos)
+            .collect()
     }
 
     pub fn players_nearby(&self, pos: ChunkPos) -> Option<bool> {
@@ -238,7 +245,9 @@ impl ChunkMap {
             return false;
         }
         self.refresh_loading(pos);
-        if RULES.ticket_type(ticket.kind).simulates && simulated.is_none_or(|simulated| ticket.level < simulated) {
+        if RULES.ticket_type(ticket.kind).simulates
+            && simulated.is_none_or(|simulated| ticket.level < simulated)
+        {
             self.update_simulation(pos, i32::from(ticket.level), true);
         }
         true
@@ -256,29 +265,49 @@ impl ChunkMap {
     }
 
     fn refresh_loading(&mut self, pos: ChunkPos) {
-        self.loading.set_source(pos, self.tickets.lowest(pos, false).unwrap_or(RULES.max_level + 1));
+        self.loading.set_source(
+            pos,
+            self.tickets
+                .lowest(pos, false)
+                .unwrap_or(RULES.max_level + 1),
+        );
     }
 
     fn simulation_lost(&mut self, pos: ChunkPos) {
-        let left = self.tickets.lowest(pos, true).map_or(no_ticket_level(), i32::from);
+        let left = self
+            .tickets
+            .lowest(pos, true)
+            .map_or(no_ticket_level(), i32::from);
         self.update_simulation(pos, left, false);
     }
 
     fn run_simulation(&mut self) {
         let tickets = &self.tickets;
-        self.simulation.run_all_updates(&|pos| tickets.lowest(pos, true).map_or(no_ticket_level(), i32::from));
+        self.simulation.run_all_updates(&|pos| {
+            tickets
+                .lowest(pos, true)
+                .map_or(no_ticket_level(), i32::from)
+        });
     }
 
     fn update_simulation(&mut self, pos: ChunkPos, level: i32, only_decreased: bool) {
         let tickets = &self.tickets;
-        self.simulation.update(pos, level, only_decreased, &|pos| tickets.lowest(pos, true).map_or(no_ticket_level(), i32::from));
+        self.simulation.update(pos, level, only_decreased, &|pos| {
+            tickets
+                .lowest(pos, true)
+                .map_or(no_ticket_level(), i32::from)
+        });
     }
 
     pub fn purge_tickets(&mut self) {
         let settled: crate::world::pos_hash::PosSet<ChunkPos> = self
             .tickets
             .positions()
-            .filter(|pos| self.holders.get(pos).is_none_or(|holder| self.is_settled(*pos, holder)))
+            .filter(|pos| {
+                self.holders
+                    .get(pos)
+                    .is_none_or(|holder| self.is_settled(*pos, holder))
+            })
             .collect();
         let changed = self.tickets.purge(|pos| settled.contains(&pos));
         for (pos, simulated) in changed {
@@ -291,7 +320,8 @@ impl ChunkMap {
 
     fn is_settled(&self, pos: ChunkPos, holder: &Holder) -> bool {
         let wanted = FullStatus::of_level(holder.level);
-        holder.stored != Stored::Reading && (holder.promoted >= wanted || self.readiness(pos) == Readiness::Unavailable)
+        holder.stored != Stored::Reading
+            && (holder.promoted >= wanted || self.readiness(pos) == Readiness::Unavailable)
     }
 
     pub fn update(&mut self) -> bool {
@@ -362,7 +392,10 @@ impl ChunkMap {
             self.drops.insert(pos);
         }
         self.demand_stale = true;
-        let waiting = self.holders.get(&pos).is_some_and(|holder| holder.promoted < FullStatus::Full);
+        let waiting = self
+            .holders
+            .get(&pos)
+            .is_some_and(|holder| holder.promoted < FullStatus::Full);
         if RULES.is_full(new) && waiting {
             self.pending_full.insert(pos);
             self.next_task += 1;
@@ -415,8 +448,9 @@ impl ChunkMap {
 
     pub fn take_drops(&mut self) -> Vec<ChunkPos> {
         let drops = std::mem::take(&mut self.drops);
-        let (busy, idle): (Vec<ChunkPos>, Vec<ChunkPos>) =
-            drops.into_iter().partition(|pos| self.holders.get(pos).is_some_and(|holder| holder.busy));
+        let (busy, idle): (Vec<ChunkPos>, Vec<ChunkPos>) = drops
+            .into_iter()
+            .partition(|pos| self.holders.get(pos).is_some_and(|holder| holder.busy));
         self.drops.extend(busy);
         for pos in &idle {
             self.holders.remove(pos);

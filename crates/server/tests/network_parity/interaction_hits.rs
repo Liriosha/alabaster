@@ -37,8 +37,10 @@ const RANGE: &[&str] = &[
     "tick freeze",
     r#"summon pig 6.5 -60 0.5 {UUID:[I;7,7,30,4],NoAI:1b,Silent:1b,DeathLootTable:"minecraft:empty",attributes:[{id:"minecraft:max_health",base:100.0d}],Health:100.0f}"#,
 ];
-const ARROW: &str = "summon arrow 1.0 -59.5 0.5 {UUID:[I;7,7,30,5],Motion:[1.5d,0.0d,0.0d],NoGravity:1b,pickup:0b}";
-const SNOWBALL: &str = "summon snowball 1.0 -59.0 0.5 {UUID:[I;7,7,30,6],Motion:[1.0d,0.0d,0.0d],NoGravity:1b}";
+const ARROW: &str =
+    "summon arrow 1.0 -59.5 0.5 {UUID:[I;7,7,30,5],Motion:[1.5d,0.0d,0.0d],NoGravity:1b,pickup:0b}";
+const SNOWBALL: &str =
+    "summon snowball 1.0 -59.0 0.5 {UUID:[I;7,7,30,6],Motion:[1.0d,0.0d,0.0d],NoGravity:1b}";
 const SHOT: &[&str] = &[
     "data get entity 00000007-0000-0007-0000-001e00000004 Health",
     "data get entity 00000007-0000-0007-0000-001e00000004 HurtTime",
@@ -46,7 +48,12 @@ const SHOT: &[&str] = &[
     "kill @e[type=#minecraft:arrows]",
     "kill @e[type=snowball]",
 ];
-const CLEARED: &[&str] = &["kill @e[type=!player]", "advancement revoke @s everything", "tick unfreeze", "fill -4 -61 -4 12 -61 4 grass_block"];
+const CLEARED: &[&str] = &[
+    "kill @e[type=!player]",
+    "advancement revoke @s everything",
+    "tick unfreeze",
+    "fill -4 -61 -4 12 -61 4 grass_block",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, strike)])
@@ -55,7 +62,11 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 fn strike(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, SCENE);
-    session.step("stabs through two interactions and a pig", &[single(ItemAction::Stab)], SETTLE);
+    session.step(
+        "stabs through two interactions and a pig",
+        &[single(ItemAction::Stab)],
+        SETTLE,
+    );
     run(session, STABBED);
     run(session, RANGE);
     for projectile in [ARROW, SNOWBALL] {

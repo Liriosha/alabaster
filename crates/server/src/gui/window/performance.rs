@@ -9,7 +9,11 @@ pub fn show(ui: &mut egui::Ui, theme: &Theme, settings: &GuiSettings, performanc
     let limits = performance.settings();
     let choice = performance.choice();
     let mut next = choice;
-    ui.label(RichText::new(&texts.performance).font(theme.bold(theme.layout.text_size)).color(theme.text));
+    ui.label(
+        RichText::new(&texts.performance)
+            .font(theme.bold(theme.layout.text_size))
+            .color(theme.text),
+    );
     ui.horizontal(|ui| {
         for mode in Mode::ALL {
             ui.selectable_value(&mut next.mode, mode, mode_name(texts, mode));
@@ -22,14 +26,21 @@ pub fn show(ui: &mut egui::Ui, theme: &Theme, settings: &GuiSettings, performanc
         ui.horizontal(|ui| {
             let slider = Slider::new(moved.get_mut(area), limits.min_share..=100)
                 .step_by(f64::from(limits.step))
-                .custom_formatter(|value, _| texts.share_value.replace("{percent}", &format!("{value:.0}")))
+                .custom_formatter(|value, _| {
+                    texts
+                        .share_value
+                        .replace("{percent}", &format!("{value:.0}"))
+                })
                 .text(name);
             ui.add(slider);
             ui.label(RichText::new(effect).font(theme.small()).color(theme.dim));
         });
     }
     if moved != shown {
-        next = Choice { mode: Mode::Custom, custom: moved };
+        next = Choice {
+            mode: Mode::Custom,
+            custom: moved,
+        };
     }
     if next != choice {
         performance.choose(next);

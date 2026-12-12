@@ -18,7 +18,11 @@ const SETUP: &[&str] = &[
 ];
 const LOOK: &str = "data get entity 00000007-0000-002c-0000-000100000001 Pos";
 const PLAY: &[&str] = &["tick step 200", LOOK, "tick step 200", LOOK];
-const CLEANUP: &[&str] = &["kill 00000007-0000-002c-0000-000100000001", "fill 3 -60 0 4 -60 0 air", "tick unfreeze"];
+const CLEANUP: &[&str] = &[
+    "kill 00000007-0000-002c-0000-000100000001",
+    "fill 3 -60 0 4 -60 0 air",
+    "tick unfreeze",
+];
 
 fn playing(session: &mut Session) {
     run(session, SETUP);

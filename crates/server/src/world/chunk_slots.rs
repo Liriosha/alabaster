@@ -40,7 +40,13 @@ pub(super) struct Kept<'a> {
 impl Default for ChunkSlots {
     fn default() -> ChunkSlots {
         let empty = Remembered { pos: 0, stamp: 0 };
-        ChunkSlots { map: pos_hash::PosMap::default(), generation: 1, writes: 1, rewrites: 1, remembered: (0..REMEMBERED).map(|_| Cell::new(empty)).collect() }
+        ChunkSlots {
+            map: pos_hash::PosMap::default(),
+            generation: 1,
+            writes: 1,
+            rewrites: 1,
+            remembered: (0..REMEMBERED).map(|_| Cell::new(empty)).collect(),
+        }
     }
 }
 
@@ -86,7 +92,11 @@ impl ChunkSlots {
         self.map.get_mut(pos).map(kept)
     }
 
-    pub fn kept_pair_mut(&mut self, first: &ChunkPos, second: &ChunkPos) -> Option<(Kept<'_>, Kept<'_>)> {
+    pub fn kept_pair_mut(
+        &mut self,
+        first: &ChunkPos,
+        second: &ChunkPos,
+    ) -> Option<(Kept<'_>, Kept<'_>)> {
         if first == second {
             return None;
         }
@@ -115,16 +125,22 @@ impl ChunkSlots {
 
     pub fn remembered(&self, block: Pos) -> Option<BlockState> {
         let entry = self.remembered[slot_of(block)].get();
-        (entry.stamp >> STATE_BITS == self.generation && entry.pos == packed(block)).then(|| BlockState::from_report_id(entry.stamp as u16))
+        (entry.stamp >> STATE_BITS == self.generation && entry.pos == packed(block))
+            .then(|| BlockState::from_report_id(entry.stamp as u16))
     }
 
     pub fn remember(&self, block: Pos, state: BlockState) {
-        self.remembered[slot_of(block)].set(Remembered { pos: packed(block), stamp: self.generation << STATE_BITS | u64::from(state.id()) });
+        self.remembered[slot_of(block)].set(Remembered {
+            pos: packed(block),
+            stamp: self.generation << STATE_BITS | u64::from(state.id()),
+        });
     }
 }
 
 fn slot_of([x, y, z]: Pos) -> usize {
-    let mixed = (x as u32).wrapping_mul(0x9E37_79B1) ^ (z as u32).wrapping_mul(0x85EB_CA77) ^ (y as u32).wrapping_mul(0xC2B2_AE3D);
+    let mixed = (x as u32).wrapping_mul(0x9E37_79B1)
+        ^ (z as u32).wrapping_mul(0x85EB_CA77)
+        ^ (y as u32).wrapping_mul(0xC2B2_AE3D);
     (mixed >> 23) as usize % REMEMBERED
 }
 
@@ -134,6 +150,20 @@ fn packed([x, y, z]: Pos) -> u64 {
 
 fn kept(slot: &mut Slot) -> Kept<'_> {
     match slot {
-        Slot::Loaded { chunk, entities, packet, unsaved, imposter, worldgen_heights } => Kept { chunk, entities, packet, unsaved, imposter, worldgen_heights },
+        Slot::Loaded {
+            chunk,
+            entities,
+            packet,
+            unsaved,
+            imposter,
+            worldgen_heights,
+        } => Kept {
+            chunk,
+            entities,
+            packet,
+            unsaved,
+            imposter,
+            worldgen_heights,
+        },
     }
 }

@@ -1,6 +1,6 @@
-use calcite_ai::brain::{BrainMob, Seer};
 use calcite_ai::brain::behaviors::ChargeView;
 use calcite_ai::brain::mobs::nautilus::{NautilusView, set_anger_target, update_activity};
+use calcite_ai::brain::{BrainMob, Seer};
 use calcite_ai::{CombatTargeting, CombatView, Home, TamableView};
 use calcite_data::attribute_ids::ATTACK_DAMAGE;
 use calcite_data::damage_type_ids::MOB_ATTACK;
@@ -40,11 +40,18 @@ impl MobCtx<'_> {
     }
 
     fn restriction_radius(&self) -> i32 {
-        if !self.baby && self.equipment.get(EquipmentSlot::Saddle).is_none() { LARGE_RESTRICTION } else { SMALL_RESTRICTION }
+        if !self.baby && self.equipment.get(EquipmentSlot::Saddle).is_none() {
+            LARGE_RESTRICTION
+        } else {
+            SMALL_RESTRICTION
+        }
     }
 
     fn check_restriction(&mut self) {
-        let leashed = self.leash.as_ref().is_some_and(|leash| leash.holder().is_some());
+        let leashed = self
+            .leash
+            .as_ref()
+            .is_some_and(|leash| leash.holder().is_some());
         if leashed || self.carrying || !TamableView::tame(self) {
             return;
         }
@@ -52,11 +59,19 @@ impl MobCtx<'_> {
         let block = self.me.body.position.map(|axis| axis.floor() as i32);
         let reach = f64::from(radius + RESTRICTION_BUFFER);
         let close = |home: &Home| {
-            let distance: f64 = (0..3).map(|axis| f64::from(home.center[axis] - block[axis]).powi(2)).sum();
+            let distance: f64 = (0..3)
+                .map(|axis| f64::from(home.center[axis] - block[axis]).powi(2))
+                .sum();
             distance < reach * reach
         };
-        if self.home.is_none_or(|home| !close(&home) || home.radius != radius) {
-            self.home = Some(Home { center: block, radius });
+        if self
+            .home
+            .is_none_or(|home| !close(&home) || home.radius != radius)
+        {
+            self.home = Some(Home {
+                center: block,
+                radius,
+            });
         }
     }
 }
@@ -68,7 +83,10 @@ impl ChargeView for MobCtx<'_> {
 
     fn charge_targets(&mut self) -> Vec<i32> {
         let candidates = self.living_near(0.0);
-        candidates.into_iter().filter(|&id| self.nautilus_chargeable(id)).collect()
+        candidates
+            .into_iter()
+            .filter(|&id| self.nautilus_chargeable(id))
+            .collect()
     }
 
     fn set_delta_movement(&mut self, delta: [f64; 3]) {
@@ -82,9 +100,25 @@ impl ChargeView for MobCtx<'_> {
     fn charge(&mut self, target: i32, knockback: f32) {
         let damage = self.me.living.attributes.value(ATTACK_DAMAGE) as f32;
         let radians = f64::from(self.me.body.rotation[0] * mth::DEG_TO_RAD);
-        let direction = [f64::from(mth::sin(radians)), 0.0, f64::from(-mth::cos(radians))];
-        let power = if knockback > 0.0 { f64::from(knockback) } else { 0.0 };
-        self.strike(Effect::Ram(Box::new(Ram { target, kind: MOB_ATTACK.get(), damage, power, direction, shield_check: false, position: self.me.body.position })));
+        let direction = [
+            f64::from(mth::sin(radians)),
+            0.0,
+            f64::from(-mth::cos(radians)),
+        ];
+        let power = if knockback > 0.0 {
+            f64::from(knockback)
+        } else {
+            0.0
+        };
+        self.strike(Effect::Ram(Box::new(Ram {
+            target,
+            kind: MOB_ATTACK.get(),
+            damage,
+            power,
+            direction,
+            shield_check: false,
+            position: self.me.body.position,
+        })));
         if knockback > 0.0 {
             let delta = self.me.body.delta;
             self.me.body.delta = [0, 1, 2].map(|axis| delta[axis] * RECOIL[axis]);

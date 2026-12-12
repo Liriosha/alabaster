@@ -46,7 +46,9 @@ pub fn fits_any_frame(packet_length: usize) -> bool {
 }
 
 pub fn frame_too_large(body_length: usize) -> String {
-    format!("io.netty.handler.codec.EncoderException: Packet too large: size {body_length} is over 8")
+    format!(
+        "io.netty.handler.codec.EncoderException: Packet too large: size {body_length} is over 8"
+    )
 }
 
 pub fn frame(body: &[u8]) -> Result<Vec<u8>, EncodeError> {

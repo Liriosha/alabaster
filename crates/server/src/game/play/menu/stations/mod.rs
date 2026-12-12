@@ -23,7 +23,8 @@ const SOUND_EVENTS: &str = "minecraft:sound_event";
 const CRAFTED: &str = "minecraft:crafted";
 const EMPTY_ITEM: &str = "minecraft:air";
 const MAP_ID: &str = "minecraft:map_id";
-const CARTOGRAPHY_ADDITIONS: [&str; 3] = ["minecraft:paper", "minecraft:map", "minecraft:glass_pane"];
+const CARTOGRAPHY_ADDITIONS: [&str; 3] =
+    ["minecraft:paper", "minecraft:map", "minecraft:glass_pane"];
 const ENCHANTING_DATA: usize = 10;
 const BEACON_DATA: usize = 3;
 
@@ -159,7 +160,10 @@ impl Station {
     }
 
     pub fn excluded_from_pickup_all(self) -> bool {
-        matches!(self, Station::Stonecutter | Station::Smithing | Station::Cartography)
+        matches!(
+            self,
+            Station::Stonecutter | Station::Smithing | Station::Cartography
+        )
     }
 }
 
@@ -167,7 +171,9 @@ fn cartography_may_place(slot: usize, stack: &ItemStack) -> bool {
     if slot == 0 {
         return stack.component(MAP_ID).is_some();
     }
-    CARTOGRAPHY_ADDITIONS.iter().any(|name| calcite_data::entry_id(ITEMS, name) == Some(stack.item))
+    CARTOGRAPHY_ADDITIONS
+        .iter()
+        .any(|name| calcite_data::entry_id(ITEMS, name) == Some(stack.item))
 }
 
 fn item_name(stack: &ItemStack) -> &'static str {
@@ -211,7 +217,13 @@ impl PlayListener {
     }
 
     pub(super) fn award_crafted(&mut self, stack: &ItemStack, count: i32, acting: &mut Acting) {
-        self.award_named_stat(CRAFTED, item_name(stack), count, acting.commands, acting.scores);
+        self.award_named_stat(
+            CRAFTED,
+            item_name(stack),
+            count,
+            acting.commands,
+            acting.scores,
+        );
     }
 
     fn station_sound(&mut self, pos: Pos, name: &str, once_per_tick: bool, acting: &mut Acting) {
@@ -241,7 +253,12 @@ impl PlayListener {
         self.apply_effects(acting.commands, effects);
     }
 
-    pub(super) fn station_may_place(&self, station: Station, slot: usize, stack: &ItemStack) -> bool {
+    pub(super) fn station_may_place(
+        &self,
+        station: Station,
+        slot: usize,
+        stack: &ItemStack,
+    ) -> bool {
         match station {
             Station::Smithing => smithing::may_place(slot, stack),
             Station::Grindstone => grindstone::may_place(stack),
@@ -283,7 +300,12 @@ impl PlayListener {
         }
     }
 
-    pub(super) fn take_product(&mut self, station: Station, taken: &ItemStack, acting: &mut Acting) {
+    pub(super) fn take_product(
+        &mut self,
+        station: Station,
+        taken: &ItemStack,
+        acting: &mut Acting,
+    ) {
         match station {
             Station::Stonecutter => self.take_cut(taken, acting),
             Station::Loom => self.take_layered(acting),
@@ -301,7 +323,12 @@ impl PlayListener {
         }
     }
 
-    pub(super) fn station_moves(&self, station: Station, index: usize, clicked: &ItemStack) -> Option<(usize, usize, bool)> {
+    pub(super) fn station_moves(
+        &self,
+        station: Station,
+        index: usize,
+        clicked: &ItemStack,
+    ) -> Option<(usize, usize, bool)> {
         if station == Station::Enchanting {
             return Some(enchanting::moves(index, clicked));
         }
@@ -323,11 +350,19 @@ impl PlayListener {
         })
     }
 
-    fn station_accepts(&self, station: Station, clicked: &ItemStack) -> Option<(usize, usize, bool)> {
+    fn station_accepts(
+        &self,
+        station: Station,
+        clicked: &ItemStack,
+    ) -> Option<(usize, usize, bool)> {
         match station {
             Station::Stonecutter => stonecutter::accepts(clicked).then_some((0, 1, false)),
-            Station::Loom => (0..3).find(|&slot| loom::may_place(slot, clicked)).map(|slot| (slot, slot + 1, false)),
-            Station::Cartography => (0..2).find(|&slot| cartography_may_place(slot, clicked)).map(|slot| (slot, slot + 1, false)),
+            Station::Loom => (0..3)
+                .find(|&slot| loom::may_place(slot, clicked))
+                .map(|slot| (slot, slot + 1, false)),
+            Station::Cartography => (0..2)
+                .find(|&slot| cartography_may_place(slot, clicked))
+                .map(|slot| (slot, slot + 1, false)),
             Station::Smithing => self.smithing_accepts(clicked).then_some((0, 3, false)),
             Station::Grindstone => {
                 let full = self.input(0).is_some() && self.input(1).is_some();

@@ -29,9 +29,19 @@ struct Conditions {
 }
 
 impl Conditions {
-    fn situation<'a>(self, world: &'a World, name: &'a str, commands: &'a Outbox, journal: &'a Journal) -> Situation<'a> {
+    fn situation<'a>(
+        self,
+        world: &'a World,
+        name: &'a str,
+        commands: &'a Outbox,
+        journal: &'a Journal,
+    ) -> Situation<'a> {
         Situation {
-            place: Place { world, level: self.level, size: self.size },
+            place: Place {
+                world,
+                level: self.level,
+                size: self.size,
+            },
             physique: self.physique,
             game_mode: self.game_mode,
             sleeping: self.sleeping,
@@ -81,7 +91,10 @@ impl PlayListener {
     ) -> R {
         let conditions = self.conditions(shared);
         let journal = Journal::default();
-        let result = act(&mut self.movement, &conditions.situation(&shared.world, &self.profile.name, commands, &journal));
+        let result = act(
+            &mut self.movement,
+            &conditions.situation(&shared.world, &self.profile.name, commands, &journal),
+        );
         journal.flush();
         result
     }
@@ -94,13 +107,17 @@ impl PlayListener {
     ) -> R {
         let conditions = self.conditions(shared);
         let (name, current) = (&self.profile.name, &self.movement);
-        let (movement, result, journal, outbox) = shared.world.reading_loaded(conditions.level, |world| {
-            let mut movement = current.clone();
-            let journal = Journal::default();
-            let sender = Outbox::new();
-            let result = act(&mut movement, &conditions.situation(world, name, &sender, &journal));
-            (movement, result, journal, sender)
-        });
+        let (movement, result, journal, outbox) =
+            shared.world.reading_loaded(conditions.level, |world| {
+                let mut movement = current.clone();
+                let journal = Journal::default();
+                let sender = Outbox::new();
+                let result = act(
+                    &mut movement,
+                    &conditions.situation(world, name, &sender, &journal),
+                );
+                (movement, result, journal, sender)
+            });
         self.movement = movement;
         journal.flush();
         for command in outbox.take() {

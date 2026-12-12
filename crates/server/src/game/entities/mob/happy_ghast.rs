@@ -1,4 +1,6 @@
-use calcite_ai::{FloatGoal, LookControl, LookStyle, MoveControl, MoveStyle, RandomFloatAroundGoal, TemptGoal};
+use calcite_ai::{
+    FloatGoal, LookControl, LookStyle, MoveControl, MoveStyle, RandomFloatAroundGoal, TemptGoal,
+};
 use calcite_data::entity_data_ids::HAPPY_GHAST_STAYS_STILL;
 use calcite_items::EquipmentSlot;
 use calcite_nbt::{Compound, Tag};
@@ -58,7 +60,15 @@ pub struct HappyGhast {
 
 impl Default for HappyGhast {
     fn default() -> HappyGhast {
-        HappyGhast { animal: Animal::default(), still_timeout: 0, leash_holder_time: 0, precise: false, known_passengers: 0, adult_setup: true, halt_brain: false }
+        HappyGhast {
+            animal: Animal::default(),
+            still_timeout: 0,
+            leash_holder_time: 0,
+            precise: false,
+            known_passengers: 0,
+            adult_setup: true,
+            halt_brain: false,
+        }
     }
 }
 
@@ -75,7 +85,11 @@ pub fn constructed(mob: &mut MobState) {
 
 fn install_adult_controls(mob: &mut MobState) {
     mob.controls.movement = MoveControl::default();
-    mob.controls.movement.style = MoveStyle::Ghast { float_duration: 0, careful: true, stopped: false };
+    mob.controls.movement.style = MoveStyle::Ghast {
+        float_duration: 0,
+        careful: true,
+        stopped: false,
+    };
     mob.controls.look = LookControl::default();
     mob.controls.look.style = LookStyle::HappyGhast { still: false };
 }
@@ -83,8 +97,18 @@ fn install_adult_controls(mob: &mut MobState) {
 fn register_goals(mob: &mut MobState) {
     let goals = &mut mob.selectors.goals;
     goals.add_goal(FLOAT_PRIORITY, Box::new(FloatGoal::unless_still()));
-    goals.add_goal(TEMPT_PRIORITY, Box::new(TemptGoal::for_non_pathfinders(TEMPT_SPEED, false, TEMPT_STOP_DISTANCE)));
-    goals.add_goal(WANDER_PRIORITY, Box::new(RandomFloatAroundGoal::new(WANDER_GROUND_DISTANCE)));
+    goals.add_goal(
+        TEMPT_PRIORITY,
+        Box::new(TemptGoal::for_non_pathfinders(
+            TEMPT_SPEED,
+            false,
+            TEMPT_STOP_DISTANCE,
+        )),
+    );
+    goals.add_goal(
+        WANDER_PRIORITY,
+        Box::new(RandomFloatAroundGoal::new(WANDER_GROUND_DISTANCE)),
+    );
 }
 
 fn adult_setup(mob: &mut MobState) {
@@ -99,9 +123,15 @@ fn adult_setup(mob: &mut MobState) {
 
 fn baby_setup(mob: &mut MobState, data: &mut SynchedData) {
     mob.controls.movement = MoveControl::default();
-    mob.controls.movement.style = MoveStyle::Flying { max_turn: BABY_MAX_TURN, hovers_in_place: true };
+    mob.controls.movement.style = MoveStyle::Flying {
+        max_turn: BABY_MAX_TURN,
+        hovers_in_place: true,
+    };
     mob.controls.look = LookControl::default();
-    let follow_range = mob.living.attributes.value(calcite_data::attribute_ids::FOLLOW_RANGE);
+    let follow_range = mob
+        .living
+        .attributes
+        .value(calcite_data::attribute_ids::FOLLOW_RANGE);
     let path = &mut mob.navigation.path;
     *path = Navigation::of(NavigationKind::BabyHappyGhast, &mob.living).path;
     path.set_can_open_doors(false);
@@ -144,7 +174,10 @@ pub fn load(mob: &mut MobState, tag: &Compound, data: &mut SynchedData) {
         return;
     };
     ghast.still_timeout = tag.int(STILL_TIMEOUT).unwrap_or(0);
-    data.set(HAPPY_GHAST_STAYS_STILL, EntityValue::Bool(ghast.still_timeout > 0));
+    data.set(
+        HAPPY_GHAST_STAYS_STILL,
+        EntityValue::Bool(ghast.still_timeout > 0),
+    );
 }
 
 pub fn ghast_of(entity: &Entity) -> Option<&HappyGhast> {
@@ -174,7 +207,9 @@ pub fn flying_vehicle(entity: &Entity) -> bool {
 }
 
 pub fn on_still_timeout(entity: &Entity) -> bool {
-    ghast_of(entity).is_some_and(|ghast| entity.data.boolean(HAPPY_GHAST_STAYS_STILL) || ghast.still_timeout > 0)
+    ghast_of(entity).is_some_and(|ghast| {
+        entity.data.boolean(HAPPY_GHAST_STAYS_STILL) || ghast.still_timeout > 0
+    })
 }
 
 pub fn is_food(item: u32) -> bool {
@@ -186,7 +221,11 @@ fn is_tempt_item(item: u32) -> bool {
 }
 
 pub fn lure(baby: bool, harnessed: bool) -> fn(u32) -> bool {
-    if !harnessed && !baby { is_tempt_item } else { is_food }
+    if !harnessed && !baby {
+        is_tempt_item
+    } else {
+        is_food
+    }
 }
 
 pub fn harnessed(entity: &Entity) -> bool {
@@ -198,7 +237,11 @@ pub fn dimensions(adult: Dimensions, baby: bool) -> Dimensions {
     if !baby {
         return adult;
     }
-    Dimensions { width: adult.width * BABY_SCALE, height: adult.height * BABY_SCALE, eye_height: BABY_EYE_HEIGHT }
+    Dimensions {
+        width: adult.width * BABY_SCALE,
+        height: adult.height * BABY_SCALE,
+        eye_height: BABY_EYE_HEIGHT,
+    }
 }
 
 pub fn flight_speed(flying_speed: f64) -> f32 {
@@ -210,7 +253,11 @@ pub fn sound_volume(baby: bool) -> f32 {
 }
 
 pub fn ambient_interval(interval: i32, carrying: bool) -> i32 {
-    if carrying { interval * VEHICLE_AMBIENT_SCALE } else { interval }
+    if carrying {
+        interval * VEHICLE_AMBIENT_SCALE
+    } else {
+        interval
+    }
 }
 
 pub fn voice(baby: bool, voice: Voice) -> Option<u32> {
@@ -248,11 +295,16 @@ pub fn interact(entity: &mut Entity, player: &Interactor) -> Option<Interacted> 
         }
     }
     let rides = harnessed(entity) && !player.secondary;
-    rides.then(|| Interacted { swing: Some(Swing::Predicted), held: Held::Kept, effects: vec![Effect::Ride(player.uuid)] })
+    rides.then(|| Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Kept,
+        effects: vec![Effect::Ride(player.uuid)],
+    })
 }
 
 pub fn collidable(entity: &Entity, other: Option<&Entity>) -> bool {
-    let Some(mob) = super::state(entity).filter(|mob| matches!(mob.kind, MobKind::HappyGhast(_))) else {
+    let Some(mob) = super::state(entity).filter(|mob| matches!(mob.kind, MobKind::HappyGhast(_)))
+    else {
         return false;
     };
     if mob.baby() || !super::tick::alive(entity) {

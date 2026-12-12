@@ -21,9 +21,16 @@ pub struct TraderData {
 
 impl TraderData {
     pub fn load(saved: Option<&Compound>) -> Parsed<TraderData> {
-        let fresh = || TraderData { spawn_delay: DEFAULT_SPAWN_DELAY, spawn_chance: MIN_SPAWN_CHANCE, dirty: true };
+        let fresh = || TraderData {
+            spawn_delay: DEFAULT_SPAWN_DELAY,
+            spawn_chance: MIN_SPAWN_CHANCE,
+            dirty: true,
+        };
         let Some(saved) = saved else {
-            return Parsed { value: fresh(), problem: None };
+            return Parsed {
+                value: fresh(),
+                problem: None,
+            };
         };
         let mut fields = Fields::new();
         let spawn_delay = fields.take(optional_field(saved, SPAWN_DELAY, int));

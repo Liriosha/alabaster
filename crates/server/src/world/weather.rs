@@ -19,9 +19,18 @@ fn lerp(delta: f32, start: f32, end: f32) -> f32 {
 
 impl LevelWeather {
     pub fn new(name: &str, dimension_type: &DimensionType, weather: &Weather) -> LevelWeather {
-        let can_have_weather = dimension_type.has_skylight && !dimension_type.has_ceiling && name != END;
-        let rain = if can_have_weather && weather.raining() { 1.0 } else { 0.0 };
-        let thunder = if rain > 0.0 && weather.thundering() { 1.0 } else { 0.0 };
+        let can_have_weather =
+            dimension_type.has_skylight && !dimension_type.has_ceiling && name != END;
+        let rain = if can_have_weather && weather.raining() {
+            1.0
+        } else {
+            0.0
+        };
+        let thunder = if rain > 0.0 && weather.thundering() {
+            1.0
+        } else {
+            0.0
+        };
         LevelWeather {
             can_have_weather,
             rain,

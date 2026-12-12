@@ -6,10 +6,9 @@ use calcite_pathfinding::Node;
 use calcite_protocol::play;
 use calcite_protocol::play::{DebugNode, DebugPath};
 
-
 use super::chunk_values::Subscribers;
-use crate::game::entities::{Entity, mob};
 use crate::game::Game;
+use crate::game::entities::{Entity, mob};
 use crate::messages::{Command, ConnectionId};
 
 struct Source {
@@ -30,8 +29,18 @@ pub(super) struct EntityValues {
 }
 
 impl EntityValues {
-    pub(super) fn new(subscription: i32, is_source: fn(&Entity) -> bool, value: ValueOf) -> EntityValues {
-        EntityValues { subscribers: Subscribers::new(subscription), is_source, value, key: |_| 0, sources: HashMap::new() }
+    pub(super) fn new(
+        subscription: i32,
+        is_source: fn(&Entity) -> bool,
+        value: ValueOf,
+    ) -> EntityValues {
+        EntityValues {
+            subscribers: Subscribers::new(subscription),
+            is_source,
+            value,
+            key: |_| 0,
+            sources: HashMap::new(),
+        }
     }
 
     pub(super) fn keyed(mut self, key: fn(&Entity) -> u64) -> EntityValues {
@@ -44,7 +53,11 @@ impl EntityValues {
     }
 
     pub(super) fn send_initial(&self, viewer: ConnectionId, uuid: u128, commands: &Outbox) {
-        for source in self.sources.values().filter(|source| source.viewers.contains(&viewer)) {
+        for source in self
+            .sources
+            .values()
+            .filter(|source| source.viewers.contains(&viewer))
+        {
             self.send_last(source, uuid, commands);
         }
     }
@@ -53,7 +66,11 @@ impl EntityValues {
         if let Some(last) = &source.last
             && self.subscribers.is_subscribed(uuid)
         {
-            let _ = commands.send(Command::Send(play::debug_entity_value(source.id, self.subscribers.subscription(), Some(last))));
+            let _ = commands.send(Command::Send(play::debug_entity_value(
+                source.id,
+                self.subscribers.subscription(),
+                Some(last),
+            )));
         }
     }
 }
@@ -68,8 +85,17 @@ impl Game {
                 continue;
             }
             present.insert(entity.uuid);
-            let source = values.sources.entry(entity.uuid).or_insert(Source { id: entity.id, last: None, last_key: 0, viewers: Vec::new() });
-            let fresh: Vec<ConnectionId> = viewers.iter().copied().filter(|viewer| !source.viewers.contains(viewer)).collect();
+            let source = values.sources.entry(entity.uuid).or_insert(Source {
+                id: entity.id,
+                last: None,
+                last_key: 0,
+                viewers: Vec::new(),
+            });
+            let fresh: Vec<ConnectionId> = viewers
+                .iter()
+                .copied()
+                .filter(|viewer| !source.viewers.contains(viewer))
+                .collect();
             source.viewers = viewers.to_vec();
             for viewer in fresh {
                 if let Some(player) = self.player(viewer) {
@@ -93,12 +119,18 @@ impl Game {
             }
             source.last = now;
             source.last_key = key;
-            let packet = play::debug_entity_value(source.id, values.subscribers.subscription(), source.last.as_deref());
+            let packet = play::debug_entity_value(
+                source.id,
+                values.subscribers.subscription(),
+                source.last.as_deref(),
+            );
             for &viewer in &source.viewers {
                 if let Some(player) = self.player(viewer)
                     && values.subscribers.is_subscribed(player.uuid())
                 {
-                    let _ = self.peers[&viewer].commands.send(Command::Send(packet.clone()));
+                    let _ = self.peers[&viewer]
+                        .commands
+                        .send(Command::Send(packet.clone()));
                 }
             }
         }
@@ -111,12 +143,20 @@ pub(super) fn is_mob(entity: &Entity) -> bool {
 
 pub(super) fn bee(_: &Game, _: usize, entity: &Entity) -> Option<Vec<u8>> {
     let mind = mob::bee_mind(entity)?;
-    Some(play::debug_bee(mind.hive_pos, mind.saved_flower_pos, mind.travelling_ticks(), &mind.blacklisted_hives))
+    Some(play::debug_bee(
+        mind.hive_pos,
+        mind.saved_flower_pos,
+        mind.travelling_ticks(),
+        &mind.blacklisted_hives,
+    ))
 }
 
 pub(super) fn breeze(_: &Game, _: usize, entity: &Entity) -> Option<Vec<u8>> {
     let memories = &mob::state(entity)?.thinker.as_ref()?.mind.memories;
-    Some(play::debug_breeze(memories.get(ATTACK_TARGET).map(|target| target.0), memories.get(BREEZE_JUMP_TARGET).copied()))
+    Some(play::debug_breeze(
+        memories.get(ATTACK_TARGET).map(|target| target.0),
+        memories.get(BREEZE_JUMP_TARGET).copied(),
+    ))
 }
 
 pub(super) fn path(_: &Game, _: usize, entity: &Entity) -> Option<Vec<u8>> {
@@ -124,7 +164,12 @@ pub(super) fn path(_: &Game, _: usize, entity: &Entity) -> Option<Vec<u8>> {
     let path = navigation.path()?;
     let debug = path.debug()?;
     let nodes = |nodes: &[Node]| -> Vec<DebugNode> { nodes.iter().map(debug_node).collect() };
-    let (route, open_set, closed_set, targets) = (nodes(path.nodes()), nodes(&debug.open_set), nodes(&debug.closed_set), nodes(&debug.targets));
+    let (route, open_set, closed_set, targets) = (
+        nodes(path.nodes()),
+        nodes(&debug.open_set),
+        nodes(&debug.closed_set),
+        nodes(&debug.targets),
+    );
     Some(play::debug_path(&DebugPath {
         reached: path.can_reach(),
         next_node_index: path.next_node_index() as i32,
@@ -139,7 +184,15 @@ pub(super) fn path(_: &Game, _: usize, entity: &Entity) -> Option<Vec<u8>> {
 }
 
 pub(super) fn path_key(entity: &Entity) -> u64 {
-    mob::state(entity).and_then(|mob| mob.navigation.path.path()?.debug().map(|debug| debug.serial)).unwrap_or(0)
+    mob::state(entity)
+        .and_then(|mob| {
+            mob.navigation
+                .path
+                .path()?
+                .debug()
+                .map(|debug| debug.serial)
+        })
+        .unwrap_or(0)
 }
 
 fn debug_node(node: &Node) -> DebugNode {
@@ -155,6 +208,11 @@ fn debug_node(node: &Node) -> DebugNode {
 
 pub(super) fn goals(_: &Game, _: usize, entity: &Entity) -> Option<Vec<u8>> {
     let mob = mob::state(entity)?;
-    let goals: Vec<(i32, bool, &str)> = mob.selectors.goals.entries().map(|(priority, running, goal)| (priority, running, goal.debug_name())).collect();
+    let goals: Vec<(i32, bool, &str)> = mob
+        .selectors
+        .goals
+        .entries()
+        .map(|(priority, running, goal)| (priority, running, goal.debug_name()))
+        .collect();
     Some(play::debug_goals(&goals))
 }

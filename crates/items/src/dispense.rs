@@ -16,7 +16,9 @@ impl ItemStack {
     pub fn dispense_behavior(&self) -> Option<DispenseHolder> {
         match self.component(DISPENSE_BEHAVIOR)? {
             Value::Reference(id) => Some(DispenseHolder::Registered(*id)),
-            Value::Inline(behaviors) => Some(DispenseHolder::Inline(to_nbt(&BEHAVIOR_LIST, behaviors))),
+            Value::Inline(behaviors) => {
+                Some(DispenseHolder::Inline(to_nbt(&BEHAVIOR_LIST, behaviors)))
+            }
             other => unreachable!("a dispense behavior is a holder, not {other:?}"),
         }
     }

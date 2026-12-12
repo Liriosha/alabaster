@@ -1,161 +1,161 @@
 pub mod bell;
 pub use calcite_world::pos_hash;
-pub mod hatching;
-pub mod destroy_event;
-mod dried_ghast;
-pub mod golem_building;
-pub mod wither_breaking;
-pub mod dragon_blocks;
-pub mod level_random;
-pub mod sensor_range;
-pub mod loot_world;
-pub mod follow_ups;
-mod campfire;
-pub mod candles;
-pub mod filefix;
-pub mod session_lock;
-pub mod saved_reads;
-pub mod validation;
-pub mod level_recovery;
-pub mod upgrader;
-mod region_log;
-mod biome_fill;
 pub mod beacon;
 pub mod beds;
+mod biome_fill;
 pub mod block_entities;
 pub mod block_events;
+pub mod blocks;
+pub mod boss_event;
 pub mod brewing;
 pub mod brushing;
-pub mod blocks;
-pub mod reshaped;
+mod campfire;
+pub mod candles;
 mod chunk_io;
-pub mod chunk_report;
 mod chunk_lifecycle;
 mod chunk_link;
 pub mod chunk_map;
 mod chunk_packet;
 mod chunk_reads;
-pub mod recall;
+pub mod chunk_report;
 mod chunk_slots;
 pub mod clip;
-pub mod fire;
 pub mod containers;
-pub mod crafter;
 pub mod cooking;
-mod fuel;
-pub mod loot_thrown;
+pub mod crafter;
+pub mod destroy_event;
 mod difficulty;
-mod dripleaf;
-pub mod environment;
-pub mod entity_reach;
-pub mod eyeblossom;
 pub mod dispensing;
-pub mod dragon_fight;
-pub mod boss_event;
 pub mod dragon_bar;
-pub mod raids;
-pub mod exit_portal;
-pub mod end_platform;
-mod end_gateway;
-mod gateway_exit;
-mod end_portal;
+pub mod dragon_blocks;
+pub mod dragon_fight;
+mod dried_ghast;
+mod dripleaf;
 pub mod drops;
-pub mod predicate_checks;
-pub mod slot_reads;
+mod end_gateway;
+pub mod end_platform;
+mod end_portal;
+pub mod entity_reach;
+pub mod environment;
+pub mod exit_portal;
 pub(crate) mod explorer_maps;
-mod features;
-pub mod jigsaw_blocks;
-pub mod structure_commands;
-mod worldgen_heights;
-pub mod fluids;
-pub mod game_events;
-pub mod frames;
-mod generation;
-pub mod interaction;
-pub mod lectern;
-pub mod maps;
-mod light;
-mod loading_reads;
-pub mod loot_unpacks;
 pub mod explosion;
+pub mod eyeblossom;
 pub mod falling;
+mod features;
+pub mod filefix;
+pub mod fire;
+pub mod fluids;
+pub mod follow_ups;
+pub mod frames;
+mod fuel;
+pub mod game_events;
+mod gateway_exit;
+mod generation;
+pub mod golem_building;
+pub mod hatching;
 mod hoppers;
-mod jukebox;
-mod loader;
-mod pistons;
-pub mod plates;
-mod natural;
-mod plants;
+pub mod interaction;
 mod intersections;
+pub mod jigsaw_blocks;
+mod jukebox;
+pub mod lectern;
+pub mod level_random;
+pub mod level_recovery;
+mod light;
+mod loader;
+mod loading_reads;
+pub mod loot_thrown;
+pub mod loot_unpacks;
+pub mod loot_world;
+pub mod maps;
+mod natural;
+mod pistons;
+mod plants;
+pub mod plates;
 mod poi;
+pub mod predicate_checks;
+pub mod raids;
+pub mod recall;
+mod region_log;
+pub mod reshaped;
+pub mod saved_reads;
+pub mod sensor_range;
+pub mod session_lock;
+pub mod slot_reads;
+pub mod structure_commands;
+pub mod upgrader;
+pub mod validation;
+pub mod wither_breaking;
+mod worldgen_heights;
 pub use intersections::BlockIntersection;
 pub use poi::PoiEvent;
+mod lightning;
+mod minerals;
 mod portal;
-pub mod portal_kind;
-mod portal_forcer;
 pub mod portal_exit;
-pub mod projectile_hits;
+mod portal_forcer;
+pub mod portal_kind;
 mod portal_loading;
 mod post_processing;
-mod upgrading;
-pub mod rectangle;
-pub mod rails;
+pub mod projectile_hits;
 mod proto;
+pub mod rails;
 pub mod random_ticks;
+pub mod rectangle;
 pub mod redstone;
 pub mod respawn;
 mod save_pacing;
-mod workers;
 mod saving;
 mod scaffolding;
 mod schedule;
-mod spawner_eggs;
 mod scheduled;
 #[cfg(test)]
 pub mod shell;
 pub mod signs;
-mod lightning;
-mod minerals;
 mod sky;
+mod spawner_eggs;
+mod upgrading;
+mod workers;
 pub use command_block::{CommandBlockRules, CommandEdit, CommandOutcome, CommandRequest};
-pub use sky::LightReader;
 pub use hoppers::{CartPull, LooseItems, suck_area};
 pub use pistons::{PistonStep, Stuck};
-mod tags;
+pub use sky::LightReader;
+mod biome_search;
+mod dripping;
 pub mod spawn;
 mod speleothem;
-pub mod templates;
-mod dripping;
 mod sponge;
 mod structure_check;
 mod structure_search;
-mod biome_search;
+mod tags;
+pub mod templates;
 pub use biome_search::BiomeSearch;
 mod structures;
 pub use structures::{Inside, StructureProbe, structure_listed};
-mod ticks;
-mod tripwire;
-mod frogspawn;
-mod shelf;
-mod daylight;
-mod test_block;
+mod bonus_chest;
 mod command_block;
-pub mod potent_sulfur;
-pub mod spawner;
 pub mod conduit;
 pub mod creaking_heart;
-pub mod vault;
-pub mod trial_spawner;
+pub mod creation;
+mod daylight;
+mod frogspawn;
+mod initial_spawn;
+pub(crate) mod load_progress;
+pub mod potent_sulfur;
+mod preparing;
 mod push_up;
+mod shelf;
+pub mod spawner;
 pub mod structure_block;
+mod test_block;
+mod ticks;
 pub mod tnt;
+pub mod trial_spawner;
+mod tripwire;
+pub mod vault;
 mod weather;
 mod weathering;
-pub mod creation;
-mod initial_spawn;
-mod bonus_chest;
-pub(crate) mod load_progress;
-mod preparing;
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -165,41 +165,41 @@ use crate::performance::Performance;
 
 use calcite_data::{BlockState, DimensionType};
 use calcite_world::{
-    Chunk, Clocks, Dimension, GAME_RULES_FILE, GameRules, LevelData, PoiManager, RANDOM_SEQUENCES_FILE, RandomSequences, STOPWATCHES_FILE,
-    SavedDataError, Spawn, Stopwatches, WEATHER_FILE, WORLD_BORDER_FILE, WORLD_CLOCKS_FILE, Weather, WorldBorder, WorldGenSettings,
+    Chunk, Clocks, Dimension, GAME_RULES_FILE, GameRules, LevelData, PoiManager,
+    RANDOM_SEQUENCES_FILE, RandomSequences, STOPWATCHES_FILE, SavedDataError, Spawn, Stopwatches,
+    WEATHER_FILE, WORLD_BORDER_FILE, WORLD_CLOCKS_FILE, Weather, WorldBorder, WorldGenSettings,
     dimension_folder,
 };
 
 use crate::log::{MAIN_THREAD, SERVER_THREAD};
 use saved_reads::load_saved;
 
-
 use block_entities::{BlockEntities, Tickers};
 use block_events::BlockEvents;
 use blocks::LevelBlocks;
+use calcite_pathfinding::PathTypeCache;
+use calcite_random::{LegacyRandom, RandomSource, unique_seed};
 use chunk_io::{ChunkIo, LevelFiles};
-use chunk_report::ChunkReporter;
-use loader::Source;
-use chunk_reads::ChunkReads;
 use chunk_map::{ChunkMap, ChunkRules, Readiness};
+use chunk_reads::ChunkReads;
+use chunk_report::ChunkReporter;
 use containers::Containers;
 use drops::{Drops, SharedSequences};
 use fluids::LevelFluids;
 use generation::{FLAT, Generator, NOISE, WorldgenEntities, encoded_stem};
 pub use generation::{GenerationHooks, OriginalSpawn, SpawnedMobs};
+use level_random::LevelRandom;
+use loader::Source;
 use proto::{Draft, Proto};
 use redstone::Redstone;
+pub use saving::ChunkSave;
+use saving::ChunkSaving;
+pub use scheduled::BlockTickPause;
+use scheduled::Scheduled;
+use structures::StructureStore;
+pub use upgrading::check_upgrade_fixers;
 pub use workers::Relayed;
 use workers::Workers;
-use saving::ChunkSaving;
-pub use saving::ChunkSave;
-pub use upgrading::check_upgrade_fixers;
-use scheduled::Scheduled;
-pub use scheduled::BlockTickPause;
-use structures::StructureStore;
-use calcite_pathfinding::PathTypeCache;
-use calcite_random::{LegacyRandom, RandomSource, unique_seed};
-use level_random::LevelRandom;
 
 use crate::wake::Wake;
 use weather::LevelWeather;
@@ -353,7 +353,10 @@ pub fn saved_data_message(error: SavedDataError) -> String {
 fn level_type(dimension: &Dimension) -> Option<&'static DimensionType> {
     match &dimension.dimension_type {
         Some(name) => DimensionType::named(name).map(|(_, dimension_type)| dimension_type),
-        None => dimension.stem.compound("type").and_then(DimensionType::inline),
+        None => dimension
+            .stem
+            .compound("type")
+            .and_then(DimensionType::inline),
     }
 }
 
@@ -372,7 +375,13 @@ impl World {
         Some(settings)
     }
 
-    pub fn load(dir: &Path, start: creation::Start, setup: (usize, Distances, Arc<Performance>), hooks: GenerationHooks, wake: &Wake) -> Result<World, String> {
+    pub fn load(
+        dir: &Path,
+        start: creation::Start,
+        setup: (usize, Distances, Arc<Performance>),
+        hooks: GenerationHooks,
+        wake: &Wake,
+    ) -> Result<World, String> {
         ChunkRules::check()?;
         let (loader_threads, distances, performance) = setup;
         let world_data = dir.join("data");
@@ -384,15 +393,31 @@ impl World {
                 LevelData::load(dir).map_err(|error| error.to_string())?,
                 WorldGenSettings::load(&world_data).map_err(saved)?,
             ),
-            creation::Start::Recovered(settings) => (LevelData::load(dir).map_err(|error| error.to_string())?, settings),
+            creation::Start::Recovered(settings) => (
+                LevelData::load(dir).map_err(|error| error.to_string())?,
+                settings,
+            ),
         };
         let weather = load_saved(MAIN_THREAD, &world_data, WEATHER_FILE, Weather::load);
         let rules = load_saved(MAIN_THREAD, &world_data, GAME_RULES_FILE, GameRules::load);
-        let random_sequences = SharedSequences::new(load_saved(MAIN_THREAD, &world_data, RANDOM_SEQUENCES_FILE, RandomSequences::load));
-        let stopwatches = load_saved(MAIN_THREAD, &world_data, STOPWATCHES_FILE, |saved| Stopwatches::load(saved, 0));
+        let random_sequences = SharedSequences::new(load_saved(
+            MAIN_THREAD,
+            &world_data,
+            RANDOM_SEQUENCES_FILE,
+            RandomSequences::load,
+        ));
+        let stopwatches = load_saved(MAIN_THREAD, &world_data, STOPWATCHES_FILE, |saved| {
+            Stopwatches::load(saved, 0)
+        });
         let clock_names = registry_entries(WORLD_CLOCKS).ok_or("world clocks are synchronized")?;
-        let clocks = load_saved(MAIN_THREAD, &world_data, WORLD_CLOCKS_FILE, |saved| Clocks::load(saved, clock_names));
-        let loot = loot_world::LootWorld { scores: loot_world::ScoreMirror::default(), storage: loot_world::SharedStorage::new(&world_data), clocks: clocks.ticks() };
+        let clocks = load_saved(MAIN_THREAD, &world_data, WORLD_CLOCKS_FILE, |saved| {
+            Clocks::load(saved, clock_names)
+        });
+        let loot = loot_world::LootWorld {
+            scores: loot_world::ScoreMirror::default(),
+            storage: loot_world::SharedStorage::new(&world_data),
+            clocks: clocks.ticks(),
+        };
         let follow_ups = follow_ups::FollowUps::default();
         let baked = creation::baked(&settings.dimensions)?;
         let dimensions: Vec<_> = baked.iter().collect();
@@ -410,20 +435,49 @@ impl World {
         let mut level_sources = Vec::new();
         let mut saved_tickets = Vec::new();
         for dimension in dimensions {
-            let dimension_type = level_type(dimension).ok_or_else(|| format!("{} has an unknown dimension type", dimension.name))?;
+            let dimension_type = level_type(dimension)
+                .ok_or_else(|| format!("{} has an unknown dimension type", dimension.name))?;
             let level_height = [dimension_type.min_y, dimension_type.height];
-            let generator = Generator::new(settings.seed, dimension, level_height, settings.generate_structures, &hooks)
-                .map_err(|error| format!("{}: {error}", dimension.name))?;
-            generator.start_structure_rings().map_err(|error| format!("Failed to start the structure rings thread: {error}"))?;
+            let generator = Generator::new(
+                settings.seed,
+                dimension,
+                level_height,
+                settings.generate_structures,
+                &hooks,
+            )
+            .map_err(|error| format!("{}: {error}", dimension.name))?;
+            generator
+                .start_structure_rings()
+                .map_err(|error| format!("Failed to start the structure rings thread: {error}"))?;
             let folder = dimension_folder(dir, &dimension.name);
             let level_data = folder.join("data");
-            let level_tickets = load_saved(SERVER_THREAD, &level_data, chunk_map::TICKETS_FILE, chunk_map::load_tickets);
-            let raids = load_saved(SERVER_THREAD, &level_data, raids::RAIDS_FILE, raids::Raids::load);
+            let level_tickets = load_saved(
+                SERVER_THREAD,
+                &level_data,
+                chunk_map::TICKETS_FILE,
+                chunk_map::load_tickets,
+            );
+            let raids = load_saved(
+                SERVER_THREAD,
+                &level_data,
+                raids::RAIDS_FILE,
+                raids::Raids::load,
+            );
             let seed = settings.seed;
-            let dragon_fight = dimension_type
-                .has_ender_dragon_fight
-                .then(|| load_saved(SERVER_THREAD, &level_data, dragon_fight::SAVED_FIGHT, |saved| dragon_fight::DragonFight::load(saved, seed)));
-            let border = load_saved(SERVER_THREAD, &level_data, WORLD_BORDER_FILE, WorldBorder::load);
+            let dragon_fight = dimension_type.has_ender_dragon_fight.then(|| {
+                load_saved(
+                    SERVER_THREAD,
+                    &level_data,
+                    dragon_fight::SAVED_FIGHT,
+                    |saved| dragon_fight::DragonFight::load(saved, seed),
+                )
+            });
+            let border = load_saved(
+                SERVER_THREAD,
+                &level_data,
+                WORLD_BORDER_FILE,
+                WorldBorder::load,
+            );
             let sea_level = match dimension.generator.as_str() {
                 FLAT => FLAT_SEA_LEVEL,
                 DEBUG => DEBUG_SEA_LEVEL,
@@ -439,7 +493,11 @@ impl World {
                 dimension_type,
                 reporter: reporter.for_dimension(&dimension.name),
             });
-            let mut chunk_map = ChunkMap::new(distances.view, distances.simulation, generator.is_supported());
+            let mut chunk_map = ChunkMap::new(
+                distances.view,
+                distances.simulation,
+                generator.is_supported(),
+            );
             if level_tickets.is_none() {
                 chunk_map.mark_tickets_dirty();
             }
@@ -448,7 +506,10 @@ impl World {
                 name: dimension.name.clone(),
                 dimension_type,
                 type_id: match &dimension.dimension_type {
-                    Some(name) => Some(registry_id(DIMENSION_TYPES, name).ok_or("dimension types are synchronized")?),
+                    Some(name) => Some(
+                        registry_id(DIMENSION_TYPES, name)
+                            .ok_or("dimension types are synchronized")?,
+                    ),
                     None => None,
                 },
                 sea_level,
@@ -483,9 +544,16 @@ impl World {
                 reporter: files.reporter.clone(),
             })
             .collect();
-        let workers =
-            Workers::start(dimensions, settings.seed, threads, wake, Arc::clone(&performance)).map_err(|error| format!("Failed to start the worker threads: {error}"))?;
-        let io = ChunkIo::start(files, workers.sender(), performance).map_err(|error| format!("Failed to start the chunk IO: {error}"))?;
+        let workers = Workers::start(
+            dimensions,
+            settings.seed,
+            threads,
+            wake,
+            Arc::clone(&performance),
+        )
+        .map_err(|error| format!("Failed to start the worker threads: {error}"))?;
+        let io = ChunkIo::start(files, workers.sender(), performance)
+            .map_err(|error| format!("Failed to start the chunk IO: {error}"))?;
         let data_spawn = data.spawn.clone();
         let mut world = World {
             sensor_range: sensor_range::SensorRange::default(),
@@ -543,7 +611,9 @@ impl World {
         }
         match level.chunk_map.readiness((x, z)) {
             Readiness::Unavailable => ChunkState::Absent,
-            _ if level.chunk_map.level((x, z)) > chunk_map::RULES.max_level => ChunkState::Unrequested,
+            _ if level.chunk_map.level((x, z)) > chunk_map::RULES.max_level => {
+                ChunkState::Unrequested
+            }
             _ => ChunkState::Loading,
         }
     }
@@ -577,7 +647,12 @@ impl World {
         self.levels[level].chunk_map.is_ticking((x, z))
     }
 
-    pub fn chunk_packet(&mut self, level: usize, x: i32, z: i32) -> Option<Arc<crate::messages::SharedPacket>> {
+    pub fn chunk_packet(
+        &mut self,
+        level: usize,
+        x: i32,
+        z: i32,
+    ) -> Option<Arc<crate::messages::SharedPacket>> {
         if !self.is_sendable(level, x, z) {
             return None;
         }
@@ -592,13 +667,19 @@ impl World {
         let Some(Slot::Loaded { entities, .. }) = level_ref.chunks.get(&(x, z)) else {
             return None;
         };
-        let encoded = crate::messages::SharedPacket::new(chunk_packet::encode(level_ref, x, z, entities, |dx, dz| {
-            match level_ref.chunks.get(&(x + dx, z + dz)) {
+        let encoded = crate::messages::SharedPacket::new(chunk_packet::encode(
+            level_ref,
+            x,
+            z,
+            entities,
+            |dx, dz| match level_ref.chunks.get(&(x + dx, z + dz)) {
                 Some(Slot::Loaded { chunk, .. }) => Some(chunk.as_ref()),
                 _ => None,
-            }
-        }));
-        if let Some(crate::world::chunk_slots::Kept { packet, .. }) = self.levels[level].chunks.kept_mut(&(x, z)) {
+            },
+        ));
+        if let Some(crate::world::chunk_slots::Kept { packet, .. }) =
+            self.levels[level].chunks.kept_mut(&(x, z))
+        {
             *packet = Some(Arc::clone(&encoded));
         }
         Some(encoded)
@@ -695,7 +776,11 @@ impl Level {
             containers: Containers::default(),
             fluids: LevelFluids::default(),
             path_types: RefCell::new(PathTypeCache::default()),
-            poi: RefCell::new(PoiManager::new(setup.poi_folder, setup.dimension_type.min_y >> 4, (setup.dimension_type.min_y + setup.dimension_type.height - 1) >> 4)),
+            poi: RefCell::new(PoiManager::new(
+                setup.poi_folder,
+                setup.dimension_type.min_y >> 4,
+                (setup.dimension_type.min_y + setup.dimension_type.height - 1) >> 4,
+            )),
             poi_changes: Vec::new(),
             poi_watch: poi::PoiWatch::default(),
             intersections: intersections::Intersections::default(),

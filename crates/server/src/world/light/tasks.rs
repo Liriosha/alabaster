@@ -1,4 +1,3 @@
-
 use calcite_lighting::{DataLayer, LightChunkGetter, LightLayer};
 
 use super::generated::forget;
@@ -23,7 +22,12 @@ pub enum Task {
 }
 
 impl LevelLight {
-    pub(super) fn run_batch(&mut self, slots: &crate::world::pos_hash::PosMap<(i32, i32), Slot>, protos: &crate::world::pos_hash::PosMap<(i32, i32), Proto>, chunk_map: &ChunkMap) {
+    pub(super) fn run_batch(
+        &mut self,
+        slots: &crate::world::pos_hash::PosMap<(i32, i32), Slot>,
+        protos: &crate::world::pos_hash::PosMap<(i32, i32), Proto>,
+        chunk_map: &ChunkMap,
+    ) {
         self.version += 1;
         let count = self.tasks.len().min(BATCH);
         let batch: Vec<Task> = self.tasks.drain(..count).collect();
@@ -70,15 +74,24 @@ impl LevelLight {
             }
         }
         self.engine.run_light_updates(&getter);
-        let (min_section, max_section) = (self.engine.min_light_section(), self.engine.max_light_section());
+        let (min_section, max_section) = (
+            self.engine.min_light_section(),
+            self.engine.max_light_section(),
+        );
         for layer in [LightLayer::Block, LightLayer::Sky] {
             for [x, y, z] in self.engine.take_light_updates(layer) {
                 self.dirty.sections((x, z), y..=y);
-                if !matches!(self.status.get(&(x, z)), None | Some(Status::Initializing(_))) {
+                if !matches!(
+                    self.status.get(&(x, z)),
+                    None | Some(Status::Initializing(_))
+                ) {
                     self.touched.push((x, z));
                 }
-                if (min_section..=max_section).contains(&y) && self.is_ticking(slots, chunk_map, (x, z)) {
-                    self.changes.section_changed(layer, (x, z), (y - min_section) as usize);
+                if (min_section..=max_section).contains(&y)
+                    && self.is_ticking(slots, chunk_map, (x, z))
+                {
+                    self.changes
+                        .section_changed(layer, (x, z), (y - min_section) as usize);
                 }
             }
         }

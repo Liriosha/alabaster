@@ -40,7 +40,10 @@ impl fmt::Display for RegionError {
         match self {
             RegionError::Io(error) => write!(formatter, "region file I/O failed: {error}"),
             RegionError::TruncatedChunkHeader { expected, read } => {
-                write!(formatter, "chunk header is truncated: expected {expected} but read {read}")
+                write!(
+                    formatter,
+                    "chunk header is truncated: expected {expected} but read {read}"
+                )
             }
             RegionError::MissingStream => {
                 write!(formatter, "chunk is allocated, but its stream is missing")
@@ -258,9 +261,16 @@ impl RegionFile {
         self.write_chunk_at(x, z, nbt, DEFAULT_DEFLATE_LEVEL)
     }
 
-    pub fn write_chunk_at(&mut self, x: i32, z: i32, nbt: &[u8], deflate_level: u8) -> io::Result<()> {
+    pub fn write_chunk_at(
+        &mut self,
+        x: i32,
+        z: i32,
+        nbt: &[u8],
+        deflate_level: u8,
+    ) -> io::Result<()> {
         let mut data = vec![0, 0, 0, 0, self.compression.id()];
-        self.compression.compress_at(nbt, &mut data, deflate_level)?;
+        self.compression
+            .compress_at(nbt, &mut data, deflate_level)?;
         let stream_length =
             i32::try_from(data.len() - CHUNK_HEADER_SIZE + 1).expect("chunk under 2 GiB");
         data[0..4].copy_from_slice(&stream_length.to_be_bytes());
@@ -269,7 +279,12 @@ impl RegionFile {
         let sectors_needed = data.len().div_ceil(SECTOR_BYTES);
         let external = self.external_path(x, z);
         if sectors_needed >= EXTERNAL_CHUNK_THRESHOLD {
-            self.external_writes.push(ExternalWrite { x, z, bytes: data.len(), path: external.clone() });
+            self.external_writes.push(ExternalWrite {
+                x,
+                z,
+                bytes: data.len(),
+                path: external.clone(),
+            });
             let sector = self.sectors.allocate(1);
             let temporary = self.external_dir.join(format!("tmp.{x}.{z}.tmp"));
             fs::write(&temporary, &data[CHUNK_HEADER_SIZE..])?;
@@ -353,7 +368,9 @@ fn valid_version(id: u8) -> bool {
 
 fn decompress(version: u8, stream: &[u8]) -> Result<Vec<u8>, RegionError> {
     if version == CUSTOM_COMPRESSION {
-        return Err(RegionError::CustomCompression(custom_compression_name(stream)?));
+        return Err(RegionError::CustomCompression(custom_compression_name(
+            stream,
+        )?));
     }
     let compression =
         Compression::from_id(version).ok_or(RegionError::UnknownCompression(version))?;
@@ -368,7 +385,8 @@ fn custom_compression_name(stream: &[u8]) -> io::Result<String> {
     let name = stream
         .get(2..2 + length)
         .ok_or_else(|| io::Error::from(io::ErrorKind::UnexpectedEof))?;
-    String::from_utf8(name.to_vec()).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
+    String::from_utf8(name.to_vec())
+        .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
 }
 
 fn index(x: i32, z: i32) -> usize {

@@ -11,9 +11,9 @@ use calcite_java::{hash_map_order, string_hash};
 
 use super::config::PACKS;
 use super::filter::Filter;
-use calcite_gamefiles::zip::ZipArchive;
 use super::{Contents, Pack};
 use crate::log;
+use calcite_gamefiles::zip::ZipArchive;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ResourceId {
@@ -23,7 +23,11 @@ pub struct ResourceId {
 
 impl ResourceId {
     pub fn strip(&self, folder: &str, suffix: &str) -> Option<String> {
-        let inner = self.path.strip_prefix(folder)?.strip_prefix('/')?.strip_suffix(suffix)?;
+        let inner = self
+            .path
+            .strip_prefix(folder)?
+            .strip_prefix('/')?
+            .strip_suffix(suffix)?;
         Some(format!("{}:{inner}", self.namespace))
     }
 }
@@ -52,13 +56,17 @@ impl Resource {
         match &self.source {
             Source::File(file) => fs::read(file),
             Source::Embedded(text) => Ok(text.as_bytes().to_vec()),
-            Source::Zipped(archive, index) => archive.read(&archive.entries()[*index]).map_err(std::io::Error::other),
+            Source::Zipped(archive, index) => archive
+                .read(&archive.entries()[*index])
+                .map_err(std::io::Error::other),
         }
     }
 
     pub fn read(&self) -> std::io::Result<Cow<'static, str>> {
         match &self.source {
-            Source::File(file) => fs::read(file).map(|bytes| Cow::Owned(String::from_utf8_lossy(&bytes).into_owned())),
+            Source::File(file) => {
+                fs::read(file).map(|bytes| Cow::Owned(String::from_utf8_lossy(&bytes).into_owned()))
+            }
             Source::Embedded(text) => Ok(Cow::Borrowed(text)),
             Source::Zipped(archive, index) => archive
                 .read(&archive.entries()[*index])
@@ -71,7 +79,11 @@ impl Resource {
 enum PackFiles {
     Embedded(&'static [PackFile]),
     Folders(Vec<PathBuf>),
-    Zipped { file: PathBuf, archive: Option<Rc<ZipArchive>>, prefixes: Vec<String> },
+    Zipped {
+        file: PathBuf,
+        archive: Option<Rc<ZipArchive>>,
+        prefixes: Vec<String>,
+    },
 }
 
 struct OpenPack {
@@ -93,7 +105,9 @@ impl OpenPack {
             PackFiles::Embedded(_) => None,
             PackFiles::Folders(roots) => {
                 let root = roots.last()?;
-                fs::read(root.join(&PACKS.metadata_file)).ok().map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+                fs::read(root.join(&PACKS.metadata_file))
+                    .ok()
+                    .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
             }
             PackFiles::Zipped { archive, .. } => {
                 let archive = archive.as_ref()?;
@@ -115,7 +129,13 @@ impl OpenPack {
                 namespaces
             }
             PackFiles::Folders(roots) => pack_namespaces(roots),
-            PackFiles::Zipped { file, archive, prefixes } => archive.as_ref().map_or_else(Vec::new, |archive| zip_namespaces(file, archive, prefixes)),
+            PackFiles::Zipped {
+                file,
+                archive,
+                prefixes,
+            } => archive
+                .as_ref()
+                .map_or_else(Vec::new, |archive| zip_namespaces(file, archive, prefixes)),
         }
     }
 }
@@ -144,7 +164,12 @@ impl Resources {
                     Contents::Zip { file, overlays } => PackFiles::Zipped {
                         file: file.clone(),
                         archive: open_zip(file).map(Rc::new),
-                        prefixes: overlays.iter().rev().map(|overlay| format!("{overlay}/")).chain(std::iter::once(String::new())).collect(),
+                        prefixes: overlays
+                            .iter()
+                            .rev()
+                            .map(|overlay| format!("{overlay}/"))
+                            .chain(std::iter::once(String::new()))
+                            .collect(),
                     },
                 },
                 filter: None,
@@ -164,7 +189,10 @@ impl Resources {
                 Some(Ok(filter)) => filter,
                 Some(Err(())) => {
                     if let Some(thread) = thread {
-                        log::error_from(thread, &format!("Failed to get filter section from pack {}", pack.id));
+                        log::error_from(
+                            thread,
+                            &format!("Failed to get filter section from pack {}", pack.id),
+                        );
                     }
                     None
                 }
@@ -172,15 +200,28 @@ impl Resources {
             let provided = pack.namespaces();
             for (namespace, layers) in &mut namespaces {
                 let provides = provided.contains(namespace);
-                let filters = pack.filter.as_ref().is_some_and(|filter| filter.filters_namespace(namespace));
+                let filters = pack
+                    .filter
+                    .as_ref()
+                    .is_some_and(|filter| filter.filters_namespace(namespace));
                 if provides || filters {
-                    layers.push(Layer { pack: index, provides, filters });
+                    layers.push(Layer {
+                        pack: index,
+                        provides,
+                        filters,
+                    });
                 }
             }
         }
-        let hashes: Vec<i32> = namespaces.iter().map(|(namespace, _)| string_hash(namespace)).collect();
+        let hashes: Vec<i32> = namespaces
+            .iter()
+            .map(|(namespace, _)| string_hash(namespace))
+            .collect();
         let order = hash_map_order(&hashes);
-        let namespaces = order.into_iter().map(|index| namespaces[index].clone()).collect();
+        let namespaces = order
+            .into_iter()
+            .map(|index| namespaces[index].clone())
+            .collect();
         Resources { packs, namespaces }
     }
 
@@ -199,14 +240,21 @@ impl Resources {
         result
     }
 
-    pub fn list_stacks(&self, folder: &str, suffix: &str, thread: &str) -> BTreeMap<ResourceId, Vec<Resource>> {
+    pub fn list_stacks(
+        &self,
+        folder: &str,
+        suffix: &str,
+        thread: &str,
+    ) -> BTreeMap<ResourceId, Vec<Resource>> {
         let mut result = BTreeMap::new();
         for (namespace, layers) in &self.namespaces {
             let mut found: BTreeMap<ResourceId, Vec<Resource>> = BTreeMap::new();
             for layer in layers {
                 self.apply_filter(layer, &mut found);
                 if layer.provides {
-                    for (id, resource) in self.list_pack(layer.pack, namespace, folder, suffix, thread) {
+                    for (id, resource) in
+                        self.list_pack(layer.pack, namespace, folder, suffix, thread)
+                    {
                         found.entry(id).or_default().push(resource);
                     }
                 }
@@ -225,13 +273,32 @@ impl Resources {
         }
     }
 
-    fn list_pack(&self, index: usize, namespace: &str, folder: &str, suffix: &str, thread: &str) -> Vec<(ResourceId, Resource)> {
+    fn list_pack(
+        &self,
+        index: usize,
+        namespace: &str,
+        folder: &str,
+        suffix: &str,
+        thread: &str,
+    ) -> Vec<(ResourceId, Resource)> {
         let pack = &self.packs[index];
         let roots = match &pack.files {
-            PackFiles::Embedded(files) => return embedded(&pack.id, files, namespace, folder, suffix),
+            PackFiles::Embedded(files) => {
+                return embedded(&pack.id, files, namespace, folder, suffix);
+            }
             PackFiles::Zipped { archive: None, .. } => return Vec::new(),
-            PackFiles::Zipped { archive: Some(archive), prefixes, .. } => {
-                return zipped(&pack.id, archive, prefixes, (namespace, folder, suffix), thread);
+            PackFiles::Zipped {
+                archive: Some(archive),
+                prefixes,
+                ..
+            } => {
+                return zipped(
+                    &pack.id,
+                    archive,
+                    prefixes,
+                    (namespace, folder, suffix),
+                    thread,
+                );
             }
             PackFiles::Folders(roots) => roots,
         };
@@ -245,7 +312,10 @@ impl Resources {
                     continue;
                 };
                 if !valid_path(&relative) {
-                    log::error_from(thread, &format!("Invalid path in pack: {namespace}:{relative}, ignoring"));
+                    log::error_from(
+                        thread,
+                        &format!("Invalid path in pack: {namespace}:{relative}, ignoring"),
+                    );
                     continue;
                 }
                 if !relative.ends_with(suffix) {
@@ -265,9 +335,16 @@ impl Resources {
     }
 }
 
-fn embedded(pack: &str, files: &[PackFile], namespace: &str, folder: &str, suffix: &str) -> Vec<(ResourceId, Resource)> {
+fn embedded(
+    pack: &str,
+    files: &[PackFile],
+    namespace: &str,
+    folder: &str,
+    suffix: &str,
+) -> Vec<(ResourceId, Resource)> {
     let inside = format!("{folder}/");
-    let first = files.partition_point(|file| (file.namespace, file.path) < (namespace, inside.as_str()));
+    let first =
+        files.partition_point(|file| (file.namespace, file.path) < (namespace, inside.as_str()));
     files[first..]
         .iter()
         .take_while(|file| file.namespace == namespace && file.path.starts_with(&inside))
@@ -288,7 +365,12 @@ fn embedded(pack: &str, files: &[PackFile], namespace: &str, folder: &str, suffi
 
 pub fn open_zip(file: &Path) -> Option<ZipArchive> {
     ZipArchive::open(file)
-        .map_err(|exception| log::error(&format!("Failed to open pack {}\n{exception}", file.display())))
+        .map_err(|exception| {
+            log::error(&format!(
+                "Failed to open pack {}\n{exception}",
+                file.display()
+            ))
+        })
         .ok()
 }
 
@@ -334,7 +416,10 @@ fn zipped(
             }
             let path = &entry.name[root.len()..];
             if !valid_path(path) {
-                log::warn_from(thread, &format!("Invalid path in datapack: {namespace}:{path}, ignoring"));
+                log::warn_from(
+                    thread,
+                    &format!("Invalid path in datapack: {namespace}:{path}, ignoring"),
+                );
                 continue;
             }
             if !path.ends_with(suffix) {

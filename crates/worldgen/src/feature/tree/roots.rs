@@ -19,7 +19,9 @@ impl<L: FeatureLevel> Grower<'_, L> {
 
     fn place_root(&mut self, roots: &RootsDef, position: [i32; 3]) {
         if roots.muddy_roots_in.contains(self.level.block(position)) {
-            let state = roots.muddy_provider.state(&mut *self.level, self.random, position);
+            let state = roots
+                .muddy_provider
+                .state(&mut *self.level, self.random, position);
             let state = self.waterlogged(position, state);
             self.set_root(position, state);
             return;
@@ -27,7 +29,9 @@ impl<L: FeatureLevel> Grower<'_, L> {
         if !self.can_place_root(roots, position) {
             return;
         }
-        let state = roots.provider.state(&mut *self.level, self.random, position);
+        let state = roots
+            .provider
+            .state(&mut *self.level, self.random, position);
         let state = self.waterlogged(position, state);
         self.set_root(position, state);
         if let Some((provider, chance)) = &roots.above {
@@ -75,7 +79,11 @@ impl<L: FeatureLevel> Grower<'_, L> {
         let width = dist_manhattan(position, origin);
         let max = roots.max_width;
         if width > max - 3 && width <= max {
-            if self.random.next_float() < roots.skew_chance { vec![down, below(next_to)] } else { vec![down] }
+            if self.random.next_float() < roots.skew_chance {
+                vec![down, below(next_to)]
+            } else {
+                vec![down]
+            }
         } else if width > max || self.random.next_float() < roots.skew_chance {
             vec![down]
         } else if self.random.next_boolean() {

@@ -26,7 +26,11 @@ pub fn has_pumpkin(data: &SynchedData) -> bool {
 
 fn set_pumpkin(data: &mut SynchedData, pumpkin: bool) {
     let flags = data.byte(SNOW_GOLEM_DATA_PUMPKIN_ID);
-    let flags = if pumpkin { flags | PUMPKIN } else { flags & !PUMPKIN };
+    let flags = if pumpkin {
+        flags | PUMPKIN
+    } else {
+        flags & !PUMPKIN
+    };
     data.set(SNOW_GOLEM_DATA_PUMPKIN_ID, EntityValue::Byte(flags));
 }
 
@@ -39,7 +43,10 @@ pub fn load(tag: &Compound, data: &mut SynchedData) {
 }
 
 fn snow_golem(entity: &Entity) -> bool {
-    matches!(state(entity).map(|mob| &mob.kind), Some(MobKind::Golem(Golem::Snow)))
+    matches!(
+        state(entity).map(|mob| &mob.kind),
+        Some(MobKind::Golem(Golem::Snow))
+    )
 }
 
 pub fn ready_for_shearing(entity: &Entity) -> bool {
@@ -53,15 +60,32 @@ pub fn shear_with(entity: &Entity, player: &Interactor) -> Option<Interacted> {
     Some(Interacted {
         swing: Some(Swing::Predicted),
         held: Held::Worn,
-        effects: shear_effects(entity, PLAYERS, player.held).into_iter().chain([sheared_by(entity, player)]).collect(),
+        effects: shear_effects(entity, PLAYERS, player.held)
+            .into_iter()
+            .chain([sheared_by(entity, player)])
+            .collect(),
     })
 }
 
 pub fn shear_effects(entity: &Entity, source: i32, tool: &ItemStack) -> Vec<Effect> {
-    let sound = Footstep { sound: sound_id(SHEAR_SOUND).into(), volume: 1.0, pitch: 1.0, position: entity.body.position };
-    let heard = Heard { sound, source, entity: true, except: None };
+    let sound = Footstep {
+        sound: sound_id(SHEAR_SOUND).into(),
+        volume: 1.0,
+        pitch: 1.0,
+        position: entity.body.position,
+    };
+    let heard = Heard {
+        sound,
+        source,
+        entity: true,
+        except: None,
+    };
     let eye_height = f64::from(entity.size().eye_height);
-    let shearing = Shearing { table: SHEARING_TABLE, tool: tool.clone(), shorn: Shorn::Dropped(eye_height) };
+    let shearing = Shearing {
+        table: SHEARING_TABLE,
+        tool: tool.clone(),
+        shorn: Shorn::Dropped(eye_height),
+    };
     vec![Effect::Heard(heard), Effect::Shear(Box::new(shearing))]
 }
 

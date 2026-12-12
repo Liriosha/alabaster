@@ -26,11 +26,18 @@ struct State {
 
 impl Pool {
     pub fn new(limit: usize) -> Pool {
-        Pool { shared: Arc::default(), limit }
+        Pool {
+            shared: Arc::default(),
+            limit,
+        }
     }
 
     pub fn execute(&self, job: Job) {
-        let mut state = self.shared.state.lock().expect("jobs never panic while queued");
+        let mut state = self
+            .shared
+            .state
+            .lock()
+            .expect("jobs never panic while queued");
         if state.workers == self.limit {
             state.jobs.push_back(job);
             self.shared.ready.notify_one();
@@ -39,7 +46,10 @@ impl Pool {
         state.workers += 1;
         drop(state);
         let shared = Arc::clone(&self.shared);
-        let name = format!("Chat-Filter-Worker-{}", WORKER_COUNT.fetch_add(1, Ordering::Relaxed));
+        let name = format!(
+            "Chat-Filter-Worker-{}",
+            WORKER_COUNT.fetch_add(1, Ordering::Relaxed)
+        );
         thread::Builder::new()
             .name(name)
             .spawn(move || work(&shared, job))
@@ -54,7 +64,12 @@ fn work(shared: &Shared, first: Job) {
         let job = loop {
             match state.jobs.pop_front() {
                 Some(job) => break job,
-                None => state = shared.ready.wait(state).expect("jobs never panic while queued"),
+                None => {
+                    state = shared
+                        .ready
+                        .wait(state)
+                        .expect("jobs never panic while queued")
+                }
             }
         };
         drop(state);
@@ -91,7 +106,12 @@ impl Stream {
     }
 
     fn run_one(self: &Arc<Stream>, pool: &Arc<Pool>) {
-        let job = self.state.lock().expect("jobs run outside the lock").jobs.pop_front();
+        let job = self
+            .state
+            .lock()
+            .expect("jobs run outside the lock")
+            .jobs
+            .pop_front();
         if let Some(job) = job {
             job();
         }

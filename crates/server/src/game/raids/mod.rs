@@ -7,7 +7,9 @@ use calcite_data::game_rule_ids::RAIDS;
 
 use super::Game;
 use super::spawning::is_village;
-use crate::world::raids::{MAX_CELEBRATION_TICKS, PRE_RAID_TICKS, RAID_TIMEOUT_TICKS, Raid, Status, Title};
+use crate::world::raids::{
+    MAX_CELEBRATION_TICKS, PRE_RAID_TICKS, RAID_TIMEOUT_TICKS, Raid, Status, Title,
+};
 
 pub use members::RaidEvent;
 
@@ -52,11 +54,22 @@ impl Game {
     }
 
     fn raid_state(&self, level: usize, id: i32) -> &Raid {
-        self.shared.world.levels[level].raids.get(id).expect("a ticking raid stays in the raids until it stops")
+        self.shared.world.levels[level]
+            .raids
+            .get(id)
+            .expect("a ticking raid stays in the raids until it stops")
     }
 
-    fn with_raid<T>(&mut self, level: usize, id: i32, change: impl FnOnce(&mut Raid, &mut crate::world::raids::Outbox) -> T) -> T {
-        let (raid, out) = self.shared.world.levels[level].raids.split(id).expect("a ticking raid stays in the raids until it stops");
+    fn with_raid<T>(
+        &mut self,
+        level: usize,
+        id: i32,
+        change: impl FnOnce(&mut Raid, &mut crate::world::raids::Outbox) -> T,
+    ) -> T {
+        let (raid, out) = self.shared.world.levels[level]
+            .raids
+            .split(id)
+            .expect("a ticking raid stays in the raids until it stops");
         change(raid, out)
     }
 
@@ -111,17 +124,27 @@ impl Game {
             return;
         }
         let alive = self.raid_state(level, id).raiders_alive();
-        if alive == 0 && self.raid_state(level, id).has_more_waves() && self.count_down_to_wave(level, id) {
+        if alive == 0
+            && self.raid_state(level, id).has_more_waves()
+            && self.count_down_to_wave(level, id)
+        {
             return;
         }
         if self.raid_state(level, id).ticks_active % UPDATE_INTERVAL == 0 {
             self.update_raid_players(level, id);
             self.update_raiders(level, id);
-            let title = if alive > 0 && alive <= crate::world::raids::LOW_MOB_THRESHOLD { Title::Remaining(alive as i32) } else { Title::Raid };
+            let title = if alive > 0 && alive <= crate::world::raids::LOW_MOB_THRESHOLD {
+                Title::Remaining(alive as i32)
+            } else {
+                Title::Raid
+            };
             self.with_raid(level, id, |raid, out| raid.bar.set_title(title, out));
         }
         self.spawn_due_groups(level, id);
-        if self.raid_state(level, id).started && !self.raid_state(level, id).has_more_waves() && alive == 0 {
+        if self.raid_state(level, id).started
+            && !self.raid_state(level, id).has_more_waves()
+            && alive == 0
+        {
             self.count_down_to_victory(level, id);
         }
         self.shared.world.levels[level].raids.set_dirty();
@@ -142,7 +165,9 @@ impl Game {
         let cached = raid.wave_spawn_pos;
         let mut search = cached.is_none() && raid.cooldown_ticks % SEARCH_INTERVAL == 0;
         if let Some([x, _, z]) = cached
-            && !self.shared.world.levels[level].chunk_map.can_position_tick((x >> 4, z >> 4))
+            && !self.shared.world.levels[level]
+                .chunk_map
+                .can_position_tick((x >> 4, z >> 4))
         {
             search = true;
         }
@@ -156,7 +181,9 @@ impl Game {
         }
         self.with_raid(level, id, |raid, out| {
             raid.cooldown_ticks -= 1;
-            let progress = crate::world::raids::clamp_progress((PRE_RAID_TICKS - raid.cooldown_ticks) as f32 / PRE_RAID_TICKS as f32);
+            let progress = crate::world::raids::clamp_progress(
+                (PRE_RAID_TICKS - raid.cooldown_ticks) as f32 / PRE_RAID_TICKS as f32,
+            );
             raid.bar.set_progress(progress, out);
         });
         false

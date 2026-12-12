@@ -27,7 +27,10 @@ fn write_state(state: BlockState) -> Tag {
         let mut properties = Compound::new();
         for property in block.properties() {
             if let Some(value) = state.value(property) {
-                properties.insert(property.name().to_owned(), Tag::String(property.values()[value].to_owned()));
+                properties.insert(
+                    property.name().to_owned(),
+                    Tag::String(property.values()[value].to_owned()),
+                );
             }
         }
         tag.insert(PROPERTIES.to_owned(), Tag::Compound(properties));
@@ -39,7 +42,12 @@ pub fn load(decoded: Decoded) -> StructureTemplate {
     for warning in &decoded.warnings {
         log::warn(warning);
     }
-    StructureTemplate { size: decoded.size, palettes: decoded.palettes, entities: decoded.entities, author: String::new() }
+    StructureTemplate {
+        size: decoded.size,
+        palettes: decoded.palettes,
+        entities: decoded.entities,
+        author: String::new(),
+    }
 }
 
 fn int_list(values: [i32; 3]) -> Tag {
@@ -54,10 +62,14 @@ struct SimplePalette(Vec<Option<BlockState>>);
 
 impl SimplePalette {
     fn id_for(&mut self, state: BlockState) -> i32 {
-        let index = self.0.iter().position(|known| *known == Some(state)).unwrap_or_else(|| {
-            self.0.push(Some(state));
-            self.0.len() - 1
-        });
+        let index = self
+            .0
+            .iter()
+            .position(|known| *known == Some(state))
+            .unwrap_or_else(|| {
+                self.0.push(Some(state));
+                self.0.len() - 1
+            });
         index as i32
     }
 
@@ -70,13 +82,23 @@ impl SimplePalette {
     }
 
     fn tag(&self) -> Tag {
-        Tag::List(self.0.iter().flatten().map(|state| write_state(*state)).collect())
+        Tag::List(
+            self.0
+                .iter()
+                .flatten()
+                .map(|state| write_state(*state))
+                .collect(),
+        )
     }
 }
 
 pub fn save(template: &StructureTemplate) -> Compound {
     let mut tag = Compound::new();
-    let mut palettes: Vec<SimplePalette> = template.palettes.iter().map(|_| SimplePalette(Vec::new())).collect();
+    let mut palettes: Vec<SimplePalette> = template
+        .palettes
+        .iter()
+        .map(|_| SimplePalette(Vec::new()))
+        .collect();
     let mut blocks = Vec::new();
     if let Some(main) = template.palettes.first() {
         for (index, block) in main.iter().enumerate() {
@@ -97,7 +119,10 @@ pub fn save(template: &StructureTemplate) -> Compound {
     match palettes.as_slice() {
         [] => tag.insert(PALETTE.to_owned(), Tag::List(Vec::new())),
         [single] => tag.insert(PALETTE.to_owned(), single.tag()),
-        many => tag.insert(PALETTES.to_owned(), Tag::List(many.iter().map(SimplePalette::tag).collect())),
+        many => tag.insert(
+            PALETTES.to_owned(),
+            Tag::List(many.iter().map(SimplePalette::tag).collect()),
+        ),
     };
     let entities = template
         .entities

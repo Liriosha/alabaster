@@ -20,20 +20,28 @@ impl MobCtx<'_> {
 
 impl GuardianView for MobCtx<'_> {
     fn elder(&self) -> bool {
-        self.guardian.as_deref().is_some_and(|guardian| guardian.elder)
+        self.guardian
+            .as_deref()
+            .is_some_and(|guardian| guardian.elder)
     }
 
     fn attack_duration(&self) -> i32 {
-        self.guardian.as_deref().map_or(0, super::Guardian::attack_duration)
+        self.guardian
+            .as_deref()
+            .map_or(0, super::Guardian::attack_duration)
     }
 
     fn set_active_attack_target(&mut self, target: i32) {
-        self.synched.push((GUARDIAN_DATA_ID_ATTACK_TARGET, EntityValue::Int(target)));
+        self.synched
+            .push((GUARDIAN_DATA_ID_ATTACK_TARGET, EntityValue::Int(target)));
     }
 
     fn announce_attack(&mut self) {
         if !self.silent() {
-            self.effects.push(Effect::ToTrackers(play::entity_event(self.id, ATTACK_EVENT)));
+            self.effects.push(Effect::ToTrackers(play::entity_event(
+                self.id,
+                ATTACK_EVENT,
+            )));
         }
     }
 
@@ -58,7 +66,9 @@ impl GuardianView for MobCtx<'_> {
     }
 
     fn take_stroll_trigger(&mut self) -> bool {
-        self.guardian.as_deref_mut().is_some_and(|guardian| std::mem::take(&mut guardian.stroll_triggered))
+        self.guardian
+            .as_deref_mut()
+            .is_some_and(|guardian| std::mem::take(&mut guardian.stroll_triggered))
     }
 
     fn guardians_nearby(&self, inflate: [f64; 3]) -> Vec<Kin> {
@@ -71,7 +81,11 @@ impl GuardianView for MobCtx<'_> {
             .filter_map(|entity| {
                 let mob = state(entity)?;
                 let glimpse = entity_glimpse(entity);
-                Some(Kin { glimpse, seen_by_anyone: glimpse.alive, visibility: visibility_percent(entity, mob, Some(self.kind)) })
+                Some(Kin {
+                    glimpse,
+                    seen_by_anyone: glimpse.alive,
+                    visibility: visibility_percent(entity, mob, Some(self.kind)),
+                })
             })
             .collect()
     }
@@ -83,10 +97,14 @@ pub fn custom_server_ai_step(ctx: &mut MobCtx<'_>) {
     };
     if life::curse(guardian, ctx.tick_count, ctx.id) {
         let silent = ctx.silent();
-        ctx.effects.push(Effect::ElderCurse(ctx.me.body.position, silent));
+        ctx.effects
+            .push(Effect::ElderCurse(ctx.me.body.position, silent));
     }
     if guardian.elder && ctx.home.is_none() {
         let center = ctx.me.body.position.map(|axis| axis.floor() as i32);
-        ctx.home = Some(Home { center, radius: life::home_radius() });
+        ctx.home = Some(Home {
+            center,
+            radius: life::home_radius(),
+        });
     }
 }

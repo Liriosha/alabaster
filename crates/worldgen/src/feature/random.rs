@@ -7,7 +7,10 @@ pub fn set_decoration_seed(random: &mut impl RandomSource, seed: i64, x: i32, z:
     random.set_seed(seed);
     let x_scale = random.next_long() | 1;
     let z_scale = random.next_long() | 1;
-    let result = i64::from(x).wrapping_mul(x_scale).wrapping_add(i64::from(z).wrapping_mul(z_scale)) ^ seed;
+    let result = i64::from(x)
+        .wrapping_mul(x_scale)
+        .wrapping_add(i64::from(z).wrapping_mul(z_scale))
+        ^ seed;
     random.set_seed(result);
     result
 }
@@ -34,7 +37,10 @@ impl WorldgenRandom {
     }
 
     pub fn set_feature_seed(&mut self, seed: i64, index: usize, step: usize) {
-        self.set_seed(seed.wrapping_add(index as i64).wrapping_add(10_000 * step as i64));
+        self.set_seed(
+            seed.wrapping_add(index as i64)
+                .wrapping_add(10_000 * step as i64),
+        );
     }
 }
 

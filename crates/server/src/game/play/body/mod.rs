@@ -20,19 +20,22 @@ use calcite_physics::{CollisionContext, SUPPORT_OFFSET};
 use calcite_world::SavedPlayer;
 
 use super::relative::Relatives;
-use crate::world::fluids::FluidMemo;
-use crate::physics::{Aabb, CollideMemo, Dimensions, Movement, SupportMemo, WallMemo, find_supporting_block, remembered_supporting_block};
+use crate::physics::{
+    Aabb, CollideMemo, Dimensions, Movement, SupportMemo, WallMemo, find_supporting_block,
+    remembered_supporting_block,
+};
 use crate::world::World;
+use crate::world::fluids::FluidMemo;
 
-pub use moving::view_vector;
-pub(in crate::game) use moving::input_vector;
-pub use collider::Collider;
-pub use physique::{Afflicted, Bearing, Grip, Immersion, Physique, StepSound};
 pub use bouncing::bounce_sound;
+pub use collider::Collider;
+pub(in crate::game) use moving::input_vector;
+pub use moving::view_vector;
+use physique::FallRule;
+pub use physique::{Afflicted, Bearing, Grip, Immersion, Physique, StepSound};
+use steps::Stride;
 pub use steps::{Footstep, WingBeat};
 pub use wading::{Pushing, Wading};
-use physique::FallRule;
-use steps::Stride;
 
 const X: usize = 0;
 const Y: usize = 1;
@@ -59,11 +62,22 @@ impl Place<'_> {
 pub enum Motion {
     Moved([f64; 3]),
     Stepped(Footstep),
-    SteppedOn { state: BlockState, above: BlockState, position: [f64; 3] },
-    Swam { volume: f32, position: [f64; 3] },
+    SteppedOn {
+        state: BlockState,
+        above: BlockState,
+        position: [f64; 3],
+    },
+    Swam {
+        volume: f32,
+        position: [f64; 3],
+    },
     Chimed([f64; 3]),
     Bounced([i32; 3]),
-    Vibrated { event: calcite_data::GameEvent, position: [f64; 3], affected: Option<BlockState> },
+    Vibrated {
+        event: calcite_data::GameEvent,
+        position: [f64; 3],
+        affected: Option<BlockState>,
+    },
 }
 
 #[derive(Clone)]
@@ -123,7 +137,13 @@ impl Body {
         let motion = saved
             .and_then(|saved| saved.motion)
             .unwrap_or_default()
-            .map(|value| if value.abs() > MAX_LOADED_MOTION { 0.0 } else { value });
+            .map(|value| {
+                if value.abs() > MAX_LOADED_MOTION {
+                    0.0
+                } else {
+                    value
+                }
+            });
         Body {
             position,
             rotation,
@@ -211,7 +231,11 @@ impl Body {
     }
 
     pub fn gravity(&self, physique: &Physique) -> f64 {
-        if self.no_gravity { 0.0 } else { physique.gravity }
+        if self.no_gravity {
+            0.0
+        } else {
+            physique.gravity
+        }
     }
 
     pub fn support(&self) -> Option<[i32; 3]> {
@@ -219,7 +243,9 @@ impl Body {
     }
 
     pub fn on_pos(&self) -> [i32; 3] {
-        calcite_physics::on_pos_below(self.position, self.support, SUPPORT_OFFSET, |_| BlockState::AIR)
+        calcite_physics::on_pos_below(self.position, self.support, SUPPORT_OFFSET, |_| {
+            BlockState::AIR
+        })
     }
 
     pub fn no_gravity(&self) -> bool {
@@ -274,32 +300,68 @@ impl Body {
         self.teleport_from(self.delta, change, rotation, relatives);
     }
 
-    pub fn teleport_from(&mut self, known_movement: [f64; 3], change: [f64; 3], [y_rot, x_rot]: [f32; 2], relatives: Relatives) {
+    pub fn teleport_from(
+        &mut self,
+        known_movement: [f64; 3],
+        change: [f64; 3],
+        [y_rot, x_rot]: [f32; 2],
+        relatives: Relatives,
+    ) {
         let start = self.position;
         self.set_position(array::from_fn(|axis| {
-            let offset = if relatives.has_position(axis) { start[axis] } else { 0.0 };
+            let offset = if relatives.has_position(axis) {
+                start[axis]
+            } else {
+                0.0
+            };
             offset + change[axis]
         }));
         let [start_y_rot, start_x_rot] = self.rotation;
-        let y_offset = if relatives.has_y_rot() { start_y_rot } else { 0.0 };
-        let x_offset = if relatives.has_x_rot() { start_x_rot } else { 0.0 };
+        let y_offset = if relatives.has_y_rot() {
+            start_y_rot
+        } else {
+            0.0
+        };
+        let x_offset = if relatives.has_x_rot() {
+            start_x_rot
+        } else {
+            0.0
+        };
         self.set_y_rot(y_offset + y_rot);
         self.head = y_offset + y_rot;
         self.set_x_rot(java_clamp(x_offset + x_rot, -90.0, 90.0));
         let mut delta = known_movement;
         if relatives.rotates_delta() {
-            delta = turned_delta(delta, start_x_rot - self.rotation[1], start_y_rot - self.rotation[0]);
+            delta = turned_delta(
+                delta,
+                start_x_rot - self.rotation[1],
+                start_y_rot - self.rotation[0],
+            );
         }
-        self.delta = array::from_fn(|axis| if relatives.has_delta(axis) { delta[axis] + 0.0 } else { 0.0 });
+        self.delta = array::from_fn(|axis| {
+            if relatives.has_delta(axis) {
+                delta[axis] + 0.0
+            } else {
+                0.0
+            }
+        });
         self.movements.clear();
     }
 
     pub fn force_rotation(&mut self, [y_rot, x_rot]: [f32; 2], relatives: Relatives) {
         let [current_y_rot, current_x_rot] = self.rotation;
-        let absolute_y_rot = if relatives.has_y_rot() { current_y_rot + y_rot } else { y_rot };
+        let absolute_y_rot = if relatives.has_y_rot() {
+            current_y_rot + y_rot
+        } else {
+            y_rot
+        };
         self.set_y_rot(absolute_y_rot);
         self.head = absolute_y_rot;
-        self.set_x_rot(if relatives.has_x_rot() { current_x_rot + x_rot } else { x_rot });
+        self.set_x_rot(if relatives.has_x_rot() {
+            current_x_rot + x_rot
+        } else {
+            x_rot
+        });
     }
 
     fn set_y_rot(&mut self, y_rot: f32) {
@@ -349,12 +411,20 @@ impl Body {
             [area.min[X], area.min[Y] - SUPPORT_PROBE, area.min[Z]],
             [area.max[X], area.min[Y], area.max[Z]],
         );
-        let mut support = remembered_supporting_block(place.world, place.level, context, probe, self.position, &mut self.support_memo);
+        let mut support = remembered_supporting_block(
+            place.world,
+            place.level,
+            context,
+            probe,
+            self.position,
+            &mut self.support_memo,
+        );
         if support.is_some() || self.on_ground_no_blocks {
             self.support = support;
         } else if let Some(movement) = movement {
             let behind = probe.moved([-movement[X], 0.0, -movement[Z]]);
-            support = find_supporting_block(place.world, place.level, context, behind, self.position);
+            support =
+                find_supporting_block(place.world, place.level, context, behind, self.position);
             self.support = support;
         }
         self.on_ground_no_blocks = support.is_none();
@@ -367,7 +437,14 @@ impl Body {
         !place.world.levels[place.level].has_columns_at(low, high)
     }
 
-    pub fn check_fall(&mut self, place: &Place, context: &CollisionContext, movement: [f64; 3], on_ground: bool, multiplier: f32) -> Option<Landing> {
+    pub fn check_fall(
+        &mut self,
+        place: &Place,
+        context: &CollisionContext,
+        movement: [f64; 3],
+        on_ground: bool,
+        multiplier: f32,
+    ) -> Option<Landing> {
         self.check_supporting_block(place, context, on_ground, Some(movement));
         self.add_fall(movement[Y], multiplier);
         if !on_ground {
@@ -391,7 +468,12 @@ impl Body {
         !self.remote
     }
 
-    pub fn accumulate_fall(&mut self, movement_y: f64, multiplier: f32, pos: [i32; 3]) -> Option<Landing> {
+    pub fn accumulate_fall(
+        &mut self,
+        movement_y: f64,
+        multiplier: f32,
+        pos: [i32; 3],
+    ) -> Option<Landing> {
         self.add_fall(movement_y, multiplier);
         match self.fall_rule {
             FallRule::Landing => {
@@ -399,7 +481,11 @@ impl Body {
                     return None;
                 }
                 let climbed = self.last_climbable.take();
-                let landing = (self.fall_distance > 0.0).then_some(Landing { distance: self.fall_distance, pos, climbed });
+                let landing = (self.fall_distance > 0.0).then_some(Landing {
+                    distance: self.fall_distance,
+                    pos,
+                    climbed,
+                });
                 self.reset_fall();
                 landing
             }
@@ -424,7 +510,9 @@ impl Body {
 
     pub fn block_center_within(&self, point: [f64; 3], range: f64) -> bool {
         let center = self.block_position().map(|axis| f64::from(axis) + 0.5);
-        let distance: f64 = (0..3).map(|axis| (center[axis] - point[axis]) * (center[axis] - point[axis])).sum();
+        let distance: f64 = (0..3)
+            .map(|axis| (center[axis] - point[axis]) * (center[axis] - point[axis]))
+            .sum();
         distance < range * range
     }
 
@@ -445,7 +533,9 @@ impl Body {
     }
 
     pub fn on_pos_below(&self, place: &Place, offset: f32) -> [i32; 3] {
-        calcite_physics::on_pos_below(self.position, self.support, offset, |support| place.block(support))
+        calcite_physics::on_pos_below(self.position, self.support, offset, |support| {
+            place.block(support)
+        })
     }
 }
 
@@ -458,5 +548,8 @@ fn turned_delta([x, y, z]: [f64; 3], x_turn: f32, y_turn: f32) -> [f64; 3] {
 
 fn cos_sin(degrees: f32) -> (f64, f64) {
     let radians = f64::from(f64::from(degrees).to_radians() as f32);
-    (f64::from(calcite_java::mth::cos(radians)), f64::from(calcite_java::mth::sin(radians)))
+    (
+        f64::from(calcite_java::mth::cos(radians)),
+        f64::from(calcite_java::mth::sin(radians)),
+    )
 }

@@ -10,7 +10,9 @@ use crate::game::entities::data::SILENT;
 use crate::game::entities::entity::Entity;
 use crate::game::entities::tick::Effect;
 use crate::game::fall_blocks::Trampled;
-use crate::game::fall_rules::{FallOn, block_fall_sound, powder_snow_landing_is_loud, trampling_size};
+use crate::game::fall_rules::{
+    FallOn, block_fall_sound, powder_snow_landing_is_loud, trampling_size,
+};
 use crate::game::play::body::Footstep;
 
 const HONEY_SLIDE: &str = "minecraft:block.honey_block.slide";
@@ -18,14 +20,23 @@ const HONEY_EVENT: u8 = 54;
 const ZOMBIE: &str = "Zombie";
 const EGG_SPARED: [&str; 2] = ["Turtle", "Bat"];
 
-pub fn fall_on_block(entity: &mut Entity, fall: FallOn, pos: [i32; 3], place: &Place, effects: &mut Vec<Effect>) {
+pub fn fall_on_block(
+    entity: &mut Entity,
+    fall: FallOn,
+    pos: [i32; 3],
+    place: &Place,
+    effects: &mut Vec<Effect>,
+) {
     match fall {
         FallOn::Damage(impact) => {
             cause_fall_damage(entity, &impact, place, effects);
         }
         FallOn::Honey(impact) => {
             play_sound(entity, sound_id(HONEY_SLIDE), 1.0, 1.0, effects);
-            effects.push(Effect::ToTrackers(play::entity_event(entity.id, HONEY_EVENT)));
+            effects.push(Effect::ToTrackers(play::entity_event(
+                entity.id,
+                HONEY_EVENT,
+            )));
             if cause_fall_damage(entity, &impact, place, effects)
                 && let Some(sound) = block_fall_sound(place.world.block_state(place.level, pos))
             {
@@ -35,7 +46,14 @@ pub fn fall_on_block(entity: &mut Entity, fall: FallOn, pos: [i32; 3], place: &P
         FallOn::Trample(impact) => {
             let size = entity.size();
             if place.world.rules.boolean(MOB_GRIEFING) && trampling_size(size.width, size.height) {
-                effects.push(Effect::Trample(Trampled { pos, trampler: entity.uuid, lifted: false }, impact.distance));
+                effects.push(Effect::Trample(
+                    Trampled {
+                        pos,
+                        trampler: entity.uuid,
+                        lifted: false,
+                    },
+                    impact.distance,
+                ));
             } else {
                 effects.push(Effect::LevelRoll);
             }
@@ -58,13 +76,30 @@ pub fn fall_on_block(entity: &mut Entity, fall: FallOn, pos: [i32; 3], place: &P
 }
 
 fn may_crack_egg(entity: &Entity, place: &Place) -> bool {
-    !EGG_SPARED.iter().any(|class| entity_is(entity.kind, class)) && place.world.rules.boolean(MOB_GRIEFING)
+    !EGG_SPARED.iter().any(|class| entity_is(entity.kind, class))
+        && place.world.rules.boolean(MOB_GRIEFING)
 }
 
-fn play_sound(entity: &Entity, sound: impl Into<calcite_data::SoundEvent>, volume: f32, pitch: f32, effects: &mut Vec<Effect>) {
+fn play_sound(
+    entity: &Entity,
+    sound: impl Into<calcite_data::SoundEvent>,
+    volume: f32,
+    pitch: f32,
+    effects: &mut Vec<Effect>,
+) {
     if entity.data.boolean(SILENT) {
         return;
     }
-    let source = state(entity).expect("only mobs fall as mobs").sound_source();
-    effects.push(Effect::Sound(Footstep { sound: sound.into(), volume, pitch, position: entity.body.position }, source));
+    let source = state(entity)
+        .expect("only mobs fall as mobs")
+        .sound_source();
+    effects.push(Effect::Sound(
+        Footstep {
+            sound: sound.into(),
+            volume,
+            pitch,
+            position: entity.body.position,
+        },
+        source,
+    ));
 }

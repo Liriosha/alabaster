@@ -29,7 +29,10 @@ use crate::game::play::DamageSource;
 
 pub use brain::make_brain;
 pub use care::interact;
-pub use riding::{BREATH, breath, controller, handle_start_jump, mount_facts, opens_inventory, ride_tried, tick_end, tick_ridden};
+pub use riding::{
+    BREATH, breath, controller, handle_start_jump, mount_facts, opens_inventory, ride_tried,
+    tick_end, tick_ridden,
+};
 pub use spawn::{finalize_spawn, ride_out};
 pub use view::{after_brain, hurt_by as brain_hurt_by};
 
@@ -51,8 +54,13 @@ const MAX_AIR: i32 = 300;
 const DROWNED_AIR: i32 = -20;
 const DRY_OUT_DAMAGE: f32 = 2.0;
 const LOOK_FROM_CENTER: i32 = 10;
-const SMOOTH_SWIMMING: SmoothSwimming =
-    SmoothSwimming { max_turn_x: 85, max_turn_y: 10, in_water_speed_modifier: 0.011, outside_water_speed_modifier: 0.0, apply_gravity: true };
+const SMOOTH_SWIMMING: SmoothSwimming = SmoothSwimming {
+    max_turn_x: 85,
+    max_turn_y: 10,
+    in_water_speed_modifier: 0.011,
+    outside_water_speed_modifier: 0.0,
+    apply_gravity: true,
+};
 
 #[derive(Default)]
 pub struct Nautilus {
@@ -68,13 +76,20 @@ pub struct NautilusMind {}
 
 impl Nautilus {
     pub fn new(zombie: bool) -> Nautilus {
-        let mut nautilus = Nautilus { zombie, ..Nautilus::default() };
+        let mut nautilus = Nautilus {
+            zombie,
+            ..Nautilus::default()
+        };
         nautilus.animal.ageable.never_baby = zombie;
         nautilus
     }
 
     pub fn class_name(&self) -> &'static str {
-        if self.zombie { ZOMBIE_NAUTILUS_CLASS } else { NAUTILUS_CLASS }
+        if self.zombie {
+            ZOMBIE_NAUTILUS_CLASS
+        } else {
+            NAUTILUS_CLASS
+        }
     }
 
     pub fn save(&self, data: &SynchedData, put: &mut impl FnMut(&str, Tag)) {
@@ -87,7 +102,12 @@ impl Nautilus {
     pub fn load(&mut self, tag: &Compound, data: &mut SynchedData) {
         self.pet.load(tag, data);
         if let Some(variant) = tag.string(VARIANT).filter(|_| self.zombie) {
-            set_key_in(data, ZOMBIE_NAUTILUS_DATA_VARIANT_ID, VARIANT_REGISTRY, variant);
+            set_key_in(
+                data,
+                ZOMBIE_NAUTILUS_DATA_VARIANT_ID,
+                VARIANT_REGISTRY,
+                variant,
+            );
         }
     }
 
@@ -118,7 +138,11 @@ impl Nautilus {
     }
 
     fn dash_sound(&self, under_water: bool, ready: bool) -> u32 {
-        let family = if self.zombie { "zombie_nautilus" } else { "nautilus" };
+        let family = if self.zombie {
+            "zombie_nautilus"
+        } else {
+            "nautilus"
+        };
         let kind = if ready { "dash_ready" } else { "dash" };
         let land = if under_water { "" } else { "_land" };
         sound_id(&format!("minecraft:entity.{family}.{kind}{land}"))
@@ -135,10 +159,17 @@ impl Nautilus {
 }
 
 pub fn constructed(mob: &mut MobState) {
-    mob.navigation = Navigation::of(NavigationKind::WaterBound { allow_breaching: false }, &mob.living);
+    mob.navigation = Navigation::of(
+        NavigationKind::WaterBound {
+            allow_breaching: false,
+        },
+        &mob.living,
+    );
     mob.navigation.malus.set(PathType::Water, 0.0);
     mob.controls.movement.style = MoveStyle::SmoothSwimming(SMOOTH_SWIMMING);
-    mob.controls.look.style = LookStyle::SmoothSwimming { max_y_rot_from_center: LOOK_FROM_CENTER };
+    mob.controls.look.style = LookStyle::SmoothSwimming {
+        max_y_rot_from_center: LOOK_FROM_CENTER,
+    };
 }
 
 pub fn nautilus(entity: &Entity) -> Option<&Nautilus> {
@@ -168,12 +199,16 @@ pub fn tempts(item: u32) -> bool {
 }
 
 pub fn eats(entity: &Entity, stack: &ItemStack) -> bool {
-    !stack.is_empty() && nautilus(entity).is_some_and(|nautilus| nautilus.eats(&entity.data, stack.item))
+    !stack.is_empty()
+        && nautilus(entity).is_some_and(|nautilus| nautilus.eats(&entity.data, stack.item))
 }
 
 pub fn used_food(held: &ItemStack) -> Held {
     if !held.is_empty() && in_item_tag(held.item, BUCKET_FOOD) {
-        return Held::Filled { result: stack_of(WATER_BUCKET), limit_creative: true };
+        return Held::Filled {
+            result: stack_of(WATER_BUCKET),
+            limit_creative: true,
+        };
     }
     Held::Used
 }
@@ -183,11 +218,21 @@ pub fn under_water(entity: &Entity) -> bool {
 }
 
 pub fn sound_wetness(entity: &Entity) -> bool {
-    if is_nautilus(entity) { under_water(entity) } else { entity.in_water() }
+    if is_nautilus(entity) {
+        under_water(entity)
+    } else {
+        entity.in_water()
+    }
 }
 
 pub fn saddle_sound(entity: &Entity, slot: EquipmentSlot) -> Option<u32> {
-    (is_nautilus(entity) && slot == EquipmentSlot::Saddle).then(|| sound_id(if under_water(entity) { UNDERWATER_SADDLE_SOUND } else { SADDLE_SOUND }))
+    (is_nautilus(entity) && slot == EquipmentSlot::Saddle).then(|| {
+        sound_id(if under_water(entity) {
+            UNDERWATER_SADDLE_SOUND
+        } else {
+            SADDLE_SOUND
+        })
+    })
 }
 
 pub fn variant(data: &SynchedData) -> Option<&'static str> {
@@ -195,8 +240,13 @@ pub fn variant(data: &SynchedData) -> Option<&'static str> {
 }
 
 pub fn set_variant_id(data: &mut SynchedData, id: u32) {
-    if let calcite_protocol::play::EntityValue::Id(serializer, _) = *data.get(ZOMBIE_NAUTILUS_DATA_VARIANT_ID) {
-        data.set(ZOMBIE_NAUTILUS_DATA_VARIANT_ID, calcite_protocol::play::EntityValue::Id(serializer, id as i32));
+    if let calcite_protocol::play::EntityValue::Id(serializer, _) =
+        *data.get(ZOMBIE_NAUTILUS_DATA_VARIANT_ID)
+    {
+        data.set(
+            ZOMBIE_NAUTILUS_DATA_VARIANT_ID,
+            calcite_protocol::play::EntityValue::Id(serializer, id as i32),
+        );
     }
 }
 
@@ -207,8 +257,12 @@ pub fn touched(entity: &mut Entity) {
 }
 
 pub fn aggravated(entity: &Entity) -> bool {
-    let memories = state(entity).and_then(|mob| mob.thinker.as_deref()).map(|thinker| &thinker.mind.memories);
-    memories.is_some_and(|memories| memories.has(MemoryKind::AngryAt) || memories.has(MemoryKind::AttackTarget))
+    let memories = state(entity)
+        .and_then(|mob| mob.thinker.as_deref())
+        .map(|thinker| &thinker.mind.memories);
+    memories.is_some_and(|memories| {
+        memories.has(MemoryKind::AngryAt) || memories.has(MemoryKind::AttackTarget)
+    })
 }
 
 pub fn can_be_leashed(entity: &Entity, store: &Entities) -> bool {
@@ -222,7 +276,12 @@ pub fn requires_custom_persistence(entity: &Entity) -> bool {
     is_nautilus(entity) && is_tame(&entity.data)
 }
 
-pub fn handle_air_supply(entity: &mut Entity, before: i32, place: &Place, effects: &mut Vec<Effect>) {
+pub fn handle_air_supply(
+    entity: &mut Entity,
+    before: i32,
+    place: &Place,
+    effects: &mut Vec<Effect>,
+) {
     if nautilus(entity).is_none_or(|nautilus| nautilus.zombie) || no_ai(&entity.data) {
         return;
     }
@@ -234,7 +293,13 @@ pub fn handle_air_supply(entity: &mut Entity, before: i32, place: &Place, effect
     entity.data.set_air(before - 1);
     if entity.data.air() <= DROWNED_AIR {
         entity.data.set_air(0);
-        hurt(entity, &DamageSource::of(DRY_OUT.get()), DRY_OUT_DAMAGE, place, effects);
+        hurt(
+            entity,
+            &DamageSource::of(DRY_OUT.get()),
+            DRY_OUT_DAMAGE,
+            place,
+            effects,
+        );
     }
 }
 
@@ -244,4 +309,3 @@ pub fn pass_on(child: &mut Entity, breeder: &Entity) {
         super::fauna::set_tame_flag(&mut child.data, true);
     }
 }
-

@@ -21,19 +21,25 @@ pub const FOLLOWING_ADULT_IN_WATER_SPEED: f32 = 0.6;
 pub const MELEE_COOLDOWN: i32 = 20;
 pub const FIND_LIQUID_RANGE: i32 = 6;
 pub const TRIES_TO_FIND: &str = "minecraft:axolotl_tries_to_find";
-pub const PLAY_DEAD_REQUIREMENTS: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::PlayDeadTicks, MemoryStatus::ValuePresent)];
+pub const PLAY_DEAD_REQUIREMENTS: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::PlayDeadTicks, MemoryStatus::ValuePresent)];
 pub const PLAY_DEAD_ERASED: [MemoryKind; 1] = [MemoryKind::PlayDeadTicks];
-pub const FIGHT_REQUIREMENTS: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::AttackTarget, MemoryStatus::ValuePresent)];
+pub const FIGHT_REQUIREMENTS: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::AttackTarget, MemoryStatus::ValuePresent)];
 pub const FIGHT_ERASED: [MemoryKind; 1] = [MemoryKind::AttackTarget];
 const HUNTING_COOLDOWN: i64 = 2400;
 const PLAYER_REGEN_DETECTION_RANGE: f64 = 20.0;
 const TARGET_DETECTION_DISTANCE: f64 = 8.0;
 const HUNT_TARGETS: &str = "minecraft:axolotl_hunt_targets";
 const ALWAYS_HOSTILES: &str = "minecraft:axolotl_always_hostiles";
-const PLAY_DEAD_CONDITIONS: [(MemoryKind, MemoryStatus); 2] =
-    [(MemoryKind::PlayDeadTicks, MemoryStatus::ValuePresent), (MemoryKind::HurtByEntity, MemoryStatus::ValuePresent)];
-const VALIDATE_CONDITIONS: [(MemoryKind, MemoryStatus); 2] =
-    [(MemoryKind::PlayDeadTicks, MemoryStatus::ValuePresent), (MemoryKind::HurtByEntity, MemoryStatus::Registered)];
+const PLAY_DEAD_CONDITIONS: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::PlayDeadTicks, MemoryStatus::ValuePresent),
+    (MemoryKind::HurtByEntity, MemoryStatus::ValuePresent),
+];
+const VALIDATE_CONDITIONS: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::PlayDeadTicks, MemoryStatus::ValuePresent),
+    (MemoryKind::HurtByEntity, MemoryStatus::Registered),
+];
 
 pub trait AxolotlView: BrainMob {
     fn living_in_water(&self, id: i32) -> bool;
@@ -82,7 +88,10 @@ impl<C: BrainView> Trigger<C> for ValidatePlayDead {
     }
 
     fn run(&mut self, mob: &mut C, _time: i64) -> bool {
-        let ticks = mob.memories().get_copy(PLAY_DEAD_TICKS).expect("the play dead memory is present");
+        let ticks = mob
+            .memories()
+            .get_copy(PLAY_DEAD_TICKS)
+            .expect("the play dead memory is present");
         if ticks <= 0 {
             mob.memories_mut().erase(MemoryKind::PlayDeadTicks);
             mob.memories_mut().erase(MemoryKind::HurtByEntity);
@@ -98,27 +107,41 @@ pub struct AxolotlAttackablesSensor;
 
 impl AxolotlAttackablesSensor {
     fn matching<C: AxolotlView>(mob: &mut C, living: &Living) -> bool {
-        let close = living.glimpse.distance_to_sqr(mob.body().position()) <= TARGET_DETECTION_DISTANCE * TARGET_DETECTION_DISTANCE;
+        let close = living.glimpse.distance_to_sqr(mob.body().position())
+            <= TARGET_DETECTION_DISTANCE * TARGET_DETECTION_DISTANCE;
         if !close || !mob.living_in_water(living.id()) {
             return false;
         }
         let hostile = mob.kind_in_tag(living.kind, ALWAYS_HOSTILES);
-        let hunted = !mob.memories().has(MemoryKind::HasHuntingCooldown) && mob.kind_in_tag(living.kind, HUNT_TARGETS);
+        let hunted = !mob.memories().has(MemoryKind::HasHuntingCooldown)
+            && mob.kind_in_tag(living.kind, HUNT_TARGETS);
         if !hostile && !hunted {
             return false;
         }
-        mob.combatant(living.id()).is_some_and(|combatant| attackable(mob, &combatant))
+        mob.combatant(living.id())
+            .is_some_and(|combatant| attackable(mob, &combatant))
     }
 }
 
 impl<C: AxolotlView> Sensor<C> for AxolotlAttackablesSensor {
     fn requires(&self) -> Vec<MemoryKind> {
-        vec![MemoryKind::NearestAttackable, MemoryKind::VisibleMobs, MemoryKind::HasHuntingCooldown]
+        vec![
+            MemoryKind::NearestAttackable,
+            MemoryKind::VisibleMobs,
+            MemoryKind::HasHuntingCooldown,
+        ]
     }
 
     fn sense(&mut self, mob: &mut C) {
-        let nearest = if mob.memories().has(MemoryKind::VisibleMobs) { visible_closest(mob, AxolotlAttackablesSensor::matching) } else { None };
-        mob.memories_mut().set_or_erase(NEAREST_ATTACKABLE, nearest.map(|living| EntityRef(living.id())));
+        let nearest = if mob.memories().has(MemoryKind::VisibleMobs) {
+            visible_closest(mob, AxolotlAttackablesSensor::matching)
+        } else {
+            None
+        };
+        mob.memories_mut().set_or_erase(
+            NEAREST_ATTACKABLE,
+            nearest.map(|living| EntityRef(living.id())),
+        );
     }
 }
 
@@ -127,9 +150,16 @@ pub fn update_activity<C: BrainView>(mob: &mut C) {
     if old == Some(Activity::PlayDead) {
         return;
     }
-    mob.mind_mut().set_active_activity_to_first_valid(&[Activity::PlayDead, Activity::Fight, Activity::Idle]);
-    if old == Some(Activity::Fight) && mob.mind().active_non_core_activity() != Some(Activity::Fight) {
-        mob.memories_mut().set_with_expiry(HAS_HUNTING_COOLDOWN, true, HUNTING_COOLDOWN);
+    mob.mind_mut().set_active_activity_to_first_valid(&[
+        Activity::PlayDead,
+        Activity::Fight,
+        Activity::Idle,
+    ]);
+    if old == Some(Activity::Fight)
+        && mob.mind().active_non_core_activity() != Some(Activity::Fight)
+    {
+        mob.memories_mut()
+            .set_with_expiry(HAS_HUNTING_COOLDOWN, true, HUNTING_COOLDOWN);
     }
 }
 
@@ -141,7 +171,11 @@ pub fn can_set_walk_target_from_look_target<C: AxolotlView>(mob: &C) -> bool {
 }
 
 fn in_water_or(mob: &impl MobView, in_water: f32) -> f32 {
-    if mob.body().in_water() { in_water } else { ON_LAND_SPEED }
+    if mob.body().in_water() {
+        in_water
+    } else {
+        ON_LAND_SPEED
+    }
 }
 
 pub fn speed_chasing<C: MobView>(mob: &C) -> f32 {
@@ -160,17 +194,20 @@ pub fn nearest_valid_attack_target<C: BrainView>(mob: &mut C) -> Option<i32> {
     if is_breeding(mob) {
         return None;
     }
-    mob.memories().get_copy(NEAREST_ATTACKABLE).map(|EntityRef(id)| id)
+    mob.memories()
+        .get_copy(NEAREST_ATTACKABLE)
+        .map(|EntityRef(id)| id)
 }
 
 pub fn playing_dead<C: BrainView>(mob: &C) -> bool {
-    mob.memories().get_copy(PLAY_DEAD_TICKS).is_some_and(|ticks| ticks > 0)
+    mob.memories()
+        .get_copy(PLAY_DEAD_TICKS)
+        .is_some_and(|ticks| ticks > 0)
 }
 
 pub fn start_playing_dead<C: BrainView>(mob: &mut C) {
     mob.memories_mut().set(PLAY_DEAD_TICKS, PLAY_DEAD_TIME);
 }
-
 
 pub fn on_stop_attacking<C: AxolotlView>(mob: &mut C, target: i32) {
     let Some(player) = mob.slaying_player(target) else {

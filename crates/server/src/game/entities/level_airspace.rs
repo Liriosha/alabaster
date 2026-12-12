@@ -37,16 +37,49 @@ pub struct LevelAirspace<'a> {
     world: Option<(&'a World, usize)>,
 }
 
-pub fn lance_airspace<'a>(level: &'a Level, store: &'a Entities, players: &'a [PlayerMark]) -> LevelAirspace<'a> {
-    LevelAirspace { level, store, players, items: false, interactions: true, world: None }
+pub fn lance_airspace<'a>(
+    level: &'a Level,
+    store: &'a Entities,
+    players: &'a [PlayerMark],
+) -> LevelAirspace<'a> {
+    LevelAirspace {
+        level,
+        store,
+        players,
+        items: false,
+        interactions: true,
+        world: None,
+    }
 }
 
-pub fn arrow_flight_airspace<'a>((world, level): (&'a World, usize), store: &'a Entities, players: &'a [PlayerMark]) -> LevelAirspace<'a> {
-    LevelAirspace { level: &world.levels[level], store, players, items: false, interactions: false, world: Some((world, level)) }
+pub fn arrow_flight_airspace<'a>(
+    (world, level): (&'a World, usize),
+    store: &'a Entities,
+    players: &'a [PlayerMark],
+) -> LevelAirspace<'a> {
+    LevelAirspace {
+        level: &world.levels[level],
+        store,
+        players,
+        items: false,
+        interactions: false,
+        world: Some((world, level)),
+    }
 }
 
-pub fn hook_airspace<'a>(level: &'a Level, store: &'a Entities, players: &'a [PlayerMark]) -> LevelAirspace<'a> {
-    LevelAirspace { level, store, players, items: true, interactions: false, world: None }
+pub fn hook_airspace<'a>(
+    level: &'a Level,
+    store: &'a Entities,
+    players: &'a [PlayerMark],
+) -> LevelAirspace<'a> {
+    LevelAirspace {
+        level,
+        store,
+        players,
+        items: true,
+        interactions: false,
+        world: None,
+    }
 }
 
 fn pickable(entity: &Entity) -> bool {
@@ -74,23 +107,38 @@ impl Entities {
 
 impl LevelAirspace<'_> {
     fn mark(&self, connection: ConnectionId) -> Option<&PlayerMark> {
-        self.players.iter().find(|mark| mark.connection == connection)
+        self.players
+            .iter()
+            .find(|mark| mark.connection == connection)
     }
 
     pub fn anchor(&self, owner: u128) -> Option<Anchor> {
         if let Some(mark) = self.players.iter().find(|mark| mark.uuid == owner) {
             let width = (mark.area.max[0] - mark.area.min[0]) as f32;
-            return Some(Anchor { eye: mark.eye, width, player: true, acceptable: mark.alive && !mark.spectator });
+            return Some(Anchor {
+                eye: mark.eye,
+                width,
+                player: true,
+                acceptable: mark.alive && !mark.spectator,
+            });
         }
         let entity = self.store.get(self.store.entity_with_uuid(owner)?)?;
         let size = entity.size();
         let [x, y, z] = entity.body.position;
         let eye = [x, y + f64::from(size.eye_height), z];
-        Some(Anchor { eye, width: size.width, player: false, acceptable: !entity.removed && !dead_or_dying(entity) })
+        Some(Anchor {
+            eye,
+            width: size.width,
+            player: false,
+            acceptable: !entity.removed && !dead_or_dying(entity),
+        })
     }
 
     pub(super) fn mob(&self, owner: u128) -> bool {
-        self.store.entity_with_uuid(owner).and_then(|id| self.store.get(id)).is_some_and(|entity| matches!(entity.behavior, Behavior::Mob(_)))
+        self.store
+            .entity_with_uuid(owner)
+            .and_then(|id| self.store.get(id))
+            .is_some_and(|entity| matches!(entity.behavior, Behavior::Mob(_)))
     }
 
     pub(super) fn living(&self, owner: u128) -> bool {
@@ -109,7 +157,10 @@ impl LevelAirspace<'_> {
         let root = self.root_of(owner);
         let mut members = Vec::new();
         self.self_and_passengers(root, &mut members);
-        let areas = members.into_iter().filter_map(|member| self.area_of(member)).collect();
+        let areas = members
+            .into_iter()
+            .filter_map(|member| self.area_of(member))
+            .collect();
         Party { root, areas }
     }
 
@@ -129,7 +180,12 @@ impl LevelAirspace<'_> {
         let Member::Entity(id) = member else {
             return;
         };
-        for passenger in self.store.get(id).map(|entity| entity.passengers.as_slice()).unwrap_or_default() {
+        for passenger in self
+            .store
+            .get(id)
+            .map(|entity| entity.passengers.as_slice())
+            .unwrap_or_default()
+        {
             if let Some(passenger) = self.store.member(*passenger) {
                 self.self_and_passengers(passenger, out);
             }
@@ -159,15 +215,40 @@ impl Airspace for LevelAirspace<'_> {
                 Member::Player(connection) => self
                     .mark(connection)
                     .filter(|mark| mark.alive && !mark.spectator && mark.area.intersects(area))
-                    .map(|mark| Candidate { struck: Struck { target: member, kind: player }, area: mark.area, position: mark.position, root: self.root_of(member), no_physics: false }),
+                    .map(|mark| Candidate {
+                        struck: Struck {
+                            target: member,
+                            kind: player,
+                        },
+                        area: mark.area,
+                        position: mark.position,
+                        root: self.root_of(member),
+                        no_physics: false,
+                    }),
                 Member::Entity(id) => self
                     .store
                     .get(id)
-                    .filter(|entity| alive(entity) && (hittable(entity) || self.items && matches!(entity.behavior, Behavior::Item(_)) || self.interactions && matches!(entity.behavior, Behavior::Interaction(_))))
-                    .map(|entity| (entity.kind, entity.bounding_box(), entity.body.position, entity.no_physics))
+                    .filter(|entity| {
+                        alive(entity)
+                            && (hittable(entity)
+                                || self.items && matches!(entity.behavior, Behavior::Item(_))
+                                || self.interactions
+                                    && matches!(entity.behavior, Behavior::Interaction(_)))
+                    })
+                    .map(|entity| {
+                        (
+                            entity.kind,
+                            entity.bounding_box(),
+                            entity.body.position,
+                            entity.no_physics,
+                        )
+                    })
                     .filter(|(_, entity_area, _, _)| entity_area.intersects(area))
                     .map(|(kind, entity_area, position, no_physics)| Candidate {
-                        struck: Struck { target: member, kind },
+                        struck: Struck {
+                            target: member,
+                            kind,
+                        },
                         area: entity_area,
                         position,
                         root: self.root_of(member),
@@ -176,12 +257,26 @@ impl Airspace for LevelAirspace<'_> {
             };
             found.extend(candidate);
         }
-        for part in self.store.parts_in(area, None).into_iter().filter(|part| !part.removed) {
+        for part in self
+            .store
+            .parts_in(area, None)
+            .into_iter()
+            .filter(|part| !part.removed)
+        {
             let Some(kind) = self.store.get(part.owner).map(|dragon| dragon.kind) else {
                 continue;
             };
             let member = Member::Entity(part.id);
-            found.push(Candidate { struck: Struck { target: member, kind }, area: part.area, position: part.position, root: self.root_of(Member::Entity(part.owner)), no_physics: false });
+            found.push(Candidate {
+                struck: Struck {
+                    target: member,
+                    kind,
+                },
+                area: part.area,
+                position: part.position,
+                root: self.root_of(Member::Entity(part.owner)),
+                no_physics: false,
+            });
         }
         found
     }
@@ -195,7 +290,9 @@ impl Airspace for LevelAirspace<'_> {
     }
 
     fn spares(&self, owner: Member, target: Member) -> bool {
-        let (Member::Player(owner), Member::Player(target), Some((world, _))) = (owner, target, self.world) else {
+        let (Member::Player(owner), Member::Player(target), Some((world, _))) =
+            (owner, target, self.world)
+        else {
             return false;
         };
         let (Some(owner), Some(target)) = (self.mark(owner), self.mark(target)) else {

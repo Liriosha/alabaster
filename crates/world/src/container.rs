@@ -109,7 +109,8 @@ impl Container {
         for (values, &long) in out.chunks_mut(64 / bits).zip(&self.data) {
             for (slot, value) in values.iter_mut().enumerate() {
                 let id = ((long >> (slot * bits)) & mask) as u32;
-                *value = entries.map_or(id, |entries| entries.get(id as usize).copied().unwrap_or(0));
+                *value =
+                    entries.map_or(id, |entries| entries.get(id as usize).copied().unwrap_or(0));
             }
         }
     }
@@ -156,19 +157,36 @@ impl Container {
         })
     }
 
-    pub fn from_ids(kind: Kind, palette: Palette, bits: u8, id: impl Fn(usize) -> u32) -> Container {
+    pub fn from_ids(
+        kind: Kind,
+        palette: Palette,
+        bits: u8,
+        id: impl Fn(usize) -> u32,
+    ) -> Container {
         if bits == 0 {
-            return Container { palette, bits, data: Vec::new() };
+            return Container {
+                palette,
+                bits,
+                data: Vec::new(),
+            };
         }
         let mut data = vec![0; long_count(bits, kind.entry_count())];
         for index in 0..kind.entry_count() {
             write(&mut data, bits, index, id(index));
         }
-        Container { palette, bits, data }
+        Container {
+            palette,
+            bits,
+            data,
+        }
     }
 
     pub fn unpack_ids_into(&self, out: &mut [u8]) {
-        assert!(self.bits <= 8, "palette indices of {} bits don't fit a byte", self.bits);
+        assert!(
+            self.bits <= 8,
+            "palette indices of {} bits don't fit a byte",
+            self.bits
+        );
         if self.bits == 0 {
             return out.fill(0);
         }
@@ -182,7 +200,11 @@ impl Container {
     }
 
     pub fn id_at(&self, index: usize) -> u32 {
-        if self.bits == 0 { 0 } else { read(&self.data, self.bits, index) }
+        if self.bits == 0 {
+            0
+        } else {
+            read(&self.data, self.bits, index)
+        }
     }
 
     pub fn get_and_set(&mut self, kind: Kind, global_bits: u8, index: usize, value: u32) -> u32 {
@@ -197,7 +219,13 @@ impl Container {
         self.value_for(old)
     }
 
-    pub fn fill(&mut self, kind: Kind, global_bits: u8, indices: std::ops::Range<usize>, value: u32) {
+    pub fn fill(
+        &mut self,
+        kind: Kind,
+        global_bits: u8,
+        indices: std::ops::Range<usize>,
+        value: u32,
+    ) {
         let id = self.id_for(kind, global_bits, value);
         if self.bits == 0 {
             return;
@@ -237,7 +265,11 @@ impl Container {
     fn resize(&mut self, kind: Kind, global_bits: u8, bits: u8, added: u32) -> u32 {
         let (memory_bits, global) = kind.resized_bits(bits, global_bits);
         let mut resized = Container {
-            palette: if global { Palette::Global } else { Palette::Indirect(Vec::new()) },
+            palette: if global {
+                Palette::Global
+            } else {
+                Palette::Indirect(Vec::new())
+            },
             bits: memory_bits,
             data: vec![0; long_count(memory_bits, kind.entry_count())],
         };
@@ -313,7 +345,10 @@ impl Container {
         for (index, &id) in contents.iter().enumerate() {
             write(&mut data, bits, index, id);
         }
-        (palette, Some(data.into_iter().map(|long| long as i64).collect()))
+        (
+            palette,
+            Some(data.into_iter().map(|long| long as i64).collect()),
+        )
     }
 
     pub fn counts<const N: usize>(&self, mut weigh: impl FnMut(u32) -> [u16; N]) -> [u16; N] {

@@ -10,7 +10,13 @@ pub struct Placed {
     pub has_tag: bool,
 }
 
-pub fn update_placed<L: TemplateLevel>(level: &mut L, random: &mut L::Random, placed: &[Placed], known_shape: bool, flags: u32) {
+pub fn update_placed<L: TemplateLevel>(
+    level: &mut L,
+    random: &mut L::Random,
+    placed: &[Placed],
+    known_shape: bool,
+    flags: u32,
+) {
     if placed.is_empty() {
         return;
     }
@@ -18,7 +24,9 @@ pub fn update_placed<L: TemplateLevel>(level: &mut L, random: &mut L::Random, pl
         let mut bounds = Bounds::empty();
         placed.iter().for_each(|block| bounds.include(block.pos));
         let mut shape = VoxelShape::new(bounds.size());
-        placed.iter().for_each(|block| shape.fill(bounds.local(block.pos)));
+        placed
+            .iter()
+            .for_each(|block| shape.fill(bounds.local(block.pos)));
         update_shape_at_edge(level, random, flags, &shape, bounds.min());
     }
     for block in placed {
@@ -31,7 +39,12 @@ pub fn update_placed<L: TemplateLevel>(level: &mut L, random: &mut L::Random, pl
     }
 }
 
-fn update_from_neighbour_shapes<L: TemplateLevel>(level: &mut L, random: &mut L::Random, pos: [i32; 3], flags: u32) {
+fn update_from_neighbour_shapes<L: TemplateLevel>(
+    level: &mut L,
+    random: &mut L::Random,
+    pos: [i32; 3],
+    flags: u32,
+) {
     let state = level.loading_block(pos);
     let mut updated = state;
     for direction in UPDATE_SHAPE_ORDER {
@@ -39,7 +52,12 @@ fn update_from_neighbour_shapes<L: TemplateLevel>(level: &mut L, random: &mut L:
         updated = level.update_shape(random, updated, pos, direction, neighbor);
     }
     if updated != state {
-        level.set_block(random, pos, updated, flags & !UPDATE_NEIGHBORS | UPDATE_KNOWN_SHAPE);
+        level.set_block(
+            random,
+            pos,
+            updated,
+            flags & !UPDATE_NEIGHBORS | UPDATE_KNOWN_SHAPE,
+        );
     }
     level.update_neighbors_at(random, pos, updated.block());
 }

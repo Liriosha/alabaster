@@ -1,4 +1,7 @@
-use calcite_ai::brain::{Behavior, Brain, BrainBody, BrainMob, Seer, targetable, BrainView, Category, DamageTag, Hurt, Living, MemoryKind, MemoryValue, Mind, Sensor};
+use calcite_ai::brain::{
+    Behavior, Brain, BrainBody, BrainMob, BrainView, Category, DamageTag, Hurt, Living, MemoryKind,
+    MemoryValue, Mind, Seer, Sensor, targetable,
+};
 use calcite_ai::{CombatView, MobView};
 use calcite_random::{LegacyRandom, RandomSource};
 
@@ -60,7 +63,14 @@ fn intersects(a: ([f64; 3], [f64; 3]), b: ([f64; 3], [f64; 3])) -> bool {
 }
 
 fn player_box([x, y, z]: [f64; 3]) -> ([f64; 3], [f64; 3]) {
-    ([x - PLAYER_HALF_WIDTH, y, z - PLAYER_HALF_WIDTH], [x + PLAYER_HALF_WIDTH, y + PLAYER_HEIGHT, z + PLAYER_HALF_WIDTH])
+    (
+        [x - PLAYER_HALF_WIDTH, y, z - PLAYER_HALF_WIDTH],
+        [
+            x + PLAYER_HALF_WIDTH,
+            y + PLAYER_HEIGHT,
+            z + PLAYER_HALF_WIDTH,
+        ],
+    )
 }
 
 impl World {
@@ -208,9 +218,20 @@ impl BrainMob for World {
 
     fn living_near(&self, inflate: f64) -> Vec<i32> {
         let (low, high) = pig_box(self.body.position);
-        let area = (low.map(|axis| axis - inflate), high.map(|axis| axis + inflate));
-        let pigs = self.pigs.iter().filter(|pig| pig.alive && intersects(area, pig_box(pig.position))).map(|pig| pig.id);
-        let players = self.players.iter().filter(|player| player.alive && intersects(area, player_box(player.position))).map(|player| player.id);
+        let area = (
+            low.map(|axis| axis - inflate),
+            high.map(|axis| axis + inflate),
+        );
+        let pigs = self
+            .pigs
+            .iter()
+            .filter(|pig| pig.alive && intersects(area, pig_box(pig.position)))
+            .map(|pig| pig.id);
+        let players = self
+            .players
+            .iter()
+            .filter(|player| player.alive && intersects(area, player_box(player.position)))
+            .map(|player| player.id);
         pigs.chain(players).collect()
     }
 
@@ -220,7 +241,8 @@ impl BrainMob for World {
 
     fn path_to_block(&mut self, [x, y, z]: [i32; 3], accuracy: i32) -> Option<bool> {
         let found = self.thinking.sure_paths || self.script.next_int_bounded(PATH_ODDS) != 0;
-        self.events.push(format!("createPath {x} {y} {z} {accuracy} {found}"));
+        self.events
+            .push(format!("createPath {x} {y} {z} {accuracy} {found}"));
         if !found {
             return None;
         }

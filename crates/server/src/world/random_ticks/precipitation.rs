@@ -1,5 +1,5 @@
-use calcite_data::{BlockState, PrecipitationRule};
 use super::super::game_events::{BLOCK_CHANGE, Context};
+use calcite_data::{BlockState, PrecipitationRule};
 use calcite_random::RandomSource;
 use calcite_world::HeightmapKind;
 
@@ -36,9 +36,13 @@ impl Level {
         if rules.max_snow_height > 0 && self.should_snow(biome, top) {
             let state = self.block(top);
             if state.block() == known.snow.block() {
-                let layers = value(state, LAYERS).and_then(|layers| layers.parse::<i32>().ok()).unwrap_or(1);
+                let layers = value(state, LAYERS)
+                    .and_then(|layers| layers.parse::<i32>().ok())
+                    .unwrap_or(1);
                 if layers < rules.max_snow_height.min(MAX_LAYERS) {
-                    let grown = state.with_named(LAYERS, &(layers + 1).to_string()).unwrap_or(state);
+                    let grown = state
+                        .with_named(LAYERS, &(layers + 1).to_string())
+                        .unwrap_or(state);
                     self.push_entities_up(state, grown, top);
                     self.set_block(top, grown, UPDATE_ALL);
                 }
@@ -62,7 +66,8 @@ impl Level {
             return false;
         }
         let top_state = self.block(top);
-        let may_snow = rules.max_snow_height > 0 && (top_state.is_air() || top_state.block() == known().snow.block());
+        let may_snow = rules.max_snow_height > 0
+            && (top_state.is_air() || top_state.block() == known().snow.block());
         may_snow || below_state.block().precipitation_rule() != PrecipitationRule::Ignore
     }
 
@@ -82,7 +87,8 @@ impl Level {
         }
         if let Some(filled) = filled {
             self.set_block(pos, filled, UPDATE_ALL);
-            let affected = (state.block().precipitation_rule() != PrecipitationRule::Cauldron).then_some(filled);
+            let affected = (state.block().precipitation_rule() != PrecipitationRule::Cauldron)
+                .then_some(filled);
             self.block_game_event(BLOCK_CHANGE, pos, Context::of(None, affected));
         }
     }
@@ -96,7 +102,11 @@ impl Level {
     }
 }
 
-fn cycled(state: BlockState, precipitation: Precipitation, fills_from: Precipitation) -> Option<BlockState> {
+fn cycled(
+    state: BlockState,
+    precipitation: Precipitation,
+    fills_from: Precipitation,
+) -> Option<BlockState> {
     let level = value(state, CAULDRON_LEVEL)?;
     if level == FULL_CAULDRON || precipitation != fills_from {
         return None;

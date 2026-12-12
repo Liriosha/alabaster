@@ -3,8 +3,9 @@ use crate::support;
 use std::collections::HashSet;
 
 use calcite_ai::{
-    BlazeAttackGoal, BlazeHover, BodyRotationControl, CombatView, Controlled, Controls, Goal, Home, HurtByTargetGoal, LookAtPlayerGoal,
-    MoveTowardsRestrictionGoal, NearestAttackableTargetGoal, Prey, RandomLookAroundGoal, RandomStrollGoal, Selectors, Sensing, server_ai_step,
+    BlazeAttackGoal, BlazeHover, BodyRotationControl, CombatView, Controlled, Controls, Goal, Home,
+    HurtByTargetGoal, LookAtPlayerGoal, MoveTowardsRestrictionGoal, NearestAttackableTargetGoal,
+    Prey, RandomLookAroundGoal, RandomStrollGoal, Selectors, Sensing, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -13,7 +14,13 @@ use support::{TestMob, angle, bits, offset};
 
 const SEEDS: [i64; 4] = [6, 81, 1717, -2020];
 const TICKS: i32 = 3000;
-const GOALS: [&str; 5] = ["attack", "restriction", "stroll", "lookAtPlayer", "lookAround"];
+const GOALS: [&str; 5] = [
+    "attack",
+    "restriction",
+    "stroll",
+    "lookAtPlayer",
+    "lookAround",
+];
 const TARGETS: [&str; 2] = ["hurtBy", "player"];
 const NO_KINDS: &[&str] = &[];
 
@@ -55,7 +62,10 @@ fn change(world: &mut World) {
             } else {
                 let x = script.next_int_bounded(31) - 15;
                 let z = script.next_int_bounded(31) - 15;
-                Some(Home { center: [x, 0, z], radius: 2 + script.next_int_bounded(6) })
+                Some(Home {
+                    center: [x, 0, z],
+                    radius: 2 + script.next_int_bounded(6),
+                })
             };
         }
         11 => world.body.delta = [0.0; 3],
@@ -122,7 +132,11 @@ fn setup(seed: i64) -> World {
         placed: Default::default(),
         lava: false,
         in_lava: false,
-        hunt: Hunt { hover: Some(BlazeHover::default()), follow_range: Some(48.0), ..Hunt::default() },
+        hunt: Hunt {
+            hover: Some(BlazeHover::default()),
+            follow_range: Some(48.0),
+            ..Hunt::default()
+        },
         thinking: Default::default(),
     }
 }
@@ -137,13 +151,20 @@ fn selectors() -> Selectors<dyn Goal<World>> {
     goals.add_goal(8, Box::new(RandomLookAroundGoal::default()));
     let targets = &mut selectors.targets;
     targets.add_goal(1, Box::new(HurtByTargetGoal::alerting_others(NO_KINDS)));
-    targets.add_goal(2, Box::new(NearestAttackableTargetGoal::new(Prey::Players, true)));
+    targets.add_goal(
+        2,
+        Box::new(NearestAttackableTargetGoal::new(Prey::Players, true)),
+    );
     selectors
 }
 
 fn running(selectors: &Selectors<dyn Goal<World>>) -> Vec<&'static str> {
-    let goals = (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| GOALS[index]);
-    let targets = (0..selectors.targets.len()).filter(|&index| selectors.targets.is_running(index)).map(|index| TARGETS[index]);
+    let goals = (0..selectors.goals.len())
+        .filter(|&index| selectors.goals.is_running(index))
+        .map(|index| GOALS[index]);
+    let targets = (0..selectors.targets.len())
+        .filter(|&index| selectors.targets.is_running(index))
+        .map(|index| TARGETS[index]);
     goals.chain(targets).collect()
 }
 
@@ -193,7 +214,12 @@ fn blaze_goals_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/BlazeGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/BlazeGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

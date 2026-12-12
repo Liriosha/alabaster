@@ -27,7 +27,13 @@ pub struct EffectInstance {
 }
 
 impl EffectInstance {
-    pub fn new(effect: usize, duration: i32, amplifier: i32, ambient: bool, visible: bool) -> EffectInstance {
+    pub fn new(
+        effect: usize,
+        duration: i32,
+        amplifier: i32,
+        ambient: bool,
+        visible: bool,
+    ) -> EffectInstance {
         EffectInstance {
             effect,
             duration,
@@ -189,7 +195,10 @@ impl EffectInstance {
     }
 
     pub fn to_value(&self) -> Value {
-        Value::Record(vec![Value::Reference(self.effect as u32), self.detail_value()])
+        Value::Record(vec![
+            Value::Reference(self.effect as u32),
+            self.detail_value(),
+        ])
     }
 
     fn detail_value(&self) -> Value {
@@ -199,7 +208,9 @@ impl EffectInstance {
             Value::Bool(self.ambient),
             Value::Bool(self.visible),
             Value::Bool(self.show_icon),
-            self.hidden.as_ref().map_or(Value::Absent, |hidden| hidden.detail_value()),
+            self.hidden
+                .as_ref()
+                .map_or(Value::Absent, |hidden| hidden.detail_value()),
         ])
     }
 
@@ -228,7 +239,9 @@ impl EffectInstance {
         EffectInstance {
             effect,
             duration: details.int("duration").unwrap_or(0),
-            amplifier: details.byte("amplifier").map_or(0, |amplifier| i32::from(amplifier as u8)),
+            amplifier: details
+                .byte("amplifier")
+                .map_or(0, |amplifier| i32::from(amplifier as u8)),
             ambient: details.boolean("ambient").unwrap_or(false),
             visible,
             show_icon: details.boolean("show_icon").unwrap_or(visible),
@@ -277,7 +290,10 @@ impl Effects {
             .iter()
             .map(|instance| {
                 let mut entry = Compound::new();
-                entry.insert("id".to_owned(), Tag::String(mob_effects()[instance.effect].name.to_owned()));
+                entry.insert(
+                    "id".to_owned(),
+                    Tag::String(mob_effects()[instance.effect].name.to_owned()),
+                );
                 entry.merge(&instance.details());
                 Tag::Compound(entry)
             })
@@ -307,11 +323,15 @@ impl Effects {
     }
 
     pub fn get(&self, effect: usize) -> Option<&EffectInstance> {
-        self.active.iter().find(|instance| instance.effect == effect)
+        self.active
+            .iter()
+            .find(|instance| instance.effect == effect)
     }
 
     pub fn get_mut(&mut self, effect: usize) -> Option<&mut EffectInstance> {
-        self.active.iter_mut().find(|instance| instance.effect == effect)
+        self.active
+            .iter_mut()
+            .find(|instance| instance.effect == effect)
     }
 
     pub fn has(&self, effect: usize) -> bool {
@@ -333,7 +353,10 @@ impl Effects {
     }
 
     pub fn insert(&mut self, instance: EffectInstance) -> Option<EffectInstance> {
-        match self.active.binary_search_by_key(&instance.effect, |active| active.effect) {
+        match self
+            .active
+            .binary_search_by_key(&instance.effect, |active| active.effect)
+        {
             Ok(index) => Some(std::mem::replace(&mut self.active[index], instance)),
             Err(index) => {
                 self.active.insert(index, instance);
@@ -343,12 +366,18 @@ impl Effects {
     }
 
     pub fn remove(&mut self, effect: usize) -> Option<EffectInstance> {
-        let index = self.active.iter().position(|instance| instance.effect == effect)?;
+        let index = self
+            .active
+            .iter()
+            .position(|instance| instance.effect == effect)?;
         Some(self.active.remove(index))
     }
 
     pub fn take_copies(&mut self) -> Vec<EffectInstance> {
-        self.take_all().into_iter().map(|instance| instance.detached()).collect()
+        self.take_all()
+            .into_iter()
+            .map(|instance| instance.detached())
+            .collect()
     }
 
     pub fn take_all(&mut self) -> Vec<EffectInstance> {
@@ -360,7 +389,9 @@ impl Effects {
     }
 
     pub fn all_ambient(&self) -> bool {
-        self.active.iter().all(|instance| !instance.visible || instance.ambient)
+        self.active
+            .iter()
+            .all(|instance| !instance.visible || instance.ambient)
     }
 }
 

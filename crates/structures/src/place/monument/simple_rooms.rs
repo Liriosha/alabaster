@@ -1,10 +1,12 @@
-use calcite_worldgen::template::TemplateLevel;
 use calcite_random::RandomSource;
+use calcite_worldgen::template::TemplateLevel;
 
-use calcite_worldgen::template::Spawning;
-use crate::place::monument::layout::{FACE_DOWN, FACE_EAST, FACE_NORTH, FACE_SOUTH, FACE_UP, FACE_WEST, Layout};
+use crate::place::monument::layout::{
+    FACE_DOWN, FACE_EAST, FACE_NORTH, FACE_SOUTH, FACE_UP, FACE_WEST, Layout,
+};
 use crate::place::monument::{Monument, black, gray, lamp, light, spawn_elder};
 use calcite_worldgen::state;
+use calcite_worldgen::template::Spawning;
 
 fn floor_and_roof<L: TemplateLevel>(m: &mut Monument<L>, layout: &Layout, room: usize) {
     let definition = &layout.rooms[room];
@@ -59,7 +61,16 @@ pub fn simple<L: TemplateLevel>(m: &mut Monument<L>, layout: &Layout, room: usiz
             ] {
                 m.fill(from, to, light());
             }
-            for [x, z] in [[1, 0], [0, 1], [1, 7], [0, 6], [6, 7], [7, 6], [6, 0], [7, 1]] {
+            for [x, z] in [
+                [1, 0],
+                [0, 1],
+                [1, 7],
+                [0, 6],
+                [6, 7],
+                [7, 6],
+                [6, 0],
+                [7, 1],
+            ] {
                 m.place(gray(), x, 2, z);
             }
             for (face, [x0, z0], [x1, z1]) in [
@@ -111,10 +122,42 @@ fn corner_pillars<L: TemplateLevel>(m: &mut Monument<L>, open: [bool; 6]) {
         m.place(lamp(), lx, 2, lz);
     }
     for (face, opened, closed) in [
-        (FACE_SOUTH, [[3, 3, 0], [4, 3, 0]], [[[3, 3, 0], [4, 3, 1]], [[3, 2, 0], [4, 2, 0]], [[3, 1, 0], [4, 1, 1]]]),
-        (FACE_NORTH, [[3, 3, 7], [4, 3, 7]], [[[3, 3, 6], [4, 3, 7]], [[3, 2, 7], [4, 2, 7]], [[3, 1, 6], [4, 1, 7]]]),
-        (FACE_WEST, [[0, 3, 3], [0, 3, 4]], [[[0, 3, 3], [1, 3, 4]], [[0, 2, 3], [0, 2, 4]], [[0, 1, 3], [1, 1, 4]]]),
-        (FACE_EAST, [[7, 3, 3], [7, 3, 4]], [[[6, 3, 3], [7, 3, 4]], [[7, 2, 3], [7, 2, 4]], [[6, 1, 3], [7, 1, 4]]]),
+        (
+            FACE_SOUTH,
+            [[3, 3, 0], [4, 3, 0]],
+            [
+                [[3, 3, 0], [4, 3, 1]],
+                [[3, 2, 0], [4, 2, 0]],
+                [[3, 1, 0], [4, 1, 1]],
+            ],
+        ),
+        (
+            FACE_NORTH,
+            [[3, 3, 7], [4, 3, 7]],
+            [
+                [[3, 3, 6], [4, 3, 7]],
+                [[3, 2, 7], [4, 2, 7]],
+                [[3, 1, 6], [4, 1, 7]],
+            ],
+        ),
+        (
+            FACE_WEST,
+            [[0, 3, 3], [0, 3, 4]],
+            [
+                [[0, 3, 3], [1, 3, 4]],
+                [[0, 2, 3], [0, 2, 4]],
+                [[0, 1, 3], [1, 1, 4]],
+            ],
+        ),
+        (
+            FACE_EAST,
+            [[7, 3, 3], [7, 3, 4]],
+            [
+                [[6, 3, 3], [7, 3, 4]],
+                [[7, 2, 3], [7, 2, 4]],
+                [[6, 1, 3], [7, 1, 4]],
+            ],
+        ),
     ] {
         if open[face] {
             m.fill(opened[0], opened[1], light());
@@ -131,7 +174,11 @@ pub fn simple_top<L: TemplateLevel>(m: &mut Monument<L>, layout: &Layout, room: 
     for x in 1..=6 {
         for z in 1..=6 {
             if m.b.random.next_int_bounded(3) != 0 {
-                let y0 = 2 + if m.b.random.next_int_bounded(4) == 0 { 0 } else { 1 };
+                let y0 = 2 + if m.b.random.next_int_bounded(4) == 0 {
+                    0
+                } else {
+                    1
+                };
                 m.fill([x, y0, z], [x, 3, z], state!("minecraft:wet_sponge"));
             }
         }
@@ -168,7 +215,14 @@ pub fn wing<L: TemplateLevel>(m: &mut Monument<L>, design: i32, entities: &mut S
             m.place(lamp(), 6, 3, z);
             m.place(lamp(), 16, 3, z);
         }
-        for [x, y, z] in [[10, 0, 10], [12, 0, 10], [10, 0, 12], [12, 0, 12], [8, 3, 6], [14, 3, 6]] {
+        for [x, y, z] in [
+            [10, 0, 10],
+            [12, 0, 10],
+            [10, 0, 12],
+            [12, 0, 12],
+            [8, 3, 6],
+            [14, 3, 6],
+        ] {
             m.place(lamp(), x, y, z);
         }
         for [x, z] in [[4, 4], [18, 4], [4, 18], [18, 18]] {

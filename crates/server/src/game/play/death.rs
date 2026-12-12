@@ -1,11 +1,11 @@
 use calcite_data::entity_types;
-use calcite_items::EquipmentSlot;
 use calcite_data::game_rule_ids::{FORGIVE_DEAD_PLAYERS, SHOW_DEATH_MESSAGES};
+use calcite_items::EquipmentSlot;
 use calcite_loot::EntityFacts;
-use calcite_protocol::{play, plain_text};
+use calcite_protocol::{plain_text, play};
 use tokio::sync::oneshot;
 
-use super::advancements::{KillingBlow, Killing, PlayerAdvancements, Rewards};
+use super::advancements::{Killing, KillingBlow, PlayerAdvancements, Rewards};
 use super::combat::{Arena, DamageSource, DeathPlace};
 use super::combat_tracker::Victim;
 use super::sight::{Hearers, Signal};
@@ -20,7 +20,12 @@ use crate::game::text::Text;
 use crate::game::undelivered::{self, SystemChat};
 use crate::log;
 use crate::messages::Command;
-const ARMOR_SLOTS: [EquipmentSlot; 4] = [EquipmentSlot::Feet, EquipmentSlot::Legs, EquipmentSlot::Chest, EquipmentSlot::Head];
+const ARMOR_SLOTS: [EquipmentSlot; 4] = [
+    EquipmentSlot::Feet,
+    EquipmentSlot::Legs,
+    EquipmentSlot::Chest,
+    EquipmentSlot::Head,
+];
 const DEATH_EVENT: u8 = 3;
 const REMOVE_EVENT: u8 = 60;
 const DEATH_TICKS: i32 = 20;
@@ -50,10 +55,16 @@ impl PlayListener {
                 kill_credit: credit.as_ref(),
             };
             let message = self.combat.tracker.death_message(&victim);
-            let _ = arena.commands.send(undelivered::combat_kill(self.entity_id, &message, name));
+            let _ = arena
+                .commands
+                .send(undelivered::combat_kill(self.entity_id, &message, name));
             self.broadcast_death_message(&message, arena);
         } else {
-            let _ = arena.commands.send(undelivered::combat_kill(self.entity_id, &Text::empty().into_tag(), name));
+            let _ = arena.commands.send(undelivered::combat_kill(
+                self.entity_id,
+                &Text::empty().into_tag(),
+                name,
+            ));
         }
         self.remove_entities_on_shoulder(arena.shared);
         if arena.shared.world.rules.boolean(FORGIVE_DEAD_PLAYERS) {
@@ -64,12 +75,27 @@ impl PlayListener {
             self.drop_all_death_loot(consumed, source, arena);
         }
         let queued = arena.scores.to_others.len();
-        self.update_criteria(DEATH_COUNT, CriteriaChange::Add(1), arena.commands, arena.scores);
+        self.update_criteria(
+            DEATH_COUNT,
+            CriteriaChange::Add(1),
+            arena.commands,
+            arena.scores,
+        );
         self.signal_scores(queued, arena.scores);
         let mut rose = false;
-        if let Some((killer, kind)) = self.combat.kill_credit().map(|credit| (credit.uuid, credit.kind)) {
+        if let Some((killer, kind)) = self
+            .combat
+            .kill_credit()
+            .map(|credit| (credit.uuid, credit.kind))
+        {
             let queued = arena.scores.to_others.len();
-            self.award_named_stat(KILLED_BY, entity_types()[kind].name, 1, arena.commands, arena.scores);
+            self.award_named_stat(
+                KILLED_BY,
+                entity_types()[kind].name,
+                1,
+                arena.commands,
+                arena.scores,
+            );
             self.signal_scores(queued, arena.scores);
             let (packets, reserved) = oneshot::channel();
             let _ = arena.commands.send(Command::Reserved(reserved));
@@ -174,7 +200,15 @@ impl PlayListener {
             projectile_fire: None,
         };
         let random = std::mem::replace(&mut self.random, calcite_random::LegacyRandom::new(0));
-        Some(Dying { hooks, source, area: self.bounding_box(shared), height: self.dimensions(shared).height, silent: self.entity_data.silent(), player: true, random })
+        Some(Dying {
+            hooks,
+            source,
+            area: self.bounding_box(shared),
+            height: self.dimensions(shared).height,
+            silent: self.entity_data.silent(),
+            player: true,
+            random,
+        })
     }
 
     pub fn restore_random(&mut self, random: calcite_random::LegacyRandom) {
@@ -185,24 +219,57 @@ impl PlayListener {
         self.combat.removed
     }
 
-    pub fn award_kill_score(&mut self, kill: &Kill, victim_team_color: Option<&str>, killer_team_color: Option<&str>, arena: &mut Arena) -> Option<(String, String)> {
-        self.update_criteria("totalKillCount", CriteriaChange::Add(1), arena.commands, arena.scores);
+    pub fn award_kill_score(
+        &mut self,
+        kill: &Kill,
+        victim_team_color: Option<&str>,
+        killer_team_color: Option<&str>,
+        arena: &mut Arena,
+    ) -> Option<(String, String)> {
+        self.update_criteria(
+            "totalKillCount",
+            CriteriaChange::Add(1),
+            arena.commands,
+            arena.scores,
+        );
         if kill.victim_is_player {
             self.award_stat(Custom::PlayerKills, 1, arena.commands, arena.scores);
-            self.update_criteria("playerKillCount", CriteriaChange::Add(1), arena.commands, arena.scores);
+            self.update_criteria(
+                "playerKillCount",
+                CriteriaChange::Add(1),
+                arena.commands,
+                arena.scores,
+            );
         } else {
             self.award_stat(Custom::MobKills, 1, arena.commands, arena.scores);
         }
         if let Some(color) = victim_team_color {
-            self.update_criteria(&format!("teamkill.{color}"), CriteriaChange::Add(1), arena.commands, arena.scores);
+            self.update_criteria(
+                &format!("teamkill.{color}"),
+                CriteriaChange::Add(1),
+                arena.commands,
+                arena.scores,
+            );
         }
         killer_team_color.map(|color| (kill.victim.clone(), format!("killedByTeam.{color}")))
     }
 
-    pub fn trigger_kill(&mut self, fire: KillTrigger, (entity, blow): (EntityFacts, &KillingBlow), arena: &mut Arena) {
+    pub fn trigger_kill(
+        &mut self,
+        fire: KillTrigger,
+        (entity, blow): (EntityFacts, &KillingBlow),
+        arena: &mut Arena,
+    ) {
         let level = &arena.shared.world.levels[self.level];
-        let killing = Killing { entity, blow, origin: self.movement.body.position, level };
-        self.trigger(arena, |advancements, rewards| fire(advancements, &killing, rewards));
+        let killing = Killing {
+            entity,
+            blow,
+            origin: self.movement.body.position,
+            level,
+        };
+        self.trigger(arena, |advancements, rewards| {
+            fire(advancements, &killing, rewards)
+        });
     }
 
     pub fn keeper(&self) -> crate::game::entities::mob::Keeper {
@@ -223,7 +290,11 @@ impl PlayListener {
                 in_powder_snow: self.timers.in_powder_snow,
                 takes_rider: self.can_take_shoulder_entity() && self.has_free_shoulder(),
             },
-            piglin_safe_armor: ARMOR_SLOTS.into_iter().any(|slot| self.inventory.item_by_slot(slot).is_some_and(crate::game::entities::mob::nether::piglin_safe_armor)),
+            piglin_safe_armor: ARMOR_SLOTS.into_iter().any(|slot| {
+                self.inventory
+                    .item_by_slot(slot)
+                    .is_some_and(crate::game::entities::mob::nether::piglin_safe_armor)
+            }),
         }
     }
 
@@ -233,14 +304,21 @@ impl PlayListener {
         self.combat.last_hurt_mob = target.map(|id| (id, age));
     }
 
-    pub fn award_animal_bred(&mut self, parents: Option<[&calcite_loot::EntityFacts; 2]>, child: Option<&calcite_loot::EntityFacts>, arena: &mut Arena) {
+    pub fn award_animal_bred(
+        &mut self,
+        parents: Option<[&calcite_loot::EntityFacts; 2]>,
+        child: Option<&calcite_loot::EntityFacts>,
+        arena: &mut Arena,
+    ) {
         self.award_stat(Custom::AnimalsBred, 1, arena.commands, arena.scores);
         let Some(parents) = parents else {
             return;
         };
         let level = &arena.shared.world.levels[self.level];
         let origin = self.movement.body.position;
-        self.trigger(arena, |advancements, rewards| advancements.bred_animals(parents, child, (origin, level), rewards));
+        self.trigger(arena, |advancements, rewards| {
+            advancements.bred_animals(parents, child, (origin, level), rewards)
+        });
     }
 
     pub fn award_dealt(&mut self, stat: Custom, amount: i32, arena: &mut Arena) {
@@ -252,7 +330,12 @@ impl PlayListener {
     }
 
     pub fn add_killed_by_team(&self, criteria: &str, arena: &mut Arena) {
-        self.update_criteria(criteria, CriteriaChange::Add(1), arena.commands, arena.scores);
+        self.update_criteria(
+            criteria,
+            CriteriaChange::Add(1),
+            arena.commands,
+            arena.scores,
+        );
     }
 }
 

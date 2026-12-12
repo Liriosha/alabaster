@@ -17,8 +17,10 @@ const EAST: [f32; 2] = [-90.0, 0.0];
 const RISE: f64 = 3.0;
 const RISES: i32 = 3;
 const WIND_CHARGE: &str = "minecraft:wind_charge";
-const STILL_CHARGE: &str = "summon wind_charge 2.5 -58.5 -1.5 {Motion:[0.0d,0.0d,0.0d],acceleration_power:0.0d}";
-const TARGET_CHARGE: &str = "summon wind_charge 3.5 -59.0 -2.5 {Motion:[0.0d,0.0d,0.0d],acceleration_power:0.0d}";
+const STILL_CHARGE: &str =
+    "summon wind_charge 2.5 -58.5 -1.5 {Motion:[0.0d,0.0d,0.0d],acceleration_power:0.0d}";
+const TARGET_CHARGE: &str =
+    "summon wind_charge 3.5 -59.0 -2.5 {Motion:[0.0d,0.0d,0.0d],acceleration_power:0.0d}";
 const KILL: &str = "kill @e[type=wind_charge]";
 const POWER: &str = "setblock 2 -61 -2 redstone_block";
 const SCENE: &[&str] = &[
@@ -35,15 +37,33 @@ const SCENE: &[&str] = &[
 ];
 const CALM: &str = "gamerule mob_griefing false";
 const BREEZE_BURSTS: &[(&str, &str)] = &[
-    ("leaves the button alone", "summon breeze_wind_charge 4.5 -58.75 0.5 {Motion:[0.5d,0.0d,0.0d],acceleration_power:0.0d}"),
-    ("knocks the operator up", "summon breeze_wind_charge 0.5 -58 1.5 {Motion:[0.0d,-0.5d,0.0d],acceleration_power:0.0d}"),
+    (
+        "leaves the button alone",
+        "summon breeze_wind_charge 4.5 -58.75 0.5 {Motion:[0.5d,0.0d,0.0d],acceleration_power:0.0d}",
+    ),
+    (
+        "knocks the operator up",
+        "summon breeze_wind_charge 0.5 -58 1.5 {Motion:[0.0d,-0.5d,0.0d],acceleration_power:0.0d}",
+    ),
 ];
 const BUTTON_UP: &str = "execute if block 7 -59 0 stone_button[powered=false]";
 const BURSTS: &[(&str, &str)] = &[
-    ("presses the button", "summon wind_charge 4.5 -58.75 0.5 {Motion:[0.5d,0.0d,0.0d],acceleration_power:0.0d}"),
-    ("opens the door", "summon wind_charge 4.5 -59.5 3.5 {Motion:[0.5d,0.0d,0.0d],acceleration_power:0.0d}"),
-    ("leaves the iron trapdoor shut", "summon wind_charge 4.5 -59.75 -3.5 {Motion:[0.5d,0.0d,0.0d]}"),
-    ("knocks the operator up", "summon wind_charge 0.5 -58 1.5 {Motion:[0.0d,-0.5d,0.0d],acceleration_power:0.0d}"),
+    (
+        "presses the button",
+        "summon wind_charge 4.5 -58.75 0.5 {Motion:[0.5d,0.0d,0.0d],acceleration_power:0.0d}",
+    ),
+    (
+        "opens the door",
+        "summon wind_charge 4.5 -59.5 3.5 {Motion:[0.5d,0.0d,0.0d],acceleration_power:0.0d}",
+    ),
+    (
+        "leaves the iron trapdoor shut",
+        "summon wind_charge 4.5 -59.75 -3.5 {Motion:[0.5d,0.0d,0.0d]}",
+    ),
+    (
+        "knocks the operator up",
+        "summon wind_charge 0.5 -58 1.5 {Motion:[0.0d,-0.5d,0.0d],acceleration_power:0.0d}",
+    ),
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
@@ -52,7 +72,12 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 
 fn moving(y: f64, on_ground: bool) -> [Vec<u8>; 2] {
     let [x, _, z] = STAND;
-    let movement = MovePlayer { position: Some([x, y, z]), rotation: None, on_ground, horizontal_collision: false };
+    let movement = MovePlayer {
+        position: Some([x, y, z]),
+        rotation: None,
+        on_ground,
+        horizontal_collision: false,
+    };
     [play::move_player(&movement), play::client_tick_end()]
 }
 
@@ -70,16 +95,36 @@ fn fall(session: &mut Session, label: &str) {
 fn burst(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     for command in SCENE {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
     session.step("stands still", &moving(STAND[1], true), SETTLE);
     let hand = Sequence::default();
-    session.step("throws a wind charge up and tries again during the cooldown", &[hand.use_item(MAIN_HAND, UP), hand.use_item(MAIN_HAND, UP)], SETTLE);
+    session.step(
+        "throws a wind charge up and tries again during the cooldown",
+        &[hand.use_item(MAIN_HAND, UP), hand.use_item(MAIN_HAND, UP)],
+        SETTLE,
+    );
     session.step("kills the wind charge", &[play::chat_command(KILL)], SETTLE);
-    session.step("powers a dispenser that shoots a wind charge up", &[play::chat_command(POWER)], SETTLE);
-    session.step("kills the dispensed wind charge", &[play::chat_command(KILL)], SETTLE);
+    session.step(
+        "powers a dispenser that shoots a wind charge up",
+        &[play::chat_command(POWER)],
+        SETTLE,
+    );
+    session.step(
+        "kills the dispensed wind charge",
+        &[play::chat_command(KILL)],
+        SETTLE,
+    );
     for (label, command) in BURSTS {
-        session.step(&format!("a wind charge {label}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("a wind charge {label}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
     fall(session, "falls back to where the burst hit it");
     fall(session, "falls again without the burst");
@@ -90,22 +135,66 @@ fn burst(session: &mut Session) {
 fn breeze(session: &mut Session) {
     session.step(&format!("/{CALM}"), &[play::chat_command(CALM)], SETTLE);
     for (label, command) in BREEZE_BURSTS {
-        session.step(&format!("a breeze wind charge {label}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("a breeze wind charge {label}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
-    session.step(&format!("/{BUTTON_UP}"), &[play::chat_command(BUTTON_UP)], SETTLE);
+    session.step(
+        &format!("/{BUTTON_UP}"),
+        &[play::chat_command(BUTTON_UP)],
+        SETTLE,
+    );
     fall(session, "falls without grace after a breeze burst");
 }
 
 fn deflect(session: &mut Session) {
     session.step("/tick freeze", &[play::chat_command("tick freeze")], SETTLE);
-    session.step("summons a still wind charge", &[play::chat_command(STILL_CHARGE)], SETTLE);
+    session.step(
+        "summons a still wind charge",
+        &[play::chat_command(STILL_CHARGE)],
+        SETTLE,
+    );
     let charge = last_spawned(session, WIND_CHARGE);
-    session.step("punches it before it can be deflected", &[play::attack(charge), punch()], SETTLE);
-    session.step("/tick unfreeze", &[play::chat_command("tick unfreeze")], SETTLE);
-    let east = MovePlayer { position: None, rotation: Some(EAST), on_ground: true, horizontal_collision: false };
-    session.step("looks east", &[play::move_player(&east), play::client_tick_end()], SETTLE);
-    session.step("punches it where the operator looks", &[play::attack(charge), punch()], SETTLE);
-    session.step("summons a wind charge to redirect", &[play::chat_command(TARGET_CHARGE)], SETTLE);
-    let snowball = format!("summon snowball 3.5 -57.0 -2.5 {{Motion:[0.0d,-0.5d,0.0d],Owner:{}}}", uuid_array(OPERATOR));
-    session.step("drops the operator's snowball on it", &[play::chat_command(&snowball)], SETTLE);
+    session.step(
+        "punches it before it can be deflected",
+        &[play::attack(charge), punch()],
+        SETTLE,
+    );
+    session.step(
+        "/tick unfreeze",
+        &[play::chat_command("tick unfreeze")],
+        SETTLE,
+    );
+    let east = MovePlayer {
+        position: None,
+        rotation: Some(EAST),
+        on_ground: true,
+        horizontal_collision: false,
+    };
+    session.step(
+        "looks east",
+        &[play::move_player(&east), play::client_tick_end()],
+        SETTLE,
+    );
+    session.step(
+        "punches it where the operator looks",
+        &[play::attack(charge), punch()],
+        SETTLE,
+    );
+    session.step(
+        "summons a wind charge to redirect",
+        &[play::chat_command(TARGET_CHARGE)],
+        SETTLE,
+    );
+    let snowball = format!(
+        "summon snowball 3.5 -57.0 -2.5 {{Motion:[0.0d,-0.5d,0.0d],Owner:{}}}",
+        uuid_array(OPERATOR)
+    );
+    session.step(
+        "drops the operator's snowball on it",
+        &[play::chat_command(&snowball)],
+        SETTLE,
+    );
 }

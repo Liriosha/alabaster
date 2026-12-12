@@ -7,8 +7,17 @@ use super::scenario::compare_scenarios;
 
 pub const GROUP: &str = "weather-timers";
 const RUN_OUT_TICKS: u64 = 60;
-const SETUP: &[&str] = &["gamerule random_tick_speed 0", "gamerule natural_health_regeneration false", "tick freeze"];
-const TIMERS: [&str; 4] = ["weather rain 30t", "weather thunder 30t", "weather clear 30t", "weather rain 1t"];
+const SETUP: &[&str] = &[
+    "gamerule random_tick_speed 0",
+    "gamerule natural_health_regeneration false",
+    "tick freeze",
+];
+const TIMERS: [&str; 4] = [
+    "weather rain 30t",
+    "weather thunder 30t",
+    "weather clear 30t",
+    "weather rain 1t",
+];
 const LOOKS: &[&str] = &[
     "execute if predicate {type:\"minecraft:weather_check\",raining:true}",
     "execute if predicate {type:\"minecraft:weather_check\",thundering:true}",

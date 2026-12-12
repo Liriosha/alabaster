@@ -12,10 +12,15 @@ use crate::world::interaction::has_tag;
 const CENTER: f64 = 0.5;
 
 fn placed_state(disk: &Disk) -> BlockState {
-    let block = u16::try_from(disk.block).ok().and_then(Block::from_id).expect("disk blocks are registered");
+    let block = u16::try_from(disk.block)
+        .ok()
+        .and_then(Block::from_id)
+        .expect("disk blocks are registered");
     disk.properties
         .iter()
-        .try_fold(block.default_state(), |state, (property, value)| state.with_named(property, value))
+        .try_fold(block.default_state(), |state, (property, value)| {
+            state.with_named(property, value)
+        })
         .expect("disk states name real properties")
 }
 
@@ -27,8 +32,14 @@ fn holds(level: &Level, obstacles: &[Aabb], test: &DiskTest, pos: [i32; 3]) -> b
     match test {
         DiskTest::All(tests) => tests.iter().all(|test| holds(level, obstacles, test, pos)),
         DiskTest::BlockTag { offset: by, tag } => has_tag(level.block(offset(pos, *by)), tag),
-        DiskTest::Blocks { offset: by, blocks } => blocks.contains(&u32::from(level.block(offset(pos, *by)).block().id())),
-        DiskTest::Fluids { offset: by, fluids, state } => {
+        DiskTest::Blocks { offset: by, blocks } => {
+            blocks.contains(&u32::from(level.block(offset(pos, *by)).block().id()))
+        }
+        DiskTest::Fluids {
+            offset: by,
+            fluids,
+            state,
+        } => {
             let fluid = level.block(offset(pos, *by)).fluid_state();
             fluids.contains(&fluid.kind().id()) && state.matches(fluid)
         }
@@ -45,26 +56,55 @@ pub fn disk_reach(position: [f64; 3]) -> Aabb {
 }
 
 impl PlayListener {
-    pub(super) fn replace_disk(&mut self, disk: &Disk, enchantment_level: i32, grounds: &mut Grounds) {
+    pub(super) fn replace_disk(
+        &mut self,
+        disk: &Disk,
+        enchantment_level: i32,
+        grounds: &mut Grounds,
+    ) {
         let source = self.vibration_source();
         let (level, position, obstacles) = (self.level, self.position(), grounds.obstacles);
         grounds.shared.world.reading_loaded(level, |world| {
-            for pos in disk_positions((&disk.radius, &disk.height), disk.offset, enchantment_level, position) {
-                if disk.predicate.as_ref().is_none_or(|test| holds(&world.levels[level], obstacles, test, pos)) {
+            for pos in disk_positions(
+                (&disk.radius, &disk.height),
+                disk.offset,
+                enchantment_level,
+                position,
+            ) {
+                if disk
+                    .predicate
+                    .as_ref()
+                    .is_none_or(|test| holds(&world.levels[level], obstacles, test, pos))
+                {
                     world.levels[level].block(pos);
                 }
             }
         });
-        place_disk(&mut grounds.shared.world.levels[level], obstacles, (disk, enchantment_level), position, source);
+        place_disk(
+            &mut grounds.shared.world.levels[level],
+            obstacles,
+            (disk, enchantment_level),
+            position,
+            source,
+        );
     }
 }
 
-pub fn disk_positions((radius, height): (&LevelValue, &LevelValue), by: [i32; 3], enchantment_level: i32, [x, y, z]: [f64; 3]) -> Vec<[i32; 3]> {
+pub fn disk_positions(
+    (radius, height): (&LevelValue, &LevelValue),
+    by: [i32; 3],
+    enchantment_level: i32,
+    [x, y, z]: [f64; 3],
+) -> Vec<[i32; 3]> {
     let center = offset([floor(x), floor(y), floor(z)], by);
     let dist = radius.calculate(enchantment_level) as i32;
     let height = height.calculate(enchantment_level) as i32;
     let low = [center[0] - dist, center[1], center[2] - dist];
-    let high = [center[0] + dist, center[1] + (height - 1).min(0), center[2] + dist];
+    let high = [
+        center[0] + dist,
+        center[1] + (height - 1).min(0),
+        center[2] + dist,
+    ];
     let mut positions = Vec::new();
     for pos_z in low[2].min(high[2])..=low[2].max(high[2]) {
         for pos_y in low[1].min(high[1])..=low[1].max(high[1]) {
@@ -80,10 +120,25 @@ pub fn disk_positions((radius, height): (&LevelValue, &LevelValue), by: [i32; 3]
     positions
 }
 
-pub fn place_disk(level: &mut Level, obstacles: &[Aabb], (disk, enchantment_level): (&Disk, i32), position: [f64; 3], source: Source) {
+pub fn place_disk(
+    level: &mut Level,
+    obstacles: &[Aabb],
+    (disk, enchantment_level): (&Disk, i32),
+    position: [f64; 3],
+    source: Source,
+) {
     let state = placed_state(disk);
-    for pos in disk_positions((&disk.radius, &disk.height), disk.offset, enchantment_level, position) {
-        if disk.predicate.as_ref().is_some_and(|test| !holds(level, obstacles, test, pos)) {
+    for pos in disk_positions(
+        (&disk.radius, &disk.height),
+        disk.offset,
+        enchantment_level,
+        position,
+    ) {
+        if disk
+            .predicate
+            .as_ref()
+            .is_some_and(|test| !holds(level, obstacles, test, pos))
+        {
             continue;
         }
         if level.set_block(pos, state, UPDATE_ALL)

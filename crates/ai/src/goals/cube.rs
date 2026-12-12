@@ -36,7 +36,11 @@ pub trait CubeView: CombatView {
 }
 
 pub fn constructed_steering(y_rot: f32) -> MoveStyle {
-    MoveStyle::Cube(CubeSteering { y_rot: calcite_java::mth::rad_to_deg_float_pi(y_rot), jump_delay: 0, aggressive: false })
+    MoveStyle::Cube(CubeSteering {
+        y_rot: calcite_java::mth::rad_to_deg_float_pi(y_rot),
+        jump_delay: 0,
+        aggressive: false,
+    })
 }
 
 fn steering<C: MobView>(mob: &mut C) -> Option<&mut CubeSteering> {
@@ -59,7 +63,13 @@ fn steered<C: MobView>(mob: &mut C) -> bool {
 
 fn look_at<C: MobView>(mob: &mut C, target: &Glimpse) {
     let body = mob.parts().0;
-    let [y_rot, x_rot] = look_at_rotation(body.position(), body.eye_y(), target, [body.y_rot(), body.x_rot()], LOOK_SPEED);
+    let [y_rot, x_rot] = look_at_rotation(
+        body.position(),
+        body.eye_y(),
+        target,
+        [body.y_rot(), body.x_rot()],
+        LOOK_SPEED,
+    );
     body.set_x_rot(x_rot);
     body.set_y_rot(y_rot);
 }
@@ -163,7 +173,9 @@ pub struct CubeAttackGoal {
 
 impl CubeAttackGoal {
     fn attackable<C: CubeView>(mob: &C) -> bool {
-        mob.target().and_then(|id| mob.combatant(id)).is_some_and(|target| can_attack(mob, &target))
+        mob.target()
+            .and_then(|id| mob.combatant(id))
+            .is_some_and(|target| can_attack(mob, &target))
     }
 }
 
@@ -223,7 +235,9 @@ impl<C: CubeView> Goal<C> for CubeRandomDirectionGoal {
 
     fn can_use(&mut self, mob: &mut C) -> bool {
         let body = mob.body();
-        mob.target().is_none() && (body.on_ground() || body.in_liquid_and_affected() || mob.levitating()) && steered(mob)
+        mob.target().is_none()
+            && (body.on_ground() || body.in_liquid_and_affected() || mob.levitating())
+            && steered(mob)
     }
 
     fn tick(&mut self, mob: &mut C) {

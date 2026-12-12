@@ -24,8 +24,17 @@ const SCENE: &[&str] = &[
     r#"item replace entity @s weapon.mainhand with fishing_rod[enchantments={"minecraft:lure":3}]"#,
     "tick freeze",
 ];
-const LOOKS: &[&str] = &["data get entity @s Inventory", "data get entity @s XpTotal", "execute if entity @e[type=fishing_bobber]"];
-const CLEAR: &[&str] = &["kill @e[type=item]", "kill @e[type=experience_orb]", "kill @e[type=fishing_bobber]", "tick unfreeze"];
+const LOOKS: &[&str] = &[
+    "data get entity @s Inventory",
+    "data get entity @s XpTotal",
+    "execute if entity @e[type=fishing_bobber]",
+];
+const CLEAR: &[&str] = &[
+    "kill @e[type=item]",
+    "kill @e[type=experience_orb]",
+    "kill @e[type=fishing_bobber]",
+    "tick unfreeze",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, angle)])
@@ -34,12 +43,31 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 fn angle(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, SCENE);
-    let stand = MovePlayer { position: Some(STAND), rotation: None, on_ground: true, horizontal_collision: false };
-    session.step("stands still", &[play::move_player(&stand), play::client_tick_end()], SETTLE);
+    let stand = MovePlayer {
+        position: Some(STAND),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    };
+    session.step(
+        "stands still",
+        &[play::move_player(&stand), play::client_tick_end()],
+        SETTLE,
+    );
     let hand = Sequence::default();
-    let cast = synced_step(session, "casts into the pool", &[hand.use_item(MAIN_HAND, SOUTH)], SETTLE);
+    let cast = synced_step(
+        session,
+        "casts into the pool",
+        &[hand.use_item(MAIN_HAND, SOUTH)],
+        SETTLE,
+    );
     step_ticks_in_phase(session, cast, BITE_TICKS);
-    let reeled = synced_step(session, "reels in", &[hand.use_item(MAIN_HAND, SOUTH)], SETTLE);
+    let reeled = synced_step(
+        session,
+        "reels in",
+        &[hand.use_item(MAIN_HAND, SOUTH)],
+        SETTLE,
+    );
     step_ticks_in_phase(session, reeled, LANDING_TICKS);
     run(session, LOOKS);
     run(session, CLEAR);

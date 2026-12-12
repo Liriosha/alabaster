@@ -12,10 +12,10 @@ use std::mem;
 use std::sync::Arc;
 
 use calcite_data::{BlockState, DimensionType};
-use calcite_world::Section;
 use calcite_lighting::{
     ChunkSkyLightSources, DataLayer, LevelLightEngine, LightLayer, has_different_light_properties,
 };
+use calcite_world::Section;
 
 use super::blocks::Pos;
 use super::chunk_map::ChunkMap;
@@ -55,7 +55,8 @@ pub struct LevelLight {
 
 impl LevelLight {
     pub fn new(dimension: &DimensionType) -> LevelLight {
-        let engine = LevelLightEngine::new(dimension.min_y, dimension.height, dimension.has_skylight);
+        let engine =
+            LevelLightEngine::new(dimension.min_y, dimension.height, dimension.has_skylight);
         let count = (engine.max_light_section() - engine.min_light_section()) as usize;
         LevelLight {
             dirty: Dirty::new(engine.min_light_section(), count),
@@ -88,14 +89,25 @@ impl LevelLight {
     }
 
     fn is_initialized(&self, chunk: (i32, i32)) -> bool {
-        !matches!(self.status.get(&chunk), None | Some(Status::Initializing(_)))
+        !matches!(
+            self.status.get(&chunk),
+            None | Some(Status::Initializing(_))
+        )
     }
 
-    fn is_ticking(&self, slots: &crate::world::pos_hash::PosMap<(i32, i32), Slot>, chunk_map: &ChunkMap, (x, z): (i32, i32)) -> bool {
+    fn is_ticking(
+        &self,
+        slots: &crate::world::pos_hash::PosMap<(i32, i32), Slot>,
+        chunk_map: &ChunkMap,
+        (x, z): (i32, i32),
+    ) -> bool {
         chunk_map.is_ticking((x, z))
             && neighborhood(x, z).all(|chunk| {
                 matches!(slots.get(&chunk), Some(Slot::Loaded { .. }))
-                    && matches!(self.status.get(&chunk), Some(Status::Initialized(_) | Status::Lit))
+                    && matches!(
+                        self.status.get(&chunk),
+                        Some(Status::Initialized(_) | Status::Lit)
+                    )
             })
     }
 }
@@ -136,12 +148,18 @@ impl Level {
             let section = [x, min_section + index as i32, z];
             for (layer, saved) in [(LightLayer::Block, block), (LightLayer::Sky, sky)] {
                 if let Some(bytes) = saved {
-                    tasks.push(Task::QueueData(layer, section, DataLayer::from_shared(Arc::clone(bytes))));
+                    tasks.push(Task::QueueData(
+                        layer,
+                        section,
+                        DataLayer::from_shared(Arc::clone(bytes)),
+                    ));
                 }
             }
         }
         let lighted = chunk.kept.light_correct;
-        self.light.status.insert((x, z), Status::Initializing(lighted));
+        self.light
+            .status
+            .insert((x, z), Status::Initializing(lighted));
         tasks.push(Task::InitializeLight((x, z)));
         tasks.push(Task::FinishInitialize((x, z), lighted));
         for task in tasks {
@@ -149,7 +167,13 @@ impl Level {
         }
     }
 
-    pub(super) fn light_block_changed(&mut self, [x, y, z]: Pos, old: BlockState, new: BlockState, emptiness_changed: bool) {
+    pub(super) fn light_block_changed(
+        &mut self,
+        [x, y, z]: Pos,
+        old: BlockState,
+        new: BlockState,
+        emptiness_changed: bool,
+    ) {
         if emptiness_changed {
             self.submit_light(Task::SectionStatus([x >> 4, y >> 4, z >> 4], new.is_air()));
         }
@@ -172,7 +196,8 @@ impl Level {
     }
 
     fn run_light_batch(&mut self) {
-        self.light.run_batch(&self.chunks, &self.protos, &self.chunk_map);
+        self.light
+            .run_batch(&self.chunks, &self.protos, &self.chunk_map);
         self.sync_light();
         for chunk in mem::take(&mut self.light.touched) {
             self.mark_unsaved(chunk);
@@ -183,7 +208,9 @@ impl Level {
     }
 
     fn has_light_work(&self) -> bool {
-        !self.light.tasks.is_empty() || self.light.engine.has_light_work() || !self.light.initialized.is_empty()
+        !self.light.tasks.is_empty()
+            || self.light.engine.has_light_work()
+            || !self.light.initialized.is_empty()
     }
 
     pub fn update_light(&mut self) {
@@ -205,7 +232,9 @@ impl Level {
                     continue;
                 };
                 if self.light.held.contains(&(x, z))
-                    || !neighborhood(x, z).all(|chunk| self.light.is_initialized(chunk) && self.has_light_blocks(chunk))
+                    || !neighborhood(x, z).all(|chunk| {
+                        self.light.is_initialized(chunk) && self.has_light_blocks(chunk)
+                    })
                 {
                     continue;
                 }
@@ -231,7 +260,9 @@ impl Level {
         }
         let [x, y, z] = pos;
         let value = light.engine.raw_brightness(x, y, z, sky_dampen);
-        light.last_brightness.set((pos, sky_dampen, light.version, value));
+        light
+            .last_brightness
+            .set((pos, sky_dampen, light.version, value));
         value
     }
 

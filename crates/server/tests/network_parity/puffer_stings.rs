@@ -24,7 +24,8 @@ const ARENA: &[&str] = &[
     "tick freeze",
     "damage @s 18 minecraft:out_of_world",
 ];
-const PUFFER: &str = "summon pufferfish 8.5 -60 201.0 {NoAI:1b,PuffState:2,Rotation:[0f,0f],UUID:[I;7,7,15,1]}";
+const PUFFER: &str =
+    "summon pufferfish 8.5 -60 201.0 {NoAI:1b,PuffState:2,Rotation:[0f,0f],UUID:[I;7,7,15,1]}";
 const EXPOSED: &str = "gamemode survival";
 const RECOVER: &[&str] = &["gamemode creative", "kill @e[type=pufferfish]"];
 const ARENA_GONE: &[&str] = &["tick unfreeze", "forceload remove 0 192 31 223"];
@@ -37,8 +38,16 @@ fn stung(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     commands::run(session, ARENA);
     let summoned = synced_command(session, PUFFER, SETTLE);
-    session.step("leaves creative beside the puffed fish", &[play::chat_command(EXPOSED)], SETTLE);
-    session.step("respawns after the sting", &[play::client_command(PERFORM_RESPAWN)], SETTLE);
+    session.step(
+        "leaves creative beside the puffed fish",
+        &[play::chat_command(EXPOSED)],
+        SETTLE,
+    );
+    session.step(
+        "respawns after the sting",
+        &[play::client_command(PERFORM_RESPAWN)],
+        SETTLE,
+    );
     commands::run(session, RECOVER);
     step_ticks_in_phase(session, summoned, DYING_TICKS);
     commands::run(session, ARENA_GONE);

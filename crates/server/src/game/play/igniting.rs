@@ -4,7 +4,6 @@ use calcite_items::{EquipmentSlot, ItemStack};
 use calcite_protocol::play::{BlockHit, Sound};
 use calcite_random::RandomSource;
 
-
 use super::PlayListener;
 use super::block_item::Used;
 use super::scores::Scores;
@@ -58,22 +57,46 @@ impl PlayListener {
                 if lit.is_air() {
                     self.placed_block(pos, stack, commands, shared, scores.board);
                 }
-                self.hurt_and_break(stack, 1, slot, &mut Wear { shared, commands, scores });
+                self.hurt_and_break(
+                    stack,
+                    1,
+                    slot,
+                    &mut Wear {
+                        shared,
+                        commands,
+                        scores,
+                    },
+                );
             }
             Igniter::FireCharge => stack.count -= 1,
         }
         Used::Success { to_self: false }
     }
 
-    fn ignite_at(&mut self, igniter: Igniter, (pos, clicked): (Pos, Pos), lit: BlockState, commands: &Outbox, shared: &mut Shared) {
+    fn ignite_at(
+        &mut self,
+        igniter: Igniter,
+        (pos, clicked): (Pos, Pos),
+        lit: BlockState,
+        commands: &Outbox,
+        shared: &mut Shared,
+    ) {
         let source = self.vibration_source();
         if igniter == Igniter::FireCharge || !lit.is_air() {
             self.igniter_sound(igniter, pos, commands, shared);
         }
         let level = &mut shared.world.levels[self.level];
         let mut effects = Vec::new();
-        let placed = if lit.is_air() { level.fire_state(pos) } else { lit };
-        let flags = if igniter == Igniter::FlintAndSteel { UPDATE_ALL_IMMEDIATE } else { UPDATE_ALL };
+        let placed = if lit.is_air() {
+            level.fire_state(pos)
+        } else {
+            lit
+        };
+        let flags = if igniter == Igniter::FlintAndSteel {
+            UPDATE_ALL_IMMEDIATE
+        } else {
+            UPDATE_ALL
+        };
         level.set_block(pos, placed, flags);
         let (event, at) = match (lit.is_air(), igniter) {
             (false, _) => (BLOCK_CHANGE, pos),
@@ -88,17 +111,35 @@ impl PlayListener {
         }
     }
 
-    pub(super) fn igniter_sound(&mut self, igniter: Igniter, pos: Pos, commands: &Outbox, shared: &mut Shared) {
+    pub(super) fn igniter_sound(
+        &mut self,
+        igniter: Igniter,
+        pos: Pos,
+        commands: &Outbox,
+        shared: &mut Shared,
+    ) {
         let level = &mut shared.world.levels[self.level];
         let (event, source, pitch) = match igniter {
-            Igniter::FlintAndSteel => (FLINT_SOUND, PLAYERS, level.random.next_float() * FLINT_PITCH_SPREAD + FLINT_PITCH),
+            Igniter::FlintAndSteel => (
+                FLINT_SOUND,
+                PLAYERS,
+                level.random.next_float() * FLINT_PITCH_SPREAD + FLINT_PITCH,
+            ),
             Igniter::FireCharge => {
-                let pitch = (level.random.next_float() - level.random.next_float()) * CHARGE_PITCH_SPREAD + 1.0;
+                let pitch = (level.random.next_float() - level.random.next_float())
+                    * CHARGE_PITCH_SPREAD
+                    + 1.0;
                 (CHARGE_SOUND, BLOCKS, pitch)
             }
         };
         let seed = level.sound_seeds.borrow_mut().next_long();
-        let sound = Sound { source, position: block_center(pos), volume: 1.0, pitch, seed };
+        let sound = Sound {
+            source,
+            position: block_center(pos),
+            volume: 1.0,
+            pitch,
+            seed,
+        };
         self.play_sound_at(sound_id(event), &sound, false, commands);
     }
 }

@@ -39,7 +39,12 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 fn walk(party: &mut Party<'_>, label: &str, path: &[([f64; 3], bool)]) {
     let mut packets: Vec<Vec<u8>> = Vec::new();
     for &(position, on_ground) in path {
-        let movement = MovePlayer { position: Some(position), rotation: None, on_ground, horizontal_collision: false };
+        let movement = MovePlayer {
+            position: Some(position),
+            rotation: None,
+            on_ground,
+            horizontal_collision: false,
+        };
         packets.push(play::move_player(&movement));
         packets.push(play::client_tick_end());
     }
@@ -49,7 +54,11 @@ fn walk(party: &mut Party<'_>, label: &str, path: &[([f64; 3], bool)]) {
 fn ride(party: &mut Party<'_>, label: &str, input: u8, path: &[[f64; 3]]) {
     let mut packets = vec![play::player_input_flags(input)];
     for &position in path {
-        packets.push(play::move_vehicle(&MoveVehicle { position, rotation: [-90.0, 0.0], on_ground: true }));
+        packets.push(play::move_vehicle(&MoveVehicle {
+            position,
+            rotation: [-90.0, 0.0],
+            on_ground: true,
+        }));
         packets.push(play::client_tick_end());
     }
     party.step_for(OPERATOR, label, &packets, SETTLE);
@@ -60,15 +69,33 @@ fn listen(party: &mut Party<'_>) {
     party.confirm_teleports(OPERATOR);
     commands(party, SETUP, SETTLE);
     let hand = Sequence::default();
-    party.step(OPERATOR, "places stone for the medic to hear", &[select(0), hand.place_on_top([2, -61, 0])]);
-    let stroll: Vec<([f64; 3], bool)> = (1..=5).map(|step| ([0.5 + f64::from(step), GROUND, -1.5], true)).collect();
+    party.step(
+        OPERATOR,
+        "places stone for the medic to hear",
+        &[select(0), hand.place_on_top([2, -61, 0])],
+    );
+    let stroll: Vec<([f64; 3], bool)> = (1..=5)
+        .map(|step| ([0.5 + f64::from(step), GROUND, -1.5], true))
+        .collect();
     walk(party, "walks along the stone", &stroll);
     commands(party, &["gamemode survival Operator"], SETTLE);
-    walk(party, "falls five blocks onto stone", &[([5.5, GROUND + 5.0, -1.5], false), ([5.5, GROUND, -1.5], true)]);
+    walk(
+        party,
+        "falls five blocks onto stone",
+        &[
+            ([5.5, GROUND + 5.0, -1.5], false),
+            ([5.5, GROUND, -1.5], true),
+        ],
+    );
     commands(party, &["gamemode creative Operator"], SETTLE);
     commands(party, DONKEY, SETTLE);
     let on_stone: Vec<[f64; 3]> = STONE_STRIDE.iter().map(|&x| [x, GROUND, -1.5]).collect();
-    ride(party, "rides the donkey over stone the pack calls wooden", FORWARD, &on_stone);
+    ride(
+        party,
+        "rides the donkey over stone the pack calls wooden",
+        FORWARD,
+        &on_stone,
+    );
     let to_dirt: Vec<[f64; 3]> = DIRT_STRIDE.iter().map(|&z| [10.5, GROUND, z]).collect();
     ride(party, "rides it onto dirt", FORWARD, &to_dirt);
     ride(party, "stops", STILL, &[]);

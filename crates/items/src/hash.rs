@@ -25,7 +25,14 @@ const BOOLEAN: u8 = 13;
 const BYTE_ARRAY: [u8; 2] = [14, 15];
 const INT_ARRAY: [u8; 2] = [16, 17];
 const LONG_ARRAY: [u8; 2] = [18, 19];
-const STYLE_FLAGS: [&str; 6] = ["bold", "italic", "underlined", "strikethrough", "obfuscated", "interpret"];
+const STYLE_FLAGS: [&str; 6] = [
+    "bold",
+    "italic",
+    "underlined",
+    "strikethrough",
+    "obfuscated",
+    "interpret",
+];
 const REMOVED: char = '!';
 const ACTION: &str = "action";
 
@@ -47,7 +54,11 @@ const fn table() -> [u32; 256] {
         let mut crc = index as u32;
         let mut bit = 0;
         while bit < 8 {
-            crc = if crc & 1 == 1 { (crc >> 1) ^ CASTAGNOLI } else { crc >> 1 };
+            crc = if crc & 1 == 1 {
+                (crc >> 1) ^ CASTAGNOLI
+            } else {
+                crc >> 1
+            };
             bit += 1;
         }
         table[index] = crc;
@@ -57,9 +68,9 @@ const fn table() -> [u32; 256] {
 }
 
 fn crc(bytes: &[u8]) -> u32 {
-    !bytes
-        .iter()
-        .fold(!0u32, |crc, byte| TABLE[((crc ^ u32::from(*byte)) & 0xFF) as usize] ^ (crc >> 8))
+    !bytes.iter().fold(!0u32, |crc, byte| {
+        TABLE[((crc ^ u32::from(*byte)) & 0xFF) as usize] ^ (crc >> 8)
+    })
 }
 
 fn tagged(tag: u8, payload: &[u8]) -> u32 {
@@ -132,7 +143,10 @@ pub fn nbt(tag: &Tag) -> u32 {
         Tag::ByteArray(values) => array(BYTE_ARRAY, values.iter().map(|value| value.to_le_bytes())),
         Tag::String(text) => string(text),
         Tag::List(items) => list(items.iter().map(nbt)),
-        Tag::Compound(compound) => map(compound.iter().map(|(key, value)| (string(key), nbt(value))).collect()),
+        Tag::Compound(compound) => map(compound
+            .iter()
+            .map(|(key, value)| (string(key), nbt(value)))
+            .collect()),
         Tag::IntArray(values) => array(INT_ARRAY, values.iter().map(|value| value.to_le_bytes())),
         Tag::LongArray(values) => array(LONG_ARRAY, values.iter().map(|value| value.to_le_bytes())),
     }
@@ -149,7 +163,12 @@ pub fn hash(schema: &Schema, value: &Value) -> u32 {
         (Schema::Double, Value::Double(value)) => tagged(DOUBLE, &value.to_bits().to_le_bytes()),
         (Schema::String { .. } | Schema::Identifier, Value::String(text)) => string(text),
         (Schema::Text, Value::Nbt(tag)) => text(tag),
-        (Schema::Compound { flattened_first: true }, Value::Nbt(tag)) => string(&tag.to_string()),
+        (
+            Schema::Compound {
+                flattened_first: true,
+            },
+            Value::Nbt(tag),
+        ) => string(&tag.to_string()),
         (Schema::Compound { .. }, Value::Nbt(tag)) => nbt(tag),
         (Schema::Ints { .. }, Value::List(values)) => array(
             INT_ARRAY,
@@ -159,9 +178,10 @@ pub fn hash(schema: &Schema, value: &Value) -> u32 {
             }),
         ),
         (Schema::Item, Value::Reference(id)) => name("minecraft:item", *id),
-        (Schema::Reference { registry, .. } | Schema::Holder { registry, .. }, Value::Reference(id)) => {
-            name(registry, *id)
-        }
+        (
+            Schema::Reference { registry, .. } | Schema::Holder { registry, .. },
+            Value::Reference(id),
+        ) => name(registry, *id),
         (Schema::Holder { inline, .. }, Value::Inline(value)) => hash(inline, value),
         (Schema::HolderSet { .. }, Value::Named(tag)) => string(&format!("#{tag}")),
         (Schema::HolderSet { registry }, Value::List(entries)) => match entries.as_slice() {
@@ -169,22 +189,40 @@ pub fn hash(schema: &Schema, value: &Value) -> u32 {
             _ => list(entries.iter().map(|entry| name(registry, reference(entry)))),
         },
         (Schema::Enum(names, _), Value::Enum(index)) => string(names[*index as usize].0),
-        (Schema::CompactList(shape), Value::List(values)) if values.len() == 1 => hash(shape.element, &values[0]),
+        (Schema::CompactList(shape), Value::List(values)) if values.len() == 1 => {
+            hash(shape.element, &values[0])
+        }
         (Schema::List(shape) | Schema::CompactList(shape), Value::List(values)) => {
             list(values.iter().map(|value| hash(shape.element, value)))
         }
-        (Schema::Map { key, value: element }, Value::Map(entries)) => map(
-            entries
-                .iter()
-                .map(|(entry_key, entry_value)| (hash(key, entry_key), hash(element, entry_value)))
-                .collect(),
-        ),
+        (
+            Schema::Map {
+                key,
+                value: element,
+            },
+            Value::Map(entries),
+        ) => map(entries
+            .iter()
+            .map(|(entry_key, entry_value)| (hash(key, entry_key), hash(element, entry_value)))
+            .collect()),
         (Schema::Record(_) | Schema::Dispatch { .. }, _) => map(entries(schema, value)),
-        (Schema::Either { first, tagged: false, .. }, value) => hash(first, value),
+        (
+            Schema::Either {
+                first,
+                tagged: false,
+                ..
+            },
+            value,
+        ) => hash(first, value),
         (Schema::Either { first, second, .. }, Value::Choice(side, value)) => {
             hash(if *side == 0 { first } else { second }, value)
         }
-        (Schema::Legacy { inner, .. } | Schema::Checked { inner, .. } | Schema::Lift { inner, .. }, value) => hash(inner, value),
+        (
+            Schema::Legacy { inner, .. }
+            | Schema::Checked { inner, .. }
+            | Schema::Lift { inner, .. },
+            value,
+        ) => hash(inner, value),
         (Schema::Components { .. }, Value::Patch(patch)) => patch_hash(patch),
         (Schema::Custom(custom), value) => custom.hash(value),
         _ => unreachable!("an item value does not match the schema it was decoded with"),
@@ -198,8 +236,13 @@ fn entries(schema: &Schema, value: &Value) -> Vec<(u32, u32)> {
             for (field, value) in fields.iter().zip(values) {
                 let written = match &field.presence {
                     Presence::Optional | Presence::Lenient => !value.is_absent(),
-                    Presence::Default(preset) | Presence::LenientDefault(preset) => *value != preset.value(),
-                    Presence::Required | Presence::Always(_) | Presence::Fallback(_) | Presence::Inline => true,
+                    Presence::Default(preset) | Presence::LenientDefault(preset) => {
+                        *value != preset.value()
+                    }
+                    Presence::Required
+                    | Presence::Always(_)
+                    | Presence::Fallback(_)
+                    | Presence::Inline => true,
                 };
                 if !written {
                     continue;
@@ -218,13 +261,28 @@ fn entries(schema: &Schema, value: &Value) -> Vec<(u32, u32)> {
             entries.push((string(key), string(case.name)));
             entries
         }
-        (Schema::Either { first, tagged: false, .. }, value) => self::entries(first, value),
+        (
+            Schema::Either {
+                first,
+                tagged: false,
+                ..
+            },
+            value,
+        ) => self::entries(first, value),
         (Schema::Either { first, second, .. }, Value::Choice(side, value)) => {
             self::entries(if *side == 0 { first } else { second }, value)
         }
-        (Schema::Legacy { inner, .. } | Schema::Checked { inner, .. } | Schema::Lift { inner, .. }, value) => self::entries(inner, value),
+        (
+            Schema::Legacy { inner, .. }
+            | Schema::Checked { inner, .. }
+            | Schema::Lift { inner, .. },
+            value,
+        ) => self::entries(inner, value),
         _ => match to_nbt(schema, value) {
-            Tag::Compound(compound) => compound.iter().map(|(key, tag)| (string(key), nbt(tag))).collect(),
+            Tag::Compound(compound) => compound
+                .iter()
+                .map(|(key, tag)| (string(key), nbt(tag)))
+                .collect(),
             _ => unreachable!("inlined values encode as compounds"),
         },
     }
@@ -238,7 +296,10 @@ fn patch_hash(patch: &Patch) -> u32 {
             let component = components::component(*id);
             match value {
                 Some(value) => (string(component.name), hash(component.schema, value)),
-                None => (string(&format!("{REMOVED}{}", component.name)), crc(&EMPTY_MAP)),
+                None => (
+                    string(&format!("{REMOVED}{}", component.name)),
+                    crc(&EMPTY_MAP),
+                ),
             }
         })
         .collect())
@@ -288,12 +349,22 @@ pub fn template_entries(tag: &Tag) -> Option<Vec<(u32, u32)>> {
 }
 
 fn plain_entries(event: &Compound, special: impl Fn(&str, &Tag) -> Option<u32>) -> u32 {
-    map(event.iter().map(|(key, value)| (string(key), special(key, value).unwrap_or_else(|| nbt(value)))).collect())
+    map(event
+        .iter()
+        .map(|(key, value)| {
+            (
+                string(key),
+                special(key, value).unwrap_or_else(|| nbt(value)),
+            )
+        })
+        .collect())
 }
 
 fn hover_event(event: &Compound, whole: &Tag) -> u32 {
     match event.string(ACTION) {
-        Some("show_text") => plain_entries(event, |key, value| (key == "value").then(|| text(value))),
+        Some("show_text") => {
+            plain_entries(event, |key, value| (key == "value").then(|| text(value)))
+        }
         Some("show_item") => match template_entries(whole) {
             Some(mut entries) => {
                 entries.push((string(ACTION), string("show_item")));
@@ -301,16 +372,20 @@ fn hover_event(event: &Compound, whole: &Tag) -> u32 {
             }
             None => nbt(whole),
         },
-        Some("show_entity") => plain_entries(event, |key, value| (key == "name").then(|| text(value))),
+        Some("show_entity") => {
+            plain_entries(event, |key, value| (key == "name").then(|| text(value)))
+        }
         _ => nbt(whole),
     }
 }
 
 fn click_event(event: &Compound, whole: &Tag) -> u32 {
     match event.string(ACTION) {
-        Some("show_dialog") => plain_entries(event, |key, value| match (key, value, DIALOG_HASHER.get()) {
-            ("dialog", Tag::Compound(_), Some(hasher)) => hasher(value),
-            _ => None,
+        Some("show_dialog") => plain_entries(event, |key, value| {
+            match (key, value, DIALOG_HASHER.get()) {
+                ("dialog", Tag::Compound(_), Some(hasher)) => hasher(value),
+                _ => None,
+            }
         }),
         _ => nbt(whole),
     }
@@ -329,7 +404,10 @@ pub fn text(tag: &Tag) -> u32 {
         .map(|(key, value)| (string(key), text_field(key, value)))
         .collect();
     if !parts.extra.is_empty() {
-        entries.push((string("extra"), list(parts.extra.iter().map(|tag| text(tag)))));
+        entries.push((
+            string("extra"),
+            list(parts.extra.iter().map(|tag| text(tag))),
+        ));
     }
     map(entries)
 }

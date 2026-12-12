@@ -2,9 +2,9 @@ use calcite_loot::LootParams;
 
 use calcite_data::entity_data_ids::VILLAGER_DATA_VILLAGER_DATA;
 
+use super::VillagerData;
 use super::trading::{offers_from_set, trade_set_for};
 use super::view::MobCtx;
-use super::VillagerData;
 use crate::game::entities::Entity;
 use crate::game::entities::tick::Effect;
 use crate::world::explorer_maps::Peeking;
@@ -14,12 +14,17 @@ pub fn awaits_trades(entity: &Entity) -> bool {
         return false;
     };
     let data = VillagerData::of(&entity.data, VILLAGER_DATA_VILLAGER_DATA);
-    villager.offers.is_none() && (trade_set_for(data.profession, data.level).is_some() || super::may_take_job(entity))
+    villager.offers.is_none()
+        && (trade_set_for(data.profession, data.level).is_some() || super::may_take_job(entity))
 }
 
 impl MobCtx<'_> {
     pub(super) fn ensure_offers(&mut self) {
-        if self.villager.as_ref().is_none_or(|villager| villager.offers.is_some()) {
+        if self
+            .villager
+            .as_ref()
+            .is_none_or(|villager| villager.offers.is_some())
+        {
             return;
         }
         let data = self.villager_data();
@@ -29,7 +34,11 @@ impl MobCtx<'_> {
             }
             return;
         };
-        let Some(facts) = self.villager.as_deref_mut().and_then(|villager| villager.trade_facts.take()) else {
+        let Some(facts) = self
+            .villager
+            .as_deref_mut()
+            .and_then(|villager| villager.trade_facts.take())
+        else {
             self.effects.push(Effect::EnsureOffers);
             return;
         };
@@ -52,7 +61,11 @@ impl MobCtx<'_> {
         let saved_sequences = world.random_sequences.lock().clone();
         let saved_random = self.level_random.clone();
         let made = match &set.random_sequence {
-            Some(sequence) => offers_from_set(&set, &loot, &mut world.random_sequences.lock().get(sequence, world.seed)),
+            Some(sequence) => offers_from_set(
+                &set,
+                &loot,
+                &mut world.random_sequences.lock().get(sequence, world.seed),
+            ),
             None => offers_from_set(&set, &loot, self.level_random),
         };
         if peeking.explored() {

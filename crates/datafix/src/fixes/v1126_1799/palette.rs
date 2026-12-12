@@ -4,14 +4,25 @@ use calcite_nbt::{Compound, Tag};
 
 use super::block_states::identity;
 use super::packed::{PackedBits, ceil_log2};
-use super::palette_blocks::{Block, State, banner, bed, door, flower_pot, is_fix, is_virtual, note_block, skull};
+use super::palette_blocks::{
+    Block, State, banner, bed, door, flower_pot, is_fix, is_virtual, note_block, skull,
+};
 use crate::tag::{get, list_of, number_bool, number_byte, number_int, remove, set, stream, text};
 
 const FILTER_ME: &str = "%%FILTER_ME%%";
-const UPPER_HALVES: [&str; 6] = ["minecraft:sunflower", "minecraft:lilac", "minecraft:tall_grass", "minecraft:large_fern", "minecraft:rose_bush", "minecraft:peony"];
+const UPPER_HALVES: [&str; 6] = [
+    "minecraft:sunflower",
+    "minecraft:lilac",
+    "minecraft:tall_grass",
+    "minecraft:large_fern",
+    "minecraft:rose_bush",
+    "minecraft:peony",
+];
 
 pub fn fix(chunk: &mut Tag) {
-    let Some(level) = get(chunk, "Level") else { return };
+    let Some(level) = get(chunk, "Level") else {
+        return;
+    };
     if get(level, "Sections").and_then(stream).is_none() {
         return;
     }
@@ -32,7 +43,12 @@ pub fn byte_buffer(tag: Option<&Tag>) -> Option<Vec<i8>> {
         Tag::ByteArray(bytes) => Some(bytes.clone()),
         other => {
             let items = stream(other)?;
-            items.iter().all(crate::tag::is_number).then(|| items.iter().map(|item| number_byte(Some(item), 0)).collect())
+            items.iter().all(crate::tag::is_number).then(|| {
+                items
+                    .iter()
+                    .map(|item| number_byte(Some(item), 0))
+                    .collect()
+            })
         }
     }
 }
@@ -40,18 +56,36 @@ pub fn byte_buffer(tag: Option<&Tag>) -> Option<Vec<i8>> {
 fn nibble(data: &[i8], x: usize, y: usize, z: usize) -> i32 {
     let index = y << 8 | z << 4 | x;
     let byte = i32::from(data[index >> 1]);
-    if index & 1 == 0 { byte & 15 } else { byte >> 4 & 15 }
+    if index & 1 == 0 {
+        byte & 15
+    } else {
+        byte >> 4 & 15
+    }
 }
 
 fn layer(section: &Tag, key: &str) -> Vec<i8> {
-    byte_buffer(get(section, key)).filter(|bytes| bytes.len() == 2048).unwrap_or_else(|| vec![0; 2048])
+    byte_buffer(get(section, key))
+        .filter(|bytes| bytes.len() == 2048)
+        .unwrap_or_else(|| vec![0; 2048])
 }
 
 pub fn side_mask(west: bool, east: bool, north: bool, south: bool) -> i32 {
     if north {
-        if east { 2 } else if west { 128 } else { 1 }
+        if east {
+            2
+        } else if west {
+            128
+        } else {
+            1
+        }
     } else if south {
-        if west { 32 } else if east { 8 } else { 16 }
+        if west {
+            32
+        } else if east {
+            8
+        } else {
+            16
+        }
     } else if east {
         4
     } else if west {
@@ -77,11 +111,25 @@ impl Section {
     fn new(section: Tag) -> Section {
         let y = number_int(get(&section, "Y"), 0);
         let has_data = get(&section, "Blocks").is_some();
-        Section { states: Vec::new(), ids: HashMap::new(), list: Vec::new(), section, has_data, to_fix: Vec::new(), update: Vec::new(), y, buffer: vec![0; 4096] }
+        Section {
+            states: Vec::new(),
+            ids: HashMap::new(),
+            list: Vec::new(),
+            section,
+            has_data,
+            to_fix: Vec::new(),
+            update: Vec::new(),
+            y,
+            buffer: vec![0; 4096],
+        }
     }
 
     fn block(&self, pos: i32) -> Tag {
-        match usize::try_from(pos).ok().filter(|&pos| pos <= 4095).and_then(|pos| self.states.get(self.buffer[pos])) {
+        match usize::try_from(pos)
+            .ok()
+            .filter(|&pos| pos <= 4095)
+            .and_then(|pos| self.states.get(self.buffer[pos]))
+        {
             Some(state) => state.tag.clone(),
             None => State::new(Block::Air).tag,
         }
@@ -92,7 +140,11 @@ impl Section {
             Some(&id) => id,
             None => {
                 let state = State::new(block.clone());
-                self.list.push(if name(&state.tag) == FILTER_ME { State::new(Block::Air).tag } else { state.tag.clone() });
+                self.list.push(if name(&state.tag) == FILTER_ME {
+                    State::new(Block::Air).tag
+                } else {
+                    state.tag.clone()
+                });
                 self.states.push(state);
                 self.ids.insert(block, self.states.len() - 1);
                 self.states.len() - 1
@@ -140,13 +192,21 @@ impl Section {
         if !self.has_data {
             return self.section;
         }
-        set(&mut self.section, "Palette", Tag::List(std::mem::take(&mut self.list)));
+        set(
+            &mut self.section,
+            "Palette",
+            Tag::List(std::mem::take(&mut self.list)),
+        );
         let bits = ceil_log2(self.states.len()).max(4);
         let mut storage = PackedBits::new(bits, 4096);
         for (index, &id) in self.buffer.iter().enumerate() {
             storage.set(index, id as u64);
         }
-        set(&mut self.section, "BlockStates", Tag::LongArray(storage.into_raw()));
+        set(
+            &mut self.section,
+            "BlockStates",
+            Tag::LongArray(storage.into_raw()),
+        );
         for key in ["Blocks", "Data", "Add"] {
             remove(&mut self.section, key);
         }
@@ -177,16 +237,27 @@ impl UpgradeChunk {
             }
         }
         let converted = number_bool(get(level, "convertedFromAlphaFormat"), false);
-        let mut chunk = UpgradeChunk { sides: 0, sections: (0..16).map(|_| None).collect(), level: level.clone(), block_entities };
+        let mut chunk = UpgradeChunk {
+            sides: 0,
+            sections: (0..16).map(|_| None).collect(),
+            level: level.clone(),
+            block_entities,
+        };
         for section in list_of(get(level, "Sections")) {
             let mut section = Section::new(section);
             chunk.sides = section.upgrade(chunk.sides);
-            if let Some(slot) = usize::try_from(section.y).ok().and_then(|y| chunk.sections.get_mut(y)) {
+            if let Some(slot) = usize::try_from(section.y)
+                .ok()
+                .and_then(|y| chunk.sections.get_mut(y))
+            {
                 *slot = Some(section);
             }
         }
         for y in 0..16 {
-            let fixes = chunk.sections[y].as_ref().map(|section| section.to_fix.clone()).unwrap_or_default();
+            let fixes = chunk.sections[y]
+                .as_ref()
+                .map(|section| section.to_fix.clone())
+                .unwrap_or_default();
             for (block, positions) in fixes {
                 let dy = (y as i32) << 12;
                 for pos in positions {
@@ -214,7 +285,12 @@ impl UpgradeChunk {
                     let color = number_int(get(entity, "color"), 0);
                     let state = self.block(pos);
                     if color != 14 && (0..16).contains(&color) {
-                        let key = format!("{}{}{}{color}", property(&state, "facing"), property(&state, "occupied"), property(&state, "part"));
+                        let key = format!(
+                            "{}{}{}{color}",
+                            property(&state, "facing"),
+                            property(&state, "occupied"),
+                            property(&state, "part")
+                        );
                         if let Some(bed) = bed(&key) {
                             self.set_block(pos, bed);
                         }
@@ -232,7 +308,11 @@ impl UpgradeChunk {
             }
             140 => {
                 if let Some(entity) = self.remove_block_entity(pos) {
-                    let key = format!("{}{}", text(get(&entity, "Item")).unwrap_or(""), number_int(get(&entity, "Data"), 0));
+                    let key = format!(
+                        "{}{}",
+                        text(get(&entity, "Item")).unwrap_or(""),
+                        number_int(get(&entity, "Data"), 0)
+                    );
                     self.set_block(pos, flower_pot(&key));
                 }
             }
@@ -240,7 +320,11 @@ impl UpgradeChunk {
                 if let Some(entity) = self.block_entity(pos) {
                     let kind = number_int(get(entity, "SkullType"), 0).to_string();
                     let facing = property(&self.block(pos), "facing").to_owned();
-                    let key = if facing != "up" && facing != "down" { format!("{kind}{facing}") } else { format!("{kind}{}", number_int(get(entity, "Rot"), 0)) };
+                    let key = if facing != "up" && facing != "down" {
+                        format!("{kind}{facing}")
+                    } else {
+                        format!("{kind}{}", number_int(get(entity, "Rot"), 0))
+                    };
                     self.set_block(pos, skull(&key));
                 }
             }
@@ -257,7 +341,10 @@ impl UpgradeChunk {
                     let color = number_int(get(entity, "Base"), 0);
                     let state = self.block(pos);
                     if color != 15 && (0..16).contains(&color) {
-                        let key = format!("{}_{color}", property(&state, if block == 176 { "rotation" } else { "facing" }));
+                        let key = format!(
+                            "{}_{color}",
+                            property(&state, if block == 176 { "rotation" } else { "facing" })
+                        );
                         if let Some(banner) = banner(&key) {
                             self.set_block(pos, banner);
                         }
@@ -290,8 +377,16 @@ impl UpgradeChunk {
         }
         let facing = property(&lower, "facing");
         let open = property(&lower, "open");
-        let hinge = if converted { "left" } else { property(&upper, "hinge") };
-        let powered = if converted { "false" } else { property(&upper, "powered") };
+        let hinge = if converted {
+            "left"
+        } else {
+            property(&upper, "hinge")
+        };
+        let powered = if converted {
+            "false"
+        } else {
+            property(&upper, "powered")
+        };
         let lower_key = format!("{door_name}{facing}lower{hinge}{open}{powered}");
         let upper_key = format!("{door_name}{facing}upper{hinge}{open}{powered}");
         if let Some(block) = door(&lower_key) {
@@ -303,7 +398,10 @@ impl UpgradeChunk {
     }
 
     fn block_entity(&self, pos: i32) -> Option<&Tag> {
-        self.block_entities.iter().find(|(at, _)| *at == pos).map(|(_, entity)| entity)
+        self.block_entities
+            .iter()
+            .find(|(at, _)| *at == pos)
+            .map(|(_, entity)| entity)
     }
 
     fn remove_block_entity(&mut self, pos: i32) -> Option<Tag> {
@@ -312,7 +410,9 @@ impl UpgradeChunk {
     }
 
     fn section(&self, pos: i32) -> Option<&Section> {
-        self.sections.get((pos >> 12) as usize).and_then(Option::as_ref)
+        self.sections
+            .get((pos >> 12) as usize)
+            .and_then(Option::as_ref)
     }
 
     fn block(&self, pos: i32) -> Tag {
@@ -335,7 +435,16 @@ impl UpgradeChunk {
         if self.block_entities.is_empty() {
             remove(&mut level, "TileEntities");
         } else {
-            set(&mut level, "TileEntities", Tag::List(self.block_entities.into_iter().map(|(_, entity)| entity).collect()));
+            set(
+                &mut level,
+                "TileEntities",
+                Tag::List(
+                    self.block_entities
+                        .into_iter()
+                        .map(|(_, entity)| entity)
+                        .collect(),
+                ),
+            );
         }
         let mut indices = Compound::new();
         let mut sections = Vec::new();
@@ -354,5 +463,9 @@ impl UpgradeChunk {
 
 fn vertical(pos: i32, step: i32) -> i32 {
     let y = (pos >> 8) + step;
-    if (0..=255).contains(&y) { pos & 0xFF | y << 8 } else { -1 }
+    if (0..=255).contains(&y) {
+        pos & 0xFF | y << 8
+    } else {
+        -1
+    }
 }

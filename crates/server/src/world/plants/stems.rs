@@ -32,7 +32,11 @@ impl Level {
         };
         if self.block(beside).is_air() && block_tag(block.random_tick_name()).contains(below) {
             self.set_block(beside, fruit.default_state(), UPDATE_ALL);
-            self.set_block(pos, with(attached.default_state(), FACING, direction.name()), UPDATE_ALL);
+            self.set_block(
+                pos,
+                with(attached.default_state(), FACING, direction.name()),
+                UPDATE_ALL,
+            );
         }
     }
 }

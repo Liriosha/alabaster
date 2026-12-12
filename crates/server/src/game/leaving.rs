@@ -3,8 +3,7 @@ use std::net::SocketAddr;
 
 use calcite_java::uuid::uuid_to_string;
 use calcite_nbt::Tag;
-use calcite_protocol::{Component, play, plain_text};
-
+use calcite_protocol::{Component, plain_text, play};
 
 use super::login::LoginListener;
 use super::play::{PlayListener, Scores};
@@ -18,7 +17,11 @@ const UNKNOWN_DISCONNECT_PACKET: &str = "io.netty.handler.codec.EncoderException
 impl Game {
     pub(super) fn disconnect(&mut self, id: ConnectionId, reason: Component) {
         let log_ips = self.shared.properties.log_ips;
-        let Some(peer) = self.peers.get_mut(&id).filter(|peer| peer.closing.is_none()) else {
+        let Some(peer) = self
+            .peers
+            .get_mut(&id)
+            .filter(|peer| peer.closing.is_none())
+        else {
             return;
         };
         let _ = peer.commands.send(Command::Disconnect(reason.clone()));
@@ -45,11 +48,18 @@ impl Game {
 
     pub(super) fn fail_packet_handling(&mut self, id: ConnectionId, exception: &str) {
         let log_ips = self.shared.properties.log_ips;
-        let Some(peer) = self.peers.get_mut(&id).filter(|peer| peer.closing.is_none()) else {
+        let Some(peer) = self
+            .peers
+            .get_mut(&id)
+            .filter(|peer| peer.closing.is_none())
+        else {
             return;
         };
-        log::warn(&format!("Failed to handle packet for {}
-{exception}", log::loggable_address(peer.address, log_ips)));
+        log::warn(&format!(
+            "Failed to handle packet for {}
+{exception}",
+            log::loggable_address(peer.address, log_ips)
+        ));
         let reason = internal_exception(UNKNOWN_DISCONNECT_PACKET);
         let _ = peer.commands.send(Command::Disconnect(reason.clone()));
         peer.closing = Some(Closing::Kicked(reason));
@@ -72,10 +82,22 @@ impl Game {
         match peer.closing {
             Some(Closing::Handled) => log::warn(DISCONNECTION_HANDLED_TWICE),
             Some(Closing::Kicked(reason) | Closing::Lost(reason)) => {
-                self.lost_connection(id, (peer.address, peer.listener), &reason, &peer.commands, false);
+                self.lost_connection(
+                    id,
+                    (peer.address, peer.listener),
+                    &reason,
+                    &peer.commands,
+                    false,
+                );
             }
             Some(Closing::Removed(reason)) => {
-                self.lost_connection(id, (peer.address, peer.listener), &reason, &peer.commands, true);
+                self.lost_connection(
+                    id,
+                    (peer.address, peer.listener),
+                    &reason,
+                    &peer.commands,
+                    true,
+                );
             }
             None => {}
         }
@@ -104,14 +126,23 @@ impl Game {
                 ));
             }
             Listener::Play(player) => {
-                log::info(&format!("{} lost connection: {reason}", player.profile.name));
+                log::info(&format!(
+                    "{} lost connection: {reason}",
+                    player.profile.name
+                ));
                 self.leave(id, *player, commands, removed_first);
             }
             Listener::Gone => {}
         }
     }
 
-    fn leave(&mut self, id: ConnectionId, mut player: PlayListener, commands: &Outbox, removed_first: bool) {
+    fn leave(
+        &mut self,
+        id: ConnectionId,
+        mut player: PlayListener,
+        commands: &Outbox,
+        removed_first: bool,
+    ) {
         self.joined.retain(|&other| other != id);
         self.filter_left(id);
         self.rebind_kill_credits(player.uuid());

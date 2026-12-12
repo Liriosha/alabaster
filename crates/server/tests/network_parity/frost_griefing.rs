@@ -17,13 +17,31 @@ const SETUP: &[&str] = &[
     "tick freeze",
 ];
 const WALKS: &[&[&str]] = &[
-    &["tp 00000009-0000-0009-0000-000a00000001 0.5 -60 4.5", "tick step 3", "fill 0 -61 0 8 -61 8 water replace frosted_ice"],
-    &["tp 00000009-0000-0009-0000-000a00000002 8.5 -60 4.5", "tick step 3", "fill 0 -61 0 8 -61 8 water replace frosted_ice"],
-    &["gamerule mob_griefing true", "tp 00000009-0000-0009-0000-000a00000001 0.5 -60 6.5", "tick step 3", "fill 0 -61 0 8 -61 8 water replace frosted_ice"],
+    &[
+        "tp 00000009-0000-0009-0000-000a00000001 0.5 -60 4.5",
+        "tick step 3",
+        "fill 0 -61 0 8 -61 8 water replace frosted_ice",
+    ],
+    &[
+        "tp 00000009-0000-0009-0000-000a00000002 8.5 -60 4.5",
+        "tick step 3",
+        "fill 0 -61 0 8 -61 8 water replace frosted_ice",
+    ],
+    &[
+        "gamerule mob_griefing true",
+        "tp 00000009-0000-0009-0000-000a00000001 0.5 -60 6.5",
+        "tick step 3",
+        "fill 0 -61 0 8 -61 8 water replace frosted_ice",
+    ],
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, griefing)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, griefing)],
+    )
 }
 
 fn griefing(session: &mut Session) {

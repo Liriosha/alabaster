@@ -38,7 +38,11 @@ fn eye_block(entity: &Entity) -> [i32; 3] {
 pub fn magic_value_at(world: &World, level: usize, position: [f64; 3], eye_height: f32) -> f32 {
     let [x, _, z] = position;
     let column = [floor(x), world.levels[level].dimension_type.min_y, floor(z)];
-    if world.is_loaded(level, column) { world.levels[level].light_magic_value(eye_block_at(position, eye_height)) } else { 0.0 }
+    if world.is_loaded(level, column) {
+        world.levels[level].light_magic_value(eye_block_at(position, eye_height))
+    } else {
+        0.0
+    }
 }
 
 pub fn entity_magic_value(entity: &Entity, world: &World, level: usize) -> f32 {
@@ -55,20 +59,29 @@ fn always_bright(kind: &super::MobKind) -> bool {
 }
 
 pub fn update_no_action_time(entity: &mut Entity, world: &World, level: usize) {
-    if always_bright(&mob_mut(&mut entity.behavior).kind) || entity_magic_value(entity, world, level) > BRIGHT {
+    if always_bright(&mob_mut(&mut entity.behavior).kind)
+        || entity_magic_value(entity, world, level) > BRIGHT
+    {
         mob_mut(&mut entity.behavior).living.no_action_time += IDLE_IN_LIGHT;
     }
 }
 
 fn sun_burn_tick(entity: &mut Entity, world: &World, level: usize) -> bool {
-    if !world.levels[level].attribute_flag(calcite_data::env_ids::MONSTERS_BURN, entity.body.position) {
+    if !world.levels[level]
+        .attribute_flag(calcite_data::env_ids::MONSTERS_BURN, entity.body.position)
+    {
         return false;
     }
     let brightness = entity_magic_value(entity, world, level);
-    if brightness <= BRIGHT || entity.random.next_float() * BURN_ROLL >= (brightness - BURN_THRESHOLD) * BURN_SCALE {
+    if brightness <= BRIGHT
+        || entity.random.next_float() * BURN_ROLL >= (brightness - BURN_THRESHOLD) * BURN_SCALE
+    {
         return false;
     }
-    let sheltered = entity.wetness.in_water() || entity.in_rain(&world.levels[level]) || entity.in_powder_snow || entity.was_in_powder_snow;
+    let sheltered = entity.wetness.in_water()
+        || entity.in_rain(&world.levels[level])
+        || entity.in_powder_snow
+        || entity.was_in_powder_snow;
     !sheltered && world.levels[level].brightness(LightLayer::Sky, eye_block(entity)) >= OPEN_SKY
 }
 
@@ -82,13 +95,23 @@ pub fn ignite(entity: &mut Entity, ticks: i32) {
 fn sun_protection_slot(entity: &Entity) -> EquipmentSlot {
     match super::equine::equine(entity) {
         Some(equine) if equine.breed == super::equine::Breed::Zombie => EquipmentSlot::Body,
-        _ if super::nautilus::nautilus(entity).is_some_and(|nautilus| nautilus.zombie) => EquipmentSlot::Body,
+        _ if super::nautilus::nautilus(entity).is_some_and(|nautilus| nautilus.zombie) => {
+            EquipmentSlot::Body
+        }
         _ => EquipmentSlot::Head,
     }
 }
 
-pub fn burn_in_daylight(entity: &mut Entity, (world, level): (&World, usize), level_random: &mut LegacyRandom, effects: &mut Vec<Effect>) {
-    if !calcite_data::burns_in_daylight(entity.kind) || entity.removed || health(&entity.data) <= 0.0 {
+pub fn burn_in_daylight(
+    entity: &mut Entity,
+    (world, level): (&World, usize),
+    level_random: &mut LegacyRandom,
+    effects: &mut Vec<Effect>,
+) {
+    if !calcite_data::burns_in_daylight(entity.kind)
+        || entity.removed
+        || health(&entity.data) <= 0.0
+    {
         return;
     }
     if !sun_burn_tick(entity, world, level) {
@@ -98,7 +121,12 @@ pub fn burn_in_daylight(entity: &mut Entity, (world, level): (&World, usize), le
     match mob_mut(&mut entity.behavior).equipment.get(slot) {
         Some(helmet) if helmet.is_damageable() => {
             let wear = entity.random.next_int_bounded(HELMET_WEAR);
-            hurt_and_break(entity, (slot, wear), (&world.levels[level], level_random), effects);
+            hurt_and_break(
+                entity,
+                (slot, wear),
+                (&world.levels[level], level_random),
+                effects,
+            );
         }
         Some(_) => {}
         None => ignite(entity, SUN_BURN_TICKS),

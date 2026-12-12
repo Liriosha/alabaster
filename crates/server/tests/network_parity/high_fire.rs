@@ -24,16 +24,29 @@ const SETUP: &[&str] = &[
     "item replace entity @s hotbar.0 with flint_and_steel",
     "item replace entity @s hotbar.1 with fire_charge 2",
 ];
-const LOOKS: &[&str] = &["data get entity @s Inventory", "data get block 2 319 0 Items", "execute if block 0 320 0 fire", "execute if block 2 320 0 fire"];
+const LOOKS: &[&str] = &[
+    "data get entity @s Inventory",
+    "data get block 2 319 0 Items",
+    "execute if block 0 320 0 fire",
+    "execute if block 2 320 0 fire",
+];
 const CLEANUP: &[&str] = &["fill 0 318 0 2 319 0 air", "gamemode creative"];
 
 fn lighting(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, SETUP);
     let hand = Sequence::default();
-    session.step("strikes flint and steel on top of the world", &[hand.click(MAIN_HAND, TOP, Direction::Up, FACE)], STEP);
+    session.step(
+        "strikes flint and steel on top of the world",
+        &[hand.click(MAIN_HAND, TOP, Direction::Up, FACE)],
+        STEP,
+    );
     session.step("holds the fire charge", &[play::set_carried_item(1)], STEP);
-    session.step("throws a fire charge on top of the world", &[hand.click(MAIN_HAND, TOP, Direction::Up, FACE)], STEP);
+    session.step(
+        "throws a fire charge on top of the world",
+        &[hand.click(MAIN_HAND, TOP, Direction::Up, FACE)],
+        STEP,
+    );
     run(session, &["setblock 2 318 0 redstone_block"]);
     step_ticks(session, DISPENSE_TICKS);
     run(session, LOOKS);
@@ -41,5 +54,10 @@ fn lighting(session: &mut Session) {
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, lighting)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, lighting)],
+    )
 }

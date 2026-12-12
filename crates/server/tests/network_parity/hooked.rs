@@ -37,15 +37,36 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 fn hook(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     for command in SCENE {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
     let summoned = synced_command(session, PIG, SETTLE);
-    let stand = MovePlayer { position: Some(STAND), rotation: None, on_ground: true, horizontal_collision: false };
-    session.step("stands still", &[play::move_player(&stand), play::client_tick_end()], SETTLE);
+    let stand = MovePlayer {
+        position: Some(STAND),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    };
+    session.step(
+        "stands still",
+        &[play::move_player(&stand), play::client_tick_end()],
+        SETTLE,
+    );
     let hand = Sequence::default();
-    session.step("casts at the pig", &[hand.use_item(MAIN_HAND, AT_PIG)], SETTLE);
+    session.step(
+        "casts at the pig",
+        &[hand.use_item(MAIN_HAND, AT_PIG)],
+        SETTLE,
+    );
     step_ticks_in_phase(session, summoned, FLIGHT_TICKS);
-    session.step("reels the hooked pig in", &[hand.use_item(MAIN_HAND, AT_PIG)], SETTLE);
+    session.step(
+        "reels the hooked pig in",
+        &[hand.use_item(MAIN_HAND, AT_PIG)],
+        SETTLE,
+    );
     step_ticks_in_phase(session, summoned, PULL_TICKS);
     run(session, LOOKS);
     run(session, CLEANUP);

@@ -11,15 +11,15 @@ mod warp;
 
 pub(crate) use spline::MAX_COORDINATES;
 
-pub(crate) use point::{leaky_relu, squeeze};
-pub(crate) use ops::{GradientNode, MapOp, ZipOp, round};
-pub(crate) use upscale::{Upscaler, modify_range};
 pub(crate) use corners::SharedCorners;
+pub(crate) use ops::{GradientNode, MapOp, ZipOp, round};
+pub(crate) use point::{leaky_relu, squeeze};
+pub(crate) use upscale::{Upscaler, modify_range};
 
 use crate::context::{Field, SamplerContext};
 use crate::definition::{Axis, Metric};
-use crate::volume::Volume;
 use crate::noise::{NoiseStack, SimplexNoise};
+use crate::volume::Volume;
 
 pub type NodeId = u32;
 
@@ -223,17 +223,24 @@ impl Program {
             | Node::Max(left, right, _)
             | Node::LerpConstFirst(left, _, right)
             | Node::LerpConstSecond(left, right, _) => maskable(left) || maskable(right),
-            Node::Lerp(alpha, first, second) => maskable(alpha) || maskable(first) || maskable(second),
+            Node::Lerp(alpha, first, second) => {
+                maskable(alpha) || maskable(first) || maskable(second)
+            }
             Node::RangeChoice {
                 input,
                 in_range,
                 out_of_range,
                 ..
             } => maskable(input) || maskable(in_range) || maskable(out_of_range),
-            Node::IntervalSelect { input, functions, .. } => maskable(input) || functions.iter().any(maskable),
-            Node::IntervalSelectSingle { input, below, above, .. } => {
-                maskable(input) || maskable(below) || maskable(above)
-            }
+            Node::IntervalSelect {
+                input, functions, ..
+            } => maskable(input) || functions.iter().any(maskable),
+            Node::IntervalSelectSingle {
+                input,
+                below,
+                above,
+                ..
+            } => maskable(input) || maskable(below) || maskable(above),
             _ => false,
         }
     }
@@ -251,7 +258,9 @@ impl Program {
             | Node::EndIslands
             | Node::Distance(..)
             | Node::Gradient(_) => true,
-            Node::ShiftedXz { shift_x, shift_z, .. } => pure(shift_x) && pure(shift_z),
+            Node::ShiftedXz {
+                shift_x, shift_z, ..
+            } => pure(shift_x) && pure(shift_z),
             Node::ShiftedXyz { shift, .. } => shift.iter().all(pure),
             Node::Abs(input)
             | Node::Square(input)
@@ -284,8 +293,15 @@ impl Program {
                 out_of_range,
                 ..
             } => pure(input) && pure(in_range) && pure(out_of_range),
-            Node::IntervalSelect { input, functions, .. } => pure(input) && functions.iter().all(pure),
-            Node::IntervalSelectSingle { input, below, above, .. } => pure(input) && pure(below) && pure(above),
+            Node::IntervalSelect {
+                input, functions, ..
+            } => pure(input) && functions.iter().all(pure),
+            Node::IntervalSelectSingle {
+                input,
+                below,
+                above,
+                ..
+            } => pure(input) && pure(below) && pure(above),
             Node::External(..)
             | Node::Cache { .. }
             | Node::BlendDensity(_)
@@ -308,7 +324,11 @@ impl Program {
         let reads = |bit: u8, set: bool| context & bit != 0 && set;
         reads(READS_ALPHA, ctx.field(Field::BlendAlpha).is_some())
             || reads(READS_OFFSET, ctx.field(Field::BlendOffset).is_some())
-            || reads(READS_BEARDIFIER, ctx.field(Field::Beardifier).is_some_and(|field| !field.is_zero_in(volume)))
+            || reads(
+                READS_BEARDIFIER,
+                ctx.field(Field::Beardifier)
+                    .is_some_and(|field| !field.is_zero_in(volume)),
+            )
             || reads(READS_BLENDER, ctx.blender().is_some())
     }
 
@@ -320,13 +340,23 @@ impl Program {
             Node::BlendDensity(_) => READS_BLENDER,
             _ => 0,
         };
-        self.inputs(node).into_iter().fold(own, |bits, input| bits | self.context[input as usize])
+        self.inputs(node)
+            .into_iter()
+            .fold(own, |bits, input| bits | self.context[input as usize])
     }
 
     fn inputs(&self, node: &Node) -> Vec<NodeId> {
         match node {
-            Node::Constant(_) | Node::Noise { .. } | Node::ShiftB(_) | Node::EndIslands | Node::Distance(..) | Node::Gradient(_) | Node::External(..) => Vec::new(),
-            Node::ShiftedXz { shift_x, shift_z, .. } => vec![*shift_x, *shift_z],
+            Node::Constant(_)
+            | Node::Noise { .. }
+            | Node::ShiftB(_)
+            | Node::EndIslands
+            | Node::Distance(..)
+            | Node::Gradient(_)
+            | Node::External(..) => Vec::new(),
+            Node::ShiftedXz {
+                shift_x, shift_z, ..
+            } => vec![*shift_x, *shift_z],
             Node::ShiftedXyz { shift, .. } => shift.to_vec(),
             Node::Map(input, _)
             | Node::Abs(input)
@@ -362,24 +392,63 @@ impl Program {
             | Node::LerpConstFirst(left, _, right)
             | Node::LerpConstSecond(left, right, _) => vec![*left, *right],
             Node::Lerp(alpha, first, second) => vec![*alpha, *first, *second],
-            Node::RangeChoice { input, in_range, out_of_range, .. } => vec![*input, *in_range, *out_of_range],
-            Node::IntervalSelect { input, functions, .. } => std::iter::once(*input).chain(functions.iter().copied()).collect(),
-            Node::IntervalSelectSingle { input, below, above, .. } => vec![*input, *below, *above],
-            Node::WarpXz { input, offset_x, offset_z } => vec![*input, *offset_x, *offset_z],
-            Node::Warp { input, offsets } => std::iter::once(*input).chain(offsets.iter().copied()).collect(),
-            Node::FindTopSurface { density, upper_bound, .. } => vec![*density, *upper_bound],
+            Node::RangeChoice {
+                input,
+                in_range,
+                out_of_range,
+                ..
+            } => vec![*input, *in_range, *out_of_range],
+            Node::IntervalSelect {
+                input, functions, ..
+            } => std::iter::once(*input)
+                .chain(functions.iter().copied())
+                .collect(),
+            Node::IntervalSelectSingle {
+                input,
+                below,
+                above,
+                ..
+            } => vec![*input, *below, *above],
+            Node::WarpXz {
+                input,
+                offset_x,
+                offset_z,
+            } => vec![*input, *offset_x, *offset_z],
+            Node::Warp { input, offsets } => std::iter::once(*input)
+                .chain(offsets.iter().copied())
+                .collect(),
+            Node::FindTopSurface {
+                density,
+                upper_bound,
+                ..
+            } => vec![*density, *upper_bound],
             Node::Spline(spline) => self.splines[*spline as usize].coordinates.clone(),
         }
     }
 
     pub(crate) fn y_gate(&self, id: NodeId, [low, high]: [i32; 2]) -> Option<YGate> {
-        let Node::RangeChoice { input, min, max, out_of_range, .. } = &self.nodes[id as usize] else { return None };
-        let Node::Constant(outside) = self.nodes[*out_of_range as usize] else { return None };
+        let Node::RangeChoice {
+            input,
+            min,
+            max,
+            out_of_range,
+            ..
+        } = &self.nodes[id as usize]
+        else {
+            return None;
+        };
+        let Node::Constant(outside) = self.nodes[*out_of_range as usize] else {
+            return None;
+        };
         let mut input = *input;
-        while let Node::SliceX(inner, _) | Node::SliceZ(inner, _) | Node::SliceXz(inner, _, _) = &self.nodes[input as usize] {
+        while let Node::SliceX(inner, _) | Node::SliceZ(inner, _) | Node::SliceXz(inner, _, _) =
+            &self.nodes[input as usize]
+        {
             input = *inner;
         }
-        let Node::Gradient(gradient) = &self.nodes[input as usize] else { return None };
+        let Node::Gradient(gradient) = &self.nodes[input as usize] else {
+            return None;
+        };
         if gradient.axis != Axis::Y {
             return None;
         }
@@ -389,7 +458,10 @@ impl Program {
         };
         let first = (low..=high).find(inside);
         let last = (low..=high).rev().find(inside);
-        Some(YGate { inside: first.zip(last).map(|(first, last)| [first, last]), outside })
+        Some(YGate {
+            inside: first.zip(last).map(|(first, last)| [first, last]),
+            outside,
+        })
     }
 
     pub(crate) fn pure(&self, id: NodeId) -> bool {

@@ -99,7 +99,12 @@ const MOVED: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "selectors", &[(OPERATOR, select)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "selectors",
+        &[(OPERATOR, select)],
+    )
 }
 
 fn select(session: &mut Session) {
@@ -107,7 +112,12 @@ fn select(session: &mut Session) {
     settle(session, CROWD);
     let shown: Vec<String> = SELECTORS
         .iter()
-        .map(|selector| format!("tellraw @s {{selector:\"{}\"}}", selector.replace('"', "\\\"")))
+        .map(|selector| {
+            format!(
+                "tellraw @s {{selector:\"{}\"}}",
+                selector.replace('"', "\\\"")
+            )
+        })
         .collect();
     let shown: Vec<&str> = shown.iter().map(String::as_str).collect();
     run(session, &shown);
@@ -119,6 +129,10 @@ fn select(session: &mut Session) {
 
 pub fn settle(session: &mut Session, commands: &[&str]) {
     for command in commands {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
 }

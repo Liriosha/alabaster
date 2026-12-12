@@ -3,9 +3,10 @@ use crate::support;
 use std::collections::{HashMap, HashSet};
 
 use calcite_ai::{
-    BodyRotationControl, CombatView, Controlled, Controls, DefendVillageTargetGoal, Goal, GolemRandomStrollInVillageGoal, Hops, LookAtPlayerGoal,
-    MoveBackToVillageGoal, MoveThroughVillageGoal, OfferFlowerGoal, OpenDoorGoal, RandomLookAroundGoal, Selectors, Sensing, StrollThroughVillageGoal,
-    server_ai_step,
+    BodyRotationControl, CombatView, Controlled, Controls, DefendVillageTargetGoal, Goal,
+    GolemRandomStrollInVillageGoal, Hops, LookAtPlayerGoal, MoveBackToVillageGoal,
+    MoveThroughVillageGoal, OfferFlowerGoal, OpenDoorGoal, RandomLookAroundGoal, Selectors,
+    Sensing, StrollThroughVillageGoal, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -35,7 +36,11 @@ fn poi(script: &mut LegacyRandom) -> Poi {
     let z = around(script, 40);
     let kind = script.next_int_bounded(3);
     let occupied = script.next_int_bounded(3) != 0 && kind != TICKETLESS;
-    Poi { pos: [x, y, z], kind, occupied }
+    Poi {
+        pos: [x, y, z],
+        kind,
+        occupied,
+    }
 }
 
 fn center(script: &mut LegacyRandom) -> [i32; 3] {
@@ -63,8 +68,11 @@ fn change(world: &mut World) {
         2 => {
             let villager = script.next_int_bounded(VILLAGERS as i32) as usize;
             let player = 20 + script.next_int_bounded(2);
-            let reputation = REPUTATIONS[script.next_int_bounded(REPUTATIONS.len() as i32) as usize];
-            town.villagers[villager].reputation.insert(player, reputation);
+            let reputation =
+                REPUTATIONS[script.next_int_bounded(REPUTATIONS.len() as i32) as usize];
+            town.villagers[villager]
+                .reputation
+                .insert(player, reputation);
         }
         3 => {
             let villager = script.next_int_bounded(VILLAGERS as i32) as usize;
@@ -122,7 +130,13 @@ fn setup(seed: i64) -> World {
             let x = offset(&mut script, 8.0);
             let z = offset(&mut script, 8.0);
             let wants_golem = script.next_boolean();
-            Villager { id: 30 + index as i32, position: [x, 0.0, z], alive: true, wants_golem, reputation: HashMap::new() }
+            Villager {
+                id: 30 + index as i32,
+                position: [x, 0.0, z],
+                alive: true,
+                wants_golem,
+                reputation: HashMap::new(),
+            }
         })
         .collect();
     let players = (0..2)
@@ -141,7 +155,13 @@ fn setup(seed: i64) -> World {
             }
         })
         .collect();
-    let town = Town { villagers, pois, centers, level_random: Some(LegacyRandom::new(seed + 2)), ..Town::default() };
+    let town = Town {
+        villagers,
+        pois,
+        centers,
+        level_random: Some(LegacyRandom::new(seed + 2)),
+        ..Town::default()
+    };
     World {
         id: 7,
         tick_count: 0,
@@ -171,7 +191,11 @@ fn setup(seed: i64) -> World {
         placed: HashMap::new(),
         lava: false,
         in_lava: false,
-        hunt: Hunt { follow_range: Some(FOLLOW_RANGE), town, ..Hunt::default() },
+        hunt: Hunt {
+            follow_range: Some(FOLLOW_RANGE),
+            town,
+            ..Hunt::default()
+        },
         thinking: Default::default(),
     }
 }
@@ -185,7 +209,9 @@ fn selectors(golem: bool, seed: i64) -> Selectors<dyn Goal<World>> {
         goals.add_goal(5, Box::new(OfferFlowerGoal::default()));
         goals.add_goal(7, Box::new(LookAtPlayerGoal::new(6.0)));
         goals.add_goal(8, Box::new(RandomLookAroundGoal::default()));
-        selectors.targets.add_goal(1, Box::new(DefendVillageTargetGoal::default()));
+        selectors
+            .targets
+            .add_goal(1, Box::new(DefendVillageTargetGoal::default()));
     } else {
         goals.add_goal(1, Box::new(MoveThroughVillageGoal::new(1.0, true, 4)));
         goals.add_goal(2, Box::new(StrollThroughVillageGoal::new(30)));
@@ -196,8 +222,12 @@ fn selectors(golem: bool, seed: i64) -> Selectors<dyn Goal<World>> {
 }
 
 fn running(selectors: &Selectors<dyn Goal<World>>, labels: &[&'static str]) -> Vec<&'static str> {
-    let goals = (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| labels[index]);
-    let targets = (0..selectors.targets.len()).filter(|&index| selectors.targets.is_running(index)).map(|index| TARGETS[index]);
+    let goals = (0..selectors.goals.len())
+        .filter(|&index| selectors.goals.is_running(index))
+        .map(|index| labels[index]);
+    let targets = (0..selectors.targets.len())
+        .filter(|&index| selectors.targets.is_running(index))
+        .map(|index| TARGETS[index]);
     goals.chain(targets).collect()
 }
 
@@ -242,21 +272,39 @@ fn compare(mode: &str, seeds: &[i64], expected: &[&str]) {
     let mut args = vec![mode.to_owned(), TICKS.to_string()];
     args.extend(seeds.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/VillageGoalParity.java", &args, &[]);
-    let ours: Vec<String> = seeds.iter().flat_map(|&seed| ours(mode == "golem", seed)).collect();
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/VillageGoalParity.java",
+        &args,
+        &[],
+    );
+    let ours: Vec<String> = seeds
+        .iter()
+        .flat_map(|&seed| ours(mode == "golem", seed))
+        .collect();
     for wanted in expected {
-        assert!(ours.iter().any(|line| line.contains(wanted)), "nothing matched {wanted}");
+        assert!(
+            ours.iter().any(|line| line.contains(wanted)),
+            "nothing matched {wanted}"
+        );
     }
     compare_lines(&vanilla, &ours);
 }
 
 #[test]
 fn golem_village_goals_match_vanilla() {
-    compare("golem", &GOLEM_SEEDS, &[" back", "stroll", "defend", "event 11", "event 34"]);
+    compare(
+        "golem",
+        &GOLEM_SEEDS,
+        &[" back", "stroll", "defend", "event 11", "event 34"],
+    );
 }
 
 #[test]
 fn village_walking_goals_match_vanilla() {
-    compare("walker", &WALKER_SEEDS, &["through", "wander", "door", "setBlock"]);
+    compare(
+        "walker",
+        &WALKER_SEEDS,
+        &["through", "wander", "door", "setBlock"],
+    );
 }
-

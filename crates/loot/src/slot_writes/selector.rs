@@ -35,7 +35,9 @@ impl<'t> Selector<'t> {
     }
 
     pub fn tracking(counter: usize) -> Selector<'t> {
-        Selector { steps: vec![Step::Track(counter)] }
+        Selector {
+            steps: vec![Step::Track(counter)],
+        }
     }
 
     pub fn try_select(&self, stack: &ItemStack, counters: &mut Counters) -> bool {

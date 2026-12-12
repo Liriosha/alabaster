@@ -45,7 +45,11 @@ const LAVA: &[&str] = &[
     "setblock 1 -60 7 lava",
     "setblock 3 -60 7 lava",
 ];
-const LAVA_LOOKS: &[&str] = &["execute if block 2 -60 7 lava[level=0]", "gamerule lava_source_conversion false", "fill 1 -60 7 3 -60 7 air"];
+const LAVA_LOOKS: &[&str] = &[
+    "execute if block 2 -60 7 lava[level=0]",
+    "gamerule lava_source_conversion false",
+    "fill 1 -60 7 3 -60 7 air",
+];
 const COMMAND_BLOCKS: &[&str] = &[
     r#"setblock 0 -60 -6 command_block{Command:"time query daytime",auto:1b}"#,
     "setblock 0 -60 -6 air",
@@ -63,9 +67,18 @@ const TARGETS: &[&str] = &[
     "gamerule projectiles_can_break_blocks false",
 ];
 const SHOTS: &[(&str, &str)] = &[
-    ("a snowball hits a chorus flower while projectiles can't break blocks", "summon snowball 3.5 -59.5 12.5 {Motion:[0.5d,0.0d,0.0d],NoGravity:1b}"),
-    ("a snowball hits a pot while projectiles can't break blocks", "summon snowball 3.5 -59.7 14.5 {Motion:[0.5d,0.0d,0.0d],NoGravity:1b}"),
-    ("a trident hits dripstone while projectiles can't break blocks", "summon trident 3.5 -59.8 16.5 {Motion:[1.0d,0.0d,0.0d],NoGravity:1b}"),
+    (
+        "a snowball hits a chorus flower while projectiles can't break blocks",
+        "summon snowball 3.5 -59.5 12.5 {Motion:[0.5d,0.0d,0.0d],NoGravity:1b}",
+    ),
+    (
+        "a snowball hits a pot while projectiles can't break blocks",
+        "summon snowball 3.5 -59.7 14.5 {Motion:[0.5d,0.0d,0.0d],NoGravity:1b}",
+    ),
+    (
+        "a trident hits dripstone while projectiles can't break blocks",
+        "summon trident 3.5 -59.8 16.5 {Motion:[1.0d,0.0d,0.0d],NoGravity:1b}",
+    ),
 ];
 const SHOT_LOOKS: &[&str] = &[
     "execute if block 6 -60 12 chorus_flower",
@@ -88,7 +101,11 @@ fn flip(session: &mut Session) {
     session.step("lets the lava flow", &[play::client_tick_end()], SETTLE);
     run(session, LAVA_LOOKS);
     for command in COMMAND_BLOCKS {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
     run(session, TARGETS);
     for (label, command) in SHOTS {

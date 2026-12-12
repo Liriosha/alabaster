@@ -56,7 +56,11 @@ impl Link {
     }
 
     pub fn set_running(&self, server_ip: &str, port: i32) {
-        let host = if server_ip.is_empty() { lan_address().unwrap_or_else(|| LOCAL_HOST.to_owned()) } else { server_ip.to_owned() };
+        let host = if server_ip.is_empty() {
+            lan_address().unwrap_or_else(|| LOCAL_HOST.to_owned())
+        } else {
+            server_ip.to_owned()
+        };
         if let Ok(mut address) = self.address.lock() {
             *address = Some(format!("{host}:{port}"));
         }
@@ -99,7 +103,10 @@ impl Link {
     }
 
     fn players(&self) -> Vec<PlayerEntry> {
-        self.players.lock().map(|players| players.clone()).unwrap_or_default()
+        self.players
+            .lock()
+            .map(|players| players.clone())
+            .unwrap_or_default()
     }
 
     fn average_tick_nanos(&self) -> u64 {
@@ -111,7 +118,12 @@ impl Link {
     }
 
     fn completion_for(&self, command: &str) -> Option<Completion> {
-        self.completion.lock().ok().and_then(|completion| completion.as_ref().filter(|completion| completion.command == command).cloned())
+        self.completion.lock().ok().and_then(|completion| {
+            completion
+                .as_ref()
+                .filter(|completion| completion.command == command)
+                .cloned()
+        })
     }
 }
 
@@ -127,15 +139,22 @@ pub fn wanted(nogui: bool) -> bool {
 }
 
 fn headless() -> bool {
-    cfg!(all(unix, not(target_os = "macos"))) && std::env::var_os("DISPLAY").is_none_or(|display| display.is_empty())
+    cfg!(all(unix, not(target_os = "macos")))
+        && std::env::var_os("DISPLAY").is_none_or(|display| display.is_empty())
 }
 
 #[cfg(feature = "gui")]
-pub fn show(settings: &GuiSettings, events: EventSender, performance: Arc<crate::performance::Performance>) -> Option<Arc<Link>> {
+pub fn show(
+    settings: &GuiSettings,
+    events: EventSender,
+    performance: Arc<crate::performance::Performance>,
+) -> Option<Arc<Link>> {
     let link = Arc::new(Link::new(settings.stats.player_list_ticks));
     let window_link = Arc::clone(&link);
     let settings = settings.clone();
-    let started = std::thread::Builder::new().name(THREAD_NAME.to_owned()).spawn(move || window::run(settings, window_link, events, performance));
+    let started = std::thread::Builder::new()
+        .name(THREAD_NAME.to_owned())
+        .spawn(move || window::run(settings, window_link, events, performance));
     match started {
         Ok(_) => {
             calcite_console::detach_own_console();
@@ -149,6 +168,10 @@ pub fn show(settings: &GuiSettings, events: EventSender, performance: Arc<crate:
 }
 
 #[cfg(not(feature = "gui"))]
-pub fn show(_settings: &GuiSettings, _events: EventSender, _performance: Arc<crate::performance::Performance>) -> Option<Arc<Link>> {
+pub fn show(
+    _settings: &GuiSettings,
+    _events: EventSender,
+    _performance: Arc<crate::performance::Performance>,
+) -> Option<Arc<Link>> {
     None
 }

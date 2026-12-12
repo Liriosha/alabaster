@@ -4,7 +4,12 @@ use calcite_data::BlockState;
 
 use crate::providers::GeneratorShape;
 
-pub const DEBUG_SHAPE: GeneratorShape = GeneratorShape { min_y: 0, height: 384, sea_level: 63, legacy_random_source: false };
+pub const DEBUG_SHAPE: GeneratorShape = GeneratorShape {
+    min_y: 0,
+    height: 384,
+    sea_level: 63,
+    legacy_random_source: false,
+};
 pub const BARRIER_HEIGHT: i32 = 60;
 pub const STATE_HEIGHT: i32 = 70;
 
@@ -25,5 +30,8 @@ pub fn debug_state(x: i32, z: i32) -> BlockState {
         return BlockState::AIR;
     }
     let index = x.wrapping_mul(width).wrapping_add(z).unsigned_abs();
-    u16::try_from(index).ok().and_then(BlockState::from_id).unwrap_or(BlockState::AIR)
+    u16::try_from(index)
+        .ok()
+        .and_then(BlockState::from_id)
+        .unwrap_or(BlockState::AIR)
 }

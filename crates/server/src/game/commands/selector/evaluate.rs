@@ -42,7 +42,10 @@ impl EntitySelector {
     fn indexed_tag(&self) -> Option<&str> {
         for filter in &self.filters {
             match filter {
-                Filter::Tag { tag, inverted: false } if !tag.is_empty() => return Some(tag),
+                Filter::Tag {
+                    tag,
+                    inverted: false,
+                } if !tag.is_empty() => return Some(tag),
                 Filter::Predicate { .. } => return None,
                 _ => {}
             }
@@ -51,7 +54,11 @@ impl EntitySelector {
     }
 
     fn levels(&self, source: &CommandSource, count: usize) -> std::ops::Range<usize> {
-        if self.world_limited { source.level..source.level + 1 } else { 0..count }
+        if self.world_limited {
+            source.level..source.level + 1
+        } else {
+            0..count
+        }
     }
 
     fn stops_at_first(&self) -> bool {
@@ -59,7 +66,10 @@ impl EntitySelector {
             && !self.current_entity
             && self.player_name.is_none()
             && self.entity_uuid.is_none()
-            && !self.filters.iter().any(|filter| matches!(filter, Filter::Predicate { .. }))
+            && !self
+                .filters
+                .iter()
+                .any(|filter| matches!(filter, Filter::Predicate { .. }))
     }
 
     fn includes_type(&self, id: &str) -> bool {
@@ -75,12 +85,20 @@ impl Game {
     ) -> Result<Vec<Target>, CommandError> {
         selector.check_permissions(source)?;
         if !selector.includes_entities {
-            return Ok(self.find_players(selector, source)?.into_iter().map(Target::Player).collect());
+            return Ok(self
+                .find_players(selector, source)?
+                .into_iter()
+                .map(Target::Player)
+                .collect());
         }
         Ok(self.search_entities(selector, source))
     }
 
-    pub(in crate::game) fn suggested_entities(&self, selector: &EntitySelector, source: &CommandSource) -> Result<Vec<Target>, CommandError> {
+    pub(in crate::game) fn suggested_entities(
+        &self,
+        selector: &EntitySelector,
+        source: &CommandSource,
+    ) -> Result<Vec<Target>, CommandError> {
         selector.check_permissions(source)?;
         let mut found = self.search_entities(selector, source);
         if !selector.includes_entities {
@@ -91,14 +109,25 @@ impl Game {
 
     fn search_entities(&self, selector: &EntitySelector, source: &CommandSource) -> Vec<Target> {
         if let Some(name) = &selector.player_name {
-            return self.player_by_name(name).map(Target::Player).into_iter().collect();
+            return self
+                .player_by_name(name)
+                .map(Target::Player)
+                .into_iter()
+                .collect();
         }
         if let Some(uuid) = selector.entity_uuid {
-            return self.target_by_uuid(uuid).filter(|target| !self.is_arriving(*target)).into_iter().collect();
+            return self
+                .target_by_uuid(uuid)
+                .filter(|target| !self.is_arriving(*target))
+                .into_iter()
+                .collect();
         }
         let origin = selector.origin(source);
         if selector.current_entity {
-            return self.current_target(selector, source.entity, &origin).into_iter().collect();
+            return self
+                .current_target(selector, source.entity, &origin)
+                .into_iter()
+                .collect();
         }
         let limit = selector.result_limit();
         let mut result = Vec::new();
@@ -110,7 +139,11 @@ impl Game {
         self.sort_and_limit(selector, &origin, result)
     }
 
-    pub(in crate::game) fn any_entity(&self, selector: &EntitySelector, source: &CommandSource) -> Result<bool, CommandError> {
+    pub(in crate::game) fn any_entity(
+        &self,
+        selector: &EntitySelector,
+        source: &CommandSource,
+    ) -> Result<bool, CommandError> {
         if !selector.stops_at_first() {
             return Ok(!self.find_entities(selector, source)?.is_empty());
         }
@@ -125,34 +158,87 @@ impl Game {
         Ok(!result.is_empty())
     }
 
-    pub(in crate::game) fn find_current(&self, selector: &EntitySelector, source: &CommandSource) -> Option<Result<Option<Target>, CommandError>> {
+    pub(in crate::game) fn find_current(
+        &self,
+        selector: &EntitySelector,
+        source: &CommandSource,
+    ) -> Option<Result<Option<Target>, CommandError>> {
         if !selector.is_current_only() {
             return None;
         }
         if let Err(error) = selector.check_permissions(source) {
             return Some(Err(error));
         }
-        let entity = source.entity.filter(|target| selector.includes_entities || matches!(target, Target::Player(_)));
-        Some(Ok(self.current_target(selector, entity, &selector.origin(source))))
+        let entity = source
+            .entity
+            .filter(|target| selector.includes_entities || matches!(target, Target::Player(_)));
+        Some(Ok(self.current_target(
+            selector,
+            entity,
+            &selector.origin(source),
+        )))
     }
 
-    fn current_target(&self, selector: &EntitySelector, entity: Option<Target>, origin: &Anchor) -> Option<Target> {
-        entity.filter(|&target| self.view(target).is_some_and(|view| self.selected(selector, (target, view), origin)))
+    fn current_target(
+        &self,
+        selector: &EntitySelector,
+        entity: Option<Target>,
+        origin: &Anchor,
+    ) -> Option<Target> {
+        entity.filter(|&target| {
+            self.view(target)
+                .is_some_and(|view| self.selected(selector, (target, view), origin))
+        })
     }
 
-    fn add_entities(&self, selector: &EntitySelector, origin: &Anchor, level: usize, limit: usize, result: &mut Vec<Target>) {
+    fn add_entities(
+        &self,
+        selector: &EntitySelector,
+        origin: &Anchor,
+        level: usize,
+        limit: usize,
+        result: &mut Vec<Target>,
+    ) {
         let store = &self.entities[level];
         let tagged = match origin.area {
             Some(_) => None,
-            None => selector.indexed_tag().and_then(|tag| self.tagged(level, tag)),
+            None => selector
+                .indexed_tag()
+                .and_then(|tag| self.tagged(level, tag)),
         };
         match (&origin.area, tagged) {
-            (Some(area), _) => self.scan(selector, origin, level, limit, result, store.members_near(area).into_iter().map(|member| (member, None))),
+            (Some(area), _) => self.scan(
+                selector,
+                origin,
+                level,
+                limit,
+                result,
+                store
+                    .members_near(area)
+                    .into_iter()
+                    .map(|member| (member, None)),
+            ),
             (None, Some(tagged)) => {
                 result.reserve(tagged.len().min(limit));
-                self.scan(selector, origin, level, limit, result, tagged.into_iter().filter_map(|id| store.member_with_entity(id)))
+                self.scan(
+                    selector,
+                    origin,
+                    level,
+                    limit,
+                    result,
+                    tagged
+                        .into_iter()
+                        .filter_map(|id| store.member_with_entity(id)),
+                )
             }
-            (None, None) => self.scan(selector, origin, level, limit, result, store.members_with_entities()),
+            (None, None) => self.scan(
+                selector,
+                origin,
+                level,
+                limit,
+                result,
+                store.members_with_entities(),
+            ),
         }
     }
 
@@ -171,13 +257,19 @@ impl Game {
             if self.is_arriving(target) {
                 continue;
             }
-            let Some(view) = entity.map(|entity| View::Entity(level, entity)).or_else(|| self.view(target)) else {
+            let Some(view) = entity
+                .map(|entity| View::Entity(level, entity))
+                .or_else(|| self.view(target))
+            else {
                 continue;
             };
             if !selector.includes_type(view.type_name()) {
                 continue;
             }
-            if origin.area.is_some_and(|area| !view.bounding_box(&self.shared).intersects(&area)) {
+            if origin
+                .area
+                .is_some_and(|area| !view.bounding_box(&self.shared).intersects(&area))
+            {
                 continue;
             }
             if self.selected(selector, (target, view), origin) {
@@ -193,7 +285,11 @@ impl Game {
                 continue;
             };
             for limb in store.limbs_of(dragon) {
-                if self.selected(selector, (Target::Entity(level, limb.id), View::Entity(level, limb)), origin) {
+                if self.selected(
+                    selector,
+                    (Target::Entity(level, limb.id), View::Entity(level, limb)),
+                    origin,
+                ) {
                     result.push(Target::Entity(level, limb.id));
                     if result.len() >= limit {
                         return;
@@ -253,15 +349,23 @@ impl Game {
         let origin = selector.origin(source);
         if selector.current_entity {
             let current = source.entity.and_then(Target::player).filter(|&id| {
-                self.player(id)
-                    .is_some_and(|player| self.selected(selector, (Target::Player(id), View::Player(player)), &origin))
+                self.player(id).is_some_and(|player| {
+                    self.selected(
+                        selector,
+                        (Target::Player(id), View::Player(player)),
+                        &origin,
+                    )
+                })
             });
             return Ok(current.into_iter().collect());
         }
         let limit = selector.result_limit();
         let mut result = Vec::new();
         let candidates: Vec<ConnectionId> = if selector.world_limited {
-            self.entities.get(source.level).map(|store| store.players_in_order()).unwrap_or_default()
+            self.entities
+                .get(source.level)
+                .map(|store| store.players_in_order())
+                .unwrap_or_default()
         } else {
             self.in_game().map(|(id, _)| id).collect()
         };
@@ -269,7 +373,11 @@ impl Game {
             let Some(player) = self.player(id) else {
                 continue;
             };
-            if self.selected(selector, (Target::Player(id), View::Player(player)), &origin) {
+            if self.selected(
+                selector,
+                (Target::Player(id), View::Player(player)),
+                &origin,
+            ) {
                 result.push(id);
                 if result.len() >= limit {
                     if selector.world_limited {
@@ -284,7 +392,9 @@ impl Game {
 
     pub(in crate::game) fn player_by_name(&self, name: &str) -> Option<ConnectionId> {
         self.in_game()
-            .find(|(_, player)| calcite_java::character::equals_ignore_case(&player.profile.name, name))
+            .find(|(_, player)| {
+                calcite_java::character::equals_ignore_case(&player.profile.name, name)
+            })
             .map(|(id, _)| id)
     }
 
@@ -299,36 +409,60 @@ impl Game {
         for store in &self.entities {
             store.apply_tag_journal(&journal);
         }
-        let player_tags = |connection| self.player(connection).map(|player| player.entity_tags().into_iter().map(str::to_owned).collect()).unwrap_or_default();
+        let player_tags = |connection| {
+            self.player(connection)
+                .map(|player| {
+                    player
+                        .entity_tags()
+                        .into_iter()
+                        .map(str::to_owned)
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
         self.entities[level].tagged(tag, &player_tags)
     }
 
     pub(in crate::game) fn target_by_uuid(&self, uuid: u128) -> Option<Target> {
         (0..self.entities.len()).find_map(|level| {
-            let player = self
-                .in_game()
-                .find(|(_, player)| player.profile.id == uuid && self.in_level(level, player.entity_id()));
+            let player = self.in_game().find(|(_, player)| {
+                player.profile.id == uuid && self.in_level(level, player.entity_id())
+            });
             match player {
                 Some((id, _)) => Some(Target::Player(id)),
-                None => self.entities[level].entity_with_uuid(uuid).map(|id| Target::Entity(level, id)),
+                None => self.entities[level]
+                    .entity_with_uuid(uuid)
+                    .map(|id| Target::Entity(level, id)),
             }
         })
     }
 
     fn in_level(&self, level: usize, entity: i32) -> bool {
-        self.entities.get(level).is_some_and(|store| store.has_player(entity))
+        self.entities
+            .get(level)
+            .is_some_and(|store| store.has_player(entity))
     }
 
-    fn sort_and_limit<T: Copy + Into<Target>>(&self, selector: &EntitySelector, origin: &Anchor, mut result: Vec<T>) -> Vec<T> {
+    fn sort_and_limit<T: Copy + Into<Target>>(
+        &self,
+        selector: &EntitySelector,
+        origin: &Anchor,
+        mut result: Vec<T>,
+    ) -> Vec<T> {
         if result.len() > 1 {
             let distance = |target: &T| {
-                self.view((*target).into())
-                    .map_or(0.0, |view| distance_squared(view.position(), origin.position))
+                self.view((*target).into()).map_or(0.0, |view| {
+                    distance_squared(view.position(), origin.position)
+                })
             };
             match selector.order {
                 Order::Arbitrary => {}
-                Order::Nearest => result.sort_by(|left, right| distance(left).total_cmp(&distance(right))),
-                Order::Furthest => result.sort_by(|left, right| distance(right).total_cmp(&distance(left))),
+                Order::Nearest => {
+                    result.sort_by(|left, right| distance(left).total_cmp(&distance(right)))
+                }
+                Order::Furthest => {
+                    result.sort_by(|left, right| distance(right).total_cmp(&distance(left)))
+                }
                 Order::Random => shuffle(&mut result),
             }
         }
@@ -336,14 +470,22 @@ impl Game {
         result
     }
 
-    fn selected(&self, selector: &EntitySelector, (target, view): (Target, View), origin: &Anchor) -> bool {
-        selector.filters.iter().all(|filter| self.matches(filter, (target, view)))
+    fn selected(
+        &self,
+        selector: &EntitySelector,
+        (target, view): (Target, View),
+        origin: &Anchor,
+    ) -> bool {
+        selector
+            .filters
+            .iter()
+            .all(|filter| self.matches(filter, (target, view)))
             && origin
                 .area
                 .is_none_or(|area| area.intersects(&view.bounding_box(&self.shared)))
-            && selector
-                .range
-                .is_none_or(|range| range.matches_squared(distance_squared(view.position(), origin.position)))
+            && selector.range.is_none_or(|range| {
+                range.matches_squared(distance_squared(view.position(), origin.position))
+            })
     }
 }
 

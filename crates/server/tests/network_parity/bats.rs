@@ -15,7 +15,8 @@ const ROOST: &[&str] = &[
     "tick freeze",
     "fill 24 -57 -3 28 -57 3 minecraft:stone",
 ];
-const HANGING: &str = "summon bat 24.5 -58.3 -1.5 {NoAI:1b,BatFlags:1b,Rotation:[0f,0f],Tags:[\"hanging\"]}";
+const HANGING: &str =
+    "summon bat 24.5 -58.3 -1.5 {NoAI:1b,BatFlags:1b,Rotation:[0f,0f],Tags:[\"hanging\"]}";
 const ROOSTERS: &[&str] = &[
     "summon bat 26.5 -58.6 0.5 {NoAI:1b,BatFlags:0b,Rotation:[0f,0f],Tags:[\"awake\"]}",
     "summon bat 28.5 -59 2.5 {NoAI:1b,Rotation:[90f,0f],Tags:[\"fresh\"]}",
@@ -50,11 +51,15 @@ const CAVE: &[&str] = &[
     "fill 22 -60 -2 30 -56 2 minecraft:glass hollow",
     "setblock 26 -57 0 minecraft:stone",
 ];
-const SLEEPER: &str = "summon bat 26.5 -58 0.5 {PersistenceRequired:1b,BatFlags:1b,Rotation:[0f,0f]}";
+const SLEEPER: &str =
+    "summon bat 26.5 -58 0.5 {PersistenceRequired:1b,BatFlags:1b,Rotation:[0f,0f]}";
 const SLEEP_TICKS: u64 = 40;
 const VISIT: &[&str] = &["tp @s 23.5 -59 0.5 -90 0"];
 const WAKE_TICKS: u64 = 1;
-const WAKE_CHECKS: &[&str] = &["execute if entity @e[type=bat,nbt={BatFlags:0b}]", "kill @e[type=bat]"];
+const WAKE_CHECKS: &[&str] = &[
+    "execute if entity @e[type=bat,nbt={BatFlags:0b}]",
+    "kill @e[type=bat]",
+];
 const FLIGHT: &[&str] = &[
     "gamerule random_tick_speed 0",
     "gamerule mob_drops false",
@@ -63,12 +68,18 @@ const FLIGHT: &[&str] = &[
     "tick freeze",
     "fill 22 -60 -3 30 -54 3 minecraft:glass hollow",
 ];
-const FLYER: &str = "summon bat 26.5 -57 0.5 {Silent:1b,PersistenceRequired:1b,BatFlags:0b,Rotation:[0f,0f]}";
+const FLYER: &str =
+    "summon bat 26.5 -57 0.5 {Silent:1b,PersistenceRequired:1b,BatFlags:0b,Rotation:[0f,0f]}";
 const FLIGHT_TICKS: u64 = 60;
 const FLIGHT_CHECKS: &[&str] = &["execute if entity @e[type=bat,nbt={BatFlags:0b}]"];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "bats", &[(OPERATOR, roost), (OPERATOR, wake), (OPERATOR, flight)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "bats",
+        &[(OPERATOR, roost), (OPERATOR, wake), (OPERATOR, flight)],
+    )
 }
 
 fn roost(session: &mut Session) {

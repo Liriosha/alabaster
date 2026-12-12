@@ -22,7 +22,10 @@ pub fn poi_types() -> &'static [PoiTypeData] {
 }
 
 pub fn poi_type_of_state(state: u32) -> Option<u16> {
-    POI_TYPE_BY_STATE.get(state as usize).filter(|&&id| id != u8::MAX).map(|&id| u16::from(id))
+    POI_TYPE_BY_STATE
+        .get(state as usize)
+        .filter(|&&id| id != u8::MAX)
+        .map(|&id| u16::from(id))
 }
 
 pub fn professions() -> &'static [ProfessionData] {
@@ -30,5 +33,8 @@ pub fn professions() -> &'static [ProfessionData] {
 }
 
 pub fn villager_type_of_biome(biome: &str) -> Option<&'static str> {
-    VILLAGER_TYPE_BY_BIOME.iter().find(|(name, _)| *name == biome).map(|(_, kind)| *kind)
+    VILLAGER_TYPE_BY_BIOME
+        .iter()
+        .find(|(name, _)| *name == biome)
+        .map(|(_, kind)| *kind)
 }

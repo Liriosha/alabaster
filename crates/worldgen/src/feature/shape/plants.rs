@@ -6,7 +6,12 @@ use crate::feature::kinds::mossy_carpet;
 use crate::feature::level::LevelReader;
 use crate::feature::survive::{attaches_to, can_attach_to, has_any_face};
 
-const VINE_SIDES: [Direction; 4] = [Direction::North, Direction::East, Direction::South, Direction::West];
+const VINE_SIDES: [Direction; 4] = [
+    Direction::North,
+    Direction::East,
+    Direction::South,
+    Direction::West,
+];
 
 fn air() -> Option<BlockState> {
     Some(BlockState::AIR)
@@ -43,22 +48,41 @@ pub(super) fn update_shape<L: ShapeLevel + ?Sized>(
         ShapeClass::Survives => (!update.survives(level, state)).then_some(BlockState::AIR),
         ShapeClass::DoublePlant => {
             let lower = property(state, "half") == Some("lower");
-            let other_half = neighbor.block() == state.block() && property(neighbor, "half") != property(state, "half");
+            let other_half = neighbor.block() == state.block()
+                && property(neighbor, "half") != property(state, "half");
             if !direction.is_horizontal() && lower == (direction == Direction::Up) && !other_half {
                 return air();
             }
-            if lower && direction == Direction::Down && !update.survives(level, state) { air() } else { None }
+            if lower && direction == Direction::Down && !update.survives(level, state) {
+                air()
+            } else {
+                None
+            }
         }
         ShapeClass::Vine => {
             if direction == Direction::Down {
                 return None;
             }
             let updated = vine_state(state, level, position);
-            Some(if has_vine_faces(updated) { updated } else { BlockState::AIR })
+            Some(if has_vine_faces(updated) {
+                updated
+            } else {
+                BlockState::AIR
+            })
         }
-        ShapeClass::Cocoa if Some(direction) == facing(state) && !update.survives(level, state) => air(),
-        ShapeClass::ShelfMushroom if Some(direction.opposite()) == facing(state) && !update.survives(level, state) => air(),
-        ShapeClass::SporeBlossom if direction == Direction::Up && !update.survives(level, state) => air(),
+        ShapeClass::Cocoa if Some(direction) == facing(state) && !update.survives(level, state) => {
+            air()
+        }
+        ShapeClass::ShelfMushroom
+            if Some(direction.opposite()) == facing(state) && !update.survives(level, state) =>
+        {
+            air()
+        }
+        ShapeClass::SporeBlossom
+            if direction == Direction::Up && !update.survives(level, state) =>
+        {
+            air()
+        }
         ShapeClass::Cocoa | ShapeClass::ShelfMushroom | ShapeClass::SporeBlossom => None,
         ShapeClass::TickUnlessSurvives => {
             if !update.survives(level, state) {
@@ -66,28 +90,51 @@ pub(super) fn update_shape<L: ShapeLevel + ?Sized>(
             }
             None
         }
-        ShapeClass::HangingRoots if direction == Direction::Up && !update.survives(level, state) => air(),
+        ShapeClass::HangingRoots
+            if direction == Direction::Up && !update.survives(level, state) =>
+        {
+            air()
+        }
         ShapeClass::HangingRoots => {
             update.waterlogged_tick(level, state);
             None
         }
         ShapeClass::MangrovePropagule => {
             update.waterlogged_tick(level, state);
-            if direction == Direction::Up && !update.survives(level, state) { air() } else { None }
+            if direction == Direction::Up && !update.survives(level, state) {
+                air()
+            } else {
+                None
+            }
         }
         ShapeClass::HangingMoss => {
-            if !can_attach_to(level, Direction::Up, position) && level.block(above(position)).block() != state.block() {
+            if !can_attach_to(level, Direction::Up, position)
+                && level.block(above(position)).block() != state.block()
+            {
                 level.schedule_block_tick(position, state.block(), 1);
             }
-            Some(with_flag(state, "tip", level.block(below(position)).block() != state.block()))
+            Some(with_flag(
+                state,
+                "tip",
+                level.block(below(position)).block() != state.block(),
+            ))
         }
         ShapeClass::BambooStalk => {
             if !update.survives(level, state) {
                 level.schedule_block_tick(position, state.block(), 1);
             }
-            let older = neighbor.block() == state.block() && property(neighbor, "age") > property(state, "age");
+            let older = neighbor.block() == state.block()
+                && property(neighbor, "age") > property(state, "age");
             if direction == Direction::Up && older {
-                Some(with(state, "age", if property(state, "age") == Some("0") { "1" } else { "0" }))
+                Some(with(
+                    state,
+                    "age",
+                    if property(state, "age") == Some("0") {
+                        "1"
+                    } else {
+                        "0"
+                    },
+                ))
             } else {
                 None
             }
@@ -97,9 +144,15 @@ pub(super) fn update_shape<L: ShapeLevel + ?Sized>(
                 return air();
             }
             let updated = mossy_carpet::updated(state, level, position, false);
-            Some(if mossy_carpet::has_faces(updated) { updated } else { BlockState::AIR })
+            Some(if mossy_carpet::has_faces(updated) {
+                updated
+            } else {
+                BlockState::AIR
+            })
         }
-        ShapeClass::HugeMushroom if neighbor.block() == state.block() => Some(with_flag(state, direction.name(), false)),
+        ShapeClass::HugeMushroom if neighbor.block() == state.block() => {
+            Some(with_flag(state, direction.name(), false))
+        }
         ShapeClass::HugeMushroom => None,
         ShapeClass::SeaPickle => {
             if !update.survives(level, state) {
@@ -120,11 +173,17 @@ pub(super) fn update_shape<L: ShapeLevel + ?Sized>(
             if !has_any_face(state) {
                 return air();
             }
-            if !flag(state, direction.name()) || attaches_to(level, direction, direction.relative(position), neighbor) {
+            if !flag(state, direction.name())
+                || attaches_to(level, direction, direction.relative(position), neighbor)
+            {
                 return Some(state);
             }
             let removed = with_flag(state, direction.name(), false);
-            Some(if has_any_face(removed) { removed } else { BlockState::AIR })
+            Some(if has_any_face(removed) {
+                removed
+            } else {
+                BlockState::AIR
+            })
         }
         other => unreachable!("{other:?} isn't a plant's shape class"),
     }
@@ -134,7 +193,11 @@ pub fn has_vine_faces(state: BlockState) -> bool {
     flag(state, "up") || VINE_SIDES.iter().any(|side| flag(state, side.name()))
 }
 
-pub fn vine_state<L: LevelReader + ?Sized>(mut state: BlockState, level: &L, position: [i32; 3]) -> BlockState {
+pub fn vine_state<L: LevelReader + ?Sized>(
+    mut state: BlockState,
+    level: &L,
+    position: [i32; 3],
+) -> BlockState {
     let up = above(position);
     if flag(state, "up") {
         state = with_flag(state, "up", can_attach_to(level, Direction::Up, position));
@@ -154,7 +217,12 @@ pub fn vine_state<L: LevelReader + ?Sized>(mut state: BlockState, level: &L, pos
     state
 }
 
-fn vine_supported<L: LevelReader + ?Sized>(vine: Block, level: &L, position: [i32; 3], side: Direction) -> bool {
+fn vine_supported<L: LevelReader + ?Sized>(
+    vine: Block,
+    level: &L,
+    position: [i32; 3],
+    side: Direction,
+) -> bool {
     if can_attach_to(level, side, position) {
         return true;
     }

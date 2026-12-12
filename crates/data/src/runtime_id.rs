@@ -12,7 +12,11 @@ pub struct RuntimeId {
 
 impl RuntimeId {
     pub const fn new(registry: &'static str, name: &'static str) -> RuntimeId {
-        RuntimeId { registry, name, resolved: AtomicU32::new(UNRESOLVED) }
+        RuntimeId {
+            registry,
+            name,
+            resolved: AtomicU32::new(UNRESOLVED),
+        }
     }
 
     pub fn name(&self) -> &'static str {
@@ -24,7 +28,8 @@ impl RuntimeId {
         if cached != UNRESOLVED {
             return cached as usize;
         }
-        let id = entry_id(self.registry, self.name).unwrap_or_else(|| panic!("{} is missing from {}", self.name, self.registry));
+        let id = entry_id(self.registry, self.name)
+            .unwrap_or_else(|| panic!("{} is missing from {}", self.name, self.registry));
         if synchronized_installed() {
             self.resolved.store(id, Ordering::Relaxed);
         }

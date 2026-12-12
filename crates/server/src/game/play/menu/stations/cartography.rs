@@ -21,7 +21,9 @@ fn is(stack: &ItemStack, name: &str) -> bool {
 }
 
 fn extendable(stack: &ItemStack) -> bool {
-    tags().get(ITEMS, EXTENDABLE_MAPS).is_some_and(|members| members.contains(&stack.item))
+    tags()
+        .get(ITEMS, EXTENDABLE_MAPS)
+        .is_some_and(|members| members.contains(&stack.item))
 }
 
 fn processed(map: &ItemStack, kind: u16) -> ItemStack {
@@ -46,7 +48,13 @@ impl PlayListener {
         }
     }
 
-    fn chart(&mut self, map: &ItemStack, additional: &ItemStack, current: Option<&ItemStack>, acting: &mut Acting) {
+    fn chart(
+        &mut self,
+        map: &ItemStack,
+        additional: &ItemStack,
+        current: Option<&ItemStack>,
+        acting: &mut Acting,
+    ) {
         let mut maps = acting.shared.world.maps.lock();
         let Some(data) = map_id(map).and_then(|id| maps.get(id)) else {
             return;

@@ -135,12 +135,22 @@ fn loot(session: &mut Session) {
         }
     }
     let spawn = "loot spawn ~ ~ ~ mine ~ ~-1 ~";
-    session.awaiting(&format!("/{spawn}"), &[play::chat_command(spawn)], picks_up, STEP);
+    session.awaiting(
+        &format!("/{spawn}"),
+        &[play::chat_command(spawn)],
+        picks_up,
+        STEP,
+    );
     suggest(session, LOOT_SUGGESTIONS);
 }
 
 pub fn give(session: &mut Session, command: &str) {
-    session.awaiting(&format!("/{command}"), &[play::chat_command(command)], sets_slot, STEP);
+    session.awaiting(
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+        sets_slot,
+        STEP,
+    );
 }
 
 pub fn run_giving(session: &mut Session, commands: &[&str], gives: &[&str]) {

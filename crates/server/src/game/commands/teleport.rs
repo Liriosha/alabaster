@@ -2,9 +2,9 @@ use calcite_java::format_fixed;
 use calcite_java::mth::wrap_degrees;
 use calcite_nbt::Tag;
 
+use super::super::entities::{Arriving, Crossing};
 use super::super::play::Relatives;
 use super::super::text::Text;
-use super::super::entities::{Arriving, Crossing};
 use super::super::{Game, Listener};
 use super::arguments::{anchor, entity, position};
 use super::coordinates::{Coordinates, block_containing, in_spawnable_bounds};
@@ -25,10 +25,22 @@ pub const EXECUTORS: &[(&str, Executor)] = &[
     ("teleport location", self_to_location),
     ("teleport destination", self_to_destination),
     ("teleport targets location", targets_to_location),
-    ("teleport targets location rotation", targets_to_location_facing),
-    ("teleport targets location facing facingLocation", targets_facing_location),
-    ("teleport targets location facing entity facingEntity", targets_facing_entity),
-    ("teleport targets location facing entity facingEntity facingAnchor", targets_facing_entity),
+    (
+        "teleport targets location rotation",
+        targets_to_location_facing,
+    ),
+    (
+        "teleport targets location facing facingLocation",
+        targets_facing_location,
+    ),
+    (
+        "teleport targets location facing entity facingEntity",
+        targets_facing_entity,
+    ),
+    (
+        "teleport targets location facing entity facingEntity facingAnchor",
+        targets_facing_entity,
+    ),
     ("teleport targets destination", targets_to_destination),
 ];
 
@@ -39,7 +51,14 @@ pub(super) enum Look {
 
 fn self_to_location(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let target = game.entity_or_error(&context.source)?;
-    to_location(game, context, &[target], position(context, LOCATION), None, None)
+    to_location(
+        game,
+        context,
+        &[target],
+        position(context, LOCATION),
+        None,
+        None,
+    )
 }
 
 fn self_to_destination(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -50,26 +69,56 @@ fn self_to_destination(game: &mut Game, context: &Ctx) -> Result<i32, CommandErr
 
 fn targets_to_location(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let targets = game.get_entities(entity(context, TARGETS), &context.source)?;
-    to_location(game, context, &targets, position(context, LOCATION), None, None)
+    to_location(
+        game,
+        context,
+        &targets,
+        position(context, LOCATION),
+        None,
+        None,
+    )
 }
 
 fn targets_facing_location(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let targets = game.get_entities(entity(context, TARGETS), &context.source)?;
     let look = Look::Position(position(context, FACING_LOCATION).position(&context.source));
-    to_location(game, context, &targets, position(context, LOCATION), None, Some(look))
+    to_location(
+        game,
+        context,
+        &targets,
+        position(context, LOCATION),
+        None,
+        Some(look),
+    )
 }
 
 fn targets_facing_entity(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let targets = game.get_entities(entity(context, TARGETS), &context.source)?;
     let facing = game.get_entity(entity(context, FACING_ENTITY), &context.source)?;
-    let to = context.argument(FACING_ANCHOR).map_or(Anchor::Feet, |_| anchor(context, FACING_ANCHOR));
-    to_location(game, context, &targets, position(context, LOCATION), None, Some(Look::Entity(facing, to)))
+    let to = context
+        .argument(FACING_ANCHOR)
+        .map_or(Anchor::Feet, |_| anchor(context, FACING_ANCHOR));
+    to_location(
+        game,
+        context,
+        &targets,
+        position(context, LOCATION),
+        None,
+        Some(Look::Entity(facing, to)),
+    )
 }
 
 fn targets_to_location_facing(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let targets = game.get_entities(entity(context, TARGETS), &context.source)?;
     let rotation = position(context, ROTATION);
-    to_location(game, context, &targets, position(context, LOCATION), Some(rotation), None)
+    to_location(
+        game,
+        context,
+        &targets,
+        position(context, LOCATION),
+        Some(rotation),
+        None,
+    )
 }
 
 fn targets_to_destination(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -106,7 +155,13 @@ fn to_location(
         let same_level = view.level() == source.level;
         let moved = Relatives::position(axes.map(|relative| relative && same_level));
         let relatives = Relatives::direction(axes).union(moved).union(turned);
-        perform(game, (target, source.level), position, relatives, facing.unwrap_or(current))?;
+        perform(
+            game,
+            (target, source.level),
+            position,
+            relatives,
+            facing.unwrap_or(current),
+        )?;
         if let Some(look) = &look {
             look_at(game, target, source.anchor == Anchor::Eyes, look);
         }
@@ -123,14 +178,26 @@ fn to_location(
 fn location_message(form: &str, subject: Tag, coordinates: [Tag; 3]) -> Tag {
     let mut arguments = vec![subject];
     arguments.extend(coordinates);
-    Text::translatable(&format!("commands.teleport.success.location.{form}"), arguments).into_tag()
+    Text::translatable(
+        &format!("commands.teleport.success.location.{form}"),
+        arguments,
+    )
+    .into_tag()
 }
 
 fn first_name(game: &Game, source: &CommandSource, targets: &[Target]) -> Option<Tag> {
-    targets.first().filter(|_| game.shows_success(source, true)).map(|&first| game.display_name_of(first))
+    targets
+        .first()
+        .filter(|_| game.shows_success(source, true))
+        .map(|&first| game.display_name_of(first))
 }
 
-fn to_entity(game: &mut Game, context: &Ctx, targets: &[Target], destination: Target) -> Result<i32, CommandError> {
+fn to_entity(
+    game: &mut Game,
+    context: &Ctx,
+    targets: &[Target],
+    destination: Target,
+) -> Result<i32, CommandError> {
     let named = first_name(game, &context.source, targets);
     for &target in targets {
         let Some(view) = game.view(destination) else {
@@ -143,14 +210,30 @@ fn to_entity(game: &mut Game, context: &Ctx, targets: &[Target], destination: Ta
     Ok(game.send_tracked(
         &context.source,
         targets,
-        |subject| entity_message("single", named.unwrap_or(subject), &game.display_name_of(destination)),
-        |count| entity_message("multiple", Tag::Int(count), &game.display_name_of(destination)),
+        |subject| {
+            entity_message(
+                "single",
+                named.unwrap_or(subject),
+                &game.display_name_of(destination),
+            )
+        },
+        |count| {
+            entity_message(
+                "multiple",
+                Tag::Int(count),
+                &game.display_name_of(destination),
+            )
+        },
     ))
 }
 
 fn entity_message(form: &str, subject: Tag, destination: &Tag) -> Tag {
     let arguments = vec![subject, destination.clone()];
-    Text::translatable(&format!("commands.teleport.success.entity.{form}"), arguments).into_tag()
+    Text::translatable(
+        &format!("commands.teleport.success.entity.{form}"),
+        arguments,
+    )
+    .into_tag()
 }
 
 pub(super) fn look_at(game: &mut Game, target: Target, from_eyes: bool, look: &Look) {
@@ -162,7 +245,10 @@ pub(super) fn look_at(game: &mut Game, target: Target, from_eyes: bool, look: &L
                 return;
             };
             let eyes = anchor == Anchor::Eyes;
-            (view.anchor_position(shared, eyes), Some((view.entity_id(), eyes)))
+            (
+                view.anchor_position(shared, eyes),
+                Some((view.entity_id(), eyes)),
+            )
         }
     };
     match target {
@@ -197,7 +283,10 @@ fn perform(
             if game.player(id).is_some_and(|player| player.is_removed()) {
                 return Ok(());
             }
-            if game.player(id).is_some_and(|player| player.level_index() != level) {
+            if game
+                .player(id)
+                .is_some_and(|player| player.level_index() != level)
+            {
                 game.teleport_player_across(id, level, (position, rotation, relatives));
                 return Ok(());
             }
@@ -216,15 +305,38 @@ fn perform(
             let Some(entity) = game.entities[from].member_or_limb(id) else {
                 return Ok(());
             };
-            let (current, [current_y_rot, current_x_rot]) = (entity.body.position, entity.body.rotation);
+            let (current, [current_y_rot, current_x_rot]) =
+                (entity.body.position, entity.body.rotation);
             let change = [0, 1, 2].map(|axis| {
-                if relatives.has_position(axis) { position[axis] - current[axis] } else { position[axis] }
+                if relatives.has_position(axis) {
+                    position[axis] - current[axis]
+                } else {
+                    position[axis]
+                }
             });
             let [y_rot, x_rot] = rotation;
-            let y_rot = wrap_degrees(if relatives.has_y_rot() { y_rot - current_y_rot } else { y_rot });
-            let x_rot = wrap_degrees(if relatives.has_x_rot() { x_rot - current_x_rot } else { x_rot });
+            let y_rot = wrap_degrees(if relatives.has_y_rot() {
+                y_rot - current_y_rot
+            } else {
+                y_rot
+            });
+            let x_rot = wrap_degrees(if relatives.has_x_rot() {
+                x_rot - current_x_rot
+            } else {
+                x_rot
+            });
             if from != level {
-                game.teleport_entity_across(from, id, &Crossing { level, position: change, rotation: [y_rot, x_rot], relatives, arriving: Arriving::Command });
+                game.teleport_entity_across(
+                    from,
+                    id,
+                    &Crossing {
+                        level,
+                        position: change,
+                        rotation: [y_rot, x_rot],
+                        relatives,
+                        arriving: Arriving::Command,
+                    },
+                );
                 return Ok(());
             }
             game.teleport_entity(level, id, change, [y_rot, x_rot], relatives);

@@ -7,7 +7,8 @@ use crate::pos::{block_node, column_node, section_node};
 use crate::sky_storage::SkyLayer;
 
 pub(crate) fn combine_brightness(sky: Option<u8>, block: u8, sky_dampen: i32) -> i32 {
-    sky.map_or(0, |sky| i32::from(sky) - sky_dampen).max(i32::from(block))
+    sky.map_or(0, |sky| i32::from(sky) - sky_dampen)
+        .max(i32::from(block))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,7 +67,10 @@ impl LevelLightEngine {
 
     pub fn run_light_updates<G: LightChunkGetter>(&mut self, chunks: &G) -> [usize; 2] {
         let block = self.block.run_light_updates(chunks);
-        let sky = self.sky.as_mut().map_or(0, |sky| sky.run_light_updates(chunks));
+        let sky = self
+            .sky
+            .as_mut()
+            .map_or(0, |sky| sky.run_light_updates(chunks));
         [block, sky]
     }
 
@@ -77,21 +81,41 @@ impl LevelLightEngine {
         }
     }
 
-    pub fn set_light_enabled<G: LightChunkGetter>(&mut self, chunks: &G, chunk_x: i32, chunk_z: i32, enable: bool) {
-        self.block.storage.set_light_enabled(column_node(chunk_x, chunk_z), enable);
+    pub fn set_light_enabled<G: LightChunkGetter>(
+        &mut self,
+        chunks: &G,
+        chunk_x: i32,
+        chunk_z: i32,
+        enable: bool,
+    ) {
+        self.block
+            .storage
+            .set_light_enabled(column_node(chunk_x, chunk_z), enable);
         if let Some(sky) = &mut self.sky {
             sky.set_sky_light_enabled(chunks, chunk_x, chunk_z, enable);
         }
     }
 
-    pub fn propagate_light_sources<G: LightChunkGetter>(&mut self, chunks: &G, chunk_x: i32, chunk_z: i32) {
+    pub fn propagate_light_sources<G: LightChunkGetter>(
+        &mut self,
+        chunks: &G,
+        chunk_x: i32,
+        chunk_z: i32,
+    ) {
         self.block.propagate_light_sources(chunks, chunk_x, chunk_z);
         if let Some(sky) = &mut self.sky {
             sky.propagate_sky_sources(chunks, chunk_x, chunk_z);
         }
     }
 
-    pub fn queue_section_data(&mut self, layer: LightLayer, x: i32, y: i32, z: i32, data: Option<DataLayer>) {
+    pub fn queue_section_data(
+        &mut self,
+        layer: LightLayer,
+        x: i32,
+        y: i32,
+        z: i32,
+        data: Option<DataLayer>,
+    ) {
         match layer {
             LightLayer::Block => self.block.queue_section_data(x, y, z, data),
             LightLayer::Sky => {
@@ -120,21 +144,49 @@ impl LevelLightEngine {
         let node = block_node(x, y, z);
         match layer {
             LightLayer::Block => self.block.light_value(node),
-            LightLayer::Sky => self.sky.as_ref().map_or(0, |sky| sky.storage.light_value(node)),
+            LightLayer::Sky => self
+                .sky
+                .as_ref()
+                .map_or(0, |sky| sky.storage.light_value(node)),
         }
     }
 
     pub fn raw_brightness(&self, x: i32, y: i32, z: i32, sky_dampen: i32) -> i32 {
-        let sky = self.sky.is_some().then(|| self.light_value(LightLayer::Sky, x, y, z));
-        combine_brightness(sky, self.light_value(LightLayer::Block, x, y, z), sky_dampen)
+        let sky = self
+            .sky
+            .is_some()
+            .then(|| self.light_value(LightLayer::Sky, x, y, z));
+        combine_brightness(
+            sky,
+            self.light_value(LightLayer::Block, x, y, z),
+            sky_dampen,
+        )
     }
 
     pub fn column_light(&self, chunk_x: i32, chunk_z: i32) -> ColumnLight {
         let sections: Vec<i32> = (self.min_light_section()..=self.max_light_section()).collect();
-        let block = sections.iter().map(|&y| self.block.storage.layer(section_node(chunk_x, y, chunk_z)).cloned()).collect();
+        let block = sections
+            .iter()
+            .map(|&y| {
+                self.block
+                    .storage
+                    .layer(section_node(chunk_x, y, chunk_z))
+                    .cloned()
+            })
+            .collect();
         let sky = self.sky.as_ref().map(|sky| {
-            let layers = sections.iter().map(|&y| sky.storage.layer(section_node(chunk_x, y, chunk_z)).cloned()).collect();
-            (sky.storage.column_bounds(column_node(chunk_x, chunk_z)), layers)
+            let layers = sections
+                .iter()
+                .map(|&y| {
+                    sky.storage
+                        .layer(section_node(chunk_x, y, chunk_z))
+                        .cloned()
+                })
+                .collect();
+            (
+                sky.storage.column_bounds(column_node(chunk_x, chunk_z)),
+                layers,
+            )
         });
         ColumnLight::new(self.min_light_section(), block, sky)
     }
@@ -142,13 +194,19 @@ impl LevelLightEngine {
     pub fn light_on_in_column(&self, chunk_x: i32, chunk_z: i32) -> bool {
         let column = column_node(chunk_x, chunk_z);
         self.block.storage.light_on_in_section(column)
-            && self.sky.as_ref().is_none_or(|sky| sky.storage.light_on_in_section(column))
+            && self
+                .sky
+                .as_ref()
+                .is_none_or(|sky| sky.storage.light_on_in_section(column))
     }
 
     pub fn take_light_updates(&mut self, layer: LightLayer) -> Vec<[i32; 3]> {
         match layer {
             LightLayer::Block => self.block.take_light_updates(),
-            LightLayer::Sky => self.sky.as_mut().map_or_else(Vec::new, LightEngine::take_light_updates),
+            LightLayer::Sky => self
+                .sky
+                .as_mut()
+                .map_or_else(Vec::new, LightEngine::take_light_updates),
         }
     }
 }

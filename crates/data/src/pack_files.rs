@@ -27,7 +27,9 @@ pub fn install_game_files(files: GameFiles) {
 }
 
 pub(crate) fn game_files() -> &'static GameFiles {
-    GAME_FILES.get().expect("the vanilla game files are installed before anything reads them")
+    GAME_FILES
+        .get()
+        .expect("the vanilla game files are installed before anything reads them")
 }
 
 pub fn vanilla_pack_files() -> &'static [PackFile] {
@@ -40,7 +42,10 @@ pub fn feature_packs() -> &'static [FeaturePack] {
 
 pub fn vanilla_structure(id: &str) -> Option<&'static [u8]> {
     let structures = &game_files().structures;
-    structures.binary_search_by(|(known, _)| (*known).cmp(id)).ok().map(|index| structures[index].1)
+    structures
+        .binary_search_by(|(known, _)| (*known).cmp(id))
+        .ok()
+        .map(|index| structures[index].1)
 }
 
 pub fn vanilla_structure_names() -> impl Iterator<Item = &'static str> {

@@ -20,9 +20,20 @@ const TELEPORTED: &[&str] = &[
     "damage Victim 100 minecraft:magic",
 ];
 const LEFT_BEHIND: &[&str] = &["data get entity @e[tag=carrier,limit=1] still_timeout"];
-const SHARE: &[&str] = &["ride Operator mount @e[tag=shared,limit=1]", "ride Victim mount @e[tag=shared,limit=1]"];
-const SHARED_LATER: &[&str] = &["data get entity @e[tag=shared,limit=1] still_timeout", "data get entity @e[tag=shared,limit=1] Passengers"];
-const CLEANUP: &[&str] = &["ride Operator dismount", "kill @e[type=happy_ghast]", "kill @e[type=item]", "tick unfreeze"];
+const SHARE: &[&str] = &[
+    "ride Operator mount @e[tag=shared,limit=1]",
+    "ride Victim mount @e[tag=shared,limit=1]",
+];
+const SHARED_LATER: &[&str] = &[
+    "data get entity @e[tag=shared,limit=1] still_timeout",
+    "data get entity @e[tag=shared,limit=1] Passengers",
+];
+const CLEANUP: &[&str] = &[
+    "ride Operator dismount",
+    "kill @e[type=happy_ghast]",
+    "kill @e[type=item]",
+    "tick unfreeze",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_parties((vanilla, None), (ours, None), GROUP, ride_and_leave)

@@ -92,9 +92,19 @@ impl BiomeSource<'_> {
         }
     }
 
-    pub fn create_noise_biomes(&self, state: &RandomState, blender: Option<&Blender>, chunk: &mut ProtoChunk, last: &mut LastResult) {
+    pub fn create_noise_biomes(
+        &self,
+        state: &RandomState,
+        blender: Option<&Blender>,
+        chunk: &mut ProtoChunk,
+        last: &mut LastResult,
+    ) {
         let mut ctx = SamplerContext::cached();
-        let min_quart = [chunk.min_block_x() >> 2, chunk.min_y() >> 2, chunk.min_block_z() >> 2];
+        let min_quart = [
+            chunk.min_block_x() >> 2,
+            chunk.min_y() >> 2,
+            chunk.min_block_z() >> 2,
+        ];
         match self {
             BiomeSource::MultiNoise(parameters) => {
                 let volume = Volume::stepped(
@@ -109,18 +119,30 @@ impl BiomeSource<'_> {
                 });
                 fill(chunk, min_quart, blender, |[x, y, z]| {
                     let index = volume.index(x - min_quart[0], y - min_quart[1], z - min_quart[2]);
-                    parameters.find(&target(climate.each_ref().map(|values| values[index])), last)
+                    parameters.find(
+                        &target(climate.each_ref().map(|values| values[index])),
+                        last,
+                    )
                 });
             }
             BiomeSource::TheEnd(biomes) => {
-                fill(chunk, min_quart, blender, |quart| biomes.at(state, &mut ctx, quart));
+                fill(chunk, min_quart, blender, |quart| {
+                    biomes.at(state, &mut ctx, quart)
+                });
             }
             BiomeSource::Fixed(biome) => fill(chunk, min_quart, blender, |_| *biome),
-            BiomeSource::Checkerboard(checkerboard) => fill(chunk, min_quart, blender, |quart| checkerboard.at(quart)),
+            BiomeSource::Checkerboard(checkerboard) => {
+                fill(chunk, min_quart, blender, |quart| checkerboard.at(quart))
+            }
         }
     }
 
-    pub fn noise_biome(&self, state: &RandomState, [x, y, z]: [i32; 3], last: &mut LastResult) -> Biome {
+    pub fn noise_biome(
+        &self,
+        state: &RandomState,
+        [x, y, z]: [i32; 3],
+        last: &mut LastResult,
+    ) -> Biome {
         let mut ctx = SamplerContext::uncached();
         match self {
             BiomeSource::MultiNoise(parameters) => {
@@ -146,10 +168,21 @@ impl Checkerboard<'_> {
 
 impl EndBiomes {
     pub(crate) fn all(&self) -> [Biome; 5] {
-        [self.center, self.highlands, self.midlands, self.islands, self.barrens]
+        [
+            self.center,
+            self.highlands,
+            self.midlands,
+            self.islands,
+            self.barrens,
+        ]
     }
 
-    pub(crate) fn at(&self, state: &RandomState, ctx: &mut SamplerContext, [x, y, z]: [i32; 3]) -> Biome {
+    pub(crate) fn at(
+        &self,
+        state: &RandomState,
+        ctx: &mut SamplerContext,
+        [x, y, z]: [i32; 3],
+    ) -> Biome {
         let chunk_x = x.wrapping_shl(2) >> 4;
         let chunk_z = z.wrapping_shl(2) >> 4;
         if i64::from(chunk_x).pow(2) + i64::from(chunk_z).pow(2) <= END_CENTER_RADIUS_SQUARED {
@@ -157,7 +190,8 @@ impl EndBiomes {
         }
         let weird_x = chunk_x.wrapping_mul(2).wrapping_add(1).wrapping_mul(8);
         let weird_z = chunk_z.wrapping_mul(2).wrapping_add(1).wrapping_mul(8);
-        let height = f64::from(state.sample(ctx, state.climate()[3], weird_x, y.wrapping_shl(2), weird_z));
+        let height =
+            f64::from(state.sample(ctx, state.climate()[3], weird_x, y.wrapping_shl(2), weird_z));
         if height > END_HIGHLANDS_ABOVE {
             self.highlands
         } else if height >= END_MIDLANDS_FROM {
@@ -170,8 +204,17 @@ impl EndBiomes {
     }
 }
 
-fn fill(chunk: &mut ProtoChunk, min_quart: [i32; 3], blender: Option<&Blender>, mut resolve: impl FnMut([i32; 3]) -> Biome) {
-    let old = if chunk.is_upgrading() { chunk.noise_biomes().cloned() } else { None };
+fn fill(
+    chunk: &mut ProtoChunk,
+    min_quart: [i32; 3],
+    blender: Option<&Blender>,
+    mut resolve: impl FnMut([i32; 3]) -> Biome,
+) {
+    let old = if chunk.is_upgrading() {
+        chunk.noise_biomes().cloned()
+    } else {
+        None
+    };
     let first = (chunk.generation_min_y() >> 4) - (chunk.min_y() >> 4);
     let count = chunk.section_count() as i32;
     let mut filled = Vec::new();
@@ -182,8 +225,11 @@ fn fill(chunk: &mut ProtoChunk, min_quart: [i32; 3], blender: Option<&Blender>, 
             for y in 0..SECTION_QUARTS {
                 for z in 0..SECTION_QUARTS {
                     let quart = [min_quart[0] + x, min_quart_y + y, min_quart[2] + z];
-                    let biome = blender.and_then(|blender| blender.biome(quart)).unwrap_or_else(|| resolve(quart));
-                    biomes[((y << 4) | (z << 2) | x) as usize] = retrogen_biome(old.as_ref(), quart, biome);
+                    let biome = blender
+                        .and_then(|blender| blender.biome(quart))
+                        .unwrap_or_else(|| resolve(quart));
+                    biomes[((y << 4) | (z << 2) | x) as usize] =
+                        retrogen_biome(old.as_ref(), quart, biome);
                 }
             }
         }
