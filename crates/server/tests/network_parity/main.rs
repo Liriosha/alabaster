@@ -170,6 +170,7 @@ mod pattern_providers;
 mod dye_components;
 mod container_loot;
 mod late_digs;
+mod wall_tops;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -1963,6 +1964,15 @@ const GROUPS: &[Group] = &[
             interaction::set_up(pair, late_digs::SETUP);
             let (vanilla, ours) = pair.addresses();
             late_digs::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: wall_tops::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            wall_tops::compare(vanilla, ours)
         },
     },
     Group {
