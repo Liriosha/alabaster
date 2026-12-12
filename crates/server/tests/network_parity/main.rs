@@ -5,6 +5,7 @@ mod books;
 mod catalysts;
 mod dolphins;
 mod debug_entities;
+mod player_triggers;
 mod sculk;
 mod sculk_drops;
 mod vibrations;
@@ -2980,6 +2981,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             puffer_stings::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: player_triggers::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            player_triggers::compare(vanilla, ours)
         },
     },
     Group {
