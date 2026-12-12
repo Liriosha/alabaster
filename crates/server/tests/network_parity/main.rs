@@ -174,6 +174,7 @@ mod wall_tops;
 mod cooling_hands;
 mod frost_griefing;
 mod spiked_water;
+mod chorus_border;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -2003,6 +2004,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             spiked_water::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: chorus_border::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            chorus_border::compare(vanilla, ours)
         },
     },
     Group {

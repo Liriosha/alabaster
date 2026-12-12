@@ -2921,7 +2921,8 @@ pub fn compare(wild: &Wild, vanilla: SocketAddr, ours: SocketAddr) -> Vec<String
     compare_scenarios((vanilla, None), (ours, None), wild.group, &[(OPERATOR, wild.script)])
 }
 
-const SEEDED_SCENES: [&str; 86] = [
+const SEEDED_SCENES: [&str; 87] = [
+    super::chorus_border::GROUP,
     super::spiked_water::GROUP,
     super::frost_griefing::GROUP,
     super::container_loot::GROUP,
