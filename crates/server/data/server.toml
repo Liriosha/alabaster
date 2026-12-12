@@ -53,7 +53,7 @@ max-backoff-exponent = 6
 brand = "vanilla"
 # The brand players see on their debug screen (F3). Vanilla sends brand above; Calcite sends this
 # instead so players can tell which server they are on, while level.dat keeps brand.
-client-brand = "Calcite"
+client-brand = "Alabaster"
 # The feature flags of a world with no experiments enabled (FeatureFlags.DEFAULT_FLAGS).
 enabled-features = ["minecraft:vanilla"]
 # The built-in data pack offered to clients (BuiltInPackSource.CORE_PACK_INFO). Its version is the
