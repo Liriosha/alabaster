@@ -491,7 +491,7 @@ impl Game {
         let Some(detailed) = self.with_drop_facts(source) else {
             return self.affect_mob(level, id, |entity, place, effects| mob::hurt(entity, source, amount, place, effects));
         };
-        let mut entity = self.entities[level].take(id)?;
+        let mut entity = self.take_related(level, id)?;
         if !matches!(entity.behavior, Behavior::Mob(_)) {
             self.entities[level].restore(entity);
             return None;
@@ -511,7 +511,7 @@ impl Game {
         id: i32,
         act: impl FnOnce(&mut Entity, &mob::Place, &mut Vec<Effect>) -> T,
     ) -> Option<T> {
-        let mut entity = self.entities[level].take(id)?;
+        let mut entity = self.take_related(level, id)?;
         if !matches!(entity.behavior, Behavior::Mob(_)) {
             self.entities[level].restore(entity);
             return None;

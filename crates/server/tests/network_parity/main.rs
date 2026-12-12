@@ -188,6 +188,7 @@ mod bed_jumps;
 mod witch_doses;
 mod glide_enchants;
 mod grass_ladders;
+mod seat_enchants;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -2143,6 +2144,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             grass_ladders::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: seat_enchants::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            seat_enchants::compare(vanilla, ours)
         },
     },
     Group {
