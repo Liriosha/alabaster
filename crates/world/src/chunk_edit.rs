@@ -106,6 +106,35 @@ impl Chunk {
         })
     }
 
+    pub fn fill_layer(&mut self, y: i32, state: BlockState) {
+        let Some(index) = self.section_index(y) else {
+            return;
+        };
+        let section = &mut self.sections[index];
+        let local = (y & 15) as usize;
+        for x in 0..16 {
+            for z in 0..16 {
+                section.set_block([x, local, z], state);
+            }
+        }
+    }
+
+    pub fn recompute_heightmaps(&mut self) {
+        let top = self
+            .sections
+            .iter()
+            .rposition(|section| !section.has_only_air())
+            .map_or(self.min_y, |section| self.min_y + section as i32 * 16 + 16);
+        for kind in HeightmapKind::ALL {
+            for z in 0..16 {
+                for x in 0..16 {
+                    let height = (self.min_y..top).rev().find(|&y| kind.is_opaque(self.block(x, y, z))).map_or(self.min_y, |y| y + 1);
+                    self.set_height(kind, x, z, height);
+                }
+            }
+        }
+    }
+
     fn update_heightmap(&mut self, kind: HeightmapKind, x: usize, y: i32, z: usize, state: BlockState) {
         let first_available = self.height(kind, x, z) + 1;
         if y <= first_available - 2 {

@@ -116,13 +116,9 @@ pub fn build_terrain(terrain: &FlatTerrain, proto: &mut Proto) {
     let min_y = proto.chunk.min_y;
     let height = proto.chunk.sections.len() * 16;
     for (index, state) in terrain.terrain_layers(height) {
-        let y = min_y + index as i32;
-        for x in 0..16 {
-            for z in 0..16 {
-                proto.chunk.set_block(x, y, z, state);
-            }
-        }
+        proto.chunk.fill_layer(min_y + index as i32, state);
     }
+    proto.chunk.recompute_heightmaps();
     proto.copy_heightmap(Heightmap::WorldSurface, Heightmap::WorldSurfaceWg);
     proto.copy_heightmap(Heightmap::OceanFloor, Heightmap::OceanFloorWg);
     for &kind in Heightmap::after(ChunkStatus::Terrain) {

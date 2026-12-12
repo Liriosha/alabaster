@@ -8,6 +8,7 @@ mod game_test_server;
 mod keystore;
 mod launch;
 mod old_lists;
+mod oversized_chunks;
 mod registries;
 mod startup;
 mod state_providers;

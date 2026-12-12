@@ -1,8 +1,13 @@
 use std::path::Path;
 
-use calcite_anvil::{HeaderProblem, RegionError};
+use calcite_anvil::{ExternalWrite, HeaderProblem, RegionError};
 
 use crate::log;
+
+pub fn log_external_write(thread: &str, write: &ExternalWrite) {
+    let ExternalWrite { x, z, bytes, path } = write;
+    log::warn_from(thread, &format!("Saving oversized chunk [{x}, {z}] ({bytes} bytes) to external file {}", path.display()));
+}
 
 pub fn log_header_problem(thread: &str, path: &Path, problem: &HeaderProblem) {
     let path = path.display();
