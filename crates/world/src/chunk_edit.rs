@@ -1,7 +1,9 @@
 use calcite_data::BlockState;
 
-use crate::chunk::{Chunk, HeightmapKind, Section, biome_registry, weights};
+use crate::chunk::{Chunk, HeightmapKind, Section, biome_registry, state as state_of, weights};
 use crate::container::{Container, Kind, Palette, ceil_log2};
+
+const LAYER_BLOCKS: u16 = 256;
 
 
 impl Section {
@@ -11,7 +13,7 @@ impl Section {
         let old = self
             .blocks
             .get_and_set(Kind::Blocks, global_bits, index, u32::from(state.id()));
-        let old = u16::try_from(old).ok().and_then(BlockState::from_id).unwrap_or(BlockState::AIR);
+        let old = state_of(old);
         let [non_air, fluids, ticking_blocks, ticking_fluids, odd_shapes, inside_effects, comparators] = weights(old);
         self.non_air -= non_air;
         self.fluids -= fluids;
@@ -29,6 +31,20 @@ impl Section {
         self.inside_effects += inside_effects;
         self.comparators += comparators;
         old
+    }
+
+    pub fn fill_layer(&mut self, y: usize, state: BlockState) {
+        let indices = y << 8..(y + 1) << 8;
+        let removed = match self.blocks.palette {
+            Palette::Single(value) => weights(state_of(value)).map(|weight| weight * LAYER_BLOCKS),
+            _ => indices.clone().map(|index| weights(state_of(self.blocks.get(index)))).fold([0; 7], |sum, weight| [0, 1, 2, 3, 4, 5, 6].map(|field| sum[field] + weight[field])),
+        };
+        self.blocks.fill(Kind::Blocks, ceil_log2(BlockState::count()), indices, u32::from(state.id()));
+        let added = weights(state).map(|weight| weight * LAYER_BLOCKS);
+        let counts = [&mut self.non_air, &mut self.fluids, &mut self.ticking_blocks, &mut self.ticking_fluids, &mut self.odd_shapes, &mut self.inside_effects, &mut self.comparators];
+        for (field, count) in counts.into_iter().enumerate() {
+            *count = *count - removed[field] + added[field];
+        }
     }
 }
 
@@ -110,29 +126,7 @@ impl Chunk {
         let Some(index) = self.section_index(y) else {
             return;
         };
-        let section = &mut self.sections[index];
-        let local = (y & 15) as usize;
-        for x in 0..16 {
-            for z in 0..16 {
-                section.set_block([x, local, z], state);
-            }
-        }
-    }
-
-    pub fn recompute_heightmaps(&mut self) {
-        let top = self
-            .sections
-            .iter()
-            .rposition(|section| !section.has_only_air())
-            .map_or(self.min_y, |section| self.min_y + section as i32 * 16 + 16);
-        for kind in HeightmapKind::ALL {
-            for z in 0..16 {
-                for x in 0..16 {
-                    let height = (self.min_y..top).rev().find(|&y| kind.is_opaque(self.block(x, y, z))).map_or(self.min_y, |y| y + 1);
-                    self.set_height(kind, x, z, height);
-                }
-            }
-        }
+        self.sections[index].fill_layer((y & 15) as usize, state);
     }
 
     fn update_heightmap(&mut self, kind: HeightmapKind, x: usize, y: i32, z: usize, state: BlockState) {

@@ -339,8 +339,8 @@ java.lang.IllegalArgumentException: {error}"));
         notifier,
     });
     log::info(&format!(
-        "Done ({:.3}s)! For help, type \"help\"",
-        level_started.elapsed().as_secs_f64()
+        "Done ({}s)! For help, type \"help\"",
+        calcite_java::format_fixed(level_started.elapsed().as_secs_f64(), 3)
     ));
     if let Some(link) = &gui {
         link.set_running(&properties.server_ip, port);

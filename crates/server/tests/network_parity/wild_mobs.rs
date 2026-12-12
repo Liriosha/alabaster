@@ -2921,7 +2921,7 @@ pub fn compare(wild: &Wild, vanilla: SocketAddr, ours: SocketAddr) -> Vec<String
     compare_scenarios((vanilla, None), (ours, None), wild.group, &[(OPERATOR, wild.script)])
 }
 
-const SEEDED_SCENES: [&str; 90] = [
+const SEEDED_SCENES: [&str; 91] = [
     super::witch_doses::GROUP,
     super::bed_jumps::GROUP,
     super::bucket_splits::GROUP,
@@ -2981,6 +2981,7 @@ const SEEDED_SCENES: [&str; 90] = [
     "bucket-fills",
     "conversions",
     "copper-golems",
+    "copper-splits",
     "drowned",
     "fishes",
     "foxes",
@@ -3014,7 +3015,7 @@ const SEEDED_SCENES: [&str; 90] = [
     "mob-climbing",
 ];
 
-const EXACT_ITEM_SCENES: [&str; 2] = ["offerings", "copper-golems"];
+const EXACT_ITEM_SCENES: [&str; 3] = ["offerings", "copper-golems", "copper-splits"];
 
 pub fn exact_items(group: &str) -> bool {
     exact_pitches(group) || EXACT_ITEM_SCENES.contains(&group)

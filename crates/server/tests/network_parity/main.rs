@@ -4332,6 +4332,15 @@ const GROUPS: &[Group] = &[
         },
     },
     Group {
+        name: copper_golems::SPLIT_GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            copper_golems::compare_splits(vanilla, ours)
+        },
+    },
+    Group {
         name: "golem-care",
         mode: Mode::Offline,
         whitelisted: &[players::OPERATOR],
