@@ -19,8 +19,8 @@ use super::services::{MockServices, MojangKey};
 use super::network_threads::record_probes;
 use super::tape::Tape;
 use super::{
-    MANIFEST_DIR, broken_stats, chunks, configuration_tasks, console, datapacks, demo, entity_files, explorer_maps, far_structures, intention, locate, light, maps, noise, players, regions, returning, saved,
-    crossing, portal_entities, portal_spawns, portals, registry_tags, reloading, send_frames, server_settings, services, speed, startup_properties, text_filter, travel,
+    MANIFEST_DIR, broken_stats, chunks, configuration_tasks, connection_ids, console, datapacks, demo, ender_eyes, hardcore, entity_files, explorer_maps, far_structures, intention, locate, light, maps, nether_anchor, noise, portal_rules, players, regions, returning, saved,
+    crossing, portal_entities, portal_spawns, portals, registry_tags, reloading, send_frames, server_settings, services, speed, startup_properties, text_filter, tick_kick, travel,
     status_request, upgraded_world, wild_mobs, world, worldgen_pack,
 };
 
@@ -148,15 +148,21 @@ pub fn free_port() -> u16 {
     port
 }
 
-const VIEW_DISTANCES: [(&str, u8); 20] = [
+const VIEW_DISTANCES: [(&str, u8); 26] = [
+    (wild_mobs::PROTECTOR_GROUP, wild_mobs::FAR_SPAWNING_DISTANCE),
+    (wild_mobs::TRADER_GROUP, wild_mobs::FAR_SPAWNING_DISTANCE),
     (wild_mobs::NOISE_SPAWNING_GROUP, wild_mobs::FAR_SPAWNING_DISTANCE),
+    (wild_mobs::SIEGE_GROUP, wild_mobs::FAR_SPAWNING_DISTANCE),
     (wild_mobs::NOISE_TICKS_GROUP, wild_mobs::FAR_SPAWNING_DISTANCE),
     (wild_mobs::NETHER_SPAWNING_GROUP, wild_mobs::FAR_SPAWNING_DISTANCE),
     (wild_mobs::END_SPAWNING_GROUP, wild_mobs::FAR_SPAWNING_DISTANCE),
     (far_structures::GROUP, far_structures::VIEW_DISTANCE),
     (explorer_maps::GROUP, explorer_maps::VIEW_DISTANCE),
     (locate::GROUP, explorer_maps::VIEW_DISTANCE),
+    (ender_eyes::GROUP, explorer_maps::VIEW_DISTANCE),
     (maps::NETHER_GROUP, portals::VIEW_DISTANCE),
+    (nether_anchor::GROUP, portals::VIEW_DISTANCE),
+    (portal_rules::GROUP, portals::VIEW_DISTANCE),
     ("chunks", chunks::VIEW_DISTANCE),
     ("travel", travel::VIEW_DISTANCE),
     (noise::GROUP, noise::VIEW_DISTANCE),
@@ -186,7 +192,10 @@ pub fn settings(group: &str) -> String {
     format!("{}|{:?}|{managed}|{filtered}", view_distance(group), group_setting(group).map(|(_, properties, files)| (properties, files)))
 }
 type GroupSetting = (&'static str, &'static str, &'static [(&'static str, &'static str)]);
-const GROUP_SETTINGS: [GroupSetting; 8] = [
+const GROUP_SETTINGS: [GroupSetting; 14] = [
+    (wild_mobs::PROTECTOR_GROUP, wild_mobs::FAR_SPAWNING_PROPERTIES, &[]),
+    (wild_mobs::TRADER_GROUP, wild_mobs::FAR_SPAWNING_PROPERTIES, &[]),
+    (wild_mobs::SIEGE_GROUP, wild_mobs::FAR_SPAWNING_PROPERTIES, &[]),
     (wild_mobs::NOISE_SPAWNING_GROUP, wild_mobs::FAR_SPAWNING_PROPERTIES, &[]),
     (wild_mobs::NOISE_TICKS_GROUP, wild_mobs::FAR_SPAWNING_PROPERTIES, &[]),
     (wild_mobs::NETHER_SPAWNING_GROUP, wild_mobs::FAR_SPAWNING_PROPERTIES, &[]),
@@ -195,9 +204,14 @@ const GROUP_SETTINGS: [GroupSetting; 8] = [
     (configuration_tasks::GROUP, configuration_tasks::PROPERTIES, configuration_tasks::FILES),
     (broken_stats::GROUP, "", broken_stats::FILES),
     (startup_properties::GROUP, startup_properties::PROPERTIES, &[]),
+    (tick_kick::GROUP, tick_kick::PROPERTIES, &[]),
+    (connection_ids::LISTED_GROUP, connection_ids::LISTED_PROPERTIES, &[]),
+    (connection_ids::SEPARATORS_GROUP, connection_ids::SEPARATORS_PROPERTIES, &[]),
 ];
 
 const MANAGED_GROUPS: [&str; 1] = [server_settings::GROUP];
+const REJECTING_GROUPS: [&str; 2] = [connection_ids::LISTED_GROUP, connection_ids::SEPARATORS_GROUP];
+const DONE: &str = "]: Done (";
 const FILTERED_GROUPS: [&str; 1] = [text_filter::GROUP];
 static MANAGEMENT_PORTS: Mutex<Vec<(u16, u16)>> = Mutex::new(Vec::new());
 
@@ -294,6 +308,7 @@ impl Side {
         datapacks::install(name, &dir.join("world"));
         light::prepare_world(name, &dir.join("world"));
         demo::prepare_world(name, &dir.join("world"));
+        hardcore::prepare_world(name, &dir.join("world"));
         let seeded = wild_mobs::seeded(name);
         let command = if vanilla {
             let mut jvm_args = vec![format!("{DISCOVERY_PROPERTY}{}", services.discovery_url)];
@@ -366,7 +381,24 @@ impl Side {
             .count())
     }
 
-    fn wait_until_ready(&self, what: &str) -> u64 {
+    fn wait_until_done(&self, what: &str) -> u64 {
+        let started = Instant::now();
+        while !fs::read_to_string(self.dir.join(STDOUT_LOG)).unwrap_or_default().lines().any(|line| line.contains(SERVER_THREAD) && line.contains(DONE)) {
+            if let Some(status) = self.exit_status() {
+                panic!("{what} exited with {status} before it started in {}:
+{}", self.dir.display(), self.log_tail());
+            }
+            assert!(started.elapsed() < STARTUP_LIMIT, "{what} did not start in {}:
+{}", self.dir.display(), self.log_tail());
+            thread::sleep(PROBE_INTERVAL);
+        }
+        0
+    }
+
+    fn wait_until_ready(&self, what: &str, group: &str) -> u64 {
+        if REJECTING_GROUPS.contains(&group) {
+            return self.wait_until_done(what);
+        }
         let started = Instant::now();
         let probe = send_frames(&[intention(PROTOCOL_VERSION, Intent::Status), status_request()]);
         let mut accepted = 0;
@@ -405,7 +437,9 @@ impl Side {
     }
 
     fn stop(&mut self) {
-        self.write_console("stop\n");
+        if self.process.as_ref().is_some_and(|process| process.child().try_wait().expect("the server can be polled").is_none()) {
+            self.write_console("stop\n");
+        }
         let started = Instant::now();
         let Some(process) = &self.process else {
             return;
@@ -453,9 +487,9 @@ impl Pair {
             EXACT_ITEM_SERVERS.lock().expect("no exact item server lookup panicked").extend([vanilla.address, ours.address]);
         }
         if !replaying {
-            record_probes(&vanilla.dir, vanilla.wait_until_ready("vanilla"));
+            record_probes(&vanilla.dir, vanilla.wait_until_ready("vanilla", name));
         }
-        record_probes(&ours.dir, ours.wait_until_ready("our server"));
+        record_probes(&ours.dir, ours.wait_until_ready("our server", name));
         if let Some(tape) = tape.as_ref().filter(|_| !replaying) {
             copy_files(&vanilla.dir, &tape.dir.join(TAPED_STARTUP));
         }

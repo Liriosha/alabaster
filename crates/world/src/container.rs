@@ -78,6 +78,7 @@ impl Container {
         }
     }
 
+    #[inline]
     pub fn get(&self, index: usize) -> u32 {
         match &self.palette {
             Palette::Single(value) => *value,
@@ -166,6 +167,20 @@ impl Container {
         Container { palette, bits, data }
     }
 
+    pub fn unpack_ids_into(&self, out: &mut [u8]) {
+        assert!(self.bits <= 8, "palette indices of {} bits don't fit a byte", self.bits);
+        if self.bits == 0 {
+            return out.fill(0);
+        }
+        let bits = usize::from(self.bits);
+        let mask = (1u64 << bits) - 1;
+        for (values, &long) in out.chunks_mut(64 / bits).zip(&self.data) {
+            for (slot, value) in values.iter_mut().enumerate() {
+                *value = ((long >> (slot * bits)) & mask) as u8;
+            }
+        }
+    }
+
     pub fn id_at(&self, index: usize) -> u32 {
         if self.bits == 0 { 0 } else { read(&self.data, self.bits, index) }
     }
@@ -180,6 +195,16 @@ impl Container {
             old
         };
         self.value_for(old)
+    }
+
+    pub fn fill(&mut self, kind: Kind, global_bits: u8, indices: std::ops::Range<usize>, value: u32) {
+        let id = self.id_for(kind, global_bits, value);
+        if self.bits == 0 {
+            return;
+        }
+        for index in indices {
+            write(&mut self.data, self.bits, index, id);
+        }
     }
 
     fn value_for(&self, id: u32) -> u32 {
@@ -322,8 +347,8 @@ impl Container {
 }
 
 const RECIPROCAL_SHIFT: u32 = 32;
-const RECIPROCALS: [u64; 65] = reciprocals();
-const PER_LONG: [usize; 65] = per_long();
+static RECIPROCALS: [u64; 65] = reciprocals();
+static PER_LONG: [usize; 65] = per_long();
 
 const fn per_long() -> [usize; 65] {
     let mut table = [0; 65];
@@ -345,12 +370,14 @@ const fn reciprocals() -> [u64; 65] {
     table
 }
 
+#[inline]
 fn locate(bits: u8, index: usize) -> (usize, usize) {
     let width = usize::from(bits);
     let long = ((index as u64 * RECIPROCALS[width]) >> RECIPROCAL_SHIFT) as usize;
     (long, (index - long * PER_LONG[width]) * width)
 }
 
+#[inline]
 fn read(data: &[u64], bits: u8, index: usize) -> u32 {
     let (long, shift) = locate(bits, index);
     ((data[long] >> shift) & ((1u64 << bits) - 1)) as u32

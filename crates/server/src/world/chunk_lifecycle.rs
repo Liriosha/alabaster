@@ -89,6 +89,7 @@ impl World {
     fn original_mobs(&self) -> OriginalMobs {
         OriginalMobs {
             spawn: self.spawn_original,
+            spawn_debug: self.spawn_debug,
             spawn_mobs: self.rules.boolean(SPAWN_MOBS),
         }
     }
@@ -177,6 +178,7 @@ impl Level {
 
     fn unload(&mut self, index: usize, pos: (i32, i32), game_time: i64) -> Option<SaveJob> {
         self.settle(pos);
+        self.lent_noise.returned(pos);
         self.blending.forget(pos);
         self.sync_column_light(pos);
         if let Some(proto) = self.protos.remove(&pos) {

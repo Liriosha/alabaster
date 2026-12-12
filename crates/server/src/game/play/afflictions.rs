@@ -51,7 +51,7 @@ impl PlayListener {
         if !can_be_affected(player_kind(), instance.effect) {
             return false;
         }
-        self.pulse = self.pulse.wrapping_add(1);
+        self.stir();
         let effect = instance.effect;
         let amplifier = instance.amplifier;
         let changed = match self.effects.get_mut(effect) {
@@ -122,8 +122,7 @@ impl PlayListener {
         let effects = self.effects.loot_facts();
         let level = &arena.shared.world.levels[self.level];
         let origin = self.movement.body.position;
-        let random = &level.sound_seeds;
-        self.trigger(arena, |advancements, rewards| advancements.effects_changed(&effects, source.map(|facts| (facts, origin, level)), random, rewards));
+        self.trigger(arena, |advancements, rewards| advancements.effects_changed(&effects, source.map(|facts| (facts, origin, level)), rewards));
     }
 
     fn on_effect_updated(&mut self, instance: &EffectInstance, refresh: bool, source: Option<&calcite_loot::EntityFacts>, arena: &mut Arena) {
@@ -258,7 +257,7 @@ impl PlayListener {
             EffectKind::Saturation => self.food.eat(amplifier + 1, SATURATION_MODIFIER),
             EffectKind::Absorption => return self.entity_data.absorption() > 0.0,
             EffectKind::BadOmen => return !self.bad_omen_turns(amplifier, arena),
-            EffectKind::RaidOmen => return !self.raid_omen_ends(amplifier),
+            EffectKind::RaidOmen => return !self.raid_omen_ends(amplifier, arena.commands),
             EffectKind::Freezing => self.freeze_for_ticks(EFFECT_FREEZE_TICKS),
             _ => {}
         }

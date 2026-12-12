@@ -24,6 +24,7 @@ mod nbt_strings;
 mod network;
 mod options;
 mod outbox;
+mod performance;
 mod physics;
 mod players;
 mod properties;

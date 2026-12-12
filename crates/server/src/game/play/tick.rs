@@ -9,7 +9,6 @@ use calcite_protocol::play;
 
 
 use super::pickup::Toucher;
-use crate::game::portal_process::PortalUse;
 use crate::game::sleepers::Dormitory;
 use crate::game::entities::{Hearing, Reach};
 
@@ -100,8 +99,7 @@ impl PlayListener {
             advancements.levitation(start, position, duration, &mut rewards);
         }
         if let Some((impact, cause)) = &blasted {
-            let random = &shared.world.levels[rewards.level].sound_seeds;
-            advancements.fall_after_explosion((*impact, position), cause.as_deref(), random, &mut rewards);
+            advancements.fall_after_explosion((*impact, position), cause.as_deref(), &mut rewards);
         }
         if let Some(start) = ridden {
             advancements.ride_entity_in_lava(start, position, &mut rewards);
@@ -123,16 +121,15 @@ impl PlayListener {
         }
     }
 
-    pub fn begin_tick(&mut self, commands: &Outbox, shared: &mut Shared, dormitory: Option<&mut Dormitory>) -> Option<PortalUse> {
+    pub fn begin_tick(&mut self, commands: &Outbox, shared: &mut Shared, dormitory: Option<&mut Dormitory>) {
         self.send_block_ack(commands);
         self.movement.begin_tick();
         if self.spectating_unloaded(shared, commands) {
-            return None;
+            return;
         }
         self.timers.tick_sleep(self.is_sleeping());
         self.tick_bed(dormitory, commands, shared);
         self.swinging.tick();
-        self.handle_portal(shared)
     }
 
     pub fn tick_connection(
@@ -446,6 +443,7 @@ impl PlayListener {
             poses: &shared.settings.play.poses,
             scale: self.attributes.scale(),
             context: &context,
+            colliders: &self.movement.body.colliders,
         };
         let stance = Stance {
             sleeping: self.entity_data.sleeping_pos().is_some(),
