@@ -10,6 +10,7 @@ mod launch;
 mod old_lists;
 mod registries;
 mod startup;
+mod state_providers;
 mod structure_refs;
 mod unfinished_starts;
 #[path = "../network_parity/regions.rs"]

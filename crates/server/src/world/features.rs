@@ -26,6 +26,10 @@ use super::{Level, Slot};
 const DEFAULT_GEN_DEPTH: i32 = 384;
 
 impl LevelReader for Level {
+    fn log_error(&mut self, message: String) {
+        crate::log::error(&message);
+    }
+
     fn block_entity_shape(&self, pos: Pos) -> Option<BlockEntityShape> {
         self.block_entity_collision(pos)
     }
@@ -204,6 +208,10 @@ impl<'l> Growing<'l> {
 }
 
 impl LevelReader for Growing<'_> {
+    fn log_error(&mut self, message: String) {
+        crate::log::error(&message);
+    }
+
     fn block_entity_shape(&self, pos: Pos) -> Option<BlockEntityShape> {
         self.level.block_entity_collision(pos)
     }
@@ -331,9 +339,6 @@ impl FeatureLevel for Growing<'_> {
         true
     }
 
-    fn log_error(&mut self, message: String) {
-        crate::log::error(&message);
-    }
 
     fn set_gateway_exit(&mut self, pos: Pos, exit: Pos, exact: bool) {
         if let Some(Data::Gateway(gateway)) = self.level.block_entity_mut(pos).map(|entity| &mut entity.data) {

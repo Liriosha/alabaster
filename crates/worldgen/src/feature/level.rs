@@ -35,6 +35,7 @@ pub trait LevelReader {
     fn seed(&self) -> i64;
     fn gen_depth(&self) -> i32;
     fn block_light(&self, position: [i32; 3]) -> i32;
+    fn log_error(&mut self, message: String);
 
     fn sea_level(&self) -> i32 {
         self.generation().sea_level
@@ -148,8 +149,6 @@ pub trait FeatureLevel: LevelReader {
 
     fn set_spawner_entity(&mut self, random: &mut Self::Random, position: [i32; 3], entity: fn(&mut Self::Random) -> &'static str) -> bool;
 
-    fn log_error(&mut self, message: String);
-
     fn set_gateway_exit(&mut self, position: [i32; 3], exit: [i32; 3], exact: bool);
 
     fn safe_set_block(&mut self, random: &mut Self::Random, position: [i32; 3], state: BlockState, can_replace: impl Fn(BlockState) -> bool) {
@@ -169,6 +168,10 @@ pub trait FeatureLevel: LevelReader {
 }
 
 impl LevelReader for Region<'_> {
+    fn log_error(&mut self, message: String) {
+        Region::log_error(self, message);
+    }
+
     fn block(&self, position: [i32; 3]) -> BlockState {
         Region::block(self, position)
     }
@@ -343,10 +346,6 @@ impl FeatureLevel for Region<'_> {
         };
         *spawned = Some(entity(random));
         true
-    }
-
-    fn log_error(&mut self, message: String) {
-        Region::log_error(self, message);
     }
 
     fn set_gateway_exit(&mut self, position: [i32; 3], target: [i32; 3], exact: bool) {
