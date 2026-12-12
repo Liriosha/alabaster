@@ -1,6 +1,7 @@
 mod bonus;
 mod crash;
 mod folders;
+mod frozen_debug;
 mod game_test_server;
 #[path = "../common/keystore.rs"]
 mod keystore;
@@ -8,6 +9,7 @@ mod launch;
 mod old_lists;
 mod registries;
 mod startup;
+mod structure_refs;
 #[path = "../network_parity/regions.rs"]
 mod regions;
 #[path = "../network_parity/saved.rs"]

@@ -16,11 +16,13 @@ use super::http::{Received, read_request};
 use super::hub::Hub;
 use super::rpc::{Dispatch, Failure, Reply, handle_text};
 use super::spec::Method;
+use crate::clock::Moment;
 use crate::log;
 use crate::messages::Event;
 use crate::remote::generic::current_thread;
 
 const POLL: Duration = Duration::from_millis(10);
+const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 const READ_CHUNK: usize = 16384;
 const TAIL_WARNING: &str = "An exceptionCaught() event was fired, and it reached at the tail of the pipeline. It usually means the last handler in the pipeline did not handle the exception.";
 
@@ -55,12 +57,14 @@ pub fn start(stream: TcpStream, address: SocketAddr, hub: &Arc<Hub>) {
 fn serve(stream: TcpStream, address: SocketAddr, id: u32, hub: &Arc<Hub>) {
     let shown = log::loggable_address(address, true);
     log_connection(id, &format!("Management connection opened for {shown}"));
+    let opened = Moment::now();
     let outbox = hub.register(id);
     if stream.set_nonblocking(false).and_then(|()| stream.set_read_timeout(Some(POLL))).and_then(|()| stream.set_nodelay(true)).is_ok() {
-        let mut session = Session { id, hub, outbox, pending: Vec::new(), upgraded: false };
+        let mut session = Session { id, hub, outbox, pending: Vec::new(), upgraded: false, opened };
         match hub.tls.clone() {
             Some(config) => {
-                if let Some(secured) = super::tls::accept(config, stream, &hub.running) {
+                let waiting = || hub.running.load(Ordering::Relaxed) && opened.elapsed() < HANDSHAKE_TIMEOUT;
+                if let Some(secured) = super::tls::accept(config, stream, &waiting) {
                     session.run(secured);
                 }
             }
@@ -81,6 +85,7 @@ struct Session<'a> {
     outbox: Receiver<String>,
     pending: Vec<u8>,
     upgraded: bool,
+    opened: Moment,
 }
 
 enum Step {
@@ -92,6 +97,9 @@ impl Session<'_> {
     fn run(&mut self, mut socket: impl Socket) {
         let mut decoder = Decoder::default();
         while self.hub.running.load(Ordering::Relaxed) {
+            if !self.upgraded && self.opened.elapsed() >= HANDSHAKE_TIMEOUT {
+                break;
+            }
             let step = if self.upgraded { self.read_frames(&mut socket, &mut decoder) } else { self.read_http(&mut socket) };
             match step {
                 Ok(Step::Continue) => {}

@@ -324,7 +324,8 @@ java.lang.IllegalArgumentException: {error}"));
         live,
         online_mode: properties.online_mode,
         prevent_proxy_connections: properties.prevent_proxy_connections,
-        allowed_connection_ids: properties.allowed_connection_ids.split(',').map(str::trim).filter(|id| !id.is_empty()).map(str::to_owned).collect(),
+        allowed_connection_ids: (!properties.allowed_connection_ids.is_empty())
+            .then(|| properties.allowed_connection_ids.split(',').map(str::trim).filter(|id| !id.is_empty()).map(str::to_owned).collect()),
         legacy_status: properties.enable_legacy_status,
         keys,
         compression_threshold: crate::messages::requested_compression(properties.network_compression_threshold),
