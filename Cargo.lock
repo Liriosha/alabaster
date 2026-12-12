@@ -628,7 +628,6 @@ dependencies = [
  "gethostname",
  "getrandom 0.4.3",
  "hmac",
- "httparse",
  "jiff",
  "mimalloc",
  "pbkdf2",

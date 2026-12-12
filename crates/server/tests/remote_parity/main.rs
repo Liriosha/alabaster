@@ -5,6 +5,7 @@ mod keystore;
 mod launch;
 mod tls;
 mod management;
+mod management_http;
 mod query;
 mod rcon;
 #[allow(dead_code)]
@@ -114,6 +115,11 @@ fn management_matches_vanilla() {
 #[test]
 fn management_idle_handshake_matches_vanilla() {
     compare_with("management-idle", (management::PROPERTIES, management::READY), management::idle_transcript, management_side);
+}
+
+#[test]
+fn management_http_matches_vanilla() {
+    compare_with("management-http", (management::PROPERTIES, management::READY), management_http::transcript, management_side);
 }
 
 #[test]
