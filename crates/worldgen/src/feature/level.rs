@@ -36,6 +36,7 @@ pub trait LevelReader {
     fn gen_depth(&self) -> i32;
     fn block_light(&self, position: [i32; 3]) -> i32;
     fn log_error(&mut self, message: String);
+    fn is_server_level(&self) -> bool;
 
     fn sea_level(&self) -> i32 {
         self.generation().sea_level
@@ -82,6 +83,18 @@ pub trait LevelReader {
 
     fn fluid(&self, position: [i32; 3]) -> Fluid {
         fluid(self.block(position))
+    }
+
+    fn loading_block(&mut self, position: [i32; 3]) -> BlockState {
+        self.block(position)
+    }
+
+    fn loading_fluid(&mut self, position: [i32; 3]) -> Fluid {
+        fluid(self.loading_block(position))
+    }
+
+    fn loading_height(&mut self, kind: HeightmapKind, x: i32, z: i32) -> i32 {
+        self.height(kind, x, z)
     }
 
     fn is_empty_block(&self, position: [i32; 3]) -> bool {
@@ -170,6 +183,10 @@ pub trait FeatureLevel: LevelReader {
 impl LevelReader for Region<'_> {
     fn log_error(&mut self, message: String) {
         Region::log_error(self, message);
+    }
+
+    fn is_server_level(&self) -> bool {
+        false
     }
 
     fn block(&self, position: [i32; 3]) -> BlockState {

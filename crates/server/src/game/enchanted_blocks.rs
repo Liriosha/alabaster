@@ -68,6 +68,10 @@ impl LevelReader for Obstructed<'_> {
         crate::log::error(&message);
     }
 
+    fn is_server_level(&self) -> bool {
+        true
+    }
+
     fn block_entity_shape(&self, pos: Pos) -> Option<BlockEntityShape> {
         LevelReader::block_entity_shape(self.level, pos)
     }
