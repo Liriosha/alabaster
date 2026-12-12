@@ -46,6 +46,7 @@ fn animals() -> Vec<String> {
 
 fn dyeing(party: &mut Party<'_>) {
     alone(party);
+    party.session(OPERATOR).transcript.confirm_teleports = true;
     commands(party, SETUP, SETTLE);
     freeze(party);
     let animals = animals();
