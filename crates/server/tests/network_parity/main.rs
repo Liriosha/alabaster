@@ -166,6 +166,7 @@ mod plant_bonemeal;
 mod lightning_mobs;
 mod gameplay_overrides;
 mod custom_enchantable;
+mod pattern_providers;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -1922,6 +1923,15 @@ const GROUPS: &[Group] = &[
             interaction::set_up(pair, custom_enchantable::SETUP);
             let (vanilla, ours) = pair.addresses();
             custom_enchantable::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: pattern_providers::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            pattern_providers::compare(vanilla, ours)
         },
     },
     Group {
