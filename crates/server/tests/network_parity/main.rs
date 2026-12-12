@@ -184,6 +184,8 @@ mod loot_limits;
 mod bucket_splits;
 mod shulker_ice;
 mod stone_hearts;
+mod bed_jumps;
+mod witch_doses;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -2103,6 +2105,24 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             stone_hearts::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: bed_jumps::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            bed_jumps::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: witch_doses::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            witch_doses::compare(vanilla, ours)
         },
     },
     Group {
