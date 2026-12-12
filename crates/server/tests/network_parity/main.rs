@@ -180,6 +180,7 @@ mod negative_cooking;
 mod slot_limits;
 mod missing_pools;
 mod high_fire;
+mod loot_limits;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -2063,6 +2064,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             high_fire::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: loot_limits::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            loot_limits::compare(vanilla, ours)
         },
     },
     Group {
