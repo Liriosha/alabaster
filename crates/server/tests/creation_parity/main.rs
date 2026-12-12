@@ -10,6 +10,7 @@ mod old_lists;
 mod registries;
 mod startup;
 mod structure_refs;
+mod unfinished_starts;
 #[path = "../network_parity/regions.rs"]
 mod regions;
 #[path = "../network_parity/saved.rs"]

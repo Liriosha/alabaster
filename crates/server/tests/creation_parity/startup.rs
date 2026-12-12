@@ -7,6 +7,8 @@ const READY: &str = "]: Done (";
 const TIMING_DEPENDENT: [&str; 1] = ["Preparing spawn area: "];
 const LEVEL_SAVE: &str = "Saving chunks for level";
 const ELAPSED: &str = "Time elapsed: ";
+const LOCATING: &str = "]: Locating element ";
+const TOOK: &str = " took ";
 const CRASH_REPORT: &str = "This crash report has been saved to: ";
 const CAUGHT_THREAD: &str = "Caught exception in thread Thread[";
 const WORKER: &str = "[Worker-Main-";
@@ -93,6 +95,11 @@ fn normalize(record: &str) -> String {
     }
     if let Some(start) = record.find(ELAPSED) {
         record.replace_range(start + ELAPSED.len().., "<n> ms");
+    }
+    if record.contains(LOCATING)
+        && let Some(start) = record.rfind(TOOK)
+    {
+        record.replace_range(start + TOOK.len().., "<n> ms");
     }
     if let Some(start) = record.find(CAUGHT_THREAD)
         && let Some(end) = record[start..].find(']')
