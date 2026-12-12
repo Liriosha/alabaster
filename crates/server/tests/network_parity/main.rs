@@ -169,6 +169,7 @@ mod custom_enchantable;
 mod pattern_providers;
 mod dye_components;
 mod container_loot;
+mod late_digs;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -1952,6 +1953,16 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             container_loot::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: late_digs::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[late_digs::MINER, late_digs::ONLOOKER],
+        run: |pair| {
+            interaction::set_up(pair, late_digs::SETUP);
+            let (vanilla, ours) = pair.addresses();
+            late_digs::compare(vanilla, ours)
         },
     },
     Group {
