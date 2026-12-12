@@ -178,6 +178,7 @@ mod chorus_border;
 mod empty_lecterns;
 mod negative_cooking;
 mod slot_limits;
+mod missing_pools;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -2043,6 +2044,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             slot_limits::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: missing_pools::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            missing_pools::compare(vanilla, ours)
         },
     },
     Group {
