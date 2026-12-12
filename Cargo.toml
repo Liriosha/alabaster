@@ -37,6 +37,7 @@ calcite-registries = { path = "crates/registries" }
 calcite-gamefiles = { path = "crates/gamefiles" }
 calcite-byte-compare = { path = "crates/byte-compare" }
 calcite-console = { path = "crates/console" }
+calcite-reparse = { path = "crates/reparse" }
 calcite-mark = { path = "crates/mark" }
 core-math = "1.4"
 libm = "0.2.16"

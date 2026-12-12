@@ -7,6 +7,7 @@ mod game_test_server;
 #[path = "../common/keystore.rs"]
 mod keystore;
 mod launch;
+mod links;
 mod old_lists;
 mod oversized_chunks;
 mod registries;

@@ -65,6 +65,7 @@ gui = ["dep:eframe", "dep:winit"]
 rustix.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+calcite-reparse.workspace = true
 windows.workspace = true
 windows-registry.workspace = true
 gethostname.workspace = true
