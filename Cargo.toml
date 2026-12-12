@@ -84,6 +84,9 @@ all = { level = "warn", priority = -1 }
 [profile.dev.package.rsa]
 opt-level = 3
 
+[profile.dev.package.calcite-protocol]
+opt-level = 3
+
 [profile.dev.package.calcite-byte-compare]
 opt-level = 3
 debug-assertions = false
