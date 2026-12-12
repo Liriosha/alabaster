@@ -11,7 +11,7 @@ use calcite_world::{Chunk, ChunkStorage, ReadFailure, SavedParts, serialize};
 
 use super::chunk_report::{ChunkReporter, Storage};
 use super::loader::{Read, Request};
-use super::region_log::{log_external_write, log_header_problem, log_stream_problem};
+use super::region_log::{log_region_reports, log_stream_problem};
 use super::save_pacing::{Next, Pacing};
 use super::workers::{Dispatch, Work};
 use super::proto::{Proto, serialize_proto};
@@ -295,14 +295,5 @@ fn read(storage: &mut ChunkStorage, pos: (i32, i32)) -> Result<Option<Compound>,
             Ok(None)
         }
         Err(ReadFailure::Broken(error)) => Err(error),
-    }
-}
-
-fn log_region_reports(storage: &mut ChunkStorage) {
-    for (path, problem) in storage.take_header_problems() {
-        log_header_problem(IO_THREAD, &path, &problem);
-    }
-    for write in storage.take_external_writes() {
-        log_external_write(IO_THREAD, &write);
     }
 }
