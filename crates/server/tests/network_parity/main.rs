@@ -173,6 +173,7 @@ mod late_digs;
 mod wall_tops;
 mod cooling_hands;
 mod frost_griefing;
+mod spiked_water;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -1993,6 +1994,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             frost_griefing::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: spiked_water::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            spiked_water::compare(vanilla, ours)
         },
     },
     Group {
