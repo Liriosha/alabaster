@@ -218,7 +218,7 @@ impl Game {
                 Signal::SulfurPush(cube, at) => self.touched_at(id, at, |game| game.sulfur_push_player(level, cube, id)),
                 Signal::ForgiveDead(block) => self.forgive_dead_player(level, id, block),
                 Signal::ThrownPickup(picked) => self.thrown_pickup_by_player(id, &picked.0, picked.1),
-                Signal::RaidOmen { origin, amplifier } => self.create_or_extend_raid(id, origin, amplifier),
+                Signal::RaidOmen { origin, amplifier, packets } => self.create_or_extend_raid(id, (origin, amplifier), packets),
             }
         }
         self.spawn_block_drops(level);

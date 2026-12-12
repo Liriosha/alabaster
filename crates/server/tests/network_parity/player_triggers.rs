@@ -9,6 +9,7 @@ use super::interaction::{MAIN_HAND, Sequence};
 use super::join::Session;
 use super::players::OPERATOR;
 use super::scenario::compare_scattered_scenarios;
+use super::spawned::last_spawned;
 
 pub const GROUP: &str = "player-triggers";
 const SETTLE: Duration = Duration::from_millis(1500);
@@ -80,6 +81,14 @@ const MORNING: &[&str] = &[
     "setblock 21 -62 11 dirt",
 ];
 
+const WOLF: &[&str] = &[
+    "tp @s 0.5 -60 0.5 0 0",
+    r#"summon wolf 0.5 -60 2.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,UUID:[I;9,9,1,5]}"#,
+    "item replace entity @s weapon.mainhand with bone",
+];
+const FEEDS: usize = 8;
+const NO_WOLF: &[&str] = &["kill @e[type=wolf]", "item replace entity @s weapon.mainhand with air"];
+
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scattered_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, feats)])
 }
@@ -105,6 +114,7 @@ fn feats(session: &mut Session) {
     run(session, SNOWMAN);
     session.step("builds a snow golem", &[operator.place_on_top([0, -59, 4])], STEP);
     run(session, MELTED);
+    session.listen("the snow golem's body goes", SETTLE);
     run(session, VICTIM);
     session.listen("kills a pig", SETTLE);
     run(session, BEACON);
@@ -119,7 +129,19 @@ fn feats(session: &mut Session) {
     session.listen("a zombie kills the operator", SETTLE);
     session.step("respawns", &[play::client_command(PERFORM_RESPAWN)], SETTLE);
     run(session, BEDTIME);
+    session.listen("the zombie's body goes", SETTLE);
     session.step("sleeps in a bed", &[operator.click(MAIN_HAND, [0, -60, -3], Direction::Up, TOP)], SETTLE);
     session.step("gets up", &[play::player_command(ANY_ENTITY, PlayerAction::StopSleeping)], SETTLE);
     run(session, MORNING);
+    tame(session);
+}
+
+fn tame(session: &mut Session) {
+    run(session, WOLF);
+    let wolf = last_spawned(session, "minecraft:wolf");
+    let fed = play::interact(&play::InteractRequest { entity: wolf, hand: MAIN_HAND, location: [0.0, 0.5, 0.0], secondary: false });
+    for feed in 1..=FEEDS {
+        session.step(&format!("feeds the wolf bone {feed}"), std::slice::from_ref(&fed), STEP);
+    }
+    run(session, NO_WOLF);
 }
