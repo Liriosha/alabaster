@@ -167,6 +167,7 @@ mod lightning_mobs;
 mod gameplay_overrides;
 mod custom_enchantable;
 mod pattern_providers;
+mod dye_components;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -1932,6 +1933,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             pattern_providers::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: dye_components::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            dye_components::compare(vanilla, ours)
         },
     },
     Group {
