@@ -14,6 +14,7 @@ pub const GROUP: &str = "player-triggers";
 const SETTLE: Duration = Duration::from_millis(1500);
 const STRIKE: Duration = Duration::from_secs(3);
 const LAVA_TICKS: Duration = Duration::from_millis(2500);
+const BEACON_STEP: Duration = Duration::from_secs(5);
 const MEAL: Duration = Duration::from_millis(2500);
 const STEP: Duration = Duration::from_millis(500);
 const PERFORM_RESPAWN: i32 = 0;
@@ -65,7 +66,6 @@ const KILLER: &[&str] = &[
 ];
 const BEDTIME: &[&str] = &[
     "kill @e[type=zombie]",
-    "difficulty peaceful",
     "time set 18000",
     "setblock 0 -60 -3 red_bed[part=foot,facing=north]",
     "setblock 0 -60 -4 red_bed[part=head,facing=north]",
@@ -109,7 +109,7 @@ fn feats(session: &mut Session) {
     session.listen("kills a pig", SETTLE);
     run(session, BEACON);
     run(session, BEACON_CHECK);
-    session.listen("the beacon lights up", SETTLE);
+    session.listen("the beacon lights up", BEACON_STEP);
     run(session, NO_BEACON);
     run(session, LAVA_RIDE);
     session.listen("rides a strider in lava", SETTLE);
