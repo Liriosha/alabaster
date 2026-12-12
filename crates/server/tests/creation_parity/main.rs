@@ -1,5 +1,6 @@
 mod bonus;
 mod crash;
+mod debug_world;
 mod folders;
 mod frozen_debug;
 mod game_test_server;

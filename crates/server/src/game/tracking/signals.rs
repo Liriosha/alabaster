@@ -29,6 +29,7 @@ impl Game {
     }
 
     pub(in crate::game) fn settle_after_command(&mut self) {
+        self.add_all_worldgen_entities();
         if let &[id] = self.joined.as_slice()
             && !self.shared.world.follow_ups.reshaped()
             && self.settle_quiet_player(id)

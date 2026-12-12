@@ -204,6 +204,7 @@ pub fn generation_hooks() -> crate::world::GenerationHooks {
         finalize: entities::finalize_structure_entity,
         create: entities::create_structure_entity,
         spawn_original: spawning::spawn_original_mobs,
+        spawn_debug: spawning::spawn_debug_entities,
     }
 }
 pub use spawning::check as check_spawning;

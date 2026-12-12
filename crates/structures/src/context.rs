@@ -68,7 +68,7 @@ impl<'a> Dimension<'a> {
         match self.generator {
             Generator::Noise { state, noise, .. } => noise.base_height(state, [x, z], [self.min_y, self.height], kind),
             Generator::Flat(terrain) => terrain.base_height(kind, [self.min_y, self.height]),
-            Generator::Debug(_) => 0,
+            Generator::Debug(_) => self.min_y,
         }
     }
 
