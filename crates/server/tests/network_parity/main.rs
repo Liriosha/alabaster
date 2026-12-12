@@ -186,6 +186,7 @@ mod shulker_ice;
 mod stone_hearts;
 mod bed_jumps;
 mod witch_doses;
+mod glide_enchants;
 mod adventure_predicates;
 mod block_hits;
 mod special_breaks;
@@ -2123,6 +2124,15 @@ const GROUPS: &[Group] = &[
         run: |pair| {
             let (vanilla, ours) = pair.addresses();
             witch_doses::compare(vanilla, ours)
+        },
+    },
+    Group {
+        name: glide_enchants::GROUP,
+        mode: Mode::Offline,
+        whitelisted: &[players::OPERATOR],
+        run: |pair| {
+            let (vanilla, ours) = pair.addresses();
+            glide_enchants::compare(vanilla, ours)
         },
     },
     Group {
