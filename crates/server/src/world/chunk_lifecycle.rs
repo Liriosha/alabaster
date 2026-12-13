@@ -116,8 +116,8 @@ impl World {
             level.chunk_map.purge_tickets();
         }
         level.chunk_map.stage_player_tickets();
-        if let Some(worldgen) = level.generator.worldgen() {
-            worldgen.trim_idle_caches();
+        if level.generator.worldgen().is_some_and(|worldgen| worldgen.trim_idle_caches()) {
+            self.templates.lock().forget_reloadable();
         }
         let mobs = self.original_mobs();
         self.update_chunk_map(index, mobs);

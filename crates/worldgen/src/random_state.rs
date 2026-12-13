@@ -106,15 +106,16 @@ impl RandomState {
         }
     }
 
-    pub fn trim_if_idle(&self) {
+    pub fn trim_if_idle(&self) -> bool {
         let mut usage = self.usage();
         if usage.idle_since.is_none_or(|since| since.elapsed() < IDLE_TRIM) {
-            return;
+            return false;
         }
         usage.idle_since = None;
         *self.buffer_pools.lock().expect("no thread panics holding the pools") = Vec::new();
         *self.corners.lock().expect("no thread panics holding the corners") = CornerColumns::default();
         *self.kept_levels() = HashMap::new();
+        true
     }
 
     fn usage(&self) -> std::sync::MutexGuard<'_, Usage> {

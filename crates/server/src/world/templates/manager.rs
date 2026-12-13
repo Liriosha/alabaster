@@ -1,5 +1,5 @@
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -19,18 +19,20 @@ pub struct TemplateManager {
     generated: PathBuf,
     pack_files: HashMap<String, Vec<u8>>,
     cache: HashMap<String, Option<Loaded>>,
+    packed: HashSet<String>,
 }
 
 pub struct Loaded {
     pub size: [i32; 3],
     pub author: String,
     template: Arc<worldgen::Template>,
+    reloadable: bool,
 }
 
 impl Loaded {
-    fn new(template: StructureTemplate) -> Loaded {
+    fn new(template: StructureTemplate, reloadable: bool) -> Loaded {
         let compact = worldgen::Template::new(template.size, template.palettes, template.entities);
-        Loaded { size: template.size, author: template.author, template: Arc::new(compact) }
+        Loaded { size: template.size, author: template.author, template: Arc::new(compact), reloadable }
     }
 
     pub fn structure(&self) -> StructureTemplate {
@@ -48,6 +50,7 @@ impl SharedTemplates {
             generated: generated.to_owned(),
             pack_files: HashMap::new(),
             cache: HashMap::new(),
+            packed: HashSet::new(),
         })))
     }
 
@@ -65,6 +68,7 @@ impl TemplateManager {
     pub fn set_pack_files(&mut self, files: HashMap<String, Vec<u8>>) {
         self.pack_files = files;
         self.cache.clear();
+        self.packed.clear();
         worldgen::forget_all();
     }
 
@@ -82,7 +86,7 @@ impl TemplateManager {
 
     pub fn store(&mut self, id: &str, template: StructureTemplate) {
         worldgen::forget(id);
-        self.cache.insert(id.to_owned(), Some(Loaded::new(template)));
+        self.cache.insert(id.to_owned(), Some(Loaded::new(template, false)));
     }
 
     pub fn set_entities(&mut self, id: &str, entities: Vec<TemplateEntity>) {
@@ -90,7 +94,7 @@ impl TemplateManager {
         if let Some(Some(loaded)) = self.cache.get_mut(id) {
             let mut template = loaded.structure();
             template.entities = entities;
-            *loaded = Loaded::new(template);
+            *loaded = Loaded::new(template, false);
         }
     }
 
@@ -103,8 +107,25 @@ impl TemplateManager {
         ids
     }
 
+    pub fn forget_reloadable(&mut self) {
+        let before = self.cache.len();
+        let packed = &mut self.packed;
+        self.cache.retain(|id, loaded| {
+            let reloadable = loaded.as_ref().is_some_and(|loaded| loaded.reloadable);
+            if reloadable {
+                packed.insert(id.clone());
+            }
+            !reloadable
+        });
+        if self.cache.len() < before {
+            self.cache.shrink_to_fit();
+            worldgen::forget_all();
+        }
+    }
+
     pub fn remove(&mut self, id: &str) {
         self.cache.remove(id);
+        self.packed.remove(id);
         worldgen::forget(id);
     }
 
@@ -125,7 +146,11 @@ impl TemplateManager {
     }
 
     fn load(&self, id: &str) -> Option<Loaded> {
-        self.load_generated(id).or_else(|| self.load_pack(id)).map(Loaded::new)
+        let generated = if self.packed.contains(id) { None } else { self.load_generated(id) };
+        match generated {
+            Some(template) => Some(Loaded::new(template, false)),
+            None => self.load_pack(id).map(|template| Loaded::new(template, true)),
+        }
     }
 
     fn load_generated(&self, id: &str) -> Option<StructureTemplate> {

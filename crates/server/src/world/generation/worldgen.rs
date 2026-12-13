@@ -160,10 +160,8 @@ impl Worldgen {
         }
     }
 
-    pub fn trim_idle_caches(&self) {
-        if let Some(noise) = self.noise_terrain() {
-            noise.state.trim_if_idle();
-        }
+    pub fn trim_idle_caches(&self) -> bool {
+        self.noise_terrain().is_some_and(|noise| noise.state.trim_if_idle())
     }
 
     fn noise_terrain(&self) -> Option<&NoiseTerrain> {
