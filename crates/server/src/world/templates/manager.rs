@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -139,8 +140,18 @@ impl TemplateManager {
     }
 
     fn load_pack(&self, id: &str) -> Option<StructureTemplate> {
-        let bytes = self.pack_files.get(id).map(Vec::as_slice).or_else(|| calcite_data::vanilla_structure(id))?;
-        match decode_file(bytes) {
+        let bytes = match self.pack_files.get(id) {
+            Some(bytes) => Cow::Borrowed(bytes.as_slice()),
+            None => match calcite_data::vanilla_structure(id)? {
+                Ok(bytes) => Cow::Owned(bytes),
+                Err(error) => {
+                    log::error(&format!("Couldn't load structure {id}
+{error}"));
+                    return None;
+                }
+            },
+        };
+        match decode_file(&bytes) {
             Ok(decoded) => Some(nbt::load(decoded)),
             Err(error) => {
                 log::error(&format!("Couldn't load structure {id}\n{error}"));
