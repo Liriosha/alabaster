@@ -164,10 +164,7 @@ fn biome_container(biomes: &BlockBiomes) -> Container {
         return Container::single(u32::from(palette[0]));
     }
     let entries = palette.iter().map(|&biome| u32::from(biome)).collect();
-    Container::from_ids(ContainerKind::Biomes, Palette::Indirect(entries), biomes.bits(), |slot| {
-        let biome = biomes.at(slot);
-        palette.iter().position(|&known| known == biome).expect("a filled section registers every biome it holds") as u32
-    })
+    Container::from_ids(ContainerKind::Biomes, Palette::Indirect(entries), biomes.bits(), |slot| biomes.id(slot) as u32)
 }
 
 fn noise_containers(grid: &ChunkBiomes) -> Vec<Container> {
