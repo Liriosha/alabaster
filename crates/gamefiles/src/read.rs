@@ -103,7 +103,7 @@ fn find<'a>(archive: &ZipArchive, entry: &'a ZipEntry, namespaces: &mut Namespac
             return Ok(None);
         };
         if path == METADATA {
-            return Ok(Some(Found::Metadata(pack, text(archive, entry)?.leak())));
+            return Ok(Some(Found::Metadata(pack, leak_text(text(archive, entry)?))));
         }
         return Ok(pack_file(archive, entry, path, namespaces)?.map(|file| Found::Feature(pack, file)));
     }
@@ -112,7 +112,7 @@ fn find<'a>(archive: &ZipArchive, entry: &'a ZipEntry, namespaces: &mut Namespac
     }
     if let Some((namespace, structure)) = structure_id(name) {
         let id: &'static str = format!("{namespace}:{structure}").leak();
-        return Ok(Some(Found::Structure(id, archive.read(entry)?.leak())));
+        return Ok(Some(Found::Structure(id, Box::leak(archive.read(entry)?.into_boxed_slice()))));
     }
     Ok(match name {
         LANGUAGE => Some(Found::Language(text(archive, entry)?)),
@@ -129,7 +129,7 @@ fn pack_file(archive: &ZipArchive, entry: &ZipEntry, path: &str, namespaces: &mu
         return Ok(None);
     }
     let text = minified(&text(archive, entry)?);
-    Ok(Some(PackFile { namespace: namespaces.intern(namespace), path: path.to_owned().leak(), text: text.leak() }))
+    Ok(Some(PackFile { namespace: namespaces.intern(namespace), path: path.to_owned().leak(), text: leak_text(text) }))
 }
 
 fn structure_id(name: &str) -> Option<(&str, &str)> {
@@ -139,6 +139,10 @@ fn structure_id(name: &str) -> Option<(&str, &str)> {
 
 fn text(archive: &ZipArchive, entry: &ZipEntry) -> Result<String, String> {
     String::from_utf8(archive.read(entry)?).map_err(|_| format!("{} is not UTF-8", entry.name))
+}
+
+fn leak_text(text: String) -> &'static str {
+    Box::leak(text.into_boxed_str())
 }
 
 fn minified(text: &str) -> String {
