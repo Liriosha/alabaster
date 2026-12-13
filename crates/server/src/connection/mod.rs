@@ -23,7 +23,7 @@ use login::LoginState;
 
 
 const RATE_PERIOD: std::time::Duration = std::time::Duration::from_secs(1);
-const KEPT_CAPACITY: usize = 64 * 1024;
+const KEPT_CAPACITY: usize = 16 * 1024;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Flow {
