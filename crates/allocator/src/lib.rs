@@ -1,0 +1,14 @@
+use libmimalloc_sys::{mi_option_set, mi_option_t};
+use mimalloc::MiMalloc;
+
+#[global_allocator]
+static ALLOCATOR: MiMalloc = MiMalloc;
+
+const PAGE_FULL_RETAIN: mi_option_t = 36;
+
+pub fn tune() {
+    #[cfg(target_os = "linux")]
+    let _ = rustix::thread::disable_transparent_huge_pages(true);
+    // SAFETY: mimalloc's options are plain integers it reads on every use; this runs first in main, before any other thread exists, as mi_option_set requires.
+    unsafe { mi_option_set(PAGE_FULL_RETAIN, 0) };
+}
