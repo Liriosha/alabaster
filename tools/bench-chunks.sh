@@ -34,7 +34,7 @@ while (( quiet < quiet_seconds )); do
   last=$now
 done
 finished=$(date +%s%N)
-peak=$(awk '/VmHWM/ { printf "%.0f", $2 / 1024 }' "/proc/$server/status")
+peak=$(( $(memory_kb "$server" VmHWM) / 1024 ))
 echo "stop" >&"$console"
 exec {console}>&-
 wait "$server" || true
