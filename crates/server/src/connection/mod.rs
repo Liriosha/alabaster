@@ -23,7 +23,7 @@ use login::LoginState;
 
 
 const RATE_PERIOD: std::time::Duration = std::time::Duration::from_secs(1);
-const KEPT_OUT_CAPACITY: usize = 64 * 1024;
+const KEPT_CAPACITY: usize = 64 * 1024;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Flow {
@@ -175,7 +175,7 @@ impl Connection<'_> {
                     return internal_exception(crate::log::connection_reset());
                 }
                 self.out.clear();
-                self.out.shrink_to(KEPT_OUT_CAPACITY);
+                self.out.shrink_to(KEPT_CAPACITY);
             }
             if flow == Flow::Close {
                 return self.closed_by.take().unwrap_or_else(closed_by_client);
@@ -217,6 +217,7 @@ impl Connection<'_> {
             }
         }
         buffer.drain(..consumed);
+        buffer.shrink_to(KEPT_CAPACITY);
         flow
     }
 
