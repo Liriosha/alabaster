@@ -58,7 +58,7 @@ getrandom = { version = "0.4", features = ["sys_rng"] }
 socket2 = "0.6"
 mimalloc = { version = "0.1", default-features = false }
 smallvec = "1"
-rustix = { version = "1", default-features = false, features = ["std", "fs", "process"] }
+rustix = { version = "1", default-features = false, features = ["std", "fs", "process", "thread"] }
 windows = { version = "0.62", features = ["System_Diagnostics"] }
 windows-registry = "0.6"
 gethostname = "1.1"
