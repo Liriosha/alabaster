@@ -332,8 +332,8 @@ impl Game {
     }
 
     pub(super) fn player_moved(&mut self, id: ConnectionId, delta: [f64; 3], others: &mut Vec<Vec<u8>>) {
-        self.flush_signals(id);
-        self.move_in_chunk_map(id);
+        let waypoint_at = self.flush_signals_moved(id);
+        self.move_in_chunk_map_after(id, waypoint_at);
         let obstacles = self.disk_obstacles(id);
         let colliders = self.teleport_facts(id);
         if let Some(Peer {
@@ -371,6 +371,10 @@ impl Game {
     }
 
     pub(super) fn move_in_chunk_map(&mut self, id: ConnectionId) {
+        self.move_in_chunk_map_after(id, None);
+    }
+
+    fn move_in_chunk_map_after(&mut self, id: ConnectionId, waypoint_at: Option<[f64; 3]>) {
         let Some(player) = self.player(id).filter(|player| !player.is_removed()) else {
             return;
         };
@@ -385,15 +389,16 @@ impl Game {
         }
         self.update_viewer(level, id);
         self.move_chunk_tickets(id);
+        let mut view_changed = false;
         if let Some(Peer {
             listener: Listener::Play(player),
             commands,
             ..
         }) = self.peers.get_mut(&id)
         {
-            player.update_chunks(commands, &mut self.shared);
+            view_changed = player.update_chunks(commands, &mut self.shared);
         }
-        if self.player(id).is_some_and(|player| player.receive_range() > 0.0) {
+        if (view_changed || waypoint_at != Some(position)) && self.player(id).is_some_and(|player| player.receive_range() > 0.0) {
             self.with_waypoints(level, Lens::Current, |waypoints, lookout| waypoints.update_player(lookout, id));
         }
     }
@@ -554,7 +559,13 @@ fn refresh_sight(sight: &Sight, (level, entity, tracked): (usize, i32, &mut Trac
     let dx = watcher.position[0] - position[0];
     let dz = watcher.position[2] - position[2];
     let near = dx * dx + dz * dz <= visible_range * visible_range;
-    let seen = seen_here.contains(&entity);
+    let seen = if tracked.seen_by.is_empty() {
+        false
+    } else if tracked.seen_by.len() <= 4 {
+        tracked.seen_by.contains(&viewer)
+    } else {
+        seen_here.contains(&entity)
+    };
     if !near && !seen {
         return;
     }

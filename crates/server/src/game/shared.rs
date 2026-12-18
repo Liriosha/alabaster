@@ -172,6 +172,40 @@ impl Shared {
     pub(super) fn world_and_ids(&mut self) -> (&mut World, &Cell<i32>) {
         (&mut self.world, &self.entity_ids)
     }
+
+    pub(super) fn world_and_arrivals(&mut self) -> (&mut World, &Cell<i32>, ProfileLookup<'_>) {
+        (
+            &mut self.world,
+            &self.entity_ids,
+            ProfileLookup {
+                services: &self.services,
+                user_cache: &mut self.user_cache,
+                online_mode: self.properties.online_mode,
+            },
+        )
+    }
+}
+
+pub(super) struct ProfileLookup<'a> {
+    services: &'a Arc<Services>,
+    user_cache: &'a mut UserCache,
+    online_mode: bool,
+}
+
+impl ProfileLookup<'_> {
+    pub(super) fn profile_id(&mut self, name: &str) -> Option<u128> {
+        let services = Arc::clone(self.services);
+        let resolve_offline = !self.online_mode;
+        if let Some(profile) = self.user_cache.get(name, |lowered| {
+            super::commands::profiles::lookup_game_profile(&services, lowered, resolve_offline)
+        }) {
+            return Some(profile.id);
+        }
+        if !self.online_mode {
+            return Some(crate::messages::Profile::offline(name.to_owned()).id);
+        }
+        crate::players::mob_owner(&services, self.user_cache, name)
+    }
 }
 
 impl super::entities::LoadHost for Shared {
@@ -180,14 +214,12 @@ impl super::entities::LoadHost for Shared {
     }
 
     fn profile_id(&mut self, name: &str) -> Option<u128> {
-        if let Some(profile) = self.profile_named(name) {
-            return Some(profile.id);
+        ProfileLookup {
+            services: &self.services,
+            user_cache: &mut self.user_cache,
+            online_mode: self.properties.online_mode,
         }
-        if !self.properties.online_mode {
-            return Some(crate::messages::Profile::offline(name.to_owned()).id);
-        }
-        let services = Arc::clone(&self.services);
-        crate::players::mob_owner(&services, &mut self.user_cache, name)
+        .profile_id(name)
     }
 }
 

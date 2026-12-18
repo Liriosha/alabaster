@@ -137,6 +137,7 @@ mod waxing;
 mod wear;
 
 pub use advancements::{Broadcast, Hooked, Hurt, KillingBlow, PendingReward, PlayerAdvancements, advancement_name};
+pub(in crate::game) use damage::player_pulse;
 pub use breaking::{BlockDrop, item_name};
 pub use transforming::{InteractDrop, chest_partner, optional_state, particle_event};
 pub use advancing::Granting;
@@ -769,14 +770,14 @@ impl PlayListener {
             .set_sprinting(sprinting, settings.sprint_speed_bonus);
     }
 
-    pub fn update_chunks(&mut self, commands: &Outbox, shared: &mut Shared) {
+    pub fn update_chunks(&mut self, commands: &Outbox, shared: &mut Shared) -> bool {
         if self.combat.removed {
-            return;
+            return false;
         }
         let distance = view_distance(self.information.view_distance, shared.properties.view_distance);
         let center = chunk_of(self.movement.body.position);
         let alive = self.is_alive();
-        self.chunks.update(&shared.world, self.level, (center, distance), alive, commands);
+        self.chunks.update(&shared.world, self.level, (center, distance), alive, commands)
     }
 
     pub fn chunk_map_entry(&self, shared: &Shared) -> ((i32, i32), bool) {

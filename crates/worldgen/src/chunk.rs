@@ -68,19 +68,31 @@ impl HeightmapKind {
         }
     }
 
+    #[inline]
     pub fn is_opaque(self, state: BlockState) -> bool {
-        static MOTION: OnceLock<BlockTag> = OnceLock::new();
-        static NO_LEAVES: OnceLock<BlockTag> = OnceLock::new();
-        let motion = || MOTION.get_or_init(|| BlockTag::load(MOTION_BLOCKING_TAG)).contains(state.block());
+        let (motion, no_leaves) = heightmap_tags();
+        self.is_opaque_with(state, motion, no_leaves)
+    }
+
+    #[inline(always)]
+    fn is_opaque_with(self, state: BlockState, motion: &BlockTag, no_leaves: &BlockTag) -> bool {
         match self {
             HeightmapKind::WorldSurfaceWg | HeightmapKind::WorldSurface => !state.is_air(),
-            HeightmapKind::OceanFloorWg | HeightmapKind::OceanFloor => motion(),
-            HeightmapKind::MotionBlocking => motion() || state.has_fluid(),
-            HeightmapKind::MotionBlockingNoLeaves => {
-                NO_LEAVES.get_or_init(|| BlockTag::load(NO_LEAVES_TAG)).contains(state.block()) || state.has_fluid()
-            }
+            HeightmapKind::OceanFloorWg | HeightmapKind::OceanFloor => motion.contains(state.block()),
+            HeightmapKind::MotionBlocking => motion.contains(state.block()) || state.has_fluid(),
+            HeightmapKind::MotionBlockingNoLeaves => no_leaves.contains(state.block()) || state.has_fluid(),
         }
     }
+}
+
+#[inline]
+fn heightmap_tags() -> (&'static BlockTag, &'static BlockTag) {
+    static MOTION: OnceLock<BlockTag> = OnceLock::new();
+    static NO_LEAVES: OnceLock<BlockTag> = OnceLock::new();
+    (
+        MOTION.get_or_init(|| BlockTag::load(MOTION_BLOCKING_TAG)),
+        NO_LEAVES.get_or_init(|| BlockTag::load(NO_LEAVES_TAG)),
+    )
 }
 
 const LINEAR_BITS: u8 = 4;
@@ -111,6 +123,7 @@ pub enum SectionPalette<'a> {
 }
 
 impl Blocks {
+    #[inline]
     fn get(&self, index: usize) -> BlockState {
         match self {
             Blocks::Air => BlockState::AIR,
@@ -119,12 +132,18 @@ impl Blocks {
         }
     }
 
+    #[inline]
     fn replace(&mut self, index: usize, state: BlockState) -> BlockState {
         match self {
             Blocks::Air if state == BlockState::AIR => BlockState::AIR,
             Blocks::Air => {
-                *self = Blocks::Narrow { palette: vec![BlockState::AIR], ids: Box::new([0; SECTION_BLOCKS]), last: 0, bits: 0 };
-                self.replace(index, state)
+                let mut ids = Box::new([0u8; SECTION_BLOCKS]);
+                ids[index] = 1;
+                let mut palette = Vec::with_capacity(1 << LINEAR_BITS);
+                palette.push(BlockState::AIR);
+                palette.push(state);
+                *self = Blocks::Narrow { palette, ids, last: 1, bits: LINEAR_BITS };
+                BlockState::AIR
             }
             Blocks::Narrow { palette, ids, last, bits } => {
                 let id = if palette[usize::from(*last)] == state {
@@ -151,10 +170,16 @@ impl Blocks {
         }
     }
 
+    #[cold]
     fn grow(&mut self) {
-        let Blocks::Narrow { palette, ids, bits, .. } = self else {
+        let Blocks::Narrow { palette, ids, last, bits } = self else {
             return;
         };
+        if *bits == 0 {
+            palette.reserve((1 << LINEAR_BITS) - palette.len());
+            *bits = LINEAR_BITS;
+            return;
+        }
         let grown = (*bits + 1).max(LINEAR_BITS);
         if grown > NARROW_BITS {
             *self = Blocks::Wide(Box::new(std::array::from_fn(|slot| palette[usize::from(ids[slot])])));
@@ -175,7 +200,9 @@ impl Blocks {
             }
             *id = remap[old];
         }
-        *self = Blocks::Narrow { palette: rebuilt, ids: std::mem::replace(ids, Box::new([0; SECTION_BLOCKS])), last: 0, bits: grown };
+        *palette = rebuilt;
+        *last = 0;
+        *bits = grown;
     }
 }
 
@@ -190,6 +217,28 @@ impl ChunkBiomeView {
         let y = y.clamp(self.min_y, self.min_y + self.sections.len() as i32 * SECTION_SIZE - 1);
         self.sections[((y - self.min_y) >> 4) as usize].get(x, y, z)
     }
+
+    pub(crate) fn fill_column_runs(&self, x: i32, z: i32, out: &mut Vec<(Biome, i32)>) {
+        out.clear();
+        for (section_idx, section) in self.sections.iter().enumerate() {
+            let sec_y = self.min_y + (section_idx as i32) * SECTION_SIZE;
+            if section.bits() == 0 {
+                let biome = section.palette()[0];
+                if out.last().is_none_or(|&(prev, _)| prev != biome) {
+                    let start = if out.is_empty() { i32::MIN } else { sec_y };
+                    out.push((biome, start));
+                }
+            } else {
+                for ly in 0..SECTION_SIZE {
+                    let biome = section.get(x, ly, z);
+                    if out.last().is_none_or(|&(prev, _)| prev != biome) {
+                        let start = if out.is_empty() { i32::MIN } else { sec_y + ly };
+                        out.push((biome, start));
+                    }
+                }
+            }
+        }
+    }
 }
 
 pub struct Section {
@@ -200,6 +249,7 @@ pub struct Section {
 }
 
 impl Section {
+    #[inline]
     pub fn block_state(&self, x: i32, y: i32, z: i32) -> BlockState {
         self.blocks.get(block_index(x, y, z))
     }
@@ -228,15 +278,192 @@ impl Section {
         }
     }
 
+    #[inline]
     pub fn has_only_air(&self) -> bool {
         self.non_empty == 0
     }
 
+    #[inline(always)]
     fn set(&mut self, x: i32, y: i32, z: i32, state: BlockState) -> BlockState {
         let previous = self.blocks.replace(block_index(x, y, z), state);
         self.written = true;
         self.non_empty = self.non_empty - u16::from(!previous.is_air()) + u16::from(!state.is_air());
         previous
+    }
+
+    pub(crate) fn place_ore_span(
+        &mut self,
+        lx: i32,
+        lz: i32,
+        ly_lo: i32,
+        ly_hi: i32,
+        skip_air: bool,
+        mut match_state: impl FnMut(BlockState) -> Option<BlockState>,
+    ) -> u32 {
+        let base_xz = (((lz & 15) << 4) | (lx & 15)) as usize;
+        match &mut self.blocks {
+            Blocks::Air => {
+                if skip_air {
+                    return 0;
+                }
+                let Some(replacement) = match_state(BlockState::AIR) else {
+                    return 0;
+                };
+                self.set_column_run(lx, lz, ly_lo, ly_hi, replacement);
+                (ly_hi - ly_lo + 1) as u32
+            }
+            Blocks::Narrow { palette, ids, last, bits } => {
+                let mut placed = 0u32;
+                let mut delta: i32 = 0;
+                let mut idx = ((ly_lo as usize) << 8) | base_xz;
+                let mut miss_id: Option<u8> = None;
+                let mut hit_prev_id: Option<u8> = None;
+                let mut hit_rep_id: u8 = 0;
+                let mut hit_air_delta: i32 = 0;
+                let mut resume_ly: Option<i32> = None;
+                for ly in ly_lo..=ly_hi {
+                    let prev_id = ids[idx];
+                    if miss_id == Some(prev_id) {
+                        idx += 256;
+                        continue;
+                    }
+                    if hit_prev_id == Some(prev_id) {
+                        ids[idx] = hit_rep_id;
+                        delta += hit_air_delta;
+                        placed += 1;
+                        idx += 256;
+                        continue;
+                    }
+                    let state = palette[usize::from(prev_id)];
+                    let Some(replacement) = match_state(state) else {
+                        miss_id = Some(prev_id);
+                        idx += 256;
+                        continue;
+                    };
+                    let rep_id = if palette[usize::from(*last)] == replacement {
+                        Some(*last)
+                    } else if let Some(found) = palette.iter().position(|&known| known == replacement) {
+                        Some(found as u8)
+                    } else if palette.len() < 1 << *bits {
+                        palette.push(replacement);
+                        Some((palette.len() - 1) as u8)
+                    } else {
+                        None
+                    };
+                    let Some(rep_id) = rep_id else {
+                        resume_ly = Some(ly);
+                        break;
+                    };
+                    *last = rep_id;
+                    let air_delta = i32::from(!replacement.is_air()) - i32::from(!state.is_air());
+                    hit_prev_id = Some(prev_id);
+                    hit_rep_id = rep_id;
+                    hit_air_delta = air_delta;
+                    ids[idx] = rep_id;
+                    delta += air_delta;
+                    placed += 1;
+                    idx += 256;
+                }
+                if placed > 0 {
+                    self.written = true;
+                    self.non_empty = (i32::from(self.non_empty) + delta) as u16;
+                }
+                if let Some(ly) = resume_ly {
+                    self.blocks.grow();
+                    placed += self.place_ore_span(lx, lz, ly, ly_hi, skip_air, match_state);
+                }
+                placed
+            }
+            Blocks::Wide(states) => {
+                let mut placed = 0u32;
+                let mut delta: i32 = 0;
+                let mut idx = ((ly_lo as usize) << 8) | base_xz;
+                for _ in ly_lo..=ly_hi {
+                    let state = states[idx];
+                    if let Some(replacement) = match_state(state) {
+                        states[idx] = replacement;
+                        delta += i32::from(!replacement.is_air()) - i32::from(!state.is_air());
+                        placed += 1;
+                    }
+                    idx += 256;
+                }
+                if placed > 0 {
+                    self.written = true;
+                    self.non_empty = (i32::from(self.non_empty) + delta) as u16;
+                }
+                placed
+            }
+        }
+    }
+
+    fn set_column_run(&mut self, lx: i32, lz: i32, ly_low: i32, ly_high: i32, state: BlockState) {
+        self.written = true;
+        let state_non_air = !state.is_air();
+        let count = (ly_high - ly_low + 1) as u16;
+        let base_xz = (((lz & 15) << 4) | (lx & 15)) as usize;
+        match &mut self.blocks {
+            Blocks::Air if state == BlockState::AIR => {}
+            Blocks::Air => {
+                let mut ids = Box::new([0u8; SECTION_BLOCKS]);
+                let mut idx = ((ly_low as usize) << 8) | base_xz;
+                for _ in ly_low..=ly_high {
+                    ids[idx] = 1;
+                    idx += 256;
+                }
+                let mut palette = Vec::with_capacity(1 << LINEAR_BITS);
+                palette.push(BlockState::AIR);
+                palette.push(state);
+                self.blocks = Blocks::Narrow { palette, ids, last: 1, bits: LINEAR_BITS };
+                if state_non_air {
+                    self.non_empty += count;
+                }
+            }
+            Blocks::Narrow { palette, ids, last, bits } => {
+                let id = if palette[usize::from(*last)] == state {
+                    Some(*last)
+                } else if let Some(found) = palette.iter().position(|&known| known == state) {
+                    Some(found as u8)
+                } else if palette.len() < 1 << *bits {
+                    palette.push(state);
+                    Some((palette.len() - 1) as u8)
+                } else {
+                    None
+                };
+                if let Some(id) = id {
+                    *last = id;
+                    let air_at_0 = palette[0] == BlockState::AIR;
+                    let mut idx = ((ly_low as usize) << 8) | base_xz;
+                    let mut delta: i32 = 0;
+                    let new_bit = i32::from(state_non_air);
+                    for _ in ly_low..=ly_high {
+                        let prev_id = ids[idx];
+                        let prev_non_air = if air_at_0 && prev_id == 0 {
+                            0
+                        } else {
+                            i32::from(!palette[usize::from(prev_id)].is_air())
+                        };
+                        ids[idx] = id;
+                        delta += new_bit - prev_non_air;
+                        idx += 256;
+                    }
+                    self.non_empty = (i32::from(self.non_empty) + delta) as u16;
+                } else {
+                    self.blocks.grow();
+                    self.set_column_run(lx, lz, ly_low, ly_high, state);
+                }
+            }
+            Blocks::Wide(states) => {
+                let mut idx = ((ly_low as usize) << 8) | base_xz;
+                let mut delta: i32 = 0;
+                let new_bit = i32::from(state_non_air);
+                for _ in ly_low..=ly_high {
+                    let prev = std::mem::replace(&mut states[idx], state);
+                    delta += new_bit - i32::from(!prev.is_air());
+                    idx += 256;
+                }
+                self.non_empty = (i32::from(self.non_empty) + delta) as u16;
+            }
+        }
     }
 
     pub fn biomes(&self) -> &BlockBiomes {
@@ -296,6 +523,7 @@ impl ChunkBiomes {
     }
 }
 
+#[inline(always)]
 pub(crate) fn block_index(x: i32, y: i32, z: i32) -> usize {
     (((y & 15) << 8) | ((z & 15) << 4) | (x & 15)) as usize
 }
@@ -430,6 +658,10 @@ impl ProtoChunk {
         &self.block_entities
     }
 
+    pub fn block_entity(&self, position: [i32; 3]) -> Option<&BlockEntity> {
+        self.block_entities.get(&position)
+    }
+
     pub fn block_entity_mut(&mut self, position: [i32; 3]) -> Option<&mut BlockEntity> {
         self.block_entities.get_mut(&position)
     }
@@ -478,22 +710,36 @@ impl ProtoChunk {
         (self.min_y >> 4) + section as i32
     }
 
+    #[inline]
     pub fn section(&self, section: usize) -> &Section {
         &self.sections[section]
     }
 
-    fn section_index(&self, y: i32) -> usize {
+    #[inline]
+    pub(crate) fn section_mut(&mut self, section: usize) -> &mut Section {
+        &mut self.sections[section]
+    }
+
+    #[inline(always)]
+    pub(crate) fn section_index(&self, y: i32) -> usize {
         ((y >> 4) - (self.min_y >> 4)) as usize
     }
 
+    #[inline(always)]
     fn is_inside_build_height(&self, y: i32) -> bool {
-        y >= self.min_y && y <= self.max_y()
+        ((y - self.min_y) as u32) < (self.height as u32)
     }
 
+    #[inline]
     pub fn block_state(&self, x: i32, y: i32, z: i32) -> BlockState {
         if !self.is_inside_build_height(y) {
             return void_air();
         }
+        self.block_state_in_bounds(x, y, z)
+    }
+
+    #[inline(always)]
+    pub(crate) fn block_state_in_bounds(&self, x: i32, y: i32, z: i32) -> BlockState {
         let section = &self.sections[self.section_index(y)];
         if section.has_only_air() {
             return BlockState::AIR;
@@ -532,9 +778,26 @@ impl ProtoChunk {
         target.written = false;
     }
 
+    #[inline]
     pub fn set_block_state(&mut self, x: i32, y: i32, z: i32, state: BlockState) {
         let section = self.section_index(y);
         self.sections[section].set(x, y, z, state);
+    }
+
+    pub(crate) fn set_column_run(&mut self, x: i32, z: i32, y_low: i32, y_high: i32, state: BlockState) {
+        let min_sec = self.min_y >> 4;
+        let lx = x & 15;
+        let lz = z & 15;
+        let mut y = y_low;
+        while y <= y_high {
+            let sec_y = y >> 4;
+            let ly_low = y & 15;
+            let sec_top = (sec_y << 4) + 15;
+            let end_y = y_high.min(sec_top);
+            let ly_high = end_y & 15;
+            self.sections[(sec_y - min_sec) as usize].set_column_run(lx, lz, ly_low, ly_high, state);
+            y = end_y + 1;
+        }
     }
 
     pub fn set_block(&mut self, x: i32, y: i32, z: i32, state: BlockState) -> BlockState {
@@ -553,31 +816,43 @@ impl ProtoChunk {
     }
 
     pub fn prime_heightmaps(&mut self, kinds: &[HeightmapKind]) {
-        let top = match self.highest_filled_section() {
-            Some(section) => self.section_y(section) * SECTION_SIZE + SECTION_SIZE,
-            None => self.min_y + SECTION_SIZE,
+        let top_section = match self.highest_filled_section() {
+            Some(section) => section,
+            None => return,
         };
-        let mut remaining = Vec::with_capacity(kinds.len());
-        for x in 0..16 {
-            for z in 0..16 {
-                remaining.clear();
-                remaining.extend_from_slice(kinds);
-                for y in (self.min_y..top).rev() {
-                    let state = self.block_state(x, y, z);
-                    if state == BlockState::AIR {
+        let (motion, no_leaves) = heightmap_tags();
+        let mut remaining = [HeightmapKind::WorldSurface; HEIGHTMAPS];
+        let count = kinds.len();
+        for z in 0..16 {
+            for x in 0..16 {
+                remaining[..count].copy_from_slice(kinds);
+                let mut left = count;
+                'column: for section_idx in (0..=top_section).rev() {
+                    let section = &self.sections[section_idx];
+                    if section.has_only_air() {
                         continue;
                     }
-                    let mut index = 0;
-                    while index < remaining.len() {
-                        if remaining[index].is_opaque(state) {
-                            self.set_height(remaining[index], x, z, y + 1);
-                            remaining.remove(index);
-                        } else {
-                            index += 1;
+                    let base_y = self.min_y + (section_idx as i32) * SECTION_SIZE;
+                    for local_y in (0..16).rev() {
+                        let state = section.block_state(x, local_y, z);
+                        if state == BlockState::AIR {
+                            continue;
                         }
-                    }
-                    if remaining.is_empty() {
-                        break;
+                        let y = base_y + local_y;
+                        let mut index = 0;
+                        while index < left {
+                            let kind = remaining[index];
+                            if kind.is_opaque_with(state, motion, no_leaves) {
+                                self.heightmaps[kind as usize][column(x, z)] = (y + 1 - self.min_y) as u16;
+                                left -= 1;
+                                remaining[index] = remaining[left];
+                            } else {
+                                index += 1;
+                            }
+                        }
+                        if left == 0 {
+                            break 'column;
+                        }
                     }
                 }
             }

@@ -470,7 +470,7 @@ impl World {
         }
         let threads = match loader_threads {
             0 => std::thread::available_parallelism()
-                .map_or(1, |cores| cores.get().saturating_sub(1).max(1)),
+                .map_or(1, |cores| cores.get().max(1)),
             threads => threads,
         };
         let dimensions = files
