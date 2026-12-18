@@ -11,7 +11,8 @@ use crate::messages::ConnectionId;
 
 impl Game {
     pub(super) fn tick_connections(&mut self, now: u64) {
-        let ids: Vec<ConnectionId> = self.peers.keys().copied().collect();
+        let mut ids: Vec<ConnectionId> = self.peers.keys().copied().collect();
+        ids.sort_unstable();
         let outlets: Outlets = self.peers.iter().map(|(id, peer)| (*id, peer.commands.clone())).collect();
         let hearers: Vec<Hearer> = self
             .in_game()

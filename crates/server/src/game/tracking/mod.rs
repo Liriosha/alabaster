@@ -5,7 +5,6 @@ mod mob_waypoints;
 mod signals;
 mod waypoints;
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use calcite_java::OpenHashMap;
@@ -510,14 +509,14 @@ pub(in crate::game) fn entity_pairing(entity: &Entity, shot_owner: Option<i32>) 
     Synced::new(&live, entity.data.pairing(entity.id)).pairing(&live, entity, (entity.kind as i32, data), &unridden)
 }
 
-fn riding_of(entities: &Entities, peers: &BTreeMap<ConnectionId, Peer>, owner: Owner, entity: i32) -> Riding {
+fn riding_of(entities: &Entities, peers: &PosMap<ConnectionId, Peer>, owner: Owner, entity: i32) -> Riding {
     match owner {
         Owner::Player(owner) => player_riding(entities, peers, owner),
         Owner::Entity => entities.riding(entity),
     }
 }
 
-fn player_riding(entities: &Entities, peers: &BTreeMap<ConnectionId, Peer>, owner: ConnectionId) -> Riding {
+fn player_riding(entities: &Entities, peers: &PosMap<ConnectionId, Peer>, owner: ConnectionId) -> Riding {
     Riding {
         passengers: Vec::new(),
         vehicle: player_of(peers, owner).and_then(PlayListener::vehicle).and_then(|vehicle| entities.carrier(vehicle)),
@@ -533,7 +532,7 @@ struct Sight<'a> {
     percentage: i32,
 }
 
-fn refresh_sight(sight: &Sight, (level, entity, tracked): (usize, i32, &mut Tracked), seen_here: &mut PosSet<i32>, peers: &BTreeMap<ConnectionId, Peer>, entities: &[Entities]) {
+fn refresh_sight(sight: &Sight, (level, entity, tracked): (usize, i32, &mut Tracked), seen_here: &mut PosSet<i32>, peers: &PosMap<ConnectionId, Peer>, entities: &[Entities]) {
     let viewer = sight.viewer;
     if tracked.owner == Owner::Player(viewer) {
         return;
@@ -618,14 +617,14 @@ fn shown_to(live: &Live, watcher: &Watcher) -> bool {
     !watcher.removed && if watcher.spectator { !live.spectating } else { !live.spectator }
 }
 
-fn player_of(peers: &BTreeMap<ConnectionId, Peer>, id: ConnectionId) -> Option<&PlayListener> {
+fn player_of(peers: &PosMap<ConnectionId, Peer>, id: ConnectionId) -> Option<&PlayListener> {
     match &peers.get(&id)?.listener {
         Listener::Play(player) => Some(player),
         _ => None,
     }
 }
 
-fn send_shared(peers: &BTreeMap<ConnectionId, Peer>, id: ConnectionId, packet: &Arc<crate::messages::SharedPacket>) {
+fn send_shared(peers: &PosMap<ConnectionId, Peer>, id: ConnectionId, packet: &Arc<crate::messages::SharedPacket>) {
     if let Some(peer) = peers.get(&id) {
         let _ = peer.commands.send(Command::SendShared(Arc::clone(packet)));
     }

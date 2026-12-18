@@ -166,7 +166,8 @@ mod tracking;
 mod weather;
 
 use crate::outbox::Outbox;
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::VecDeque;
+use calcite_world::pos_hash::PosMap;
 use std::net::SocketAddr;
 use std::sync::{Arc, LazyLock};
 use std::sync::atomic::AtomicUsize;
@@ -251,7 +252,7 @@ pub struct Game {
     tasks: VecDeque<between_ticks::ServerTask>,
     loot_trap: loot_trap::LootTrap,
     open: Arc<AtomicUsize>,
-    peers: BTreeMap<ConnectionId, Peer>,
+    peers: PosMap<ConnectionId, Peer>,
     joined: Vec<ConnectionId>,
     delisted: Option<ConnectionId>,
     arriving: Option<(usize, i32)>,
@@ -321,7 +322,7 @@ impl Game {
             tasks: VecDeque::new(),
             loot_trap: loot_trap::LootTrap::default(),
             open,
-            peers: BTreeMap::new(),
+            peers: PosMap::default(),
             joined: Vec::new(),
             delisted: None,
             arriving: None,
