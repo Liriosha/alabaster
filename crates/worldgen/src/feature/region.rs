@@ -450,7 +450,8 @@ impl<'a> Region<'a> {
         if *entity == BlockEntity::Pending {
             *entity = loaded(state)?;
         }
-        Some(entity)
+        chunk.note_created_block_entity(position);
+        chunk.block_entity_mut(position)
     }
 
     pub fn add_entity(&mut self, entity: ChunkEntity) {

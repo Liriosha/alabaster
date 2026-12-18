@@ -104,6 +104,7 @@ impl Draft {
                 raw.set_block_entity(position, entity);
             }
         }
+        raw.set_created_block_entities(proto.created_block_entities.clone());
         match generated {
             Some(generated) => {
                 *raw.block_ticks_mut() = generated.blocks;
@@ -163,6 +164,7 @@ impl Draft {
         let mut entities: Vec<([i32; 3], Compound)> = raw.block_entities().iter().map(|(&position, entity)| (position, block_entity(position, entity))).collect();
         entities.sort_by_key(|(position, _)| previous.iter().position(|old| *old == Some(*position)).unwrap_or(usize::MAX));
         proto.chunk.block_entities = entities.into_iter().map(|(_, tag)| tag).collect();
+        proto.created_block_entities = raw.created_block_entities().to_vec();
         proto.chunk.kept.block_ticks = None;
         proto.chunk.kept.fluid_ticks = None;
         proto.post_processing = None;

@@ -542,6 +542,7 @@ pub struct ProtoChunk {
     post_processing: Vec<Vec<u16>>,
     status: ChunkStatus,
     block_entities: BTreeMap<[i32; 3], BlockEntity>,
+    created_block_entities: Vec<[i32; 3]>,
     block_ticks: Ticks,
     fluid_ticks: Ticks,
     entities: Vec<ChunkEntity>,
@@ -599,6 +600,7 @@ impl ProtoChunk {
             post_processing: vec![Vec::new(); count],
             status: ChunkStatus::Empty,
             block_entities: BTreeMap::new(),
+            created_block_entities: Vec::new(),
             entities: Vec::new(),
             poi_changes: Vec::new(),
             block_ticks: Ticks::default(),
@@ -667,11 +669,30 @@ impl ProtoChunk {
     }
 
     pub fn set_block_entity(&mut self, position: [i32; 3], entity: BlockEntity) {
+        let created = !matches!(entity, BlockEntity::Pending | BlockEntity::Loaded { .. });
         self.block_entities.insert(position, entity);
+        if created {
+            self.note_created_block_entity(position);
+        }
     }
 
     pub fn remove_block_entity(&mut self, position: [i32; 3]) {
         self.block_entities.remove(&position);
+        self.created_block_entities.retain(|created| *created != position);
+    }
+
+    pub fn note_created_block_entity(&mut self, position: [i32; 3]) {
+        if !self.created_block_entities.contains(&position) {
+            self.created_block_entities.push(position);
+        }
+    }
+
+    pub fn created_block_entities(&self) -> &[[i32; 3]] {
+        &self.created_block_entities
+    }
+
+    pub fn set_created_block_entities(&mut self, positions: Vec<[i32; 3]>) {
+        self.created_block_entities = positions;
     }
 
     pub fn x(&self) -> i32 {
