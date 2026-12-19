@@ -72,6 +72,7 @@ struct Connection<'a> {
     exchange: Option<crate::session_keys::Exchange>,
     pending: Option<PendingEncryption>,
     cipher: Option<Cipher>,
+    owner: bool,
 }
 
 struct OpenConnection<'a>(&'a AtomicUsize);
@@ -107,6 +108,7 @@ pub async fn run(
         exchange: None,
         pending: None,
         cipher: None,
+        owner: false,
     };
     let reason = connection.serve(stream, &outbox).await;
     outbox.close();
@@ -166,7 +168,7 @@ impl Connection<'_> {
                     }
                     flow
                 }
-                () = &mut timeout_sleep => {
+                () = &mut timeout_sleep, if !self.owner => {
                     let next_deadline = last_read + read_timeout;
                     if Instant::now() >= next_deadline {
                         return Component::translatable("disconnect.timeout", Vec::new());
