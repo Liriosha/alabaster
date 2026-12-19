@@ -129,7 +129,7 @@ impl LevelLightEngine {
         combine_brightness(sky, self.light_value(LightLayer::Block, x, y, z), sky_dampen)
     }
 
-    pub fn column_light(&self, chunk_x: i32, chunk_z: i32) -> ColumnLight {
+    pub fn column_light(&mut self, chunk_x: i32, chunk_z: i32) -> ColumnLight {
         let min_y = self.min_light_section();
         let sections = min_y..=self.max_light_section();
         let mut queued = Vec::new();
@@ -140,17 +140,17 @@ impl LevelLightEngine {
                 if let Some(layer) = self.block.storage.queued_layer(node) {
                     queued.push((LightLayer::Block, y, layer.clone()));
                 }
-                self.block.storage.layer(node).cloned()
+                self.block.storage.shared_layer(node)
             })
             .collect();
-        let sky = self.sky.as_ref().map(|sky| {
+        let sky = self.sky.as_mut().map(|sky| {
             let layers = sections
                 .map(|y| {
                     let node = section_node(chunk_x, y, chunk_z);
                     if let Some(layer) = sky.storage.queued_layer(node) {
                         queued.push((LightLayer::Sky, y, layer.clone()));
                     }
-                    sky.storage.layer(node).cloned()
+                    sky.storage.shared_layer(node)
                 })
                 .collect();
             (sky.storage.column_bounds(column_node(chunk_x, chunk_z)), layers)
