@@ -83,6 +83,12 @@ impl<K> SectionStorage<K> {
         self.index.get(&section).map(|&slot| &self.slots[slot as usize].layer)
     }
 
+    pub(crate) fn shared_layer(&mut self, section: i64) -> Option<DataLayer> {
+        let layer = self.layer_mut(section)?;
+        layer.share_uniform();
+        Some(layer.clone())
+    }
+
     #[inline]
     pub(crate) fn layer_mut(&mut self, section: i64) -> Option<&mut DataLayer> {
         let slot = self.slot(section)?;
