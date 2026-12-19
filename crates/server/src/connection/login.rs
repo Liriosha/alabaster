@@ -82,6 +82,10 @@ impl Connection<'_> {
         {
             return Flow::Close;
         }
+        if let Some(owner) = self.state.owner.as_ref().filter(|owner| owner.name.eq_ignore_ascii_case(&name)) {
+            self.phase = Phase::Login(LoginState::Verifying);
+            return self.notify(Event::Verified { id: self.id, profile: owner.clone() });
+        }
         if self.state.online_mode {
             let exchange = self.state.keys.exchange();
             self.phase = Phase::Login(LoginState::Key);

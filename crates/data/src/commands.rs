@@ -1,6 +1,6 @@
-use crate::generated::{COMMAND_TREE_FEATURES, COMMAND_TREES};
+use std::sync::OnceLock;
 
-pub use crate::generated::COMMAND_NODES;
+use crate::generated::{COMMAND_NODES, COMMAND_TREE_FEATURES, COMMAND_TREES, INTEGRATED_COMMAND_NODES, INTEGRATED_COMMAND_TREES};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CommandNodeKind {
@@ -33,11 +33,42 @@ impl CommandNodeData {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CommandSelection {
+    Dedicated,
+    Integrated,
+}
+
+static SELECTION: OnceLock<CommandSelection> = OnceLock::new();
+
+pub fn select_commands(selection: CommandSelection) {
+    SELECTION.set(selection).expect("commands are selected once, before their first use");
+}
+
+pub fn command_selection() -> CommandSelection {
+    *SELECTION.get_or_init(|| CommandSelection::Dedicated)
+}
+
+pub fn command_nodes_of(selection: CommandSelection) -> &'static [CommandNodeData] {
+    match selection {
+        CommandSelection::Dedicated => COMMAND_NODES,
+        CommandSelection::Integrated => INTEGRATED_COMMAND_NODES,
+    }
+}
+
+pub fn command_nodes() -> &'static [CommandNodeData] {
+    command_nodes_of(command_selection())
+}
+
 pub fn command_tree(permission_level: u8, features: &[&str]) -> &'static [u8] {
     let mask = COMMAND_TREE_FEATURES
         .iter()
         .enumerate()
         .filter(|(_, feature)| features.contains(feature))
         .fold(0, |mask, (bit, _)| mask | 1 << bit);
-    COMMAND_TREES[mask][usize::from(permission_level)]
+    let trees = match command_selection() {
+        CommandSelection::Dedicated => COMMAND_TREES,
+        CommandSelection::Integrated => INTEGRATED_COMMAND_TREES,
+    };
+    trees[mask][usize::from(permission_level)]
 }
