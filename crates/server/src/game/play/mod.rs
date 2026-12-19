@@ -240,7 +240,7 @@ const SURVIVAL: u8 = 0;
 const CREATIVE: u8 = 1;
 const ADVENTURE: u8 = 2;
 pub const SPECTATOR: u8 = 3;
-const GAME_MASTER_LEVEL: u8 = 2;
+pub(in crate::game) const GAME_MASTER_LEVEL: u8 = 2;
 const HIDDEN_CHAT: i32 = 2;
 const MILLIS_PER_MINUTE: u64 = 60_000;
 const LANDED_DRIFT: f32 = 1.0e-5;
@@ -442,7 +442,7 @@ impl PlayListener {
                 self.chunks.acknowledged(rate, &shared.settings.play);
                 Ok(Moved::Stayed)
             }
-            Serverbound::KeepAlive(id) => match self.keep_alive.answered(id, now) {
+            Serverbound::KeepAlive(id) => match self.keep_alive.answered(id, now, shared.players.is_owner(self.profile.id)) {
                 Some(reason) => Err(reason),
                 None => Ok(Moved::Stayed),
             },

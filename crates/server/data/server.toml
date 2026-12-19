@@ -431,6 +431,35 @@ colour = 0x4fae4a
 sign = 0xffffff
 bars = [[3.4, 3.4, 3.0, 9.2], [3.4, 3.4, 9.2, 3.0], [3.4, 9.6, 9.2, 3.0]]
 
+[embedded]
+# The integrated-server mode the Calcite Singleplayer mod starts. It turns on only when this
+# environment variable holds the launch JSON, or a path to a file with it.
+variable = "CALCITE_EMBEDDED"
+# Machine lines to the mod on stdout start with this prefix, which no log line starts with.
+line-prefix = "\u001ecalcite "
+# The owner's connection listens on this address, at a port the system picks.
+bind-address = "127.0.0.1"
+# IntegratedServer.getMaxPlayers, operatorUserPermissions, getFunctionCompilationPermissions
+# and getProfilePermissions (LevelBasedPermissionSet levels).
+max-players = 8
+operator-level = 2
+function-level = 2
+owner-level = 4
+guest-command-level = 2
+# IntegratedPlayerList starts at view distance 10 and simulation distance 0, and tickServer
+# never lets the client options drop below 2.
+starting-view-distance = 10
+starting-simulation-distance = 0
+min-distance = 2
+# LanServerPinger: multicast group, port and pause between pings.
+lan-group = "224.0.2.60"
+lan-port = 4445
+lan-interval-millis = 1500
+# HttpUtil.getAvailablePort answers this when no free port can be found.
+fallback-port = 25564
+# Shortest pause between two chunk status maps for the loading screen.
+loading-report-millis = 50
+
 [crash-report]
 # A crash of the server thread (MinecraftServer.runServer) or the watchdog writes a report with
 # this header and one of these comments, picked by the clock (ReportType.CRASH), into this folder.

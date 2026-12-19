@@ -62,7 +62,7 @@ pub use block_transformers::{
 };
 pub use blocks::{Block, BlockState, Property};
 pub use chat_types::{ChatParameter, ChatTypeData, chat_types, install_chat_types};
-pub use commands::{COMMAND_NODES, CommandNodeData, CommandNodeKind, command_tree};
+pub use commands::{CommandNodeData, CommandNodeKind, CommandSelection, command_nodes, command_nodes_of, command_selection, command_tree, select_commands};
 pub use damage_types::{
     DamageScaling, DamageTag, DamageTypeData, DeathMessageType, damage_tag_bit, damage_type_id, damage_types, install_damage_types,
 };

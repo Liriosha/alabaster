@@ -120,6 +120,7 @@ mod login;
 mod management;
 mod view_distances;
 mod hopper_carts;
+mod host;
 mod minecart_placing;
 mod minecarts;
 mod mounting;
@@ -199,6 +200,7 @@ use value_input::Input;
 
 pub use saving::Unstarted;
 pub use shared::{Settings, Shared, Startup};
+pub use host::{Host, owner_focus};
 
 pub fn generation_hooks() -> crate::world::GenerationHooks {
     crate::world::GenerationHooks {
@@ -388,6 +390,7 @@ impl Game {
             if !self.is_headless() {
                 self.save_after_startup();
             }
+            self.report_ready();
             self.shared.notifier.notify("server/started", None);
             if let Some(error) = self.shared.icon_error.take() {
                 log::error(&error);
@@ -482,7 +485,8 @@ impl Game {
             return;
         }
         let Peer { address, transferred, .. } = self.peers[&id];
-        match self.shared.players.can_login(address, &joining.profile, in_game.len(), self.shared.properties.white_list) {
+        let in_game_ids: Vec<u128> = self.in_game().map(|(_, player)| player.profile.id).collect();
+        match self.shared.players.can_login(address, &joining.profile, &in_game_ids, self.shared.properties.white_list) {
             Ok(None) => {}
             Ok(Some(reason)) => {
                 self.disconnect(id, reason);

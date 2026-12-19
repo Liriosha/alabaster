@@ -17,6 +17,7 @@ use crate::watchdog::TickClock;
 use crate::world::World;
 
 const HARD: u8 = 3;
+const PERCENT: i32 = 100;
 
 pub struct Settings {
     pub tick: Duration,
@@ -63,6 +64,7 @@ pub struct Startup {
     pub live: Arc<crate::network::LiveFlags>,
     pub text_filter: Option<crate::text_filter::TextFilter>,
     pub gui: Option<Arc<crate::gui::Link>>,
+    pub host: Option<super::host::Host>,
 }
 
 pub struct Shared {
@@ -83,6 +85,7 @@ pub struct Shared {
     pub live: Arc<crate::network::LiveFlags>,
     pub text_filter: Option<crate::text_filter::TextFilter>,
     pub gui: Option<Arc<crate::gui::Link>>,
+    pub host: Option<super::host::Host>,
     pub ready: bool,
     pub tick_rate: TickRate,
     clock: Moment,
@@ -121,6 +124,7 @@ impl Shared {
             live: startup.live,
             text_filter: startup.text_filter,
             gui: startup.gui,
+            host: startup.host,
             ready: false,
             tick_rate,
             clock: Moment::now(),
@@ -147,6 +151,36 @@ impl Shared {
         self.world.difficulty = self.difficulty;
         super::spawning::update_mob_spawning_flags(&mut self.world);
         super::spawning::update_spawning_monsters(&mut self.world);
+    }
+
+    pub fn host_paused(&self) -> bool {
+        self.host.as_ref().is_some_and(super::host::Host::paused)
+    }
+
+    pub fn is_published(&self) -> bool {
+        self.host.as_ref().is_none_or(super::host::Host::published)
+    }
+
+    pub fn scaled_tracking_range(&self, range: i32) -> i32 {
+        match &self.host {
+            Some(host) => host.tracking_distance(range),
+            None => self.properties.entity_broadcast_range_percentage * range / PERCENT,
+        }
+    }
+
+    pub fn forced_game_type(&self) -> Option<u8> {
+        let forced = match &self.host {
+            Some(host) => host.force_game_mode() && host.published() && !self.world.data.hardcore,
+            None => self.properties.force_game_mode,
+        };
+        forced.then_some(self.settings.default_game_mode)
+    }
+
+    pub(super) fn game_mode_for_new_player(&self, id: u128, loaded: Option<u8>) -> u8 {
+        match self.forced_game_type() {
+            Some(forced) if self.host.is_none() || self.players.op_level(id) < super::play::GAME_MASTER_LEVEL => forced,
+            _ => loaded.unwrap_or(self.settings.default_game_mode),
+        }
     }
 
     pub(super) fn millis(&self, at: Moment) -> u64 {

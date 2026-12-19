@@ -27,7 +27,6 @@ pub use entity::{Riding, Subject};
 
 const BLOCKS_PER_CHUNK: i32 = 16;
 const SECTION_SHIFT: i32 = 4;
-const PERCENT: i32 = 100;
 const ENTITY_TYPES: &str = "minecraft:entity_type";
 
 pub struct Sightlines {
@@ -403,7 +402,6 @@ impl Game {
     }
 
     fn update_player(&mut self, level: usize, entity: i32, viewer: ConnectionId) {
-        let percentage = self.shared.properties.entity_broadcast_range_percentage;
         let Game { sights, peers, shared, entities, .. } = self;
         let Sightlines { entities: tracked_entities, seeing, .. } = &mut sights[level];
         let Some(tracked) = tracked_entities.get_mut(&entity) else {
@@ -412,17 +410,16 @@ impl Game {
         let Some(Peer { listener: Listener::Play(watching), commands, .. }) = peers.get(&viewer) else {
             return;
         };
-        let sight = Sight { viewer, watching, watcher: watching.watcher(shared.properties.view_distance), commands, percentage };
+        let sight = Sight { viewer, watching, watcher: watching.watcher(shared.properties.view_distance), commands, shared };
         refresh_sight(&sight, (level, entity, tracked), seeing.entry(viewer).or_default(), peers, entities);
     }
 
     fn update_viewer(&mut self, level: usize, viewer: ConnectionId) {
-        let percentage = self.shared.properties.entity_broadcast_range_percentage;
         let Game { sights, peers, shared, entities, .. } = self;
         let Some(Peer { listener: Listener::Play(watching), commands, .. }) = peers.get(&viewer) else {
             return;
         };
-        let sight = Sight { viewer, watching, watcher: watching.watcher(shared.properties.view_distance), commands, percentage };
+        let sight = Sight { viewer, watching, watcher: watching.watcher(shared.properties.view_distance), commands, shared };
         let Sightlines { entities: tracked_entities, seeing, .. } = &mut sights[level];
         let seen = seeing.entry(viewer).or_default();
         for (&entity, tracked) in tracked_entities.iter_mut() {
@@ -529,7 +526,7 @@ struct Sight<'a> {
     watching: &'a PlayListener,
     watcher: Watcher,
     commands: &'a crate::outbox::Outbox,
-    percentage: i32,
+    shared: &'a super::shared::Shared,
 }
 
 fn refresh_sight(sight: &Sight, (level, entity, tracked): (usize, i32, &mut Tracked), seen_here: &mut PosSet<i32>, peers: &PosMap<ConnectionId, Peer>, entities: &[Entities]) {
@@ -553,7 +550,7 @@ fn refresh_sight(sight: &Sight, (level, entity, tracked): (usize, i32, &mut Trac
     };
     let watcher = &sight.watcher;
     let effective_range = if carrying { tracked.range.max(entities[level].widest_passenger_range(entity) * BLOCKS_PER_CHUNK) } else { tracked.range };
-    let range = sight.percentage * effective_range / PERCENT;
+    let range = sight.shared.scaled_tracking_range(effective_range);
     let visible_range = f64::from(range.min(watcher.view_distance * BLOCKS_PER_CHUNK));
     let dx = watcher.position[0] - position[0];
     let dz = watcher.position[2] - position[2];

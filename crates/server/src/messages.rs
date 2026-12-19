@@ -164,6 +164,7 @@ pub enum Event {
         reason: Component,
     },
     Console(String),
+    Control(crate::embedded::Control),
     #[cfg_attr(not(feature = "gui"), allow(dead_code))]
     ConsoleSuggestions(String),
     Rcon(RconRequest),

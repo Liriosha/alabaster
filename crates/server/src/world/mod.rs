@@ -155,6 +155,7 @@ pub mod creation;
 mod initial_spawn;
 mod bonus_chest;
 pub(crate) mod load_progress;
+mod load_report;
 mod preparing;
 
 use std::cell::RefCell;
@@ -339,6 +340,7 @@ pub struct World {
     pub bonus_chest: bool,
     saved_tickets: Vec<chunk_map::SavedTickets>,
     pub sensor_range: sensor_range::SensorRange,
+    pub loading: Option<crate::embedded::LoadingView>,
 }
 
 pub fn saved_data_message(error: SavedDataError) -> String {
@@ -489,6 +491,7 @@ impl World {
         let data_spawn = data.spawn.clone();
         let mut world = World {
             sensor_range: sensor_range::SensorRange::default(),
+            loading: None,
             dir: dir.to_path_buf(),
             data,
             rules,
