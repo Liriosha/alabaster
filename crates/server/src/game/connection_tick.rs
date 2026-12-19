@@ -262,7 +262,7 @@ impl Game {
         if let Some(player) = self.player_mut(id) {
             player.set_attackers(attackers);
         }
-        let pushees = self.player_pushees(level);
+        let pushees = self.cached_player_pushees(level);
         let colliders = self.player_colliders(id, None);
         let brushing = self.player(id).is_some_and(|player| player.is_using_item() && player.holds_brush());
         let store_facts = self.store_facts(id, None, brushing);

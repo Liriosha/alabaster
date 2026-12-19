@@ -24,7 +24,9 @@ mod boating;
 mod controlled_knockback;
 mod chest_vehicles;
 mod steeds;
+mod peers;
 mod perching;
+mod pushee_cache;
 mod thrown_pickups;
 mod merchant_menus;
 mod mount_menus;
@@ -167,7 +169,6 @@ mod weather;
 
 use crate::outbox::Outbox;
 use std::collections::VecDeque;
-use calcite_world::pos_hash::PosMap;
 use std::net::SocketAddr;
 use std::sync::{Arc, LazyLock};
 use std::sync::atomic::AtomicUsize;
@@ -236,6 +237,7 @@ struct Peer {
     rate: rate_limit::PacketRate,
     listener: Listener,
     closing: Option<Closing>,
+    stamp: u64,
 }
 
 enum Closing {
@@ -252,7 +254,8 @@ pub struct Game {
     tasks: VecDeque<between_ticks::ServerTask>,
     loot_trap: loot_trap::LootTrap,
     open: Arc<AtomicUsize>,
-    peers: PosMap<ConnectionId, Peer>,
+    peers: peers::Peers,
+    pushee_cache: pushee_cache::PusheeCache,
     joined: Vec<ConnectionId>,
     delisted: Option<ConnectionId>,
     arriving: Option<(usize, i32)>,
@@ -322,7 +325,8 @@ impl Game {
             tasks: VecDeque::new(),
             loot_trap: loot_trap::LootTrap::default(),
             open,
-            peers: PosMap::default(),
+            peers: peers::Peers::default(),
+            pushee_cache: pushee_cache::PusheeCache::default(),
             joined: Vec::new(),
             delisted: None,
             arriving: None,

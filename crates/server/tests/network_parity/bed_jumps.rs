@@ -20,7 +20,9 @@ const VILLAGER: &str = "summon villager 0.5 -60 0.5 {Age:-24000,UUID:[I;7,44,1,1
 const SETTLE: Duration = Duration::from_millis(1500);
 const PLAY_TICKS: u64 = 200;
 const LOOK: &str = "data get entity 00000007-0000-002c-0000-000100000001 Pos";
-const CLEANUP: &[&str] = &["kill 00000007-0000-002c-0000-000100000001", "fill 3 -60 0 4 -60 0 air", "tick unfreeze"];
+const KILL: &[&str] = &["kill 00000007-0000-002c-0000-000100000001"];
+const DYING_TICKS: u64 = 25;
+const CLEANUP: &[&str] = &["fill 3 -60 0 4 -60 0 air", "tick unfreeze"];
 
 fn playing(session: &mut Session) {
     run(session, SETUP);
@@ -29,6 +31,8 @@ fn playing(session: &mut Session) {
         step_ticks_in_phase(session, summoned, PLAY_TICKS);
         run(session, &[LOOK]);
     }
+    run(session, KILL);
+    step_ticks_in_phase(session, summoned, DYING_TICKS);
     run(session, CLEANUP);
 }
 

@@ -71,6 +71,7 @@ impl Game {
                         rate: Default::default(),
                         listener: Listener::Login(LoginListener::default()),
                         closing: None,
+                        stamp: 0,
                     },
                 );
             }
