@@ -78,6 +78,7 @@ fn play(party: &mut Party<'_>) {
     }
     command(party, OPERATOR, &[NETHER_LOADED]);
     party.step_for(OPERATOR, "waits for the Nether chunk", &[], ARRIVAL);
+    party.session(WATCHER).transcript.confirm_on_chunk = Some((0, 0));
     command(party, OPERATOR, &[TO_NETHER]);
     party.step_for(STOKER, "arrives in the Nether", &[], ARRIVAL);
     suggest(party.session(OPERATOR), &SPLIT_SUGGESTIONS);
