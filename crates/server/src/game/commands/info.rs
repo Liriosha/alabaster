@@ -32,7 +32,9 @@ fn version(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let line = |key: &str, args: Vec<Tag>| Text::translatable(key, args).into_tag();
     let build_time = BUILD_TIME
         .parse::<jiff::Timestamp>()
-        .map(|time| date_to_string(&time.to_zoned(calcite_java::time_zone::default_zone())))
+        .map(|time| {
+            date_to_string(&time.to_zoned_datetime(calcite_java::time_zone::default_zone()))
+        })
         .expect("the build time in version.json is a timestamp");
     let lines = [
         line("commands.version.header", Vec::new()),

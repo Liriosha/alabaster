@@ -4,7 +4,7 @@ use std::io;
 use std::path::Path;
 
 use flate2::Crc;
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 use jiff::fmt::strtime;
 
 use super::metrics::Metrics;
@@ -65,7 +65,7 @@ pub fn available_name(base: &str) -> io::Result<String> {
 
 pub struct Deviation {
     pub tick: i32,
-    pub time: Zoned,
+    pub time: ZonedDateTime,
     pub sections: Sections,
     pub nanos: u64,
 }

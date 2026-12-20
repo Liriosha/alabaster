@@ -98,7 +98,7 @@ ureq = { version = "3", default-features = false, features = [
   "platform-verifier",
 ] }
 rustls = { version = "0.23", default-features = false, features = [
-  "ring",
+  "aws_lc_rs",
   "std",
   "tls12",
 ] }

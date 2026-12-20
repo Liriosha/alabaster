@@ -47,7 +47,7 @@ fn seconds(millis: u128) -> String {
 }
 
 fn iso_instant(time: Timestamp) -> String {
-    let time = time.to_zoned(TimeZone::UTC);
+    let time = time.to_zoned_datetime(TimeZone::UTC);
     let nanos = time.subsec_nanosecond();
     let fraction = match nanos {
         0 => String::new(),
