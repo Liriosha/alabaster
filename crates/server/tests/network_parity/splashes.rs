@@ -16,7 +16,10 @@ const SETUP: &[&str] = &[
     "setblock 2 -60 4 minecraft:sculk_sensor",
 ];
 
-const FALLERS: &[&str] = &[r#"summon minecraft:item 0.5 -57 0.5 {Item:{id:"minecraft:apple",count:1}}"#, "summon minecraft:pig 4.5 -57 0.5 {NoAI:1b}"];
+const FALLERS: &[&str] = &[
+    r#"summon minecraft:item 0.5 -57 0.5 {Item:{id:"minecraft:apple",count:1}}"#,
+    "summon minecraft:pig 4.5 -57 0.5 {NoAI:1b}",
+];
 
 const READ: &[&str] = &[
     r#"tellraw @s {"nbt":"Pos","entity":"@e[type=item,limit=1]"}"#,
@@ -25,13 +28,20 @@ const READ: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "splashes", &[(OPERATOR, splashes)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "splashes",
+        &[(OPERATOR, splashes)],
+    )
 }
 
 fn splashes(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     commands::run(session, SETUP);
-    let sync = FALLERS.iter().fold(0, |_, command| commands::synced_command(session, command, STEP));
+    let sync = FALLERS.iter().fold(0, |_, command| {
+        commands::synced_command(session, command, STEP)
+    });
     commands::step_ticks_on_sync(session, sync + 1, FALL_TICKS);
     commands::run(session, READ);
 }

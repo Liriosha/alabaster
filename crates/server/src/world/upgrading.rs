@@ -2,10 +2,10 @@ use std::collections::{HashMap, HashSet};
 use std::mem;
 use std::sync::{Arc, LazyLock};
 
-use serde::Deserialize;
 use calcite_data::{Block, BlockState, Direction, FluidType, identifier, registry};
 use calcite_items::ItemStack;
 use calcite_world::{NeighborTick, Side, UpgradeData};
+use serde::Deserialize;
 
 use super::blocks::{Pos, UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE, UPDATE_LIMIT};
 use super::interaction::{value, with};
@@ -44,22 +44,39 @@ struct Fixers {
     stems: HashMap<Block, (Block, Block)>,
 }
 
-static FIXERS: LazyLock<Fixers> = LazyLock::new(|| parse(BUILT_IN).expect("the built-in upgrade fixers are checked at startup"));
+static FIXERS: LazyLock<Fixers> =
+    LazyLock::new(|| parse(BUILT_IN).expect("the built-in upgrade fixers are checked at startup"));
 
 pub fn check_upgrade_fixers() -> Result<(), String> {
-    parse(BUILT_IN).map(|_| ()).map_err(|error| format!("data/upgrade.toml: {error}"))
+    parse(BUILT_IN)
+        .map(|_| ())
+        .map_err(|error| format!("data/upgrade.toml: {error}"))
 }
 
 fn parse(text: &str) -> Result<Fixers, String> {
     let file: File = toml::from_str(text).map_err(|error| error.to_string())?;
     let block = |name: &str| Block::from_name(name).ok_or_else(|| format!("unknown block {name}"));
-    let blocks = |names: &[String]| names.iter().map(|name| block(name)).collect::<Result<HashSet<_>, _>>();
+    let blocks = |names: &[String]| {
+        names
+            .iter()
+            .map(|name| block(name))
+            .collect::<Result<HashSet<_>, _>>()
+    };
     let stems = file
         .stems
         .iter()
-        .map(|stem| Ok((block(&stem.stem)?, (block(&stem.fruit)?, block(&stem.attached)?))))
+        .map(|stem| {
+            Ok((
+                block(&stem.stem)?,
+                (block(&stem.fruit)?, block(&stem.attached)?),
+            ))
+        })
         .collect::<Result<_, String>>()?;
-    Ok(Fixers { kept: blocks(&file.kept)?, chests: blocks(&file.chests)?, stems })
+    Ok(Fixers {
+        kept: blocks(&file.kept)?,
+        chests: blocks(&file.chests)?,
+        stems,
+    })
 }
 
 impl Level {
@@ -92,7 +109,11 @@ impl Level {
         for (index, coordinates) in mem::take(&mut data.indices).into_iter().enumerate() {
             let section_y = (min_section + index as i32) << 4;
             for coordinate in coordinates.unwrap_or_default() {
-                let pos = [(x << 4) + (coordinate & 15), section_y + (coordinate >> 8 & 15), (z << 4) + (coordinate >> 4 & 15)];
+                let pos = [
+                    (x << 4) + (coordinate & 15),
+                    section_y + (coordinate >> 8 & 15),
+                    (z << 4) + (coordinate >> 4 & 15),
+                ];
                 self.upgrade_block(pos);
             }
         }
@@ -134,9 +155,20 @@ impl Level {
         }
     }
 
-    fn join_chests(&mut self, state: BlockState, pos: Pos, direction: Direction, beside: Pos, neighbour: BlockState) -> BlockState {
+    fn join_chests(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        direction: Direction,
+        beside: Pos,
+        neighbour: BlockState,
+    ) -> BlockState {
         let single = |state: BlockState| value(state, TYPE) == Some(SINGLE);
-        if neighbour.block() != state.block() || direction.axis() == 1 || !single(state) || !single(neighbour) {
+        if neighbour.block() != state.block()
+            || direction.axis() == 1
+            || !single(state)
+            || !single(neighbour)
+        {
             return state;
         }
         let Some(facing) = value(state, FACING).and_then(Direction::from_name) else {
@@ -145,7 +177,11 @@ impl Level {
         if direction.axis() == facing.axis() || value(neighbour, FACING) != Some(facing.name()) {
             return state;
         }
-        let (joined, other) = if direction == facing.clockwise() { (LEFT, RIGHT) } else { (RIGHT, LEFT) };
+        let (joined, other) = if direction == facing.clockwise() {
+            (LEFT, RIGHT)
+        } else {
+            (RIGHT, LEFT)
+        };
         self.set_block(beside, with(neighbour, TYPE, other), UPGRADE_FLAGS);
         if matches!(facing, Direction::North | Direction::East) {
             self.swap_chest_items(pos, beside);
@@ -154,7 +190,12 @@ impl Level {
     }
 
     fn swap_chest_items(&mut self, one: Pos, two: Pos) {
-        let has_items = |level: &mut Level, pos: Pos| level.block_entity_mut(pos).and_then(|entity| entity.container_mut()).is_some();
+        let has_items = |level: &mut Level, pos: Pos| {
+            level
+                .block_entity_mut(pos)
+                .and_then(|entity| entity.container_mut())
+                .is_some()
+        };
         if !has_items(self, one) || !has_items(self, two) {
             return;
         }
@@ -171,13 +212,17 @@ impl Level {
     }
 
     fn schedule_neighbor_block_tick(&mut self, tick: &NeighborTick) {
-        let named = identifier::parse(&tick.kind).and_then(|name| Block::from_name(&name)).filter(|block| block.name() != AIR);
+        let named = identifier::parse(&tick.kind)
+            .and_then(|name| Block::from_name(&name))
+            .filter(|block| block.name() != AIR);
         let block = named.unwrap_or_else(|| self.block(tick.pos).block());
         self.schedule_tick_with(tick.pos, block, tick.delay, tick.priority);
     }
 
     fn schedule_neighbor_fluid_tick(&mut self, tick: &NeighborTick) {
-        let named = identifier::parse(&tick.kind).filter(|name| name != EMPTY).and_then(|name| fluid_named(&name));
+        let named = identifier::parse(&tick.kind)
+            .filter(|name| name != EMPTY)
+            .and_then(|name| fluid_named(&name));
         let fluid = named.unwrap_or_else(|| self.block(tick.pos).fluid_state().kind());
         self.schedule_fluid_tick_with(tick.pos, fluid, tick.delay, tick.priority);
     }
@@ -188,7 +233,13 @@ fn fluid_named(name: &str) -> Option<FluidType> {
     FluidType::from_id(u32::try_from(id).ok()?)
 }
 
-fn attach_stem(state: BlockState, direction: Direction, neighbour: BlockState, fruit: Block, attached: Block) -> BlockState {
+fn attach_stem(
+    state: BlockState,
+    direction: Direction,
+    neighbour: BlockState,
+    fruit: Block,
+    attached: Block,
+) -> BlockState {
     if value(state, AGE) != Some(GROWN) || neighbour.block() != fruit {
         return state;
     }
@@ -206,9 +257,21 @@ fn side_columns(side: Side) -> [i32; 4] {
         Side::West => (false, false, false, true),
         Side::NorthWest => (true, false, false, true),
     };
-    let singular = [north, east, south, west].iter().filter(|&&set| set).count() == 1;
+    let singular = [north, east, south, west]
+        .iter()
+        .filter(|&&set| set)
+        .count()
+        == 1;
     let edge = |low: bool| if low { 0 } else { 15 };
-    let (min_x, max_x) = if !singular || !north && !south { (edge(west), edge(west)) } else { (1, 14) };
-    let (min_z, max_z) = if !singular || !east && !west { (edge(north), edge(north)) } else { (1, 14) };
+    let (min_x, max_x) = if !singular || !north && !south {
+        (edge(west), edge(west))
+    } else {
+        (1, 14)
+    };
+    let (min_z, max_z) = if !singular || !east && !west {
+        (edge(north), edge(north))
+    } else {
+        (1, 14)
+    };
     [min_x, max_x, min_z, max_z]
 }

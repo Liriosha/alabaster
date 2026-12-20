@@ -19,13 +19,17 @@ pub struct JigsawInfo {
 
 fn orientation(state: BlockState) -> (Direction, Direction) {
     let text = value(state, "orientation").expect("a jigsaw has an orientation");
-    let (front, top) = text.split_once('_').expect("an orientation names its front and top");
+    let (front, top) = text
+        .split_once('_')
+        .expect("an orientation names its front and top");
     let direction = |name: &str| Direction::from_name(name).expect("orientations name directions");
     (direction(front), direction(top))
 }
 
 fn identifier_field(nbt: &Compound, key: &str) -> NameId {
-    nbt.string(key).and_then(|text| identifier::read(text).ok()).map_or_else(empty, |id| intern(&id))
+    nbt.string(key)
+        .and_then(|text| identifier::read(text).ok())
+        .map_or_else(empty, |id| intern(&id))
 }
 
 fn rollable(nbt: &Compound, front: Direction) -> bool {

@@ -3,9 +3,9 @@ use std::sync::OnceLock;
 use calcite_data::{item_components, item_count};
 use calcite_nbt::{Accounter, Compound, Tag, read_any};
 
+use crate::decode::Stored;
 use crate::patch;
 use crate::registries;
-use crate::decode::Stored;
 use crate::value::{Patch, Value};
 use calcite_codec::DataResult;
 
@@ -39,7 +39,9 @@ fn decode_one(item: u32) -> Result<Patch, String> {
         return Ok(patch);
     }
     let Tag::Compound(components) = &tag else {
-        return Err(format!("the default components of {name} are not a compound"));
+        return Err(format!(
+            "the default components of {name} are not a compound"
+        ));
     };
     let failing = components
         .iter()

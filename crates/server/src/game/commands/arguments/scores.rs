@@ -4,9 +4,9 @@ use calcite_java::uuid::parse_uuid;
 
 use super::super::super::component::{Decoding, NAMED_COLORS, Style, decode_style};
 use super::super::super::scoreboard::{Criteria, HashedName, slot_by_name};
+use super::super::Ctx;
 use super::super::message::{CommandError, Message, failure, failure_at, string};
 use super::super::selector::{EntitySelector, SelectorParser};
-use super::super::Ctx;
 use super::Value;
 use super::getters::argument;
 
@@ -51,7 +51,11 @@ pub const OPERATIONS: [(&str, Operation); 9] = [
     ("><", Operation::Swap),
 ];
 
-pub fn parse_score_holder(reader: &mut StringReader, allow_selectors: bool, multiple: bool) -> Result<ScoreHolders, CommandError> {
+pub fn parse_score_holder(
+    reader: &mut StringReader,
+    allow_selectors: bool,
+    multiple: bool,
+) -> Result<ScoreHolders, CommandError> {
     if reader.peek() == Some('@') {
         let selector = SelectorParser::new(reader, allow_selectors).parse()?;
         if !multiple && selector.max_results > 1 {
@@ -74,7 +78,9 @@ pub fn parse_score_holder(reader: &mut StringReader, allow_selectors: bool, mult
 pub fn parse_criteria(reader: &mut StringReader) -> Result<Criteria, CommandError> {
     let start = reader.cursor();
     let text = read_word(reader);
-    let found = Criteria::by_name(&text).map_err(|message| SyntaxError::at(Message::from(BuiltIn::ParseException { message }), reader))?;
+    let found = Criteria::by_name(&text).map_err(|message| {
+        SyntaxError::at(Message::from(BuiltIn::ParseException { message }), reader)
+    })?;
     found.ok_or_else(|| {
         reader.set_cursor(start);
         failure_at("argument.criteria.invalid", vec![string(&text)], reader)
@@ -83,7 +89,13 @@ pub fn parse_criteria(reader: &mut StringReader) -> Result<Criteria, CommandErro
 
 pub fn parse_slot(reader: &mut StringReader) -> Result<usize, CommandError> {
     let name = reader.read_unquoted_string().to_owned();
-    slot_by_name(&name).ok_or_else(|| failure_at("argument.scoreboardDisplaySlot.invalid", vec![string(&name)], reader))
+    slot_by_name(&name).ok_or_else(|| {
+        failure_at(
+            "argument.scoreboardDisplaySlot.invalid",
+            vec![string(&name)],
+            reader,
+        )
+    })
 }
 
 pub fn parse_operation(reader: &mut StringReader) -> Result<Operation, CommandError> {
@@ -102,9 +114,14 @@ pub fn parse_style(reader: &mut StringReader) -> Result<Style, CommandError> {
     let start = reader.cursor();
     let tag = calcite_snbt::parse::<Message>(reader)?;
     let decoding = Decoding::new();
-    let decoded = codec::map(&tag).flat_map(|map| decode_style(&decoding, map)).into_result();
+    let decoded = codec::map(&tag)
+        .flat_map(|map| decode_style(&decoding, map))
+        .into_result();
     if let Some(message) = decoding.thrown() {
-        return Err(SyntaxError::at(Message::from(BuiltIn::ParseException { message }), reader));
+        return Err(SyntaxError::at(
+            Message::from(BuiltIn::ParseException { message }),
+            reader,
+        ));
     }
     decoded.map_err(|message| {
         reader.set_cursor(start);
@@ -132,8 +149,14 @@ pub fn parse_hex_color(reader: &mut StringReader) -> Result<i32, CommandError> {
         _ => [None; 3],
     };
     match channels {
-        [Some(red), Some(green), Some(blue)] => Ok(OPAQUE | (red & 0xFF) << 16 | (green & 0xFF) << 8 | blue & 0xFF),
-        _ => Err(failure_at("argument.hexcolor.invalid", vec![string(&text)], reader)),
+        [Some(red), Some(green), Some(blue)] => {
+            Ok(OPAQUE | (red & 0xFF) << 16 | (green & 0xFF) << 8 | blue & 0xFF)
+        }
+        _ => Err(failure_at(
+            "argument.hexcolor.invalid",
+            vec![string(&text)],
+            reader,
+        )),
     }
 }
 

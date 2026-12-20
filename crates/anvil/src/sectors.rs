@@ -33,19 +33,25 @@ impl Sectors {
     }
 
     fn used(&self, sector: usize) -> bool {
-        self.words.get(sector / BITS).is_some_and(|word| word >> (sector % BITS) & 1 == 1)
+        self.words
+            .get(sector / BITS)
+            .is_some_and(|word| word >> (sector % BITS) & 1 == 1)
     }
 
     fn mark(&mut self, start: usize, count: usize, used: bool) {
         for sector in start..start + count {
-            let Some(word) = self.words.get_mut(sector / BITS) else { return };
+            let Some(word) = self.words.get_mut(sector / BITS) else {
+                return;
+            };
             let bit = 1 << (sector % BITS);
             if used { *word |= bit } else { *word &= !bit }
         }
     }
 
     fn next(&self, from: usize, used: bool) -> usize {
-        (from..).find(|&sector| self.used(sector) == used || sector >= self.words.len() * BITS).unwrap_or(from)
+        (from..)
+            .find(|&sector| self.used(sector) == used || sector >= self.words.len() * BITS)
+            .unwrap_or(from)
     }
 
     fn next_used(&self, from: usize) -> Option<usize> {

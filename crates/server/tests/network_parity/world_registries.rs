@@ -27,7 +27,10 @@ pub fn compare(pair: &mut Pair) -> Vec<String> {
     let (vanilla, ours) = pair.addresses();
     let declined = configuration::select_known_packs_reply(&[]).expect("short");
     let scenarios = [
-        Scenario { reaches_registries: true, ..Scenario::new("custom registry entries", vec![hello(JOINER)]) },
+        Scenario {
+            reaches_registries: true,
+            ..Scenario::new("custom registry entries", vec![hello(JOINER)])
+        },
         Scenario {
             reply_packs: false,
             reaches_registries: true,
@@ -36,7 +39,12 @@ pub fn compare(pair: &mut Pair) -> Vec<String> {
         },
     ];
     let mut failures = login::compare_scenarios(&scenarios, (vanilla, None), (ours, None));
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "world registries", &[(OPERATOR, damaged)]));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "world registries",
+        &[(OPERATOR, damaged)],
+    ));
     failures
 }
 

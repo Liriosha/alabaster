@@ -3,9 +3,9 @@ use super::super::text::Text;
 use super::arguments::entity;
 use super::message::{CommandError, failure};
 use super::{Ctx, Executor, Target};
+use crate::messages::ConnectionId;
 use calcite_data::entity_types;
 use calcite_nbt::Tag;
-use crate::messages::ConnectionId;
 
 const TARGET: &str = "target";
 const PLAYER: &str = "player";
@@ -27,20 +27,32 @@ pub const EXECUTORS: &[(&str, Executor)] = &[
     }),
 ];
 
-fn spectate(game: &mut Game, context: &Ctx, target: Option<Target>, player: ConnectionId) -> Result<i32, CommandError> {
+fn spectate(
+    game: &mut Game,
+    context: &Ctx,
+    target: Option<Target>,
+    player: ConnectionId,
+) -> Result<i32, CommandError> {
     if target == Some(Target::Player(player)) {
         return Err(failure("commands.spectate.self", Vec::new()));
     }
-    let spectator = game.player(player).expect("the spectator was found among the players in game");
+    let spectator = game
+        .player(player)
+        .expect("the spectator was found among the players in game");
     if !spectator.is_spectator() {
         let name = spectator.display_name(&game.scoreboard);
         return Err(failure("commands.spectate.not_spectator", vec![name]));
     }
     let shown = target.map(|target| game.display_name_of(target));
     if let Some(target) = target
-        && game.view(target).is_some_and(|camera| entity_types()[camera.type_id().unwrap_or_default() as usize].tracking_range == 0)
+        && game.view(target).is_some_and(|camera| {
+            entity_types()[camera.type_id().unwrap_or_default() as usize].tracking_range == 0
+        })
     {
-        return Err(failure("commands.spectate.cannot_spectate", vec![shown.unwrap_or(Tag::String(String::new()))]));
+        return Err(failure(
+            "commands.spectate.cannot_spectate",
+            vec![shown.unwrap_or(Tag::String(String::new()))],
+        ));
     }
     game.set_camera(player, target);
     let message = match shown {

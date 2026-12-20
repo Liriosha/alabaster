@@ -1,6 +1,9 @@
 use crate::brain::behavior::{Conditions, Task};
 use crate::brain::behaviors::{java_shuffle, jump_vector_for_angle};
-use crate::brain::keys::{BREEZE_JUMP_COOLDOWN, BREEZE_JUMP_INHALING, BREEZE_JUMP_TARGET, BREEZE_LEAVING_WATER, BREEZE_SHOOT};
+use crate::brain::keys::{
+    BREEZE_JUMP_COOLDOWN, BREEZE_JUMP_INHALING, BREEZE_JUMP_TARGET, BREEZE_LEAVING_WATER,
+    BREEZE_SHOOT,
+};
 use crate::brain::kinds::MemoryKind;
 use crate::brain::memory::MemoryStatus;
 use crate::brain::vec::normalize;
@@ -8,7 +11,10 @@ use crate::combat::CombatView;
 use crate::controls::Controlled;
 use crate::mob::Fluid;
 
-use super::{BreezeSound, BreezeView, INHALING, LONG_JUMPING, STANDING, attack_target, distance_sqr, has_line_of_sight, point_behind};
+use super::{
+    BreezeSound, BreezeView, INHALING, LONG_JUMPING, STANDING, attack_target, distance_sqr,
+    has_line_of_sight, point_behind,
+};
 
 pub const LONG_JUMP_TIME_OUT: i32 = 200;
 const REQUIRED_AIR_BLOCKS_ABOVE: i32 = 4;
@@ -48,7 +54,9 @@ fn distance_to(a: [f64; 3], b: [f64; 3]) -> f32 {
 }
 
 fn snap_to_surface<C: BreezeView>(mob: &C, [x, y, z]: [f64; 3]) -> Option<[i32; 3]> {
-    let surface = mob.clip_colliders([x, y, z], [x, y - SNAP_REACH, z]).or_else(|| mob.clip_colliders([x, y, z], [x, y + SNAP_REACH, z]))?;
+    let surface = mob
+        .clip_colliders([x, y, z], [x, y - SNAP_REACH, z])
+        .or_else(|| mob.clip_colliders([x, y, z], [x, y + SNAP_REACH, z]))?;
     let [bx, by, bz] = block_containing(surface);
     Some([bx, by + 1, bz])
 }
@@ -78,7 +86,8 @@ fn find_jump_target<C: BreezeView>(mob: &mut C, target: i32) -> Option<[i32; 3]>
     if mob.dangerous([x, y - 1, z]) {
         return None;
     }
-    let visible = has_line_of_sight(mob, center_of(landing)) || has_line_of_sight(mob, center_of([x, y + REQUIRED_AIR_BLOCKS_ABOVE, z]));
+    let visible = has_line_of_sight(mob, center_of(landing))
+        || has_line_of_sight(mob, center_of([x, y + REQUIRED_AIR_BLOCKS_ABOVE, z]));
     visible.then_some(landing)
 }
 
@@ -106,7 +115,9 @@ fn optimal_jump_vector<C: BreezeView>(mob: &mut C, target: [f64; 3]) -> Option<[
     let mut angles = ALLOWED_ANGLES;
     java_shuffle(&mut angles, mob.random());
     let max_velocity = MAX_JUMP_VELOCITY_MULTIPLIER * CombatView::follow_range(mob) as f32;
-    let vector = angles.into_iter().find_map(|angle| jump_vector_for_angle(mob, target, max_velocity, angle, false))?;
+    let vector = angles
+        .into_iter()
+        .find_map(|angle| jump_vector_for_angle(mob, target, max_velocity, angle, false))?;
     let boost = mob.jump_boost_power();
     if boost == 0.0 {
         return Some(vector);
@@ -130,7 +141,9 @@ pub struct LongJump;
 impl LongJump {
     fn jump<C: BreezeView>(&self, mob: &mut C, in_water: bool) {
         let target = mob.memories().get_copy(BREEZE_JUMP_TARGET);
-        let Some(vector) = target.and_then(|target| optimal_jump_vector(mob, bottom_center_of(target))) else {
+        let Some(vector) =
+            target.and_then(|target| optimal_jump_vector(mob, bottom_center_of(target)))
+        else {
             mob.set_pose(STANDING);
             return;
         };
@@ -149,9 +162,15 @@ impl LongJump {
         mob.play_breeze_sound(BreezeSound::Land);
         mob.set_pose(STANDING);
         mob.set_discard_friction(false);
-        let cooldown = if mob.memories().has(MemoryKind::HurtBy) { JUMP_COOLDOWN_WHEN_HURT_TICKS } else { JUMP_COOLDOWN_TICKS };
-        mob.memories_mut().set_with_expiry(BREEZE_JUMP_COOLDOWN, (), cooldown);
-        mob.memories_mut().set_with_expiry(BREEZE_SHOOT, (), SHOOT_AFTER_LANDING_TICKS);
+        let cooldown = if mob.memories().has(MemoryKind::HurtBy) {
+            JUMP_COOLDOWN_WHEN_HURT_TICKS
+        } else {
+            JUMP_COOLDOWN_TICKS
+        };
+        mob.memories_mut()
+            .set_with_expiry(BREEZE_JUMP_COOLDOWN, (), cooldown);
+        mob.memories_mut()
+            .set_with_expiry(BREEZE_SHOOT, (), SHOOT_AFTER_LANDING_TICKS);
     }
 }
 
@@ -170,7 +189,8 @@ impl<C: BreezeView> Task<C> for LongJump {
 
     fn start(&mut self, mob: &mut C, _time: i64) {
         if !mob.memories().has(MemoryKind::BreezeJumpInhaling) {
-            mob.memories_mut().set_with_expiry(BREEZE_JUMP_INHALING, (), INHALING_DURATION_TICKS);
+            mob.memories_mut()
+                .set_with_expiry(BREEZE_JUMP_INHALING, (), INHALING_DURATION_TICKS);
         }
         mob.set_pose(INHALING);
         mob.play_breeze_sound(BreezeSound::Charge);

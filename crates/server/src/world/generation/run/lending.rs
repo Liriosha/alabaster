@@ -14,7 +14,9 @@ fn a_chunk_lent_to_a_feature_step_keeps_the_sections_its_light_was_initialized_w
             let mut proto = Proto::empty(x, z, level.dimension_type);
             proto.status = ChunkStatus::InitializeLight;
             if (x, z) == (0, 0) {
-                proto.chunk.set_block(8, 70, 8, state("minecraft:glowstone"));
+                proto
+                    .chunk
+                    .set_block(8, 70, 8, state("minecraft:glowstone"));
             }
             level.protos.insert((x, z), proto);
             level.light_generated((x, z), true);

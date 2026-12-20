@@ -49,7 +49,10 @@ impl BreakDoorGoal {
     }
 
     pub fn from_normal() -> BreakDoorGoal {
-        BreakDoorGoal { min_difficulty: NORMAL, ..BreakDoorGoal::new() }
+        BreakDoorGoal {
+            min_difficulty: NORMAL,
+            ..BreakDoorGoal::new()
+        }
     }
 
     fn break_ticks(&self) -> i32 {
@@ -73,12 +76,19 @@ impl<C: DoorBreakerView> Goal<C> for BreakDoorGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        self.door.find(mob) && mob.griefing() && self.valid_difficulty(mob) && !self.door.is_open(mob)
+        self.door.find(mob)
+            && mob.griefing()
+            && self.valid_difficulty(mob)
+            && !self.door.is_open(mob)
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
         let [x, y, z] = mob.body().position();
-        let (dx, dy, dz) = (f64::from(self.door.door[0]) + 0.5 - x, f64::from(self.door.door[1]) + 0.5 - y, f64::from(self.door.door[2]) + 0.5 - z);
+        let (dx, dy, dz) = (
+            f64::from(self.door.door[0]) + 0.5 - x,
+            f64::from(self.door.door[1]) + 0.5 - y,
+            f64::from(self.door.door[2]) + 0.5 - z,
+        );
         self.break_time <= self.break_ticks()
             && !self.door.is_open(mob)
             && dx * dx + dy * dy + dz * dz < BREAK_REACH * BREAK_REACH
@@ -107,7 +117,8 @@ impl<C: DoorBreakerView> Goal<C> for BreakDoorGoal {
             mob.knock_on_door(self.door.door, swing);
         }
         self.break_time += 1;
-        let progress = (self.break_time as f32 / self.break_ticks() as f32 * PROGRESS_STAGES) as i32;
+        let progress =
+            (self.break_time as f32 / self.break_ticks() as f32 * PROGRESS_STAGES) as i32;
         if progress != self.last_progress {
             mob.door_progress(self.door.door, progress);
             self.last_progress = progress;
@@ -124,7 +135,9 @@ pub struct VindicatorBreakDoorGoal {
 
 impl Default for VindicatorBreakDoorGoal {
     fn default() -> VindicatorBreakDoorGoal {
-        VindicatorBreakDoorGoal { door: BreakDoorGoal::from_normal() }
+        VindicatorBreakDoorGoal {
+            door: BreakDoorGoal::from_normal(),
+        }
     }
 }
 
@@ -134,7 +147,12 @@ impl<C: DoorBreakerView + RaiderView> Goal<C> for VindicatorBreakDoorGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        mob.has_active_raid() && mob.random().next_int_bounded(reduced_tick_delay(VINDICATOR_CHANCE)) == 0 && Goal::<C>::can_use(&mut self.door, mob)
+        mob.has_active_raid()
+            && mob
+                .random()
+                .next_int_bounded(reduced_tick_delay(VINDICATOR_CHANCE))
+                == 0
+            && Goal::<C>::can_use(&mut self.door, mob)
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {

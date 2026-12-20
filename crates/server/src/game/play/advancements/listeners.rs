@@ -7,10 +7,21 @@ pub struct InventoryContents<'a> {
     pub size: usize,
 }
 
-pub fn inventory_matches(change: &InventoryChange, inventory: &InventoryContents, changed: &ItemStack) -> bool {
+pub fn inventory_matches(
+    change: &InventoryChange,
+    inventory: &InventoryContents,
+    changed: &ItemStack,
+) -> bool {
     let occupied = inventory.stacks.len();
-    let full = inventory.stacks.iter().filter(|stack| stack.count >= stack.max_stack_size()).count();
-    if !change.full.matches(full as i32) || !change.empty.matches((inventory.size - occupied) as i32) || !change.occupied.matches(occupied as i32) {
+    let full = inventory
+        .stacks
+        .iter()
+        .filter(|stack| stack.count >= stack.max_stack_size())
+        .count();
+    if !change.full.matches(full as i32)
+        || !change.empty.matches((inventory.size - occupied) as i32)
+        || !change.occupied.matches(occupied as i32)
+    {
         return false;
     }
     match &*change.items {
@@ -32,11 +43,13 @@ pub fn item_match(wanted: &Option<ToolTest>, stack: &ItemStack) -> bool {
 
 pub fn ingredients_match(ingredients: &[ToolTest], used: &[ItemStack]) -> bool {
     let mut remaining: Vec<&ItemStack> = used.iter().collect();
-    ingredients.iter().all(|test| match remaining.iter().position(|stack| tool_matches(test, stack)) {
-        Some(found) => {
-            remaining.remove(found);
-            true
+    ingredients.iter().all(|test| {
+        match remaining.iter().position(|stack| tool_matches(test, stack)) {
+            Some(found) => {
+                remaining.remove(found);
+                true
+            }
+            None => false,
         }
-        None => false,
     })
 }

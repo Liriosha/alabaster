@@ -5,11 +5,11 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::{fs, io};
 
-use flate2::Compression;
-use flate2::write::GzEncoder;
 use calcite_nbt::{Accounter, write_named};
 use calcite_world::read_nbt_file;
 use calcite_worldgen::template::{self as worldgen, decode, decode_file, upgraded};
+use flate2::Compression;
+use flate2::write::GzEncoder;
 
 use super::paths::structure_file;
 use super::{StructureTemplate, TemplateEntity, nbt};
@@ -32,12 +32,22 @@ pub struct Loaded {
 impl Loaded {
     fn new(template: StructureTemplate, reloadable: bool) -> Loaded {
         let compact = worldgen::Template::new(template.size, template.palettes, template.entities);
-        Loaded { size: template.size, author: template.author, template: Arc::new(compact), reloadable }
+        Loaded {
+            size: template.size,
+            author: template.author,
+            template: Arc::new(compact),
+            reloadable,
+        }
     }
 
     pub fn structure(&self) -> StructureTemplate {
         let (palettes, entities) = self.template.parts();
-        StructureTemplate { size: self.size, palettes, entities, author: self.author.clone() }
+        StructureTemplate {
+            size: self.size,
+            palettes,
+            entities,
+            author: self.author.clone(),
+        }
     }
 }
 
@@ -60,7 +70,9 @@ impl SharedTemplates {
     }
 
     pub fn lock(&self) -> MutexGuard<'_, TemplateManager> {
-        self.0.lock().expect("no thread panics while it holds the templates")
+        self.0
+            .lock()
+            .expect("no thread panics while it holds the templates")
     }
 }
 
@@ -73,7 +85,9 @@ impl TemplateManager {
     }
 
     fn worldgen_template(&mut self, id: &str) -> Arc<worldgen::Template> {
-        self.get(id).map(|loaded| Arc::clone(&loaded.template)).unwrap_or_default()
+        self.get(id)
+            .map(|loaded| Arc::clone(&loaded.template))
+            .unwrap_or_default()
     }
 
     pub fn get(&mut self, id: &str) -> Option<&Loaded> {
@@ -86,7 +100,8 @@ impl TemplateManager {
 
     pub fn store(&mut self, id: &str, template: StructureTemplate) {
         worldgen::forget(id);
-        self.cache.insert(id.to_owned(), Some(Loaded::new(template, false)));
+        self.cache
+            .insert(id.to_owned(), Some(Loaded::new(template, false)));
     }
 
     pub fn set_entities(&mut self, id: &str, entities: Vec<TemplateEntity>) {
@@ -139,17 +154,26 @@ impl TemplateManager {
         match write_template(&file, &template.structure()) {
             Ok(()) => true,
             Err(error) => {
-                log::warn(&format!("Failed to save structure file {id} to {}\n{error}", file.display()));
+                log::warn(&format!(
+                    "Failed to save structure file {id} to {}\n{error}",
+                    file.display()
+                ));
                 false
             }
         }
     }
 
     fn load(&self, id: &str) -> Option<Loaded> {
-        let generated = if self.packed.contains(id) { None } else { self.load_generated(id) };
+        let generated = if self.packed.contains(id) {
+            None
+        } else {
+            self.load_generated(id)
+        };
         match generated {
             Some(template) => Some(Loaded::new(template, false)),
-            None => self.load_pack(id).map(|template| Loaded::new(template, true)),
+            None => self
+                .load_pack(id)
+                .map(|template| Loaded::new(template, true)),
         }
     }
 
@@ -158,7 +182,10 @@ impl TemplateManager {
         match read_nbt_file(&file, Accounter::unlimited()) {
             Ok(tag) => tag.map(|tag| nbt::load(decode(&upgraded(tag)))),
             Err(error) => {
-                log::error(&format!("Couldn't load structure from {}:{id}\n{error}", self.generated.display()));
+                log::error(&format!(
+                    "Couldn't load structure from {}:{id}\n{error}",
+                    self.generated.display()
+                ));
                 None
             }
         }
@@ -170,8 +197,10 @@ impl TemplateManager {
             None => match calcite_data::vanilla_structure(id)? {
                 Ok(bytes) => Cow::Owned(bytes),
                 Err(error) => {
-                    log::error(&format!("Couldn't load structure {id}
-{error}"));
+                    log::error(&format!(
+                        "Couldn't load structure {id}
+{error}"
+                    ));
                     return None;
                 }
             },
@@ -226,4 +255,3 @@ fn write_template(file: &Path, template: &StructureTemplate) -> io::Result<()> {
     encoder.write_all(&raw)?;
     fs::write(file, encoder.finish()?)
 }
-

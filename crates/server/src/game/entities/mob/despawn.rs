@@ -8,18 +8,40 @@ use crate::game::entities::entity::{Behavior, Entity};
 const IDLE_BEFORE_DESPAWN: i32 = 600;
 const IDLE_DESPAWN_CHANCE: i32 = 800;
 
-pub fn remove_when_far_away(kind: &MobKind, (data, tick_count): (&SynchedData, i32), distance_sqr: f64) -> bool {
+pub fn remove_when_far_away(
+    kind: &MobKind,
+    (data, tick_count): (&SynchedData, i32),
+    distance_sqr: f64,
+) -> bool {
     match kind {
-        MobKind::Raider(raider) => raider.raid.is_none() && raider.patrol.remove_when_far_away(distance_sqr),
+        MobKind::Raider(raider) => {
+            raider.raid.is_none() && raider.patrol.remove_when_far_away(distance_sqr)
+        }
         MobKind::Fauna(fauna) => fauna.remove_when_far_away(data, tick_count),
-        MobKind::Pig(_) | MobKind::Cow(_) | MobKind::Mooshroom(_) | MobKind::Sheep(_) | MobKind::Rabbit(_) | MobKind::Armadillo(_) | MobKind::Goat(_) | MobKind::Sniffer(_) | MobKind::Frog(_) | MobKind::Villager(_) | MobKind::Trader(_) | MobKind::HappyGhast(_) => false,
+        MobKind::Pig(_)
+        | MobKind::Cow(_)
+        | MobKind::Mooshroom(_)
+        | MobKind::Sheep(_)
+        | MobKind::Rabbit(_)
+        | MobKind::Armadillo(_)
+        | MobKind::Goat(_)
+        | MobKind::Sniffer(_)
+        | MobKind::Frog(_)
+        | MobKind::Villager(_)
+        | MobKind::Trader(_)
+        | MobKind::HappyGhast(_) => false,
         MobKind::Chicken(chicken) => chicken.jockey,
         MobKind::Equine(equine) => equine.breed.mob_controllable(),
         MobKind::Aquatic(_) | MobKind::Axolotl(_) | MobKind::Nautilus(_) => true,
-        MobKind::Zombie(zombie) => zombie.villager.as_deref().is_none_or(super::zombie_villager::ZombieVillager::remove_when_far_away),
+        MobKind::Zombie(zombie) => zombie
+            .villager
+            .as_deref()
+            .is_none_or(super::zombie_villager::ZombieVillager::remove_when_far_away),
         MobKind::Hostile(super::hostile::Hostile::Warden(_)) => false,
         MobKind::Hostile(_) | MobKind::Guardian(_) | MobKind::Bat(_) => true,
-        MobKind::Allay(_) | MobKind::Golem(_) | MobKind::ArmorStand(_) | MobKind::Mannequin(_) => false,
+        MobKind::Allay(_) | MobKind::Golem(_) | MobKind::ArmorStand(_) | MobKind::Mannequin(_) => {
+            false
+        }
         MobKind::Nether(nether) => nether.removed_when_far_away(),
     }
 }
@@ -59,7 +81,10 @@ pub fn check_despawn(entity: &mut Entity, players: &[PlayerGlimpse], peaceful: b
     let Behavior::Mob(mob) = &mut entity.behavior else {
         return false;
     };
-    let fish = matches!(mob.kind, MobKind::Aquatic(super::aquatic::Aquatic::Fish(_)) | MobKind::Axolotl(_));
+    let fish = matches!(
+        mob.kind,
+        MobKind::Aquatic(super::aquatic::Aquatic::Fish(_)) | MobKind::Axolotl(_)
+    );
     let persistent = mob.persistence_required || custom_persistence;
     let mut nearest: Option<f64> = None;
     for player in players.iter().filter(|player| !player.spectator) {
@@ -71,7 +96,8 @@ pub fn check_despawn(entity: &mut Entity, players: &[PlayerGlimpse], peaceful: b
     let Some(distance) = nearest else {
         return false;
     };
-    let far = remove_when_far_away(&mob.kind, (&entity.data, entity.tick_count), distance) && !(fish && entity.custom_name.is_some());
+    let far = remove_when_far_away(&mob.kind, (&entity.data, entity.tick_count), distance)
+        && !(fish && entity.custom_name.is_some());
     if !persistent && distance > f64::from(despawn * despawn) && far {
         return true;
     }

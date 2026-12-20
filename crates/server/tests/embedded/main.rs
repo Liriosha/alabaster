@@ -60,17 +60,25 @@ fn ready(server: &mut Embedded) -> SocketAddr {
 fn joined(result: Result<Joined, Refused>) -> Joined {
     match result {
         Ok(joined) => joined,
-        Err(Refused::Login(reason) | Refused::Closed(reason)) => panic!("the join was refused: {reason}"),
+        Err(Refused::Login(reason) | Refused::Closed(reason)) => {
+            panic!("the join was refused: {reason}")
+        }
     }
 }
 
 fn free_port() -> u16 {
-    TcpListener::bind((Ipv4Addr::UNSPECIFIED, 0)).and_then(|listener| listener.local_addr()).expect("a free port").port()
+    TcpListener::bind((Ipv4Addr::UNSPECIFIED, 0))
+        .and_then(|listener| listener.local_addr())
+        .expect("a free port")
+        .port()
 }
 
 fn lan_listener() -> UdpSocket {
-    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, LAN_PORT)).expect("the LAN discovery port is free");
-    socket.join_multicast_v4(&LAN_GROUP, &Ipv4Addr::UNSPECIFIED).expect("the LAN group can be joined");
+    let socket =
+        UdpSocket::bind((Ipv4Addr::UNSPECIFIED, LAN_PORT)).expect("the LAN discovery port is free");
+    socket
+        .join_multicast_v4(&LAN_GROUP, &Ipv4Addr::UNSPECIFIED)
+        .expect("the LAN group can be joined");
     socket.set_read_timeout(Some(STEP)).expect("a read timeout");
     socket
 }
@@ -86,23 +94,48 @@ fn listener_closes(address: SocketAddr) -> bool {
 }
 
 fn first_session(dir: &Path, jar: &str, services: &MockServices) {
-    let mut server = Embedded::start(dir, &launch(jar, OWNER, OWNER_ID, 12), &services.discovery_url);
+    let mut server = Embedded::start(
+        dir,
+        &launch(jar, OWNER, OWNER_ID, 12),
+        &services.discovery_url,
+    );
     let address = ready(&mut server);
     assert!(server.logged("Starting integrated minecraft server version"));
-    assert!(!server.logged("Done ("), "the dedicated ready line stays out of embedded mode");
-    assert!(!server.machine_lines("chunks").is_empty(), "the loading screen gets chunk status maps");
-    assert!(server.machine_lines("load").iter().any(|line| line["event"] == "finish"));
+    assert!(
+        !server.logged("Done ("),
+        "the dedicated ready line stays out of embedded mode"
+    );
+    assert!(
+        !server.machine_lines("chunks").is_empty(),
+        "the loading screen gets chunk status maps"
+    );
+    assert!(
+        server
+            .machine_lines("load")
+            .iter()
+            .any(|line| line["event"] == "finish")
+    );
 
     let mark = server.mark();
     let mut owner = joined(join(address, "owner", None));
     assert!(!owner.encrypted, "the owner skips encryption");
-    assert_eq!((owner.id, owner.name.as_str()), (OWNER_ID, OWNER), "the owner keeps the real profile");
-    assert_eq!((owner.view_distance, owner.simulation_distance), (STARTING_VIEW, STARTING_SIMULATION));
+    assert_eq!(
+        (owner.id, owner.name.as_str()),
+        (OWNER_ID, OWNER),
+        "the owner keeps the real profile"
+    );
+    assert_eq!(
+        (owner.view_distance, owner.simulation_distance),
+        (STARTING_VIEW, STARTING_SIMULATION)
+    );
     server.log(mark, "Changing view distance to 12, from 10", STEP);
     server.log(mark, "Changing simulation distance to 8, from 0", STEP);
 
     match join(address, "OWNER", None) {
-        Err(Refused::Login(reason)) => assert!(reason.contains("multiplayer.disconnect.name_taken"), "{reason}"),
+        Err(Refused::Login(reason)) => assert!(
+            reason.contains("multiplayer.disconnect.name_taken"),
+            "{reason}"
+        ),
         _ => panic!("a second owner login is refused"),
     }
 
@@ -110,19 +143,30 @@ fn first_session(dir: &Path, jar: &str, services: &MockServices) {
     server.send(&json!({"type": "pause", "paused": true}));
     server.log(mark, "Saving and pausing game...", STEP);
     owner.collect(play_out::SET_TIME, Duration::from_millis(500));
-    assert!(owner.collect(play_out::SET_TIME, PAUSED_SPAN).is_empty(), "a paused server stops ticking");
+    assert!(
+        owner.collect(play_out::SET_TIME, PAUSED_SPAN).is_empty(),
+        "a paused server stops ticking"
+    );
     server.send(&json!({"type": "pause", "paused": false}));
-    assert!(owner.first(play_out::SET_TIME, STEP).is_some(), "unpausing synchronises the game time");
+    assert!(
+        owner.first(play_out::SET_TIME, STEP).is_some(),
+        "unpausing synchronises the game time"
+    );
 
     let mark = server.mark();
     server.send(&json!({"type": "options", "options": {"view_distance": 6, "simulation_distance": 8, "entity_distance_scaling": 0.5, "sync_writes": false}}));
     server.log(mark, "Changing view distance to 6, from 12", STEP);
-    let radius = owner.first(play_out::SET_CHUNK_CACHE_RADIUS, STEP).expect("the new view distance is sent");
+    let radius = owner
+        .first(play_out::SET_CHUNK_CACHE_RADIUS, STEP)
+        .expect("the new view distance is sent");
     assert_eq!(varint_after_id(&radius), 6);
 
     let mark = server.mark();
     server.send(&json!({"type": "personal_game_mode", "game_mode": "creative"}));
-    assert_eq!(server.machine(mark, "state", STEP)["personal_game_mode"], CREATIVE);
+    assert_eq!(
+        server.machine(mark, "state", STEP)["personal_game_mode"],
+        CREATIVE
+    );
 
     let lan = lan_listener();
     let port = free_port();
@@ -143,8 +187,14 @@ fn first_session(dir: &Path, jar: &str, services: &MockServices) {
     let mark = server.mark();
     server.send(&json!({"type": "unpublish"}));
     assert_eq!(server.machine(mark, "unpublish", STEP)["success"], true);
-    server.log(mark, &format!("Unpublishing integrated server (was on port {port})"), STEP);
-    let kicked = guest.first(play_out::DISCONNECT, STEP).expect("the guest is disconnected");
+    server.log(
+        mark,
+        &format!("Unpublishing integrated server (was on port {port})"),
+        STEP,
+    );
+    let kicked = guest
+        .first(play_out::DISCONNECT, STEP)
+        .expect("the guest is disconnected");
     assert!(mentions(&kicked, "multiplayer.disconnect.server_shutdown"));
     assert!(!owner.closed(Duration::from_secs(1)), "the owner stays");
     assert!(listener_closes(published), "the LAN listener is closed");
@@ -155,19 +205,39 @@ fn first_session(dir: &Path, jar: &str, services: &MockServices) {
     assert!(status.success(), "{status:?}");
     server.log(mark, "Stopping server", STEP);
     let level = LevelData::load(&dir.join("saves/world")).expect("level.dat reads");
-    assert_eq!(level.singleplayer_owner(), Some(OWNER_ID), "level.dat remembers the owner");
+    assert_eq!(
+        level.singleplayer_owner(),
+        Some(OWNER_ID),
+        "level.dat remembers the owner"
+    );
 }
 
 fn second_session(dir: &Path, jar: &str, services: &MockServices) {
-    let mut server = Embedded::start(dir, &launch(jar, SECOND_OWNER, SECOND_OWNER_ID, 12), &services.discovery_url);
+    let mut server = Embedded::start(
+        dir,
+        &launch(jar, SECOND_OWNER, SECOND_OWNER_ID, 12),
+        &services.discovery_url,
+    );
     let address = ready(&mut server);
-    assert!(server.machine_lines("load").iter().any(|line| line["event"] == "focus"));
+    assert!(
+        server
+            .machine_lines("load")
+            .iter()
+            .any(|line| line["event"] == "focus")
+    );
     let owner = joined(join(address, SECOND_OWNER, None));
     assert_eq!(owner.id, SECOND_OWNER_ID);
-    assert_eq!(owner.game_mode, CREATIVE, "the new owner loads the data saved under singleplayer_uuid");
+    assert_eq!(
+        owner.game_mode, CREATIVE,
+        "the new owner loads the data saved under singleplayer_uuid"
+    );
     let mark = server.mark();
     drop(owner);
-    server.log(mark, "Stopping singleplayer server as player logged out", STEP);
+    server.log(
+        mark,
+        "Stopping singleplayer server as player logged out",
+        STEP,
+    );
     let status = server.wait_exit(STARTUP);
     assert!(status.success(), "{status:?}");
     let level = LevelData::load(&dir.join("saves/world")).expect("level.dat reads");

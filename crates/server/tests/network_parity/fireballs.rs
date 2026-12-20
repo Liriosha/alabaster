@@ -65,7 +65,16 @@ const STRUCK: [&str; 4] = ["small", "large", "spat", "blown"];
 const FLIGHT_TICKS: u64 = 12;
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "fireballs", &[(OPERATOR, fireballs), (OPERATOR, thorns), (OPERATOR, pairing)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "fireballs",
+        &[
+            (OPERATOR, fireballs),
+            (OPERATOR, thorns),
+            (OPERATOR, pairing),
+        ],
+    )
 }
 
 fn pairing(session: &mut Session) {
@@ -89,14 +98,27 @@ fn thorns(session: &mut Session) {
     commands::step_ticks_in_phase(session, summoned, FLIGHT_TICKS);
     for tag in STRUCK {
         commands::run(session, &[format!(r#"data get entity @e[tag={tag},limit=1] equipment.chest.components."minecraft:damage""#).as_str()]);
-        commands::run(session, &[format!("data get entity @e[tag={tag},limit=1] Health").as_str()]);
+        commands::run(
+            session,
+            &[format!("data get entity @e[tag={tag},limit=1] Health").as_str()],
+        );
     }
-    commands::run(session, &["tick unfreeze", "kill @e[type=!player,x=80,y=-64,z=-20,dx=40,dy=30,dz=40]"]);
+    commands::run(
+        session,
+        &[
+            "tick unfreeze",
+            "kill @e[type=!player,x=80,y=-64,z=-20,dx=40,dy=30,dz=40]",
+        ],
+    );
     session.step("waits for the bodies", &[], FLIGHT);
 }
 
 fn run(session: &mut Session, command: &str, quiet: Duration) {
-    session.step(&format!("/{command}"), &[play::chat_command(command)], quiet);
+    session.step(
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+        quiet,
+    );
 }
 
 fn fireballs(session: &mut Session) {
@@ -104,26 +126,62 @@ fn fireballs(session: &mut Session) {
     for command in SETUP {
         run(session, command, super::waits::STEP);
     }
-    run(session, "summon minecraft:small_fireball 1.5 -59.5 0.5 {Motion:[0.1d,0d,0d],acceleration_power:0.1d}", FLIGHT);
+    run(
+        session,
+        "summon minecraft:small_fireball 1.5 -59.5 0.5 {Motion:[0.1d,0d,0d],acceleration_power:0.1d}",
+        FLIGHT,
+    );
     snuff(session, "3 -60 0");
     run(session, SCORCHED, super::waits::STEP);
-    run(session, "summon minecraft:small_fireball 1.5 -59.5 4.5 {Motion:[0.1d,0d,0d],acceleration_power:0.1d}", FLIGHT);
-    run(session, r#"tellraw @s [{"nbt":"Health","entity":"@e[tag=scorched,limit=1]"},{"nbt":"Fire","entity":"@e[tag=scorched,limit=1]"}]"#, super::waits::STEP);
+    run(
+        session,
+        "summon minecraft:small_fireball 1.5 -59.5 4.5 {Motion:[0.1d,0d,0d],acceleration_power:0.1d}",
+        FLIGHT,
+    );
+    run(
+        session,
+        r#"tellraw @s [{"nbt":"Health","entity":"@e[tag=scorched,limit=1]"},{"nbt":"Fire","entity":"@e[tag=scorched,limit=1]"}]"#,
+        super::waits::STEP,
+    );
     run(session, "kill @e[tag=scorched]", FLIGHT);
     run(session, "gamerule mob_griefing false", super::waits::STEP);
-    run(session, "summon minecraft:fireball 1.5 -59.5 8.5 {Motion:[0.1d,0d,0d],acceleration_power:0.1d,ExplosionPower:1b}", FLIGHT);
+    run(
+        session,
+        "summon minecraft:fireball 1.5 -59.5 8.5 {Motion:[0.1d,0d,0d],acceleration_power:0.1d,ExplosionPower:1b}",
+        FLIGHT,
+    );
     run(session, "gamerule mob_griefing true", super::waits::STEP);
-    run(session, r#"setblock -3 -60 0 minecraft:dispenser[facing=east]{Items:[{Slot:0b,id:"minecraft:fire_charge",count:1}]}"#, super::waits::STEP);
-    run(session, "setblock -3 -59 0 minecraft:redstone_block", FLIGHT);
+    run(
+        session,
+        r#"setblock -3 -60 0 minecraft:dispenser[facing=east]{Items:[{Slot:0b,id:"minecraft:fire_charge",count:1}]}"#,
+        super::waits::STEP,
+    );
+    run(
+        session,
+        "setblock -3 -59 0 minecraft:redstone_block",
+        FLIGHT,
+    );
     snuff(session, "-2 -60 0");
     for command in TRIPWIRE {
         run(session, command, super::waits::STEP);
     }
-    run(session, "summon minecraft:small_fireball 0.5 -59.9 6.5 {Motion:[0.1d,0d,0d],acceleration_power:0.1d}", FLIGHT);
+    run(
+        session,
+        "summon minecraft:small_fireball 0.5 -59.9 6.5 {Motion:[0.1d,0d,0d],acceleration_power:0.1d}",
+        FLIGHT,
+    );
     snuff(session, "3 -60 6");
 }
 
 fn snuff(session: &mut Session, at: &str) {
-    run(session, &format!("execute if block {at} minecraft:fire run tellraw @s \"fire\""), super::waits::STEP);
-    run(session, &format!("setblock {at} minecraft:air"), FIRE_TICK_PASSES);
+    run(
+        session,
+        &format!("execute if block {at} minecraft:fire run tellraw @s \"fire\""),
+        super::waits::STEP,
+    );
+    run(
+        session,
+        &format!("setblock {at} minecraft:air"),
+        FIRE_TICK_PASSES,
+    );
 }

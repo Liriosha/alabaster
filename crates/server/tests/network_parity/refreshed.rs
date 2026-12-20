@@ -23,8 +23,14 @@ pub fn without_particles(shown: String, refreshed: Option<i32>) -> Option<String
     let Some(start) = shown.find(&prefix) else {
         return Some(shown);
     };
-    let end = shown[start..].find(']').map_or(shown.len(), |offset| start + offset + 1);
+    let end = shown[start..]
+        .find(']')
+        .map_or(shown.len(), |offset| start + offset + 1);
     let kept = format!("{}{}", &shown[..start], &shown[end..]);
-    let kept = kept.split(' ').filter(|entry| !entry.is_empty()).collect::<Vec<_>>().join(" ");
+    let kept = kept
+        .split(' ')
+        .filter(|entry| !entry.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
     (!kept.is_empty()).then_some(kept)
 }

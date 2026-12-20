@@ -35,7 +35,10 @@ impl SessionLock {
                 self.file = Some(file);
                 Ok(())
             }
-            Ok(None) => Err(format!("{LOCK_EXCEPTION}: {}: {ALREADY_LOCKED}", absolute(&path))),
+            Ok(None) => Err(format!(
+                "{LOCK_EXCEPTION}: {}: {ALREADY_LOCKED}",
+                absolute(&path)
+            )),
             Err(error) => Err(format!("{IO_EXCEPTION}: {}: {error}", absolute(&path))),
         }
     }
@@ -43,7 +46,11 @@ impl SessionLock {
 
 fn open_locked(dir: &Path, path: &Path) -> io::Result<Option<File>> {
     fs::create_dir_all(dir)?;
-    let mut file = OpenOptions::new().create(true).truncate(false).write(true).open(path)?;
+    let mut file = OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(path)?;
     file.write_all(DUMMY.as_bytes())?;
     file.sync_all()?;
     Ok(try_lock(&file)?.then_some(file))
@@ -73,5 +80,9 @@ fn absolute(path: &Path) -> String {
     if path.is_absolute() {
         return path.display().to_string();
     }
-    env::current_dir().unwrap_or_default().join(path).display().to_string()
+    env::current_dir()
+        .unwrap_or_default()
+        .join(path)
+        .display()
+        .to_string()
 }

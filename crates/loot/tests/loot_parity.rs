@@ -73,11 +73,15 @@ fn partner(state: BlockState) -> BlockState {
         return BlockState::AIR;
     };
     let value = state.value(half).expect("the state has its own property");
-    state.with(half, (value + 1) % half.values().len()).expect("a cycled value exists")
+    state
+        .with(half, (value + 1) % half.values().len())
+        .expect("a cycled value exists")
 }
 
 fn tool((item, enchantment, level): (&str, &str, i32)) -> ItemStack {
-    let id = registry("minecraft:item").and_then(|items| items.id_of(item)).expect("the tool is an item") as u32;
+    let id = registry("minecraft:item")
+        .and_then(|items| items.id_of(item))
+        .expect("the tool is an item") as u32;
     let count = if item == "minecraft:air" { 0 } else { 1 };
     let mut stack = ItemStack::new(id, count, Patch::default());
     if !enchantment.is_empty() {
@@ -85,7 +89,11 @@ fn tool((item, enchantment, level): (&str, &str, i32)) -> ItemStack {
             .iter()
             .find(|synced| synced.name == "minecraft:enchantment")
             .expect("enchantments are synchronized");
-        let id = enchantments.entries.iter().position(|entry| *entry == enchantment).expect("the enchantment exists") as u32;
+        let id = enchantments
+            .entries
+            .iter()
+            .position(|entry| *entry == enchantment)
+            .expect("the enchantment exists") as u32;
         let component = component_id("minecraft:enchantments").expect("vanilla has enchantments");
         let value = Value::Map(vec![(Value::Reference(id), Value::Int(level))]);
         stack.apply_components(&Patch(vec![(component, Some(value))]));
@@ -114,7 +122,10 @@ fn ours() -> Vec<String> {
         let Some(table) = calcite_loot::block_loot_table(block) else {
             continue;
         };
-        let sequence = table.random_sequence.as_deref().expect("block tables have a random sequence");
+        let sequence = table
+            .random_sequence
+            .as_deref()
+            .expect("block tables have a random sequence");
         let count = usize::from(block.state_count());
         let mut picked = Vec::new();
         for i in 0..STATES_PER_BLOCK {
@@ -124,10 +135,15 @@ fn ours() -> Vec<String> {
             }
         }
         for index in picked {
-            let state = BlockState::from_id(block.first_state().id() + index as u16).expect("a picked state exists");
+            let state = BlockState::from_id(block.first_state().id() + index as u16)
+                .expect("a picked state exists");
             for (c, &(tool, explosion, breaker, has_partner, y)) in CONTEXTS.iter().enumerate() {
                 let shell = Shell {
-                    partner: if has_partner { partner(state) } else { BlockState::AIR },
+                    partner: if has_partner {
+                        partner(state)
+                    } else {
+                        BlockState::AIR
+                    },
                 };
                 let params = LootParams {
                     state: Some(state),
@@ -145,9 +161,17 @@ fn ours() -> Vec<String> {
                 };
                 for attempt in 0..ROLLS {
                     let mut random = sequences.get(sequence, WORLD_SEED);
-                    let stacks: Vec<String> = roll(&table, &params, &mut random).expect("no loot table throws").iter().map(hex).collect();
+                    let stacks: Vec<String> = roll(&table, &params, &mut random)
+                        .expect("no loot table throws")
+                        .iter()
+                        .map(hex)
+                        .collect();
                     let next = random.next_int_bounded(NEXT_BOUND);
-                    lines.push(format!("{}/{index}/{c}/{attempt}={}|{next}", block.name(), stacks.join(",")));
+                    lines.push(format!(
+                        "{}/{index}/{c}/{attempt}={}|{next}",
+                        block.name(),
+                        stacks.join(",")
+                    ));
                 }
             }
         }
@@ -158,9 +182,22 @@ fn ours() -> Vec<String> {
 #[test]
 fn block_loot_tables_roll_like_vanilla() {
     calcite_parity::install_reference();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/LootParity.java", &[], &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/LootParity.java",
+        &[],
+        &[],
+    );
     let ours = ours();
-    assert!(vanilla.len() > 50_000, "vanilla printed only {} rolls", vanilla.len());
-    println!("{} rolls, {} with drops", ours.len(), ours.iter().filter(|line| !line.contains("=|")).count());
+    assert!(
+        vanilla.len() > 50_000,
+        "vanilla printed only {} rolls",
+        vanilla.len()
+    );
+    println!(
+        "{} rolls, {} with drops",
+        ours.len(),
+        ours.iter().filter(|line| !line.contains("=|")).count()
+    );
     compare_lines(&vanilla, &ours);
 }

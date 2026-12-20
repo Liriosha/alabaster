@@ -1,5 +1,8 @@
 use calcite_ai::Combatant;
-use calcite_ai::brain::mobs::warden::{SONIC_BOOM_COOLDOWN_TICKS, SonicBoomShot, WardenSound, WardenView, set_sonic_boom_cooldown, update_activity};
+use calcite_ai::brain::mobs::warden::{
+    SONIC_BOOM_COOLDOWN_TICKS, SonicBoomShot, WardenSound, WardenView, set_sonic_boom_cooldown,
+    update_activity,
+};
 use calcite_data::entity_data_ids::WARDEN_CLIENT_ANGER_LEVEL;
 use calcite_protocol::play::EntityValue;
 
@@ -7,7 +10,9 @@ use super::super::view::MobCtx;
 use super::Hostile;
 use super::warden::{AGITATED_SOUND, AGITATED_VOLUME, Warden};
 use super::warden_anger::AngerLevel;
-use super::warden_wrath::{Surroundings, Wrath, active_anger_of, angry_at, fixed_sound, voiced_sound};
+use super::warden_wrath::{
+    Surroundings, Wrath, active_anger_of, angry_at, fixed_sound, voiced_sound,
+};
 use crate::game::entities::data::POSE;
 use crate::game::entities::tick::Effect;
 use crate::world::interaction::within_border;
@@ -30,14 +35,24 @@ const ANGER_INTERVAL: i32 = 20;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum WardenAct {
-    Struck { attacker: Option<i32>, living: bool, direct: bool },
+    Struck {
+        attacker: Option<i32>,
+        living: bool,
+        direct: bool,
+    },
     Boom(SonicBoomShot),
     Darkness,
     Unride,
 }
 
 fn surroundings<'a>(ctx: &MobCtx<'a>) -> Surroundings<'a> {
-    Surroundings { store: ctx.store, players: ctx.players, world: ctx.me.world, level: ctx.me.level, warden: ctx.uuid }
+    Surroundings {
+        store: ctx.store,
+        players: ctx.players,
+        world: ctx.me.world,
+        level: ctx.me.level,
+        warden: ctx.uuid,
+    }
 }
 
 impl MobCtx<'_> {
@@ -59,11 +74,18 @@ impl MobCtx<'_> {
             unreachable!("only wardens feel wrath");
         };
         let memories = &mut self.mind.as_deref_mut().expect("wardens think").memories;
-        Wrath { warden, memories, around, no_ai: false, pose }
+        Wrath {
+            warden,
+            memories,
+            around,
+            no_ai: false,
+            pose,
+        }
     }
 
     pub(in super::super) fn warden_attack_rule(&self, target: &Combatant) -> Option<bool> {
-        self.is_warden().then(|| surroundings(self).can_target(target.glimpse.id))
+        self.is_warden()
+            .then(|| surroundings(self).can_target(target.glimpse.id))
     }
 
     pub(in super::super) fn warden_strike(&mut self) {
@@ -72,14 +94,21 @@ impl MobCtx<'_> {
         }
         self.effects.push(Effect::EventOf(self.id, ATTACK_EVENT));
         let position = self.me.body.position;
-        self.effects.extend(voiced_sound(self.data, self.random, position, ATTACK_IMPACT_SOUND, IMPACT_VOLUME));
+        self.effects.extend(voiced_sound(
+            self.data,
+            self.random,
+            position,
+            ATTACK_IMPACT_SOUND,
+            IMPACT_VOLUME,
+        ));
         if let Some(mind) = self.mind.as_deref_mut() {
             set_sonic_boom_cooldown(&mut mind.memories, SONIC_BOOM_COOLDOWN_TICKS);
         }
     }
 
     fn fixed_warden_sound(&mut self, name: &str, volume: f32) {
-        self.effects.extend(fixed_sound(self.data, self.me.body.position, name, volume));
+        self.effects
+            .extend(fixed_sound(self.data, self.me.body.position, name, volume));
     }
 }
 
@@ -113,7 +142,9 @@ impl WardenView for MobCtx<'_> {
     }
 
     fn removed(&self) -> bool {
-        self.effects.iter().any(|effect| matches!(effect, Effect::Discard))
+        self.effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::Discard))
     }
 
     fn discard(&mut self) {
@@ -149,7 +180,13 @@ impl WardenView for MobCtx<'_> {
         let sound = self.wrath().increase_anger_at(Some(id), amount, play_sound);
         if let Some(sound) = sound {
             let position = self.me.body.position;
-            self.effects.extend(voiced_sound(self.data, self.random, position, sound, LISTENING_VOLUME));
+            self.effects.extend(voiced_sound(
+                self.data,
+                self.random,
+                position,
+                sound,
+                LISTENING_VOLUME,
+            ));
         }
     }
 
@@ -178,7 +215,8 @@ impl WardenView for MobCtx<'_> {
 
     fn fire_sonic_boom(&mut self, shot: SonicBoomShot) {
         for step in 1..shot.steps {
-            let at = std::array::from_fn(|axis| shot.source[axis] + shot.normal[axis] * f64::from(step));
+            let at =
+                std::array::from_fn(|axis| shot.source[axis] + shot.normal[axis] * f64::from(step));
             self.effects.push(Effect::Particle(SONIC_BOOM_PARTICLE, at));
         }
         self.fixed_warden_sound(SONIC_BOOM_SOUND, ROAR_VOLUME);
@@ -196,7 +234,8 @@ pub fn after_brain(ctx: &mut MobCtx<'_>) {
             warden.anger.tick(&around);
         }
         let anger = ctx.wrath().active_anger();
-        ctx.synched.push((WARDEN_CLIENT_ANGER_LEVEL, EntityValue::Int(anger)));
+        ctx.synched
+            .push((WARDEN_CLIENT_ANGER_LEVEL, EntityValue::Int(anger)));
     }
     update_activity(ctx);
 }

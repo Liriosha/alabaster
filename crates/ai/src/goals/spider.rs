@@ -57,7 +57,9 @@ impl<C: LeaperView> Goal<C> for LeapAtTargetGoal {
         if !(LEAP_MIN_SQUARED..=LEAP_MAX_SQUARED).contains(&distance) || !mob.body().on_ground() {
             return false;
         }
-        mob.random().next_int_bounded(reduced_tick_delay(LEAP_INTERVAL)) == 0
+        mob.random()
+            .next_int_bounded(reduced_tick_delay(LEAP_INTERVAL))
+            == 0
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
@@ -74,7 +76,8 @@ impl<C: LeaperView> Goal<C> for LeapAtTargetGoal {
         let length_sqr = delta[0] * delta[0] + delta[2] * delta[2];
         if length_sqr > LEAP_EPSILON {
             let length = length_sqr.sqrt();
-            delta = [0, 1, 2].map(|axis| delta[axis] / length * LEAP_SPEED + movement[axis] * LEAP_MOMENTUM);
+            delta = [0, 1, 2]
+                .map(|axis| delta[axis] / length * LEAP_SPEED + movement[axis] * LEAP_MOMENTUM);
         }
         mob.set_delta_movement([delta[0], f64::from(self.yd), delta[2]]);
     }
@@ -86,7 +89,9 @@ pub struct SpiderAttackGoal {
 
 impl Default for SpiderAttackGoal {
     fn default() -> SpiderAttackGoal {
-        SpiderAttackGoal { melee: MeleeAttackGoal::new(ATTACK_SPEED, true) }
+        SpiderAttackGoal {
+            melee: MeleeAttackGoal::new(ATTACK_SPEED, true),
+        }
     }
 }
 

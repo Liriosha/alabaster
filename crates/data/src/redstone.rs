@@ -134,5 +134,7 @@ pub fn note_pitch(note: usize) -> Option<f32> {
 }
 
 pub fn instrument_named(name: &str) -> Option<&'static Instrument> {
-    INSTRUMENTS.iter().find(|instrument| instrument.name == name)
+    INSTRUMENTS
+        .iter()
+        .find(|instrument| instrument.name == name)
 }

@@ -6,7 +6,12 @@ use crate::pos::block_of;
 use crate::tuning::tuning;
 
 impl PathNavigation {
-    pub fn recompute_path<L: NavigationLevel, M: NavigationMob>(&mut self, level: &L, cache: Option<&mut PathTypeCache>, mob: &mut M) {
+    pub fn recompute_path<L: NavigationLevel, M: NavigationMob>(
+        &mut self,
+        level: &L,
+        cache: Option<&mut PathTypeCache>,
+        mob: &mut M,
+    ) {
         let cooldown = tuning().navigation.recompute_cooldown;
         if level.game_time() - self.time_last_recompute <= cooldown || !self.can_update_path(mob) {
             self.has_delayed_recomputation = true;
@@ -50,7 +55,16 @@ impl PathNavigation {
         }
         let radius_offset = tuning().navigation.position_radius;
         let max_path_length = self.max_path_length(mob);
-        self.create_path_within(level, cache, mob, &[target], radius_offset, false, reach_range, max_path_length)
+        self.create_path_within(
+            level,
+            cache,
+            mob,
+            &[target],
+            radius_offset,
+            false,
+            reach_range,
+            max_path_length,
+        )
     }
 
     pub fn create_path_to_any<L: NavigationLevel, M: NavigationMob>(
@@ -63,7 +77,16 @@ impl PathNavigation {
     ) -> Option<Path> {
         let radius_offset = tuning().navigation.position_radius;
         let max_path_length = self.max_path_length(mob);
-        self.create_path_within(level, cache, mob, targets, radius_offset, false, reach_range, max_path_length)
+        self.create_path_within(
+            level,
+            cache,
+            mob,
+            targets,
+            radius_offset,
+            false,
+            reach_range,
+            max_path_length,
+        )
     }
 
     pub fn create_path_with_length<L: NavigationLevel, M: NavigationMob>(
@@ -76,7 +99,16 @@ impl PathNavigation {
         max_path_length: i32,
     ) -> Option<Path> {
         let radius_offset = tuning().navigation.position_radius;
-        self.create_path_within(level, cache, mob, &[target], radius_offset, false, reach_range, max_path_length as f32)
+        self.create_path_within(
+            level,
+            cache,
+            mob,
+            &[target],
+            radius_offset,
+            false,
+            reach_range,
+            max_path_length as f32,
+        )
     }
 
     pub fn create_path_to_entity<L: NavigationLevel, M: NavigationMob>(
@@ -94,7 +126,16 @@ impl PathNavigation {
             _ => {
                 let radius_offset = tuning().navigation.entity_radius;
                 let max_path_length = self.max_path_length(mob);
-                self.create_path_within(level, cache, mob, &[entity_block], radius_offset, true, reach_range, max_path_length)
+                self.create_path_within(
+                    level,
+                    cache,
+                    mob,
+                    &[entity_block],
+                    radius_offset,
+                    true,
+                    reach_range,
+                    max_path_length,
+                )
             }
         }
     }
@@ -123,7 +164,9 @@ impl PathNavigation {
         }
         if let Some(path) = &self.path
             && !path.is_done()
-            && self.target_pos.is_some_and(|target| targets.contains(&target))
+            && self
+                .target_pos
+                .is_some_and(|target| targets.contains(&target))
         {
             return Some(path.clone());
         }
@@ -132,7 +175,10 @@ impl PathNavigation {
             from[1] += 1;
         }
         let radius = (max_path_length + radius_offset as f32) as i32;
-        let region = level.region(from.map(|value| value - radius), from.map(|value| value + radius));
+        let region = level.region(
+            from.map(|value| value - radius),
+            from.map(|value| value + radius),
+        );
         let limits = SearchLimits {
             max_path_length,
             reach_range,
@@ -194,7 +240,13 @@ impl PathNavigation {
         path.is_some() && self.move_to(level, mob, path, speed_modifier)
     }
 
-    pub fn move_to_keeping<L: NavigationLevel, M: NavigationMob>(&mut self, level: &L, mob: &mut M, path: Option<Path>, speed_modifier: f64) -> bool {
+    pub fn move_to_keeping<L: NavigationLevel, M: NavigationMob>(
+        &mut self,
+        level: &L,
+        mob: &mut M,
+        path: Option<Path>,
+        speed_modifier: f64,
+    ) -> bool {
         let kept = match &path {
             None => Kept::Nothing,
             Some(path) if path.same_as(self.path.as_ref()) => Kept::Left(path.is_done()),
@@ -205,7 +257,13 @@ impl PathNavigation {
         moving
     }
 
-    pub fn move_to<L: NavigationLevel, M: NavigationMob>(&mut self, level: &L, mob: &mut M, path: Option<Path>, speed_modifier: f64) -> bool {
+    pub fn move_to<L: NavigationLevel, M: NavigationMob>(
+        &mut self,
+        level: &L,
+        mob: &mut M,
+        path: Option<Path>,
+        speed_modifier: f64,
+    ) -> bool {
         let Some(path) = path else {
             self.replace_path(None);
             return false;
@@ -230,7 +288,11 @@ impl PathNavigation {
         true
     }
 
-    pub(super) fn reset_stuck_check<L: NavigationLevel>(&mut self, level: &L, mob: &impl NavigationMob) {
+    pub(super) fn reset_stuck_check<L: NavigationLevel>(
+        &mut self,
+        level: &L,
+        mob: &impl NavigationMob,
+    ) {
         self.last_stuck_check = self.tick;
         self.last_stuck_check_pos = self.temp_mob_pos(level, mob);
     }

@@ -27,14 +27,20 @@ pub fn roll_for_placement(level: &mut Level, block: Block, context: &mut PlaceCo
             level.schedule_tick(pos, block, delay);
         }
         PlaceRule::Kelp if !full_water(level, pos) => {}
-        PlaceRule::Kelp | PlaceRule::GrowingPlant if is_plant_head(block) && !grows_on_plant(level, block, context) => {
+        PlaceRule::Kelp | PlaceRule::GrowingPlant
+            if is_plant_head(block) && !grows_on_plant(level, block, context) =>
+        {
             context.age = Some(level.random.next_int_bounded(AGE_BOUND));
         }
         _ => {}
     }
 }
 
-pub(super) fn growing_plant(level: &Level, default: BlockState, context: &PlaceContext) -> BlockState {
+pub(super) fn growing_plant(
+    level: &Level,
+    default: BlockState,
+    context: &PlaceContext,
+) -> BlockState {
     let block = default.block();
     if grows_on_plant(level, block, context) {
         return block.plant_parts().1.default_state();
@@ -45,6 +51,10 @@ pub(super) fn growing_plant(level: &Level, default: BlockState, context: &PlaceC
     }
 }
 
-pub(super) fn kelp(level: &Level, default: BlockState, context: &PlaceContext) -> Option<BlockState> {
+pub(super) fn kelp(
+    level: &Level,
+    default: BlockState,
+    context: &PlaceContext,
+) -> Option<BlockState> {
     full_water(level, context.pos()).then(|| growing_plant(level, default, context))
 }

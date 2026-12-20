@@ -22,8 +22,14 @@ const SETUP: &[&str] = &[
     "item replace entity @s hotbar.0 with brush",
     "tp @s 0.5 -60 0.5 0 90",
 ];
-const LOOKS: &[&str] = &["data get block 0 -61 0", "execute if block 0 -61 0 suspicious_sand[dusted=0]"];
-const DONE: &[&str] = &["setblock 0 -61 0 grass_block", "item replace entity @s hotbar.0 with air"];
+const LOOKS: &[&str] = &[
+    "data get block 0 -61 0",
+    "execute if block 0 -61 0 suspicious_sand[dusted=0]",
+];
+const DONE: &[&str] = &[
+    "setblock 0 -61 0 grass_block",
+    "item replace entity @s hotbar.0 with air",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, fade)])
@@ -33,8 +39,16 @@ fn fade(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, SETUP);
     let hand = Sequence::default();
-    session.step("brushes the sand once", &[hand.click(MAIN_HAND, SAND, Direction::Up, TOP)], BRUSH_STROKE);
-    session.step("stops brushing", &[single(ItemAction::ReleaseUseItem)], FADING);
+    session.step(
+        "brushes the sand once",
+        &[hand.click(MAIN_HAND, SAND, Direction::Up, TOP)],
+        BRUSH_STROKE,
+    );
+    session.step(
+        "stops brushing",
+        &[single(ItemAction::ReleaseUseItem)],
+        FADING,
+    );
     run(session, LOOKS);
     run(session, DONE);
 }

@@ -20,7 +20,8 @@ pub fn mount_facts(entity: &Entity) -> Option<MountFacts> {
         first_tick: entity.tick_count == 0,
         saddle_usable: can_use_slot(entity, EquipmentSlot::Saddle),
         body_usable: can_use_slot(entity, EquipmentSlot::Body),
-        saddle_sound: equip_sound(horse.breed, EquipmentSlot::Saddle).expect("mounts have a saddle sound"),
+        saddle_sound: equip_sound(horse.breed, EquipmentSlot::Saddle)
+            .expect("mounts have a saddle sound"),
         source: mob.sound_source(),
         inventory: steed.inventory_id,
     })
@@ -33,13 +34,17 @@ pub fn mount_alive(entity: &Entity) -> bool {
 pub fn mount_items(entity: &Entity) -> Vec<Option<ItemStack>> {
     let equipment = &state(entity).expect("mounts are mobs").equipment;
     let gear = GEAR.iter().map(|&slot| equipment.get(slot).cloned());
-    let chest = equine(entity).map(|equine| equine.steed.items.clone()).unwrap_or_default();
+    let chest = equine(entity)
+        .map(|equine| equine.steed.items.clone())
+        .unwrap_or_default();
     gear.chain(chest).collect()
 }
 
 pub fn set_mount_items(entity: &mut Entity, items: &[Option<ItemStack>]) {
     if let MobKind::Equine(equine) = &mut mob_mut(&mut entity.behavior).kind
-        && let Some(chest) = items.get(GEAR.len()..).filter(|chest| chest.len() == equine.steed.items.len())
+        && let Some(chest) = items
+            .get(GEAR.len()..)
+            .filter(|chest| chest.len() == equine.steed.items.len())
     {
         equine.steed.items = chest.to_vec();
     }

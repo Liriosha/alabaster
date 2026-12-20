@@ -14,13 +14,26 @@ const COMPONENT_TYPES: &str = "minecraft:data_component_type";
 
 pub fn decode<'a>(context: &dyn Context, tag: &'a Tag, exact: bool) -> DataResult<'a, Value> {
     codec::map(tag).flat_map(|entries| {
-        map_entries(entries, |key, value| entry(context, key, value, exact), describe)
-            .map(|entries| Value::Patch(collect(entries)))
+        map_entries(
+            entries,
+            |key, value| entry(context, key, value, exact),
+            describe,
+        )
+        .map(|entries| Value::Patch(collect(entries)))
     })
 }
 
-fn entry<'a>(context: &dyn Context, key: &'a str, value: &'a Tag, exact: bool) -> DataResult<'a, (Value, Value)> {
-    let parsed = if exact { exact_key(key) } else { patch_key(key) };
+fn entry<'a>(
+    context: &dyn Context,
+    key: &'a str,
+    value: &'a Tag,
+    exact: bool,
+) -> DataResult<'a, (Value, Value)> {
+    let parsed = if exact {
+        exact_key(key)
+    } else {
+        patch_key(key)
+    };
     match parsed {
         DataResult::Success((id, removed)) => {
             let decoded = if removed {
@@ -31,7 +44,10 @@ fn entry<'a>(context: &dyn Context, key: &'a str, value: &'a Tag, exact: bool) -
             let key = if exact {
                 Value::Reference(u32::from(id))
             } else {
-                Value::Choice(u16::from(removed), Box::new(Value::Reference(u32::from(id))))
+                Value::Choice(
+                    u16::from(removed),
+                    Box::new(Value::Reference(u32::from(id))),
+                )
             };
             pair(DataResult::Success(key), decoded)
         }
@@ -143,7 +159,10 @@ pub fn to_nbt(patch: &Patch) -> Tag {
             .map(|(id, value)| {
                 let component = components::component(*id);
                 match value {
-                    Some(value) => (component.name.to_owned(), value_to_nbt(component.schema, value)),
+                    Some(value) => (
+                        component.name.to_owned(),
+                        value_to_nbt(component.schema, value),
+                    ),
                     None => (
                         format!("{REMOVED}{}", component.name),
                         Tag::Compound(Compound::new()),

@@ -30,7 +30,13 @@ pub struct Profiler {
 impl Profiler {
     pub fn from_environment() -> Profiler {
         let phases = std::env::var_os("CALCITE_PHASES").map(|_| (Sections::new(0), 0));
-        Profiler { phases, whole: None, single: None, path: String::new(), stack: Vec::new() }
+        Profiler {
+            phases,
+            whole: None,
+            single: None,
+            path: String::new(),
+            stack: Vec::new(),
+        }
     }
 
     pub fn active(&self) -> bool {
@@ -122,11 +128,23 @@ impl Profiler {
             return;
         }
         for sections in sinks(&mut self.phases, &mut self.whole, &mut self.single) {
-            *sections.entry(&self.path).counters.get_or_insert_with(counter.to_owned(), || 0) += 1;
+            *sections
+                .entry(&self.path)
+                .counters
+                .get_or_insert_with(counter.to_owned(), || 0) += 1;
         }
     }
 }
 
-fn sinks<'a>(phases: &'a mut Option<(Sections, i32)>, whole: &'a mut Option<Sections>, single: &'a mut Option<Sections>) -> impl Iterator<Item = &'a mut Sections> {
-    phases.as_mut().map(|(sections, _)| sections).into_iter().chain(whole.as_mut()).chain(single.as_mut())
+fn sinks<'a>(
+    phases: &'a mut Option<(Sections, i32)>,
+    whole: &'a mut Option<Sections>,
+    single: &'a mut Option<Sections>,
+) -> impl Iterator<Item = &'a mut Sections> {
+    phases
+        .as_mut()
+        .map(|(sections, _)| sections)
+        .into_iter()
+        .chain(whole.as_mut())
+        .chain(single.as_mut())
 }

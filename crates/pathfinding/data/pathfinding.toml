@@ -52,7 +52,11 @@ damage_cautious = "minecraft:pathfinding/damage_cautious"
 [blocks]
 # NodeEvaluator.isBurningBlock: fire, lava, magma, lava cauldrons and lit campfires.
 burning_tags = ["minecraft:fire"]
-burning_blocks = ["minecraft:lava", "minecraft:magma_block", "minecraft:lava_cauldron"]
+burning_blocks = [
+  "minecraft:lava",
+  "minecraft:magma_block",
+  "minecraft:lava_cauldron",
+]
 campfire_tags = ["minecraft:campfires"]
 # Blocks a mob can't step over: fences and walls (closed fence gates join them by their class).
 fence_tags = ["minecraft:fences", "minecraft:walls"]

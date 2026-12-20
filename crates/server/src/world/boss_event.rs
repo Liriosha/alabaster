@@ -30,7 +30,14 @@ pub struct BossEvent {
 
 impl BossEvent {
     pub fn new(uuid: u128, name: Tag, color: i32, overlay: i32, properties: u8) -> BossEvent {
-        BossEvent { uuid, name, progress: 1.0, color, overlay, properties }
+        BossEvent {
+            uuid,
+            name,
+            progress: 1.0,
+            color,
+            overlay,
+            properties,
+        }
     }
 
     pub fn uuid(&self) -> u128 {
@@ -46,7 +53,13 @@ impl BossEvent {
     }
 
     pub fn add_packet(&self) -> Vec<u8> {
-        let look = BossBarLook { name: &self.name, progress: self.progress, color: self.color, overlay: self.overlay, properties: self.properties };
+        let look = BossBarLook {
+            name: &self.name,
+            progress: self.progress,
+            color: self.color,
+            overlay: self.overlay,
+            properties: self.properties,
+        };
         play::add_boss_bar(self.uuid, &look)
     }
 
@@ -107,7 +120,11 @@ pub struct ServerBossEvent<V> {
 
 impl<V: Viewer> ServerBossEvent<V> {
     pub fn new(event: BossEvent) -> ServerBossEvent<V> {
-        ServerBossEvent { event, visible: true, viewers: Vec::new() }
+        ServerBossEvent {
+            event,
+            visible: true,
+            viewers: Vec::new(),
+        }
     }
 
     pub fn event(&self) -> &BossEvent {
@@ -165,7 +182,11 @@ impl<V: Viewer> ServerBossEvent<V> {
         }
         self.visible = visible;
         for viewer in &self.viewers {
-            let packet = if visible { self.event.add_packet() } else { self.event.remove_packet() };
+            let packet = if visible {
+                self.event.add_packet()
+            } else {
+                self.event.remove_packet()
+            };
             out.push((viewer.connection(), packet));
         }
     }
@@ -187,7 +208,11 @@ impl<V: Viewer> ServerBossEvent<V> {
     }
 
     pub fn forget_player(&mut self, connection: ConnectionId) -> bool {
-        let Some(index) = self.viewers.iter().position(|viewer| viewer.connection() == connection) else {
+        let Some(index) = self
+            .viewers
+            .iter()
+            .position(|viewer| viewer.connection() == connection)
+        else {
             return false;
         };
         self.viewers.remove(index);

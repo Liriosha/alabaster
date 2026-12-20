@@ -1,6 +1,6 @@
-use calcite_worldgen::template::TemplateLevel;
 use calcite_data::{BlockState, Direction};
 use calcite_random::RandomSource;
+use calcite_worldgen::template::TemplateLevel;
 
 use crate::legacy::{FIRST_TRAP, HIDDEN_CHEST, MAIN_CHEST, SECOND_TRAP};
 use crate::piece::Piece;
@@ -8,16 +8,23 @@ use crate::place::Placing;
 use crate::place::builder::{BlockSelector, Builder};
 use crate::place::frame::Frame;
 use crate::place::scattered::{data, update_average_ground_height};
-use calcite_worldgen::template::states::with;
 use crate::place::tuning::placement;
 use calcite_worldgen::state;
+use calcite_worldgen::template::states::with;
 
 const COBBLESTONE_CHANCE: f32 = 0.4;
 
 struct MossStone;
 
 impl BlockSelector for MossStone {
-    fn next(&mut self, random: &mut impl RandomSource, _: i32, _: i32, _: i32, _: bool) -> BlockState {
+    fn next(
+        &mut self,
+        random: &mut impl RandomSource,
+        _: i32,
+        _: i32,
+        _: i32,
+        _: bool,
+    ) -> BlockState {
         if random.next_float() < COBBLESTONE_CHANCE {
             state!("minecraft:cobblestone")
         } else {
@@ -31,7 +38,11 @@ fn stone<L: TemplateLevel>(b: &mut Builder<L>, from: [i32; 3], to: [i32; 3]) {
 }
 
 fn wire(sides: &[(&str, &str)]) -> BlockState {
-    sides.iter().fold(state!("minecraft:redstone_wire"), |state, (side, value)| with(state, side, value))
+    sides
+        .iter()
+        .fold(state!("minecraft:redstone_wire"), |state, (side, value)| {
+            with(state, side, value)
+        })
 }
 
 pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L>) {
@@ -41,7 +52,12 @@ pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L
     let frame = Frame::new(piece.bb, piece.orientation);
     let (_, scattered) = data(piece);
     let (width, depth) = (scattered.width, scattered.depth);
-    let mut b = Builder::new(&mut *placing.level, &mut *placing.random, placing.chunk_bb, frame);
+    let mut b = Builder::new(
+        &mut *placing.level,
+        &mut *placing.random,
+        placing.chunk_bb,
+        frame,
+    );
     let air = BlockState::AIR;
     stone(&mut b, [0, -4, 0], [width - 1, 0, depth - 1]);
     for [from, to] in [
@@ -104,14 +120,30 @@ pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L
         stone(&mut b, from, to);
     }
     let stairs = |facing: &str| with(state!("minecraft:cobblestone_stairs"), "facing", facing);
-    let [east, west, south, north] = [stairs("east"), stairs("west"), stairs("south"), stairs("north")];
+    let [east, west, south, north] = [
+        stairs("east"),
+        stairs("west"),
+        stairs("south"),
+        stairs("north"),
+    ];
     for [x, y, z] in [[5, 9, 6], [6, 9, 6]] {
         b.place(north, x, y, z);
     }
     for [x, y, z] in [[5, 9, 8], [6, 9, 8]] {
         b.place(south, x, y, z);
     }
-    for [x, y, z] in [[4, 0, 0], [5, 0, 0], [6, 0, 0], [7, 0, 0], [4, 1, 8], [4, 2, 9], [4, 3, 10], [7, 1, 8], [7, 2, 9], [7, 3, 10]] {
+    for [x, y, z] in [
+        [4, 0, 0],
+        [5, 0, 0],
+        [6, 0, 0],
+        [7, 0, 0],
+        [4, 1, 8],
+        [4, 2, 9],
+        [4, 3, 10],
+        [7, 1, 8],
+        [7, 2, 9],
+        [7, 3, 10],
+    ] {
         b.place(north, x, y, z);
     }
     stone(&mut b, [4, 1, 9], [4, 1, 9]);
@@ -138,8 +170,20 @@ pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L
     stone(&mut b, [7, -2, 1], [9, -2, 1]);
     stone(&mut b, [6, -3, 1], [6, -3, 1]);
     stone(&mut b, [6, -1, 1], [6, -1, 1]);
-    let hook = |facing: &str| with(with(state!("minecraft:tripwire_hook"), "facing", facing), "attached", "true");
-    let tripwire = |a: &str, c: &str| with(with(with(state!("minecraft:tripwire"), a, "true"), c, "true"), "attached", "true");
+    let hook = |facing: &str| {
+        with(
+            with(state!("minecraft:tripwire_hook"), "facing", facing),
+            "attached",
+            "true",
+        )
+    };
+    let tripwire = |a: &str, c: &str| {
+        with(
+            with(with(state!("minecraft:tripwire"), a, "true"), c, "true"),
+            "attached",
+            "true",
+        )
+    };
     b.place(hook("east"), 1, -3, 8);
     b.place(hook("west"), 4, -3, 8);
     b.place(tripwire("east", "west"), 2, -3, 8);
@@ -177,7 +221,17 @@ pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L
     if !scattered.placed[MAIN_CHEST] {
         scattered.placed[MAIN_CHEST] = b.chest(8, -3, 3, chest_loot);
     }
-    for [x, y, z] in [[9, -3, 2], [8, -3, 1], [4, -3, 5], [5, -2, 5], [5, -1, 5], [6, -3, 5], [7, -2, 5], [7, -1, 5], [8, -3, 5]] {
+    for [x, y, z] in [
+        [9, -3, 2],
+        [8, -3, 1],
+        [4, -3, 5],
+        [5, -2, 5],
+        [5, -1, 5],
+        [6, -3, 5],
+        [7, -2, 5],
+        [7, -1, 5],
+        [8, -3, 5],
+    ] {
         b.place(mossy, x, y, z);
     }
     stone(&mut b, [9, -1, 1], [9, -1, 5]);
@@ -185,7 +239,11 @@ pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L
     for x in 8..=10 {
         b.place(state!("minecraft:chiseled_stone_bricks"), x, -2, 11);
     }
-    let lever = with(with(state!("minecraft:lever"), "facing", "north"), "face", "wall");
+    let lever = with(
+        with(state!("minecraft:lever"), "facing", "north"),
+        "face",
+        "wall",
+    );
     for x in 8..=10 {
         b.place(lever, x, -2, 12);
     }
@@ -194,13 +252,23 @@ pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L
     b.place(mossy, 10, -2, 9);
     b.place(wire_ns, 8, -2, 9);
     b.place(wire_ns, 8, -2, 10);
-    let cross = wire(&[("north", "side"), ("south", "side"), ("east", "side"), ("west", "side")]);
+    let cross = wire(&[
+        ("north", "side"),
+        ("south", "side"),
+        ("east", "side"),
+        ("west", "side"),
+    ]);
     b.place(cross, 10, -1, 9);
     let piston = |facing: &str| with(state!("minecraft:sticky_piston"), "facing", facing);
     b.place(piston("up"), 9, -2, 8);
     b.place(piston("west"), 10, -2, 8);
     b.place(piston("west"), 10, -1, 8);
-    b.place(with(state!("minecraft:repeater"), "facing", "north"), 10, -2, 10);
+    b.place(
+        with(state!("minecraft:repeater"), "facing", "north"),
+        10,
+        -2,
+        10,
+    );
     if !scattered.placed[HIDDEN_CHEST] {
         scattered.placed[HIDDEN_CHEST] = b.chest(9, -3, 10, chest_loot);
     }

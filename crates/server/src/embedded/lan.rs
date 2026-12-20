@@ -36,7 +36,10 @@ struct Pinger {
 
 impl Lan {
     pub fn new(settings: &EmbeddedSettings, backlog: i32) -> Result<Lan, String> {
-        let group: Ipv4Addr = settings.lan_group.parse().map_err(|error| format!("lan-group {}: {error}", settings.lan_group))?;
+        let group: Ipv4Addr = settings
+            .lan_group
+            .parse()
+            .map_err(|error| format!("lan-group {}: {error}", settings.lan_group))?;
         Ok(Lan {
             runtime: Handle::current(),
             network: OnceLock::new(),
@@ -67,14 +70,18 @@ impl Lan {
         let Ok(socket) = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)) else {
             return false;
         };
-        let listener = self.runtime.spawn(network::accept(listener, Arc::clone(network)));
+        let listener = self
+            .runtime
+            .spawn(network::accept(listener, Arc::clone(network)));
         let number = self.pingers.fetch_add(1, Ordering::Relaxed) + 1;
         let message = format!("[MOTD]{motd}[/MOTD][AD]{port}[/AD]").into_bytes();
         let running = Arc::new(AtomicBool::new(true));
         let pinging = Arc::clone(&running);
         let (group, interval) = (self.group, self.interval);
         let name = format!("{PINGER_THREAD}{number}");
-        let spawned = thread::Builder::new().name(name.clone()).spawn(move || ping(&socket, &message, (group, interval), &pinging, &name));
+        let spawned = thread::Builder::new()
+            .name(name.clone())
+            .spawn(move || ping(&socket, &message, (group, interval), &pinging, &name));
         let thread = match spawned {
             Ok(handle) => handle.thread().clone(),
             Err(_) => {
@@ -83,7 +90,10 @@ impl Lan {
             }
         };
         if let Ok(mut open) = self.open.lock() {
-            *open = Some(Open { listener, pinger: Pinger { running, thread } });
+            *open = Some(Open {
+                listener,
+                pinger: Pinger { running, thread },
+            });
         }
         true
     }
@@ -113,10 +123,19 @@ impl Lan {
     }
 }
 
-fn ping(socket: &UdpSocket, message: &[u8], (group, interval): (SocketAddr, Duration), running: &AtomicBool, thread: &str) {
+fn ping(
+    socket: &UdpSocket,
+    message: &[u8],
+    (group, interval): (SocketAddr, Duration),
+    running: &AtomicBool,
+    thread: &str,
+) {
     while running.load(Ordering::Relaxed) {
         if let Err(error) = socket.send_to(message, group) {
-            log::warn_from(thread, &format!("LanServerPinger failed to run\njava.io.IOException: {error}"));
+            log::warn_from(
+                thread,
+                &format!("LanServerPinger failed to run\njava.io.IOException: {error}"),
+            );
             return;
         }
         thread::park_timeout(interval);

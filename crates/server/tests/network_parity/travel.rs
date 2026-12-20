@@ -60,18 +60,41 @@ fn travel(party: &mut Party<'_>) {
     for command in BUILD {
         party.step_for(OPERATOR, command, &[play::chat_command(command)], LOADING);
     }
-    party.step(OPERATOR, "flies", &[play::chat_command("gamemode creative")]);
-    party.step(OPERATOR, "takes off", &[play::player_abilities_request(true)]);
+    party.step(
+        OPERATOR,
+        "flies",
+        &[play::chat_command("gamemode creative")],
+    );
+    party.step(
+        OPERATOR,
+        "takes off",
+        &[play::player_abilities_request(true)],
+    );
     let far = format!("tp @s {FAR_X} {GROUND} {HOME}");
-    party.step_for(OPERATOR, "travels far away", &[play::chat_command(&far)], GENERATION);
+    party.step_for(
+        OPERATOR,
+        "travels far away",
+        &[play::chat_command(&far)],
+        GENERATION,
+    );
     party.record_chunk_order(OPERATOR, true);
     for stride in 1..=STRIDES {
         let x = FAR_X + STRIDE * f64::from(stride);
-        party.step_for(OPERATOR, &format!("walks to {x}"), &moving(Some([x, GROUND, HOME]), None, false), GENERATION);
+        party.step_for(
+            OPERATOR,
+            &format!("walks to {x}"),
+            &moving(Some([x, GROUND, HOME]), None, false),
+            GENERATION,
+        );
     }
     party.record_chunk_order(OPERATOR, false);
     let home = format!("tp @s {HOME} {GROUND} {HOME}");
-    party.step_for(OPERATOR, "comes home", &[play::chat_command(&home)], GENERATION);
+    party.step_for(
+        OPERATOR,
+        "comes home",
+        &[play::chat_command(&home)],
+        GENERATION,
+    );
     for command in FROZEN {
         party.step_for(OPERATOR, command, &[play::chat_command(command)], LOADING);
     }

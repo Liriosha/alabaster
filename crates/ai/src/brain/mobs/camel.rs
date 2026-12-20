@@ -1,9 +1,9 @@
+use crate::brain::Activity;
 use crate::brain::behavior::{BrainView, Conditions, Task};
 use crate::brain::behaviors::AnimalPanic;
 use crate::brain::kinds::MemoryKind;
 use crate::brain::memory::MemoryStatus;
 use crate::brain::view::BrainMob;
-use crate::brain::Activity;
 use crate::controls::Controlled;
 
 pub const PANIC_SPEED: f32 = 4.0;
@@ -43,15 +43,25 @@ pub fn willing<C: CamelView>(mob: &C) -> bool {
 }
 
 pub fn tempt_close_enough<C: CamelView>(mob: &C) -> f64 {
-    if mob.baby() { BABY_TEMPT_CLOSE_ENOUGH } else { ADULT_TEMPT_CLOSE_ENOUGH }
+    if mob.baby() {
+        BABY_TEMPT_CLOSE_ENOUGH
+    } else {
+        ADULT_TEMPT_CLOSE_ENOUGH
+    }
 }
 
 pub fn update_activity<C: BrainView>(mob: &mut C) {
-    mob.mind_mut().set_active_activity_to_first_valid(&[Activity::Idle]);
+    mob.mind_mut()
+        .set_active_activity_to_first_valid(&[Activity::Idle]);
 }
 
 pub fn in_pose_transition(sitting: bool, pose_time: i64) -> bool {
-    pose_time < if sitting { SITDOWN_DURATION_TICKS } else { STANDUP_DURATION_TICKS }
+    pose_time
+        < if sitting {
+            SITDOWN_DURATION_TICKS
+        } else {
+            STANDUP_DURATION_TICKS
+        }
 }
 
 pub fn stand_before_moving<C: CamelView>(mob: &mut C) {

@@ -2,11 +2,11 @@ use std::fs;
 use std::io::{self, Write};
 use std::path::Path;
 
-use flate2::Compression;
-use flate2::write::GzEncoder;
 use calcite_data::attributes;
 use calcite_items::{EquipmentSlot, ItemStack};
 use calcite_nbt::{Compound, Oversized, Tag, write_named};
+use flate2::Compression;
+use flate2::write::GzEncoder;
 
 use crate::level_data::DATA_VERSION;
 use crate::player_data::{RECIPE_BOOK_SETTINGS, SavedAttribute, SavedWardenTracker};
@@ -133,7 +133,10 @@ fn slotted(items: &[(u8, &ItemStack)]) -> Tag {
 
 pub fn attribute_tag(saved: &SavedAttribute) -> Tag {
     let mut entries = vec![
-        ("id", Tag::String(attributes()[saved.attribute].name.to_owned())),
+        (
+            "id",
+            Tag::String(attributes()[saved.attribute].name.to_owned()),
+        ),
         ("base", Tag::Double(saved.base)),
     ];
     if !saved.modifiers.is_empty() {
@@ -146,7 +149,9 @@ pub fn attribute_tag(saved: &SavedAttribute) -> Tag {
                     ("amount", Tag::Double(modifier.amount)),
                     (
                         "operation",
-                        Tag::String(MODIFIER_OPERATIONS[usize::from(modifier.operation)].to_owned()),
+                        Tag::String(
+                            MODIFIER_OPERATIONS[usize::from(modifier.operation)].to_owned(),
+                        ),
                     ),
                 ])
             })
@@ -157,11 +162,21 @@ pub fn attribute_tag(saved: &SavedAttribute) -> Tag {
 }
 
 fn strings(values: &[&str]) -> Tag {
-    Tag::List(values.iter().map(|value| Tag::String((*value).to_owned())).collect())
+    Tag::List(
+        values
+            .iter()
+            .map(|value| Tag::String((*value).to_owned()))
+            .collect(),
+    )
 }
 
 fn owned_strings(values: &[String]) -> Tag {
-    Tag::List(values.iter().map(|value| Tag::String(value.clone())).collect())
+    Tag::List(
+        values
+            .iter()
+            .map(|value| Tag::String(value.clone()))
+            .collect(),
+    )
 }
 
 impl PlayerSnapshot<'_> {
@@ -178,7 +193,14 @@ impl PlayerSnapshot<'_> {
         };
         out.put("Pos", || doubles(&self.position));
         out.put("Motion", || doubles(&self.motion));
-        out.put("Rotation", || Tag::List(self.rotation.iter().map(|value| Tag::Float(*value)).collect()));
+        out.put("Rotation", || {
+            Tag::List(
+                self.rotation
+                    .iter()
+                    .map(|value| Tag::Float(*value))
+                    .collect(),
+            )
+        });
         out.put("fall_distance", || Tag::Double(self.fall_distance));
         out.put("Fire", || Tag::Short(self.fire as i16));
         out.put("Air", || Tag::Short(self.air as i16));
@@ -206,22 +228,31 @@ impl PlayerSnapshot<'_> {
         out.put("HurtTime", || Tag::Short(self.hurt_time as i16));
         out.put("DeathTime", || Tag::Short(self.death_time as i16));
         out.put("AbsorptionAmount", || Tag::Float(self.absorption));
-        out.put("current_impulse_context_reset_grace_time", || Tag::Int(self.impulse_grace));
+        out.put("current_impulse_context_reset_grace_time", || {
+            Tag::Int(self.impulse_grace)
+        });
         out.keep(&["current_explosion_impact_pos"]);
-        out.put("attributes", || Tag::List(self.attributes.iter().map(attribute_tag).collect()));
+        out.put("attributes", || {
+            Tag::List(self.attributes.iter().map(attribute_tag).collect())
+        });
         out.keep(&["active_effects"]);
         out.put("FallFlying", || boolean(self.fall_flying));
         if let Some(pos) = self.sleeping_pos {
             out.put("sleeping_pos", || Tag::IntArray(pos.to_vec()));
         }
-        out.put("Brain", || compound(vec![("memories", compound(Vec::new()))]));
+        out.put("Brain", || {
+            compound(vec![("memories", compound(Vec::new()))])
+        });
         out.keep(&[
             "last_hurt_by_player",
             "last_hurt_by_player_memory_time",
             "last_hurt_by_mob",
             "ticks_since_last_hurt_by_mob",
         ]);
-        let holds_selected = self.inventory.iter().any(|(slot, _)| i32::from(*slot) == self.selected_slot);
+        let holds_selected = self
+            .inventory
+            .iter()
+            .any(|(slot, _)| i32::from(*slot) == self.selected_slot);
         if !self.equipment.is_empty() || holds_selected {
             out.put("equipment", || ItemStack::encode_equipment(&self.equipment));
         }
@@ -240,9 +271,8 @@ impl PlayerSnapshot<'_> {
         out.put("foodSaturationLevel", || Tag::Float(self.saturation));
         out.put("foodExhaustionLevel", || Tag::Float(self.exhaustion));
         let abilities = &self.abilities;
-        out.put(
-            "abilities",
-            || compound(vec![
+        out.put("abilities", || {
+            compound(vec![
                 ("invulnerable", boolean(abilities.invulnerable)),
                 ("flying", boolean(abilities.flying)),
                 ("mayfly", boolean(abilities.may_fly)),
@@ -250,18 +280,20 @@ impl PlayerSnapshot<'_> {
                 ("mayBuild", boolean(abilities.may_build)),
                 ("flySpeed", Tag::Float(abilities.flying_speed)),
                 ("walkSpeed", Tag::Float(abilities.walking_speed)),
-            ]),
-        );
+            ])
+        });
         out.put("EnderItems", || slotted(&self.ender_items));
         out.keep(&["LastDeathLocation"]);
-        out.put(
-            "warden_spawn_tracker",
-            || compound(vec![
-                ("ticks_since_last_warning", Tag::Int(self.warden.ticks_since_last_warning)),
+        out.put("warden_spawn_tracker", || {
+            compound(vec![
+                (
+                    "ticks_since_last_warning",
+                    Tag::Int(self.warden.ticks_since_last_warning),
+                ),
                 ("warning_level", Tag::Int(self.warden.warning_level)),
                 ("cooldown_ticks", Tag::Int(self.warden.cooldown_ticks)),
-            ]),
-        );
+            ])
+        });
         out.put("playerGameType", || Tag::Int(self.game_type));
         if let Some(previous) = self.previous_game_type {
             out.put("previousPlayerGameType", || Tag::Int(previous));
@@ -274,12 +306,29 @@ impl PlayerSnapshot<'_> {
         out.put("recipeBook", || self.recipe_book_nbt());
         out.put("Dimension", || Tag::String(self.dimension.to_owned()));
         out.keep(&["respawn"]);
-        out.put("spawn_extra_particles_on_fall", || boolean(self.spawn_extra_particles_on_fall));
+        out.put("spawn_extra_particles_on_fall", || {
+            boolean(self.spawn_extra_particles_on_fall)
+        });
         out.keep(&["raid_omen_position"]);
         if !self.ender_pearls.is_empty() {
-            out.put("ender_pearls", || Tag::List(self.ender_pearls.iter().cloned().map(Tag::Compound).collect()));
+            out.put("ender_pearls", || {
+                Tag::List(
+                    self.ender_pearls
+                        .iter()
+                        .cloned()
+                        .map(Tag::Compound)
+                        .collect(),
+                )
+            });
         }
-        out.put("post_effects", || Tag::List(self.post_effects.iter().map(|id| Tag::String(id.clone())).collect()));
+        out.put("post_effects", || {
+            Tag::List(
+                self.post_effects
+                    .iter()
+                    .map(|id| Tag::String(id.clone()))
+                    .collect(),
+            )
+        });
         out.keep(&["ShoulderEntityLeft", "ShoulderEntityRight"]);
         out.compound.into_java_order()
     }
@@ -298,7 +347,11 @@ impl PlayerSnapshot<'_> {
     }
 }
 
-pub fn save_player(world: &Path, uuid: &str, player: &PlayerSnapshot) -> io::Result<Vec<Oversized>> {
+pub fn save_player(
+    world: &Path,
+    uuid: &str,
+    player: &PlayerSnapshot,
+) -> io::Result<Vec<Oversized>> {
     let dir = world.join("players/data");
     fs::create_dir_all(&dir)?;
     let mut raw = Vec::new();

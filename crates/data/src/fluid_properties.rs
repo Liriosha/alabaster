@@ -28,7 +28,11 @@ impl PropertyValue {
                 "false" => Some(PropertyValue::Flag(false)),
                 _ => None,
             },
-            PropertyValue::Level(_) => text.parse::<i32>().ok().filter(|level| (MIN_LEVEL..=MAX_LEVEL).contains(level)).map(PropertyValue::Level),
+            PropertyValue::Level(_) => text
+                .parse::<i32>()
+                .ok()
+                .filter(|level| (MIN_LEVEL..=MAX_LEVEL).contains(level))
+                .map(PropertyValue::Level),
         }
     }
 }
@@ -53,8 +57,12 @@ impl FluidStateTest {
             match test {
                 ValueMatch::Exact(expected) => actual.parse_like(expected) == Some(actual),
                 ValueMatch::Range(min, max) => {
-                    let above = min.is_none_or(|min| actual.parse_like(min).is_some_and(|min| actual >= min));
-                    above && max.is_none_or(|max| actual.parse_like(max).is_some_and(|max| actual <= max))
+                    let above = min
+                        .is_none_or(|min| actual.parse_like(min).is_some_and(|min| actual >= min));
+                    above
+                        && max.is_none_or(|max| {
+                            actual.parse_like(max).is_some_and(|max| actual <= max)
+                        })
                 }
             }
         })

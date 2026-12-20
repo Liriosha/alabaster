@@ -8,7 +8,11 @@ struct Stamp {
     revision: u64,
 }
 
-const NEVER: Stamp = Stamp { level: 0, writes: 0, revision: 0 };
+const NEVER: Stamp = Stamp {
+    level: 0,
+    writes: 0,
+    revision: 0,
+};
 
 #[derive(Clone)]
 pub struct Recall<K, T> {
@@ -19,8 +23,17 @@ pub struct Recall<K, T> {
 }
 
 impl Level {
-    pub fn recall<K: PartialEq, T: Clone>(&self, memo: &mut Option<Box<Recall<K, T>>>, key: K, read: impl FnOnce() -> T) -> T {
-        let stamp = Stamp { level: std::ptr::from_ref(self) as usize, writes: self.chunk_writes(), revision: self.chunk_map.revision() };
+    pub fn recall<K: PartialEq, T: Clone>(
+        &self,
+        memo: &mut Option<Box<Recall<K, T>>>,
+        key: K,
+        read: impl FnOnce() -> T,
+    ) -> T {
+        let stamp = Stamp {
+            level: std::ptr::from_ref(self) as usize,
+            writes: self.chunk_writes(),
+            revision: self.chunk_map.revision(),
+        };
         if let Some(seen) = memo.as_deref()
             && seen.stamp == stamp
             && seen.key == key
@@ -29,7 +42,12 @@ impl Level {
             return seen.value.clone();
         }
         let (value, trace) = self.chunk_reads.traced(read);
-        let fresh = Recall { stamp: if trace.exact() { stamp } else { NEVER }, key, trace, value: value.clone() };
+        let fresh = Recall {
+            stamp: if trace.exact() { stamp } else { NEVER },
+            key,
+            trace,
+            value: value.clone(),
+        };
         match memo {
             Some(seen) => **seen = fresh,
             None => *memo = Some(Box::new(fresh)),

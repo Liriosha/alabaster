@@ -1,14 +1,14 @@
 use calcite_random::{LegacyRandom, RandomSource};
 
-use super::vibration_source;
-use crate::world::game_events::Context;
-use calcite_data::GameEvent;
 use super::data::SynchedData;
 use super::entity::{Behavior, Entity};
 use super::members::Member;
 use super::tick::Effect;
+use super::vibration_source;
 use crate::physics::Aabb;
 use crate::world::World;
+use crate::world::game_events::Context;
+use calcite_data::GameEvent;
 
 const LIGHTNING_STRIKE: &str = "minecraft:lightning_strike";
 const START_LIFE: i32 = 2;
@@ -38,7 +38,17 @@ pub struct ThunderHit {
 
 impl LightningState {
     pub fn new() -> (LightningState, SynchedData) {
-        (LightningState { life: START_LIFE, flashes: 0, visual_only: false, cause: None, blocks_set_on_fire: 0, hit: Vec::new() }, SynchedData::base())
+        (
+            LightningState {
+                life: START_LIFE,
+                flashes: 0,
+                visual_only: false,
+                cause: None,
+                blocks_set_on_fire: 0,
+                hit: Vec::new(),
+            },
+            SynchedData::base(),
+        )
     }
 
     pub fn construct(&mut self, random: &mut LegacyRandom) {
@@ -88,7 +98,11 @@ fn spawn_fire(entity: &mut Entity, world: &mut World, level: usize, sources: i32
     for _ in 0..sources {
         let random = &mut entity.random;
         let offset = [0; 3].map(|_| random.next_int_bounded(FLASH_ROLL) - 1);
-        placed += i32::from(here.place_lightning_fire([pos[0] + offset[0], pos[1] + offset[1], pos[2] + offset[2]]));
+        placed += i32::from(here.place_lightning_fire([
+            pos[0] + offset[0],
+            pos[1] + offset[1],
+            pos[2] + offset[2],
+        ]));
     }
     state(entity).blocks_set_on_fire += placed;
 }
@@ -100,7 +114,11 @@ fn strike(entity: &mut Entity, world: &mut World, level: usize) {
     let [x, y, z] = entity.body.position;
     world.levels[level].lightning_struck(block_of([x, y - STRIKE_DEPTH, z]));
     let context = Context::of(Some(vibration_source(entity)), None);
-    world.levels[level].game_event(GameEvent::named(LIGHTNING_STRIKE), entity.body.position, context);
+    world.levels[level].game_event(
+        GameEvent::named(LIGHTNING_STRIKE),
+        entity.body.position,
+        context,
+    );
 }
 
 fn flash(entity: &mut Entity, world: &mut World, level: usize) -> bool {
@@ -122,14 +140,22 @@ fn flash(entity: &mut Entity, world: &mut World, level: usize) -> bool {
 fn damage_area([x, y, z]: [f64; 3]) -> Aabb {
     Aabb {
         min: [x - DAMAGE_RADIUS, y - DAMAGE_RADIUS, z - DAMAGE_RADIUS],
-        max: [x + DAMAGE_RADIUS, y + BOLT_HEIGHT + DAMAGE_RADIUS, z + DAMAGE_RADIUS],
+        max: [
+            x + DAMAGE_RADIUS,
+            y + BOLT_HEIGHT + DAMAGE_RADIUS,
+            z + DAMAGE_RADIUS,
+        ],
     }
 }
 
 pub fn view_area([x, y, z]: [f64; 3]) -> Aabb {
     Aabb {
         min: [x - VIEW_RADIUS, y - VIEW_RADIUS, z - VIEW_RADIUS],
-        max: [x + VIEW_RADIUS, y + BOLT_HEIGHT + VIEW_RADIUS, z + VIEW_RADIUS],
+        max: [
+            x + VIEW_RADIUS,
+            y + BOLT_HEIGHT + VIEW_RADIUS,
+            z + VIEW_RADIUS,
+        ],
     }
 }
 
@@ -149,7 +175,11 @@ pub fn tick(entity: &mut Entity, world: &mut World, level: usize) -> Vec<Effect>
     let bolt = state(entity);
     if bolt.life >= 0 && !bolt.visual_only {
         let cause = bolt.cause;
-        effects.push(Effect::ThunderHit(Box::new(ThunderHit { bolt: entity.uuid, area: damage_area(entity.body.position), cause })));
+        effects.push(Effect::ThunderHit(Box::new(ThunderHit {
+            bolt: entity.uuid,
+            area: damage_area(entity.body.position),
+            cause,
+        })));
     }
     effects
 }

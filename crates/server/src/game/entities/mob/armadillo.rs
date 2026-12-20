@@ -1,14 +1,22 @@
 use calcite_ai::brain::behaviors::{
-    AnimalMakeLove, BabyFollowAdult, CountDownCooldownTicks, FollowTemptation, LookAtTargetSink, Lookable, RandomLookAround, RandomStroll,
-    SetEntityLookTargetSometimes, SetWalkTargetFromLookTarget, Swim,
+    AnimalMakeLove, BabyFollowAdult, CountDownCooldownTicks, FollowTemptation, LookAtTargetSink,
+    Lookable, RandomLookAround, RandomStroll, SetEntityLookTargetSometimes,
+    SetWalkTargetFromLookTarget, Swim,
 };
-use calcite_ai::brain::keys::{DANGER_DETECTED_RECENTLY, GAZE_COOLDOWN_TICKS, TEMPTATION_COOLDOWN_TICKS};
+use calcite_ai::brain::keys::{
+    DANGER_DETECTED_RECENTLY, GAZE_COOLDOWN_TICKS, TEMPTATION_COOLDOWN_TICKS,
+};
 use calcite_ai::brain::mobs::armadillo::{
-    ArmadilloBallUp, ArmadilloMoveToTarget, ArmadilloPanic, ArmadilloState, BALL_UP_STAY_IN_STATE, DANGER_TIME_TO_LIVE, PANIC_REQUIREMENTS,
-    RollingOut, SCARE_SCAN_RATE,
+    ArmadilloBallUp, ArmadilloMoveToTarget, ArmadilloPanic, ArmadilloState, BALL_UP_STAY_IN_STATE,
+    DANGER_TIME_TO_LIVE, PANIC_REQUIREMENTS, RollingOut, SCARE_SCAN_RATE,
 };
-use calcite_ai::brain::sensors::{AdultSensor, HurtBySensor, NearestLivingEntitySensor, TemptingSensor};
-use calcite_ai::brain::{Activity, ActivityData, Brain, DoNothing, Fixed, GateBehavior, Living, MemoryStatus, MobSensor, OneShot, PackedMemory, Timed};
+use calcite_ai::brain::sensors::{
+    AdultSensor, HurtBySensor, NearestLivingEntitySensor, TemptingSensor,
+};
+use calcite_ai::brain::{
+    Activity, ActivityData, Brain, DoNothing, Fixed, GateBehavior, Living, MemoryStatus, MobSensor,
+    OneShot, PackedMemory, Timed,
+};
 use calcite_data::data_serializers;
 use calcite_data::entity_data_ids::ARMADILLO_ARMADILLO_STATE;
 use calcite_nbt::{Compound, Tag};
@@ -16,8 +24,8 @@ use calcite_protocol::play::EntityValue;
 use calcite_random::{LegacyRandom, RandomSource};
 
 use super::ageable::{Animal, in_item_tag};
-use super::thinker::Thinker;
 use super::brain_build::{timed, type_id};
+use super::thinker::Thinker;
 use super::view::MobCtx;
 use super::voice::{Voice, sound_id};
 use super::{MobBehavior, MobSensor as BoxedSensor};
@@ -63,7 +71,10 @@ const PANIC_MIN: i32 = 100;
 const PANIC_MAX: i32 = 120;
 const WALK_MIN: i32 = 150;
 const WALK_MAX: i32 = 250;
-const WALK_ABSENT: [(calcite_ai::brain::MemoryKind, MemoryStatus); 1] = [(calcite_ai::brain::MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
+const WALK_ABSENT: [(calcite_ai::brain::MemoryKind, MemoryStatus); 1] = [(
+    calcite_ai::brain::MemoryKind::WalkTarget,
+    MemoryStatus::ValueAbsent,
+)];
 
 #[derive(Default)]
 pub struct Shell {
@@ -101,7 +112,11 @@ impl Shell {
     }
 
     pub fn max_head_y_rot(&self) -> i32 {
-        if self.scared() { SCARED_HEAD_Y_ROT } else { MAX_HEAD_Y_ROT }
+        if self.scared() {
+            SCARED_HEAD_Y_ROT
+        } else {
+            MAX_HEAD_Y_ROT
+        }
     }
 
     pub fn save(&self, put: &mut impl FnMut(&str, Tag)) {
@@ -110,7 +125,10 @@ impl Shell {
     }
 
     pub fn load(&mut self, tag: &Compound, data: &mut SynchedData) {
-        let state = tag.string("state").and_then(ArmadilloState::named).unwrap_or(ArmadilloState::Idle);
+        let state = tag
+            .string("state")
+            .and_then(ArmadilloState::named)
+            .unwrap_or(ArmadilloState::Idle);
         self.switch_to_state(data, state);
         if let Some(time) = tag.int("scute_time") {
             self.scute_time = time;
@@ -147,15 +165,27 @@ pub fn voice(shell: &Shell, voice: Voice) -> Option<u32> {
 }
 
 pub fn step_sound() -> StepSound {
-    StepSound::Fixed { sound: sound_id(STEP_SOUND).into(), volume: STEP_VOLUME, pitch: STEP_PITCH }
+    StepSound::Fixed {
+        sound: sound_id(STEP_SOUND).into(),
+        volume: STEP_VOLUME,
+        pitch: STEP_PITCH,
+    }
 }
 
 pub fn hurt_amount(shell: &Shell, amount: f32) -> f32 {
-    if shell.scared() { (amount - 1.0) / 2.0 } else { amount }
+    if shell.scared() {
+        (amount - 1.0) / 2.0
+    } else {
+        amount
+    }
 }
 
 fn tempt_close_enough(mob: &MobCtx) -> f64 {
-    if calcite_ai::brain::BrainBody::baby(mob) { BABY_TEMPT_CLOSE_ENOUGH } else { ADULT_TEMPT_CLOSE_ENOUGH }
+    if calcite_ai::brain::BrainBody::baby(mob) {
+        BABY_TEMPT_CLOSE_ENOUGH
+    } else {
+        ADULT_TEMPT_CLOSE_ENOUGH
+    }
 }
 
 fn scared_by(mob: &MobCtx, living: &Living) -> bool {
@@ -166,7 +196,6 @@ fn can_stay_rolled_up(mob: &MobCtx) -> bool {
     calcite_ai::brain::mobs::armadillo::ArmadilloView::can_stay_rolled_up(mob)
 }
 
-
 fn core() -> ActivityData<MobBehavior> {
     let default = Timed::<()>::DEFAULT_DURATION;
     let behaviors: Vec<Box<MobBehavior>> = vec![
@@ -174,8 +203,14 @@ fn core() -> ActivityData<MobBehavior> {
         timed(ArmadilloPanic::default(), (PANIC_MIN, PANIC_MAX)),
         timed(LookAtTargetSink, (LOOK_MIN, LOOK_MAX)),
         timed(ArmadilloMoveToTarget::default(), (WALK_MIN, WALK_MAX)),
-        timed(CountDownCooldownTicks::new(TEMPTATION_COOLDOWN_TICKS), (default, default)),
-        timed(CountDownCooldownTicks::new(GAZE_COOLDOWN_TICKS), (default, default)),
+        timed(
+            CountDownCooldownTicks::new(TEMPTATION_COOLDOWN_TICKS),
+            (default, default),
+        ),
+        timed(
+            CountDownCooldownTicks::new(GAZE_COOLDOWN_TICKS),
+            (default, default),
+        ),
         Box::new(OneShot::new(RollingOut)),
     ];
     ActivityData::ranked(Activity::Core, 0, behaviors)
@@ -185,29 +220,71 @@ fn idle() -> ActivityData<MobBehavior> {
     let default = Timed::<()>::DEFAULT_DURATION;
     let player = Lookable::Kind(type_id(PLAYER));
     let following: Vec<(Box<MobBehavior>, i32)> = vec![
-        (timed(FollowTemptation::with(Fixed(TEMPTED_SPEED), tempt_close_enough, false), (default, default)), 1),
-        (Box::new(OneShot::new(BabyFollowAdult::new(ADULT_FOLLOW_RANGE, Fixed(FOLLOWING_ADULT_SPEED)))), 1),
+        (
+            timed(
+                FollowTemptation::with(Fixed(TEMPTED_SPEED), tempt_close_enough, false),
+                (default, default),
+            ),
+            1,
+        ),
+        (
+            Box::new(OneShot::new(BabyFollowAdult::new(
+                ADULT_FOLLOW_RANGE,
+                Fixed(FOLLOWING_ADULT_SPEED),
+            ))),
+            1,
+        ),
     ];
     let strolling: Vec<(Box<MobBehavior>, i32)> = vec![
         (Box::new(OneShot::new(RandomStroll::stroll(IDLE_SPEED))), 1),
-        (Box::new(OneShot::new(SetWalkTargetFromLookTarget::new(Fixed(IDLE_SPEED), LOOK_WALK_CLOSE_ENOUGH))), 1),
+        (
+            Box::new(OneShot::new(SetWalkTargetFromLookTarget::new(
+                Fixed(IDLE_SPEED),
+                LOOK_WALK_CLOSE_ENOUGH,
+            ))),
+            1,
+        ),
         (Box::new(DoNothing::new(IDLE_MIN, IDLE_MAX)), 1),
     ];
     let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![
-        (0, Box::new(OneShot::new(SetEntityLookTargetSometimes::new(player, PLAYER_LOOK_DISTANCE, PLAYER_LOOK_INTERVAL)))),
-        (1, timed(AnimalMakeLove::with(armadillo_kind(), LOVE_SPEED, LOVE_CLOSE_ENOUGH), (LOVE_DURATION, LOVE_DURATION))),
+        (
+            0,
+            Box::new(OneShot::new(SetEntityLookTargetSometimes::new(
+                player,
+                PLAYER_LOOK_DISTANCE,
+                PLAYER_LOOK_INTERVAL,
+            ))),
+        ),
+        (
+            1,
+            timed(
+                AnimalMakeLove::with(armadillo_kind(), LOVE_SPEED, LOVE_CLOSE_ENOUGH),
+                (LOVE_DURATION, LOVE_DURATION),
+            ),
+        ),
         (2, Box::new(GateBehavior::run_one(&[], following))),
-        (3, timed(RandomLookAround::new(GAZE_INTERVAL, GAZE_MAX_YAW, 0.0, 0.0), (default, default))),
+        (
+            3,
+            timed(
+                RandomLookAround::new(GAZE_INTERVAL, GAZE_MAX_YAW, 0.0, 0.0),
+                (default, default),
+            ),
+        ),
         (4, Box::new(GateBehavior::run_one(&WALK_ABSENT, strolling))),
     ];
     ActivityData::prioritized(Activity::Idle, behaviors)
 }
 
 fn scared() -> ActivityData<MobBehavior> {
-    let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![(0, timed(ArmadilloBallUp::default(), (BALL_UP_STAY_IN_STATE, BALL_UP_STAY_IN_STATE)))];
+    let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![(
+        0,
+        timed(
+            ArmadilloBallUp::default(),
+            (BALL_UP_STAY_IN_STATE, BALL_UP_STAY_IN_STATE),
+        ),
+    )];
     ActivityData::prioritized(Activity::Panic, behaviors).requiring(&PANIC_REQUIREMENTS)
 }
-
 
 fn armadillo_kind() -> u32 {
     type_id(ARMADILLO)

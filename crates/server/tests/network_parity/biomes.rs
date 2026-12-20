@@ -36,7 +36,12 @@ const FILL_BIOME_SUGGESTIONS: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "fillbiome", &[(OPERATOR, fill)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "fillbiome",
+        &[(OPERATOR, fill)],
+    )
 }
 
 fn fill(session: &mut Session) {

@@ -27,7 +27,11 @@ const FIGHT_TICKS: u64 = 60;
 const FORGIVEN_TICKS: u64 = 45;
 const STRUCK: &[&str] = &["data get entity @s Health"];
 const FOUND: &[&str] = &["data get entity @e[tag=still,limit=1] Pos"];
-const CALM: &[&str] = &["gamemode creative", "effect give @s minecraft:instant_health 1 5 true", "kill @e[tag=still]"];
+const CALM: &[&str] = &[
+    "gamemode creative",
+    "effect give @s minecraft:instant_health 1 5 true",
+    "kill @e[tag=still]",
+];
 const DYING_TICKS: u64 = 25;
 const CREDITED: &[&str] = &[
     "tick freeze",
@@ -55,10 +59,19 @@ const VEILED: &[&str] = &[
 const WATCHER: &str = r#"summon skeleton 40.5 -60 12.5 {UUID:[I;7,7,15,4],Silent:1b,PersistenceRequired:1b,Rotation:[180f,0f],Tags:["watcher"],attributes:[{id:"minecraft:movement_speed",base:0.0d}]}"#;
 const WATCH_TICKS: u64 = 100;
 const SPOTTED: &[&str] = &["execute as @e[tag=watcher] on target run say spotted"];
-const UNVEIL: &[&str] = &["gamemode creative", "item replace entity @s armor.head with minecraft:air", "kill @e[tag=watcher]"];
+const UNVEIL: &[&str] = &[
+    "gamemode creative",
+    "item replace entity @s armor.head with minecraft:air",
+    "kill @e[tag=watcher]",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, attack), (OPERATOR, credited), (OPERATOR, veiled)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, attack), (OPERATOR, credited), (OPERATOR, veiled)],
+    )
 }
 
 fn attack(session: &mut Session) {

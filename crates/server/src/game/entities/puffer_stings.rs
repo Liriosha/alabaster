@@ -4,9 +4,9 @@ use calcite_java::uuid::uuid_to_string;
 use calcite_protocol::play;
 
 use super::mob;
+use crate::game::commands::Target;
 use crate::game::play::body::Footstep;
 use crate::game::play::{DamageSource, EffectInstance};
-use crate::game::commands::Target;
 use crate::game::scoreboard::teams_allow_damage;
 use crate::game::sounds::sound_id;
 use crate::game::{Game, send};
@@ -41,27 +41,52 @@ impl Game {
             burning_arrow: None,
         };
         let sound_source = mob::state(entity)?.sound_source();
-        Some(Sting { source, state: mob::puff_state(&entity.data), silent: entity.silent(), position: entity.body.position, sound_source })
+        Some(Sting {
+            source,
+            state: mob::puff_state(&entity.data),
+            silent: entity.silent(),
+            position: entity.body.position,
+            sound_source,
+        })
     }
 
     pub(super) fn puffer_sting(&mut self, level: usize, puffer: i32, target: i32) {
-        let victim_team = self.entities[level].get(target).and_then(|victim| self.scoreboard.team_of(&uuid_to_string(victim.uuid))).map(|team| team.name.clone());
+        let victim_team = self.entities[level]
+            .get(target)
+            .and_then(|victim| self.scoreboard.team_of(&uuid_to_string(victim.uuid)))
+            .map(|team| team.name.clone());
         let Some(sting) = self.sting_from(level, puffer, victim_team.as_deref()) else {
             return;
         };
         if self.hurt_mob(level, target, &sting.source, (1 + sting.state) as f32) != Some(true) {
             return;
         }
-        let poison = EffectInstance::new(POISON, POISON_TICKS_PER_STATE * sting.state, 0, false, true);
-        self.affect_mob(level, target, |entity, _, effects| mob::add_effect(entity, poison, effects));
+        let poison =
+            EffectInstance::new(POISON, POISON_TICKS_PER_STATE * sting.state, 0, false, true);
+        self.affect_mob(level, target, |entity, _, effects| {
+            mob::add_effect(entity, poison, effects)
+        });
         if !sting.silent {
-            let step = Footstep { sound: sound_id(STING_SOUND).into(), volume: 1.0, pitch: 1.0, position: sting.position };
+            let step = Footstep {
+                sound: sound_id(STING_SOUND).into(),
+                volume: 1.0,
+                pitch: 1.0,
+                position: sting.position,
+            };
             self.play_footstep(level, &step, sting.sound_source, None);
         }
     }
 
-    pub(in crate::game) fn puffer_touch_player(&mut self, level: usize, puffer: i32, connection: ConnectionId) {
-        let Some(name) = self.player(connection).map(|player| player.profile.name.clone()) else {
+    pub(in crate::game) fn puffer_touch_player(
+        &mut self,
+        level: usize,
+        puffer: i32,
+        connection: ConnectionId,
+    ) {
+        let Some(name) = self
+            .player(connection)
+            .map(|player| player.profile.name.clone())
+        else {
             return;
         };
         let victim_team = self.scoreboard.team_of(&name).map(|team| team.name.clone());
@@ -71,7 +96,9 @@ impl Game {
         if sting.state <= 0 {
             return;
         }
-        let hurt = self.player_suffers(connection, |player, arena| player.hurt(&sting.source, (1 + sting.state) as f32, arena));
+        let hurt = self.player_suffers(connection, |player, arena| {
+            player.hurt(&sting.source, (1 + sting.state) as f32, arena)
+        });
         if hurt != Some(true) {
             return;
         }
@@ -80,7 +107,8 @@ impl Game {
         {
             send(&peer.commands, play::game_event(STING_EVENT, 0.0));
         }
-        let poison = EffectInstance::new(POISON, POISON_TICKS_PER_STATE * sting.state, 0, false, true);
+        let poison =
+            EffectInstance::new(POISON, POISON_TICKS_PER_STATE * sting.state, 0, false, true);
         let facts = self.loot_facts(Target::Entity(level, puffer));
         self.player_suffers(connection, |player, arena| {
             player.add_effect_from(poison, facts.as_ref(), arena);

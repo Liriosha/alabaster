@@ -82,11 +82,15 @@ impl Holder {
 
 impl ChunkMap {
     pub fn was_accessible_since_save(&self, pos: ChunkPos) -> bool {
-        self.holders.get(&pos).is_some_and(|holder| holder.accessible_since_save)
+        self.holders
+            .get(&pos)
+            .is_some_and(|holder| holder.accessible_since_save)
     }
 
     pub fn is_ready_for_saving(&self, pos: ChunkPos) -> bool {
-        self.holders.get(&pos).is_some_and(|holder| !holder.busy && holder.promoted >= FullStatus::of_level(holder.level))
+        self.holders.get(&pos).is_some_and(|holder| {
+            !holder.busy && holder.promoted >= FullStatus::of_level(holder.level)
+        })
     }
 
     pub fn light_finished(&mut self, pos: ChunkPos) {
@@ -105,7 +109,12 @@ impl ChunkMap {
     pub(super) fn refresh(&mut self, dirty: crate::world::pos_hash::PosSet<ChunkPos>) {
         let mut reach: crate::world::pos_hash::PosSet<ChunkPos> = Default::default();
         let mut promotions: Vec<ChunkPos> = dirty.iter().copied().collect();
-        promotions.sort_unstable_by_key(|pos| (self.holders.get(pos).map_or(u8::MAX, |holder| holder.level), *pos));
+        promotions.sort_unstable_by_key(|pos| {
+            (
+                self.holders.get(pos).map_or(u8::MAX, |holder| holder.level),
+                *pos,
+            )
+        });
         for pos in promotions {
             if self.refresh_full(pos) {
                 reach.extend(around(pos, 2));
@@ -132,7 +141,11 @@ impl ChunkMap {
             return false;
         }
         let holder = self.holders.get_mut(&pos).expect("checked above");
-        holder.promoted = if ready { FullStatus::Full } else { FullStatus::Inaccessible };
+        holder.promoted = if ready {
+            FullStatus::Full
+        } else {
+            FullStatus::Inaccessible
+        };
         self.forget_recent();
         if ready {
             self.levelled.push(pos);
@@ -160,7 +173,11 @@ impl ChunkMap {
             return false;
         }
         let needed = RULES.full_dependency(1).unwrap_or(ChunkStatus::Empty);
-        around(pos, 1).all(|other| self.holders.get(&other).is_some_and(|holder| holder.reached_at_least(needed)))
+        around(pos, 1).all(|other| {
+            self.holders
+                .get(&other)
+                .is_some_and(|holder| holder.reached_at_least(needed))
+        })
     }
 
     fn refresh_ticking(&mut self, pos: ChunkPos) {
@@ -173,9 +190,13 @@ impl ChunkMap {
         let level = holder.level;
         let was = holder.promoted;
         let mut now = FullStatus::Full;
-        if RULES.is_block_ticking(level) && (was >= FullStatus::BlockTicking || self.all_full(pos, 1)) {
+        if RULES.is_block_ticking(level)
+            && (was >= FullStatus::BlockTicking || self.all_full(pos, 1))
+        {
             now = FullStatus::BlockTicking;
-            if RULES.is_entity_ticking(level) && (was >= FullStatus::EntityTicking || self.all_full(pos, 2)) {
+            if RULES.is_entity_ticking(level)
+                && (was >= FullStatus::EntityTicking || self.all_full(pos, 2))
+            {
                 now = FullStatus::EntityTicking;
             }
         }
@@ -194,7 +215,11 @@ impl ChunkMap {
     }
 
     pub(super) fn all_full(&self, (x, z): ChunkPos, radius: i32) -> bool {
-        around((x, z), radius).all(|pos| self.holders.get(&pos).is_some_and(|holder| holder.promoted >= FullStatus::Full))
+        around((x, z), radius).all(|pos| {
+            self.holders
+                .get(&pos)
+                .is_some_and(|holder| holder.promoted >= FullStatus::Full)
+        })
     }
 }
 

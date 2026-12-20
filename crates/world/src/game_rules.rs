@@ -47,8 +47,12 @@ impl RuleValue {
 
     fn read(kind: GameRuleKind, tag: &Tag) -> Result<RuleValue, String> {
         match kind {
-            GameRuleKind::Bool { .. } => calcite_codec::boolean(tag).into_result().map(RuleValue::Bool),
-            GameRuleKind::Int(rule) => rule.check(calcite_codec::int(tag).into_result()?).map(RuleValue::Int),
+            GameRuleKind::Bool { .. } => calcite_codec::boolean(tag)
+                .into_result()
+                .map(RuleValue::Bool),
+            GameRuleKind::Int(rule) => rule
+                .check(calcite_codec::int(tag).into_result()?)
+                .map(RuleValue::Int),
         }
     }
 }
@@ -87,7 +91,10 @@ impl GameRules {
                 dirty = true;
             }
         }
-        Parsed { value: GameRules { values, dirty }, problem }
+        Parsed {
+            value: GameRules { values, dirty },
+            problem,
+        }
     }
 
     pub fn set_features(&mut self, features: &[&str]) {

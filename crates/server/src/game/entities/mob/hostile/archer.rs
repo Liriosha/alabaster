@@ -38,35 +38,61 @@ impl MobCtx<'_> {
 }
 
 pub fn shoot_arrow(ctx: &mut MobCtx<'_>, target: i32, power: f32) {
-    let (arrow_effect, burning) = ctx.skeleton().map_or((None, false), |skeleton| (skeleton.arrow_effect(), skeleton.hit_effect().is_some()));
+    let (arrow_effect, burning) = ctx.skeleton().map_or((None, false), |skeleton| {
+        (skeleton.arrow_effect(), skeleton.hit_effect().is_some())
+    });
     let hand = ctx.bow_slot();
-    ctx.effects.push(Effect::Shoot(Box::new(Shot { target, power, hand, arrow_effect, burning, from: ctx.me.body.position })));
+    ctx.effects.push(Effect::Shoot(Box::new(Shot {
+        target,
+        power,
+        hand,
+        arrow_effect,
+        burning,
+        from: ctx.me.body.position,
+    })));
     let pitch = 1.0 / (ctx.random.next_float() * PITCH_SPREAD + PITCH_BASE);
     if !ctx.data.boolean(crate::game::entities::data::SILENT) {
-        let step = Footstep { sound: sound_id(SHOOT_SOUND).into(), volume: 1.0, pitch, position: ctx.me.body.position };
+        let step = Footstep {
+            sound: sound_id(SHOOT_SOUND).into(),
+            volume: 1.0,
+            pitch,
+            position: ctx.me.body.position,
+        };
         ctx.effects.push(Effect::Sound(step, HOSTILE));
     }
 }
 
 impl ArcherView for MobCtx<'_> {
     fn holding_bow(&self) -> bool {
-        is_bow(self.equipment.get(EquipmentSlot::MainHand)) || is_bow(self.equipment.get(EquipmentSlot::OffHand))
+        is_bow(self.equipment.get(EquipmentSlot::MainHand))
+            || is_bow(self.equipment.get(EquipmentSlot::OffHand))
     }
 
     fn bow_hand(&self) -> Hand {
-        if is_bow(self.equipment.get(EquipmentSlot::MainHand)) { Hand::Main } else { Hand::Off }
+        if is_bow(self.equipment.get(EquipmentSlot::MainHand)) {
+            Hand::Main
+        } else {
+            Hand::Off
+        }
     }
 
     fn bow_interval(&self) -> i32 {
-        if self.raider.as_deref().is_some_and(super::super::raider::Raider::illusioner) {
+        if self
+            .raider
+            .as_deref()
+            .is_some_and(super::super::raider::Raider::illusioner)
+        {
             return super::super::raider::ILLUSIONER_BOW_INTERVAL;
         }
-        self.skeleton().map_or(0, |skeleton| skeleton.bow_interval(self.me.world.difficulty))
+        self.skeleton().map_or(0, |skeleton| {
+            skeleton.bow_interval(self.me.world.difficulty)
+        })
     }
 
     fn vehicle_look_at(&mut self, target: &Glimpse) {
         if let Some(reins) = self.reins.as_deref() {
-            self.effects.push(Effect::VehicleLookAt(reins.vehicle, *target));
+            self.effects
+                .push(Effect::VehicleLookAt(reins.vehicle, *target));
         }
     }
 }

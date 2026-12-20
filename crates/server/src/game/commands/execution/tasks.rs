@@ -3,15 +3,22 @@ use std::rc::Rc;
 use calcite_nbt::Tag;
 
 use super::super::super::Game;
-use crate::uncaught::suppressing;
 use super::super::super::text::Text;
 use super::super::message::{CommandError, escaped, failure};
 use super::super::source::{CommandSource, Source, Sources};
 use super::super::{Chain, Ctx, Executor, Filter, Modifier};
-use super::{Action, ChainModifiers, Control, Escape, Execution, Failure, Frame, Step, escalate, schedule};
+use super::{
+    Action, ChainModifiers, Control, Escape, Execution, Failure, Frame, Step, escalate, schedule,
+};
+use crate::uncaught::suppressing;
 
 impl Game {
-    pub(super) fn build_contexts(&mut self, execution: &mut Execution, frame: &Rc<Frame>, step: Step) -> Result<(), Escape> {
+    pub(super) fn build_contexts(
+        &mut self,
+        execution: &mut Execution,
+        frame: &Rc<Frame>,
+        step: Step,
+    ) -> Result<(), Escape> {
         let Step {
             chain,
             mut stage,
@@ -44,7 +51,9 @@ impl Game {
                 let forked = modifiers.forked;
                 let mut kept = 0;
                 for index in 0..sources.len() {
-                    let passed = match self.run_filter(filter, &context.copy_for(Rc::clone(&sources[index]))) {
+                    let passed = match self
+                        .run_filter(filter, &context.copy_for(Rc::clone(&sources[index])))
+                    {
                         Ok(passed) => passed,
                         Err(error) => {
                             let error = escalate(error)?;
@@ -56,7 +65,8 @@ impl Game {
                         }
                     };
                     if (kept + usize::from(passed)) as i64 >= i64::from(execution.fork_limit) {
-                        let error = failure("command.forkLimit", vec![Tag::Int(execution.fork_limit)]);
+                        let error =
+                            failure("command.forkLimit", vec![Tag::Int(execution.fork_limit)]);
                         self.handle_error(&original, error, forked);
                         return Ok(());
                     }
@@ -74,19 +84,21 @@ impl Game {
                 let forked = modifiers.forked;
                 let mut next = Sources::new();
                 for source in &sources {
-                    let found = match self.run_modifier(modifier, &context.copy_for(Rc::clone(source))) {
-                        Ok(found) => found,
-                        Err(error) => {
-                            let error = escalate(error)?;
-                            if !forked {
-                                self.handle_error(source, error, false);
-                                return Ok(());
+                    let found =
+                        match self.run_modifier(modifier, &context.copy_for(Rc::clone(source))) {
+                            Ok(found) => found,
+                            Err(error) => {
+                                let error = escalate(error)?;
+                                if !forked {
+                                    self.handle_error(source, error, false);
+                                    return Ok(());
+                                }
+                                Sources::new()
                             }
-                            Sources::new()
-                        }
-                    };
+                        };
                     if (next.len() + found.len()) as i64 >= i64::from(execution.fork_limit) {
-                        let error = failure("command.forkLimit", vec![Tag::Int(execution.fork_limit)]);
+                        let error =
+                            failure("command.forkLimit", vec![Tag::Int(execution.fork_limit)]);
                         self.handle_error(&original, error, forked);
                         return Ok(());
                     }
@@ -109,9 +121,9 @@ impl Game {
         if let Some(custom) = chain.custom_executor {
             for source in &sources {
                 let mut control = Control {
-                        execution: &mut *execution,
-                        frame,
-                    };
+                    execution: &mut *execution,
+                    frame,
+                };
                 match custom(self, &mut control, source, &chain, modifiers) {
                     Ok(()) => {}
                     Err(Failure::Syntax(error)) => {
@@ -128,7 +140,11 @@ impl Game {
             let first = &sources[0];
             sources = smallvec::smallvec![first.with_callback(first.callback.chain(&frame.result))];
         }
-        if sources.len() == 1 && execution.quota > 0 && !execution.overflow && self.reentrant.is_empty() {
+        if sources.len() == 1
+            && execution.quota > 0
+            && !execution.overflow
+            && self.reentrant.is_empty()
+        {
             return self.execute_command(execution, frame.depth, modifiers, &chain, &sources[0]);
         }
         schedule(
@@ -162,14 +178,20 @@ impl Game {
                 Ok(())
             }
             Some(executor) => match self.execute_resolving_signs(executor, &context) {
-                Ok(result) => self.report_result(&source.callback, true, result).map(|()| {
-                    let returned = if modifiers.forked { 1 } else { result };
-                    self.trace(|tracer| tracer.on_return(depth, &chain.executable.input, returned));
-                }),
+                Ok(result) => self
+                    .report_result(&source.callback, true, result)
+                    .map(|()| {
+                        let returned = if modifiers.forked { 1 } else { result };
+                        self.trace(|tracer| {
+                            tracer.on_return(depth, &chain.executable.input, returned)
+                        });
+                    }),
                 Err(error) => match escalate(error) {
                     Ok(error) => self.report_result(&source.callback, false, 0).map(|()| {
                         if modifiers.forked {
-                            self.trace(|tracer| tracer.on_return(depth, &chain.executable.input, 0));
+                            self.trace(|tracer| {
+                                tracer.on_return(depth, &chain.executable.input, 0)
+                            });
                         } else {
                             self.handle_error(source, error, false);
                         }
@@ -182,8 +204,13 @@ impl Game {
         result
     }
 
-    fn execute_resolving_signs(&mut self, executor: Executor, context: &Ctx) -> Result<i32, CommandError> {
-        let result = suppressing(|| executor(self, context)).unwrap_or_else(|thrown| Err(escaped(thrown)));
+    fn execute_resolving_signs(
+        &mut self,
+        executor: Executor,
+        context: &Ctx,
+    ) -> Result<i32, CommandError> {
+        let result =
+            suppressing(|| executor(self, context)).unwrap_or_else(|thrown| Err(escaped(thrown)));
         if self.shared.world.follow_ups.take_block_text() {
             self.resolve_signs();
             self.resolve_lecterns();
@@ -199,7 +226,12 @@ impl Game {
         suppressing(|| modifier(self, context)).unwrap_or_else(|thrown| Err(escaped(thrown)))
     }
 
-    pub(in crate::game) fn handle_error(&self, source: &CommandSource, error: CommandError, forked: bool) {
+    pub(in crate::game) fn handle_error(
+        &self,
+        source: &CommandSource,
+        error: CommandError,
+        forked: bool,
+    ) {
         self.trace(|tracer| tracer.on_error(&calcite_protocol::plain_text(&error.message.text())));
         if !forked && !source.silent {
             self.send_failure(source, error.into_fields().message.into_text());
@@ -207,7 +239,11 @@ impl Game {
     }
 }
 
-pub(super) fn execute_action(modifiers: ChainModifiers, chain: &Rc<Chain>, source: &Source) -> Action {
+pub(super) fn execute_action(
+    modifiers: ChainModifiers,
+    chain: &Rc<Chain>,
+    source: &Source,
+) -> Action {
     Action::Execute {
         modifiers,
         chain: Rc::clone(chain),

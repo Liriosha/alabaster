@@ -1,7 +1,6 @@
 use crate::outbox::Outbox;
 use calcite_protocol::play;
 
-
 use super::PlayListener;
 use super::advancements::Broadcast;
 use crate::game::scoreboard::Scoreboard;
@@ -32,7 +31,14 @@ impl PlayListener {
         advancements.recipe_crafted(recipe, used, &mut rewards);
     }
 
-    pub fn learn_dropped_recipe(&mut self, commands: &Outbox, shared: &Shared, board: &Scoreboard, name: &std::sync::Arc<str>, announcements: &mut Vec<Broadcast>) {
+    pub fn learn_dropped_recipe(
+        &mut self,
+        commands: &Outbox,
+        shared: &Shared,
+        board: &Scoreboard,
+        name: &std::sync::Arc<str>,
+        announcements: &mut Vec<Broadcast>,
+    ) {
         let (advancements, mut rewards) = self.rewards(commands, shared, board, announcements);
         advancements.unlock_dropped_recipe(name, &mut rewards);
     }

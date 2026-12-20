@@ -53,11 +53,17 @@ pub fn read(file: File, jar: Vec<u8>) -> Result<GameFiles, String> {
     let mut structures = Vec::new();
     let mut language = None;
     let mut deprecated = None;
-    for entry in archive.entries().iter().filter(|entry| !entry.is_directory()) {
+    for entry in archive
+        .entries()
+        .iter()
+        .filter(|entry| !entry.is_directory())
+    {
         match find(&archive, entry, &mut namespaces)? {
             Some(Found::Vanilla(file)) => vanilla.push(file),
             Some(Found::Feature(pack, file)) => features.entry(pack).or_default().files.push(file),
-            Some(Found::Metadata(pack, text)) => features.entry(pack).or_default().metadata = Some(text),
+            Some(Found::Metadata(pack, text)) => {
+                features.entry(pack).or_default().metadata = Some(text)
+            }
             Some(Found::Structure(id, stored)) => structures.push((id, stored)),
             Some(Found::Language(text)) => language = Some(text),
             Some(Found::Deprecated(text)) => deprecated = Some(text),
@@ -71,24 +77,45 @@ pub fn read(file: File, jar: Vec<u8>) -> Result<GameFiles, String> {
     let features = features
         .into_iter()
         .filter_map(|(name, mut feature)| {
-            feature.files.sort_by(|left, right| (left.namespace, left.path).cmp(&(right.namespace, right.path)));
-            Some(FeaturePack { name: name.to_owned().leak(), metadata: feature.metadata?, files: feature.files })
+            feature.files.sort_by(|left, right| {
+                (left.namespace, left.path).cmp(&(right.namespace, right.path))
+            });
+            Some(FeaturePack {
+                name: name.to_owned().leak(),
+                metadata: feature.metadata?,
+                files: feature.files,
+            })
         })
         .collect();
     let translations = translations::read(&language, &deprecated)?;
-    Ok(GameFiles { vanilla, features, structures, translations, jar: Box::new(Jar::new(file)) })
+    Ok(GameFiles {
+        vanilla,
+        features,
+        structures,
+        translations,
+        jar: Box::new(Jar::new(file)),
+    })
 }
 
-fn find<'a>(archive: &ZipArchive, entry: &'a ZipEntry, namespaces: &mut Namespaces) -> Result<Option<Found<'a>>, String> {
+fn find<'a>(
+    archive: &ZipArchive,
+    entry: &'a ZipEntry,
+    namespaces: &mut Namespaces,
+) -> Result<Option<Found<'a>>, String> {
     let name = entry.name.as_str();
     if let Some(inside) = name.strip_prefix(FEATURE_PACKS) {
         let Some((pack, path)) = inside.split_once('/') else {
             return Ok(None);
         };
         if path == METADATA {
-            return Ok(Some(Found::Metadata(pack, Box::leak(text(archive, entry)?.into_boxed_str()))));
+            return Ok(Some(Found::Metadata(
+                pack,
+                Box::leak(text(archive, entry)?.into_boxed_str()),
+            )));
         }
-        return Ok(pack_file(archive, entry, path, namespaces)?.map(|file| Found::Feature(pack, file)));
+        return Ok(
+            pack_file(archive, entry, path, namespaces)?.map(|file| Found::Feature(pack, file))
+        );
     }
     if let Some(file) = pack_file(archive, entry, name, namespaces)? {
         return Ok(Some(Found::Vanilla(file)));
@@ -104,19 +131,35 @@ fn find<'a>(archive: &ZipArchive, entry: &'a ZipEntry, namespaces: &mut Namespac
     })
 }
 
-fn pack_file(archive: &ZipArchive, entry: &ZipEntry, path: &str, namespaces: &mut Namespaces) -> Result<Option<PackFile>, String> {
-    let Some((namespace, path)) = path.strip_prefix(DATA).and_then(|inside| inside.split_once('/')) else {
+fn pack_file(
+    archive: &ZipArchive,
+    entry: &ZipEntry,
+    path: &str,
+    namespaces: &mut Namespaces,
+) -> Result<Option<PackFile>, String> {
+    let Some((namespace, path)) = path
+        .strip_prefix(DATA)
+        .and_then(|inside| inside.split_once('/'))
+    else {
         return Ok(None);
     };
     if !path.ends_with(JSON) {
         return Ok(None);
     }
-    Ok(Some(PackFile { namespace: namespaces.intern(namespace), path: path.to_owned().leak(), stored: archive.stored(entry)? }))
+    Ok(Some(PackFile {
+        namespace: namespaces.intern(namespace),
+        path: path.to_owned().leak(),
+        stored: archive.stored(entry)?,
+    }))
 }
 
 fn structure_id(name: &str) -> Option<(&str, &str)> {
     let (namespace, path) = name.strip_prefix(DATA)?.split_once('/')?;
-    Some((namespace, path.strip_prefix(STRUCTURES)?.strip_suffix(STRUCTURE_SUFFIX)?))
+    Some((
+        namespace,
+        path.strip_prefix(STRUCTURES)?
+            .strip_suffix(STRUCTURE_SUFFIX)?,
+    ))
 }
 
 fn text(archive: &ZipArchive, entry: &ZipEntry) -> Result<String, String> {

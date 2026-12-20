@@ -1,6 +1,7 @@
 use calcite_ai::{
-    AvoidEntityGoal, FloatGoal, HurtByTargetGoal, LeapAtTargetGoal, LeaperView, LookAtPlayerGoal, NearestAttackableTargetGoal, Prey,
-    RandomLookAroundGoal, RandomStrollGoal, SpiderAttackGoal, SpiderTargetGoal, SpiderView, Threats,
+    AvoidEntityGoal, FloatGoal, HurtByTargetGoal, LeapAtTargetGoal, LeaperView, LookAtPlayerGoal,
+    NearestAttackableTargetGoal, Prey, RandomLookAroundGoal, RandomStrollGoal, SpiderAttackGoal,
+    SpiderTargetGoal, SpiderView, Threats,
 };
 use calcite_data::effect_ids::{INVISIBILITY, REGENERATION, SPEED, STRENGTH};
 use calcite_data::entity_data_ids::SPIDER_DATA_FLAGS_ID;
@@ -9,9 +10,9 @@ use calcite_random::RandomSource;
 
 use super::super::MobState;
 use super::super::monster::magic_value_at;
-use super::super::view::MobCtx;
 use super::super::navigation::Navigation;
 use super::super::spawn_gear::Hazard;
+use super::super::view::MobCtx;
 use super::super::voice::{Voice, sound_id};
 use crate::game::entities::data::SynchedData;
 use crate::game::play::body::StepSound;
@@ -44,7 +45,11 @@ pub struct Spider {
 
 impl Spider {
     pub fn narrow_vehicle_lift(&self) -> f64 {
-        if self.cave { CAVE_NARROW_VEHICLE_LIFT } else { NARROW_VEHICLE_LIFT }
+        if self.cave {
+            CAVE_NARROW_VEHICLE_LIFT
+        } else {
+            NARROW_VEHICLE_LIFT
+        }
     }
 
     pub fn voice(&self, voice: Voice) -> Option<u32> {
@@ -60,7 +65,10 @@ impl Spider {
 
     pub fn step_sound(&self) -> StepSound {
         StepSound::Fixed {
-            sound: self.voice(Voice::Step).expect("spiders have a step sound").into(),
+            sound: self
+                .voice(Voice::Step)
+                .expect("spiders have a step sound")
+                .into(),
             volume: STEP_VOLUME,
             pitch: STEP_PITCH,
         }
@@ -84,7 +92,11 @@ pub fn is_climbing(data: &SynchedData) -> bool {
 
 pub fn set_climbing(data: &mut SynchedData, climbing: bool) {
     let flags = data.byte(SPIDER_DATA_FLAGS_ID);
-    let flags = if climbing { flags | CLIMBING } else { flags & !CLIMBING };
+    let flags = if climbing {
+        flags | CLIMBING
+    } else {
+        flags & !CLIMBING
+    };
     data.set(SPIDER_DATA_FLAGS_ID, EntityValue::Byte(flags));
 }
 
@@ -98,14 +110,23 @@ pub fn random_effect(random: &mut impl RandomSource) -> usize {
 }
 
 pub fn spawn_effect(hazard: &Hazard, random: &mut impl RandomSource) -> Option<usize> {
-    (hazard.hard() && random.next_float() < SPECIAL_EFFECT_CHANCE * hazard.special()).then(|| random_effect(random))
+    (hazard.hard() && random.next_float() < SPECIAL_EFFECT_CHANCE * hazard.special())
+        .then(|| random_effect(random))
 }
 
 pub fn register_goals(mob: &mut MobState) {
     mob.navigation = Navigation::wall_climber(&mob.living);
     let goals = &mut mob.selectors.goals;
     goals.add_goal(1, Box::new(FloatGoal::new()));
-    goals.add_goal(2, Box::new(AvoidEntityGoal::new(Threats::UnscaredArmadillos, ARMADILLO_AVOID_DISTANCE, ARMADILLO_AVOID_WALK_SPEED, ARMADILLO_AVOID_SPRINT_SPEED)));
+    goals.add_goal(
+        2,
+        Box::new(AvoidEntityGoal::new(
+            Threats::UnscaredArmadillos,
+            ARMADILLO_AVOID_DISTANCE,
+            ARMADILLO_AVOID_WALK_SPEED,
+            ARMADILLO_AVOID_SPRINT_SPEED,
+        )),
+    );
     goals.add_goal(3, Box::new(LeapAtTargetGoal::new(LEAP_HEIGHT)));
     goals.add_goal(4, Box::new(SpiderAttackGoal::default()));
     goals.add_goal(5, Box::new(RandomStrollGoal::water_avoiding(STROLL_SPEED)));
@@ -113,8 +134,20 @@ pub fn register_goals(mob: &mut MobState) {
     goals.add_goal(6, Box::new(RandomLookAroundGoal::default()));
     let targets = &mut mob.selectors.targets;
     targets.add_goal(1, Box::new(HurtByTargetGoal::new()));
-    targets.add_goal(2, Box::new(SpiderTargetGoal::new(NearestAttackableTargetGoal::new(Prey::Players, true))));
-    targets.add_goal(3, Box::new(SpiderTargetGoal::new(NearestAttackableTargetGoal::new(Prey::Kinds(IRON_GOLEMS), true))));
+    targets.add_goal(
+        2,
+        Box::new(SpiderTargetGoal::new(NearestAttackableTargetGoal::new(
+            Prey::Players,
+            true,
+        ))),
+    );
+    targets.add_goal(
+        3,
+        Box::new(SpiderTargetGoal::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(IRON_GOLEMS),
+            true,
+        ))),
+    );
 }
 
 impl LeaperView for MobCtx<'_> {
@@ -133,6 +166,11 @@ impl SpiderView for MobCtx<'_> {
     }
 
     fn light_magic_value(&self) -> f32 {
-        magic_value_at(self.me.world, self.me.level, self.me.body.position, self.me.size.eye_height)
+        magic_value_at(
+            self.me.world,
+            self.me.level,
+            self.me.body.position,
+            self.me.size.eye_height,
+        )
     }
 }

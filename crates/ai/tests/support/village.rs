@@ -1,6 +1,9 @@
 use std::collections::HashMap;
 
-use calcite_ai::{Combatant, Controlled, DoorOpenerView, Glimpse, GolemView, VillageView, VillageWalkerView, boxes_intersect};
+use calcite_ai::{
+    Combatant, Controlled, DoorOpenerView, Glimpse, GolemView, VillageView, VillageWalkerView,
+    boxes_intersect,
+};
 use calcite_random::{LegacyRandom, RandomSource};
 
 use super::bits;
@@ -23,7 +26,14 @@ pub struct Villager {
 
 impl Villager {
     pub fn glimpse(&self) -> Glimpse {
-        Glimpse { id: self.id, position: self.position, eye_y: self.position[1] + f64::from(VILLAGER_EYE), rotation: [0.0; 2], alive: self.alive, size: VILLAGER_SIZE }
+        Glimpse {
+            id: self.id,
+            position: self.position,
+            eye_y: self.position[1] + f64::from(VILLAGER_EYE),
+            rotation: [0.0; 2],
+            alive: self.alive,
+            size: VILLAGER_SIZE,
+        }
     }
 
     fn combatant(&self) -> Combatant {
@@ -74,35 +84,64 @@ impl Town {
         let mut found = Vec::new();
         for z in cz - reach..=cz + reach {
             for x in cx - reach..=cx + reach {
-                let mut chunk: Vec<&Poi> = self.pois.iter().filter(|poi| poi.pos[0] >> 4 == x && poi.pos[2] >> 4 == z).collect();
+                let mut chunk: Vec<&Poi> = self
+                    .pois
+                    .iter()
+                    .filter(|poi| poi.pos[0] >> 4 == x && poi.pos[2] >> 4 == z)
+                    .collect();
                 chunk.sort_by_key(|poi| poi.pos[1] >> 4);
-                found.extend(chunk.into_iter().filter(|poi| (!village_only || poi.kind < VILLAGE_KINDS) && poi.occupied).map(|poi| poi.pos));
+                found.extend(
+                    chunk
+                        .into_iter()
+                        .filter(|poi| (!village_only || poi.kind < VILLAGE_KINDS) && poi.occupied)
+                        .map(|poi| poi.pos),
+                );
             }
         }
         let radius_sqr = f64::from(radius * radius);
         found
             .into_iter()
-            .filter(|pos| (pos[0] - center[0]).abs() <= radius && (pos[2] - center[2]).abs() <= radius)
-            .filter(|pos| (0..3).map(|axis| f64::from(pos[axis] - center[axis]).powi(2)).sum::<f64>() <= radius_sqr)
+            .filter(|pos| {
+                (pos[0] - center[0]).abs() <= radius && (pos[2] - center[2]).abs() <= radius
+            })
+            .filter(|pos| {
+                (0..3)
+                    .map(|axis| f64::from(pos[axis] - center[axis]).powi(2))
+                    .sum::<f64>()
+                    <= radius_sqr
+            })
             .collect()
     }
 }
 
 impl World {
     fn golem_area(&self, inflate: f64) -> [[f64; 3]; 2] {
-        let [low, high] = calcite_ai::body_box(self.body.position, [self.body.width, self.body.height]);
-        [low.map(|axis| axis - inflate), high.map(|axis| axis + inflate)]
+        let [low, high] =
+            calcite_ai::body_box(self.body.position, [self.body.width, self.body.height]);
+        [
+            low.map(|axis| axis - inflate),
+            high.map(|axis| axis + inflate),
+        ]
     }
 }
 
 impl VillageView for World {
     fn sections_to_village(&mut self, [x, y, z]: [i32; 3]) -> i32 {
-        let distances = self.hunt.town.centers.iter().map(|center| (center[0] - x).abs().max((center[1] - y).abs()).max((center[2] - z).abs()));
+        let distances = self.hunt.town.centers.iter().map(|center| {
+            (center[0] - x)
+                .abs()
+                .max((center[1] - y).abs())
+                .max((center[2] - z).abs())
+        });
         distances.fold(NOT_VILLAGE, i32::min)
     }
 
     fn level_random(&mut self) -> &mut LegacyRandom {
-        self.hunt.town.level_random.as_mut().expect("the village test sets a level random")
+        self.hunt
+            .town
+            .level_random
+            .as_mut()
+            .expect("the village test sets a level random")
     }
 
     fn occupied_pois(&mut self, center: [i32; 3], radius: i32) -> Vec<[i32; 3]> {
@@ -119,7 +158,13 @@ impl VillageView for World {
 
     fn villagers_wanting_golem(&self, inflate: f64) -> Vec<[f64; 3]> {
         let area = self.golem_area(inflate);
-        self.hunt.town.villagers.iter().filter(|villager| villager.wants_golem && villager.within(area)).map(|villager| villager.position).collect()
+        self.hunt
+            .town
+            .villagers
+            .iter()
+            .filter(|villager| villager.wants_golem && villager.within(area))
+            .map(|villager| villager.position)
+            .collect()
     }
 
     fn set_can_open_doors(&mut self, open: bool) {
@@ -129,7 +174,8 @@ impl VillageView for World {
     fn create_path_to_block(&mut self, block: [i32; 3], accuracy: i32) -> Option<Vec<[i32; 3]>> {
         let found = self.script.next_int_bounded(PATH_ODDS) != 0;
         let [x, y, z] = block;
-        self.events.push(format!("createPath {x} {y} {z} {accuracy} {found}"));
+        self.events
+            .push(format!("createPath {x} {y} {z} {accuracy} {found}"));
         if !found {
             return None;
         }
@@ -175,7 +221,8 @@ impl DoorOpenerView for World {
             return;
         }
         self.hunt.door_open = open;
-        self.events.push(format!("setBlock {x} {y} {z} {DOOR_FLAGS}"));
+        self.events
+            .push(format!("setBlock {x} {y} {z} {DOOR_FLAGS}"));
         let pitch = self.level_random().next_float() * 0.1 + 0.9;
         self.events.push(format!("sound {}", bits(pitch)));
     }
@@ -187,7 +234,8 @@ impl GolemView for World {
     }
 
     fn offer_flower(&mut self, offer: bool) {
-        self.events.push(format!("event {}", if offer { 11 } else { 34 }));
+        self.events
+            .push(format!("event {}", if offer { 11 } else { 34 }));
     }
 
     fn accepts_gift(&self, _id: i32) -> bool {
@@ -199,11 +247,21 @@ impl GolemView for World {
     }
 
     fn villagers_in(&self, area: [[f64; 3]; 2]) -> Vec<Combatant> {
-        self.hunt.town.villagers.iter().filter(|villager| villager.within(area)).map(Villager::combatant).collect()
+        self.hunt
+            .town
+            .villagers
+            .iter()
+            .filter(|villager| villager.within(area))
+            .map(Villager::combatant)
+            .collect()
     }
 
     fn reputation(&self, villager: i32, player: i32) -> i32 {
-        self.hunt.town.villager(villager).and_then(|villager| villager.reputation.get(&player).copied()).unwrap_or(0)
+        self.hunt
+            .town
+            .villager(villager)
+            .and_then(|villager| villager.reputation.get(&player).copied())
+            .unwrap_or(0)
     }
 }
 

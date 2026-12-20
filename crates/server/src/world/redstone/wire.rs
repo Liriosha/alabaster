@@ -2,17 +2,22 @@ use std::cell::Cell;
 
 use calcite_data::{Block, BlockState, Direction, RedstoneRule};
 use calcite_java::{block_pos_hash, hash_map_order_of};
-use calcite_worldgen::feature::shape::wire::{can_survive_on, connected, connection_state, side};
 use calcite_worldgen::feature::LevelReader;
 pub use calcite_worldgen::feature::shape::wire::power;
 use calcite_worldgen::feature::shape::wire::with_power;
+use calcite_worldgen::feature::shape::wire::{can_survive_on, connected, connection_state, side};
 
 use super::super::Level;
 use super::super::blocks::{Pos, UPDATE_ALL, UPDATE_CLIENTS};
 use super::wire_targets::{ReadChunks, read_bit};
 use super::{MAX_SIGNAL, Orientation};
 
-const HORIZONTAL: [Direction; 4] = [Direction::North, Direction::East, Direction::South, Direction::West];
+const HORIZONTAL: [Direction; 4] = [
+    Direction::North,
+    Direction::East,
+    Direction::South,
+    Direction::West,
+];
 const VERTICAL: [Direction; 2] = [Direction::Up, Direction::Down];
 const NONE: &str = "none";
 
@@ -37,10 +42,20 @@ impl Level {
         if power == 0 || direction == Direction::Up {
             return power;
         }
-        if connected(connection_state(self, state, pos), direction.opposite()) { power } else { 0 }
+        if connected(connection_state(self, state, pos), direction.opposite()) {
+            power
+        } else {
+            0
+        }
     }
 
-    pub(super) fn wire_neighbor_changed(&mut self, state: BlockState, pos: Pos, source: Block, orientation: Option<Orientation>) {
+    pub(super) fn wire_neighbor_changed(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        source: Block,
+        orientation: Option<Orientation>,
+    ) {
         if source == state.block() && self.redstone.experimental {
             return;
         }
@@ -68,7 +83,13 @@ impl Level {
         self.update_neighbors_of_neighboring_wires(pos, state);
     }
 
-    pub(in crate::world) fn wire_indirect_shapes(&mut self, state: BlockState, pos: Pos, flags: u32, limit: i32) {
+    pub(in crate::world) fn wire_indirect_shapes(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        flags: u32,
+        limit: i32,
+    ) {
         for direction in HORIZONTAL {
             let beside = direction.relative(pos);
             if side(state, direction) == NONE || is_wire(self.block(beside)) {
@@ -79,13 +100,25 @@ impl Level {
                 if is_wire(self.block(wire)) {
                     let neighbor = direction.opposite().relative(wire);
                     let neighbor_state = self.block(neighbor);
-                    self.neighbor_shape_changed(direction.opposite(), wire, neighbor_state, flags, limit);
+                    self.neighbor_shape_changed(
+                        direction.opposite(),
+                        wire,
+                        neighbor_state,
+                        flags,
+                        limit,
+                    );
                 }
             }
         }
     }
 
-    fn update_power_strength(&mut self, state: BlockState, pos: Pos, orientation: Option<Orientation>, shape_update_initial: bool) {
+    fn update_power_strength(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        orientation: Option<Orientation>,
+        shape_update_initial: bool,
+    ) {
         if self.redstone.experimental {
             self.experimental_power_strength(state.block(), pos, orientation, shape_update_initial);
         } else {
@@ -136,7 +169,9 @@ impl Level {
         self.redstone.varying.set(false);
         let (target, read, chunks) = self.read_target_strength(pos);
         if !self.redstone.varying.get() {
-            self.redstone.targets.remember(pos, rewrites, target, read, chunks);
+            self.redstone
+                .targets
+                .remember(pos, rewrites, target, read, chunks);
         }
         target
     }
@@ -174,7 +209,11 @@ impl Level {
             }
             self.block(block)
         };
-        (self.target_strength_in(&blocks, pos), read.get(), walked.get())
+        (
+            self.target_strength_in(&blocks, pos),
+            read.get(),
+            walked.get(),
+        )
     }
 
     fn target_strength_in(&self, blocks: &impl Fn(Pos) -> BlockState, pos: Pos) -> i32 {
@@ -185,7 +224,12 @@ impl Level {
         block_signal.max(self.incoming_wire_signal(blocks, pos, |_, state| power(state)))
     }
 
-    pub(super) fn incoming_wire_signal(&self, blocks: &impl Fn(Pos) -> BlockState, pos: Pos, wire_power: impl Fn(Pos, BlockState) -> i32) -> i32 {
+    pub(super) fn incoming_wire_signal(
+        &self,
+        blocks: &impl Fn(Pos) -> BlockState,
+        pos: Pos,
+        wire_power: impl Fn(Pos, BlockState) -> i32,
+    ) -> i32 {
         let above = Direction::Up.relative(pos);
         let above_conductor = self.conductor(blocks(above), above);
         let mut signal = 0;

@@ -27,9 +27,19 @@ const SCENE: &[&str] = &[
     r#"item replace entity @s weapon.mainhand with wooden_pickaxe[enchantments={"hits:knock":1}]"#,
 ];
 const WORN: &[&str] = &["data get entity @s SelectedItem", "effect clear @s"];
-const OFFHAND: &[&str] = &["item replace entity @s weapon.offhand from entity @s weapon.mainhand", "item replace entity @s weapon.mainhand with air"];
-const CREATIVE: &[&str] = &["item replace entity @s weapon.mainhand from entity @s weapon.offhand", "item replace entity @s weapon.offhand with air", "gamemode creative"];
-const LOOKS: &[&str] = &["execute if block 2 -60 0 minecraft:air", "data get entity @s SelectedItem"];
+const OFFHAND: &[&str] = &[
+    "item replace entity @s weapon.offhand from entity @s weapon.mainhand",
+    "item replace entity @s weapon.mainhand with air",
+];
+const CREATIVE: &[&str] = &[
+    "item replace entity @s weapon.mainhand from entity @s weapon.offhand",
+    "item replace entity @s weapon.offhand with air",
+    "gamemode creative",
+];
+const LOOKS: &[&str] = &[
+    "execute if block 2 -60 0 minecraft:air",
+    "data get entity @s SelectedItem",
+];
 const DONE: &[&str] = &["effect clear @s", "clear @s", "gamemode survival"];
 
 const FORMS_SCENE: &[&str] = &[
@@ -63,7 +73,9 @@ const FORMS_EFFECTS: &[&str] = &[
     "setblock 2 -59 0 minecraft:barrel",
 ];
 const SCORED: &[&str] = &["scoreboard players set @s hits 1"];
-const THIRD_LEVEL: &[&str] = &[r#"item replace entity @s weapon.mainhand with wooden_pickaxe[enchantments={"hits:forms":3}]"#];
+const THIRD_LEVEL: &[&str] = &[
+    r#"item replace entity @s weapon.mainhand with wooden_pickaxe[enchantments={"hits:forms":3}]"#,
+];
 const SHAPED: &[&str] = &[
     "gamerule natural_health_regeneration false",
     r#"item replace entity @s weapon.mainhand with stone_pickaxe[enchantments={"hits:shapes":1}]"#,
@@ -105,7 +117,12 @@ const FORMS_DONE: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, knocks), (OPERATOR, forms)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, knocks), (OPERATOR, forms)],
+    )
 }
 
 pub fn masked_members(packet: &[u8]) -> Option<String> {
@@ -120,8 +137,21 @@ pub fn masked_members(packet: &[u8]) -> Option<String> {
     };
     let count = reader.varint().ok()?;
     let members: Option<Vec<String>> = (0..count).map(|_| reader.utf(NAME_LENGTH).ok()).collect();
-    let shown: Vec<&str> = members.as_ref()?.iter().map(|member| if member.len() == UUID_LENGTH { "a random uuid" } else { member.as_str() }).collect();
-    Some(format!("set_player_team {team} {change} {}", shown.join(", ")))
+    let shown: Vec<&str> = members
+        .as_ref()?
+        .iter()
+        .map(|member| {
+            if member.len() == UUID_LENGTH {
+                "a random uuid"
+            } else {
+                member.as_str()
+            }
+        })
+        .collect();
+    Some(format!(
+        "set_player_team {team} {change} {}",
+        shown.join(", ")
+    ))
 }
 
 fn forms(session: &mut Session) {
@@ -129,16 +159,32 @@ fn forms(session: &mut Session) {
     session.transcript.mask_team_members = true;
     commands::run(session, FORMS_SCENE);
     let hand = Sequence::default();
-    session.step("hits stone under a barrel", &[hand.start(STONE), hand.abort(STONE)], SETTLE);
+    session.step(
+        "hits stone under a barrel",
+        &[hand.start(STONE), hand.abort(STONE)],
+        SETTLE,
+    );
     commands::run(session, FORMS_EFFECTS);
     commands::run(session, SCORED);
-    session.step("hits dirt with a score", &[hand.start(AIR), hand.abort(AIR)], SETTLE);
+    session.step(
+        "hits dirt with a score",
+        &[hand.start(AIR), hand.abort(AIR)],
+        SETTLE,
+    );
     commands::run(session, FORMS_EFFECTS);
     commands::run(session, THIRD_LEVEL);
-    session.step("hits stone at the third level", &[hand.start(STONE), hand.abort(STONE)], SETTLE);
+    session.step(
+        "hits stone at the third level",
+        &[hand.start(STONE), hand.abort(STONE)],
+        SETTLE,
+    );
     commands::run(session, FORMS_EFFECTS);
     commands::run(session, SHAPED);
-    session.step("hits stone with shaped effects", &[hand.start(STONE), hand.abort(STONE)], SETTLE);
+    session.step(
+        "hits stone with shaped effects",
+        &[hand.start(STONE), hand.abort(STONE)],
+        SETTLE,
+    );
     commands::run(session, SHAPES);
     commands::run(session, SHOD);
     session.listen("the tick effect runs its function", SETTLE);
@@ -150,12 +196,20 @@ fn knocks(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     commands::run(session, SCENE);
     let hand = Sequence::default();
-    session.step("hits stone", &[hand.start(STONE), hand.abort(STONE)], SETTLE);
+    session.step(
+        "hits stone",
+        &[hand.start(STONE), hand.abort(STONE)],
+        SETTLE,
+    );
     commands::run(session, WORN);
     session.step("hits air", &[hand.start(AIR), hand.abort(AIR)], SETTLE);
     commands::run(session, WORN);
     commands::run(session, OFFHAND);
-    session.step("hits stone with the pickaxe in the offhand", &[hand.start(STONE), hand.abort(STONE)], SETTLE);
+    session.step(
+        "hits stone with the pickaxe in the offhand",
+        &[hand.start(STONE), hand.abort(STONE)],
+        SETTLE,
+    );
     commands::run(session, WORN);
     commands::run(session, CREATIVE);
     session.step("breaks stone in creative", &[hand.start(STONE)], SETTLE);

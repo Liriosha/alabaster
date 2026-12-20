@@ -12,11 +12,17 @@ pub(crate) struct SkyLayer {
 
 impl SkyLayer {
     pub(crate) fn new() -> SkyLayer {
-        SkyLayer { top_sections: NodeMap::default(), lowest_y: i32::MAX }
+        SkyLayer {
+            top_sections: NodeMap::default(),
+            lowest_y: i32::MAX,
+        }
     }
 
     fn top(&self, column: i64) -> i32 {
-        self.top_sections.get(&column).copied().unwrap_or(self.lowest_y)
+        self.top_sections
+            .get(&column)
+            .copied()
+            .unwrap_or(self.lowest_y)
     }
 }
 
@@ -32,11 +38,18 @@ impl LayerStorage for SkyLayer {
                 if let Some(layer) = storage.layer(above) {
                     return NewLayer::Fresh(layer.repeat_first_plane());
                 }
-                assert!(section_y(above) < top, "a sky column below its top section has a stored section above");
+                assert!(
+                    section_y(above) < top,
+                    "a sky column below its top section has a stored section above"
+                );
                 above = section_offset(above, 0, 1, 0);
             }
         }
-        let fill = if storage.light_on_in_section(section) { FULL } else { 0 };
+        let fill = if storage.light_on_in_section(section) {
+            FULL
+        } else {
+            0
+        };
         NewLayer::Fresh(DataLayer::filled(fill))
     }
 
@@ -91,7 +104,9 @@ impl SectionStorage<SkyLayer> {
 
     pub(crate) fn light_value(&self, node: i64) -> u8 {
         let top = self.kind.top(zero_node(block_to_section(node)));
-        sky_light_value(node, [top, self.kind.lowest_y], |section| self.layer(section))
+        sky_light_value(node, [top, self.kind.lowest_y], |section| {
+            self.layer(section)
+        })
     }
 
     pub(crate) fn column_bounds(&self, column: i64) -> [i32; 2] {
@@ -99,7 +114,11 @@ impl SectionStorage<SkyLayer> {
     }
 }
 
-pub(crate) fn sky_light_value<'l>(node: i64, [top, lowest_y]: [i32; 2], layer: impl Fn(i64) -> Option<&'l DataLayer>) -> u8 {
+pub(crate) fn sky_light_value<'l>(
+    node: i64,
+    [top, lowest_y]: [i32; 2],
+    layer: impl Fn(i64) -> Option<&'l DataLayer>,
+) -> u8 {
     let mut section = block_to_section(node);
     let mut y = section_y(section);
     if top == lowest_y || y >= top {

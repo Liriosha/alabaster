@@ -8,7 +8,12 @@ pub struct Cipher {
 }
 
 impl Cipher {
-    pub fn new(inbound_key: &[u8; 16], inbound_iv: &[u8; 16], outbound_key: &[u8; 16], outbound_iv: &[u8; 16]) -> Cipher {
+    pub fn new(
+        inbound_key: &[u8; 16],
+        inbound_iv: &[u8; 16],
+        outbound_key: &[u8; 16],
+        outbound_iv: &[u8; 16],
+    ) -> Cipher {
         Cipher {
             encryptor: cfb8::Encryptor::new(outbound_key.into(), outbound_iv.into()),
             decryptor: cfb8::Decryptor::new(inbound_key.into(), inbound_iv.into()),

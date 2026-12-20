@@ -1,13 +1,17 @@
 use crate::support;
 
 use calcite_ai::brain::behaviors::{
-    CountDownCooldownTicks, LookAtTargetSink, Lookable, LongJumpMidJump, LongJumpToRandomPos, MID_JUMP_TIME_OUT, MoveToTargetSink, PREPARE_RAM_TIME_OUT,
-    PrepareRamNearestTarget, RANDOM_JUMP_TIME_OUT, RandomStroll, SetEntityLookTargetSometimes, SetWalkTargetFromLookTarget,
+    CountDownCooldownTicks, LongJumpMidJump, LongJumpToRandomPos, LookAtTargetSink, Lookable,
+    MID_JUMP_TIME_OUT, MoveToTargetSink, PREPARE_RAM_TIME_OUT, PrepareRamNearestTarget,
+    RANDOM_JUMP_TIME_OUT, RandomStroll, SetEntityLookTargetSometimes, SetWalkTargetFromLookTarget,
 };
 use calcite_ai::brain::keys::{LONG_JUMP_COOLDOWN_TICKS, RAM_COOLDOWN_TICKS};
 use calcite_ai::brain::mobs::goat::{IDLE_REQUIREMENTS, update_activity};
 use calcite_ai::brain::sensors::{NearestLivingEntitySensor, PlayerSensor};
-use calcite_ai::brain::{Activity, ActivityData, Brain, BrainView, DoNothing, Fixed, GateBehavior, MemoryKind, MemoryStatus, Sensor, Timed};
+use calcite_ai::brain::{
+    Activity, ActivityData, Brain, BrainView, DoNothing, Fixed, GateBehavior, MemoryKind,
+    MemoryStatus, Sensor, Timed,
+};
 use calcite_ai::{BodyRotationControl, Goal, Selectors, server_ai_step};
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -21,9 +25,12 @@ const SEEDS: [i64; 6] = [3, 77, 2024, -9, 31_337, 500];
 const TICKS: i32 = 1500;
 const TIME_BETWEEN_JUMPS: (i32, i32) = (20, 60);
 const RAM_COOLDOWN_ON_FAIL: i32 = 30;
-const LONG_JUMP_REQUIREMENTS: [(MemoryKind, MemoryStatus); 2] =
-    [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent), (MemoryKind::LongJumpCoolingDown, MemoryStatus::ValueAbsent)];
-const RAM_REQUIREMENTS: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::RamCooldownTicks, MemoryStatus::ValueAbsent)];
+const LONG_JUMP_REQUIREMENTS: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent),
+    (MemoryKind::LongJumpCoolingDown, MemoryStatus::ValueAbsent),
+];
+const RAM_REQUIREMENTS: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::RamCooldownTicks, MemoryStatus::ValueAbsent)];
 
 fn ram_cooldown(_world: &World) -> i32 {
     RAM_COOLDOWN_ON_FAIL
@@ -40,20 +47,51 @@ fn install(world: &mut World) {
     let core: Vec<Boxed> = vec![
         Box::new(Timed::lasting(LookAtTargetSink, 45, 90)),
         Box::new(Timed::lasting(MoveToTargetSink::default(), 150, 250)),
-        Box::new(Timed::new(CountDownCooldownTicks::new(LONG_JUMP_COOLDOWN_TICKS))),
+        Box::new(Timed::new(CountDownCooldownTicks::new(
+            LONG_JUMP_COOLDOWN_TICKS,
+        ))),
         Box::new(Timed::new(CountDownCooldownTicks::new(RAM_COOLDOWN_TICKS))),
     ];
     let idle: Vec<(i32, Boxed)> = vec![
-        (0, one_shot(SetEntityLookTargetSometimes::new(Lookable::Kind(PLAYER_KIND), 6.0, (30, 60)))),
+        (
+            0,
+            one_shot(SetEntityLookTargetSometimes::new(
+                Lookable::Kind(PLAYER_KIND),
+                6.0,
+                (30, 60),
+            )),
+        ),
         (3, Box::new(strolling)),
     ];
     let jumping: Vec<(i32, Boxed)> = vec![
-        (0, Box::new(Timed::lasting(LongJumpMidJump::new(TIME_BETWEEN_JUMPS), MID_JUMP_TIME_OUT, MID_JUMP_TIME_OUT))),
-        (1, Box::new(Timed::lasting(LongJumpToRandomPos::new(TIME_BETWEEN_JUMPS, 5, 5, 3.571_428_8), RANDOM_JUMP_TIME_OUT, RANDOM_JUMP_TIME_OUT))),
+        (
+            0,
+            Box::new(Timed::lasting(
+                LongJumpMidJump::new(TIME_BETWEEN_JUMPS),
+                MID_JUMP_TIME_OUT,
+                MID_JUMP_TIME_OUT,
+            )),
+        ),
+        (
+            1,
+            Box::new(Timed::lasting(
+                LongJumpToRandomPos::new(TIME_BETWEEN_JUMPS, 5, 5, 3.571_428_8),
+                RANDOM_JUMP_TIME_OUT,
+                RANDOM_JUMP_TIME_OUT,
+            )),
+        ),
     ];
     let prepare = PrepareRamNearestTarget::new(ram_cooldown, (4, 7), 1.25, ram_targetable, 20);
-    let ramming: Vec<(i32, Boxed)> = vec![(1, Box::new(Timed::lasting(prepare, PREPARE_RAM_TIME_OUT, PREPARE_RAM_TIME_OUT)))];
-    let sensors: Vec<Box<dyn Sensor<World>>> = vec![Box::new(NearestLivingEntitySensor), Box::new(PlayerSensor)];
+    let ramming: Vec<(i32, Boxed)> = vec![(
+        1,
+        Box::new(Timed::lasting(
+            prepare,
+            PREPARE_RAM_TIME_OUT,
+            PREPARE_RAM_TIME_OUT,
+        )),
+    )];
+    let sensors: Vec<Box<dyn Sensor<World>>> =
+        vec![Box::new(NearestLivingEntitySensor), Box::new(PlayerSensor)];
     let activities = vec![
         ActivityData::ranked(Activity::Core, 0, core),
         ActivityData::prioritized(Activity::Idle, idle).requiring(&IDLE_REQUIREMENTS),
@@ -64,13 +102,19 @@ fn install(world: &mut World) {
     world.thinking.brain = Some(brain);
     world.thinking.mind = mind;
     let jump_cooldown = world.script.next_int_bounded(40);
-    world.memories_mut().set(LONG_JUMP_COOLDOWN_TICKS, jump_cooldown);
+    world
+        .memories_mut()
+        .set(LONG_JUMP_COOLDOWN_TICKS, jump_cooldown);
     let ram_cooldown = world.script.next_int_bounded(40);
     world.memories_mut().set(RAM_COOLDOWN_TICKS, ram_cooldown);
 }
 
 fn baby_age(script: &mut LegacyRandom) -> i32 {
-    if script.next_int_bounded(3) == 0 { -24000 } else { 0 }
+    if script.next_int_bounded(3) == 0 {
+        -24000
+    } else {
+        0
+    }
 }
 
 fn change(world: &mut World) {
@@ -101,7 +145,13 @@ fn change(world: &mut World) {
             pig.alive = script.next_int_bounded(5) != 0;
         }
         8 => world.thinking.reaches = script.next_boolean(),
-        9 => world.thinking.jump_boost = if script.next_int_bounded(3) == 0 { 0.2 } else { 0.0 },
+        9 => {
+            world.thinking.jump_boost = if script.next_int_bounded(3) == 0 {
+                0.2
+            } else {
+                0.0
+            }
+        }
         10 => {
             let [x, _, z] = world.body.position;
             let x = x + offset(script, 2.0);
@@ -166,10 +216,27 @@ fn long_jumps_and_ram_preparation_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/LeapParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/LeapParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
-    for feature in ["pose LONG_JUMPING", "sound entity.goat.long_jump", "sound entity.goat.step", "event 58", "event 59", "sound entity.goat.prepare_ram", " active=ram", " active=long_jump"] {
-        assert!(ours.iter().any(|line| line.contains(feature)), "no line shows {feature}");
+    for feature in [
+        "pose LONG_JUMPING",
+        "sound entity.goat.long_jump",
+        "sound entity.goat.step",
+        "event 58",
+        "event 59",
+        "sound entity.goat.prepare_ram",
+        " active=ram",
+        " active=long_jump",
+    ] {
+        assert!(
+            ours.iter().any(|line| line.contains(feature)),
+            "no line shows {feature}"
+        );
     }
 }

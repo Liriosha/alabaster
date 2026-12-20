@@ -20,7 +20,11 @@ pub fn is_whitespace(c: char) -> bool {
 }
 
 pub fn is_space_char(c: char) -> bool {
-    matches!(c, ' ' | '\u{A0}' | '\u{1680}' | '\u{2000}'..='\u{200A}' | '\u{2028}' | '\u{2029}' | '\u{202F}' | '\u{205F}' | '\u{3000}')
+    matches!(
+        c,
+        ' ' | '\u{A0}' | '\u{1680}' | '\u{2000}'
+            ..='\u{200A}' | '\u{2028}' | '\u{2029}' | '\u{202F}' | '\u{205F}' | '\u{3000}'
+    )
 }
 
 pub fn is_blank(text: &str) -> bool {
@@ -77,7 +81,8 @@ const DECIMAL_SPAN: u16 = 10;
 const HEX_LETTER_SPAN: u16 = 6;
 const HEX_LETTER_VALUE: u32 = 10;
 
-static HEX_RUNS: LazyLock<Vec<(u16, u16, u32)>> = LazyLock::new(|| HEX_DIGITS.lines().filter_map(hex_run).collect());
+static HEX_RUNS: LazyLock<Vec<(u16, u16, u32)>> =
+    LazyLock::new(|| HEX_DIGITS.lines().filter_map(hex_run).collect());
 
 fn hex_run(line: &str) -> Option<(u16, u16, u32)> {
     let (kind, start) = line.split_once(' ')?;
@@ -98,8 +103,12 @@ pub fn hex_digit(unit: u16) -> Option<u32> {
 
 const LETTER_OR_DIGIT: &str = include_str!("../data/letter_or_digit.txt");
 
-static LETTER_OR_DIGIT_RUNS: LazyLock<Vec<(u16, u16)>> =
-    LazyLock::new(|| LETTER_OR_DIGIT.lines().filter_map(letter_or_digit_run).collect());
+static LETTER_OR_DIGIT_RUNS: LazyLock<Vec<(u16, u16)>> = LazyLock::new(|| {
+    LETTER_OR_DIGIT
+        .lines()
+        .filter_map(letter_or_digit_run)
+        .collect()
+});
 
 fn letter_or_digit_run(line: &str) -> Option<(u16, u16)> {
     let (start, end) = line.split_once(' ')?;

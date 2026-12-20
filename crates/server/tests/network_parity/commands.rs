@@ -1,12 +1,12 @@
-use std::time::Duration;
 use std::net::SocketAddr;
+use std::time::Duration;
 
 use calcite_protocol::play;
 
 use super::join::Session;
-use super::stepping::{self, step_ticks_at_sync, synced_step};
 use super::players::OPERATOR;
 use super::scenario::{Script, compare_scenarios};
+use super::stepping::{self, step_ticks_at_sync, synced_step};
 use super::waits::{CHUNK_SAVE_INTERVAL, KICK as KICK_WAIT, STEP};
 
 pub const ASKER: &str = "Asker";
@@ -108,8 +108,14 @@ pub fn run(session: &mut Session, commands: &[&str]) {
 }
 
 pub fn check_granted(session: &mut Session, namespace: &str, names: &[&str]) {
-    let checks: Vec<String> = names.iter().map(|name| format!("execute if entity @s[advancements={{{namespace}:{name}=true}}]")).collect();
-    let revokes: Vec<String> = names.iter().map(|name| format!("advancement revoke @s only {namespace}:{name}")).collect();
+    let checks: Vec<String> = names
+        .iter()
+        .map(|name| format!("execute if entity @s[advancements={{{namespace}:{name}=true}}]"))
+        .collect();
+    let revokes: Vec<String> = names
+        .iter()
+        .map(|name| format!("advancement revoke @s only {namespace}:{name}"))
+        .collect();
     let lines: Vec<&str> = checks.iter().chain(&revokes).map(String::as_str).collect();
     run(session, &lines);
 }
@@ -117,7 +123,13 @@ pub fn check_granted(session: &mut Session, namespace: &str, names: &[&str]) {
 pub fn resave_chunks(session: &mut Session, spots: &[&str]) {
     session.step("lets scheduled ticks run", &[play::client_tick_end()], STEP);
     for spot in spots {
-        run(session, &[&format!("setblock {spot} stone"), &format!("setblock {spot} air")]);
+        run(
+            session,
+            &[
+                &format!("setblock {spot} stone"),
+                &format!("setblock {spot} air"),
+            ],
+        );
     }
 }
 
@@ -128,21 +140,41 @@ pub fn step_ticks(session: &mut Session, ticks: u64) {
 }
 
 pub fn wait_out_chunk_saves(session: &mut Session) {
-    session.step("waits out the chunk save interval", &[play::client_tick_end()], CHUNK_SAVE_INTERVAL);
+    session.step(
+        "waits out the chunk save interval",
+        &[play::client_tick_end()],
+        CHUNK_SAVE_INTERVAL,
+    );
 }
 
 pub fn synced_command(session: &mut Session, command: &str, quiet: Duration) -> u64 {
-    synced_step(session, &format!("/{command}"), &[play::chat_command(command)], quiet)
+    synced_step(
+        session,
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+        quiet,
+    )
 }
 
 pub fn step_ticks_on_sync(session: &mut Session, sync: u64, ticks: u64) {
     let command = format!("tick step {ticks}");
-    step_ticks_at_sync(session, sync, &format!("/{command}"), &[play::chat_command(&command)]);
+    step_ticks_at_sync(
+        session,
+        sync,
+        &format!("/{command}"),
+        &[play::chat_command(&command)],
+    );
 }
 
 pub fn command_in_phase(session: &mut Session, summoned: u64, command: &str, quiet: Duration) {
     let sync = stepping::in_forced_send_phase(session, summoned);
-    stepping::step_at_sync(session, sync, &format!("/{command}"), &[play::chat_command(command)], quiet);
+    stepping::step_at_sync(
+        session,
+        sync,
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+        quiet,
+    );
 }
 
 pub fn step_ticks_in_phase(session: &mut Session, summoned: u64, ticks: u64) {
@@ -157,7 +189,10 @@ pub fn step_ticks_at_once(session: &mut Session, ticks: u64) {
 
 pub fn suggest(session: &mut Session, commands: &[&str]) {
     for (id, command) in (1..).zip(commands) {
-        session.answered(&format!("suggest {command:?}"), &[play::command_suggestion(id, command)]);
+        session.answered(
+            &format!("suggest {command:?}"),
+            &[play::command_suggestion(id, command)],
+        );
     }
 }
 
@@ -237,19 +272,43 @@ fn complete(session: &mut Session) {
         ],
     );
     let long = long_suggestion();
-    session.step("/gamemode creative", &[play::chat_command("gamemode creative")], STEP);
-    session.step("long suggestion in creative", &[play::command_suggestion(100, &long)], STEP);
-    session.step("/gamemode survival", &[play::chat_command("gamemode survival")], STEP);
-    session.step("long suggestion in survival", &[play::command_suggestion(101, &long)], STEP);
-    session.step("oversized suggestion in survival", &[oversized_suggestion(102)], STEP);
+    session.step(
+        "/gamemode creative",
+        &[play::chat_command("gamemode creative")],
+        STEP,
+    );
+    session.step(
+        "long suggestion in creative",
+        &[play::command_suggestion(100, &long)],
+        STEP,
+    );
+    session.step(
+        "/gamemode survival",
+        &[play::chat_command("gamemode survival")],
+        STEP,
+    );
+    session.step(
+        "long suggestion in survival",
+        &[play::command_suggestion(101, &long)],
+        STEP,
+    );
+    session.step(
+        "oversized suggestion in survival",
+        &[oversized_suggestion(102)],
+        STEP,
+    );
     suggest(session, &["/gamemode "]);
 }
 
 fn oversized_suggestion(id: i32) -> Vec<u8> {
     let command = format!("/list {}", "a".repeat(play::MAX_SUGGESTION_COMMAND));
-    let mut packet = calcite_protocol::PacketWriter::new(calcite_data::packets::play::serverbound::COMMAND_SUGGESTION);
+    let mut packet = calcite_protocol::PacketWriter::new(
+        calcite_data::packets::play::serverbound::COMMAND_SUGGESTION,
+    );
     packet.varint(id);
-    packet.utf(&command, command.len()).expect("an ascii command fits its own length");
+    packet
+        .utf(&command, command.len())
+        .expect("an ascii command fits its own length");
     packet.finish()
 }
 
@@ -367,13 +426,33 @@ fn administer(session: &mut Session) {
 fn overtake(session: &mut Session) {
     run(session, &["clear @s"]);
     let fill = play::chat_command("item replace entity @s weapon.mainhand with minecraft:diamond");
-    session.step("command overtakes a queued slot change", &[play::set_carried_item(1), fill], STEP);
-    session.step("holds the first slot again", &[play::set_carried_item(0)], STEP);
+    session.step(
+        "command overtakes a queued slot change",
+        &[play::set_carried_item(1), fill],
+        STEP,
+    );
+    session.step(
+        "holds the first slot again",
+        &[play::set_carried_item(0)],
+        STEP,
+    );
     run(session, &["clear @s"]);
 }
 
 fn tally(session: &mut Session) {
-    session.step("requests its statistics", &[play::client_command(play::REQUEST_STATS)], STEP);
-    session.step("requests its statistics again", &[play::client_command(play::REQUEST_STATS)], STEP);
-    session.step("requests the game rule values", &[play::client_command(play::REQUEST_GAME_RULE_VALUES)], STEP);
+    session.step(
+        "requests its statistics",
+        &[play::client_command(play::REQUEST_STATS)],
+        STEP,
+    );
+    session.step(
+        "requests its statistics again",
+        &[play::client_command(play::REQUEST_STATS)],
+        STEP,
+    );
+    session.step(
+        "requests the game rule values",
+        &[play::client_command(play::REQUEST_GAME_RULE_VALUES)],
+        STEP,
+    );
 }

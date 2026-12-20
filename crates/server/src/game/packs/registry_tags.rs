@@ -3,7 +3,11 @@ use calcite_data::{NamedTag, RegistryTagSet, TagSet, entry_id, registry_names};
 use super::resources::Resources;
 use super::tags::{build_tags, load_tags, tags_dir};
 
-pub fn load_registry_tags(resources: &Resources, previous: Option<&TagSet>, thread: &str) -> TagSet {
+pub fn load_registry_tags(
+    resources: &Resources,
+    previous: Option<&TagSet>,
+    thread: &str,
+) -> TagSet {
     let mut registries: Vec<&'static str> = registry_names().collect();
     registries.sort_unstable();
     registries.dedup();
@@ -17,7 +21,10 @@ pub fn load_registry_tags(resources: &Resources, previous: Option<&TagSet>, thre
             }
             Some(RegistryTagSet {
                 registry,
-                tags: built.into_iter().map(|(name, entries)| NamedTag { name, entries }).collect(),
+                tags: built
+                    .into_iter()
+                    .map(|(name, entries)| NamedTag { name, entries })
+                    .collect(),
             })
         })
         .collect();

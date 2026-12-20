@@ -20,7 +20,9 @@ pub struct OcelotAttackGoal {
 
 impl OcelotAttackGoal {
     fn target_now<C: CombatView>(&self, mob: &C) -> Option<Glimpse> {
-        self.target.and_then(|id| mob.glimpse(id)).filter(|target| target.alive)
+        self.target
+            .and_then(|id| mob.glimpse(id))
+            .filter(|target| target.alive)
     }
 
     fn speed(distance_sqr: f64, melee_radius_sqr: f64) -> f64 {
@@ -71,11 +73,18 @@ impl<C: CombatView> Goal<C> for OcelotAttackGoal {
             return;
         };
         let (body, controls) = mob.parts();
-        controls.look.set_look_at_with([target.position[0], target.eye_y, target.position[2]], LOOK_SPEED, LOOK_SPEED);
+        controls.look.set_look_at_with(
+            [target.position[0], target.eye_y, target.position[2]],
+            LOOK_SPEED,
+            LOOK_SPEED,
+        );
         let reach = body.width() * 2.0;
         let melee_radius_sqr = f64::from(reach * reach);
         let distance_sqr = mob.distance_to_sqr(target.position);
-        mob.move_to_entity(target.id, OcelotAttackGoal::speed(distance_sqr, melee_radius_sqr));
+        mob.move_to_entity(
+            target.id,
+            OcelotAttackGoal::speed(distance_sqr, melee_radius_sqr),
+        );
         self.attack_time = (self.attack_time - 1).max(0);
         if distance_sqr <= melee_radius_sqr && self.attack_time <= 0 {
             self.attack_time = ATTACK_INTERVAL;

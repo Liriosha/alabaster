@@ -63,10 +63,15 @@ impl<C: EndermanView> Goal<C> for EndermanFreezeWhenLookedAt {
 
     fn can_use(&mut self, mob: &mut C) -> bool {
         self.target = mob.target();
-        let Some(target) = self.target.and_then(|id| mob.combatant(id)).filter(|target| target.player) else {
+        let Some(target) = self
+            .target
+            .and_then(|id| mob.combatant(id))
+            .filter(|target| target.player)
+        else {
             return false;
         };
-        mob.distance_to_sqr(target.glimpse.position) <= FREEZE_RANGE_SQR && mob.stared_at_by(target.glimpse.id)
+        mob.distance_to_sqr(target.glimpse.position) <= FREEZE_RANGE_SQR
+            && mob.stared_at_by(target.glimpse.id)
     }
 
     fn start(&mut self, mob: &mut C) {
@@ -78,7 +83,9 @@ impl<C: EndermanView> Goal<C> for EndermanFreezeWhenLookedAt {
             return;
         };
         let (body, controls) = mob.parts();
-        controls.look.set_look_at(body, [target.position[0], target.eye_y, target.position[2]]);
+        controls
+            .look
+            .set_look_at(body, [target.position[0], target.eye_y, target.position[2]]);
     }
 }
 
@@ -91,7 +98,12 @@ impl<C: EndermanView> Goal<C> for EndermanLeaveBlockGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        mob.carrying() && mob.mob_griefing() && mob.random().next_int_bounded(reduced_tick_delay(LEAVE_CHANCE)) == 0
+        mob.carrying()
+            && mob.mob_griefing()
+            && mob
+                .random()
+                .next_int_bounded(reduced_tick_delay(LEAVE_CHANCE))
+                == 0
     }
 
     fn tick(&mut self, mob: &mut C) {
@@ -109,7 +121,12 @@ impl<C: EndermanView> Goal<C> for EndermanTakeBlockGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        !mob.carrying() && mob.mob_griefing() && mob.random().next_int_bounded(reduced_tick_delay(TAKE_CHANCE)) == 0
+        !mob.carrying()
+            && mob.mob_griefing()
+            && mob
+                .random()
+                .next_int_bounded(reduced_tick_delay(TAKE_CHANCE))
+                == 0
     }
 
     fn tick(&mut self, mob: &mut C) {
@@ -138,11 +155,15 @@ impl Default for EndermanLookForPlayerGoal {
 
 impl EndermanLookForPlayerGoal {
     fn anger_inducing<C: EndermanView>(mob: &C, target: &Combatant) -> bool {
-        (mob.stared_at_by(target.glimpse.id) || mob.angry_at(target)) && !Self::carries(mob, target.glimpse.id)
+        (mob.stared_at_by(target.glimpse.id) || mob.angry_at(target))
+            && !Self::carries(mob, target.glimpse.id)
     }
 
     fn carries<C: EndermanView>(mob: &C, target: i32) -> bool {
-        mob.players().iter().find(|player| player.glimpse.id == target).is_some_and(|player| mob.carries(player))
+        mob.players()
+            .iter()
+            .find(|player| player.glimpse.id == target)
+            .is_some_and(|player| mob.carries(player))
     }
 }
 
@@ -153,9 +174,17 @@ impl<C: EndermanView> Goal<C> for EndermanLookForPlayerGoal {
 
     fn can_use(&mut self, mob: &mut C) -> bool {
         let range = self.nearest.tracking.follow_distance(mob);
-        let candidates: Vec<Combatant> = mob.players().iter().map(Combatant::of_player).filter(|target| Self::anger_inducing(mob, target)).collect();
+        let candidates: Vec<Combatant> = mob
+            .players()
+            .iter()
+            .map(Combatant::of_player)
+            .filter(|target| Self::anger_inducing(mob, target))
+            .collect();
         let at = mob.body().position();
-        self.pending = CombatTargeting::new().range(range).nearest(mob, candidates, at, |_| true).map(|target| target.glimpse.id);
+        self.pending = CombatTargeting::new()
+            .range(range)
+            .nearest(mob, candidates, at, |_| true)
+            .map(|target| target.glimpse.id);
         self.pending.is_some()
     }
 
@@ -172,11 +201,20 @@ impl<C: EndermanView> Goal<C> for EndermanLookForPlayerGoal {
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
         if let Some(pending) = self.pending {
-            let Some(target) = mob.combatant(pending).filter(|target| Self::anger_inducing(mob, target)) else {
+            let Some(target) = mob
+                .combatant(pending)
+                .filter(|target| Self::anger_inducing(mob, target))
+            else {
                 return false;
             };
             let body = mob.body();
-            let rotation = look_at_rotation(body.position(), body.eye_y(), &target.glimpse, [body.y_rot(), body.x_rot()], LOOK_SPEED);
+            let rotation = look_at_rotation(
+                body.position(),
+                body.eye_y(),
+                &target.glimpse,
+                [body.y_rot(), body.x_rot()],
+                LOOK_SPEED,
+            );
             let (body, _) = mob.parts();
             body.set_x_rot(rotation[1]);
             body.set_y_rot(rotation[0]);
@@ -186,7 +224,11 @@ impl<C: EndermanView> Goal<C> for EndermanLookForPlayerGoal {
             if Self::carries(mob, target) {
                 return false;
             }
-            let held = mob.combatant(target).is_some_and(|combatant| CombatTargeting::new().ignore_line_of_sight().test(mob, &combatant, |_| true));
+            let held = mob.combatant(target).is_some_and(|combatant| {
+                CombatTargeting::new()
+                    .ignore_line_of_sight()
+                    .test(mob, &combatant, |_| true)
+            });
             if held {
                 return true;
             }

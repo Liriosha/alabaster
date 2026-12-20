@@ -40,7 +40,10 @@ pub fn world(version: &str) -> PathBuf {
 
 #[allow(dead_code)]
 pub fn sites_world() -> PathBuf {
-    let dir = repository().join(".vanilla/old").join(scenes::SITES_VERSION).join("sites");
+    let dir = repository()
+        .join(".vanilla/old")
+        .join(scenes::SITES_VERSION)
+        .join("sites");
     let mut recipe = PROPERTIES.to_owned();
     for (x, z) in scenes::SITES {
         recipe.push_str(&format!("generate {x} {z} {}\n", scenes::SITE_RADIUS));
@@ -52,8 +55,15 @@ pub fn sites_world() -> PathBuf {
     })
 }
 
-fn generate(version: &str, dir: &Path, recipe: &str, scene: impl FnOnce(&mut Server, (i32, i32, i32))) -> PathBuf {
-    let _guard = GENERATING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+fn generate(
+    version: &str,
+    dir: &Path,
+    recipe: &str,
+    scene: impl FnOnce(&mut Server, (i32, i32, i32)),
+) -> PathBuf {
+    let _guard = GENERATING
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let run = dir.join("run");
     if fs::read_to_string(dir.join("world.done")).is_ok_and(|done| done == recipe) {
         return run.join("world");
@@ -84,7 +94,10 @@ fn prepare(version: &str) -> (PathBuf, PathBuf) {
         .stderr(Stdio::inherit())
         .output()
         .expect("run tools/old-vanilla.sh");
-    assert!(output.status.success(), "tools/old-vanilla.sh {version} failed");
+    assert!(
+        output.status.success(),
+        "tools/old-vanilla.sh {version} failed"
+    );
     let text = String::from_utf8(output.stdout).expect("paths are UTF-8");
     let mut lines = text.lines().rev();
     let jar = PathBuf::from(lines.next().expect("server jar path"));
@@ -95,12 +108,23 @@ fn prepare(version: &str) -> (PathBuf, PathBuf) {
 fn spawn(level: &Path) -> (i32, i32, i32) {
     let bytes = fs::read(level).expect("read level.dat");
     let mut raw = Vec::new();
-    std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(bytes.as_slice()), &mut raw).expect("gunzip level.dat");
+    std::io::Read::read_to_end(
+        &mut flate2::read::GzDecoder::new(bytes.as_slice()),
+        &mut raw,
+    )
+    .expect("gunzip level.dat");
     let root = read_named(&raw, &mut Accounter::unlimited()).expect("parse level.dat");
     let data = root.compound("Data").expect("level.dat Data");
-    match data.compound("spawn").and_then(|spawn| spawn.int_array("pos")) {
+    match data
+        .compound("spawn")
+        .and_then(|spawn| spawn.int_array("pos"))
+    {
         Some([x, y, z]) => (*x, *y, *z),
-        _ => (int(data, "SpawnX"), int(data, "SpawnY"), int(data, "SpawnZ")),
+        _ => (
+            int(data, "SpawnX"),
+            int(data, "SpawnY"),
+            int(data, "SpawnZ"),
+        ),
     }
 }
 
@@ -137,7 +161,11 @@ impl Server {
         let (sender, lines) = mpsc::channel();
         let log = run.join("console.log");
         std::thread::spawn(move || {
-            let mut file = fs::OpenOptions::new().create(true).append(true).open(log).expect("open console.log");
+            let mut file = fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(log)
+                .expect("open console.log");
             for line in BufReader::new(stdout).lines().map_while(Result::ok) {
                 let _ = writeln!(file, "{line}");
                 if sender.send(line).is_err() {
@@ -145,7 +173,11 @@ impl Server {
                 }
             }
         });
-        let mut server = Server { child, stdin, lines };
+        let mut server = Server {
+            child,
+            stdin,
+            lines,
+        };
         server.wait_for(|line| line.contains("Done ("));
         server
     }
@@ -157,14 +189,27 @@ impl Server {
 
     fn generate(&mut self, x: i32, z: i32, radius: i32) {
         for chunk_x in x - radius..=x + radius {
-            let row = format!("{} {} {} {}", chunk_x * 16, (z - radius) * 16, chunk_x * 16, (z + radius) * 16);
+            let row = format!(
+                "{} {} {} {}",
+                chunk_x * 16,
+                (z - radius) * 16,
+                chunk_x * 16,
+                (z + radius) * 16
+            );
             let forced = self.ask(&format!("forceload add {row}"), FORCED, &NOT_FORCED);
             assert!(forced, "the old server refused forceload add {row}");
             let start = Instant::now();
             for chunk_z in z - radius..=z + radius {
-                let probe = format!("execute if block {} 0 {} minecraft:bedrock", chunk_x * 16, chunk_z * 16);
+                let probe = format!(
+                    "execute if block {} 0 {} minecraft:bedrock",
+                    chunk_x * 16,
+                    chunk_z * 16
+                );
                 while !self.ask(&probe, LOADED, &NOT_LOADED) {
-                    assert!(start.elapsed() < LOADING, "the old server never loaded chunk {chunk_x},{chunk_z}");
+                    assert!(
+                        start.elapsed() < LOADING,
+                        "the old server never loaded chunk {chunk_x},{chunk_z}"
+                    );
                     std::thread::sleep(RETRY);
                 }
             }

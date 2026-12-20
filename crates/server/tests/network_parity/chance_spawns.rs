@@ -37,10 +37,19 @@ const CHICK_LOOKS: &[&str] = &[
     "kill @e[type=chicken]",
 ];
 const DISPENSE: &str = "fill -24 -57 10 22 -57 10 redstone_block";
-const DONE: &[&str] = &["fill -24 -58 10 22 -57 10 air", "scoreboard objectives remove spawns", "gamerule spawn_mobs true"];
+const DONE: &[&str] = &[
+    "fill -24 -58 10 22 -57 10 air",
+    "scoreboard objectives remove spawns",
+    "gamerule spawn_mobs true",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, spawn_by_chance)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, spawn_by_chance)],
+    )
 }
 
 fn eggs() -> Vec<String> {
@@ -66,7 +75,10 @@ fn spawn_by_chance(session: &mut Session) {
     step_ticks_in_phase(session, crammed, DEATH_TICKS);
     run(session, SLIME_LOOKS);
     let loaded = eggs();
-    run(session, &loaded.iter().map(String::as_str).collect::<Vec<_>>());
+    run(
+        session,
+        &loaded.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
     run(session, &[DISPENSE]);
     step_ticks_in_phase(session, crammed, HATCH_TICKS);
     run(session, CHICK_LOOKS);

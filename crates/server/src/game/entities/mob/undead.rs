@@ -2,19 +2,21 @@ use std::cell::Cell;
 use std::sync::LazyLock;
 
 use calcite_ai::{
-    BlockRemoverView, BreakDoorGoal, Combatant, HurtByTargetGoal, LookAtPlayerGoal, MeleeAttackGoal, MoveThroughVillageGoal, NearestAttackableTargetGoal, Prey, SpearUseGoal,
-    RandomLookAroundGoal, RandomStrollGoal, RangedZombieRangedAttackGoal, RemoveBlockGoal, ResetUniversalAngerTargetGoal,
+    BlockRemoverView, BreakDoorGoal, Combatant, HurtByTargetGoal, LookAtPlayerGoal,
+    MeleeAttackGoal, MoveThroughVillageGoal, NearestAttackableTargetGoal, Prey,
+    RandomLookAroundGoal, RandomStrollGoal, RangedZombieRangedAttackGoal, RemoveBlockGoal,
+    ResetUniversalAngerTargetGoal, SpearUseGoal,
 };
-use calcite_pathfinding::PathType;
 use calcite_data::game_rule_ids::MOB_GRIEFING;
 use calcite_data::{Block, BlockState, registry};
+use calcite_pathfinding::PathType;
 use calcite_protocol::play::{self, Particles};
 use calcite_protocol::write_varint;
 use calcite_random::RandomSource;
 
-use super::{MobKind, MobState};
 use super::view::MobCtx;
 use super::voice::sound_id;
+use super::{MobKind, MobState};
 use crate::game::entities::data::SILENT;
 use crate::game::entities::tick::Effect;
 use crate::game::play::body::Footstep;
@@ -63,7 +65,14 @@ pub(super) fn baby_on_land(target: &Combatant) -> bool {
 
 pub fn register_zombie_goals(mob: &mut MobState) {
     let goals = &mut mob.selectors.goals;
-    goals.add_goal(4, Box::new(RemoveBlockGoal::new(TURTLE_EGG_SPEED, TURTLE_EGG_SEARCH_HEIGHT, TURTLE_EGG_DISTANCE)));
+    goals.add_goal(
+        4,
+        Box::new(RemoveBlockGoal::new(
+            TURTLE_EGG_SPEED,
+            TURTLE_EGG_SEARCH_HEIGHT,
+            TURTLE_EGG_DISTANCE,
+        )),
+    );
     goals.add_goal(8, Box::new(LookAtPlayerGoal::new(LOOK_DISTANCE)));
     goals.add_goal(8, Box::new(RandomLookAroundGoal::default()));
     match &mob.kind {
@@ -76,42 +85,131 @@ pub fn register_zombie_goals(mob: &mut MobState) {
 
 fn add_behaviour_goals(mob: &mut MobState) {
     let goals = &mut mob.selectors.goals;
-    goals.add_goal(2, Box::new(SpearUseGoal::new(SPEAR_SPEED, SPEAR_SPEED, SPEAR_APPROACH, SPEAR_RANGE)));
+    goals.add_goal(
+        2,
+        Box::new(SpearUseGoal::new(
+            SPEAR_SPEED,
+            SPEAR_SPEED,
+            SPEAR_APPROACH,
+            SPEAR_RANGE,
+        )),
+    );
     goals.add_goal(3, Box::new(MeleeAttackGoal::zombie(ATTACK_SPEED, false)));
-    goals.add_goal(6, Box::new(MoveThroughVillageGoal::new(VILLAGE_SPEED, true, VILLAGE_POI_DISTANCE)));
+    goals.add_goal(
+        6,
+        Box::new(MoveThroughVillageGoal::new(
+            VILLAGE_SPEED,
+            true,
+            VILLAGE_POI_DISTANCE,
+        )),
+    );
     goals.add_goal(7, Box::new(RandomStrollGoal::water_avoiding(STROLL_SPEED)));
     let targets = &mut mob.selectors.targets;
     targets.add_goal(1, Box::new(HurtByTargetGoal::alerting_others(NOT_ALERTED)));
-    targets.add_goal(2, Box::new(NearestAttackableTargetGoal::new(Prey::Players, true)));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(VILLAGERS), false)));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(IRON_GOLEMS), true)));
-    targets.add_goal(5, Box::new(NearestAttackableTargetGoal::with(Prey::Kinds(TURTLES), TURTLE_INTERVAL, true, Some(baby_on_land))));
+    targets.add_goal(
+        2,
+        Box::new(NearestAttackableTargetGoal::new(Prey::Players, true)),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(VILLAGERS),
+            false,
+        )),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(IRON_GOLEMS),
+            true,
+        )),
+    );
+    targets.add_goal(
+        5,
+        Box::new(NearestAttackableTargetGoal::with(
+            Prey::Kinds(TURTLES),
+            TURTLE_INTERVAL,
+            true,
+            Some(baby_on_land),
+        )),
+    );
 }
 
 fn add_frostbite_behaviour_goals(mob: &mut MobState) {
     mob.navigation.malus.set(PathType::PowderSnow, 0.0);
     mob.navigation.malus.set(PathType::OnTopOfPowderSnow, 0.0);
     let goals = &mut mob.selectors.goals;
-    goals.add_goal(1, Box::new(RangedZombieRangedAttackGoal::new(ATTACK_SPEED, FROSTBITE_THROW_RADIUS)));
-    goals.add_goal(2, Box::new(MeleeAttackGoal::ranged_zombie(ATTACK_SPEED, false, FROSTBITE_MELEE_INTERVAL)));
+    goals.add_goal(
+        1,
+        Box::new(RangedZombieRangedAttackGoal::new(
+            ATTACK_SPEED,
+            FROSTBITE_THROW_RADIUS,
+        )),
+    );
+    goals.add_goal(
+        2,
+        Box::new(MeleeAttackGoal::ranged_zombie(
+            ATTACK_SPEED,
+            false,
+            FROSTBITE_MELEE_INTERVAL,
+        )),
+    );
     goals.add_goal(3, Box::new(RandomStrollGoal::new(STROLL_SPEED)));
     let targets = &mut mob.selectors.targets;
     targets.add_goal(1, Box::new(HurtByTargetGoal::alerting_others(NOT_ALERTED)));
-    targets.add_goal(2, Box::new(NearestAttackableTargetGoal::new(Prey::Players, true)));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(VILLAGERS), false)));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(IRON_GOLEMS), true)));
-    targets.add_goal(5, Box::new(NearestAttackableTargetGoal::with(Prey::Kinds(TURTLES), TURTLE_INTERVAL, true, Some(baby_on_land))));
+    targets.add_goal(
+        2,
+        Box::new(NearestAttackableTargetGoal::new(Prey::Players, true)),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(VILLAGERS),
+            false,
+        )),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(IRON_GOLEMS),
+            true,
+        )),
+    );
+    targets.add_goal(
+        5,
+        Box::new(NearestAttackableTargetGoal::with(
+            Prey::Kinds(TURTLES),
+            TURTLE_INTERVAL,
+            true,
+            Some(baby_on_land),
+        )),
+    );
 }
 
 fn add_piglin_behaviour_goals(mob: &mut MobState) {
     mob.navigation.malus.set(PathType::Lava, PIGLIN_LAVA_MALUS);
     let goals = &mut mob.selectors.goals;
-    goals.add_goal(1, Box::new(SpearUseGoal::new(SPEAR_SPEED, SPEAR_SPEED, SPEAR_APPROACH, SPEAR_RANGE)));
+    goals.add_goal(
+        1,
+        Box::new(SpearUseGoal::new(
+            SPEAR_SPEED,
+            SPEAR_SPEED,
+            SPEAR_APPROACH,
+            SPEAR_RANGE,
+        )),
+    );
     goals.add_goal(2, Box::new(MeleeAttackGoal::zombie(ATTACK_SPEED, false)));
     goals.add_goal(7, Box::new(RandomStrollGoal::water_avoiding(STROLL_SPEED)));
     let targets = &mut mob.selectors.targets;
     targets.add_goal(1, Box::new(HurtByTargetGoal::alerting_others(&[])));
-    targets.add_goal(2, Box::new(NearestAttackableTargetGoal::angry(Prey::Players, PIGLIN_PLAYER_INTERVAL, true)));
+    targets.add_goal(
+        2,
+        Box::new(NearestAttackableTargetGoal::angry(
+            Prey::Players,
+            PIGLIN_PLAYER_INTERVAL,
+            true,
+        )),
+    );
     targets.add_goal(3, Box::new(ResetUniversalAngerTargetGoal::new(true)));
 }
 
@@ -166,13 +264,23 @@ impl BlockRemoverView for MobCtx<'_> {
                     let may_hold = usize::try_from((y - chunk.min_y) >> 4)
                         .ok()
                         .and_then(|index| chunk.sections.get(index))
-                        .is_some_and(|section| section.blocks.maybe_has(|id| u16::try_from(id).ok().and_then(BlockState::from_id).is_some_and(|state| state.block() == egg)));
+                        .is_some_and(|section| {
+                            section.blocks.maybe_has(|id| {
+                                u16::try_from(id)
+                                    .ok()
+                                    .and_then(BlockState::from_id)
+                                    .is_some_and(|state| state.block() == egg)
+                            })
+                        });
                     sections.set(Some((section, may_hold)));
                     may_hold
                 }
             };
             let (x, z) = ((x & 15) as usize, (z & 15) as usize);
-            may_hold && chunk.block(x, y, z).block() == egg && chunk.block(x, y + 1, z).is_air() && chunk.block(x, y + 2, z).is_air()
+            may_hold
+                && chunk.block(x, y, z).block() == egg
+                && chunk.block(x, y + 1, z).is_air()
+                && chunk.block(x, y + 2, z).is_air()
         }
     }
 
@@ -186,14 +294,34 @@ impl BlockRemoverView for MobCtx<'_> {
 
     fn crumbs(&mut self, [x, y, z]: [i32; 3], spread: [f64; 3]) {
         let particle = calcite_data::particle_id(ITEM_PARTICLE);
-        let egg = registry(ITEM_REGISTRY).and_then(|items| items.id_of(EGG)).expect("vanilla has eggs");
+        let egg = registry(ITEM_REGISTRY)
+            .and_then(|items| items.id_of(EGG))
+            .expect("vanilla has eggs");
         let mut bytes = Vec::new();
-        for value in [particle, egg as i32, TEMPLATE_COUNT, NO_COMPONENTS, NO_COMPONENTS] {
+        for value in [
+            particle,
+            egg as i32,
+            TEMPLATE_COUNT,
+            NO_COMPONENTS,
+            NO_COMPONENTS,
+        ] {
             write_varint(&mut bytes, value);
         }
-        let at = [f64::from(x) + 0.5, f64::from(y) + CRUMB_LIFT, f64::from(z) + 0.5];
+        let at = [
+            f64::from(x) + 0.5,
+            f64::from(y) + CRUMB_LIFT,
+            f64::from(z) + 0.5,
+        ];
         let spread = spread.map(|axis| axis as f32);
-        let packet = play::level_particles(&Particles { particle: &bytes, override_limiter: false, position: at, spread, speed: CRUMB_SPEED, count: CRUMB_COUNT, always_show: false });
+        let packet = play::level_particles(&Particles {
+            particle: &bytes,
+            override_limiter: false,
+            position: at,
+            spread,
+            speed: CRUMB_SPEED,
+            count: CRUMB_COUNT,
+            always_show: false,
+        });
         self.effects.push(Effect::Nearby(packet, at));
     }
 
@@ -203,7 +331,12 @@ impl BlockRemoverView for MobCtx<'_> {
         }
         let pitch = DESTROY_EGG_PITCH + self.random.next_float() * DESTROY_EGG_SPREAD;
         let position = [f64::from(x) + 0.5, f64::from(y) + 0.5, f64::from(z) + 0.5];
-        let sound = Footstep { sound: sound_id(DESTROY_EGG_SOUND).into(), volume: DESTROY_EGG_VOLUME, pitch, position };
+        let sound = Footstep {
+            sound: sound_id(DESTROY_EGG_SOUND).into(),
+            volume: DESTROY_EGG_VOLUME,
+            pitch,
+            position,
+        };
         self.effects.push(Effect::Sound(sound, HOSTILE));
     }
 

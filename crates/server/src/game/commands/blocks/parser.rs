@@ -1,6 +1,6 @@
 use calcite_brigadier::StringReader;
-use calcite_java::parse_decimal_int;
 use calcite_data::{Block, BlockState, Property};
+use calcite_java::parse_decimal_int;
 use calcite_nbt::Compound;
 
 use super::super::arguments::{parse_compound, read_identifier};
@@ -83,15 +83,21 @@ pub fn parse_block_predicate(reader: &mut StringReader) -> Result<BlockPredicate
 }
 
 pub fn block_tag(name: &str) -> Option<Vec<u32>> {
-    calcite_data::tags().get(BLOCK_REGISTRY, name).map(<[u32]>::to_vec)
+    calcite_data::tags()
+        .get(BLOCK_REGISTRY, name)
+        .map(<[u32]>::to_vec)
 }
 
 pub fn tag_blocks(tag: &[u32]) -> impl Iterator<Item = Block> + '_ {
-    tag.iter().filter_map(|&id| u16::try_from(id).ok().and_then(Block::from_id))
+    tag.iter()
+        .filter_map(|&id| u16::try_from(id).ok().and_then(Block::from_id))
 }
 
 pub fn is_integer(property: Property) -> bool {
-    property.values().iter().all(|value| value.parse::<i32>().is_ok())
+    property
+        .values()
+        .iter()
+        .all(|value| value.parse::<i32>().is_ok())
 }
 
 pub fn property_value(property: Property, raw: &str) -> Option<usize> {
@@ -131,7 +137,11 @@ impl<'r, 'a> BlockStateParser<'r, 'a> {
     }
 
     pub fn parse(&mut self) -> Result<(), CommandError> {
-        self.suggestions = if self.for_testing { Suggest::BlockIdOrTag } else { Suggest::Block };
+        self.suggestions = if self.for_testing {
+            Suggest::BlockIdOrTag
+        } else {
+            Suggest::Block
+        };
         if self.reader.peek() == Some(TAG) {
             self.read_tag()?;
             self.suggestions = Suggest::OpenVaguePropertiesOrNbt;
@@ -159,7 +169,11 @@ impl<'r, 'a> BlockStateParser<'r, 'a> {
         self.id = read_identifier(self.reader)?;
         let Some(block) = Block::from_name(&self.id) else {
             self.reader.set_cursor(start);
-            return Err(failure_at("argument.block.id.invalid", vec![string(&self.id)], self.reader));
+            return Err(failure_at(
+                "argument.block.id.invalid",
+                vec![string(&self.id)],
+                self.reader,
+            ));
         };
         self.state = Some(block.default_state());
         Ok(())
@@ -167,7 +181,11 @@ impl<'r, 'a> BlockStateParser<'r, 'a> {
 
     fn read_tag(&mut self) -> Result<(), CommandError> {
         if !self.for_testing {
-            return Err(failure_at("argument.block.tag.disallowed", Vec::new(), self.reader));
+            return Err(failure_at(
+                "argument.block.tag.disallowed",
+                Vec::new(),
+                self.reader,
+            ));
         }
         let start = self.reader.cursor();
         self.reader.expect::<Message>(TAG)?;
@@ -175,7 +193,11 @@ impl<'r, 'a> BlockStateParser<'r, 'a> {
         let id = read_identifier(self.reader)?;
         let Some(tag) = block_tag(&id) else {
             self.reader.set_cursor(start);
-            return Err(failure_at("arguments.block.tag.unknown", vec![string(&id)], self.reader));
+            return Err(failure_at(
+                "arguments.block.tag.unknown",
+                vec![string(&id)],
+                self.reader,
+            ));
         };
         self.tag = Some(tag);
         Ok(())
@@ -195,18 +217,30 @@ impl<'r, 'a> BlockStateParser<'r, 'a> {
             let Some(property) = state.block().property(&key) else {
                 self.reader.set_cursor(key_start);
                 let arguments = vec![string(&self.id), string(&key)];
-                return Err(failure_at("argument.block.property.unknown", arguments, self.reader));
+                return Err(failure_at(
+                    "argument.block.property.unknown",
+                    arguments,
+                    self.reader,
+                ));
             };
             if self.properties.contains(&property) {
                 self.reader.set_cursor(key_start);
                 let arguments = vec![string(&key), string(&self.id)];
-                return Err(failure_at("argument.block.property.duplicate", arguments, self.reader));
+                return Err(failure_at(
+                    "argument.block.property.duplicate",
+                    arguments,
+                    self.reader,
+                ));
             }
             self.reader.skip_whitespace();
             self.suggestions = Suggest::Equals;
             if self.reader.peek() != Some(EQUALS) {
                 let arguments = vec![string(&key), string(&self.id)];
-                return Err(failure_at("argument.block.property.novalue", arguments, self.reader));
+                return Err(failure_at(
+                    "argument.block.property.novalue",
+                    arguments,
+                    self.reader,
+                ));
             }
             self.reader.skip();
             self.reader.skip_whitespace();
@@ -216,7 +250,11 @@ impl<'r, 'a> BlockStateParser<'r, 'a> {
             let Some(value) = property_value(property, &raw) else {
                 self.reader.set_cursor(value_start);
                 let arguments = vec![string(&self.id), string(&raw), string(property.name())];
-                return Err(failure_at("argument.block.property.invalid", arguments, self.reader));
+                return Err(failure_at(
+                    "argument.block.property.invalid",
+                    arguments,
+                    self.reader,
+                ));
             };
             state = state.with(property, value).unwrap_or(state);
             self.state = Some(state);
@@ -226,7 +264,11 @@ impl<'r, 'a> BlockStateParser<'r, 'a> {
             if self.reader.can_read() {
                 if self.reader.peek() != Some(SEPARATOR) {
                     if self.reader.peek() != Some(END_PROPERTIES) {
-                        return Err(failure_at("argument.block.property.unclosed", Vec::new(), self.reader));
+                        return Err(failure_at(
+                            "argument.block.property.unclosed",
+                            Vec::new(),
+                            self.reader,
+                        ));
                     }
                     break;
                 }
@@ -249,13 +291,21 @@ impl<'r, 'a> BlockStateParser<'r, 'a> {
             if self.vague.iter().any(|(existing, _)| *existing == key) {
                 self.reader.set_cursor(key_start);
                 let arguments = vec![string(&key), string(&self.id)];
-                return Err(failure_at("argument.block.property.duplicate", arguments, self.reader));
+                return Err(failure_at(
+                    "argument.block.property.duplicate",
+                    arguments,
+                    self.reader,
+                ));
             }
             self.reader.skip_whitespace();
             if self.reader.peek() != Some(EQUALS) {
                 self.reader.set_cursor(key_start);
                 let arguments = vec![string(&key), string(&self.id)];
-                return Err(failure_at("argument.block.property.novalue", arguments, self.reader));
+                return Err(failure_at(
+                    "argument.block.property.novalue",
+                    arguments,
+                    self.reader,
+                ));
             }
             self.reader.skip();
             self.reader.skip_whitespace();
@@ -268,7 +318,11 @@ impl<'r, 'a> BlockStateParser<'r, 'a> {
                 value_start = None;
                 if self.reader.peek() != Some(SEPARATOR) {
                     if self.reader.peek() != Some(END_PROPERTIES) {
-                        return Err(failure_at("argument.block.property.unclosed", Vec::new(), self.reader));
+                        return Err(failure_at(
+                            "argument.block.property.unclosed",
+                            Vec::new(),
+                            self.reader,
+                        ));
                     }
                     break;
                 }
@@ -287,6 +341,10 @@ impl<'r, 'a> BlockStateParser<'r, 'a> {
         if let Some(start) = value_start {
             self.reader.set_cursor(start);
         }
-        Err(failure_at("argument.block.property.unclosed", Vec::new(), self.reader))
+        Err(failure_at(
+            "argument.block.property.unclosed",
+            Vec::new(),
+            self.reader,
+        ))
     }
 }

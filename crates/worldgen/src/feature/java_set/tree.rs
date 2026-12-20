@@ -1,7 +1,11 @@
 use super::{NIL, PosSet};
 
 fn tie_break(a: [i32; 3], b: [i32; 3]) -> i32 {
-    if (a[1], a[2], a[0]) <= (b[1], b[2], b[0]) { -1 } else { 1 }
+    if (a[1], a[2], a[0]) <= (b[1], b[2], b[0]) {
+        -1
+    } else {
+        1
+    }
 }
 
 impl PosSet {
@@ -10,15 +14,27 @@ impl PosSet {
     }
 
     pub(super) fn left_of(&self, node: u32) -> u32 {
-        if node == NIL { NIL } else { self.nodes[node as usize].left }
+        if node == NIL {
+            NIL
+        } else {
+            self.nodes[node as usize].left
+        }
     }
 
     pub(super) fn right_of(&self, node: u32) -> u32 {
-        if node == NIL { NIL } else { self.nodes[node as usize].right }
+        if node == NIL {
+            NIL
+        } else {
+            self.nodes[node as usize].right
+        }
     }
 
     pub(super) fn parent_of(&self, node: u32) -> u32 {
-        if node == NIL { NIL } else { self.nodes[node as usize].parent }
+        if node == NIL {
+            NIL
+        } else {
+            self.nodes[node as usize].parent
+        }
     }
 
     pub(super) fn is_red(&self, node: u32) -> bool {
@@ -68,7 +84,10 @@ impl PosSet {
             return;
         }
         self.table[bucket] = root;
-        let (prev, next) = (self.nodes[root as usize].prev, self.nodes[root as usize].next);
+        let (prev, next) = (
+            self.nodes[root as usize].prev,
+            self.nodes[root as usize].next,
+        );
         if next != NIL {
             self.nodes[next as usize].prev = prev;
         }
@@ -103,11 +122,18 @@ impl PosSet {
                 self.nodes[node as usize].red = false;
                 root = node;
             } else {
-                let (hash, pos) = (self.nodes[node as usize].hash, self.nodes[node as usize].pos);
+                let (hash, pos) = (
+                    self.nodes[node as usize].hash,
+                    self.nodes[node as usize].pos,
+                );
                 let mut at = root;
                 loop {
                     let dir = self.direction(at, hash, pos);
-                    let child = if dir <= 0 { self.nodes[at as usize].left } else { self.nodes[at as usize].right };
+                    let child = if dir <= 0 {
+                        self.nodes[at as usize].left
+                    } else {
+                        self.nodes[at as usize].right
+                    };
                     if child == NIL {
                         self.attach(at, node, dir <= 0);
                         root = self.balance_insertion(root, node);
@@ -147,8 +173,11 @@ impl PosSet {
             } else {
                 if !searched {
                     searched = true;
-                    let found_left = entry.left != NIL && self.find_tree(entry.left, hash, pos) != NIL;
-                    if found_left || entry.right != NIL && self.find_tree(entry.right, hash, pos) != NIL {
+                    let found_left =
+                        entry.left != NIL && self.find_tree(entry.left, hash, pos) != NIL;
+                    if found_left
+                        || entry.right != NIL && self.find_tree(entry.right, hash, pos) != NIL
+                    {
                         return false;
                     }
                 }
@@ -244,10 +273,18 @@ impl PosSet {
                 x = xpp;
                 continue;
             }
-            let inner = if left_side { self.right_of(xp) } else { self.left_of(xp) };
+            let inner = if left_side {
+                self.right_of(xp)
+            } else {
+                self.left_of(xp)
+            };
             if x == inner {
                 x = xp;
-                root = if left_side { self.rotate_left(root, x) } else { self.rotate_right(root, x) };
+                root = if left_side {
+                    self.rotate_left(root, x)
+                } else {
+                    self.rotate_right(root, x)
+                };
                 xp = self.parent_of(x);
                 xpp = self.parent_of(xp);
             }
@@ -255,7 +292,11 @@ impl PosSet {
                 self.paint(xp, false);
                 if xpp != NIL {
                     self.paint(xpp, true);
-                    root = if left_side { self.rotate_right(root, xpp) } else { self.rotate_left(root, xpp) };
+                    root = if left_side {
+                        self.rotate_right(root, xpp)
+                    } else {
+                        self.rotate_left(root, xpp)
+                    };
                 }
             }
         }

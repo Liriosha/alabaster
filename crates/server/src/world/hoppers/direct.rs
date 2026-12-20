@@ -46,7 +46,9 @@ impl Transfer for Direct {
     }
 
     fn eject(&mut self, level: &mut Level, own: Inventory, state: BlockState) -> bool {
-        let ejected = level.eject_directly(self, own.first, state).unwrap_or_else(|| level.eject_items(own, state));
+        let ejected = level
+            .eject_directly(self, own.first, state)
+            .unwrap_or_else(|| level.eject_items(own, state));
         if ejected {
             self.full = false;
         }
@@ -58,7 +60,9 @@ impl Transfer for Direct {
     }
 
     fn pull(&mut self, level: &mut Level, own: Inventory) -> bool {
-        level.pull_directly(self, own.first).unwrap_or_else(|| level.suck_in_items(own))
+        level
+            .pull_directly(self, own.first)
+            .unwrap_or_else(|| level.suck_in_items(own))
     }
 }
 
@@ -92,7 +96,14 @@ impl Level {
         Some(true)
     }
 
-    fn move_one(&mut self, own: Pos, own_hint: usize, other: Pos, seen: Option<Seen>, side: Side) -> Option<(Option<Moved>, Seen)> {
+    fn move_one(
+        &mut self,
+        own: Pos,
+        own_hint: usize,
+        other: Pos,
+        seen: Option<Seen>,
+        side: Side,
+    ) -> Option<(Option<Moved>, Seen)> {
         if !self.is_inside_build_height(other[1]) {
             return None;
         }
@@ -101,12 +112,20 @@ impl Level {
         let hint = seen.map_or(usize::MAX, |seen| seen.slot);
         let local = ((other[0] & 15) as usize, other[1], (other[2] & 15) as usize);
         let (moved, ends) = if other_key == key {
-            let Kept { chunk, entities, .. } = self.chunks.kept_mut(&key)?;
-            let ends = Ends::find(side, chunk.block(local.0, local.1, local.2), (&*entities, own, own_hint), (&*entities, other, hint))?;
+            let Kept {
+                chunk, entities, ..
+            } = self.chunks.kept_mut(&key)?;
+            let ends = Ends::find(
+                side,
+                chunk.block(local.0, local.1, local.2),
+                (&*entities, own, own_hint),
+                (&*entities, other, hint),
+            )?;
             if ends.remembered(seen) {
                 (None, ends)
             } else {
-                let (own_entity, other_entity) = entities.pair_mut_unrevised(ends.own_slot, ends.other_slot)?;
+                let (own_entity, other_entity) =
+                    entities.pair_mut_unrevised(ends.own_slot, ends.other_slot)?;
                 let moved = transfer(side, own_entity, other_entity, ends.kind);
                 if moved.is_some() {
                     entities.revise(ends.own_slot);
@@ -115,8 +134,20 @@ impl Level {
                 (moved, ends)
             }
         } else {
-            let (Kept { entities: owns, .. }, Kept { chunk, entities: others, .. }) = self.chunks.kept_pair_mut(&key, &other_key)?;
-            let ends = Ends::find(side, chunk.block(local.0, local.1, local.2), (&*owns, own, own_hint), (&*others, other, hint))?;
+            let (
+                Kept { entities: owns, .. },
+                Kept {
+                    chunk,
+                    entities: others,
+                    ..
+                },
+            ) = self.chunks.kept_pair_mut(&key, &other_key)?;
+            let ends = Ends::find(
+                side,
+                chunk.block(local.0, local.1, local.2),
+                (&*owns, own, own_hint),
+                (&*others, other, hint),
+            )?;
             if ends.remembered(seen) {
                 (None, ends)
             } else {
@@ -132,7 +163,14 @@ impl Level {
         };
         self.touch_chunk(other_key);
         let failed = moved.is_none().then_some(ends.revisions);
-        Some((moved, Seen { at: other, slot: ends.other_slot, failed }))
+        Some((
+            moved,
+            Seen {
+                at: other,
+                slot: ends.other_slot,
+                failed,
+            },
+        ))
     }
 }
 
@@ -144,14 +182,24 @@ struct Ends {
 }
 
 impl Ends {
-    fn find(side: Side, state: BlockState, (owns, own, own_hint): (&BlockEntities, Pos, usize), (others, other, hint): (&BlockEntities, Pos, usize)) -> Option<Ends> {
+    fn find(
+        side: Side,
+        state: BlockState,
+        (owns, own, own_hint): (&BlockEntities, Pos, usize),
+        (others, other, hint): (&BlockEntities, Pos, usize),
+    ) -> Option<Ends> {
         let (_, own_slot, own_revision) = owns.get_hinted(own, own_hint)?;
         let (other_entity, other_slot, other_revision) = others.get_hinted(other, hint)?;
         let kind = settled_kind(state, other_entity)?;
         if side == Side::Pull && kind != Kind::Hopper {
             return None;
         }
-        Some(Ends { own_slot, other_slot, revisions: (own_revision, other_revision), kind })
+        Some(Ends {
+            own_slot,
+            other_slot,
+            revisions: (own_revision, other_revision),
+            kind,
+        })
     }
 
     fn remembered(&self, seen: Option<Seen>) -> bool {
@@ -159,7 +207,12 @@ impl Ends {
     }
 }
 
-fn transfer(side: Side, own: &mut BlockEntity, other: &mut BlockEntity, kind: Kind) -> Option<Moved> {
+fn transfer(
+    side: Side,
+    own: &mut BlockEntity,
+    other: &mut BlockEntity,
+    kind: Kind,
+) -> Option<Moved> {
     match side {
         Side::Eject => eject_one(own, other, kind),
         Side::Pull => pull_one(own, other),
@@ -173,20 +226,30 @@ fn eject_one(own: &mut BlockEntity, target: &mut BlockEntity, kind: Kind) -> Opt
     let filled_empty = match &mut target.data {
         Data::Hopper(target) => {
             let was_empty = target.container.items.iter().all(Option::is_none);
-            let filled_empty = insert_one(&mut own.container.items, &mut target.container.items, kind)?;
+            let filled_empty =
+                insert_one(&mut own.container.items, &mut target.container.items, kind)?;
             if was_empty {
                 restart(target, Some(own.ticked));
             }
             filled_empty
         }
-        Data::Container(container) => insert_one(&mut own.container.items, &mut container.items, kind)?,
+        Data::Container(container) => {
+            insert_one(&mut own.container.items, &mut container.items, kind)?
+        }
         _ => return None,
     };
     Some(Moved { kind, filled_empty })
 }
 
-fn insert_one(from: &mut [Option<ItemStack>], into: &mut [Option<ItemStack>], kind: Kind) -> Option<bool> {
-    if into.iter().all(|slot| slot.as_ref().is_some_and(|stack| stack.count >= stack.max_stack_size())) {
+fn insert_one(
+    from: &mut [Option<ItemStack>],
+    into: &mut [Option<ItemStack>],
+    kind: Kind,
+) -> Option<bool> {
+    if into.iter().all(|slot| {
+        slot.as_ref()
+            .is_some_and(|stack| stack.count >= stack.max_stack_size())
+    }) {
         return None;
     }
     move_first(from, into, |stack| settled_accepts(kind, stack))
@@ -200,14 +263,25 @@ fn pull_one(own: &mut BlockEntity, source: &mut BlockEntity) -> Option<Moved> {
         return None;
     }
     let was_empty = own.container.items.iter().all(Option::is_none);
-    let filled_empty = move_first(&mut source.container.items, &mut own.container.items, |_| true)?;
+    let filled_empty = move_first(
+        &mut source.container.items,
+        &mut own.container.items,
+        |_| true,
+    )?;
     if was_empty {
         restart(own, Some(source.ticked));
     }
-    Some(Moved { kind: Kind::Hopper, filled_empty })
+    Some(Moved {
+        kind: Kind::Hopper,
+        filled_empty,
+    })
 }
 
-fn move_first(from: &mut [Option<ItemStack>], into: &mut [Option<ItemStack>], accepts: impl Fn(&ItemStack) -> bool) -> Option<bool> {
+fn move_first(
+    from: &mut [Option<ItemStack>],
+    into: &mut [Option<ItemStack>],
+    accepts: impl Fn(&ItemStack) -> bool,
+) -> Option<bool> {
     for source in from.iter_mut() {
         let Some(stack) = source.as_mut().filter(|stack| accepts(stack)) else {
             continue;

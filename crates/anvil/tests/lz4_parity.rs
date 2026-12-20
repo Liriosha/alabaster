@@ -5,7 +5,9 @@ use calcite_random::{LegacyRandom, RandomSource};
 const BLOCK: usize = 1 << 16;
 
 fn random_bytes(random: &mut LegacyRandom, length: usize) -> Vec<u8> {
-    (0..length).map(|_| random.next_int_bounded(256) as u8).collect()
+    (0..length)
+        .map(|_| random.next_int_bounded(256) as u8)
+        .collect()
 }
 
 fn structured(random: &mut LegacyRandom, length: usize, far: usize) -> Vec<u8> {
@@ -39,10 +41,24 @@ fn structured(random: &mut LegacyRandom, length: usize, far: usize) -> Vec<u8> {
 
 fn inputs() -> Vec<Vec<u8>> {
     let mut random = LegacyRandom::new(26);
-    let mut inputs = vec![Vec::new(), vec![7; 5], vec![1; 12], vec![1; 13], vec![0; 100], b"abcdabcdabcdabcdabcd".to_vec()];
+    let mut inputs = vec![
+        Vec::new(),
+        vec![7; 5],
+        vec![1; 12],
+        vec![1; 13],
+        vec![0; 100],
+        b"abcdabcdabcdabcdabcd".to_vec(),
+    ];
     inputs.push(random_bytes(&mut random, 1000));
     inputs.push(random_bytes(&mut random, BLOCK + 300));
-    for (length, far) in [(200, 64), (5000, 4000), (BLOCK, 65_535), (BLOCK + 1, 65_535), (BLOCK - 1, 40_000), (300_000, 65_535)] {
+    for (length, far) in [
+        (200, 64),
+        (5000, 4000),
+        (BLOCK, 65_535),
+        (BLOCK + 1, 65_535),
+        (BLOCK - 1, 40_000),
+        (300_000, 65_535),
+    ] {
         inputs.push(structured(&mut random, length, far));
     }
     let mut long_runs = random_bytes(&mut random, 700);
@@ -69,13 +85,28 @@ fn lz4_blocks_match_the_bundled_launch() {
         stdin.extend_from_slice(&(data.len() as i32).to_be_bytes());
         stdin.extend_from_slice(data);
     }
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/Lz4Parity.java", &[], &stdin);
-    assert_eq!(vanilla.first().map(String::as_str), Some("compressor LZ4JavaSafeCompressor"));
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/Lz4Parity.java",
+        &[],
+        &stdin,
+    );
+    assert_eq!(
+        vanilla.first().map(String::as_str),
+        Some("compressor LZ4JavaSafeCompressor")
+    );
     assert_eq!(vanilla.len(), inputs.len() + 1);
     for (index, (data, line)) in inputs.iter().zip(&vanilla[1..]).enumerate() {
         let mut ours = Vec::new();
-        Compression::Lz4.compress(data, &mut ours).expect("lz4 writes to memory");
+        Compression::Lz4
+            .compress(data, &mut ours)
+            .expect("lz4 writes to memory");
         let hex: String = ours.iter().map(|byte| format!("{byte:02x}")).collect();
-        assert_eq!(line, &format!("block {index} {hex}"), "input {index} of {} bytes", data.len());
+        assert_eq!(
+            line,
+            &format!("block {index} {hex}"),
+            "input {index} of {} bytes",
+            data.len()
+        );
     }
 }

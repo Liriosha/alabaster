@@ -3,8 +3,8 @@ use crate::support;
 use std::collections::{HashMap, HashSet};
 
 use calcite_ai::{
-    BodyRotationControl, CatLieOnBlockGoal, CatSitOnBlockGoal, CombatView, Controlled, Controls, Goal, Hops, LookAtPlayerGoal, RandomStrollGoal, Selectors,
-    Sensing, server_ai_step,
+    BodyRotationControl, CatLieOnBlockGoal, CatSitOnBlockGoal, CombatView, Controlled, Controls,
+    Goal, Hops, LookAtPlayerGoal, RandomStrollGoal, Selectors, Sensing, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -98,7 +98,14 @@ fn setup(seed: i64) -> World {
         placed: HashMap::new(),
         lava: false,
         in_lava: false,
-        hunt: Hunt { follow_range: Some(FOLLOW_RANGE), den: support::pack::Den { tame: true, ..Default::default() }, ..Hunt::default() },
+        hunt: Hunt {
+            follow_range: Some(FOLLOW_RANGE),
+            den: support::pack::Den {
+                tame: true,
+                ..Default::default()
+            },
+            ..Hunt::default()
+        },
         thinking: Default::default(),
     }
 }
@@ -108,14 +115,21 @@ fn selectors() -> Selectors<dyn Goal<World>> {
     let goals = &mut selectors.goals;
     goals.add_goal(7, Box::new(CatSitOnBlockGoal::new(0.8)));
     goals.add_goal(5, Box::new(CatLieOnBlockGoal::new(1.1, 8)));
-    goals.add_goal(11, Box::new(RandomStrollGoal::water_avoiding_with(0.8, 1.0000001e-5)));
+    goals.add_goal(
+        11,
+        Box::new(RandomStrollGoal::water_avoiding_with(0.8, 1.0000001e-5)),
+    );
     goals.add_goal(12, Box::new(LookAtPlayerGoal::new(10.0)));
     selectors
 }
 
 fn running(selectors: &Selectors<dyn Goal<World>>) -> Vec<&'static str> {
-    let goals = (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| GOALS[index]);
-    let targets = (0..selectors.targets.len()).filter(|&index| selectors.targets.is_running(index)).map(|index| TARGETS[index]);
+    let goals = (0..selectors.goals.len())
+        .filter(|&index| selectors.goals.is_running(index))
+        .map(|index| GOALS[index]);
+    let targets = (0..selectors.targets.len())
+        .filter(|&index| selectors.targets.is_running(index))
+        .map(|index| TARGETS[index]);
     goals.chain(targets).collect()
 }
 
@@ -165,7 +179,12 @@ fn cat_block_goals_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/CatGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/CatGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

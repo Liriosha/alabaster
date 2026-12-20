@@ -17,7 +17,12 @@ pub struct ItemProvider {
 
 impl ItemProvider {
     pub fn new(items: Vec<ItemStack>, distribution: Distribution) -> ItemProvider {
-        ItemProvider { items, distribution, position: 0, using_fallback: false }
+        ItemProvider {
+            items,
+            distribution,
+            position: 0,
+            using_fallback: false,
+        }
     }
 
     fn array_has_next(&self) -> bool {
@@ -41,7 +46,11 @@ impl ItemProvider {
     }
 
     pub fn peek(&mut self) -> ItemStack {
-        if self.uses_fallback() { empty_slot() } else { self.array_item() }
+        if self.uses_fallback() {
+            empty_slot()
+        } else {
+            self.array_item()
+        }
     }
 
     pub fn take_next(&mut self) -> ItemStack {
@@ -54,7 +63,10 @@ impl ItemProvider {
     }
 
     fn uses_fallback(&mut self) -> bool {
-        if matches!(self.distribution, Distribution::Override) && !self.using_fallback && !self.array_has_next() {
+        if matches!(self.distribution, Distribution::Override)
+            && !self.using_fallback
+            && !self.array_has_next()
+        {
             self.using_fallback = true;
         }
         self.using_fallback
@@ -66,8 +78,12 @@ impl ItemProvider {
         }
         let length = self.items.len();
         let found = match self.distribution {
-            Distribution::Fill => (0..length).map(|offset| self.position + offset).find(|&at| !self.items[at % length].is_empty()),
-            Distribution::Replace | Distribution::Override => (self.position..length).find(|&at| !self.items[at].is_empty()),
+            Distribution::Fill => (0..length)
+                .map(|offset| self.position + offset)
+                .find(|&at| !self.items[at % length].is_empty()),
+            Distribution::Replace | Distribution::Override => {
+                (self.position..length).find(|&at| !self.items[at].is_empty())
+            }
         };
         match found {
             Some(at) => {

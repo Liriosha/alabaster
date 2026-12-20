@@ -8,9 +8,12 @@ use super::join::Session;
 use super::players::OPERATOR;
 use super::scenario::compare_scenarios;
 
-const STAR: &str = r#"firework_star[firework_explosion={shape:"star",colors:[255,65280],has_trail:true}]"#;
-const BOOK: &str = r#"written_book[written_book_content={title:"Tale",author:"Me",pages:["one","two"]}]"#;
-const COPIED_BOOK: &str = r#"written_book[written_book_content={title:"Tale",author:"Me",generation:2,pages:["one"]}]"#;
+const STAR: &str =
+    r#"firework_star[firework_explosion={shape:"star",colors:[255,65280],has_trail:true}]"#;
+const BOOK: &str =
+    r#"written_book[written_book_content={title:"Tale",author:"Me",pages:["one","two"]}]"#;
+const COPIED_BOOK: &str =
+    r#"written_book[written_book_content={title:"Tale",author:"Me",generation:2,pages:["one"]}]"#;
 
 struct Recipe {
     name: &'static str,
@@ -56,7 +59,10 @@ const RECIPES: &[Recipe] = &[
     },
     Recipe {
         name: "decorated shield",
-        grid: &["shield", "white_banner[banner_patterns=[{pattern:\"minecraft:creeper\",color:\"red\"}]]"],
+        grid: &[
+            "shield",
+            "white_banner[banner_patterns=[{pattern:\"minecraft:creeper\",color:\"red\"}]]",
+        ],
     },
     Recipe {
         name: "plain banner on a shield",
@@ -64,11 +70,17 @@ const RECIPES: &[Recipe] = &[
     },
     Recipe {
         name: "banner copy",
-        grid: &["red_banner", "red_banner[banner_patterns=[{pattern:\"minecraft:stripe_top\",color:\"blue\"}]]"],
+        grid: &[
+            "red_banner",
+            "red_banner[banner_patterns=[{pattern:\"minecraft:stripe_top\",color:\"blue\"}]]",
+        ],
     },
     Recipe {
         name: "banner copy of another color",
-        grid: &["blue_banner", "red_banner[banner_patterns=[{pattern:\"minecraft:stripe_top\",color:\"blue\"}]]"],
+        grid: &[
+            "blue_banner",
+            "red_banner[banner_patterns=[{pattern:\"minecraft:stripe_top\",color:\"blue\"}]]",
+        ],
     },
 ];
 
@@ -77,7 +89,9 @@ fn crafting_special(session: &mut Session) {
     for recipe in RECIPES {
         let mut commands = vec!["clear".to_owned()];
         for (slot, item) in recipe.grid.iter().enumerate() {
-            commands.push(format!("item replace entity @s player.crafting.{slot} with {item}"));
+            commands.push(format!(
+                "item replace entity @s player.crafting.{slot} with {item}"
+            ));
         }
         let commands: Vec<&str> = commands.iter().map(String::as_str).collect();
         run(session, &commands);
@@ -92,5 +106,10 @@ fn crafting_special(session: &mut Session) {
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "special crafting", &[(OPERATOR, crafting_special)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "special crafting",
+        &[(OPERATOR, crafting_special)],
+    )
 }

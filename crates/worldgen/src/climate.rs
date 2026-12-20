@@ -15,8 +15,23 @@ pub fn quantize(value: f32) -> i64 {
 }
 
 pub fn target(values: [f32; 6]) -> Target {
-    let [temperature, humidity, continentalness, erosion, depth, weirdness] = values.map(quantize);
-    [temperature, humidity, continentalness, erosion, depth, weirdness, 0]
+    let [
+        temperature,
+        humidity,
+        continentalness,
+        erosion,
+        depth,
+        weirdness,
+    ] = values.map(quantize);
+    [
+        temperature,
+        humidity,
+        continentalness,
+        erosion,
+        depth,
+        weirdness,
+        0,
+    ]
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -53,7 +68,10 @@ impl CompactSpace {
         for i in 0..6 {
             let a = space[i][0];
             let b = space[i][1];
-            if a > b || a.unsigned_abs() > COMPACT_BOUND as u64 || b.unsigned_abs() > COMPACT_BOUND as u64 {
+            if a > b
+                || a.unsigned_abs() > COMPACT_BOUND as u64
+                || b.unsigned_abs() > COMPACT_BOUND as u64
+            {
                 return None;
             }
             lo[i] = a as i32;
@@ -61,7 +79,12 @@ impl CompactSpace {
         }
         let d6 = parameter_distance(&space[6], 0);
         let child_meta = if is_leaf { child | LEAF_FLAG } else { child };
-        Some(CompactSpace { lo, hi_m1, offset_sq: d6.wrapping_mul(d6), child_meta })
+        Some(CompactSpace {
+            lo,
+            hi_m1,
+            offset_sq: d6.wrapping_mul(d6),
+            child_meta,
+        })
     }
 }
 
@@ -80,11 +103,22 @@ impl ParameterList {
         CLIMATE_PRESETS
             .iter()
             .find(|preset| preset.name == name)
-            .map(|preset| ParameterList::new(preset.entries.iter().map(|entry| (entry.space, biomes[entry.biome as usize])).collect()))
+            .map(|preset| {
+                ParameterList::new(
+                    preset
+                        .entries
+                        .iter()
+                        .map(|entry| (entry.space, biomes[entry.biome as usize]))
+                        .collect(),
+                )
+            })
     }
 
     pub fn new(entries: Vec<(Space, Biome)>) -> ParameterList {
-        assert!(!entries.is_empty(), "Need at least one value to build the search tree.");
+        assert!(
+            !entries.is_empty(),
+            "Need at least one value to build the search tree."
+        );
         let mut list = ParameterList {
             nodes: Vec::new(),
             children: Vec::new(),
@@ -93,7 +127,15 @@ impl ParameterList {
             root: 0,
             possible: Vec::new(),
         };
-        let leaves = entries.iter().map(|&(space, biome)| list.push(Node { space, kind: Kind::Leaf(biome) })).collect();
+        let leaves = entries
+            .iter()
+            .map(|&(space, biome)| {
+                list.push(Node {
+                    space,
+                    kind: Kind::Leaf(biome),
+                })
+            })
+            .collect();
         list.root = list.build(leaves);
         for &(_, biome) in &entries {
             if !list.possible.contains(&biome) {
@@ -107,7 +149,13 @@ impl ParameterList {
             .child_spaces
             .iter()
             .zip(&list.children)
-            .map(|(space, &child)| CompactSpace::try_from(space, child, matches!(list.nodes[child as usize].kind, Kind::Leaf(_))))
+            .map(|(space, &child)| {
+                CompactSpace::try_from(
+                    space,
+                    child,
+                    matches!(list.nodes[child as usize].kind, Kind::Leaf(_)),
+                )
+            })
             .collect();
         list
     }
@@ -119,7 +167,9 @@ impl ParameterList {
     pub fn find(&self, target: &Target, last: &mut LastResult) -> Biome {
         let use_compact = self.compact_spaces.is_some()
             && target[6] == 0
-            && target[0..6].iter().all(|&t| t.unsigned_abs() <= COMPACT_BOUND as u64);
+            && target[0..6]
+                .iter()
+                .all(|&t| t.unsigned_abs() <= COMPACT_BOUND as u64);
         let min_possible = if use_compact {
             distance(self.space(self.root), target)
         } else {
@@ -149,7 +199,14 @@ impl ParameterList {
                 target[4] as i32,
                 target[5] as i32,
             ];
-            self.search_compact(self.root, target6, compact, candidate, min_distance, min_possible)
+            self.search_compact(
+                self.root,
+                target6,
+                compact,
+                candidate,
+                min_distance,
+                min_possible,
+            )
         } else {
             self.search(self.root, target, candidate, min_distance)
         };
@@ -171,7 +228,10 @@ impl ParameterList {
     }
 
     fn build(&mut self, mut children: Vec<u32>) -> u32 {
-        assert!(!children.is_empty(), "Need at least one child to build a node");
+        assert!(
+            !children.is_empty(),
+            "Need at least one child to build a node"
+        );
         if children.len() == 1 {
             return children[0];
         }
@@ -206,7 +266,10 @@ impl ParameterList {
     }
 
     fn subtree(&mut self, children: &[u32]) -> u32 {
-        assert!(children.len() <= CHILDREN_PER_NODE, "buckets never hold more nodes than a subtree takes");
+        assert!(
+            children.len() <= CHILDREN_PER_NODE,
+            "buckets never hold more nodes than a subtree takes"
+        );
         let space = self.bounds(children);
         let start = self.children.len() as u32;
         self.children.extend_from_slice(children);
@@ -233,7 +296,13 @@ impl ParameterList {
         bounds
     }
 
-    fn search(&self, node: u32, target: &Target, mut closest: Option<u32>, mut min_distance: i64) -> (Option<u32>, i64) {
+    fn search(
+        &self,
+        node: u32,
+        target: &Target,
+        mut closest: Option<u32>,
+        mut min_distance: i64,
+    ) -> (Option<u32>, i64) {
         let Kind::SubTree { start, len } = self.nodes[node as usize].kind else {
             return (Some(node), distance(self.space(node), target));
         };
@@ -302,7 +371,14 @@ impl ParameterList {
                     return (closest, min_distance);
                 }
             } else {
-                let (leaf, leaf_distance) = self.search_compact(child, target, compact, closest, min_distance, min_possible);
+                let (leaf, leaf_distance) = self.search_compact(
+                    child,
+                    target,
+                    compact,
+                    closest,
+                    min_distance,
+                    min_possible,
+                );
                 if leaf_distance < min_distance {
                     min_distance = leaf_distance;
                     closest = leaf;
@@ -318,13 +394,17 @@ impl ParameterList {
 
 fn center(parameter: &[i64; 2], absolute: bool) -> i64 {
     let center = parameter[0].wrapping_add(parameter[1]) / 2;
-    if absolute { center.wrapping_abs() } else { center }
+    if absolute {
+        center.wrapping_abs()
+    } else {
+        center
+    }
 }
 
 fn magnitude(space: &Space) -> i64 {
-    space
-        .iter()
-        .fold(0i64, |total, parameter| total.wrapping_add(center(parameter, true)))
+    space.iter().fold(0i64, |total, parameter| {
+        total.wrapping_add(center(parameter, true))
+    })
 }
 
 fn compare(a: &Space, b: &Space, dimension: usize, absolute: bool) -> Ordering {
@@ -336,7 +416,9 @@ fn compare(a: &Space, b: &Space, dimension: usize, absolute: bool) -> Ordering {
 }
 
 fn bucketize(nodes: &[u32]) -> Vec<Vec<u32>> {
-    let exponent = (calcite_math::log(nodes.len() as f64 - 0.01) / calcite_math::log(CHILDREN_PER_NODE as f64)).floor();
+    let exponent = (calcite_math::log(nodes.len() as f64 - 0.01)
+        / calcite_math::log(CHILDREN_PER_NODE as f64))
+    .floor();
     let expected = CHILDREN_PER_NODE.pow(exponent as u32);
     let mut buckets = Vec::new();
     let mut bucket = Vec::new();

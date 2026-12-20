@@ -2,21 +2,40 @@ use super::common::SOUND_EVENT;
 use super::enchantment_effects::{ATTRIBUTE, ENTITY_EFFECT, LOCATION_EFFECT};
 use super::keyed::Keyed;
 use super::loot_conditions::LOOT_CONDITION;
-use super::loot_validation::{ConditionalList, ENCHANTED_DAMAGE, ENCHANTED_ENTITY, ENCHANTED_ITEM, ENCHANTED_LOCATION, HIT_BLOCK};
+use super::loot_validation::{
+    ConditionalList, ENCHANTED_DAMAGE, ENCHANTED_ENTITY, ENCHANTED_ITEM, ENCHANTED_LOCATION,
+    HIT_BLOCK,
+};
 use super::value_effects::VALUE_EFFECT;
-use crate::schema::{Case, INT, NON_NEGATIVE_INT, Preset, Schema, case, defaulted, inline, int_range, list, optional, required};
+use crate::schema::{
+    Case, INT, NON_NEGATIVE_INT, Preset, Schema, case, defaulted, inline, int_range, list,
+    optional, required,
+};
 use crate::value::Value;
 
 static TARGETS: Schema = Schema::Enum(&["attacker", "damaging_entity", "victim"]);
 static NON_DAMAGE_TARGETS: Schema = Schema::Enum(&["attacker", "victim"]);
 const REQUIREMENTS: crate::schema::Field = optional("requirements", &LOOT_CONDITION);
 
-static CONDITIONAL_VALUE: Schema = Schema::Record(&[required("effect", &VALUE_EFFECT), REQUIREMENTS]);
-static CONDITIONAL_ENTITY: Schema = Schema::Record(&[required("effect", &ENTITY_EFFECT), REQUIREMENTS]);
-static CONDITIONAL_LOCATION: Schema = Schema::Record(&[required("effect", &LOCATION_EFFECT), REQUIREMENTS]);
-static CONDITIONAL_IMMUNITY: Schema = Schema::Record(&[required("effect", &Schema::Unit), REQUIREMENTS]);
-static TARGETED_ENTITY: Schema = Schema::Record(&[required("enchanted", &TARGETS), required("affected", &TARGETS), required("effect", &ENTITY_EFFECT), REQUIREMENTS]);
-static EQUIPMENT_DROP: Schema = Schema::Record(&[required("enchanted", &NON_DAMAGE_TARGETS), required("effect", &VALUE_EFFECT), REQUIREMENTS]);
+static CONDITIONAL_VALUE: Schema =
+    Schema::Record(&[required("effect", &VALUE_EFFECT), REQUIREMENTS]);
+static CONDITIONAL_ENTITY: Schema =
+    Schema::Record(&[required("effect", &ENTITY_EFFECT), REQUIREMENTS]);
+static CONDITIONAL_LOCATION: Schema =
+    Schema::Record(&[required("effect", &LOCATION_EFFECT), REQUIREMENTS]);
+static CONDITIONAL_IMMUNITY: Schema =
+    Schema::Record(&[required("effect", &Schema::Unit), REQUIREMENTS]);
+static TARGETED_ENTITY: Schema = Schema::Record(&[
+    required("enchanted", &TARGETS),
+    required("affected", &TARGETS),
+    required("effect", &ENTITY_EFFECT),
+    REQUIREMENTS,
+]);
+static EQUIPMENT_DROP: Schema = Schema::Record(&[
+    required("enchanted", &NON_DAMAGE_TARGETS),
+    required("effect", &VALUE_EFFECT),
+    REQUIREMENTS,
+]);
 static VALUES: Schema = list(&CONDITIONAL_VALUE);
 static ENTITIES: Schema = list(&CONDITIONAL_ENTITY);
 static LOCATIONS: Schema = list(&CONDITIONAL_LOCATION);
@@ -24,18 +43,62 @@ static IMMUNITIES: Schema = list(&CONDITIONAL_IMMUNITY);
 static TARGETED: Schema = list(&TARGETED_ENTITY);
 static EQUIPMENT_DROPS: Schema = list(&EQUIPMENT_DROP);
 
-static DAMAGE_VALUES: Schema = Schema::Custom(&ConditionalList { inner: &VALUES, element: &CONDITIONAL_VALUE, allowed: ENCHANTED_DAMAGE });
-static ITEM_VALUES: Schema = Schema::Custom(&ConditionalList { inner: &VALUES, element: &CONDITIONAL_VALUE, allowed: ENCHANTED_ITEM });
-static ENTITY_VALUES: Schema = Schema::Custom(&ConditionalList { inner: &VALUES, element: &CONDITIONAL_VALUE, allowed: ENCHANTED_ENTITY });
-static DAMAGE_IMMUNITIES: Schema = Schema::Custom(&ConditionalList { inner: &IMMUNITIES, element: &CONDITIONAL_IMMUNITY, allowed: ENCHANTED_DAMAGE });
-static DAMAGE_TARGETED: Schema = Schema::Custom(&ConditionalList { inner: &TARGETED, element: &TARGETED_ENTITY, allowed: ENCHANTED_DAMAGE });
-static DAMAGE_ENTITIES: Schema = Schema::Custom(&ConditionalList { inner: &ENTITIES, element: &CONDITIONAL_ENTITY, allowed: ENCHANTED_DAMAGE });
-static BLOCK_ENTITIES: Schema = Schema::Custom(&ConditionalList { inner: &ENTITIES, element: &CONDITIONAL_ENTITY, allowed: HIT_BLOCK });
-static ENTITY_ENTITIES: Schema = Schema::Custom(&ConditionalList { inner: &ENTITIES, element: &CONDITIONAL_ENTITY, allowed: ENCHANTED_ENTITY });
-static DAMAGE_DROPS: Schema = Schema::Custom(&ConditionalList { inner: &EQUIPMENT_DROPS, element: &EQUIPMENT_DROP, allowed: ENCHANTED_DAMAGE });
-pub static PLACED_LOCATIONS: Schema = Schema::Custom(&ConditionalList { inner: &LOCATIONS, element: &CONDITIONAL_LOCATION, allowed: ENCHANTED_LOCATION });
+static DAMAGE_VALUES: Schema = Schema::Custom(&ConditionalList {
+    inner: &VALUES,
+    element: &CONDITIONAL_VALUE,
+    allowed: ENCHANTED_DAMAGE,
+});
+static ITEM_VALUES: Schema = Schema::Custom(&ConditionalList {
+    inner: &VALUES,
+    element: &CONDITIONAL_VALUE,
+    allowed: ENCHANTED_ITEM,
+});
+static ENTITY_VALUES: Schema = Schema::Custom(&ConditionalList {
+    inner: &VALUES,
+    element: &CONDITIONAL_VALUE,
+    allowed: ENCHANTED_ENTITY,
+});
+static DAMAGE_IMMUNITIES: Schema = Schema::Custom(&ConditionalList {
+    inner: &IMMUNITIES,
+    element: &CONDITIONAL_IMMUNITY,
+    allowed: ENCHANTED_DAMAGE,
+});
+static DAMAGE_TARGETED: Schema = Schema::Custom(&ConditionalList {
+    inner: &TARGETED,
+    element: &TARGETED_ENTITY,
+    allowed: ENCHANTED_DAMAGE,
+});
+static DAMAGE_ENTITIES: Schema = Schema::Custom(&ConditionalList {
+    inner: &ENTITIES,
+    element: &CONDITIONAL_ENTITY,
+    allowed: ENCHANTED_DAMAGE,
+});
+static BLOCK_ENTITIES: Schema = Schema::Custom(&ConditionalList {
+    inner: &ENTITIES,
+    element: &CONDITIONAL_ENTITY,
+    allowed: HIT_BLOCK,
+});
+static ENTITY_ENTITIES: Schema = Schema::Custom(&ConditionalList {
+    inner: &ENTITIES,
+    element: &CONDITIONAL_ENTITY,
+    allowed: ENCHANTED_ENTITY,
+});
+static DAMAGE_DROPS: Schema = Schema::Custom(&ConditionalList {
+    inner: &EQUIPMENT_DROPS,
+    element: &EQUIPMENT_DROP,
+    allowed: ENCHANTED_DAMAGE,
+});
+pub static PLACED_LOCATIONS: Schema = Schema::Custom(&ConditionalList {
+    inner: &LOCATIONS,
+    element: &CONDITIONAL_LOCATION,
+    allowed: ENCHANTED_LOCATION,
+});
 static ATTRIBUTES: Schema = list(&ATTRIBUTE);
-static CHARGING_SOUND: Schema = Schema::Record(&[optional("start", &SOUND_EVENT), optional("mid", &SOUND_EVENT), optional("end", &SOUND_EVENT)]);
+static CHARGING_SOUND: Schema = Schema::Record(&[
+    optional("start", &SOUND_EVENT),
+    optional("mid", &SOUND_EVENT),
+    optional("end", &SOUND_EVENT),
+]);
 static CHARGING_SOUNDS: Schema = list(&CHARGING_SOUND);
 static SOUNDS: Schema = list(&SOUND_EVENT);
 
@@ -73,9 +136,18 @@ pub static EFFECT_COMPONENTS: [Case; 31] = [
     case("minecraft:trident_spin_attack_strength", &VALUE_EFFECT),
 ];
 
-static EFFECTS: Schema = Schema::Custom(&Keyed { registry: "minecraft:enchantment_effect_component_type", cases: &EFFECT_COMPONENTS });
-static COST: Schema = Schema::Record(&[required("base", &INT), required("per_level_above_first", &INT)]);
-pub static SLOT_GROUPS: Schema = Schema::Enum(&["any", "mainhand", "offhand", "hand", "feet", "legs", "chest", "head", "armor", "body", "saddle"]);
+static EFFECTS: Schema = Schema::Custom(&Keyed {
+    registry: "minecraft:enchantment_effect_component_type",
+    cases: &EFFECT_COMPONENTS,
+});
+static COST: Schema = Schema::Record(&[
+    required("base", &INT),
+    required("per_level_above_first", &INT),
+]);
+pub static SLOT_GROUPS: Schema = Schema::Enum(&[
+    "any", "mainhand", "offhand", "hand", "feet", "legs", "chest", "head", "armor", "body",
+    "saddle",
+]);
 static SLOTS: Schema = list(&SLOT_GROUPS);
 static WEIGHT: Schema = int_range(1, 1024);
 static MAX_LEVEL: Schema = int_range(1, 255);
@@ -96,6 +168,10 @@ const NO_EFFECTS: Preset = Preset::Built(|| Value::Map(Vec::new()));
 pub static ENCHANTMENT: Schema = Schema::Record(&[
     required("description", &Schema::Text),
     inline(&DEFINITION),
-    defaulted("exclusive_set", &Schema::HolderSet("minecraft:enchantment"), NO_ENCHANTMENTS),
+    defaulted(
+        "exclusive_set",
+        &Schema::HolderSet("minecraft:enchantment"),
+        NO_ENCHANTMENTS,
+    ),
     defaulted("effects", &EFFECTS, NO_EFFECTS),
 ]);

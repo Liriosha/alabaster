@@ -1,9 +1,9 @@
 use calcite_data::effect_ids::RAID_OMEN;
 use tokio::sync::oneshot;
 
-use super::{PlayListener, Signal};
 use super::combat::Arena;
 use super::effects::EffectInstance;
+use super::{PlayListener, Signal};
 use crate::game::spawning::is_village;
 use crate::messages::Command;
 use crate::outbox::Outbox;
@@ -22,10 +22,18 @@ impl PlayListener {
         if !is_village(level, block) {
             return false;
         }
-        if level.raids.raid_at(block).and_then(|raid| level.raids.get(raid)).is_some_and(|raid| raid.omen_level >= MAX_OMEN_LEVEL) {
+        if level
+            .raids
+            .raid_at(block)
+            .and_then(|raid| level.raids.get(raid))
+            .is_some_and(|raid| raid.omen_level >= MAX_OMEN_LEVEL)
+        {
             return false;
         }
-        self.add_effect(EffectInstance::new(RAID_OMEN, RAID_OMEN_DURATION, amplifier, false, true), arena);
+        self.add_effect(
+            EffectInstance::new(RAID_OMEN, RAID_OMEN_DURATION, amplifier, false, true),
+            arena,
+        );
         self.carried.set_raid_omen_position(block);
         true
     }
@@ -39,7 +47,11 @@ impl PlayListener {
         };
         let (packets, reserved) = oneshot::channel();
         let _ = commands.send(Command::Reserved(reserved));
-        self.signal(Signal::RaidOmen { origin, amplifier, packets });
+        self.signal(Signal::RaidOmen {
+            origin,
+            amplifier,
+            packets,
+        });
         self.carried.clear_raid_omen_position();
         true
     }

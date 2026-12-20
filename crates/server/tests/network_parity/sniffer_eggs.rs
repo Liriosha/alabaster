@@ -33,11 +33,26 @@ const FAR: &[&str] = &[
 ];
 const STAGE_TICKS: [u64; 10] = [3990, 320, 3680, 620, 3380, 920, 3080, 620, 7380, 920];
 const STAGES: [&[&str]; 10] = [
-    &["execute if block 404 -60 4 minecraft:sniffer_egg[hatch=0]", "execute if block 408 -60 4 minecraft:sniffer_egg[hatch=0]"],
-    &["execute if block 404 -60 4 minecraft:sniffer_egg[hatch=1]", "execute if block 408 -60 4 minecraft:sniffer_egg[hatch=0]"],
-    &["execute if block 404 -60 4 minecraft:sniffer_egg[hatch=1]", "execute if block 408 -60 4 minecraft:sniffer_egg[hatch=0]"],
-    &["execute if block 404 -60 4 minecraft:sniffer_egg[hatch=2]", "execute if block 408 -60 4 minecraft:sniffer_egg[hatch=1]"],
-    &["execute if block 404 -60 4 minecraft:sniffer_egg[hatch=2]", "execute if entity @e[type=sniffer]"],
+    &[
+        "execute if block 404 -60 4 minecraft:sniffer_egg[hatch=0]",
+        "execute if block 408 -60 4 minecraft:sniffer_egg[hatch=0]",
+    ],
+    &[
+        "execute if block 404 -60 4 minecraft:sniffer_egg[hatch=1]",
+        "execute if block 408 -60 4 minecraft:sniffer_egg[hatch=0]",
+    ],
+    &[
+        "execute if block 404 -60 4 minecraft:sniffer_egg[hatch=1]",
+        "execute if block 408 -60 4 minecraft:sniffer_egg[hatch=0]",
+    ],
+    &[
+        "execute if block 404 -60 4 minecraft:sniffer_egg[hatch=2]",
+        "execute if block 408 -60 4 minecraft:sniffer_egg[hatch=1]",
+    ],
+    &[
+        "execute if block 404 -60 4 minecraft:sniffer_egg[hatch=2]",
+        "execute if entity @e[type=sniffer]",
+    ],
     &[
         "execute if block 404 -60 4 minecraft:air",
         "execute if block 408 -60 4 minecraft:sniffer_egg[hatch=1]",
@@ -49,7 +64,10 @@ const STAGES: [&[&str]; 10] = [
     ],
     &["execute if block 408 -60 4 minecraft:sniffer_egg[hatch=1]"],
     &["execute if block 408 -60 4 minecraft:sniffer_egg[hatch=2]"],
-    &["execute if block 408 -60 4 minecraft:sniffer_egg[hatch=2]", "execute if entity @e[type=sniffer]"],
+    &[
+        "execute if block 408 -60 4 minecraft:sniffer_egg[hatch=2]",
+        "execute if entity @e[type=sniffer]",
+    ],
     &[
         "execute if block 408 -60 4 minecraft:air",
         "execute if entity @e[type=sniffer,x=407,y=-61,z=3,dx=3,dy=3,dz=3]",

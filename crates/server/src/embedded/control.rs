@@ -73,7 +73,10 @@ pub fn read_control(events: &EventSender) {
                         return;
                     }
                 }
-                Err(error) => log::warn(&format!("Ignoring control message {:?}: {error}", line.trim_end())),
+                Err(error) => log::warn(&format!(
+                    "Ignoring control message {:?}: {error}",
+                    line.trim_end()
+                )),
             },
             Err(error) => {
                 log::error(&format!("Exception handling control input: {error}"));
@@ -86,7 +89,10 @@ pub fn read_control(events: &EventSender) {
 
 fn checked(message: Message) -> serde_json::Result<Message> {
     match &message {
-        Message::Options { options } => options.validate().map(|()| message).map_err(serde::de::Error::custom),
+        Message::Options { options } => options
+            .validate()
+            .map(|()| message)
+            .map_err(serde::de::Error::custom),
         _ => Ok(message),
     }
 }

@@ -14,7 +14,9 @@ pub struct RangedZombieRangedAttackGoal {
 
 impl RangedZombieRangedAttackGoal {
     pub fn new(speed_modifier: f64, attack_radius: f32) -> RangedZombieRangedAttackGoal {
-        RangedZombieRangedAttackGoal { ranged: RangedAttackGoal::new(speed_modifier, 0, attack_radius).walking_in_range() }
+        RangedZombieRangedAttackGoal {
+            ranged: RangedAttackGoal::new(speed_modifier, 0, attack_radius).walking_in_range(),
+        }
     }
 }
 
@@ -32,7 +34,8 @@ impl<C: RangedZombieView> Goal<C> for RangedZombieRangedAttackGoal {
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
-        (self.can_use(mob) || self.ranged.target_alive(mob) && !mob.navigation_done()) && mob.should_do_ranged_attack()
+        (self.can_use(mob) || self.ranged.target_alive(mob) && !mob.navigation_done())
+            && mob.should_do_ranged_attack()
     }
 
     fn start(&mut self, mob: &mut C) {

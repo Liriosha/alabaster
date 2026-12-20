@@ -28,23 +28,29 @@ pub(super) fn imbued(result: &CraftedStack, grid: &Grid) -> Option<ItemStack> {
     let source = grid.items[CENTER]?;
     let mut made = created(result)?;
     let id = component_id(POTION_CONTENTS).expect("vanilla has potion contents");
-    made.apply_components(&Patch(vec![(id, source.component(POTION_CONTENTS).cloned())]));
+    made.apply_components(&Patch(vec![(
+        id,
+        source.component(POTION_CONTENTS).cloned(),
+    )]));
     Some(made)
 }
 
 pub(super) fn pot_matches(sides: &[Ingredient; 4], grid: &Grid) -> bool {
     full_table(grid, POT_SLOTS)
-        && POT_SIDES
-            .iter()
-            .zip(sides)
-            .all(|(&slot, ingredient)| grid.items[slot].is_some_and(|stack| test(ingredient, stack)))
+        && POT_SIDES.iter().zip(sides).all(|(&slot, ingredient)| {
+            grid.items[slot].is_some_and(|stack| test(ingredient, stack))
+        })
 }
 
 pub(super) fn pot(result: &CraftedStack, grid: &Grid) -> Option<ItemStack> {
     let sides = POT_SIDES
         .iter()
         .map(|&slot| match grid.items[slot] {
-            Some(stack) => Value::Record(vec![Value::Reference(stack.item), Value::Int(1), Value::Patch(stack.patch.clone())]),
+            Some(stack) => Value::Record(vec![
+                Value::Reference(stack.item),
+                Value::Int(1),
+                Value::Patch(stack.patch.clone()),
+            ]),
             None => Value::Absent,
         })
         .collect();

@@ -9,10 +9,19 @@ pub fn floors() -> &'static [MansionFloor; 3] {
 }
 
 fn numbered(numbered: &Numbered, random: &mut impl RandomSource) -> String {
-    format!("{}{}", numbered.prefix, random.next_int_bounded(numbered.count) + 1)
+    format!(
+        "{}{}",
+        numbered.prefix,
+        random.next_int_bounded(numbered.count) + 1
+    )
 }
 
-fn stairs_or(stairs: bool, name: &Option<String>, room: &Numbered, random: &mut impl RandomSource) -> String {
+fn stairs_or(
+    stairs: bool,
+    name: &Option<String>,
+    room: &Numbered,
+    random: &mut impl RandomSource,
+) -> String {
     match (stairs, name) {
         (true, Some(name)) => name.clone(),
         _ => numbered(room, random),

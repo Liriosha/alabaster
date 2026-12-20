@@ -42,7 +42,9 @@ impl LoadedRegistry {
             LoadedRegistry::Advancement => calcite_advancements::advancements().id_of(id).is_some(),
             LoadedRegistry::Recipe => recipes().id_of(id).is_some(),
             LoadedRegistry::Structure => structure_index(id).is_some(),
-            LoadedRegistry::TemplatePool => find(id).is_some_and(|pool| pool_names().contains(&pool)),
+            LoadedRegistry::TemplatePool => {
+                find(id).is_some_and(|pool| pool_names().contains(&pool))
+            }
         }
     }
 
@@ -50,14 +52,24 @@ impl LoadedRegistry {
         match self {
             LoadedRegistry::Advancement => {
                 let set = calcite_advancements::advancements();
-                suggest_resources(set.definitions.iter().map(|definition| &*definition.name), builder, "");
+                suggest_resources(
+                    set.definitions.iter().map(|definition| &*definition.name),
+                    builder,
+                    "",
+                );
             }
             LoadedRegistry::Recipe => {
                 let data = recipes();
                 suggest_resources(data.recipes.iter().map(|recipe| &*recipe.name), builder, "");
             }
-            LoadedRegistry::Structure => suggest_resources(structures().iter().map(|structure| structure.name), builder, ""),
-            LoadedRegistry::TemplatePool => suggest_resources(pool_names().iter().map(|&pool| name(pool)), builder, ""),
+            LoadedRegistry::Structure => suggest_resources(
+                structures().iter().map(|structure| structure.name),
+                builder,
+                "",
+            ),
+            LoadedRegistry::TemplatePool => {
+                suggest_resources(pool_names().iter().map(|&pool| name(pool)), builder, "")
+            }
         }
     }
 }

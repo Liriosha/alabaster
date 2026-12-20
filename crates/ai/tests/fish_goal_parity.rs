@@ -3,8 +3,9 @@ use crate::support;
 use std::collections::{HashMap, HashSet};
 
 use calcite_ai::{
-    AvoidEntityGoal, BodyRotationControl, Controlled, Controls, FishSwimGoal, FollowFlockLeaderGoal, Goal, Hops, MoveStyle, PanicGoal,
-    Selectors, Sensing, Threats, server_ai_step,
+    AvoidEntityGoal, BodyRotationControl, Controlled, Controls, FishSwimGoal,
+    FollowFlockLeaderGoal, Goal, Hops, MoveStyle, PanicGoal, Selectors, Sensing, Threats,
+    server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -45,7 +46,11 @@ fn change(world: &mut World) {
         7 | 8 => {
             let other = &mut world.pigs[script.next_int_bounded(SCHOOL) as usize];
             let [x, y, z] = other.position;
-            other.position = [x + offset(script, 4.0), y + offset(script, 1.0), z + offset(script, 4.0)];
+            other.position = [
+                x + offset(script, 4.0),
+                y + offset(script, 1.0),
+                z + offset(script, 4.0),
+            ];
         }
         9 => {
             let follower = world.pigs[script.next_int_bounded(SCHOOL) as usize].id;
@@ -82,7 +87,14 @@ fn setup(seed: i64) -> World {
             let x = offset(&mut script, 14.0);
             let y = f64::from(1 + script.next_int_bounded(4));
             let z = offset(&mut script, 14.0);
-            Pig { id: 10 + index, position: [x, y, z], age: 0, in_love: false, alive: true, panicking: false }
+            Pig {
+                id: 10 + index,
+                position: [x, y, z],
+                age: 0,
+                in_love: false,
+                alive: true,
+                panicking: false,
+            }
         })
         .collect();
     let players = (0..2)
@@ -132,7 +144,10 @@ fn setup(seed: i64) -> World {
         placed: HashMap::new(),
         lava: false,
         in_lava: false,
-        hunt: Hunt { flooded: true, ..Hunt::default() },
+        hunt: Hunt {
+            flooded: true,
+            ..Hunt::default()
+        },
         thinking: Default::default(),
     }
 }
@@ -141,7 +156,10 @@ fn selectors(world: &mut World) -> Goals {
     let mut selectors: Goals = Selectors::default();
     let goals = &mut selectors.goals;
     goals.add_goal(0, Box::new(PanicGoal::new(1.25)));
-    goals.add_goal(2, Box::new(AvoidEntityGoal::new(Threats::Players, 8.0, 1.6, 1.4)));
+    goals.add_goal(
+        2,
+        Box::new(AvoidEntityGoal::new(Threats::Players, 8.0, 1.6, 1.4)),
+    );
     goals.add_goal(4, Box::new(FishSwimGoal::default()));
     goals.add_goal(5, Box::new(FollowFlockLeaderGoal::new(&mut world.random)));
     selectors
@@ -180,8 +198,10 @@ fn ours(seed: i64) -> Vec<String> {
             world.body.position = [x, y, z];
         }
         body.tick(&mut world.body);
-        let running: Vec<&str> =
-            (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| LABELS[index]).collect();
+        let running: Vec<&str> = (0..selectors.goals.len())
+            .filter(|&index| selectors.goals.is_running(index))
+            .map(|index| LABELS[index])
+            .collect();
         let mob = &world.body;
         let movement = &world.controls.movement;
         let [dx, dy, dz] = mob.delta;
@@ -215,7 +235,12 @@ fn fish_goals_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/FishGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/FishGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

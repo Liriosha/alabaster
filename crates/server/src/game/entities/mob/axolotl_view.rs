@@ -1,7 +1,7 @@
+use calcite_ai::brain::BrainView;
 use calcite_ai::brain::behaviors::{ShoreView, WATER};
 use calcite_ai::brain::keys::PLAY_DEAD_TICKS;
 use calcite_ai::brain::mobs::axolotl::{AxolotlView, update_activity};
-use calcite_ai::brain::BrainView;
 use calcite_data::effect_ids::REGENERATION;
 
 use super::axolotl::playing_dead_value;
@@ -27,8 +27,10 @@ impl AxolotlView for MobCtx<'_> {
     }
 
     fn regenerate(&mut self) {
-        let regeneration = EffectInstance::new(REGENERATION, PLAY_DEAD_REGENERATION, 0, false, true);
-        self.effects.push(Effect::Afflict(self.id, Box::new(regeneration)));
+        let regeneration =
+            EffectInstance::new(REGENERATION, PLAY_DEAD_REGENERATION, 0, false, true);
+        self.effects
+            .push(Effect::Afflict(self.id, Box::new(regeneration)));
     }
 
     fn slaying_player(&self, target: i32) -> Option<i32> {
@@ -43,13 +45,20 @@ impl AxolotlView for MobCtx<'_> {
     }
 
     fn player_within(&self, player: i32, inflate: f64) -> bool {
-        let Some(glimpse) = self.players.iter().find(|candidate| candidate.glimpse.id == player) else {
+        let Some(glimpse) = self
+            .players
+            .iter()
+            .find(|candidate| candidate.glimpse.id == player)
+        else {
             return false;
         };
         let area = self.nearby_box([inflate; 3]);
         let [x, y, z] = glimpse.glimpse.position;
         let half = f64::from(glimpse.glimpse.size[0]) / 2.0;
-        let body = Aabb { min: [x - half, y, z - half], max: [x + half, y + f64::from(glimpse.glimpse.size[1]), z + half] };
+        let body = Aabb {
+            min: [x - half, y, z - half],
+            max: [x + half, y + f64::from(glimpse.glimpse.size[1]), z + half],
+        };
         area.intersects(&body)
     }
 
@@ -60,7 +69,10 @@ impl AxolotlView for MobCtx<'_> {
 
 pub fn after_brain(ctx: &mut MobCtx<'_>) {
     update_activity(ctx);
-    let playing = ctx.memories().get_copy(PLAY_DEAD_TICKS).is_some_and(|ticks| ticks > 0);
+    let playing = ctx
+        .memories()
+        .get_copy(PLAY_DEAD_TICKS)
+        .is_some_and(|ticks| ticks > 0);
     ctx.synched.push(playing_dead_value(playing));
     ctx.controls.held = playing;
 }

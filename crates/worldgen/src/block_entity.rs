@@ -23,22 +23,40 @@ const CONTAINERS: [&str; 16] = [
 #[derive(Clone, Debug, PartialEq)]
 pub enum BlockEntity {
     Pending,
-    Container { kind: u16, loot_table: Option<(&'static str, i64)> },
-    Spawner { entity: Option<&'static str> },
-    Beehive { bees: Vec<i32> },
-    Gateway { exit: Option<[i32; 3]>, exact: bool },
+    Container {
+        kind: u16,
+        loot_table: Option<(&'static str, i64)>,
+    },
+    Spawner {
+        entity: Option<&'static str>,
+    },
+    Beehive {
+        bees: Vec<i32>,
+    },
+    Gateway {
+        exit: Option<[i32; 3]>,
+        exact: bool,
+    },
     Other(u16),
-    Loaded { kind: u16, data: Box<Compound> },
+    Loaded {
+        kind: u16,
+        data: Box<Compound>,
+    },
 }
 
 impl BlockEntity {
     pub fn is_container(&self) -> bool {
         match self {
             BlockEntity::Container { .. } => true,
-            BlockEntity::Other(kind) | BlockEntity::Loaded { kind, .. } => calcite_data::registry(BLOCK_ENTITY_TYPES)
-                .and_then(|types| types.name_of(usize::from(*kind)))
-                .is_some_and(|name| CONTAINERS.contains(&name)),
-            BlockEntity::Pending | BlockEntity::Spawner { .. } | BlockEntity::Beehive { .. } | BlockEntity::Gateway { .. } => false,
+            BlockEntity::Other(kind) | BlockEntity::Loaded { kind, .. } => {
+                calcite_data::registry(BLOCK_ENTITY_TYPES)
+                    .and_then(|types| types.name_of(usize::from(*kind)))
+                    .is_some_and(|name| CONTAINERS.contains(&name))
+            }
+            BlockEntity::Pending
+            | BlockEntity::Spawner { .. }
+            | BlockEntity::Beehive { .. }
+            | BlockEntity::Gateway { .. } => false,
         }
     }
 }

@@ -31,15 +31,37 @@ pub struct BlendingOutput {
 }
 
 impl Blender {
-    pub fn new(center: [i32; 2], found: Vec<Entry>, carving: Option<CarvingFilter>) -> Option<Blender> {
+    pub fn new(
+        center: [i32; 2],
+        found: Vec<Entry>,
+        carving: Option<CarvingFilter>,
+    ) -> Option<Blender> {
         if found.is_empty() && carving.is_none() {
             return None;
         }
-        let near = |[x, z]: [i32; 2]| (x - center[0]).abs() <= DENSITY_RANGE_CHUNKS && (z - center[1]).abs() <= DENSITY_RANGE_CHUNKS;
-        let densities = hash_order(found.iter().filter(|(pos, _)| near(*pos)).cloned().collect());
+        let near = |[x, z]: [i32; 2]| {
+            (x - center[0]).abs() <= DENSITY_RANGE_CHUNKS
+                && (z - center[1]).abs() <= DENSITY_RANGE_CHUNKS
+        };
+        let densities = hash_order(
+            found
+                .iter()
+                .filter(|(pos, _)| near(*pos))
+                .cloned()
+                .collect(),
+        );
         let heights = hash_order(found);
-        let by_chunk = heights.iter().enumerate().map(|(index, (pos, _))| (*pos, index)).collect();
-        Some(Blender { heights, by_chunk, densities, carving })
+        let by_chunk = heights
+            .iter()
+            .enumerate()
+            .map(|(index, (pos, _))| (*pos, index))
+            .collect();
+        Some(Blender {
+            heights,
+            by_chunk,
+            densities,
+            carving,
+        })
     }
 
     pub fn in_range([dx, dz]: [i32; 2]) -> bool {
@@ -54,30 +76,43 @@ impl Blender {
         let (cell_x, cell_z) = (block_x >> 2, block_z >> 2);
         let fixed = self.cell_value(cell_x, 0, cell_z, BlendingData::height);
         if fixed != NO_VALUE {
-            return BlendingOutput { alpha: 0.0, offset: height_to_offset(f64::from(fixed)) as f32 };
+            return BlendingOutput {
+                alpha: 0.0,
+                offset: height_to_offset(f64::from(fixed)) as f32,
+            };
         }
         let (mut total_weight, mut weighted, mut closest) = (0.0f64, 0.0f64, f64::INFINITY);
         for ([chunk_x, chunk_z], data) in &self.heights {
-            data.each_height([chunk_x << 2, chunk_z << 2], &mut |test_x, test_z, height| {
-                let distance = f64::from(length2((cell_x - test_x) as f32, (cell_z - test_z) as f32));
-                if distance > f64::from(HEIGHT_RANGE_CELLS) {
-                    return;
-                }
-                if distance < closest {
-                    closest = distance;
-                }
-                let weight = 1.0 / (distance * distance * distance * distance);
-                weighted += f64::from(height) * weight;
-                total_weight += weight;
-            });
+            data.each_height(
+                [chunk_x << 2, chunk_z << 2],
+                &mut |test_x, test_z, height| {
+                    let distance =
+                        f64::from(length2((cell_x - test_x) as f32, (cell_z - test_z) as f32));
+                    if distance > f64::from(HEIGHT_RANGE_CELLS) {
+                        return;
+                    }
+                    if distance < closest {
+                        closest = distance;
+                    }
+                    let weight = 1.0 / (distance * distance * distance * distance);
+                    weighted += f64::from(height) * weight;
+                    total_weight += weight;
+                },
+            );
         }
         if closest == f64::INFINITY {
-            return BlendingOutput { alpha: 1.0, offset: 0.0 };
+            return BlendingOutput {
+                alpha: 1.0,
+                offset: 0.0,
+            };
         }
         let average = weighted / total_weight;
         let alpha = java_clamp(closest / f64::from(HEIGHT_RANGE_CELLS + 1), 0.0, 1.0);
         let alpha = 3.0 * alpha * alpha - 2.0 * alpha * alpha * alpha;
-        BlendingOutput { alpha: alpha as f32, offset: height_to_offset(average) as f32 }
+        BlendingOutput {
+            alpha: alpha as f32,
+            offset: height_to_offset(average) as f32,
+        }
     }
 
     pub fn density(&self, block_x: i32, block_y: i32, block_z: i32, noise: f32) -> f32 {
@@ -88,18 +123,25 @@ impl Blender {
         }
         let (mut total_weight, mut weighted, mut closest) = (0.0f64, 0.0f64, f64::INFINITY);
         for ([chunk_x, chunk_z], data) in &self.densities {
-            data.each_density([chunk_x << 2, chunk_z << 2], [cell_y - 1, cell_y + 1], &mut |[test_x, test_y, test_z], density| {
-                let distance = f64::from(length3([cell_x - test_x, (cell_y - test_y) * 2, cell_z - test_z].map(|delta| delta as f32)));
-                if distance > DENSITY_RANGE_CELLS {
-                    return;
-                }
-                if distance < closest {
-                    closest = distance;
-                }
-                let weight = 1.0 / (distance * distance * distance * distance);
-                weighted += f64::from(density) * weight;
-                total_weight += weight;
-            });
+            data.each_density(
+                [chunk_x << 2, chunk_z << 2],
+                [cell_y - 1, cell_y + 1],
+                &mut |[test_x, test_y, test_z], density| {
+                    let distance = f64::from(length3(
+                        [cell_x - test_x, (cell_y - test_y) * 2, cell_z - test_z]
+                            .map(|delta| delta as f32),
+                    ));
+                    if distance > DENSITY_RANGE_CELLS {
+                        return;
+                    }
+                    if distance < closest {
+                        closest = distance;
+                    }
+                    let weight = 1.0 / (distance * distance * distance * distance);
+                    weighted += f64::from(density) * weight;
+                    total_weight += weight;
+                },
+            );
         }
         if closest == f64::INFINITY {
             return noise;
@@ -112,22 +154,29 @@ impl Blender {
     pub fn biome(&self, [quart_x, quart_y, quart_z]: [i32; 3]) -> Option<Biome> {
         let (mut closest, mut closest_biome) = (f32::INFINITY, None);
         for ([chunk_x, chunk_z], data) in &self.heights {
-            data.each_biome([chunk_x << 2, quart_y, chunk_z << 2], &mut |test_x, test_z, biome| {
-                let distance = length2((quart_x - test_x) as f32, (quart_z - test_z) as f32);
-                if distance > HEIGHT_RANGE_CELLS as f32 {
-                    return;
-                }
-                if distance < closest {
-                    closest_biome = Some(biome);
-                    closest = distance;
-                }
-            });
+            data.each_biome(
+                [chunk_x << 2, quart_y, chunk_z << 2],
+                &mut |test_x, test_z, biome| {
+                    let distance = length2((quart_x - test_x) as f32, (quart_z - test_z) as f32);
+                    if distance > HEIGHT_RANGE_CELLS as f32 {
+                        return;
+                    }
+                    if distance < closest {
+                        closest_biome = Some(biome);
+                        closest = distance;
+                    }
+                },
+            );
         }
         if closest == f32::INFINITY {
             return None;
         }
         let shift = shift_noise().get(f64::from(quart_x), 0.0, f64::from(quart_z)) * 12.0;
-        let alpha = java_clamp((closest + shift) / (HEIGHT_RANGE_CELLS + 1) as f32, 0.0, 1.0);
+        let alpha = java_clamp(
+            (closest + shift) / (HEIGHT_RANGE_CELLS + 1) as f32,
+            0.0,
+            1.0,
+        );
         if alpha > 0.5 { None } else { closest_biome }
     }
 
@@ -153,9 +202,19 @@ impl Blender {
         found
     }
 
-    fn chunk_value(&self, value: CellValue, [chunk_x, chunk_z]: [i32; 2], [cell_x, cell_y, cell_z]: [i32; 3]) -> f32 {
+    fn chunk_value(
+        &self,
+        value: CellValue,
+        [chunk_x, chunk_z]: [i32; 2],
+        [cell_x, cell_y, cell_z]: [i32; 3],
+    ) -> f32 {
         match self.by_chunk.get(&[chunk_x, chunk_z]) {
-            Some(&index) => value(&self.heights[index].1, cell_x - (chunk_x << 2), cell_y, cell_z - (chunk_z << 2)),
+            Some(&index) => value(
+                &self.heights[index].1,
+                cell_x - (chunk_x << 2),
+                cell_y,
+                cell_z - (chunk_z << 2),
+            ),
             None => NO_VALUE,
         }
     }
@@ -185,7 +244,8 @@ fn pack([x, z]: [i32; 2]) -> i64 {
 fn height_to_offset(height: f64) -> f64 {
     let target_y = height + 0.5;
     let target_mod = (target_y % 8.0 + 8.0) % 8.0;
-    1.0 * (32.0 * (target_y - 128.0) - 3.0 * (target_y - 120.0) * target_mod + 3.0 * target_mod * target_mod)
+    1.0 * (32.0 * (target_y - 128.0) - 3.0 * (target_y - 120.0) * target_mod
+        + 3.0 * target_mod * target_mod)
         / (128.0 * (32.0 - 3.0 * target_mod))
 }
 

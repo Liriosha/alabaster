@@ -45,7 +45,11 @@ const CHECKS: &[&str] = &[
 ];
 
 pub fn arguments(group: &str) -> &'static [&'static str] {
-    if [GROUP, DAYS_GROUP].contains(&group) { &[DEMO_FLAG, "nogui"] } else { &["nogui"] }
+    if [GROUP, DAYS_GROUP].contains(&group) {
+        &[DEMO_FLAG, "nogui"]
+    } else {
+        &["nogui"]
+    }
 }
 
 pub fn prepare_world(group: &str, world: &Path) {
@@ -68,7 +72,11 @@ pub fn compare_days(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn command(party: &mut Party, command: &str) {
-    party.step(OPERATOR, &format!("/{command}"), &[play::chat_command(command)]);
+    party.step(
+        OPERATOR,
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+    );
 }
 
 fn ending(party: &mut Party) {
@@ -81,21 +89,45 @@ fn ending(party: &mut Party) {
     sprint(party, TO_WARNING);
     party.step(OPERATOR, "digs during the demo", &[hand.start(DUG)]);
     party.step(OPERATOR, "takes the stone", &[select(0)]);
-    party.step(OPERATOR, "builds during the demo", &[hand.place_on_top(BUILT_ON)]);
+    party.step(
+        OPERATOR,
+        "builds during the demo",
+        &[hand.place_on_top(BUILT_ON)],
+    );
     party.step(OPERATOR, "takes the helmet", &[select(1)]);
-    party.step(OPERATOR, "wears it during the demo", &[hand.use_item(MAIN_HAND, LOOK)]);
+    party.step(
+        OPERATOR,
+        "wears it during the demo",
+        &[hand.use_item(MAIN_HAND, LOOK)],
+    );
     sprint(party, TO_END);
     party.step(OPERATOR, "digs after the demo ended", &[hand.start(KEPT)]);
     party.step(OPERATOR, "stops digging", &[hand.stop(KEPT)]);
     party.step(OPERATOR, "gives up digging", &[hand.abort(KEPT)]);
     party.step(OPERATOR, "takes the stone again", &[select(0)]);
-    party.step(OPERATOR, "builds after the demo ended", &[hand.place_on_top(REFUSED_ON)]);
+    party.step(
+        OPERATOR,
+        "builds after the demo ended",
+        &[hand.place_on_top(REFUSED_ON)],
+    );
     party.step(OPERATOR, "takes the chestplate", &[select(2)]);
-    party.step(OPERATOR, "wears it after the demo ended", &[hand.use_item(MAIN_HAND, LOOK)]);
+    party.step(
+        OPERATOR,
+        "wears it after the demo ended",
+        &[hand.use_item(MAIN_HAND, LOOK)],
+    );
     sprint(party, REMINDER_WAIT);
-    party.step(OPERATOR, "wears it once reminded again", &[hand.use_item(MAIN_HAND, LOOK)]);
+    party.step(
+        OPERATOR,
+        "wears it once reminded again",
+        &[hand.use_item(MAIN_HAND, LOOK)],
+    );
     party.step(OPERATOR, "takes the stone once more", &[select(0)]);
-    party.step(OPERATOR, "builds right after the reminder", &[hand.place_on_top(REFUSED_ON)]);
+    party.step(
+        OPERATOR,
+        "builds right after the reminder",
+        &[hand.place_on_top(REFUSED_ON)],
+    );
     for line in CHECKS {
         command(party, line);
     }

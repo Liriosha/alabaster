@@ -1,9 +1,9 @@
 use super::Search;
-use calcite_math::java_max;
 use crate::path_type::PathType;
 use crate::pos::floor;
 use crate::tuning::tuning;
 use crate::world::PathWorld;
+use calcite_math::java_max;
 
 const SOUTH: usize = 0;
 const WEST: usize = 1;
@@ -43,14 +43,35 @@ const STEPS: [([i32; 3], &[usize]); 26] = [
     ([1, 0, 1], &[SOUTH, EAST]),
     ([-1, 0, -1], &[NORTH, WEST]),
     ([-1, 0, 1], &[SOUTH, WEST]),
-    ([1, 1, -1], &[NORTH_EAST, NORTH, EAST, UP, NORTH_UP, EAST_UP]),
+    (
+        [1, 1, -1],
+        &[NORTH_EAST, NORTH, EAST, UP, NORTH_UP, EAST_UP],
+    ),
     ([1, 1, 1], &[SOUTH_EAST, SOUTH, EAST, UP, SOUTH_UP, EAST_UP]),
-    ([-1, 1, -1], &[NORTH_WEST, NORTH, WEST, UP, NORTH_UP, WEST_UP]),
-    ([-1, 1, 1], &[SOUTH_WEST, SOUTH, WEST, UP, SOUTH_UP, WEST_UP]),
-    ([1, -1, -1], &[NORTH_EAST, NORTH, EAST, DOWN, NORTH_DOWN, EAST_DOWN]),
-    ([1, -1, 1], &[SOUTH_EAST, SOUTH, EAST, DOWN, SOUTH_DOWN, EAST_DOWN]),
-    ([-1, -1, -1], &[NORTH_WEST, NORTH, WEST, DOWN, NORTH_DOWN, WEST_DOWN]),
-    ([-1, -1, 1], &[SOUTH_WEST, SOUTH, WEST, DOWN, SOUTH_DOWN, WEST_DOWN]),
+    (
+        [-1, 1, -1],
+        &[NORTH_WEST, NORTH, WEST, UP, NORTH_UP, WEST_UP],
+    ),
+    (
+        [-1, 1, 1],
+        &[SOUTH_WEST, SOUTH, WEST, UP, SOUTH_UP, WEST_UP],
+    ),
+    (
+        [1, -1, -1],
+        &[NORTH_EAST, NORTH, EAST, DOWN, NORTH_DOWN, EAST_DOWN],
+    ),
+    (
+        [1, -1, 1],
+        &[SOUTH_EAST, SOUTH, EAST, DOWN, SOUTH_DOWN, EAST_DOWN],
+    ),
+    (
+        [-1, -1, -1],
+        &[NORTH_WEST, NORTH, WEST, DOWN, NORTH_DOWN, WEST_DOWN],
+    ),
+    (
+        [-1, -1, 1],
+        &[SOUTH_WEST, SOUTH, WEST, DOWN, SOUTH_DOWN, WEST_DOWN],
+    ),
 ];
 
 impl<W: PathWorld> Search<'_, W> {
@@ -59,7 +80,10 @@ impl<W: PathWorld> Search<'_, W> {
         let [x, y, z] = body.position;
         let start_y = if self.eval.can_float && body.in_water {
             let mut start_y = self.mob.block[1];
-            while self.blocks.is_water_block(self.block(floor(x), start_y, floor(z))) {
+            while self
+                .blocks
+                .is_water_block(self.block(floor(x), start_y, floor(z)))
+            {
                 start_y += 1;
             }
             start_y
@@ -84,7 +108,9 @@ impl<W: PathWorld> Search<'_, W> {
                     }
                 }
             } else {
-                let padding = [0, 1, 2].map(|axis| java_max(0.0, f64::from(fly.start_box_size) - area.size_along(axis)));
+                let padding = [0, 1, 2].map(|axis| {
+                    java_max(0.0, f64::from(fly.start_box_size) - area.size_along(axis))
+                });
                 let inflated = area.inflate(padding);
                 let low = inflated.min.map(floor);
                 let high = inflated.max.map(floor);

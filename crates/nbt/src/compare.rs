@@ -2,9 +2,11 @@ use crate::{Compound, Tag};
 
 pub fn compounds_match(expected: &Compound, actual: &Compound) -> bool {
     actual.len() >= expected.len()
-        && expected
-            .iter()
-            .all(|(key, value)| actual.get(key).is_some_and(|found| tags_match(value, found)))
+        && expected.iter().all(|(key, value)| {
+            actual
+                .get(key)
+                .is_some_and(|found| tags_match(value, found))
+        })
 }
 
 pub fn tags_match(expected: &Tag, actual: &Tag) -> bool {

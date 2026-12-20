@@ -63,16 +63,38 @@ impl StructureCheck {
         if !passes_restrictions {
             return Presence::NotPresent;
         }
-        let creatable = *self.feature_checks.entry(query.structure).or_default().entry(query.pos).or_insert_with(can_create);
-        if creatable { Presence::LoadNeeded } else { Presence::NotPresent }
+        let creatable = *self
+            .feature_checks
+            .entry(query.structure)
+            .or_default()
+            .entry(query.pos)
+            .or_insert_with(can_create);
+        if creatable {
+            Presence::LoadNeeded
+        } else {
+            Presence::NotPresent
+        }
     }
 
-    fn load_from_storage(&mut self, query: &StartQuery, scan: impl FnOnce() -> Scanned) -> Option<Presence> {
+    fn load_from_storage(
+        &mut self,
+        query: &StartQuery,
+        scan: impl FnOnce() -> Scanned,
+    ) -> Option<Presence> {
         let tag = match scan() {
             Ok(tag) => tag?,
             Err(error) => {
-                crate::log::warn_from(crate::log::IO_THREAD, &format!("Failed to bulk scan chunk [{}, {}]\n{error}", query.pos.0, query.pos.1));
-                crate::log::warn(&format!("Failed to read chunk [{}, {}]\n{error}", query.pos.0, query.pos.1));
+                crate::log::warn_from(
+                    crate::log::IO_THREAD,
+                    &format!(
+                        "Failed to bulk scan chunk [{}, {}]\n{error}",
+                        query.pos.0, query.pos.1
+                    ),
+                );
+                crate::log::warn(&format!(
+                    "Failed to read chunk [{}, {}]\n{error}",
+                    query.pos.0, query.pos.1
+                ));
                 return Some(Presence::LoadNeeded);
             }
         };
@@ -105,8 +127,13 @@ impl StructureCheck {
 }
 
 fn presence(known: &[(usize, i32)], query: &StartQuery) -> Presence {
-    match known.iter().find(|(structure, _)| *structure == query.structure) {
-        Some(&(_, references)) if !query.require_unreferenced || references == 0 => Presence::Present,
+    match known
+        .iter()
+        .find(|(structure, _)| *structure == query.structure)
+    {
+        Some(&(_, references)) if !query.require_unreferenced || references == 0 => {
+            Presence::Present
+        }
         _ => Presence::NotPresent,
     }
 }
@@ -131,26 +158,37 @@ fn is_string(tag: &Tag) -> bool {
 }
 
 fn collect(from: &Compound, path: &[&str], wanted: fn(&Tag) -> bool, into: &mut Compound) {
-    let Some((&last, parents)) = path.split_last() else { return };
+    let Some((&last, parents)) = path.split_last() else {
+        return;
+    };
     let mut source = from;
     for &key in parents {
-        let Some(child) = source.compound(key) else { return };
+        let Some(child) = source.compound(key) else {
+            return;
+        };
         source = child;
     }
-    let Some(found) = source.get(last).filter(|found| wanted(found)) else { return };
+    let Some(found) = source.get(last).filter(|found| wanted(found)) else {
+        return;
+    };
     let mut target = into;
     for &key in parents {
         if !matches!(target.get(key), Some(Tag::Compound(_))) {
             target.insert(key.to_owned(), Tag::Compound(Compound::new()));
         }
-        let Some(Tag::Compound(child)) = target.get_mut(key) else { return };
+        let Some(Tag::Compound(child)) = target.get_mut(key) else {
+            return;
+        };
         target = child;
     }
     target.insert(last.to_owned(), found.copy());
 }
 
 fn stored_starts(chunk: &Compound) -> Option<Vec<(usize, i32)>> {
-    let status = chunk.string("status").and_then(ChunkStatus::read).unwrap_or(ChunkStatus::Empty);
+    let status = chunk
+        .string("status")
+        .and_then(ChunkStatus::read)
+        .unwrap_or(ChunkStatus::Empty);
     if status <= ChunkStatus::StructureStarts {
         return None;
     }

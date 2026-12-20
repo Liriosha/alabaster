@@ -38,7 +38,9 @@ pub trait ShulkerView: CombatView {
 }
 
 fn living_target<C: ShulkerView>(mob: &C) -> Option<Combatant> {
-    mob.target().and_then(|id| mob.combatant(id)).filter(|target| target.glimpse.alive)
+    mob.target()
+        .and_then(|id| mob.combatant(id))
+        .filter(|target| target.glimpse.alive)
 }
 
 #[derive(Default)]
@@ -77,13 +79,18 @@ impl<C: ShulkerView> Goal<C> for ShulkerAttackGoal {
             return;
         };
         let glimpse = target.glimpse;
-        mob.controls().look.set_look_at_with([glimpse.position[0], glimpse.eye_y, glimpse.position[2]], LOOK_SPEED, LOOK_SPEED);
+        mob.controls().look.set_look_at_with(
+            [glimpse.position[0], glimpse.eye_y, glimpse.position[2]],
+            LOOK_SPEED,
+            LOOK_SPEED,
+        );
         if mob.distance_to_sqr(glimpse.position) >= SHOT_RANGE_SQR {
             mob.set_target(None);
             return;
         }
         if self.attack_time <= 0 {
-            self.attack_time = SHOT_DELAY + mob.random().next_int_bounded(SHOT_DELAY_STEPS) * SHOT_DELAY_STEP / 2;
+            self.attack_time =
+                SHOT_DELAY + mob.random().next_int_bounded(SHOT_DELAY_STEPS) * SHOT_DELAY_STEP / 2;
             mob.shoot_bullet(glimpse.id);
         }
     }
@@ -100,7 +107,12 @@ impl<C: ShulkerView> Goal<C> for ShulkerPeekGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        mob.target().is_none() && mob.random().next_int_bounded(reduced_tick_delay(PEEK_CHANCE)) == 0 && mob.can_stay()
+        mob.target().is_none()
+            && mob
+                .random()
+                .next_int_bounded(reduced_tick_delay(PEEK_CHANCE))
+                == 0
+            && mob.can_stay()
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
@@ -130,7 +142,9 @@ pub struct ShulkerNearestAttackGoal {
 
 impl Default for ShulkerNearestAttackGoal {
     fn default() -> ShulkerNearestAttackGoal {
-        ShulkerNearestAttackGoal { nearest: NearestAttackableTargetGoal::new(Prey::Players, true) }
+        ShulkerNearestAttackGoal {
+            nearest: NearestAttackableTargetGoal::new(Prey::Players, true),
+        }
     }
 }
 
@@ -164,7 +178,12 @@ pub struct ShulkerDefenseAttackGoal {
 impl Default for ShulkerDefenseAttackGoal {
     fn default() -> ShulkerDefenseAttackGoal {
         ShulkerDefenseAttackGoal {
-            nearest: NearestAttackableTargetGoal::with(Prey::Class("LivingEntity"), DEFENSE_INTERVAL, true, None),
+            nearest: NearestAttackableTargetGoal::with(
+                Prey::Class("LivingEntity"),
+                DEFENSE_INTERVAL,
+                true,
+                None,
+            ),
             random_interval: reduced_tick_delay(DEFENSE_INTERVAL),
         }
     }
@@ -174,7 +193,10 @@ fn search_area<C: ShulkerView>(mob: &C, follow: f64) -> [[f64; 3]; 2] {
     let mut reach = [follow; 3];
     reach[mob.attach_axis()] = FLAT_REACH;
     let [low, high] = mob.own_box();
-    [[0, 1, 2].map(|axis| low[axis] - reach[axis]), [0, 1, 2].map(|axis| high[axis] + reach[axis])]
+    [
+        [0, 1, 2].map(|axis| low[axis] - reach[axis]),
+        [0, 1, 2].map(|axis| high[axis] + reach[axis]),
+    ]
 }
 
 impl<C: ShulkerView> Goal<C> for ShulkerDefenseAttackGoal {
@@ -192,7 +214,10 @@ impl<C: ShulkerView> Goal<C> for ShulkerDefenseAttackGoal {
         let follow = self.nearest.tracking.follow_distance(mob);
         let candidates = mob.enemies_in(search_area(mob, follow));
         let origin = eye_origin(mob);
-        self.nearest.target = CombatTargeting::new().range(follow).nearest(mob, candidates, origin, |_| true).map(|target| target.glimpse.id);
+        self.nearest.target = CombatTargeting::new()
+            .range(follow)
+            .nearest(mob, candidates, origin, |_| true)
+            .map(|target| target.glimpse.id);
         self.nearest.target.is_some()
     }
 

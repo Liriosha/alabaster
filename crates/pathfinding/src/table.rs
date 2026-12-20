@@ -20,7 +20,9 @@ impl TableKey for i64 {
 
 impl TableKey for [u64; 6] {
     fn spread(self) -> u64 {
-        self.iter().fold(0u64, |hash, &part| (hash ^ part).wrapping_mul(GOLDEN).rotate_left(23))
+        self.iter().fold(0u64, |hash, &part| {
+            (hash ^ part).wrapping_mul(GOLDEN).rotate_left(23)
+        })
     }
 }
 
@@ -32,7 +34,11 @@ pub struct FlatTable<K, V> {
 
 impl<K: TableKey, V: Copy> Default for FlatTable<K, V> {
     fn default() -> FlatTable<K, V> {
-        FlatTable { slots: Vec::new(), used: Vec::new(), shift: 0 }
+        FlatTable {
+            slots: Vec::new(),
+            used: Vec::new(),
+            shift: 0,
+        }
     }
 }
 
@@ -82,7 +88,11 @@ impl<K: TableKey, V: Copy> FlatTable<K, V> {
     }
 
     fn grow(&mut self) {
-        let entries: Vec<(K, V)> = self.used.iter().filter_map(|&index| self.slots[index]).collect();
+        let entries: Vec<(K, V)> = self
+            .used
+            .iter()
+            .filter_map(|&index| self.slots[index])
+            .collect();
         let capacity = (self.slots.len() * 2).max(START_CAPACITY);
         self.slots = vec![None; capacity];
         self.shift = 64 - capacity.trailing_zeros();

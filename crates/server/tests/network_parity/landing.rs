@@ -49,9 +49,17 @@ fn fall_onto(party: &mut Party<'_>, label: &str, [x, y, z]: [f64; 3], heights: &
 fn fall(party: &mut Party<'_>) {
     party.join(OPERATOR);
     party.step(OPERATOR, "shortens view", &[short_view()]);
-    command(party, OPERATOR, &["gamerule natural_health_regeneration false"]);
+    command(
+        party,
+        OPERATOR,
+        &["gamerule natural_health_regeneration false"],
+    );
     command(party, OPERATOR, &["setblock 7 -61 2 minecraft:hay_block"]);
-    command(party, OPERATOR, &["setblock 8 -60 2 minecraft:red_bed[facing=east,part=foot]"]);
+    command(
+        party,
+        OPERATOR,
+        &["setblock 8 -60 2 minecraft:red_bed[facing=east,part=foot]"],
+    );
     creep(party, OPERATOR, &OPERATOR_STOPS);
     party.join(FALLER);
     party.step(FALLER, "shortens view", &[short_view()]);

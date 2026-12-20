@@ -2,7 +2,9 @@ use calcite_nbt::Tag;
 
 use super::super::Game;
 use super::super::component::{Component, encode};
-use super::super::scoreboard::{COLLISION_RULES, CollisionRule, Holder, Team, VISIBILITIES, Visibility};
+use super::super::scoreboard::{
+    COLLISION_RULES, CollisionRule, Holder, Team, VISIBILITIES, Visibility,
+};
 use super::super::text::Text;
 use super::arguments::{boolean, component, string, team_color};
 use super::list::{format_list, format_sorted_names};
@@ -18,9 +20,24 @@ const VALUE: &str = "value";
 const ALLOWED: &str = "allowed";
 const PREFIX: &str = "prefix";
 const SUFFIX: &str = "suffix";
-const NAME_TAGS: [Executor; 4] = [name_tags::<0>, name_tags::<1>, name_tags::<2>, name_tags::<3>];
-const DEATH_MESSAGES: [Executor; 4] = [death_messages::<0>, death_messages::<1>, death_messages::<2>, death_messages::<3>];
-const COLLISIONS: [Executor; 4] = [collisions::<0>, collisions::<1>, collisions::<2>, collisions::<3>];
+const NAME_TAGS: [Executor; 4] = [
+    name_tags::<0>,
+    name_tags::<1>,
+    name_tags::<2>,
+    name_tags::<3>,
+];
+const DEATH_MESSAGES: [Executor; 4] = [
+    death_messages::<0>,
+    death_messages::<1>,
+    death_messages::<2>,
+    death_messages::<3>,
+];
+const COLLISIONS: [Executor; 4] = [
+    collisions::<0>,
+    collisions::<1>,
+    collisions::<2>,
+    collisions::<3>,
+];
 
 pub const EXECUTORS: &[(&str, Executor)] = &[
     ("team list", list_teams),
@@ -36,7 +53,10 @@ pub const EXECUTORS: &[(&str, Executor)] = &[
     ("team modify team color reset", clear_color),
     ("team modify team color value", set_color),
     ("team modify team friendlyFire allowed", set_friendly_fire),
-    ("team modify team seeFriendlyInvisibles allowed", set_see_invisibles),
+    (
+        "team modify team seeFriendlyInvisibles allowed",
+        set_see_invisibles,
+    ),
     ("team modify team prefix prefix", set_prefix),
     ("team modify team suffix suffix", set_suffix),
 ];
@@ -49,11 +69,20 @@ pub const SUGGESTERS: &[(&str, Suggester)] = &[
 pub fn executors() -> Vec<(String, Executor)> {
     let mut list = Vec::new();
     for (index, (name, _)) in VISIBILITIES.iter().enumerate() {
-        list.push((format!("team modify team nametagVisibility {name}"), NAME_TAGS[index]));
-        list.push((format!("team modify team deathMessageVisibility {name}"), DEATH_MESSAGES[index]));
+        list.push((
+            format!("team modify team nametagVisibility {name}"),
+            NAME_TAGS[index],
+        ));
+        list.push((
+            format!("team modify team deathMessageVisibility {name}"),
+            DEATH_MESSAGES[index],
+        ));
     }
     for (index, (name, _)) in COLLISION_RULES.iter().enumerate() {
-        list.push((format!("team modify team collisionRule {name}"), COLLISIONS[index]));
+        list.push((
+            format!("team modify team collisionRule {name}"),
+            COLLISIONS[index],
+        ));
     }
     list
 }
@@ -68,17 +97,27 @@ fn formatted(team: &Team) -> Tag {
 
 fn team_named<'a>(game: &'a Game, context: &Ctx) -> Result<&'a Team, CommandError> {
     let name = string(context, TEAM);
-    game.scoreboard.team(name).ok_or_else(|| failure("team.notFound", vec![string_tag(name)]))
+    game.scoreboard
+        .team(name)
+        .ok_or_else(|| failure("team.notFound", vec![string_tag(name)]))
 }
 
 fn list_teams(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let names: Vec<Tag> = game.scoreboard.teams().map(formatted).collect();
     let count = names.len() as i32;
     if names.is_empty() {
-        game.send_success(&context.source, || message("commands.team.list.teams.empty", Vec::new()), false);
+        game.send_success(
+            &context.source,
+            || message("commands.team.list.teams.empty", Vec::new()),
+            false,
+        );
     } else {
         let args = vec![Tag::Int(count), format_list(names)];
-        game.send_success(&context.source, || message("commands.team.list.teams.success", args), false);
+        game.send_success(
+            &context.source,
+            || message("commands.team.list.teams.success", args),
+            false,
+        );
     }
     Ok(count)
 }
@@ -90,7 +129,11 @@ fn list_members(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let args = if members.is_empty() {
         vec![formatted(team)]
     } else {
-        vec![formatted(team), Tag::Int(count), format_sorted_names(members)]
+        vec![
+            formatted(team),
+            Tag::Int(count),
+            format_sorted_names(members),
+        ]
     };
     let key = if count == 0 {
         "commands.team.list.members.empty"
@@ -127,7 +170,11 @@ fn remove(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     game.scoreboard.remove_team(&name, &mut packets);
     game.scoreboard_packets(packets);
     game.update_team_waypoints(&members);
-    game.send_success(&context.source, || message("commands.team.remove.success", vec![display]), true);
+    game.send_success(
+        &context.source,
+        || message("commands.team.remove.success", vec![display]),
+        true,
+    );
     Ok(game.scoreboard.team_count() as i32)
 }
 
@@ -142,15 +189,31 @@ fn empty(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         leave_team(game, member);
     }
     let count = members.len() as i32;
-    let display = game.scoreboard.team(&name).map_or_else(|| Tag::String(String::new()), formatted);
-    game.send_success(&context.source, || message("commands.team.empty.success", vec![Tag::Int(count), display]), true);
+    let display = game
+        .scoreboard
+        .team(&name)
+        .map_or_else(|| Tag::String(String::new()), formatted);
+    game.send_success(
+        &context.source,
+        || {
+            message(
+                "commands.team.empty.success",
+                vec![Tag::Int(count), display],
+            )
+        },
+        true,
+    );
     Ok(count)
 }
 
 fn join_self(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let name = team_named(game, context)?.name.clone();
     let target = game.entity_or_error(&context.source)?;
-    let holders: Vec<Holder> = game.view(target).map(|view| view.score_holder(game)).into_iter().collect();
+    let holders: Vec<Holder> = game
+        .view(target)
+        .map(|view| view.score_holder(game))
+        .into_iter()
+        .collect();
     join_holders(game, context, &name, &holders)
 }
 
@@ -160,42 +223,81 @@ fn join(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     join_holders(game, context, &name, &holders)
 }
 
-fn join_holders(game: &mut Game, context: &Ctx, name: &str, holders: &[Holder]) -> Result<i32, CommandError> {
-    let joined: Vec<bool> = holders.iter().map(|holder| join_team(game, &holder.name, name)).collect();
+fn join_holders(
+    game: &mut Game,
+    context: &Ctx,
+    name: &str,
+    holders: &[Holder],
+) -> Result<i32, CommandError> {
+    let joined: Vec<bool> = holders
+        .iter()
+        .map(|holder| join_team(game, &holder.name, name))
+        .collect();
     let mut tracker = Tracker::default();
     for (holder, joined) in holders.iter().zip(joined) {
-        tracker.track_with(|| game.refreshed_holder(holder).feedback_name(), i32::from(joined));
+        tracker.track_with(
+            || game.refreshed_holder(holder).feedback_name(),
+            i32::from(joined),
+        );
     }
-    let display = game.scoreboard.team(name).map_or_else(|| Tag::String(String::new()), formatted);
+    let display = game
+        .scoreboard
+        .team(name)
+        .map_or_else(|| Tag::String(String::new()), formatted);
     Ok(tracker.feedback(
         game,
         context,
         false,
-        |holder, _| message("commands.team.join.success.single", vec![holder, display.clone()]),
-        |count, _| message("commands.team.join.success.multiple", vec![Tag::Int(count), display.clone()]),
+        |holder, _| {
+            message(
+                "commands.team.join.success.single",
+                vec![holder, display.clone()],
+            )
+        },
+        |count, _| {
+            message(
+                "commands.team.join.success.multiple",
+                vec![Tag::Int(count), display.clone()],
+            )
+        },
     ))
 }
 
 fn leave(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let holders = game.score_holders(context, MEMBERS, true)?;
-    let left: Vec<bool> = holders.iter().map(|holder| leave_team(game, &holder.name)).collect();
+    let left: Vec<bool> = holders
+        .iter()
+        .map(|holder| leave_team(game, &holder.name))
+        .collect();
     let mut tracker = Tracker::default();
     for (holder, left) in holders.iter().zip(left) {
-        tracker.track_with(|| game.refreshed_holder(holder).feedback_name(), i32::from(left));
+        tracker.track_with(
+            || game.refreshed_holder(holder).feedback_name(),
+            i32::from(left),
+        );
     }
     Ok(tracker.feedback(
         game,
         context,
         false,
         |holder, _| message("commands.team.leave.success.single", vec![holder]),
-        |count, _| message("commands.team.leave.success.multiple", vec![Tag::Int(count)]),
+        |count, _| {
+            message(
+                "commands.team.leave.success.multiple",
+                vec![Tag::Int(count)],
+            )
+        },
     ))
 }
 
 fn set_display_name(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let name = team_named(game, context)?.name.clone();
     let display_name = game.resolve_component(&context.source, component(context, DISPLAY_NAME))?;
-    if game.scoreboard.team(&name).is_some_and(|team| team.display_name == display_name) {
+    if game
+        .scoreboard
+        .team(&name)
+        .is_some_and(|team| team.display_name == display_name)
+    {
         return Err(failure("commands.team.option.name.unchanged", Vec::new()));
     }
     modify(game, &name, |team| team.display_name = display_name);
@@ -211,8 +313,15 @@ fn set_color(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     }
     let name = team.name.clone();
     modify(game, &name, |team| team.color = Some(color));
-    let args = vec![team_display(game, &name), Tag::String(super::super::component::NAMED_COLORS[color].to_owned())];
-    game.send_success(&context.source, || message("commands.team.option.color.success", args), true);
+    let args = vec![
+        team_display(game, &name),
+        Tag::String(super::super::component::NAMED_COLORS[color].to_owned()),
+    ];
+    game.send_success(
+        &context.source,
+        || message("commands.team.option.color.success", args),
+        true,
+    );
     Ok(0)
 }
 
@@ -223,7 +332,12 @@ fn clear_color(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     }
     let name = team.name.clone();
     modify(game, &name, |team| team.color = None);
-    success(game, context, &name, "commands.team.option.color.clear.success");
+    success(
+        game,
+        context,
+        &name,
+        "commands.team.option.color.clear.success",
+    );
     Ok(0)
 }
 
@@ -231,13 +345,25 @@ fn set_friendly_fire(game: &mut Game, context: &Ctx) -> Result<i32, CommandError
     let team = team_named(game, context)?;
     let allowed = boolean(context, ALLOWED);
     if team.friendly_fire == allowed {
-        let key = if allowed { "alreadyEnabled" } else { "alreadyDisabled" };
-        return Err(failure_owned(format!("commands.team.option.friendlyfire.{key}"), Vec::new()));
+        let key = if allowed {
+            "alreadyEnabled"
+        } else {
+            "alreadyDisabled"
+        };
+        return Err(failure_owned(
+            format!("commands.team.option.friendlyfire.{key}"),
+            Vec::new(),
+        ));
     }
     let name = team.name.clone();
     modify(game, &name, |team| team.friendly_fire = allowed);
     let key = if allowed { "enabled" } else { "disabled" };
-    success(game, context, &name, &format!("commands.team.option.friendlyfire.{key}"));
+    success(
+        game,
+        context,
+        &name,
+        &format!("commands.team.option.friendlyfire.{key}"),
+    );
     Ok(0)
 }
 
@@ -245,24 +371,47 @@ fn set_see_invisibles(game: &mut Game, context: &Ctx) -> Result<i32, CommandErro
     let team = team_named(game, context)?;
     let allowed = boolean(context, ALLOWED);
     if team.see_invisibles == allowed {
-        let key = if allowed { "alreadyEnabled" } else { "alreadyDisabled" };
-        return Err(failure_owned(format!("commands.team.option.seeFriendlyInvisibles.{key}"), Vec::new()));
+        let key = if allowed {
+            "alreadyEnabled"
+        } else {
+            "alreadyDisabled"
+        };
+        return Err(failure_owned(
+            format!("commands.team.option.seeFriendlyInvisibles.{key}"),
+            Vec::new(),
+        ));
     }
     let name = team.name.clone();
     modify(game, &name, |team| team.see_invisibles = allowed);
     let key = if allowed { "enabled" } else { "disabled" };
-    success(game, context, &name, &format!("commands.team.option.seeFriendlyInvisibles.{key}"));
+    success(
+        game,
+        context,
+        &name,
+        &format!("commands.team.option.seeFriendlyInvisibles.{key}"),
+    );
     Ok(0)
 }
 
 fn name_tags<const VISIBILITY: usize>(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let visibility = VISIBILITIES[VISIBILITY].1;
-    set_visibility(game, context, "nametagVisibility", visibility, |team| &mut team.name_tag_visibility)
+    set_visibility(game, context, "nametagVisibility", visibility, |team| {
+        &mut team.name_tag_visibility
+    })
 }
 
-fn death_messages<const VISIBILITY: usize>(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
+fn death_messages<const VISIBILITY: usize>(
+    game: &mut Game,
+    context: &Ctx,
+) -> Result<i32, CommandError> {
     let visibility = VISIBILITIES[VISIBILITY].1;
-    set_visibility(game, context, "deathMessageVisibility", visibility, |team| &mut team.death_message_visibility)
+    set_visibility(
+        game,
+        context,
+        "deathMessageVisibility",
+        visibility,
+        |team| &mut team.death_message_visibility,
+    )
 }
 
 fn set_visibility(
@@ -274,12 +423,23 @@ fn set_visibility(
 ) -> Result<i32, CommandError> {
     let mut team = team_named(game, context)?.clone();
     if *field(&mut team) == visibility {
-        return Err(failure_owned(format!("commands.team.option.{option}.unchanged"), Vec::new()));
+        return Err(failure_owned(
+            format!("commands.team.option.{option}.unchanged"),
+            Vec::new(),
+        ));
     }
     modify(game, &team.name, |team| *field(team) = visibility);
-    let shown = Text::translatable(&format!("team.visibility.{}", visibility.name()), Vec::new()).into_tag();
+    let shown = Text::translatable(
+        &format!("team.visibility.{}", visibility.name()),
+        Vec::new(),
+    )
+    .into_tag();
     let args = vec![team_display(game, &team.name), shown];
-    game.send_success(&context.source, || message(&format!("commands.team.option.{option}.success"), args), true);
+    game.send_success(
+        &context.source,
+        || message(&format!("commands.team.option.{option}.success"), args),
+        true,
+    );
     Ok(0)
 }
 
@@ -287,22 +447,42 @@ fn collisions<const RULE: usize>(game: &mut Game, context: &Ctx) -> Result<i32, 
     let rule: CollisionRule = COLLISION_RULES[RULE].1;
     let team = team_named(game, context)?;
     if team.collision_rule == rule {
-        return Err(failure("commands.team.option.collisionRule.unchanged", Vec::new()));
+        return Err(failure(
+            "commands.team.option.collisionRule.unchanged",
+            Vec::new(),
+        ));
     }
     let name = team.name.clone();
     modify(game, &name, |team| team.collision_rule = rule);
-    let shown = Text::translatable(&format!("team.collision.{}", rule.name()), Vec::new()).into_tag();
+    let shown =
+        Text::translatable(&format!("team.collision.{}", rule.name()), Vec::new()).into_tag();
     let args = vec![team_display(game, &name), shown];
-    game.send_success(&context.source, || message("commands.team.option.collisionRule.success", args), true);
+    game.send_success(
+        &context.source,
+        || message("commands.team.option.collisionRule.success", args),
+        true,
+    );
     Ok(0)
 }
 
 fn set_prefix(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
-    set_affix(game, context, PREFIX, "commands.team.option.prefix.success", |team, prefix| team.prefix = prefix)
+    set_affix(
+        game,
+        context,
+        PREFIX,
+        "commands.team.option.prefix.success",
+        |team, prefix| team.prefix = prefix,
+    )
 }
 
 fn set_suffix(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
-    set_affix(game, context, SUFFIX, "commands.team.option.suffix.success", |team, suffix| team.suffix = suffix)
+    set_affix(
+        game,
+        context,
+        SUFFIX,
+        "commands.team.option.suffix.success",
+        |team, suffix| team.suffix = suffix,
+    )
 }
 
 fn set_affix(
@@ -324,7 +504,11 @@ fn modify(game: &mut Game, name: &str, change: impl FnOnce(&mut Team)) {
     let mut packets = Vec::new();
     game.scoreboard.modify_team(name, change, &mut packets);
     game.scoreboard_packets(packets);
-    let members = game.scoreboard.team(name).map(member_names).unwrap_or_default();
+    let members = game
+        .scoreboard
+        .team(name)
+        .map(member_names)
+        .unwrap_or_default();
     game.update_team_waypoints(&members);
 }
 
@@ -354,7 +538,9 @@ fn join_team(game: &mut Game, member: &str, team: &str) -> bool {
 }
 
 fn team_display(game: &Game, name: &str) -> Tag {
-    game.scoreboard.team(name).map_or_else(|| Tag::String(String::new()), formatted)
+    game.scoreboard
+        .team(name)
+        .map_or_else(|| Tag::String(String::new()), formatted)
 }
 
 fn success(game: &Game, context: &Ctx, name: &str, key: &str) {

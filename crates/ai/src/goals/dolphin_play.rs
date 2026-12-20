@@ -45,7 +45,11 @@ pub trait DolphinPlayView: DolphinView {
 }
 
 fn center_distance_sqr([x, y, z]: [i32; 3], [px, py, pz]: [f64; 3]) -> f64 {
-    let [dx, dy, dz] = [f64::from(x) + 0.5 - px, f64::from(y) + 0.5 - py, f64::from(z) + 0.5 - pz];
+    let [dx, dy, dz] = [
+        f64::from(x) + 0.5 - px,
+        f64::from(y) + 0.5 - py,
+        f64::from(z) + 0.5 - pz,
+    ];
     dx * dx + dy * dy + dz * dz
 }
 
@@ -66,11 +70,14 @@ impl DolphinSwimToTreasureGoal {
     }
 
     fn close_to_next_pos<C: DolphinPlayView>(mob: &C) -> bool {
-        mob.navigation_target().is_some_and(|target| closer_to_center_than(target, mob.body().position(), NEXT_POS_CLOSE))
+        mob.navigation_target().is_some_and(|target| {
+            closer_to_center_than(target, mob.body().position(), NEXT_POS_CLOSE)
+        })
     }
 
     fn next_pos<C: DolphinPlayView>(mob: &mut C, treasure: [f64; 3]) -> Option<[f64; 3]> {
-        let next = pos_towards(mob, 16, 1, treasure, NARROW_SPREAD).or_else(|| pos_towards(mob, 8, 4, treasure, WIDE_SPREAD))?;
+        let next = pos_towards(mob, 16, 1, treasure, NARROW_SPREAD)
+            .or_else(|| pos_towards(mob, 8, 4, treasure, WIDE_SPREAD))?;
         let block = next.map(|axis| axis.floor() as i32);
         if mob.is_water(block) && mob.water_pathfindable(block) {
             return Some(next);
@@ -93,7 +100,9 @@ impl<C: DolphinPlayView> Goal<C> for DolphinSwimToTreasureGoal {
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
-        mob.treasure_pos().is_some_and(|treasure| !Self::reached(mob, treasure) && !self.stuck && mob.air_supply() >= TREASURE_AIR)
+        mob.treasure_pos().is_some_and(|treasure| {
+            !Self::reached(mob, treasure) && !self.stuck && mob.air_supply() >= TREASURE_AIR
+        })
     }
 
     fn start(&mut self, mob: &mut C) {
@@ -109,7 +118,10 @@ impl<C: DolphinPlayView> Goal<C> for DolphinSwimToTreasureGoal {
     }
 
     fn stop(&mut self, mob: &mut C) {
-        if mob.treasure_pos().is_none_or(|treasure| Self::reached(mob, treasure) || self.stuck) {
+        if mob
+            .treasure_pos()
+            .is_none_or(|treasure| Self::reached(mob, treasure) || self.stuck)
+        {
             mob.set_got_fish(false);
         }
     }
@@ -130,7 +142,11 @@ impl<C: DolphinPlayView> Goal<C> for DolphinSwimToTreasureGoal {
         let x_max = mob.body().max_head_x_rot() as f32;
         mob.controls().look.set_look_at_with(next, y_max, x_max);
         mob.move_to(next, TREASURE_SPEED);
-        if mob.level_random().next_int_bounded(adjusted_tick_delay(false, TREASURE_EVENT_INTERVAL)) == 0 {
+        if mob
+            .level_random()
+            .next_int_bounded(adjusted_tick_delay(false, TREASURE_EVENT_INTERVAL))
+            == 0
+        {
             mob.broadcast_event(TREASURE_EVENT);
         }
     }

@@ -48,6 +48,14 @@ fn burn(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     session.step("shortens view", &[short_view()], STEP);
     run(session, FLY);
-    session.step("enters the dimension 16 blocks tall", &[play::chat_command(SHORT)], TRAVEL);
-    session.step("enters the dimension 512 blocks tall", &[play::chat_command(TALL)], TRAVEL);
+    session.step(
+        "enters the dimension 16 blocks tall",
+        &[play::chat_command(SHORT)],
+        TRAVEL,
+    );
+    session.step(
+        "enters the dimension 512 blocks tall",
+        &[play::chat_command(TALL)],
+        TRAVEL,
+    );
 }

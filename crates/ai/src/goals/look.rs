@@ -2,10 +2,10 @@ use std::f64::consts::TAU;
 
 use calcite_random::RandomSource;
 
+use super::trader::TraderView;
 use crate::controls::Controlled;
 use crate::flags::{Flag, Flags};
 use crate::mob::{AnimalView, MobView, MobWatcherView};
-use super::trader::TraderView;
 use crate::selector::{Goal, adjusted_tick_delay};
 use crate::targeting::{Targeting, eye_origin};
 
@@ -78,7 +78,11 @@ impl Gaze {
     }
 
     pub(crate) fn can_continue_to_use<C: MobView>(&self, mob: &mut C) -> bool {
-        let Some(target) = self.look_at.and_then(|id| mob.glimpse(id)).filter(|target| target.alive) else {
+        let Some(target) = self
+            .look_at
+            .and_then(|id| mob.glimpse(id))
+            .filter(|target| target.alive)
+        else {
             return false;
         };
         let range = self.look_distance * self.look_distance;
@@ -91,12 +95,22 @@ impl Gaze {
     }
 
     pub(crate) fn tick<C: MobView>(&mut self, mob: &mut C) {
-        let Some(target) = self.look_at.and_then(|id| mob.glimpse(id)).filter(|target| target.alive) else {
+        let Some(target) = self
+            .look_at
+            .and_then(|id| mob.glimpse(id))
+            .filter(|target| target.alive)
+        else {
             return;
         };
         let (body, controls) = mob.parts();
-        let target_y = if self.only_horizontal { body.eye_y() } else { target.eye_y };
-        controls.look.set_look_at(body, [target.position[0], target_y, target.position[2]]);
+        let target_y = if self.only_horizontal {
+            body.eye_y()
+        } else {
+            target.eye_y
+        };
+        controls
+            .look
+            .set_look_at(body, [target.position[0], target_y, target.position[2]]);
         self.look_time -= 1;
     }
 }
@@ -143,7 +157,12 @@ impl<C: MobView> Goal<C> for LookAtPlayerGoal {
             return false;
         }
         let origin = eye_origin(mob);
-        let riders: Vec<i32> = mob.players().iter().filter(|player| mob.carries(player)).map(|player| player.glimpse.id).collect();
+        let riders: Vec<i32> = mob
+            .players()
+            .iter()
+            .filter(|player| mob.carries(player))
+            .map(|player| player.glimpse.id)
+            .collect();
         self.gaze.look_at = self
             .gaze
             .targeting()

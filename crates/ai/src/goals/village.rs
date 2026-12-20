@@ -88,10 +88,17 @@ pub fn close_to_village<C: VillageView>(mob: &mut C, block: [i32; 3], sections: 
 
 fn section_cube(center: [i32; 3], radius: i32) -> impl Iterator<Item = [i32; 3]> {
     let [x, y, z] = center;
-    (z - radius..=z + radius).flat_map(move |z| (y - radius..=y + radius).flat_map(move |y| (x - radius..=x + radius).map(move |x| [x, y, z])))
+    (z - radius..=z + radius).flat_map(move |z| {
+        (y - radius..=y + radius)
+            .flat_map(move |y| (x - radius..=x + radius).map(move |x| [x, y, z]))
+    })
 }
 
-pub fn section_closest_to_village<C: VillageView>(mob: &mut C, center: [i32; 3], radius: i32) -> Option<[i32; 3]> {
+pub fn section_closest_to_village<C: VillageView>(
+    mob: &mut C,
+    center: [i32; 3],
+    radius: i32,
+) -> Option<[i32; 3]> {
     let here = mob.sections_to_village(center);
     let mut best: Option<([i32; 3], i32)> = None;
     for section in section_cube(center, radius) {
@@ -118,7 +125,13 @@ impl MoveBackToVillageGoal {
 fn towards_village<C: VillageView>(mob: &mut C) -> Option<[f64; 3]> {
     let section = section_of(mob.body().block_position());
     let optimal = section_closest_to_village(mob, section, SECTION_SCAN_RADIUS)?;
-    pos_towards(mob, STROLL_HORIZONTAL, STROLL_VERTICAL, bottom_center(section_center(optimal)), SPREAD)
+    pos_towards(
+        mob,
+        STROLL_HORIZONTAL,
+        STROLL_VERTICAL,
+        bottom_center(section_center(optimal)),
+        SPREAD,
+    )
 }
 
 impl<C: VillageView> Goal<C> for MoveBackToVillageGoal {
@@ -171,7 +184,9 @@ fn towards_villager<C: VillageView>(mob: &mut C) -> Option<[f64; 3]> {
 
 fn towards_poi<C: VillageView>(mob: &mut C) -> Option<[f64; 3]> {
     let here = section_of(mob.body().block_position());
-    let sections: Vec<[i32; 3]> = section_cube(here, SECTION_SCAN_RADIUS).filter(|&section| mob.sections_to_village(section) == 0).collect();
+    let sections: Vec<[i32; 3]> = section_cube(here, SECTION_SCAN_RADIUS)
+        .filter(|&section| mob.sections_to_village(section) == 0)
+        .collect();
     if sections.is_empty() {
         return None;
     }
@@ -246,13 +261,21 @@ fn surface_block<C: VillageView>(mob: &C, [x, _, z]: [i32; 3]) -> [i32; 3] {
 }
 
 fn closer_to_center_than([x, y, z]: [i32; 3], position: [f64; 3], distance: f64) -> bool {
-    let (dx, dy, dz) = (f64::from(x) + CENTER - position[0], f64::from(y) + CENTER - position[1], f64::from(z) + CENTER - position[2]);
+    let (dx, dy, dz) = (
+        f64::from(x) + CENTER - position[0],
+        f64::from(y) + CENTER - position[1],
+        f64::from(z) + CENTER - position[2],
+    );
     dx * dx + dy * dy + dz * dz < distance * distance
 }
 
 fn normalize([x, y, z]: [f64; 3]) -> [f64; 3] {
     let length = (x * x + y * y + z * z).sqrt();
-    if length < NORMALIZE_MIN { [0.0; 3] } else { [x / length, y / length, z / length] }
+    if length < NORMALIZE_MIN {
+        [0.0; 3]
+    } else {
+        [x / length, y / length, z / length]
+    }
 }
 
 impl<C: VillageView> Goal<C> for StrollThroughVillageGoal {
@@ -261,14 +284,20 @@ impl<C: VillageView> Goal<C> for StrollThroughVillageGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        if mob.has_controlling_passenger() || mob.bright_outside() || mob.random().next_int_bounded(self.interval) != 0 {
+        if mob.has_controlling_passenger()
+            || mob.bright_outside()
+            || mob.random().next_int_bounded(self.interval) != 0
+        {
             return false;
         }
         let block = mob.body().block_position();
         if !close_to_village(mob, block, NEAR_VILLAGE_SECTIONS) {
             return false;
         }
-        let position = land_random_pos_weighted(mob, WANDER_HORIZONTAL, STROLL_VERTICAL, |mob, block| -f64::from(mob.sections_to_village(section_of(block))));
+        let position =
+            land_random_pos_weighted(mob, WANDER_HORIZONTAL, STROLL_VERTICAL, |mob, block| {
+                -f64::from(mob.sections_to_village(section_of(block)))
+            });
         self.wanted = position.map(block_of);
         self.wanted.is_some()
     }
@@ -306,7 +335,11 @@ pub struct MoveThroughVillageGoal {
 }
 
 impl MoveThroughVillageGoal {
-    pub fn new(speed_modifier: f64, only_at_night: bool, distance_to_poi: i32) -> MoveThroughVillageGoal {
+    pub fn new(
+        speed_modifier: f64,
+        only_at_night: bool,
+        distance_to_poi: i32,
+    ) -> MoveThroughVillageGoal {
         MoveThroughVillageGoal {
             speed_modifier,
             only_at_night,
@@ -317,7 +350,9 @@ impl MoveThroughVillageGoal {
     }
 
     fn unvisited<C: VillageView>(&self, mob: &mut C, center: [i32; 3]) -> Option<[i32; 3]> {
-        mob.village_pois(center, POI_RADIUS).into_iter().find(|poi| !self.visited.contains(poi))
+        mob.village_pois(center, POI_RADIUS)
+            .into_iter()
+            .find(|poi| !self.visited.contains(poi))
     }
 
     fn poi_weight<C: VillageView>(&self, mob: &mut C, block: [i32; 3], from: [i32; 3]) -> f64 {
@@ -331,7 +366,10 @@ impl MoveThroughVillageGoal {
         -(dx * dx + dy * dy + dz * dz)
     }
 
-    fn path_with_doors<C: VillageWalkerView>(mob: &mut C, block: [i32; 3]) -> Option<Vec<[i32; 3]>> {
+    fn path_with_doors<C: VillageWalkerView>(
+        mob: &mut C,
+        block: [i32; 3],
+    ) -> Option<Vec<[i32; 3]>> {
         let doors = mob.can_deal_with_doors();
         mob.set_can_open_doors(doors);
         let path = mob.create_path_to_block(block, 0);
@@ -343,7 +381,13 @@ impl MoveThroughVillageGoal {
         if let Some(path) = MoveThroughVillageGoal::path_with_doors(mob, self.poi) {
             return Some(path);
         }
-        let step = pos_towards(mob, STROLL_HORIZONTAL, STROLL_VERTICAL, bottom_center(self.poi), SPREAD)?;
+        let step = pos_towards(
+            mob,
+            STROLL_HORIZONTAL,
+            STROLL_VERTICAL,
+            bottom_center(self.poi),
+            SPREAD,
+        )?;
         MoveThroughVillageGoal::path_with_doors(mob, block_of(step))
     }
 }
@@ -367,7 +411,11 @@ impl<C: VillageWalkerView> Goal<C> for MoveThroughVillageGoal {
         if !close_to_village(mob, from, NEAR_VILLAGE_SECTIONS) {
             return false;
         }
-        let Some(position) = land_random_pos_weighted(mob, WANDER_HORIZONTAL, STROLL_VERTICAL, |mob, block| self.poi_weight(mob, block, from)) else {
+        let Some(position) =
+            land_random_pos_weighted(mob, WANDER_HORIZONTAL, STROLL_VERTICAL, |mob, block| {
+                self.poi_weight(mob, block, from)
+            })
+        else {
             return false;
         };
         let Some(poi) = self.unvisited(mob, block_of(position)) else {
@@ -395,7 +443,13 @@ impl<C: VillageWalkerView> Goal<C> for MoveThroughVillageGoal {
     }
 
     fn stop(&mut self, mob: &mut C) {
-        if mob.navigation_done() || closer_to_center_than(self.poi, mob.body().position(), f64::from(self.distance_to_poi)) {
+        if mob.navigation_done()
+            || closer_to_center_than(
+                self.poi,
+                mob.body().position(),
+                f64::from(self.distance_to_poi),
+            )
+        {
             self.visited.push(self.poi);
         }
     }

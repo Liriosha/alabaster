@@ -72,7 +72,12 @@ const BYSTANDERS: &[&str] = &[
 const SHOVING_CART: &str = r#"summon minecraft:chest_minecart 0.5 -60 -23.5 {Motion:[0.6d,0d,0d],UUID:[I;6,6,6,11],Tags:["rolled"]}"#;
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "new_minecarts", &[(OPERATOR, carts)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "new_minecarts",
+        &[(OPERATOR, carts)],
+    )
 }
 
 fn run(session: &mut Session, command: &str) {
@@ -81,11 +86,17 @@ fn run(session: &mut Session, command: &str) {
 
 fn carts(session: &mut Session) {
     session.transcript.confirm_teleports = true;
-    session.transcript.hidden_mover_kinds.push(type_id("minecraft:minecart"));
+    session
+        .transcript
+        .hidden_mover_kinds
+        .push(type_id("minecraft:minecart"));
     for command in SETUP {
         run(session, command);
     }
-    session.transcript.hidden_mover_kinds.extend(["minecraft:pig", "minecraft:cow"].map(type_id));
+    session
+        .transcript
+        .hidden_mover_kinds
+        .extend(["minecraft:pig", "minecraft:cow"].map(type_id));
     for mob in BYSTANDERS {
         commands::synced_command(session, mob, STEP);
     }
@@ -93,15 +104,27 @@ fn carts(session: &mut Session) {
         commands::synced_command(session, cart, STEP);
     }
     commands::step_ticks_on_sync(session, session.transcript.time_syncs + 1, ROLL_TICKS);
-    session.transcript.hidden_mover_kinds.push(type_id("minecraft:chest_minecart"));
+    session
+        .transcript
+        .hidden_mover_kinds
+        .push(type_id("minecraft:chest_minecart"));
     commands::synced_command(session, CHEST_CART, STEP);
     commands::synced_command(session, SHOVING_CART, STEP);
     commands::step_ticks_on_sync(session, session.transcript.time_syncs + 1, ROLL_TICKS);
     run(session, PISTON_POWER);
     commands::step_ticks_on_sync(session, session.transcript.time_syncs + 1, ROLL_TICKS);
-    for uuid in (1..=13).map(|index| [6, index]).chain((1..=3).map(|index| [7, index])) {
+    for uuid in (1..=13)
+        .map(|index| [6, index])
+        .chain((1..=3).map(|index| [7, index]))
+    {
         for key in READ.iter().chain(&["Passengers"]) {
-            run(session, &format!(r#"tellraw @s {{"nbt":"{key}","entity":"@e[nbt={{UUID:[I;6,6,{},{}]}},limit=1]"}}"#, uuid[0], uuid[1]));
+            run(
+                session,
+                &format!(
+                    r#"tellraw @s {{"nbt":"{key}","entity":"@e[nbt={{UUID:[I;6,6,{},{}]}},limit=1]"}}"#,
+                    uuid[0], uuid[1]
+                ),
+            );
         }
     }
     placing(session);
@@ -111,10 +134,21 @@ fn carts(session: &mut Session) {
 
 fn placing(session: &mut Session) {
     let clicks = Sequence::default();
-    run(session, "item replace entity @s weapon.mainhand with minecraft:minecart");
+    run(
+        session,
+        "item replace entity @s weapon.mainhand with minecraft:minecart",
+    );
     run(session, "tp @s 4.5 -60 10.5 180 45");
-    session.step("can't place a minecart onto another", &[clicks.click(MAIN_HAND, [3, -60, 8], Direction::Up, TOP)], SETTLE);
-    session.step("places a minecart on a free rail", &[clicks.click(MAIN_HAND, [5, -60, 8], Direction::Up, TOP)], SETTLE);
+    session.step(
+        "can't place a minecart onto another",
+        &[clicks.click(MAIN_HAND, [3, -60, 8], Direction::Up, TOP)],
+        SETTLE,
+    );
+    session.step(
+        "places a minecart on a free rail",
+        &[clicks.click(MAIN_HAND, [5, -60, 8], Direction::Up, TOP)],
+        SETTLE,
+    );
     run(session, "kill @e[type=minecart,tag=!rolled]");
     run(session, "clear @s");
 }

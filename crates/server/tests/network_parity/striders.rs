@@ -39,8 +39,15 @@ const STEERED: &[&str] = &[
     r#"summon strider 2.5 -60 3.5 {NoAI:1b,Silent:1b,Rotation:[0f,0f],equipment:{saddle:{id:"minecraft:saddle"}}}"#,
 ];
 const STEPS: [[f64; 3]; 3] = [[2.7, -60.0, 3.6], [2.9, -60.0, 3.7], [3.1, -60.0, 3.8]];
-const HURTS: &[&str] = &["damage @e[tag=lover,limit=1] 2 minecraft:generic", "damage @e[tag=baby,limit=1] 1 minecraft:magic"];
-const SOAKED: &[&str] = &["fill -4 -60 -4 -2 -60 -2 minecraft:glass", "setblock -3 -60 -3 minecraft:water", r#"summon strider -2.5 -60 -2.5 {NoAI:1b,Health:2f,Tags:["soaked"]}"#];
+const HURTS: &[&str] = &[
+    "damage @e[tag=lover,limit=1] 2 minecraft:generic",
+    "damage @e[tag=baby,limit=1] 1 minecraft:magic",
+];
+const SOAKED: &[&str] = &[
+    "fill -4 -60 -4 -2 -60 -2 minecraft:glass",
+    "setblock -3 -60 -3 minecraft:water",
+    r#"summon strider -2.5 -60 -2.5 {NoAI:1b,Health:2f,Tags:["soaked"]}"#,
+];
 const RECORDS: &[&str] = &[
     "execute if entity @e[tag=plain,nbt={InLove:600}]",
     "execute if entity @e[tag=baby,nbt={Age:-21600}]",
@@ -78,7 +85,12 @@ const WARMTH_RECORDS: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "striders", &[(OPERATOR, herd), (OPERATOR, warmth)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "striders",
+        &[(OPERATOR, herd), (OPERATOR, warmth)],
+    )
 }
 
 fn summon(session: &mut Session, commands: &[&str]) -> i32 {
@@ -87,15 +99,29 @@ fn summon(session: &mut Session, commands: &[&str]) -> i32 {
 }
 
 fn use_on(target: i32, secondary: bool) -> Vec<u8> {
-    play::interact(&play::InteractRequest { entity: target, hand: 0, location: [0.0, 0.5, 0.0], secondary })
+    play::interact(&play::InteractRequest {
+        entity: target,
+        hand: 0,
+        location: [0.0, 0.5, 0.0],
+        secondary,
+    })
 }
 
 fn look(yaw: f32, pitch: f32) -> Vec<u8> {
-    play::move_player(&MovePlayer { position: None, rotation: Some([yaw, pitch]), on_ground: false, horizontal_collision: false })
+    play::move_player(&MovePlayer {
+        position: None,
+        rotation: Some([yaw, pitch]),
+        on_ground: false,
+        horizontal_collision: false,
+    })
 }
 
 fn drive(position: [f64; 3]) -> Vec<u8> {
-    play::move_vehicle(&MoveVehicle { position, rotation: [45.0, 10.0], on_ground: true })
+    play::move_vehicle(&MoveVehicle {
+        position,
+        rotation: [45.0, 10.0],
+        on_ground: true,
+    })
 }
 
 fn sneak_off(session: &mut Session, label: &str) {
@@ -117,15 +143,35 @@ fn herd(session: &mut Session) {
     commands::run(session, SADDLES);
     session.step("saddles a baby strider", &[use_on(baby, false)], SETTLE);
     session.step("saddles a strider", &[use_on(plain, false)], SETTLE);
-    session.step("uses a saddle on a saddled strider", &[use_on(plain, false)], SETTLE);
+    session.step(
+        "uses a saddle on a saddled strider",
+        &[use_on(plain, false)],
+        SETTLE,
+    );
     sneak_off(session, "sneaks off the strider");
     commands::run(session, EMPTY);
-    session.step("uses a saddled strider while sneaking", &[use_on(plain, true)], SETTLE);
-    session.step("mounts the saddled strider", &[use_on(plain, false)], SETTLE);
-    session.step("looks around while riding", &[look(30.0, 10.0), look(-60.0, -20.0)], SETTLE);
+    session.step(
+        "uses a saddled strider while sneaking",
+        &[use_on(plain, true)],
+        SETTLE,
+    );
+    session.step(
+        "mounts the saddled strider",
+        &[use_on(plain, false)],
+        SETTLE,
+    );
+    session.step(
+        "looks around while riding",
+        &[look(30.0, 10.0), look(-60.0, -20.0)],
+        SETTLE,
+    );
     sneak_off(session, "sneaks off again");
     let walled = summon(session, WALLED);
-    session.step("mounts a strider beside a wall", &[use_on(walled, false)], SETTLE);
+    session.step(
+        "mounts a strider beside a wall",
+        &[use_on(walled, false)],
+        SETTLE,
+    );
     sneak_off(session, "sneaks off beside the wall");
     steer(session);
     commands::run(session, HURTS);
@@ -139,10 +185,18 @@ fn herd(session: &mut Session) {
 
 fn steer(session: &mut Session) {
     let steered = summon(session, STEERED);
-    session.step("mounts a strider holding a warped fungus on a stick", &[use_on(steered, false)], SETTLE);
+    session.step(
+        "mounts a strider holding a warped fungus on a stick",
+        &[use_on(steered, false)],
+        SETTLE,
+    );
     session.step("turns the strider", &[look(45.0, 20.0)], SETTLE);
     for (index, step) in STEPS.iter().enumerate() {
-        session.step(&format!("drives the strider ({index})"), &[drive(*step)], SETTLE);
+        session.step(
+            &format!("drives the strider ({index})"),
+            &[drive(*step)],
+            SETTLE,
+        );
     }
     sneak_off(session, "sneaks off the steered strider");
 }

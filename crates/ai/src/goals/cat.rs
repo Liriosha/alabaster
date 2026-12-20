@@ -88,7 +88,8 @@ pub struct CatLieOnBlockGoal {
 impl CatLieOnBlockGoal {
     pub fn new(speed_modifier: f64, search_range: i32) -> CatLieOnBlockGoal {
         CatLieOnBlockGoal {
-            seek: MoveToBlock::new(speed_modifier, search_range, LIE_VERTICAL_SEARCH).starting_vertically_at(LIE_VERTICAL_START),
+            seek: MoveToBlock::new(speed_modifier, search_range, LIE_VERTICAL_SEARCH)
+                .starting_vertically_at(LIE_VERTICAL_START),
         }
     }
 
@@ -208,7 +209,10 @@ impl<C: RelaxerView> Goal<C> for CatRelaxOnOwnerGoal {
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
         let sleeping = self.sleeper(mob).is_some_and(|owner| owner.sleeping);
-        mob.tame() && !mob.ordered_to_sit() && sleeping && self.spot.is_some_and(|spot| !mob.cat_relaxing_near(spot))
+        mob.tame()
+            && !mob.ordered_to_sit()
+            && sleeping
+            && self.spot.is_some_and(|spot| !mob.cat_relaxing_near(spot))
     }
 
     fn start(&mut self, mob: &mut C) {
@@ -246,7 +250,13 @@ impl<C: RelaxerView> Goal<C> for CatRelaxOnOwnerGoal {
             return;
         }
         let (body, _) = mob.parts();
-        let [y_rot, x_rot] = look_at_rotation(body.position(), body.eye_y(), &owner.glimpse, [body.y_rot(), body.x_rot()], RELAX_LOOK);
+        let [y_rot, x_rot] = look_at_rotation(
+            body.position(),
+            body.eye_y(),
+            &owner.glimpse,
+            [body.y_rot(), body.x_rot()],
+            RELAX_LOOK,
+        );
         body.set_x_rot(x_rot);
         body.set_y_rot(y_rot);
         mob.set_relax_state_one(true);

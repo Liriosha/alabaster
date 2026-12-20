@@ -76,7 +76,11 @@ pub struct Node {
 impl Node {
     #[inline(always)]
     pub fn unpack(node: i64) -> Node {
-        Node { x: node_x(node), y: node_y(node), z: node_z(node) }
+        Node {
+            x: node_x(node),
+            y: node_y(node),
+            z: node_z(node),
+        }
     }
 
     #[inline(always)]
@@ -87,7 +91,11 @@ impl Node {
     #[inline(always)]
     pub fn step(self, direction: Direction) -> Node {
         let [dx, dy, dz] = direction.step();
-        Node { x: self.x + dx, y: self.y + dy, z: self.z + dz }
+        Node {
+            x: self.x + dx,
+            y: self.y + dy,
+            z: self.z + dz,
+        }
     }
 
     #[inline(always)]
@@ -103,7 +111,9 @@ impl Node {
 
 #[inline(always)]
 pub fn block_node(x: i32, y: i32, z: i32) -> i64 {
-    (i64::from(x) & HORIZONTAL_MASK) << X_OFFSET | i64::from(y) & Y_MASK | (i64::from(z) & HORIZONTAL_MASK) << Z_OFFSET
+    (i64::from(x) & HORIZONTAL_MASK) << X_OFFSET
+        | i64::from(y) & Y_MASK
+        | (i64::from(z) & HORIZONTAL_MASK) << Z_OFFSET
 }
 
 #[inline(always)]
@@ -152,7 +162,11 @@ pub fn section_z(section: i64) -> i32 {
 }
 
 pub fn section_offset(section: i64, dx: i32, dy: i32, dz: i32) -> i64 {
-    section_node(section_x(section) + dx, section_y(section) + dy, section_z(section) + dz)
+    section_node(
+        section_x(section) + dx,
+        section_y(section) + dy,
+        section_z(section) + dz,
+    )
 }
 
 pub fn block_to_section(node: i64) -> i64 {

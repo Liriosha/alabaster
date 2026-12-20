@@ -8,8 +8,9 @@ use super::components::{Collected, ItemView, id, read};
 const LOCK: &str = "lock";
 const LOCK_COMPONENT: &str = "minecraft:lock";
 
-static NO_LOCK: LazyLock<Value> =
-    LazyLock::new(|| read(LOCK_COMPONENT, &Tag::Compound(Compound::new())).expect("an empty item predicate decodes"));
+static NO_LOCK: LazyLock<Value> = LazyLock::new(|| {
+    read(LOCK_COMPONENT, &Tag::Compound(Compound::new())).expect("an empty item predicate decodes")
+});
 
 pub fn load(tag: &Compound) -> Option<Value> {
     read(LOCK_COMPONENT, tag.get(LOCK)?)

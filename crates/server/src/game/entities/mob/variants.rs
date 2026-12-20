@@ -67,10 +67,17 @@ impl Variants {
             return None;
         };
         let key = (self.sound_registry.as_ptr() as usize, id, baby, voice as u8);
-        if let Some(found) = VOICES.with_borrow(|voices| voices.iter().find(|(seen, _)| *seen == key).map(|&(_, found)| found)) {
+        if let Some(found) = VOICES.with_borrow(|voices| {
+            voices
+                .iter()
+                .find(|(seen, _)| *seen == key)
+                .map(|&(_, found)| found)
+        }) {
             return found;
         }
-        let found = self.sound_variant(data).and_then(|variant| variant_sound(self.sound_registry, variant, baby, voice.key()));
+        let found = self
+            .sound_variant(data)
+            .and_then(|variant| variant_sound(self.sound_registry, variant, baby, voice.key()));
         VOICES.with_borrow_mut(|voices| voices.push((key, found)));
         found
     }
@@ -79,7 +86,12 @@ impl Variants {
         fixed_step(self.voice(data, baby, Voice::Step))
     }
 
-    pub fn finalize_spawn(&self, data: &mut SynchedData, context: &SpawnContext, random: &mut impl RandomSource) {
+    pub fn finalize_spawn(
+        &self,
+        data: &mut SynchedData,
+        context: &SpawnContext,
+        random: &mut impl RandomSource,
+    ) {
         if let Some(variant) = select_variant(self.variant_registry, context, random) {
             set_key_in(data, self.variant, self.variant_registry, variant);
         }
@@ -128,5 +140,9 @@ impl Variants {
 }
 
 pub fn fixed_step(sound: Option<SoundEvent>) -> StepSound {
-    sound.map_or(StepSound::Silent, |sound| StepSound::Fixed { sound, volume: STEP_VOLUME, pitch: STEP_PITCH })
+    sound.map_or(StepSound::Silent, |sound| StepSound::Fixed {
+        sound,
+        volume: STEP_VOLUME,
+        pitch: STEP_PITCH,
+    })
 }

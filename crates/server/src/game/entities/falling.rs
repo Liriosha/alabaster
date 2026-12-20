@@ -6,25 +6,25 @@ use calcite_worldgen::feature::survive::can_survive;
 
 use super::data::{SILENT, SynchedData};
 use super::entity::{Behavior, Entity};
-use super::sections::block_of;
+use super::falling_land::{Crack, Hurting, land};
 use super::load_codecs::compound_tag;
+use super::sections::block_of;
 use super::states::{block_state, encode_state};
-use crate::game::value_input::Input;
 use super::tick::Effect;
 use super::vibrations::vibration_source;
-use super::falling_land::{Crack, Hurting, land};
-use crate::world::game_events::Context;
 use crate::game::play::body::{Landing, Place};
 use crate::game::play::pack_block_position;
+use crate::game::value_input::Input;
 use crate::physics::length_squared;
+use crate::world::blocks::UPDATE_ALL;
 use crate::world::clip::ClipFluid;
+use crate::world::destroy_event::destroyed_by;
+use crate::world::falling::{Fall, is_free};
+use crate::world::game_events::Context;
 use crate::world::interaction::solidified_powder;
+use crate::world::portal_kind::END;
 use crate::world::{Level, World};
 use calcite_physics::ClipBlock;
-use crate::world::falling::{Fall, is_free};
-use crate::world::portal_kind::END;
-use crate::world::blocks::UPDATE_ALL;
-use crate::world::destroy_event::destroyed_by;
 
 const GRAVITY: f64 = 0.04;
 const AIR_DRAG: f32 = 0.98;
@@ -109,7 +109,10 @@ impl FallingState {
 pub fn start_falling(entity: &mut Entity, fall: &Fall) {
     let [x, y, z] = fall.pos;
     entity.body.position = [f64::from(x) + CENTER, f64::from(y), f64::from(z) + CENTER];
-    entity.data.set(START_POS, EntityValue::BlockPos(pack_block_position(x, y, z)));
+    entity.data.set(
+        START_POS,
+        EntityValue::BlockPos(pack_block_position(x, y, z)),
+    );
     let falling = state(entity);
     falling.state = fall.state;
     falling.cancel_drop = !fall.drops;
@@ -121,7 +124,9 @@ pub fn start_falling(entity: &mut Entity, fall: &Fall) {
 }
 
 fn sand() -> BlockState {
-    Block::from_name(SAND).expect("vanilla has sand").default_state()
+    Block::from_name(SAND)
+        .expect("vanilla has sand")
+        .default_state()
 }
 
 pub fn is_anvil(block: Block) -> bool {
@@ -139,7 +144,12 @@ fn state(entity: &mut Entity) -> &mut FallingState {
     }
 }
 
-pub fn tick(entity: &mut Entity, world: &mut World, level: usize, entity_drops: bool) -> Vec<Effect> {
+pub fn tick(
+    entity: &mut Entity,
+    world: &mut World,
+    level: usize,
+    entity_drops: bool,
+) -> Vec<Effect> {
     let mut effects = Vec::new();
     if state(entity).state.is_air() {
         entity.removed = true;
@@ -152,12 +162,21 @@ pub fn tick(entity: &mut Entity, world: &mut World, level: usize, entity_drops: 
     let size = entity.size();
     let physique = physique(entity);
     let delta = entity.body.delta;
-    entity.body.move_by(&Place { world, level, size }, &physique, delta);
+    entity
+        .body
+        .move_by(&Place { world, level, size }, &physique, delta);
     entity.apply_block_effects(world, level, old_position, &mut effects);
     let crossed = entity.handle_portal(world, level, &mut effects);
-    let duplicated = crossed.is_some_and(|to| [level, to].iter().any(|&end| world.levels[end].name == END));
+    let duplicated =
+        crossed.is_some_and(|to| [level, to].iter().any(|&end| world.levels[end].name == END));
     if !entity.removed || duplicated {
-        settle(entity, (world, level), (old_position, block), entity_drops, &mut effects);
+        settle(
+            entity,
+            (world, level),
+            (old_position, block),
+            entity_drops,
+            &mut effects,
+        );
     }
     entity.body.delta = entity.body.delta.map(|value| value * f64::from(AIR_DRAG));
     let [vertical, horizontal] = entity.body.collisions();
@@ -171,13 +190,30 @@ fn stuck_in_water(entity: &Entity, place: &Level, old_position: [f64; 3]) -> Opt
     if length_squared(entity.body.delta) <= 1.0 {
         return stuck;
     }
-    let hit = place.clip_for(old_position, entity.body.position, (ClipBlock::Collider, ClipFluid::SourceOnly), &entity.collision_context());
-    if !hit.miss && place.block(hit.pos).fluid().is_water() { Some(hit.pos) } else { stuck }
+    let hit = place.clip_for(
+        old_position,
+        entity.body.position,
+        (ClipBlock::Collider, ClipFluid::SourceOnly),
+        &entity.collision_context(),
+    );
+    if !hit.miss && place.block(hit.pos).fluid().is_water() {
+        Some(hit.pos)
+    } else {
+        stuck
+    }
 }
 
-pub(super) fn land_falling(entity: &mut Entity, (world, level): (&World, usize), landing: &Landing, effects: &mut Vec<Effect>) {
+pub(super) fn land_falling(
+    entity: &mut Entity,
+    (world, level): (&World, usize),
+    landing: &Landing,
+    effects: &mut Vec<Effect>,
+) {
     let falling = state(entity);
-    let hurting = falling.hurt_entities.then_some(Hurting { per_distance: falling.fall_damage_per_distance, max: falling.fall_damage_max });
+    let hurting = falling.hurt_entities.then_some(Hurting {
+        per_distance: falling.fall_damage_per_distance,
+        max: falling.fall_damage_max,
+    });
     let current = falling.state;
     match land(entity, (world, level), (current, landing), hurting, effects) {
         Crack::Kept => {}
@@ -186,9 +222,19 @@ pub(super) fn land_falling(entity: &mut Entity, (world, level): (&World, usize),
     }
 }
 
-fn settle(entity: &mut Entity, (world, level): (&mut World, usize), (old_position, block): ([f64; 3], Block), entity_drops: bool, effects: &mut Vec<Effect>) {
+fn settle(
+    entity: &mut Entity,
+    (world, level): (&mut World, usize),
+    (old_position, block): ([f64; 3], Block),
+    entity_drops: bool,
+    effects: &mut Vec<Effect>,
+) {
     let concrete = state(entity).state.block().shape_rule() == ShapeRule::ConcretePowder;
-    let stuck = if concrete { stuck_in_water(entity, &world.levels[level], old_position) } else { None };
+    let stuck = if concrete {
+        stuck_in_water(entity, &world.levels[level], old_position)
+    } else {
+        None
+    };
     let pos = stuck.unwrap_or_else(|| block_of(entity.body.position));
     let on_ground = entity.body.on_ground;
     let falling = state(entity);
@@ -199,7 +245,11 @@ fn settle(entity: &mut Entity, (world, level): (&mut World, usize), (old_positio
         let outside = pos[1] <= world_level.min_y() || pos[1] > world_level.max_y();
         if time > LOST_AFTER && outside || time > DROPPED_AFTER {
             if dropping {
-                effects.push(Effect::Drop(ItemStack::new(block.item(), 1, Patch::default())));
+                effects.push(Effect::Drop(ItemStack::new(
+                    block.item(),
+                    1,
+                    Patch::default(),
+                )));
             }
             effects.push(Effect::Discard);
         }
@@ -228,7 +278,9 @@ fn settle(entity: &mut Entity, (world, level): (&mut World, usize), (old_positio
             let packed = pack_block_position(pos[0], pos[1], pos[2]);
             let placed = i32::from(world_level.block(pos).id());
             effects.push(Effect::ToTrackers(play::block_update(packed, placed)));
-            effects.push(Effect::ToTrackers(play::add_transient_block(packed, placed)));
+            effects.push(Effect::ToTrackers(play::add_transient_block(
+                packed, placed,
+            )));
             effects.push(Effect::Discard);
             effects.extend(on_land(entity, block, pos));
             let falling = state(entity);
@@ -237,19 +289,29 @@ fn settle(entity: &mut Entity, (world, level): (&mut World, usize), (old_positio
             {
                 world_level.merge_falling_data(pos, data);
             }
-            if let Some(concrete) = solidified_powder(world_level, placing, current, pos).filter(|_| concrete) {
+            if let Some(concrete) =
+                solidified_powder(world_level, placing, current, pos).filter(|_| concrete)
+            {
                 world_level.set_block(pos, concrete, UPDATE_ALL);
             }
         } else if dropping {
             effects.push(Effect::Discard);
             effects.extend(broken_after_fall(entity, block, pos));
-            effects.push(Effect::Drop(ItemStack::new(block.item(), 1, Patch::default())));
+            effects.push(Effect::Drop(ItemStack::new(
+                block.item(),
+                1,
+                Patch::default(),
+            )));
         }
     } else {
         effects.push(Effect::Discard);
         if dropping {
             effects.extend(broken_after_fall(entity, block, pos));
-            effects.push(Effect::Drop(ItemStack::new(block.item(), 1, Patch::default())));
+            effects.push(Effect::Drop(ItemStack::new(
+                block.item(),
+                1,
+                Patch::default(),
+            )));
         }
     }
 }
@@ -265,10 +327,18 @@ fn broken_after_fall(entity: &mut Entity, block: Block, pos: [i32; 3]) -> Vec<Ef
     let falling = state(entity).state;
     let silent = entity.data.boolean(SILENT);
     if is_anvil(block) {
-        return if silent { Vec::new() } else { vec![Effect::LevelEvent(ANVIL_BREAKS, pos, 0)] };
+        return if silent {
+            Vec::new()
+        } else {
+            vec![Effect::LevelEvent(ANVIL_BREAKS, pos, 0)]
+        };
     }
     if let Some(event) = block.speleothem_landing_event() {
-        return if silent { Vec::new() } else { vec![Effect::LevelEvent(event, pos, 0)] };
+        return if silent {
+            Vec::new()
+        } else {
+            vec![Effect::LevelEvent(event, pos, 0)]
+        };
     }
     if block.shape_rule() != ShapeRule::Brushable {
         return Vec::new();
@@ -277,7 +347,11 @@ fn broken_after_fall(entity: &mut Entity, block: Block, pos: [i32; 3]) -> Vec<Ef
     let center = [0, 1, 2].map(|axis| (area.min[axis] + area.max[axis]) * CENTER);
     let context = Context::of(Some(vibration_source(entity)), None);
     vec![
-        Effect::LevelEvent(destroyed_by(silent), center.map(|axis| axis.floor() as i32), i32::from(falling.id())),
+        Effect::LevelEvent(
+            destroyed_by(silent),
+            center.map(|axis| axis.floor() as i32),
+            i32::from(falling.id()),
+        ),
         Effect::GameEvent(GameEvent::named(BLOCK_DESTROY), center, context),
     ]
 }

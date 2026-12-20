@@ -43,7 +43,9 @@ impl Level {
 
     pub(in crate::world) fn grows_now(&mut self, block: Block, pos: Pos) -> bool {
         let speed = self.growth_speed(block, pos);
-        self.random.next_int_bounded((GROWTH_ODDS / speed) as i32 + 1) == 0
+        self.random
+            .next_int_bounded((GROWTH_ODDS / speed) as i32 + 1)
+            == 0
     }
 
     fn growth_speed(&self, kind: Block, [x, y, z]: Pos) -> f32 {
@@ -53,7 +55,11 @@ impl Level {
                 let soil = self.block([x + dx, y - 1, z + dz]);
                 let mut soil_speed = 0.0f32;
                 if known().grows_crops.contains(soil) {
-                    soil_speed = if number(soil, MOISTURE) > 0 { MOIST_SPEED } else { DRY_SPEED };
+                    soil_speed = if number(soil, MOISTURE) > 0 {
+                        MOIST_SPEED
+                    } else {
+                        DRY_SPEED
+                    };
                 }
                 if dx != 0 || dz != 0 {
                     soil_speed /= NEIGHBOR_SHARE;
@@ -64,7 +70,12 @@ impl Level {
         let same = |pos: Pos| self.block(pos).block() == kind;
         let horizontal = same([x - 1, y, z]) || same([x + 1, y, z]);
         let vertical = same([x, y, z - 1]) || same([x, y, z + 1]);
-        let diagonal = || same([x - 1, y, z - 1]) || same([x + 1, y, z - 1]) || same([x + 1, y, z + 1]) || same([x - 1, y, z + 1]);
+        let diagonal = || {
+            same([x - 1, y, z - 1])
+                || same([x + 1, y, z - 1])
+                || same([x + 1, y, z + 1])
+                || same([x - 1, y, z + 1])
+        };
         if horizontal && vertical || diagonal() {
             speed /= CROWDED;
         }

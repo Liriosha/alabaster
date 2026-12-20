@@ -2,11 +2,13 @@ use crate::outbox::Outbox;
 use calcite_data::tags;
 use calcite_items::{EquipmentSlot, ItemStack, Value};
 
-
 use super::PlayListener;
 use super::block_item::Used;
 use crate::game::{Shared, send};
-use crate::world::maps::{CarriedBy, Carrier, CarrierKey, MapStore, ScanCursor, Scanner, StaticDecoration, banner_at, map_id, same_map};
+use crate::world::maps::{
+    CarriedBy, Carrier, CarrierKey, MapStore, ScanCursor, Scanner, StaticDecoration, banner_at,
+    map_id, same_map,
+};
 use crate::world::{Level, World};
 
 const ITEM_REGISTRY: &str = "minecraft:item";
@@ -58,7 +60,12 @@ pub fn static_decorations(stack: &ItemStack) -> Vec<StaticDecoration> {
         .iter()
         .filter_map(|(key, entry)| match (key, entry) {
             (Value::String(key), Value::Record(fields)) => match fields.as_slice() {
-                [Value::Reference(kind), Value::Double(x), Value::Double(z), Value::Float(rotation)] => Some(StaticDecoration {
+                [
+                    Value::Reference(kind),
+                    Value::Double(x),
+                    Value::Double(z),
+                    Value::Float(rotation),
+                ] => Some(StaticDecoration {
                     key: key.clone(),
                     kind: *kind,
                     x: *x,
@@ -73,12 +80,17 @@ pub fn static_decorations(stack: &ItemStack) -> Vec<StaticDecoration> {
 }
 
 fn is_invisibility_equipment(stack: &ItemStack) -> bool {
-    tags().get(ITEM_REGISTRY, MAP_INVISIBILITY).is_some_and(|members| members.contains(&stack.item))
+    tags()
+        .get(ITEM_REGISTRY, MAP_INVISIBILITY)
+        .is_some_and(|members| members.contains(&stack.item))
 }
 
 impl PlayListener {
     fn carrier_key(&self) -> CarrierKey {
-        CarrierKey { entity_id: self.entity_id, life: self.life }
+        CarrierKey {
+            entity_id: self.entity_id,
+            life: self.life,
+        }
     }
 
     pub fn map_carrier(&self) -> MapCarrier {
@@ -110,7 +122,13 @@ impl PlayListener {
             .any(|held| same_map(held, stack.item, id))
     }
 
-    pub(super) fn tick_map(&self, stack: &ItemStack, in_hand: bool, world: &mut World, carriers: &[MapCarrier]) {
+    pub(super) fn tick_map(
+        &self,
+        stack: &ItemStack,
+        in_hand: bool,
+        world: &mut World,
+        carriers: &[MapCarrier],
+    ) {
         let Some(id) = map_id(stack) else {
             return;
         };
@@ -132,7 +150,12 @@ impl PlayListener {
             hidden: false,
             removed: false,
         };
-        let others = |key: CarrierKey| carriers.iter().find(|carrier| carrier.key == key).map(|carrier| carrier.carrier(stack.item, id, levels));
+        let others = |key: CarrierKey| {
+            carriers
+                .iter()
+                .find(|carrier| carrier.key == key)
+                .map(|carrier| carrier.carrier(stack.item, id, levels))
+        };
         let decorations = static_decorations(stack);
         map.tick_carried_by(CarriedBy {
             ticking: &ticking,
@@ -144,7 +167,13 @@ impl PlayListener {
         if map.locked || !in_hand {
             return;
         }
-        let Some(mut cursor) = map.start_scan(&Scanner { level, key: ticking.key, name: &self.profile.name, x, z }) else {
+        let Some(mut cursor) = map.start_scan(&Scanner {
+            level,
+            key: ticking.key,
+            name: &self.profile.name,
+            x,
+            z,
+        }) else {
             return;
         };
         drop(maps);
@@ -161,7 +190,10 @@ impl PlayListener {
                 return;
             };
             world.load_full_now(self.level, &[chunk]);
-            if world.levels[self.level].loaded_chunk(chunk.0, chunk.1).is_none() {
+            if world.levels[self.level]
+                .loaded_chunk(chunk.0, chunk.1)
+                .is_none()
+            {
                 cursor.give_up(chunk);
             }
         }
@@ -169,20 +201,36 @@ impl PlayListener {
 
     pub(super) fn send_map_updates(&self, commands: &Outbox, maps: &mut MapStore) {
         for slot in 0..self.inventory.size() {
-            let Some(id) = self.inventory.get(slot).filter(|stack| !stack.is_empty()).and_then(map_id) else {
+            let Some(id) = self
+                .inventory
+                .get(slot)
+                .filter(|stack| !stack.is_empty())
+                .and_then(map_id)
+            else {
                 continue;
             };
-            if let Some(packet) = maps.get(id).and_then(|map| map.update_packet(id, self.carrier_key())) {
+            if let Some(packet) = maps
+                .get(id)
+                .and_then(|map| map.update_packet(id, self.carrier_key()))
+            {
                 send(commands, packet);
             }
         }
     }
 
-    pub(super) fn toggle_map_banner(&self, stack: &ItemStack, pos: [i32; 3], shared: &mut Shared) -> Option<Used> {
+    pub(super) fn toggle_map_banner(
+        &self,
+        stack: &ItemStack,
+        pos: [i32; 3],
+        shared: &mut Shared,
+    ) -> Option<Used> {
         let world = &mut shared.world;
         let level = &world.levels[self.level];
         let block = u32::from(level.block(pos).block().id());
-        if !tags().get(BLOCK_REGISTRY, BANNERS).is_some_and(|members| members.contains(&block)) {
+        if !tags()
+            .get(BLOCK_REGISTRY, BANNERS)
+            .is_some_and(|members| members.contains(&block))
+        {
             return None;
         }
         let mut maps = world.maps.lock();
@@ -190,6 +238,10 @@ impl PlayListener {
             Some(map) => map.toggle_banner(banner_at(level, pos), pos, level.game_time()),
             None => true,
         };
-        Some(if toggled { Used::Success { to_self: false } } else { Used::Fail })
+        Some(if toggled {
+            Used::Success { to_self: false }
+        } else {
+            Used::Fail
+        })
     }
 }

@@ -1,5 +1,5 @@
-use serde::{Deserialize, Serialize};
 use calcite_protocol::Reader;
+use serde::{Deserialize, Serialize};
 
 use super::join::{Replies, Transcript, play_packet};
 use super::normalize::hex;

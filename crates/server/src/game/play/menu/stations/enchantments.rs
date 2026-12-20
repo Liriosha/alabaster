@@ -15,7 +15,11 @@ pub(super) fn is_book(stack: &ItemStack) -> bool {
 }
 
 fn component_of(stack: &ItemStack) -> &'static str {
-    if is_book(stack) { STORED_ENCHANTMENTS } else { ENCHANTMENTS }
+    if is_book(stack) {
+        STORED_ENCHANTMENTS
+    } else {
+        ENCHANTMENTS
+    }
 }
 
 fn levels(value: Option<&Value>) -> Vec<(u32, i32)> {
@@ -36,7 +40,8 @@ pub(super) fn can_store(stack: &ItemStack) -> bool {
 }
 
 pub(super) fn has_any(stack: &ItemStack) -> bool {
-    !levels(stack.component(ENCHANTMENTS)).is_empty() || !levels(stack.component(STORED_ENCHANTMENTS)).is_empty()
+    !levels(stack.component(ENCHANTMENTS)).is_empty()
+        || !levels(stack.component(STORED_ENCHANTMENTS)).is_empty()
 }
 
 pub(super) fn set(stack: &mut ItemStack, enchantments: &[(u32, i32)]) {

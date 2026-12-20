@@ -38,11 +38,37 @@ properties = [["name", "string"], ["protocol", "integer"]]
 
 [[components]]
 name = "server_state"
-properties = [["started", "boolean"], ["players", "$player[]"], ["version", "$version"]]
+properties = [
+  [
+    "started",
+    "boolean",
+  ],
+  [
+    "players",
+    "$player[]",
+  ],
+  [
+    "version",
+    "$version",
+  ],
+]
 
 [[components]]
 name = "typed_game_rule"
-properties = [["key", "string"], ["value", "boolean|integer"], ["type", "enum:integer,boolean"]]
+properties = [
+  [
+    "key",
+    "string",
+  ],
+  [
+    "value",
+    "boolean|integer",
+  ],
+  [
+    "type",
+    "enum:integer,boolean",
+  ],
+]
 
 [[components]]
 name = "untyped_game_rule"
@@ -50,11 +76,37 @@ properties = [["key", "string"], ["value", "boolean|integer"]]
 
 [[components]]
 name = "message"
-properties = [["literal", "string"], ["translatable", "string"], ["translatableParams", "string[]"]]
+properties = [
+  [
+    "literal",
+    "string",
+  ],
+  [
+    "translatable",
+    "string",
+  ],
+  [
+    "translatableParams",
+    "string[]",
+  ],
+]
 
 [[components]]
 name = "system_message"
-properties = [["message", "$message"], ["overlay", "boolean"], ["receivingPlayers", "$player[]"]]
+properties = [
+  [
+    "message",
+    "$message",
+  ],
+  [
+    "overlay",
+    "boolean",
+  ],
+  [
+    "receivingPlayers",
+    "$player[]",
+  ],
+]
 
 [[components]]
 name = "kick_player"
@@ -62,19 +114,87 @@ properties = [["message", "$message"], ["player", "$player"]]
 
 [[components]]
 name = "operator"
-properties = [["player", "$player"], ["bypassesPlayerLimit", "boolean"], ["permissionLevel", "integer"]]
+properties = [
+  [
+    "player",
+    "$player",
+  ],
+  [
+    "bypassesPlayerLimit",
+    "boolean",
+  ],
+  [
+    "permissionLevel",
+    "integer",
+  ],
+]
 
 [[components]]
 name = "incoming_ip_ban"
-properties = [["player", "$player"], ["ip", "string"], ["reason", "string"], ["source", "string"], ["expires", "string"]]
+properties = [
+  [
+    "player",
+    "$player",
+  ],
+  [
+    "ip",
+    "string",
+  ],
+  [
+    "reason",
+    "string",
+  ],
+  [
+    "source",
+    "string",
+  ],
+  [
+    "expires",
+    "string",
+  ],
+]
 
 [[components]]
 name = "ip_ban"
-properties = [["ip", "string"], ["reason", "string"], ["source", "string"], ["expires", "string"]]
+properties = [
+  [
+    "ip",
+    "string",
+  ],
+  [
+    "reason",
+    "string",
+  ],
+  [
+    "source",
+    "string",
+  ],
+  [
+    "expires",
+    "string",
+  ],
+]
 
 [[components]]
 name = "user_ban"
-properties = [["player", "$player"], ["reason", "string"], ["source", "string"], ["expires", "string"]]
+properties = [
+  [
+    "player",
+    "$player",
+  ],
+  [
+    "reason",
+    "string",
+  ],
+  [
+    "source",
+    "string",
+  ],
+  [
+    "expires",
+    "string",
+  ],
+]
 
 # Incoming methods. param and result are [name, schema]; a method without param takes none.
 [[methods]]

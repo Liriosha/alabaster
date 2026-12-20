@@ -1,13 +1,13 @@
 mod blocks;
 mod bone_meal;
 mod cave_defs;
-pub mod defs;
 mod decorate;
+pub mod defs;
 pub(crate) mod edges;
 mod java_set;
-mod nether_defs;
 mod kinds;
 pub mod level;
+mod nether_defs;
 mod placement;
 mod predicate;
 mod random;
@@ -21,17 +21,19 @@ pub mod traits;
 pub mod tree;
 mod values;
 
+pub use crate::tables::features::inline_feature;
 pub use blocks::leaf_distance;
 pub use bone_meal::{bone_meal_features, huge_mushroom_radius, named_feature};
 pub use decorate::{Decorator, place_feature, placed_feature};
+pub use edges::{Bounds, VoxelShape, update_shape_at_edge};
+pub use kinds::bonus_chest::place as place_bonus_chest;
+pub use kinds::end::{
+    Crystal, chorus_connected, gateway as place_gateway, island, spikes as place_spikes, spikes_for,
+};
 pub use kinds::mossy_carpet::{topper_with as pale_moss_topper, updated as pale_moss_updated};
 pub use kinds::multiface::Spreader as MultifaceSpreader;
-pub use kinds::end::{Crystal, chorus_connected, gateway as place_gateway, island, spikes as place_spikes, spikes_for};
-pub use kinds::bonus_chest::place as place_bonus_chest;
 pub use kinds::place_on_any_level;
-pub use crate::tables::features::inline_feature;
 pub use kinds::sculk::{Cursor as SculkCursor, SculkConfig, SculkLevel, SculkSpreader};
-pub use random::{WorldgenRandom, set_decoration_seed};
-pub use edges::{Bounds, VoxelShape, update_shape_at_edge};
 pub use level::{FeatureLevel, LevelReader, PosKind};
+pub use random::{WorldgenRandom, set_decoration_seed};
 pub use region::{Region, RegionLight};

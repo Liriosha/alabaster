@@ -1,5 +1,5 @@
-use std::time::Duration;
 use crate::clock::Moment;
+use std::time::Duration;
 
 const FULL_TICK: usize = 0;
 const TICK_SERVER_METHOD: usize = 1;
@@ -19,7 +19,13 @@ pub(in crate::game) struct TickTimeLogger {
 impl Default for TickTimeLogger {
     fn default() -> TickTimeLogger {
         let now = Moment::now();
-        TickTimeLogger { enabled: false, sample: [0; DIMENSIONS], last_tick: now, tasks_started: now, idle: Duration::ZERO }
+        TickTimeLogger {
+            enabled: false,
+            sample: [0; DIMENSIONS],
+            last_tick: now,
+            tasks_started: now,
+            idle: Duration::ZERO,
+        }
     }
 }
 
@@ -53,7 +59,8 @@ impl TickTimeLogger {
 
     pub(in crate::game) fn finish_tasks(&mut self) {
         if self.enabled {
-            self.sample[SCHEDULED_TASKS] = nanos(self.tasks_started.elapsed().saturating_sub(self.idle));
+            self.sample[SCHEDULED_TASKS] =
+                nanos(self.tasks_started.elapsed().saturating_sub(self.idle));
             self.sample[IDLE] = nanos(self.idle);
         }
     }

@@ -19,7 +19,13 @@ fn custom_density_functions_match_vanilla() {
     let pack = format!("{}/{PACK}", env!("CARGO_MANIFEST_DIR"));
     match load(&PackSource::new(&pack), &WORLD_REGISTRIES, plain_text) {
         Ok(registries) => calcite_worldgen::tables::install(&registries),
-        Err(errors) => panic!("the test pack loads: {:?}", errors.iter().map(|error| error.exception.join(" / ")).collect::<Vec<_>>()),
+        Err(errors) => panic!(
+            "the test pack loads: {:?}",
+            errors
+                .iter()
+                .map(|error| error.exception.join(" / "))
+                .collect::<Vec<_>>()
+        ),
     }
     let mut out = Output::default();
     for seed in SEEDS {

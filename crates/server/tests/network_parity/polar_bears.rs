@@ -47,10 +47,20 @@ fn floe(party: &mut Party<'_>) {
     commands(party, SETUP, SETTLE);
     freeze(party);
     let bears = commands(party, FLOE, SETTLE);
-    party.step_for(OPERATOR, "taps a bear", &[select(EMPTY), use_on(bears[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "taps a bear",
+        &[select(EMPTY), use_on(bears[0])],
+        SETTLE,
+    );
     commands(party, BLOWS, SETTLE);
     commands(party, KILLS, DYING);
     commands(party, THAW, SETTLE);
-    party.step_for(OPERATOR, "hatches a cub", &[select(EGG), use_on(bears[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "hatches a cub",
+        &[select(EGG), use_on(bears[0])],
+        SETTLE,
+    );
     commands(party, LOOKS, SETTLE);
 }

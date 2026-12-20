@@ -1,4 +1,4 @@
-use calcite_data::{entry_id};
+use calcite_data::entry_id;
 use calcite_items::enchanting::{enchantment_cost, select_enchantments};
 use calcite_items::{ItemStack, Patch, registry_tag};
 use calcite_parity::{compare_lines, run_java};
@@ -24,7 +24,8 @@ fn enchantment_name(id: u32) -> &'static str {
 }
 
 fn number<T: std::str::FromStr>(text: &str) -> T {
-    text.parse().unwrap_or_else(|_| panic!("{text} is a number"))
+    text.parse()
+        .unwrap_or_else(|_| panic!("{text} is a number"))
 }
 
 fn ours(line: &str, table: &[u32]) -> String {
@@ -33,7 +34,9 @@ fn ours(line: &str, table: &[u32]) -> String {
     let stack = stack(fields[1]);
     let mut random = LegacyRandom::new(number(fields[2]));
     let shown = match fields[0] {
-        "cost" => enchantment_cost(&mut random, number(fields[3]), number(fields[4]), &stack).to_string(),
+        "cost" => {
+            enchantment_cost(&mut random, number(fields[3]), number(fields[4]), &stack).to_string()
+        }
         _ => select_enchantments(&mut random, &stack, number(fields[3]), table)
             .into_iter()
             .map(|(enchantment, level)| format!("{}:{level}", enchantment_name(enchantment)))
@@ -48,8 +51,12 @@ fn enchanting_table_rolls_match_vanilla() {
     calcite_parity::install_reference();
     calcite_registries::install_vanilla();
     let vanilla = run_java(MANIFEST_DIR, PROGRAM, &[], &[]);
-    assert!(vanilla.iter().any(|line| line.contains(',')), "some rolls choose several enchantments");
-    let table = registry_tag(ENCHANTMENTS, IN_ENCHANTING_TABLE).expect("vanilla has the enchanting table tag");
+    assert!(
+        vanilla.iter().any(|line| line.contains(',')),
+        "some rolls choose several enchantments"
+    );
+    let table = registry_tag(ENCHANTMENTS, IN_ENCHANTING_TABLE)
+        .expect("vanilla has the enchanting table tag");
     let ours: Vec<String> = vanilla.iter().map(|line| ours(line, &table)).collect();
     compare_lines(&vanilla, &ours);
 }

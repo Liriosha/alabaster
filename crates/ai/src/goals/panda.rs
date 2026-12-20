@@ -1,5 +1,5 @@
-use calcite_random::RandomSource;
 use calcite_java::mth;
+use calcite_random::RandomSource;
 
 use super::animal::BreedGoal;
 use super::avoid::{AvoidEntityGoal, AvoiderView};
@@ -100,7 +100,11 @@ pub trait PandaView: AvoiderView + AnimalView {
     }
 
     fn can_perform_action(&self) -> bool {
-        !self.has(PANDA_ON_BACK) && !self.scared() && !self.eating() && !self.has(PANDA_ROLLING) && !self.has(PANDA_SITTING)
+        !self.has(PANDA_ON_BACK)
+            && !self.scared()
+            && !self.eating()
+            && !self.has(PANDA_ROLLING)
+            && !self.has(PANDA_SITTING)
     }
 
     fn try_to_sit(&mut self)
@@ -126,7 +130,9 @@ pub struct PandaPanicGoal {
 
 impl PandaPanicGoal {
     pub fn new(speed_modifier: f64) -> PandaPanicGoal {
-        PandaPanicGoal { panic: PanicGoal::new(speed_modifier) }
+        PandaPanicGoal {
+            panic: PanicGoal::new(speed_modifier),
+        }
     }
 }
 
@@ -167,12 +173,19 @@ pub struct PandaBreedGoal {
 
 impl PandaBreedGoal {
     pub fn new(speed_modifier: f64) -> PandaBreedGoal {
-        PandaBreedGoal { breed: BreedGoal::new(speed_modifier), unhappy_cooldown: 0 }
+        PandaBreedGoal {
+            breed: BreedGoal::new(speed_modifier),
+            unhappy_cooldown: 0,
+        }
     }
 
     fn can_find_bamboo<C: PandaView>(mob: &C) -> bool {
         let [x, y, z] = mob.body().block_position();
-        (0..BAMBOO_HEIGHT).any(|dy| (-BAMBOO_REACH..=BAMBOO_REACH).any(|dx| (-BAMBOO_REACH..=BAMBOO_REACH).any(|dz| mob.is_bamboo([x + dx, y + dy, z + dz]))))
+        (0..BAMBOO_HEIGHT).any(|dy| {
+            (-BAMBOO_REACH..=BAMBOO_REACH).any(|dx| {
+                (-BAMBOO_REACH..=BAMBOO_REACH).any(|dz| mob.is_bamboo([x + dx, y + dy, z + dz]))
+            })
+        })
     }
 }
 
@@ -192,7 +205,9 @@ impl<C: PandaView> Goal<C> for PandaBreedGoal {
             mob.set_unhappy_counter(UNHAPPY_TICKS);
             self.unhappy_cooldown = mob.tick_count() + UNHAPPY_COOLDOWN;
             let from = origin(mob);
-            let player = Targeting::non_combat().range(BREED_LOOK_RANGE).nearest_player(mob, from, |_| true);
+            let player = Targeting::non_combat()
+                .range(BREED_LOOK_RANGE)
+                .nearest_player(mob, from, |_| true);
             mob.set_panda_look_at(player.map(|player| player.glimpse.id));
         }
         false
@@ -217,7 +232,9 @@ pub struct PandaAttackGoal {
 
 impl PandaAttackGoal {
     pub fn new(speed: f64, following_even_if_not_seen: bool) -> PandaAttackGoal {
-        PandaAttackGoal { melee: MeleeAttackGoal::new(speed, following_even_if_not_seen) }
+        PandaAttackGoal {
+            melee: MeleeAttackGoal::new(speed, following_even_if_not_seen),
+        }
     }
 }
 
@@ -256,8 +273,20 @@ pub struct PandaAvoidGoal {
 }
 
 impl PandaAvoidGoal {
-    pub fn new(threats: Threats, max_dist: f32, walk_speed_modifier: f64, sprint_speed_modifier: f64) -> PandaAvoidGoal {
-        PandaAvoidGoal { avoid: AvoidEntityGoal::new(threats, max_dist, walk_speed_modifier, sprint_speed_modifier) }
+    pub fn new(
+        threats: Threats,
+        max_dist: f32,
+        walk_speed_modifier: f64,
+        sprint_speed_modifier: f64,
+    ) -> PandaAvoidGoal {
+        PandaAvoidGoal {
+            avoid: AvoidEntityGoal::new(
+                threats,
+                max_dist,
+                walk_speed_modifier,
+                sprint_speed_modifier,
+            ),
+        }
     }
 }
 
@@ -291,10 +320,17 @@ fn stays_down<C: PandaView>(mob: &mut C) -> bool {
     if mob.in_water() {
         return false;
     }
-    if !mob.lazy() && mob.random().next_int_bounded(reduced_tick_delay(STAND_UP_ODDS)) == 1 {
+    if !mob.lazy()
+        && mob
+            .random()
+            .next_int_bounded(reduced_tick_delay(STAND_UP_ODDS))
+            == 1
+    {
         return false;
     }
-    mob.random().next_int_bounded(reduced_tick_delay(GET_UP_ODDS)) != 1
+    mob.random()
+        .next_int_bounded(reduced_tick_delay(GET_UP_ODDS))
+        != 1
 }
 
 #[derive(Default)]
@@ -308,7 +344,12 @@ impl<C: PandaView> Goal<C> for PandaSitGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        if self.cooldown > mob.tick_count() || baby(mob) || mob.in_water() || !mob.can_perform_action() || mob.unhappy_counter() > 0 {
+        if self.cooldown > mob.tick_count()
+            || baby(mob)
+            || mob.in_water()
+            || !mob.can_perform_action()
+            || mob.unhappy_counter() > 0
+        {
             return false;
         }
         mob.holding_item() || !mob.edible_items(SIT_SCAN).is_empty()
@@ -355,7 +396,13 @@ impl<C: PandaView> Goal<C> for PandaLieOnBackGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        self.cooldown < mob.tick_count() && mob.lazy() && mob.can_perform_action() && mob.random().next_int_bounded(reduced_tick_delay(LIE_DOWN_ODDS)) == 1
+        self.cooldown < mob.tick_count()
+            && mob.lazy()
+            && mob.can_perform_action()
+            && mob
+                .random()
+                .next_int_bounded(reduced_tick_delay(LIE_DOWN_ODDS))
+                == 1
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
@@ -384,10 +431,17 @@ impl<C: PandaView> Goal<C> for PandaSneezeGoal {
         if !baby(mob) || !mob.can_perform_action() {
             return false;
         }
-        if mob.panda_variant() == PandaGene::Weak && mob.random().next_int_bounded(reduced_tick_delay(WEAK_SNEEZE_ODDS)) == 1 {
+        if mob.panda_variant() == PandaGene::Weak
+            && mob
+                .random()
+                .next_int_bounded(reduced_tick_delay(WEAK_SNEEZE_ODDS))
+                == 1
+        {
             return true;
         }
-        mob.random().next_int_bounded(reduced_tick_delay(SNEEZE_ODDS)) == 1
+        mob.random()
+            .next_int_bounded(reduced_tick_delay(SNEEZE_ODDS))
+            == 1
     }
 
     fn can_continue_to_use(&mut self, _mob: &mut C) -> bool {
@@ -405,7 +459,9 @@ pub struct PandaLookAtPlayerGoal {
 
 impl PandaLookAtPlayerGoal {
     pub fn new(look_distance: f32) -> PandaLookAtPlayerGoal {
-        PandaLookAtPlayerGoal { gaze: Gaze::new(look_distance, LOOK_PROBABILITY, false) }
+        PandaLookAtPlayerGoal {
+            gaze: Gaze::new(look_distance, LOOK_PROBABILITY, false),
+        }
     }
 }
 
@@ -420,8 +476,16 @@ impl<C: PandaView> Goal<C> for PandaLookAtPlayerGoal {
         }
         if mob.panda_look_at().is_none() {
             let from = eye_origin(mob);
-            let riders: Vec<i32> = mob.players().iter().filter(|player| mob.carries(player)).map(|player| player.glimpse.id).collect();
-            let found = self.gaze.targeting().nearest_player(mob, from, |player| !riders.contains(&player.glimpse.id));
+            let riders: Vec<i32> = mob
+                .players()
+                .iter()
+                .filter(|player| mob.carries(player))
+                .map(|player| player.glimpse.id)
+                .collect();
+            let found = self
+                .gaze
+                .targeting()
+                .nearest_player(mob, from, |player| !riders.contains(&player.glimpse.id));
             mob.set_panda_look_at(found.map(|player| player.glimpse.id));
         }
         mob.can_perform_action() && mob.panda_look_at().is_some()
@@ -460,12 +524,23 @@ impl<C: PandaView> Goal<C> for PandaRollGoal {
         }
         let angle = mob.body().y_rot() * mth::DEG_TO_RAD;
         let direction = [-mth::sin(f64::from(angle)), mth::cos(f64::from(angle))];
-        let [x_step, z_step] = direction.map(|axis| if axis.abs() > STEP_THRESHOLD { axis.signum() as i32 } else { 0 });
+        let [x_step, z_step] = direction.map(|axis| {
+            if axis.abs() > STEP_THRESHOLD {
+                axis.signum() as i32
+            } else {
+                0
+            }
+        });
         let [x, y, z] = mob.body().block_position();
         if mob.is_air([x + x_step, y - 1, z + z_step]) {
             return true;
         }
-        if playful && mob.random().next_int_bounded(reduced_tick_delay(PLAYFUL_ROLL_ODDS)) == 1 {
+        if playful
+            && mob
+                .random()
+                .next_int_bounded(reduced_tick_delay(PLAYFUL_ROLL_ODDS))
+                == 1
+        {
             return true;
         }
         mob.random().next_int_bounded(reduced_tick_delay(ROLL_ODDS)) == 1
@@ -491,7 +566,9 @@ pub struct PandaHurtByTargetGoal {
 
 impl PandaHurtByTargetGoal {
     pub fn alerting_others() -> PandaHurtByTargetGoal {
-        PandaHurtByTargetGoal { hurt_by: HurtByTargetGoal::alerting_others(NO_IGNORED) }
+        PandaHurtByTargetGoal {
+            hurt_by: HurtByTargetGoal::alerting_others(NO_IGNORED),
+        }
     }
 }
 

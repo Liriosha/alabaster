@@ -8,14 +8,19 @@ const MAX_Y: i32 = 320;
 
 pub fn parse_state(text: &str) -> BlockState {
     let (name, properties) = match text.split_once('[') {
-        Some((name, rest)) => (name, rest.strip_suffix(']').expect("block properties end with ]")),
+        Some((name, rest)) => (
+            name,
+            rest.strip_suffix(']').expect("block properties end with ]"),
+        ),
         None => (text, ""),
     };
     let block = Block::from_name(name).unwrap_or_else(|| panic!("unknown block {name}"));
     let mut state = block.default_state();
     for pair in properties.split(',').filter(|pair| !pair.is_empty()) {
         let (key, value) = pair.split_once('=').expect("a block property is key=value");
-        state = state.with_named(key, value).unwrap_or_else(|| panic!("{name} has no {key}={value}"));
+        state = state
+            .with_named(key, value)
+            .unwrap_or_else(|| panic!("{name} has no {key}={value}"));
     }
     state
 }
@@ -68,7 +73,10 @@ impl Default for Layout {
 
 fn index([x, y, z]: [i32; 3]) -> Option<usize> {
     let local = [x + HALF, y + HALF, z + HALF];
-    local.iter().all(|value| (0..GRID).contains(value)).then(|| ((local[1] * GRID + local[2]) * GRID + local[0]) as usize)
+    local
+        .iter()
+        .all(|value| (0..GRID).contains(value))
+        .then(|| ((local[1] * GRID + local[2]) * GRID + local[0]) as usize)
 }
 
 impl Layout {
@@ -95,7 +103,9 @@ pub struct View<'a>(pub &'a Layout);
 impl BlockGetter for View<'_> {
     fn block_state(&self, pos: [i32; 3]) -> BlockState {
         if pos[1] < MIN_Y || pos[1] >= MAX_Y {
-            return Block::from_name("minecraft:void_air").expect("void air exists").default_state();
+            return Block::from_name("minecraft:void_air")
+                .expect("void air exists")
+                .default_state();
         }
         self.0.get(pos)
     }

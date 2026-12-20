@@ -2,10 +2,10 @@ use calcite_data::damage_type_ids::{GENERIC, GENERIC_KILL};
 use calcite_data::{damage_types, entity_is};
 use calcite_nbt::Tag;
 
-use super::super::play::{Culprit, DamageSource};
-use super::super::text::Text;
 use super::super::Game;
 use super::super::entities::{Member, mob};
+use super::super::play::{Culprit, DamageSource};
+use super::super::text::Text;
 use super::arguments::{entity, float, identifier, position};
 use super::message::{CommandError, escaped, failure};
 use super::{Ctx, Executor, Target, View};
@@ -25,7 +25,10 @@ pub const EXECUTORS: &[(&str, Executor)] = &[
     ("damage target amount damageType", damage_typed),
     ("damage target amount damageType at location", damage_at),
     ("damage target amount damageType by entity", damage_by),
-    ("damage target amount damageType by entity from cause", damage_by_from),
+    (
+        "damage target amount damageType by entity from cause",
+        damage_by_from,
+    ),
     ("kill", kill_self),
     ("kill targets", kill_targets),
 ];
@@ -40,7 +43,9 @@ fn damage_type(context: &Ctx) -> usize {
 
 fn culprit(game: &Game, context: &Ctx, name: &str) -> Result<(Target, Culprit), CommandError> {
     let target = game.get_entity(entity(context, name), &context.source)?;
-    let view = game.view(target).ok_or_else(|| failure("argument.entity.notfound.entity", Vec::new()))?;
+    let view = game
+        .view(target)
+        .ok_or_else(|| failure("argument.entity.notfound.entity", Vec::new()))?;
     let mut culprit = view.culprit(game).aimed(view.aim(&game.shared));
     if let View::Entity(_, entity) = view {
         culprit.tamer = game.tamer_of(entity);
@@ -55,7 +60,12 @@ fn damage_generic(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
 
 fn damage_typed(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let target = game.get_entity(entity(context, TARGET), &context.source)?;
-    damage(game, context, target, DamageSource::of(damage_type(context)))
+    damage(
+        game,
+        context,
+        target,
+        DamageSource::of(damage_type(context)),
+    )
 }
 
 fn damage_at(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -92,29 +102,49 @@ fn projectile_knockback(game: &Game, direct: Target, target: Target) -> Option<[
     if !entity_is(projectile.kind, PROJECTILE) {
         return None;
     }
-    if POSITIONED_PROJECTILES.iter().any(|class| entity_is(projectile.kind, class)) {
+    if POSITIONED_PROJECTILES
+        .iter()
+        .any(|class| entity_is(projectile.kind, class))
+    {
         let [x, _, z] = game.view(target)?.position();
-        return Some([x - projectile.body.position[0], z - projectile.body.position[2]]);
+        return Some([
+            x - projectile.body.position[0],
+            z - projectile.body.position[2],
+        ]);
     }
     Some([projectile.body.delta[0], projectile.body.delta[2]])
 }
 
-fn hurt(game: &mut Game, target: Target, source: &DamageSource, amount: f32) -> Result<bool, CommandError> {
+fn hurt(
+    game: &mut Game,
+    target: Target,
+    source: &DamageSource,
+    amount: f32,
+) -> Result<bool, CommandError> {
     match target {
         Target::Player(id) => {
             let mut others = Vec::new();
             let hurt = game
-                .with_arena(id, &mut others, |player, arena| player.hurt(source, amount, arena))
+                .with_arena(id, &mut others, |player, arena| {
+                    player.hurt(source, amount, arena)
+                })
                 .unwrap_or(false);
             game.broadcast_from(id, &others);
             game.flush_signals(id);
             Ok(hurt)
         }
-        Target::Entity(level, id) => game.trapping_loot(|game| game.hurt_member(level, Member::Entity(id), source, amount)).map_err(escaped),
+        Target::Entity(level, id) => game
+            .trapping_loot(|game| game.hurt_member(level, Member::Entity(id), source, amount))
+            .map_err(escaped),
     }
 }
 
-fn damage(game: &mut Game, context: &Ctx, target: Target, source: DamageSource) -> Result<i32, CommandError> {
+fn damage(
+    game: &mut Game,
+    context: &Ctx,
+    target: Target,
+    source: DamageSource,
+) -> Result<i32, CommandError> {
     let amount = float(context, AMOUNT);
     let name = game.display_name_of(target);
     if !hurt(game, target, &source, amount)? {
@@ -144,9 +174,15 @@ fn kill(game: &mut Game, context: &Ctx, targets: &[Target]) -> Result<i32, Comma
     for &target in targets {
         let living = game.view(target).is_some_and(View::is_living);
         match target {
-            Target::Entity(level, id) if game.entities[level].get(id).is_some_and(mob::dragon::is_dragon) => {
+            Target::Entity(level, id)
+                if game.entities[level]
+                    .get(id)
+                    .is_some_and(mob::dragon::is_dragon) =>
+            {
                 if named {
-                    only = game.entities[level].get(id).map(|entity| entity.display_name(None));
+                    only = game.entities[level]
+                        .get(id)
+                        .map(|entity| entity.display_name(None));
                 }
                 game.kill_dragon(level, id);
             }
@@ -158,21 +194,32 @@ fn kill(game: &mut Game, context: &Ctx, targets: &[Target]) -> Result<i32, Comma
             }
             Target::Entity(level, id) if !living => {
                 if named {
-                    only = game.entities[level].get(id).map(|entity| entity.display_name(None));
+                    only = game.entities[level]
+                        .get(id)
+                        .map(|entity| entity.display_name(None));
                 }
                 game.kill_hanging(level, id);
                 game.crystal_killed(level, id);
                 game.discard_entity(level, id);
             }
             _ => {
-                let before = (named && matches!(target, Target::Entity(..))).then(|| game.display_name_of(target));
-                hurt(game, target, &DamageSource::of(GENERIC_KILL.get()), f32::MAX)?;
+                let before = (named && matches!(target, Target::Entity(..)))
+                    .then(|| game.display_name_of(target));
+                hurt(
+                    game,
+                    target,
+                    &DamageSource::of(GENERIC_KILL.get()),
+                    f32::MAX,
+                )?;
                 only = before;
             }
         }
     }
-    let single = |name: Tag| Text::translatable("commands.kill.success.single", vec![name]).into_tag();
-    let multiple = |count: i32| Text::translatable("commands.kill.success.multiple", vec![Tag::Int(count)]).into_tag();
+    let single =
+        |name: Tag| Text::translatable("commands.kill.success.single", vec![name]).into_tag();
+    let multiple = |count: i32| {
+        Text::translatable("commands.kill.success.multiple", vec![Tag::Int(count)]).into_tag()
+    };
     match targets {
         [target] => {
             let name = only.unwrap_or_else(|| game.display_name_of(*target));

@@ -3,9 +3,9 @@ use crate::support;
 use std::collections::{HashMap, HashSet};
 
 use calcite_ai::{
-    AvoiderView, BodyRotationControl, BreedGoal, ClimbOnTopOfPowderSnowGoal, Controlled, Controls, FloatGoal, Goal, Home,
-    HopperAvoidGoal, HopperPanicGoal, Hops, LookAtPlayerGoal, MoveStyle, RaidGardenGoal, RandomStrollGoal, Selectors, Sensing,
-    TemptGoal, Threats, server_ai_step,
+    AvoiderView, BodyRotationControl, BreedGoal, ClimbOnTopOfPowderSnowGoal, Controlled, Controls,
+    FloatGoal, Goal, Home, HopperAvoidGoal, HopperPanicGoal, Hops, LookAtPlayerGoal, MoveStyle,
+    RaidGardenGoal, RandomStrollGoal, Selectors, Sensing, TemptGoal, Threats, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -14,8 +14,19 @@ use support::{CARROT, TestMob, angle, bits, item, offset, pitch};
 
 const SEEDS: [i64; 4] = [5, 64, 1999, -321];
 const TICKS: i32 = 2500;
-const LABELS: [&str; 11] =
-    ["float", "climb", "panic", "breed", "tempt", "avoidPlayer", "avoidWolf", "avoidMonster", "raid", "stroll", "lookAtPlayer"];
+const LABELS: [&str; 11] = [
+    "float",
+    "climb",
+    "panic",
+    "breed",
+    "tempt",
+    "avoidPlayer",
+    "avoidWolf",
+    "avoidMonster",
+    "raid",
+    "stroll",
+    "lookAtPlayer",
+];
 const BABY_AGE: i32 = -24000;
 
 type Goals = Selectors<dyn Goal<World>>;
@@ -45,7 +56,10 @@ fn change(world: &mut World) {
         }
         8 => {
             let player = &mut world.players[script.next_int_bounded(2) as usize];
-            player.hands = [item(script.next_int_bounded(4)), item(script.next_int_bounded(4))];
+            player.hands = [
+                item(script.next_int_bounded(4)),
+                item(script.next_int_bounded(4)),
+            ];
         }
         9 => {
             let player = &mut world.players[script.next_int_bounded(2) as usize];
@@ -55,7 +69,13 @@ fn change(world: &mut World) {
             let player = &mut world.players[script.next_int_bounded(2) as usize];
             player.creative = script.next_int_bounded(3) == 0;
         }
-        11 => world.age = if script.next_int_bounded(3) == 0 { BABY_AGE } else { 0 },
+        11 => {
+            world.age = if script.next_int_bounded(3) == 0 {
+                BABY_AGE
+            } else {
+                0
+            }
+        }
         12 => {
             let other = &mut world.pigs[script.next_int_bounded(3) as usize];
             let x = other.position[0] + offset(script, 3.0);
@@ -81,17 +101,31 @@ fn setup(seed: i64) -> World {
     body.set_y_rot(angle(&mut script));
     body.y_head_rot = angle(&mut script);
     body.y_body_rot = angle(&mut script);
-    let age = if script.next_int_bounded(3) == 0 { BABY_AGE } else { 0 };
+    let age = if script.next_int_bounded(3) == 0 {
+        BABY_AGE
+    } else {
+        0
+    };
     let home = (script.next_int_bounded(4) == 0).then(|| {
         let x = script.next_int_bounded(5) - 2;
         let z = script.next_int_bounded(5) - 2;
-        Home { center: [x, 0, z], radius: 3 + script.next_int_bounded(5) }
+        Home {
+            center: [x, 0, z],
+            radius: 3 + script.next_int_bounded(5),
+        }
     });
     let pigs = (0..3)
         .map(|index| {
             let x = offset(&mut script, 12.0);
             let z = offset(&mut script, 12.0);
-            Pig { id: 10 + index, position: [x, 0.0, z], age: if index == 1 { -100 } else { 0 }, in_love: false, alive: true, panicking: false }
+            Pig {
+                id: 10 + index,
+                position: [x, 0.0, z],
+                age: if index == 1 { -100 } else { 0 },
+                in_love: false,
+                alive: true,
+                panicking: false,
+            }
         })
         .collect();
     let players = (0..2)
@@ -113,7 +147,10 @@ fn setup(seed: i64) -> World {
         })
         .collect();
     let mut controls = Controls::default();
-    controls.movement.style = MoveStyle::Hopping { next_jump_speed: 0.0, in_water: false };
+    controls.movement.style = MoveStyle::Hopping {
+        next_jump_speed: 0.0,
+        in_water: false,
+    };
     World {
         id: 7,
         tick_count: 0,
@@ -155,10 +192,22 @@ fn selectors() -> Goals {
     goals.add_goal(1, Box::new(ClimbOnTopOfPowderSnowGoal));
     goals.add_goal(1, Box::new(HopperPanicGoal::new(2.2)));
     goals.add_goal(2, Box::new(BreedGoal::new(0.8)));
-    goals.add_goal(3, Box::new(TemptGoal::new(1.0, Box::new(|item| item == CARROT), false)));
-    goals.add_goal(4, Box::new(HopperAvoidGoal::new(Threats::Players, 8.0, 2.2, 2.2)));
-    goals.add_goal(4, Box::new(HopperAvoidGoal::new(Threats::Wolves, 10.0, 2.2, 2.2)));
-    goals.add_goal(4, Box::new(HopperAvoidGoal::new(Threats::Monsters, 4.0, 2.2, 2.2)));
+    goals.add_goal(
+        3,
+        Box::new(TemptGoal::new(1.0, Box::new(|item| item == CARROT), false)),
+    );
+    goals.add_goal(
+        4,
+        Box::new(HopperAvoidGoal::new(Threats::Players, 8.0, 2.2, 2.2)),
+    );
+    goals.add_goal(
+        4,
+        Box::new(HopperAvoidGoal::new(Threats::Wolves, 10.0, 2.2, 2.2)),
+    );
+    goals.add_goal(
+        4,
+        Box::new(HopperAvoidGoal::new(Threats::Monsters, 4.0, 2.2, 2.2)),
+    );
     goals.add_goal(5, Box::new(RaidGardenGoal::default()));
     goals.add_goal(6, Box::new(RandomStrollGoal::water_avoiding(0.6)));
     let look: Box<dyn Goal<World>> = Box::new(LookAtPlayerGoal::new(10.0));
@@ -202,8 +251,10 @@ fn ours(seed: i64) -> Vec<String> {
             world.body.jumping = false;
         }
         body.tick(&mut world.body);
-        let running: Vec<&str> =
-            (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| LABELS[index]).collect();
+        let running: Vec<&str> = (0..selectors.goals.len())
+            .filter(|&index| selectors.goals.is_running(index))
+            .map(|index| LABELS[index])
+            .collect();
         let mob = &world.body;
         let movement = &world.controls.movement;
         let hops = &world.hops;
@@ -239,7 +290,12 @@ fn rabbit_goals_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/RabbitGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/RabbitGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

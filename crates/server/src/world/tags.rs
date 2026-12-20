@@ -27,9 +27,13 @@ impl Tag {
 }
 
 pub fn block_tag(name: &'static str) -> &'static Tag {
-    static TAGS_BY_NAME: LazyLock<Mutex<HashMap<&'static str, &'static Tag>>> = LazyLock::new(Mutex::default);
-    let mut tags = TAGS_BY_NAME.lock().expect("the plant tag cache is never poisoned");
-    tags.entry(name).or_insert_with(|| Box::leak(Box::new(Tag::load(BLOCK_REGISTRY, name))))
+    static TAGS_BY_NAME: LazyLock<Mutex<HashMap<&'static str, &'static Tag>>> =
+        LazyLock::new(Mutex::default);
+    let mut tags = TAGS_BY_NAME
+        .lock()
+        .expect("the plant tag cache is never poisoned");
+    tags.entry(name)
+        .or_insert_with(|| Box::leak(Box::new(Tag::load(BLOCK_REGISTRY, name))))
 }
 
 pub const GAME_EVENT_REGISTRY: &str = "minecraft:game_event";
@@ -41,8 +45,11 @@ impl Tag {
 }
 
 pub fn game_event_tag(name: &'static str) -> &'static Tag {
-    static TAGS_BY_NAME: LazyLock<Mutex<HashMap<&'static str, &'static Tag>>> = LazyLock::new(Mutex::default);
-    let mut tags = TAGS_BY_NAME.lock().expect("the game event tag cache is never poisoned");
-    tags.entry(name).or_insert_with(|| Box::leak(Box::new(Tag::load(GAME_EVENT_REGISTRY, name))))
+    static TAGS_BY_NAME: LazyLock<Mutex<HashMap<&'static str, &'static Tag>>> =
+        LazyLock::new(Mutex::default);
+    let mut tags = TAGS_BY_NAME
+        .lock()
+        .expect("the game event tag cache is never poisoned");
+    tags.entry(name)
+        .or_insert_with(|| Box::leak(Box::new(Tag::load(GAME_EVENT_REGISTRY, name))))
 }
-

@@ -5,12 +5,12 @@ use calcite_protocol::play::EntityValue;
 use calcite_random::RandomSource;
 
 use super::data::{SynchedData, default_stack};
-use crate::game::value_input::Input;
 use super::entity::{Behavior, Entity};
 use super::item::encoded;
 use super::tick::Effect;
 use crate::game::play::body::Footstep;
 use crate::game::sounds::sound_id;
+use crate::game::value_input::Input;
 use crate::world::World;
 
 pub const EYE_OF_ENDER: &str = "minecraft:eye_of_ender";
@@ -35,7 +35,12 @@ pub struct EyeState {
 
 impl EyeState {
     pub fn new() -> EyeState {
-        EyeState { item: default_eye(), target: None, life: 0, survive_after_death: false }
+        EyeState {
+            item: default_eye(),
+            target: None,
+            life: 0,
+            survive_after_death: false,
+        }
     }
 }
 
@@ -51,9 +56,16 @@ fn eye_mut(entity: &mut Entity) -> Option<&mut EyeState> {
 }
 
 pub fn set_item(eye: &mut EyeState, data: &mut SynchedData, source: &ItemStack) {
-    let mut stack = if source.is_empty() { default_eye() } else { source.clone() };
+    let mut stack = if source.is_empty() {
+        default_eye()
+    } else {
+        source.clone()
+    };
     stack.count = 1;
-    data.set(EYE_OF_ENDER_DATA_ITEM_STACK, EntityValue::Item(encoded(&stack)));
+    data.set(
+        EYE_OF_ENDER_DATA_ITEM_STACK,
+        EntityValue::Item(encoded(&stack)),
+    );
     eye.item = stack;
 }
 
@@ -69,7 +81,11 @@ pub fn signal_to(entity: &mut Entity, target: [f64; 3]) {
     let [dx, dz] = [target[0] - position[0], target[2] - position[2]];
     let horizontal = (dx * dx + dz * dz).sqrt();
     let aimed = if horizontal > TOO_FAR_DISTANCE {
-        [position[0] + dx / horizontal * TOO_FAR_DISTANCE, position[1] + TOO_FAR_HEIGHT, position[2] + dz / horizontal * TOO_FAR_DISTANCE]
+        [
+            position[0] + dx / horizontal * TOO_FAR_DISTANCE,
+            position[1] + TOO_FAR_HEIGHT,
+            position[2] + dz / horizontal * TOO_FAR_DISTANCE,
+        ]
     } else {
         target
     };
@@ -91,9 +107,17 @@ fn steered([dx, dy, dz]: [f64; 3], position: [f64; 3], target: [f64; 3]) -> [f64
         speed *= NEAR_SLOWDOWN;
         climb *= NEAR_SLOWDOWN;
     }
-    let wanted = if position[1] - dy < target[1] { 1.0 } else { -1.0 };
+    let wanted = if position[1] - dy < target[1] {
+        1.0
+    } else {
+        -1.0
+    };
     let scale = speed / length;
-    [horizontal[0] * scale, climb + (wanted - climb) * CLIMB_LERP, horizontal[1] * scale]
+    [
+        horizontal[0] * scale,
+        climb + (wanted - climb) * CLIMB_LERP,
+        horizontal[1] * scale,
+    ]
 }
 
 pub fn tick(entity: &mut Entity, world: &mut World, level: usize) -> Vec<Effect> {
@@ -116,13 +140,25 @@ pub fn tick(entity: &mut Entity, world: &mut World, level: usize) -> Vec<Effect>
     }
     let (survives, item) = (eye.survive_after_death, eye.item.clone());
     if !entity.silent() {
-        effects.push(Effect::Sound(Footstep { sound: sound_id(DEATH_SOUND).into(), volume: 1.0, pitch: 1.0, position: moved }, NEUTRAL));
+        effects.push(Effect::Sound(
+            Footstep {
+                sound: sound_id(DEATH_SOUND).into(),
+                volume: 1.0,
+                pitch: 1.0,
+                position: moved,
+            },
+            NEUTRAL,
+        ));
     }
     effects.push(Effect::Discard);
     if survives {
         effects.push(Effect::Loose(item, moved));
     } else {
-        effects.push(Effect::LevelEvent(BROKEN_EVENT, entity.body.block_position(), 0));
+        effects.push(Effect::LevelEvent(
+            BROKEN_EVENT,
+            entity.body.block_position(),
+            0,
+        ));
     }
     effects
 }
@@ -133,7 +169,9 @@ impl EyeState {
     }
 
     pub fn load(&mut self, input: &mut Input, data: &mut SynchedData) {
-        let stack = input.read("Item", ItemStack::decode_reported).unwrap_or_else(default_eye);
+        let stack = input
+            .read("Item", ItemStack::decode_reported)
+            .unwrap_or_else(default_eye);
         set_item(self, data, &stack);
     }
 }

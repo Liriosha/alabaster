@@ -1,4 +1,6 @@
-use calcite_ai::brain::mobs::piglin::{brute_update_activity, brute_was_hurt_by, maybe_play_activity_sound};
+use calcite_ai::brain::mobs::piglin::{
+    brute_update_activity, brute_was_hurt_by, maybe_play_activity_sound,
+};
 
 use super::super::view::MobCtx;
 use super::NetherCtx;

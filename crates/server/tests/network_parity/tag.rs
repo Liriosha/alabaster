@@ -27,4 +27,9 @@ pub const TAG_COMMANDS: &[&str] = &[
     "execute if entity @s[tag=delta]",
 ];
 
-pub const TAG_SUGGESTIONS: &[&str] = &["tag @s remove ", "tag @s remove a", "tag Nobody remove ", "tag @s "];
+pub const TAG_SUGGESTIONS: &[&str] = &[
+    "tag @s remove ",
+    "tag @s remove a",
+    "tag Nobody remove ",
+    "tag @s ",
+];

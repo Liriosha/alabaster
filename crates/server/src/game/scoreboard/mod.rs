@@ -14,13 +14,17 @@ use calcite_protocol::play;
 
 use super::component::{Component, HoverEvent, NAMED_COLORS, encode};
 
-pub use criteria::{AIR, ARMOR, Criteria, EXPERIENCE, FOOD, HEALTH, LEVEL, RenderType, stat_criteria};
+use crate::world::loot_world::ScoreMirror;
+pub use criteria::{
+    AIR, ARMOR, Criteria, EXPERIENCE, FOOD, HEALTH, LEVEL, RenderType, stat_criteria,
+};
 pub use format::NumberFormat;
 pub use save::{SCOREBOARD_FILE, ScoreboardFile};
-pub use scores::{HashedName, Holder, Key, ReadOnlyScore, Score, ScoreAccess};
-pub use teams::{COLLISION_RULES, CollisionRule, Team, VISIBILITIES, Visibility, teams_allow_damage};
 use scores::PlayerScores;
-use crate::world::loot_world::ScoreMirror;
+pub use scores::{HashedName, Holder, Key, ReadOnlyScore, Score, ScoreAccess};
+pub use teams::{
+    COLLISION_RULES, CollisionRule, Team, VISIBILITIES, Visibility, teams_allow_damage,
+};
 
 const EXPECTED_ENTRIES: usize = 16;
 const LOAD_FACTOR: f32 = 0.5;
@@ -50,7 +54,9 @@ pub struct Objective {
 impl Objective {
     pub fn formatted_display_name(&self) -> Component {
         let mut name = self.display_name.clone();
-        name.style.hover_event = Some(Box::new(HoverEvent::Text(Component::literal(self.name.clone()))));
+        name.style.hover_event = Some(Box::new(HoverEvent::Text(Component::literal(
+            self.name.clone(),
+        ))));
         name.in_square_brackets()
     }
 
@@ -69,7 +75,10 @@ impl Objective {
 pub fn slot_name(slot: usize) -> String {
     match FIXED_SLOTS.get(slot) {
         Some(name) => (*name).to_owned(),
-        None => format!("{TEAM_SLOT_PREFIX}{}", NAMED_COLORS[slot - FIXED_SLOTS.len()]),
+        None => format!(
+            "{TEAM_SLOT_PREFIX}{}",
+            NAMED_COLORS[slot - FIXED_SLOTS.len()]
+        ),
     }
 }
 
@@ -146,7 +155,10 @@ impl Scoreboard {
     }
 
     fn note_auto_updates(&mut self) {
-        self.auto_updating = self.objectives.values().any(|objective| objective.display_auto_update);
+        self.auto_updating = self
+            .objectives
+            .values()
+            .any(|objective| objective.display_auto_update);
     }
 
     pub fn objective_count(&self) -> usize {
@@ -155,13 +167,20 @@ impl Scoreboard {
 
     pub fn add_objective(&mut self, mut objective: Objective) {
         let criteria = objective.criteria.name().to_owned();
-        match self.by_criteria.iter_mut().find(|(name, _)| *name == criteria) {
+        match self
+            .by_criteria
+            .iter_mut()
+            .find(|(name, _)| *name == criteria)
+        {
             Some((_, objectives)) => objectives.push(objective.name.clone()),
-            None => self.by_criteria.push((criteria, vec![objective.name.clone()])),
+            None => self
+                .by_criteria
+                .push((criteria, vec![objective.name.clone()])),
         }
         objective.serial = self.next_serial;
         self.next_serial += 1;
-        self.objectives.insert(objective.name.clone(), Box::new(objective));
+        self.objectives
+            .insert(objective.name.clone(), Box::new(objective));
         self.objective_generation = next_generation();
         self.note_auto_updates();
         self.dirty = true;
@@ -171,7 +190,12 @@ impl Scoreboard {
         self.objectives.get(name).map(|objective| objective.serial)
     }
 
-    pub fn modify_objective(&mut self, name: &str, change: impl FnOnce(&mut Objective), out: &mut Packets) {
+    pub fn modify_objective(
+        &mut self,
+        name: &str,
+        change: impl FnOnce(&mut Objective),
+        out: &mut Packets,
+    ) {
         let Some(objective) = self.objectives.get_mut(name) else {
             return;
         };
@@ -211,11 +235,19 @@ impl Scoreboard {
         self.display[slot].as_deref()
     }
 
-    pub fn set_display_objective(&mut self, slot: usize, objective: Option<String>, out: &mut Packets) {
+    pub fn set_display_objective(
+        &mut self,
+        slot: usize,
+        objective: Option<String>,
+        out: &mut Packets,
+    ) {
         let old = std::mem::replace(&mut self.display[slot], objective.clone());
         if let Some(old) = old.filter(|old| Some(old) != objective.as_ref()) {
             if self.display_slot_count(&old) > 0 {
-                out.push(play::set_display_objective(slot as i32, objective.as_deref().unwrap_or_default()));
+                out.push(play::set_display_objective(
+                    slot as i32,
+                    objective.as_deref().unwrap_or_default(),
+                ));
             } else {
                 self.stop_tracking(&old, out);
             }
@@ -239,23 +271,42 @@ impl Scoreboard {
     }
 
     pub fn score_keyed(&self, owner: Key, objective: &Objective) -> Option<&Score> {
-        self.players.get_hashed(owner.text, owner.hash)?.get_serial(objective.serial)
+        self.players
+            .get_hashed(owner.text, owner.hash)?
+            .get_serial(objective.serial)
     }
 
     pub fn player_scores(&self, owner: &str) -> Vec<(&Objective, i32)> {
         let Some(scores) = self.players.get(owner) else {
             return Vec::new();
         };
-        let current = scores.current().filter_map(|(name, score)| Some((self.objectives.get(name)?.as_ref(), score.value)));
-        current.chain(scores.orphans().map(|(objective, score)| (objective, score.value))).collect()
+        let current = scores
+            .current()
+            .filter_map(|(name, score)| Some((self.objectives.get(name)?.as_ref(), score.value)));
+        current
+            .chain(
+                scores
+                    .orphans()
+                    .map(|(objective, score)| (objective, score.value)),
+            )
+            .collect()
     }
 
     pub fn has_criteria(&self, criteria: &str) -> bool {
-        self.by_criteria.iter().any(|(name, objectives)| name == criteria && !objectives.is_empty())
+        self.by_criteria
+            .iter()
+            .any(|(name, objectives)| name == criteria && !objectives.is_empty())
     }
 
-    pub fn for_all_objectives(&mut self, criteria: &str, holder: &Holder, change: CriteriaChange, out: &mut Packets) {
-        let Some((_, objectives)) = self.by_criteria.iter().find(|(name, _)| name == criteria) else {
+    pub fn for_all_objectives(
+        &mut self,
+        criteria: &str,
+        holder: &Holder,
+        change: CriteriaChange,
+        out: &mut Packets,
+    ) {
+        let Some((_, objectives)) = self.by_criteria.iter().find(|(name, _)| name == criteria)
+        else {
             return;
         };
         for objective in objectives.clone() {
@@ -335,7 +386,10 @@ impl Scoreboard {
     }
 
     fn display_slot_count(&self, objective: &str) -> usize {
-        self.display.iter().filter(|slot| slot.as_deref() == Some(objective)).count()
+        self.display
+            .iter()
+            .filter(|slot| slot.as_deref() == Some(objective))
+            .count()
     }
 
     fn start_tracking_packets(&self, name: &str) -> Packets {
@@ -375,5 +429,11 @@ impl Scoreboard {
 fn score_packet(owner: &str, objective: &str, score: &Score) -> Vec<u8> {
     let display = score.display.as_deref().map(encode);
     let format = score.number_format.as_deref().map(NumberFormat::wire);
-    play::set_score(owner, objective, score.value, display.as_ref(), format.as_ref())
+    play::set_score(
+        owner,
+        objective,
+        score.value,
+        display.as_ref(),
+        format.as_ref(),
+    )
 }

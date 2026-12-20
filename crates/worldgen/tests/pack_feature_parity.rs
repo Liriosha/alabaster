@@ -9,16 +9,18 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::path::Path;
 
-use features::{FNV_OFFSET, fnv, print, terrain};
-use pack_source::PackSource;
-use pack_world::install_world;
 use calcite_parity::{Helper, compare_lines};
 use calcite_worldgen::biome::{biome, biome_names};
 use calcite_worldgen::chunk::SECTION_BLOCKS;
 use calcite_worldgen::definition::settings;
 use calcite_worldgen::feature::defs::placed_names;
 use calcite_worldgen::feature::{Decorator, Region};
-use calcite_worldgen::{BiomeSource, CarverBiomes, LastResult, NoiseGenerator, ProtoChunk, RandomState};
+use calcite_worldgen::{
+    BiomeSource, CarverBiomes, LastResult, NoiseGenerator, ProtoChunk, RandomState,
+};
+use features::{FNV_OFFSET, fnv, print, terrain};
+use pack_source::PackSource;
+use pack_world::install_world;
 
 const PACK_VARIABLE: &str = "FEATURE_PACK";
 const BIOMES_VARIABLE: &str = "FEATURE_PACK_BIOMES";
@@ -70,7 +72,9 @@ fn runs(lines: &[String]) -> BTreeMap<(&str, &str), Run<'_>> {
     let mut found: BTreeMap<(&str, &str), Run> = BTreeMap::new();
     for line in lines {
         let mut words = line.splitn(4, ' ');
-        let (Some(name), Some(chunk), Some(kind), Some(rest)) = (words.next(), words.next(), words.next(), words.next()) else {
+        let (Some(name), Some(chunk), Some(kind), Some(rest)) =
+            (words.next(), words.next(), words.next(), words.next())
+        else {
             continue;
         };
         let run = found.entry((name, chunk)).or_default();
@@ -104,24 +108,54 @@ fn report(vanilla: &[String], ours: &[String]) {
             differing.entry(TERRAIN.to_owned()).or_default().push(place);
             continue;
         }
-        let same = expected.features.iter().zip(&actual.features).take_while(|(left, right)| left == right).count();
+        let same = expected
+            .features
+            .iter()
+            .zip(&actual.features)
+            .take_while(|(left, right)| left == right)
+            .count();
         matched.extend(expected.features[..same].iter().map(|(id, _)| *id));
         match (expected.features.get(same), actual.features.get(same)) {
-            (Some((id, _)), Some((other, _))) if id != other => differing.entry(format!("order: vanilla places {id} where ours places {other}")).or_default().push(place),
+            (Some((id, _)), Some((other, _))) if id != other => differing
+                .entry(format!(
+                    "order: vanilla places {id} where ours places {other}"
+                ))
+                .or_default()
+                .push(place),
             (Some((id, _)), _) => differing.entry((*id).to_owned()).or_default().push(place),
-            (None, Some((other, _))) => differing.entry(format!("order: ours also places {other}")).or_default().push(place),
-            (None, None) if expected.rest != actual.rest => differing.entry(END_STATE.to_owned()).or_default().push(place),
+            (None, Some((other, _))) => differing
+                .entry(format!("order: ours also places {other}"))
+                .or_default()
+                .push(place),
+            (None, None) if expected.rest != actual.rest => differing
+                .entry(END_STATE.to_owned())
+                .or_default()
+                .push(place),
             (None, None) => {}
         }
     }
     let differs = |id: &str| differing.contains_key(id);
     let clean: Vec<&str> = matched.iter().copied().filter(|id| !differs(id)).collect();
-    let hidden: Vec<&str> = reached.iter().copied().filter(|id| !matched.contains(id) && !differs(id)).collect();
-    println!("{} placed features ran, {} matched everywhere they were reached, {} differ, {} only ran after a difference", reached.len(), clean.len(), differing.len(), hidden.len());
+    let hidden: Vec<&str> = reached
+        .iter()
+        .copied()
+        .filter(|id| !matched.contains(id) && !differs(id))
+        .collect();
+    println!(
+        "{} placed features ran, {} matched everywhere they were reached, {} differ, {} only ran after a difference",
+        reached.len(),
+        clean.len(),
+        differing.len(),
+        hidden.len()
+    );
     let mut worst: Vec<(&String, &Vec<String>)> = differing.iter().collect();
     worst.sort_by_key(|(_, places)| std::cmp::Reverse(places.len()));
     for (id, places) in worst.iter().take(SHOWN) {
-        println!("differs: {id} in {} chunks, first {}", places.len(), places[0]);
+        println!(
+            "differs: {id} in {} chunks, first {}",
+            places.len(),
+            places[0]
+        );
     }
     println!("only after a difference: {}", hidden.join(" "));
 }
@@ -135,8 +169,15 @@ fn pack_features_match_vanilla() {
     };
     install_world(&PackSource::new(&pack));
     let only = env::var(BIOMES_VARIABLE).ok();
-    let wanted = |name: &str| only.as_ref().is_none_or(|only| only.split(',').any(|listed| listed == name));
-    let names: Vec<&str> = biome_names().iter().copied().filter(|name| !OTHER_DIMENSIONS.contains(name) && wanted(name)).collect();
+    let wanted = |name: &str| {
+        only.as_ref()
+            .is_none_or(|only| only.split(',').any(|listed| listed == name))
+    };
+    let names: Vec<&str> = biome_names()
+        .iter()
+        .copied()
+        .filter(|name| !OTHER_DIMENSIONS.contains(name) && wanted(name))
+        .collect();
     let settings = settings("minecraft:overworld").expect("the overworld settings exist");
     let generator = NoiseGenerator::new(settings);
     let state = RandomState::new(SEED, settings);
@@ -147,16 +188,39 @@ fn pack_features_match_vanilla() {
         let mut carver_biomes = CarverBiomes::default();
         for pos in CHUNKS {
             let prefix = format!("{name} {},{}", pos[0], pos[1]);
-            let mut chunks = terrain(SEED, "overworld", &state, &generator, &source, &mut LastResult::default(), &mut carver_biomes, pos);
+            let mut chunks = terrain(
+                SEED,
+                "overworld",
+                &state,
+                &generator,
+                &source,
+                &mut LastResult::default(),
+                &mut carver_biomes,
+                pos,
+            );
             out.push(format!("{prefix} {TERRAIN} {}", blocks(&chunks)));
             let mut region = Region::new(SEED, generator.shape(), &mut chunks);
-            decorator.decorate_observed(&mut region, &mut |_, _, _, _| {}, &mut |step, placed, region| {
-                let id = placed_names().get(usize::from(placed)).copied().unwrap_or("inline");
-                out.push(format!("{prefix} {FEATURE} {step} {id} {}", blocks(region.chunks())));
-            });
+            decorator.decorate_observed(
+                &mut region,
+                &mut |_, _, _, _| {},
+                &mut |step, placed, region| {
+                    let id = placed_names()
+                        .get(usize::from(placed))
+                        .copied()
+                        .unwrap_or("inline");
+                    out.push(format!(
+                        "{prefix} {FEATURE} {step} {id} {}",
+                        blocks(region.chunks())
+                    ));
+                },
+            );
             for (index, chunk) in chunks.iter().enumerate() {
                 let offset = [index as i32 % 3 - 1, index as i32 / 3 - 1];
-                print(&mut out, &format!("{prefix} {},{}", offset[0], offset[1]), chunk);
+                print(
+                    &mut out,
+                    &format!("{prefix} {},{}", offset[0], offset[1]),
+                    chunk,
+                );
             }
         }
     }

@@ -51,7 +51,11 @@ fn look_down(session: &mut Session) {
         on_ground: true,
         horizontal_collision: false,
     };
-    session.step("look down", &[play::move_player(&movement), play::client_tick_end()], STEP);
+    session.step(
+        "look down",
+        &[play::move_player(&movement), play::client_tick_end()],
+        STEP,
+    );
 }
 
 fn dropping(session: &mut Session) {
@@ -75,7 +79,17 @@ fn dropping(session: &mut Session) {
         ],
     );
     settle(session, "pick up one gravel");
-    clicks(session, &[click("drop the gravel outside", OUTSIDE, 0, Pickup, &[], "")]);
+    clicks(
+        session,
+        &[click(
+            "drop the gravel outside",
+            OUTSIDE,
+            0,
+            Pickup,
+            &[],
+            "",
+        )],
+    );
     settle(session, "pick up gravel");
     clicks(
         session,
@@ -90,16 +104,40 @@ fn dropping(session: &mut Session) {
     run(session, &["gamemode creative"]);
     creative_slot(session, "creative drop", -1, "diamond 2");
     creative_slot(session, "creative drop from another slot", -5, "emerald 1");
-    session.awaiting("pick up creative drops", &[], picks_up, CREATIVE_DROPS_APART);
+    session.awaiting(
+        "pick up creative drops",
+        &[],
+        picks_up,
+        CREATIVE_DROPS_APART,
+    );
     run(session, &["gamemode spectator"]);
     action(session, "spectator drop", ItemAction::DropItem);
-    run(session, &["gamemode survival", "give @s cobblestone 2304", "item replace entity @s inventory.4 with apple 3"]);
+    run(
+        session,
+        &[
+            "gamemode survival",
+            "give @s cobblestone 2304",
+            "item replace entity @s inventory.4 with apple 3",
+        ],
+    );
     clicks(session, &[click("pick up apples", 13, 0, Pickup, &[], "")]);
-    run(session, &["item replace entity @s inventory.4 with cobblestone"]);
-    session.step("close into a full inventory", &[play::container_close(0)], STEP);
+    run(
+        session,
+        &["item replace entity @s inventory.4 with cobblestone"],
+    );
+    session.step(
+        "close into a full inventory",
+        &[play::container_close(0)],
+        STEP,
+    );
     session.step("apples stay down", &[], PICKUP_WAIT);
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "inventory drops", &[(OPERATOR, dropping)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "inventory drops",
+        &[(OPERATOR, dropping)],
+    )
 }

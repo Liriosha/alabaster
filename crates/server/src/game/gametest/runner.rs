@@ -59,7 +59,9 @@ pub fn batch_infos(tests: &mut GameTests, ids: &[InfoId], size: usize) -> Vec<Ba
     let mut keys: Vec<(i32, (EnvironmentRef, usize, Vec<InfoId>))> = Vec::new();
     for &id in ids {
         let info = &tests.infos[id];
-        match keys.iter_mut().find(|(_, (environment, level, _))| *environment == info.test.environment && *level == info.level) {
+        match keys.iter_mut().find(|(_, (environment, level, _))| {
+            *environment == info.test.environment && *level == info.level
+        }) {
             Some((_, (_, _, grouped))) => grouped.push(id),
             None => {
                 let (environment, level) = (info.test.environment.clone(), info.level);
@@ -74,7 +76,12 @@ pub fn batch_infos(tests: &mut GameTests, ids: &[InfoId], size: usize) -> Vec<Ba
             grouped
                 .chunks(size.max(1))
                 .enumerate()
-                .map(|(index, chunk)| Batch { index, infos: chunk.to_vec(), environment: environment.clone(), level })
+                .map(|(index, chunk)| Batch {
+                    index,
+                    infos: chunk.to_vec(),
+                    environment: environment.clone(),
+                    level,
+                })
                 .collect::<Vec<_>>()
         })
         .collect()
@@ -82,7 +89,10 @@ pub fn batch_infos(tests: &mut GameTests, ids: &[InfoId], size: usize) -> Vec<Ba
 
 impl Runner {
     pub fn new(batches: Vec<Batch>, existing: Spawner, new: Spawner, grid: Option<Grid>) -> Runner {
-        let all = batches.iter().flat_map(|batch| batch.infos.iter().copied()).collect();
+        let all = batches
+            .iter()
+            .flat_map(|batch| batch.infos.iter().copied())
+            .collect();
         Runner {
             all,
             batches,
@@ -175,11 +185,22 @@ impl Game {
         };
         let current = runner.batches[index].clone();
         self.grid_batch_start();
-        let spawned: Vec<InfoId> = current.infos.iter().filter_map(|&id| self.spawn_test(id)).collect();
+        let spawned: Vec<InfoId> = current
+            .infos
+            .iter()
+            .filter_map(|&id| self.spawn_test(id))
+            .collect();
         let environment = current.environment.registered_name().to_owned();
-        log::info(&format!("Running test environment '{environment}' batch {} ({} tests)...", current.index, spawned.len()));
+        log::info(&format!(
+            "Running test environment '{environment}' batch {} ({} tests)...",
+            current.index,
+            spawned.len()
+        ));
         self.end_current_environment();
-        let activation = current.environment.definition().map(|definition| self.activate_environment(&definition, current.level));
+        let activation = current
+            .environment
+            .definition()
+            .map(|definition| self.activate_environment(&definition, current.level));
         let Some(runner) = self.runner() else {
             return;
         };
@@ -192,7 +213,10 @@ impl Game {
             return;
         };
         let tracker = runner.trackers.len();
-        runner.trackers.push(BatchTracker { index, tests: spawned.clone() });
+        runner.trackers.push(BatchTracker {
+            index,
+            tests: spawned.clone(),
+        });
         for &id in &spawned {
             self.game_tests.infos[id].batch = Some(tracker);
         }
@@ -209,7 +233,10 @@ impl Game {
             return;
         }
         let scheduled = std::mem::take(&mut runner.scheduled);
-        let names: Vec<&str> = scheduled.iter().map(|&id| self.game_tests.infos[id].id()).collect();
+        let names: Vec<&str> = scheduled
+            .iter()
+            .map(|&id| self.game_tests.infos[id].id())
+            .collect();
         log::info(&format!("Starting re-run of tests: {}", names.join(", ")));
         let batch_size = runner.batch_size;
         let batches = batch_infos(&mut self.game_tests, &scheduled, batch_size);
@@ -223,7 +250,11 @@ impl Game {
 
     fn spawn_test(&mut self, id: InfoId) -> Option<InfoId> {
         let runner = self.game_tests.runner.as_ref()?;
-        let spawner = if self.game_tests.infos[id].block.is_none() { runner.new } else { runner.existing };
+        let spawner = if self.game_tests.infos[id].block.is_none() {
+            runner.new
+        } else {
+            runner.existing
+        };
         match spawner {
             Spawner::NotSet => None,
             Spawner::InPlace => {

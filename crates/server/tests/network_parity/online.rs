@@ -5,7 +5,9 @@ use calcite_bot::encryption;
 use calcite_protocol::login;
 
 use super::login::{Scenario, compare_scenarios, hello};
-use super::services::{CROWDED, GARBLED, GHOST, MISFILED, MockServices, NAMELESS, OUTAGE, PREMIUM, TWICE};
+use super::services::{
+    CROWDED, GARBLED, GHOST, MISFILED, MockServices, NAMELESS, OUTAGE, PREMIUM, TWICE,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum KeyAnswer {
@@ -54,7 +56,10 @@ fn scenarios() -> Vec<Scenario> {
         answered("x448 key", "Curvy", KeyAnswer::OtherCurve),
         answered("malformed key", "Shorty", KeyAnswer::MalformedKey),
         answered("key twice", TWICE, KeyAnswer::Twice),
-        Scenario::new("hello twice before the key", vec![hello("Echo"), hello("Echo")]),
+        Scenario::new(
+            "hello twice before the key",
+            vec![hello("Echo"), hello("Echo")],
+        ),
         Scenario::new(
             "acknowledged before the key",
             vec![hello("Eager"), login::login_acknowledged()],
@@ -62,10 +67,17 @@ fn scenarios() -> Vec<Scenario> {
     ]
 }
 
-const X448_KEY_HEADER: [u8; 12] = [0x30, 0x42, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x6f, 0x03, 0x39, 0x00];
+const X448_KEY_HEADER: [u8; 12] = [
+    0x30, 0x42, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x6f, 0x03, 0x39, 0x00,
+];
 const X448_POINT_BYTES: usize = 56;
 
-pub fn answer(client: &mut Client, packet: &[u8], key: Option<Key>, services: Option<&MockServices>) -> String {
+pub fn answer(
+    client: &mut Client,
+    packet: &[u8],
+    key: Option<Key>,
+    services: Option<&MockServices>,
+) -> String {
     let request = login::read_key_request(packet).expect("vanilla's key request");
     let shown = format!(
         "key request id {:?} key {} bytes authenticate {}",

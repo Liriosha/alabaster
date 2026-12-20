@@ -1,8 +1,8 @@
 use std::path::Path;
 use std::time::Duration;
 
-use super::datapacks::{add_later, run_reloading};
 use super::commands::run;
+use super::datapacks::{add_later, run_reloading};
 use super::join::Session;
 use super::loot::run_giving;
 use super::pair::Pair;
@@ -165,10 +165,25 @@ pub fn compare(pair: &mut Pair) -> Vec<String> {
     let (vanilla, ours) = pair.addresses();
     let dirs = [pair.vanilla.dir.clone(), pair.ours.dir.clone()];
     let servers: [&Path; 2] = [dirs[0].as_path(), dirs[1].as_path()];
-    let mut failures = compare_scenarios((vanilla, None), (ours, None), "loot entities", &[(OPERATOR, copied)]);
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "entity predicates", &[(OPERATOR, predicates)]));
+    let mut failures = compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "loot entities",
+        &[(OPERATOR, copied)],
+    );
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "entity predicates",
+        &[(OPERATOR, predicates)],
+    ));
     add_later(GROUP, "broken", servers);
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "broken loot entities", &[(OPERATOR, broken)]));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "broken loot entities",
+        &[(OPERATOR, broken)],
+    ));
     failures
 }
 
@@ -187,7 +202,13 @@ fn predicates(session: &mut Session) {
 }
 
 fn gives<'a>(commands: &[&'a str]) -> Vec<&'a str> {
-    commands.iter().copied().filter(|command| command.starts_with("item replace") || command.ends_with("loot entities:named")).collect()
+    commands
+        .iter()
+        .copied()
+        .filter(|command| {
+            command.starts_with("item replace") || command.ends_with("loot entities:named")
+        })
+        .collect()
 }
 
 fn broken(session: &mut Session) {

@@ -3,7 +3,9 @@ use std::mem;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::{self, JoinHandle};
 
-use calcite_lighting::{ChunkSkyLightSources, ColumnLight, DataLayer, LevelLightEngine, LightChunkGetter, LightLayer};
+use calcite_lighting::{
+    ChunkSkyLightSources, ColumnLight, DataLayer, LevelLightEngine, LightChunkGetter, LightLayer,
+};
 use calcite_world::Container;
 
 use super::generated::{LightEdits, forget};
@@ -84,7 +86,11 @@ impl LightThread {
             .name("Light-Worker".to_owned())
             .spawn(move || run_worker(min_y, height, has_skylight, cmd_rx, done_tx))
             .expect("failed to spawn light worker thread");
-        LightThread { tx: cmd_tx, rx: done_rx, handle: Some(handle) }
+        LightThread {
+            tx: cmd_tx,
+            rx: done_rx,
+            handle: Some(handle),
+        }
     }
 
     pub(super) fn send(&self, cmd: LightCmd) {
@@ -158,11 +164,19 @@ impl WorkerState {
     }
 
     fn is_initialized(&self, chunk: (i32, i32)) -> bool {
-        !matches!(self.status.get(&chunk), None | Some(Status::Initializing(_)))
+        !matches!(
+            self.status.get(&chunk),
+            None | Some(Status::Initializing(_))
+        )
     }
 
     fn neighbors_lit(&self, (x, z): (i32, i32)) -> bool {
-        neighborhood(x, z).all(|chunk| matches!(self.status.get(&chunk), Some(Status::Initialized(_) | Status::Lit)))
+        neighborhood(x, z).all(|chunk| {
+            matches!(
+                self.status.get(&chunk),
+                Some(Status::Initialized(_) | Status::Lit)
+            )
+        })
     }
 
     fn set_status(&mut self, pos: (i32, i32), status: Status) {
@@ -179,7 +193,14 @@ impl WorkerState {
 
     fn handle(&mut self, cmd: LightCmd) {
         match cmd {
-            LightCmd::Load { pos, blocks, sources, saved, lighted, held } => {
+            LightCmd::Load {
+                pos,
+                blocks,
+                sources,
+                saved,
+                lighted,
+                held,
+            } => {
                 self.blocks.insert(pos, blocks);
                 self.sources.insert(pos, sources);
                 if held {
@@ -195,7 +216,12 @@ impl WorkerState {
                 self.push(Task::InitializeLight(pos));
                 self.push(Task::FinishInitialize(pos, lighted));
             }
-            LightCmd::Returned { pos, blocks, sources, edits } => {
+            LightCmd::Returned {
+                pos,
+                blocks,
+                sources,
+                edits,
+            } => {
                 if !self.status.contains_key(&pos) {
                     return;
                 }
@@ -229,7 +255,9 @@ impl WorkerState {
                         Check::Section(pos, empty) => self.push(Task::SectionStatus(pos, empty)),
                         Check::Block(pos) => {
                             let chunk = (pos[0] >> 4, pos[2] >> 4);
-                            if let (Some(blocks), Some(sources)) = (self.blocks.get(&chunk), self.sources.get_mut(&chunk)) {
+                            if let (Some(blocks), Some(sources)) =
+                                (self.blocks.get(&chunk), self.sources.get_mut(&chunk))
+                            {
                                 sources.update(&blocks, pos[0] & 15, pos[1], pos[2] & 15);
                             }
                             self.push(Task::CheckBlock(pos));
@@ -253,7 +281,10 @@ impl WorkerState {
     fn run_batch(&mut self) {
         let count = self.tasks.len().min(BATCH);
         let batch: Vec<Task> = self.tasks.drain(..count).collect();
-        let getter = WorkerChunks { blocks: &self.blocks, sources: &self.sources };
+        let getter = WorkerChunks {
+            blocks: &self.blocks,
+            sources: &self.sources,
+        };
         let mut post_updates = Vec::new();
         for task in batch {
             match task {
@@ -293,7 +324,10 @@ impl WorkerState {
         for layer in [LightLayer::Block, LightLayer::Sky] {
             for [x, y, z] in self.engine.take_light_updates(layer) {
                 self.dirty_cols.insert((x, z));
-                if !matches!(self.status.get(&(x, z)), None | Some(Status::Initializing(_))) {
+                if !matches!(
+                    self.status.get(&(x, z)),
+                    None | Some(Status::Initializing(_))
+                ) {
                     touched.push((x, z));
                 }
                 let ready = self.neighbors_lit((x, z));
@@ -304,7 +338,15 @@ impl WorkerState {
         for task in post_updates {
             match task {
                 Task::FinishInitialize((x, z), lighted) => {
-                    self.engine.finish_initialize_light(&WorkerChunks { blocks: &self.blocks, sources: &self.sources }, x, z, lighted);
+                    self.engine.finish_initialize_light(
+                        &WorkerChunks {
+                            blocks: &self.blocks,
+                            sources: &self.sources,
+                        },
+                        x,
+                        z,
+                        lighted,
+                    );
                     if !self.status.contains_key(&(x, z)) {
                         continue;
                     }
@@ -335,7 +377,8 @@ impl WorkerState {
                     continue;
                 };
                 if self.held.contains(&(x, z))
-                    || !neighborhood(x, z).all(|chunk| self.is_initialized(chunk) && self.blocks.contains_key(&chunk))
+                    || !neighborhood(x, z)
+                        .all(|chunk| self.is_initialized(chunk) && self.blocks.contains_key(&chunk))
                 {
                     continue;
                 }
@@ -382,7 +425,13 @@ impl WorkerState {
     }
 }
 
-fn run_worker(min_y: i32, height: i32, has_skylight: bool, rx: Receiver<LightCmd>, tx: Sender<LightDone>) {
+fn run_worker(
+    min_y: i32,
+    height: i32,
+    has_skylight: bool,
+    rx: Receiver<LightCmd>,
+    tx: Sender<LightDone>,
+) {
     let mut worker = WorkerState::new(min_y, height, has_skylight);
     while let Ok(cmd) = rx.recv() {
         match cmd {

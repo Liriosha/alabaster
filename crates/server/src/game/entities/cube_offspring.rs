@@ -14,7 +14,10 @@ impl Game {
             return;
         };
         let parent_holder = uuid_to_string(parent.uuid);
-        let team = self.scoreboard.team_of(&parent_holder).map(|team| team.name.clone());
+        let team = self
+            .scoreboard
+            .team_of(&parent_holder)
+            .map(|team| team.name.clone());
         let mut packets = Vec::new();
         let mut children = Vec::new();
         let mut after = Vec::new();

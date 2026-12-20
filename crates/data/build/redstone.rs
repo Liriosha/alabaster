@@ -7,7 +7,10 @@ use serde_json::Value;
 use crate::extractor::Extraction;
 use crate::read_json;
 
-pub const EXTRACTION: Extraction = Extraction { source: "build/RedstoneBlocks.java", outputs: &["redstone_blocks.json"] };
+pub const EXTRACTION: Extraction = Extraction {
+    source: "build/RedstoneBlocks.java",
+    outputs: &["redstone_blocks.json"],
+};
 const PUSH_REACTIONS: [(&str, &str); 5] = [
     ("PUSH_PULL", "PushPull"),
     ("PUSH", "Push"),
@@ -72,18 +75,49 @@ pub fn generate(state_count: usize, out: &mut String) {
     let extracted = Path::new(&out_dir).join(EXTRACTION.outputs[0]);
     let redstone = read_json(&extracted);
     let blocks: Vec<String> = list(&redstone["blocks"]).iter().map(block).collect();
-    writeln!(out, "pub static REDSTONE_BLOCKS: [RedstoneBlock; {}] = [{}];", blocks.len(), blocks.join(",")).unwrap();
+    writeln!(
+        out,
+        "pub static REDSTONE_BLOCKS: [RedstoneBlock; {}] = [{}];",
+        blocks.len(),
+        blocks.join(",")
+    )
+    .unwrap();
     let states = list(&redstone["states"]);
-    assert_eq!(states.len(), state_count, "the redstone extractor and blocks.json disagree on the state count");
+    assert_eq!(
+        states.len(),
+        state_count,
+        "the redstone extractor and blocks.json disagree on the state count"
+    );
     let states: Vec<String> = states.iter().map(state).collect();
-    writeln!(out, "pub static REDSTONE_STATES: [RedstoneState; {}] = [{}];", states.len(), states.join(",")).unwrap();
-    let instruments: Vec<String> = list(&redstone["instruments"]).iter().map(instrument).collect();
-    writeln!(out, "pub static INSTRUMENTS: [Instrument; {}] = [{}];", instruments.len(), instruments.join(",")).unwrap();
+    writeln!(
+        out,
+        "pub static REDSTONE_STATES: [RedstoneState; {}] = [{}];",
+        states.len(),
+        states.join(",")
+    )
+    .unwrap();
+    let instruments: Vec<String> = list(&redstone["instruments"])
+        .iter()
+        .map(instrument)
+        .collect();
+    writeln!(
+        out,
+        "pub static INSTRUMENTS: [Instrument; {}] = [{}];",
+        instruments.len(),
+        instruments.join(",")
+    )
+    .unwrap();
     let pitches: Vec<String> = list(&redstone["pitches"])
         .iter()
         .map(|bits| format!("f32::from_bits({})", number(bits) as u32))
         .collect();
-    writeln!(out, "pub static NOTE_PITCHES: [f32; {}] = [{}];", pitches.len(), pitches.join(",")).unwrap();
+    writeln!(
+        out,
+        "pub static NOTE_PITCHES: [f32; {}] = [{}];",
+        pitches.len(),
+        pitches.join(",")
+    )
+    .unwrap();
 }
 
 fn list(value: &Value) -> &Vec<Value> {
@@ -100,8 +134,19 @@ fn flag(value: &Value) -> bool {
 
 fn block(value: &Value) -> String {
     let fields = list(value);
-    let [classes, pressed_ticks, click_on, click_off, arrows, instrument, push] = &fields[..] else {
-        panic!("an extracted redstone block is [classes, pressed ticks, click on, click off, arrows, instrument, push reaction]");
+    let [
+        classes,
+        pressed_ticks,
+        click_on,
+        click_off,
+        arrows,
+        instrument,
+        push,
+    ] = &fields[..]
+    else {
+        panic!(
+            "an extracted redstone block is [classes, pressed ticks, click on, click off, arrows, instrument, push reaction]"
+        );
     };
     let push = PUSH_REACTIONS
         .iter()
@@ -128,13 +173,19 @@ fn state(value: &Value) -> String {
     let [source, analog] = &fields[..] else {
         panic!("an extracted redstone state is [signal source, analog output]");
     };
-    format!("RedstoneState {{ signal_source: {}, analog: {} }}", flag(source), number(analog))
+    format!(
+        "RedstoneState {{ signal_source: {}, analog: {} }}",
+        flag(source),
+        number(analog)
+    )
 }
 
 fn instrument(value: &Value) -> String {
     let fields = list(value);
     let [name, tunable, custom, above, sound] = &fields[..] else {
-        panic!("an extracted instrument is [name, tunable, custom sound, works above note block, sound]");
+        panic!(
+            "an extracted instrument is [name, tunable, custom sound, works above note block, sound]"
+        );
     };
     let name = name.as_str().expect("instrument names are text");
     format!(

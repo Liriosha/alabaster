@@ -22,8 +22,19 @@ pub struct Materials<'r> {
 }
 
 impl<'r> Materials<'r> {
-    pub fn new(rules: &'r LoadedRegistry, conditions: &'r LoadedRegistry, density: &mut Density) -> Materials<'r> {
-        let ids = |registry: &'r LoadedRegistry| registry.entries.iter().enumerate().map(|(index, entry)| (entry.id.as_str(), index as u16)).collect();
+    pub fn new(
+        rules: &'r LoadedRegistry,
+        conditions: &'r LoadedRegistry,
+        density: &mut Density,
+    ) -> Materials<'r> {
+        let ids = |registry: &'r LoadedRegistry| {
+            registry
+                .entries
+                .iter()
+                .enumerate()
+                .map(|(index, entry)| (entry.id.as_str(), index as u16))
+                .collect()
+        };
         let mut materials = Materials {
             rule_ids: ids(rules),
             condition_ids: ids(conditions),
@@ -42,7 +53,10 @@ impl<'r> Materials<'r> {
 
     pub fn rule(&mut self, value: &Value, density: &mut Density) -> RuleId {
         match value {
-            Value::Reference(id) => *self.rule_ids.get(id.as_str()).unwrap_or_else(|| panic!("the material rule {id} is bound")),
+            Value::Reference(id) => *self
+                .rule_ids
+                .get(id.as_str())
+                .unwrap_or_else(|| panic!("the material rule {id} is bound")),
             Value::Inline(direct) => {
                 let rule = self.rule_body(direct, density);
                 self.rules.push(Some(rule));
@@ -54,7 +68,10 @@ impl<'r> Materials<'r> {
 
     fn condition(&mut self, value: &Value, density: &mut Density) -> ConditionId {
         match value {
-            Value::Reference(id) => *self.condition_ids.get(id.as_str()).unwrap_or_else(|| panic!("the material condition {id} is bound")),
+            Value::Reference(id) => *self
+                .condition_ids
+                .get(id.as_str())
+                .unwrap_or_else(|| panic!("the material condition {id} is bound")),
             Value::Inline(direct) => {
                 let condition = self.condition_body(direct, density);
                 self.conditions.push(Some(condition));
@@ -69,8 +86,17 @@ impl<'r> Materials<'r> {
         match MATERIAL_RULE_DIRECT.case_name(index) {
             "minecraft:block" => RuleDef::Block(state(body.at(0))),
             "minecraft:bandlands" => RuleDef::Bandlands,
-            "minecraft:sequence" => RuleDef::Sequence(leak::slice(body.at(0).items().iter().map(|rule| self.rule(rule, density)).collect())),
-            "minecraft:condition" => RuleDef::Condition { if_true: self.condition(body.at(0), density), then_run: self.rule(body.at(1), density) },
+            "minecraft:sequence" => RuleDef::Sequence(leak::slice(
+                body.at(0)
+                    .items()
+                    .iter()
+                    .map(|rule| self.rule(rule, density))
+                    .collect(),
+            )),
+            "minecraft:condition" => RuleDef::Condition {
+                if_true: self.condition(body.at(0), density),
+                then_run: self.rule(body.at(1), density),
+            },
             _ => {
                 self.ore_veins.push(OreVeinDef {
                     ore: state(body.at(0)),
@@ -140,8 +166,12 @@ pub fn anchor(value: &Value) -> Anchor {
 pub fn biome_set(value: &Value) -> IdSet<Biome> {
     match value {
         Value::TagSet(tag) => IdSet::tagged(BIOMES, tag, |id| id as Biome),
-        Value::Direct(items) | Value::List(items) => IdSet::Listed(leak::slice(items.iter().map(|item| crate::biome::biome(item.text())).collect())),
+        Value::Direct(items) | Value::List(items) => IdSet::Listed(leak::slice(
+            items
+                .iter()
+                .map(|item| crate::biome::biome(item.text()))
+                .collect(),
+        )),
         other => panic!("a biome set is a tag or a list, not {other:?}"),
     }
 }
-

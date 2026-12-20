@@ -4,7 +4,9 @@ use calcite_random::{
 };
 
 use crate::definition::noises;
-use crate::noise::{BLENDED_NOISE_SEED, BlendedNoise, FbmSet, NoiseStack, NormalNoise, SimplexNoise};
+use crate::noise::{
+    BLENDED_NOISE_SEED, BlendedNoise, FbmSet, NoiseStack, NormalNoise, SimplexNoise,
+};
 
 const TEMPERATURE_NETHER: &str = "minecraft:nether/temperature";
 const VEGETATION_NETHER: &str = "minecraft:nether/vegetation";
@@ -128,10 +130,11 @@ impl Seeding {
     pub fn noise(&self, index: u16) -> NoiseStack {
         let def = &noises()[index as usize];
         match def.name {
-            TEMPERATURE_NETHER => NormalNoise::new(def).create_legacy_nether(&mut LegacyRandom::new(self.seed)),
-            VEGETATION_NETHER => {
-                NormalNoise::new(def).create_legacy_nether(&mut LegacyRandom::new(self.seed.wrapping_add(1)))
+            TEMPERATURE_NETHER => {
+                NormalNoise::new(def).create_legacy_nether(&mut LegacyRandom::new(self.seed))
             }
+            VEGETATION_NETHER => NormalNoise::new(def)
+                .create_legacy_nether(&mut LegacyRandom::new(self.seed.wrapping_add(1))),
             _ => self.named_noise(index),
         }
     }

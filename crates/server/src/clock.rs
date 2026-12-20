@@ -7,7 +7,10 @@ const SPEED_VARIABLE: &str = "CALCITE_CLOCK_SPEED";
 static SPEED: AtomicU32 = AtomicU32::new(1);
 
 pub fn read_speed() {
-    let speed = std::env::var(SPEED_VARIABLE).ok().and_then(|value| value.parse().ok()).filter(|speed| *speed > 0);
+    let speed = std::env::var(SPEED_VARIABLE)
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .filter(|speed| *speed > 0);
     SPEED.store(speed.unwrap_or(1), Ordering::Relaxed);
 }
 

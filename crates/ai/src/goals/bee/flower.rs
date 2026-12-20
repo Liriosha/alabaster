@@ -2,7 +2,10 @@ use std::collections::HashMap;
 
 use calcite_random::RandomSource;
 
-use super::{BeeView, base_can_use, bottom_center, closer_than, flower_retry, pathfind_randomly_towards, too_far};
+use super::{
+    BeeView, base_can_use, bottom_center, closer_than, flower_retry, pathfind_randomly_towards,
+    too_far,
+};
 use crate::controls::Controlled;
 use crate::flags::{Flag, Flags};
 use crate::selector::{Goal, adjusted_tick_delay};
@@ -50,7 +53,11 @@ impl BeePollinateGoal {
         let game_time = mob.game_time();
         let mut found = None;
         for flower in mob.bee_flowers(FLOWER_SEARCH_RADIUS) {
-            let until = self.unreachable_flowers.get(&flower).copied().unwrap_or(i64::MIN);
+            let until = self
+                .unreachable_flowers
+                .get(&flower)
+                .copied()
+                .unwrap_or(i64::MIN);
             if game_time < until {
                 kept.insert(flower, until);
                 continue;
@@ -92,7 +99,9 @@ impl BeePollinateGoal {
 
     fn set_wanted_pos<C: BeeView>(&self, mob: &mut C) {
         if let Some(hover) = self.hover_pos {
-            mob.controls().movement.set_wanted_position(hover, SPEED_MODIFIER);
+            mob.controls()
+                .movement
+                .set_wanted_position(hover, SPEED_MODIFIER);
         }
     }
 
@@ -123,7 +132,9 @@ impl BeePollinateGoal {
             self.set_wanted_pos(mob);
         }
         self.successful_pollinating_ticks += 1;
-        if mob.random().next_float() < SOUND_CHANCE && self.successful_pollinating_ticks > self.last_sound_played_tick + SOUND_GAP {
+        if mob.random().next_float() < SOUND_CHANCE
+            && self.successful_pollinating_ticks > self.last_sound_played_tick + SOUND_GAP
+        {
             self.last_sound_played_tick = self.successful_pollinating_ticks;
             mob.pollinate_sound();
         }
@@ -200,7 +211,9 @@ fn wants_known_flower<C: BeeView>(mob: &mut C) -> bool {
     let Some(flower) = mob.bee().saved_flower_pos else {
         return false;
     };
-    mob.home().is_none() && mob.bee().ticks_without_nectar > GO_TO_KNOWN_FLOWER_AFTER && !closer_than(mob, flower, KNOWN_FLOWER_REACHED)
+    mob.home().is_none()
+        && mob.bee().ticks_without_nectar > GO_TO_KNOWN_FLOWER_AFTER
+        && !closer_than(mob, flower, KNOWN_FLOWER_REACHED)
 }
 
 impl<C: BeeView> Goal<C> for BeeGoToKnownFlowerGoal {
@@ -251,7 +264,9 @@ pub struct ValidateFlowerGoal {
 
 impl Default for ValidateFlowerGoal {
     fn default() -> ValidateFlowerGoal {
-        ValidateFlowerGoal { last_validate_tick: -1 }
+        ValidateFlowerGoal {
+            last_validate_tick: -1,
+        }
     }
 }
 
@@ -261,7 +276,10 @@ impl<C: BeeView> Goal<C> for ValidateFlowerGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        base_can_use(mob, |mob| mob.game_time() > self.last_validate_tick + i64::from(mob.bee().validate_flower_cooldown))
+        base_can_use(mob, |mob| {
+            mob.game_time()
+                > self.last_validate_tick + i64::from(mob.bee().validate_flower_cooldown)
+        })
     }
 
     fn can_continue_to_use(&mut self, _mob: &mut C) -> bool {

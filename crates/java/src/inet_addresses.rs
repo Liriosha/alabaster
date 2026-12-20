@@ -95,7 +95,10 @@ fn text_to_v6(text: &[u16]) -> Option<Vec<u8>> {
     let mut bytes = Vec::with_capacity(16);
     let mut start = usize::from(text[0] == COLON);
     while start < text.len() {
-        let end = text[start..].iter().position(|&unit| unit == COLON).map_or(text.len(), |offset| start + offset);
+        let end = text[start..]
+            .iter()
+            .position(|&unit| unit == COLON)
+            .map_or(text.len(), |offset| start + offset);
         if text[start] == COLON {
             for _ in 0..skipped {
                 bytes.extend([0, 0]);
@@ -109,7 +112,10 @@ fn text_to_v6(text: &[u16]) -> Option<Vec<u8>> {
 }
 
 fn dotted_quad_to_hex(text: &[u16]) -> Option<Vec<u16>> {
-    let last_colon = text.iter().rposition(|&unit| unit == COLON).map_or(0, |index| index + 1);
+    let last_colon = text
+        .iter()
+        .rposition(|&unit| unit == COLON)
+        .map_or(0, |index| index + 1);
     let quad = text_to_v4(&text[last_colon..])?;
     let penultimate = (u32::from(quad[0]) << 8) | u32::from(quad[1]);
     let ultimate = (u32::from(quad[2]) << 8) | u32::from(quad[3]);
@@ -119,7 +125,10 @@ fn dotted_quad_to_hex(text: &[u16]) -> Option<Vec<u16>> {
 }
 
 fn parse_octet(text: &[u16]) -> Option<u8> {
-    if text.is_empty() || text.len() > MAX_OCTET_LENGTH || (text.len() > 1 && text[0] == u16::from(b'0')) {
+    if text.is_empty()
+        || text.len() > MAX_OCTET_LENGTH
+        || (text.len() > 1 && text[0] == u16::from(b'0'))
+    {
         return None;
     }
     let mut octet = 0;

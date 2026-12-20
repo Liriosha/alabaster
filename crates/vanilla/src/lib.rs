@@ -18,7 +18,11 @@ impl Vanilla {
     }
 
     pub fn locate_previous(start: &Path) -> Vanilla {
-        Vanilla::release(start, PREVIOUS, "run tools/vanilla.sh on that release's branch")
+        Vanilla::release(
+            start,
+            PREVIOUS,
+            "run tools/vanilla.sh on that release's branch",
+        )
     }
 
     fn release(start: &Path, prefix: &str, remedy: &str) -> Vanilla {
@@ -59,7 +63,10 @@ impl Vanilla {
 
     pub fn for_build_script(start: &Path) -> Vanilla {
         let vanilla = Vanilla::locate(start);
-        println!("cargo::rerun-if-changed={}", vanilla.repository().join("vanilla.toml").display());
+        println!(
+            "cargo::rerun-if-changed={}",
+            vanilla.repository().join("vanilla.toml").display()
+        );
         println!("cargo::rerun-if-changed={}", vanilla.game_jar().display());
         vanilla
     }
@@ -69,7 +76,9 @@ impl Vanilla {
     }
 
     pub fn repository(&self) -> &Path {
-        self.cache.parent().expect("the vanilla cache sits in the repository")
+        self.cache
+            .parent()
+            .expect("the vanilla cache sits in the repository")
     }
 
     pub fn reports(&self) -> PathBuf {
@@ -81,7 +90,10 @@ impl Vanilla {
     }
 
     pub fn game_jar(&self) -> PathBuf {
-        self.dir.join(format!("bundle/META-INF/versions/{0}/server-{0}.jar", self.version))
+        self.dir.join(format!(
+            "bundle/META-INF/versions/{0}/server-{0}.jar",
+            self.version
+        ))
     }
 
     pub fn classpath(&self) -> Vec<PathBuf> {
@@ -99,7 +111,12 @@ impl Vanilla {
             .unwrap_or_else(|error| panic!("cannot list {}: {error}", self.cache.display()))
             .filter_map(Result::ok)
             .filter(|entry| entry.file_name().to_string_lossy().starts_with("jdk-"))
-            .map(|entry| entry.path().join("bin").join(format!("java{}", std::env::consts::EXE_SUFFIX)))
+            .map(|entry| {
+                entry
+                    .path()
+                    .join("bin")
+                    .join(format!("java{}", std::env::consts::EXE_SUFFIX))
+            })
             .find(|java| java.is_file())
             .unwrap_or_else(|| panic!("no JDK in {}: run tools/vanilla.sh", self.cache.display()))
     }

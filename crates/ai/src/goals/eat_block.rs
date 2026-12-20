@@ -45,8 +45,16 @@ impl<C: GrazerView> Goal<C> for EatBlockGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        let chance = if mob.age() < 0 { BABY_CHANCE } else { ADULT_CHANCE };
-        if mob.random().next_int_bounded(adjusted_tick_delay(false, chance)) != 0 {
+        let chance = if mob.age() < 0 {
+            BABY_CHANCE
+        } else {
+            ADULT_CHANCE
+        };
+        if mob
+            .random()
+            .next_int_bounded(adjusted_tick_delay(false, chance))
+            != 0
+        {
             return false;
         }
         let block = block_position(mob);

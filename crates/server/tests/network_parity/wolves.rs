@@ -86,19 +86,79 @@ fn den(party: &mut Party<'_>) {
     let pack: Vec<&str> = pack.iter().map(String::as_str).collect();
     let wolves = commands(party, &pack, SETTLE);
     freeze(party);
-    party.step_for(OPERATOR, "offers a bone to an angry wolf", &[select(BONE), use_on(wolves[0])], SETTLE);
-    party.step_for(OPERATOR, "feeds a hurt wolf", &[select(BEEF), use_on(wolves[1])], SETTLE);
-    party.step_for(OPERATOR, "feeds a stranger's wolf", &[use_on(wolves[6])], SETTLE);
-    party.step_for(OPERATOR, "dyes a collar blue", &[select(BLUE_DYE), use_on(wolves[2])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "offers a bone to an angry wolf",
+        &[select(BONE), use_on(wolves[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "feeds a hurt wolf",
+        &[select(BEEF), use_on(wolves[1])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "feeds a stranger's wolf",
+        &[use_on(wolves[6])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "dyes a collar blue",
+        &[select(BLUE_DYE), use_on(wolves[2])],
+        SETTLE,
+    );
     party.step_for(OPERATOR, "dyes it blue again", &[use_on(wolves[2])], SETTLE);
-    party.step_for(OPERATOR, "dyes another collar red", &[select(RED_DYE), use_on(wolves[1])], SETTLE);
-    party.step_for(OPERATOR, "puts armor on a wolf", &[select(ARMOR), use_on(wolves[3])], SETTLE);
-    party.step_for(OPERATOR, "repairs a sitting wolf's armor", &[select(SCUTE), use_on(wolves[4])], SETTLE);
-    party.step_for(OPERATOR, "offers a scute to a standing wolf", &[use_on(wolves[3])], SETTLE);
-    party.step_for(OPERATOR, "orders a wolf to sit", &[select(EMPTY), use_on(wolves[5])], SETTLE);
-    party.step_for(OPERATOR, "taps a stranger's wolf", &[use_on(wolves[6])], SETTLE);
-    party.step_for(OPERATOR, "offers a lead to an angry wolf", &[select(LEAD), use_on(wolves[0])], SETTLE);
-    party.step_for(OPERATOR, "leashes a stranger's wolf", &[use_on(wolves[6])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "dyes another collar red",
+        &[select(RED_DYE), use_on(wolves[1])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "puts armor on a wolf",
+        &[select(ARMOR), use_on(wolves[3])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "repairs a sitting wolf's armor",
+        &[select(SCUTE), use_on(wolves[4])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "offers a scute to a standing wolf",
+        &[use_on(wolves[3])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "orders a wolf to sit",
+        &[select(EMPTY), use_on(wolves[5])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "taps a stranger's wolf",
+        &[use_on(wolves[6])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "offers a lead to an angry wolf",
+        &[select(LEAD), use_on(wolves[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "leashes a stranger's wolf",
+        &[use_on(wolves[6])],
+        SETTLE,
+    );
     commands(party, BLOWS, SETTLE);
     commands(party, KILLS, DYING);
     commands(party, LOOKS, SETTLE);

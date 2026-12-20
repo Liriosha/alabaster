@@ -11,7 +11,11 @@ pub fn throw_delta(from: [f64; 3], target: [f64; 3]) -> [f64; 3] {
 }
 
 pub fn entity_tracker(id: i32, track_eye_height: bool) -> PositionTracker {
-    PositionTracker::Entity { id, track_eye_height, target_eye_height: false }
+    PositionTracker::Entity {
+        id,
+        track_eye_height,
+        target_eye_height: false,
+    }
 }
 
 pub fn look_at_entity<C: Seer>(mob: &mut C, looker: i32, target: i32) {
@@ -23,8 +27,18 @@ pub fn look_at_entity<C: Seer>(mob: &mut C, looker: i32, target: i32) {
     }
 }
 
-pub fn set_walk_and_look_target_memories<C: Seer>(mob: &mut C, walker: i32, target: PositionTracker, speed: f32, close_enough: i32) {
-    let walk = WalkTarget { target, speed, close_enough };
+pub fn set_walk_and_look_target_memories<C: Seer>(
+    mob: &mut C,
+    walker: i32,
+    target: PositionTracker,
+    speed: f32,
+    close_enough: i32,
+) {
+    let walk = WalkTarget {
+        target,
+        speed,
+        close_enough,
+    };
     if walker == mob.me() {
         mob.memories_mut().set(LOOK_TARGET, target);
         mob.memories_mut().set(WALK_TARGET, walk);
@@ -34,7 +48,12 @@ pub fn set_walk_and_look_target_memories<C: Seer>(mob: &mut C, walker: i32, targ
     }
 }
 
-pub fn lock_gaze_and_walk_to_each_other<C: Seer>(mob: &mut C, other: i32, speed: f32, close_enough: i32) {
+pub fn lock_gaze_and_walk_to_each_other<C: Seer>(
+    mob: &mut C,
+    other: i32,
+    speed: f32,
+    close_enough: i32,
+) {
     let me = mob.me();
     look_at_entity(mob, me, other);
     look_at_entity(mob, other, me);

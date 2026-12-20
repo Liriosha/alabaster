@@ -7,8 +7,8 @@ use crate::decode::{Decoding, decode};
 use crate::encode::encode;
 use crate::references::identifier;
 use crate::schema::{
-    Custom, Dispatch, Kinds, NON_NEGATIVE_INT, POSITIVE_INT, Preset, Schema, case, defaulted, fixed_reference, holder, inline, int_range, list, optional,
-    required,
+    Custom, Dispatch, Kinds, NON_NEGATIVE_INT, POSITIVE_INT, Preset, Schema, case, defaulted,
+    fixed_reference, holder, inline, int_range, list, optional, required,
 };
 use crate::value::Value;
 
@@ -17,10 +17,20 @@ const ROOT: &str = "minecraft:root";
 
 pub struct GameRules;
 
-fn rule_value<'a>(decoding: &Decoding, name: &str, input: &'a JsonElement) -> DataResult<'a, Value> {
+fn rule_value<'a>(
+    decoding: &Decoding,
+    name: &str,
+    input: &'a JsonElement,
+) -> DataResult<'a, Value> {
     let path = name.strip_prefix("minecraft:").unwrap_or(name);
-    match game_rules().iter().find(|rule| rule.name == path).map(|rule| rule.kind) {
-        Some(GameRuleKind::Int(rule)) => json::int(input).flat_map(move |value| DataResult::from_result(rule.check(value))).map(Value::Int),
+    match game_rules()
+        .iter()
+        .find(|rule| rule.name == path)
+        .map(|rule| rule.kind)
+    {
+        Some(GameRuleKind::Int(rule)) => json::int(input)
+            .flat_map(move |value| DataResult::from_result(rule.check(value)))
+            .map(Value::Int),
         _ => decode(decoding, &Schema::Bool, input),
     }
 }
@@ -75,19 +85,50 @@ pub static TEST_ENVIRONMENT: Schema = Schema::Dispatch(Dispatch {
     key: "type",
     kinds: Kinds::Registry("minecraft:test_environment_definition_type"),
     cases: &[
-        case("minecraft:all_of", &Schema::Record(&[required("definitions", &ENVIRONMENTS)])),
-        case("minecraft:clock_time", &Schema::Record(&[required("clock", &CLOCK), required("time", &NON_NEGATIVE_INT)])),
-        case("minecraft:difficulty", &Schema::Record(&[required("difficulty", &DIFFICULTIES)])),
-        case("minecraft:function", &Schema::Record(&[optional("setup", &Schema::Identifier), optional("teardown", &Schema::Identifier)])),
-        case("minecraft:game_rules", &Schema::Record(&[required("rules", &Schema::Custom(&GameRules))])),
-        case("minecraft:timeline_attributes", &Schema::Record(&[required("timelines", &TIMELINES)])),
-        case("minecraft:weather", &Schema::Record(&[required("weather", &WEATHERS)])),
+        case(
+            "minecraft:all_of",
+            &Schema::Record(&[required("definitions", &ENVIRONMENTS)]),
+        ),
+        case(
+            "minecraft:clock_time",
+            &Schema::Record(&[
+                required("clock", &CLOCK),
+                required("time", &NON_NEGATIVE_INT),
+            ]),
+        ),
+        case(
+            "minecraft:difficulty",
+            &Schema::Record(&[required("difficulty", &DIFFICULTIES)]),
+        ),
+        case(
+            "minecraft:function",
+            &Schema::Record(&[
+                optional("setup", &Schema::Identifier),
+                optional("teardown", &Schema::Identifier),
+            ]),
+        ),
+        case(
+            "minecraft:game_rules",
+            &Schema::Record(&[required("rules", &Schema::Custom(&GameRules))]),
+        ),
+        case(
+            "minecraft:timeline_attributes",
+            &Schema::Record(&[required("timelines", &TIMELINES)]),
+        ),
+        case(
+            "minecraft:weather",
+            &Schema::Record(&[required("weather", &WEATHERS)]),
+        ),
     ],
 });
 
 static TEST_DATA: Schema = Schema::Record(&[
     required("environment", &ENVIRONMENT_HOLDER),
-    defaulted("dimension", &Schema::Identifier, Preset::Str("minecraft:overworld")),
+    defaulted(
+        "dimension",
+        &Schema::Identifier,
+        Preset::Str("minecraft:overworld"),
+    ),
     required("structure", &Schema::Identifier),
     required("max_ticks", &POSITIVE_INT),
     defaulted("setup_ticks", &NON_NEGATIVE_INT, Preset::Int(0)),
@@ -104,7 +145,16 @@ pub static TEST_INSTANCE: Schema = Schema::Dispatch(Dispatch {
     key: "type",
     kinds: Kinds::Registry("minecraft:test_instance_type"),
     cases: &[
-        case("minecraft:block_based", &Schema::Record(&[inline(&TEST_DATA)])),
-        case("minecraft:function", &Schema::Record(&[required("function", &Schema::Identifier), inline(&TEST_DATA)])),
+        case(
+            "minecraft:block_based",
+            &Schema::Record(&[inline(&TEST_DATA)]),
+        ),
+        case(
+            "minecraft:function",
+            &Schema::Record(&[
+                required("function", &Schema::Identifier),
+                inline(&TEST_DATA),
+            ]),
+        ),
     ],
 });

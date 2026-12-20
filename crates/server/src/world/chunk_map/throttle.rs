@@ -23,7 +23,11 @@ pub struct Throttle {
 }
 
 impl Throttle {
-    pub fn dispatch(&mut self, events: Vec<Throttled>, sees: impl Fn(ChunkPos) -> bool) -> Vec<TicketChange> {
+    pub fn dispatch(
+        &mut self,
+        events: Vec<Throttled>,
+        sees: impl Fn(ChunkPos) -> bool,
+    ) -> Vec<TicketChange> {
         let mut changes = Vec::new();
         for event in events {
             match event {
@@ -133,7 +137,10 @@ impl ChunkMap {
     pub(super) fn take_throttled(&mut self) {
         let players = &self.players;
         let taken = self.throttle.take(|pos| players.sees(pos));
-        let added = taken.into_iter().map(|pos| TicketChange::Add(pos, PlayerTickets::loading_ticket())).collect();
+        let added = taken
+            .into_iter()
+            .map(|pos| TicketChange::Add(pos, PlayerTickets::loading_ticket()))
+            .collect();
         self.apply_now(added);
     }
 
@@ -143,7 +150,10 @@ impl ChunkMap {
             .awaiting()
             .iter()
             .copied()
-            .filter(|&pos| self.reached_entity_ticking(pos) || self.range_readiness(pos, 2) == Readiness::Unavailable)
+            .filter(|&pos| {
+                self.reached_entity_ticking(pos)
+                    || self.range_readiness(pos, 2) == Readiness::Unavailable
+            })
             .collect();
         for &pos in &settled {
             self.throttle.release(pos);

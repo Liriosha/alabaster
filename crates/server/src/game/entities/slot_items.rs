@@ -35,15 +35,43 @@ fn cargo_slots(entity: &Entity, cargo: &Cargo) -> SlotItems {
 pub fn entity_slots(entity: &Entity) -> SlotItems {
     match &entity.behavior {
         Behavior::Mob(mob) => {
-            let equipment = EQUIPMENT.iter().map(|(slot, equipment)| (*slot, mob.equipment.get(*equipment).cloned().unwrap_or_else(empty_slot)));
-            let inventory = mob.kind.slot_inventory().into_iter().flat_map(|inventory| inventory.stacks().enumerate().map(|(index, stack)| (INVENTORY_START + index as i32, stack.cloned().unwrap_or_else(empty_slot))));
-            SlotItems::new(equipment.chain(super::mob::equine::steed_slots(entity)).chain(inventory).collect())
+            let equipment = EQUIPMENT.iter().map(|(slot, equipment)| {
+                (
+                    *slot,
+                    mob.equipment
+                        .get(*equipment)
+                        .cloned()
+                        .unwrap_or_else(empty_slot),
+                )
+            });
+            let inventory = mob.kind.slot_inventory().into_iter().flat_map(|inventory| {
+                inventory.stacks().enumerate().map(|(index, stack)| {
+                    (
+                        INVENTORY_START + index as i32,
+                        stack.cloned().unwrap_or_else(empty_slot),
+                    )
+                })
+            });
+            SlotItems::new(
+                equipment
+                    .chain(super::mob::equine::steed_slots(entity))
+                    .chain(inventory)
+                    .collect(),
+            )
         }
         Behavior::Item(item) => contents(Some(&item.stack)),
         Behavior::Frame(frame) => contents(Some(&frame.stack)),
         Behavior::Display(super::display::DisplayState::Item(held)) => contents(Some(&held.stack)),
         Behavior::Arrow(arrow) => contents(Some(&arrow.item)),
-        Behavior::Projectile(projectile) if matches!(projectile.throwable, Throwable::SmallFireball | Throwable::LargeFireball) => contents(projectile.item.as_ref()),
-        _ => super::vehicle::cargo(entity).map_or_else(SlotItems::default, |cargo| cargo_slots(entity, cargo)),
+        Behavior::Projectile(projectile)
+            if matches!(
+                projectile.throwable,
+                Throwable::SmallFireball | Throwable::LargeFireball
+            ) =>
+        {
+            contents(projectile.item.as_ref())
+        }
+        _ => super::vehicle::cargo(entity)
+            .map_or_else(SlotItems::default, |cargo| cargo_slots(entity, cargo)),
     }
 }

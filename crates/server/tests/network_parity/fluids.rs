@@ -118,6 +118,10 @@ fn flow(session: &mut Session) {
 
 fn settle(session: &mut Session, commands: &[&str], quiet: Duration) {
     for command in commands {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], quiet);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            quiet,
+        );
     }
 }

@@ -20,7 +20,8 @@ const DYE_COLORS: i32 = 16;
 const FLIGHT_DURATIONS: i32 = 3;
 
 const NONE: [(MemoryKind, MemoryStatus); 0] = [];
-const WALK_ABSENT: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
+const WALK_ABSENT: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RaidGlance {
@@ -50,7 +51,8 @@ pub trait RaidView: SocialView {
 }
 
 fn has_no_blocks_above<C: RaidView>(mob: &C, target: [i32; 3]) -> bool {
-    mob.can_see_sky(target) && f64::from(mob.motion_blocking_height(target[0], target[2])) <= mob.feet_y()
+    mob.can_see_sky(target)
+        && f64::from(mob.motion_blocking_height(target[0], target[2])) <= mob.feet_y()
 }
 
 fn status_roll(random: &mut LegacyRandom) -> bool {
@@ -69,7 +71,11 @@ impl<C: RaidView> Trigger<C> for SetRaidStatus {
             return false;
         }
         if let Some(raid) = mob.raid_glance(mob.block_position()) {
-            let activity = if raid.first_wave_spawned && !raid.between_waves { Activity::Raid } else { Activity::PreRaid };
+            let activity = if raid.first_wave_spawned && !raid.between_waves {
+                Activity::Raid
+            } else {
+                Activity::PreRaid
+            };
             mob.mind_mut().set_default_activity(activity);
             mob.mind_mut().set_active_activity_if_possible(activity);
         }
@@ -88,7 +94,10 @@ impl<C: RaidView> Trigger<C> for ResetRaidStatus {
         if !status_roll(mob.level_random()) {
             return false;
         }
-        if mob.raid_glance(mob.block_position()).is_none_or(|raid| raid.stopped || raid.loss) {
+        if mob
+            .raid_glance(mob.block_position())
+            .is_none_or(|raid| raid.stopped || raid.loss)
+        {
             mob.mind_mut().set_default_activity(Activity::Idle);
             mob.update_activity_from_schedule();
         }
@@ -97,11 +106,13 @@ impl<C: RaidView> Trigger<C> for ResetRaidStatus {
 }
 
 pub fn raid_victory<C: RaidView>(mob: &C) -> bool {
-    mob.raid_glance(mob.block_position()).is_some_and(|raid| raid.victory)
+    mob.raid_glance(mob.block_position())
+        .is_some_and(|raid| raid.victory)
 }
 
 pub fn raid_running<C: RaidView>(mob: &C) -> bool {
-    mob.raid_glance(mob.block_position()).is_some_and(|raid| raid.active && !raid.victory && !raid.loss)
+    mob.raid_glance(mob.block_position())
+        .is_some_and(|raid| raid.active && !raid.victory && !raid.loss)
 }
 
 pub struct MoveToSkySeeingSpot {
@@ -139,7 +150,14 @@ impl<C: RaidView> Trigger<C> for MoveToSkySeeingSpot {
         }
         if let Some([x, y, z]) = outdoor_position(mob) {
             let target = PositionTracker::Block([x, y, z]);
-            mob.memories_mut().set(WALK_TARGET, WalkTarget { target, speed: self.speed, close_enough: 0 });
+            mob.memories_mut().set(
+                WALK_TARGET,
+                WalkTarget {
+                    target,
+                    speed: self.speed,
+                    close_enough: 0,
+                },
+            );
         }
         true
     }
@@ -163,14 +181,18 @@ impl<C: RaidView> Task<C> for CelebrateVillagersSurvivedRaid {
     }
 
     fn can_still_use(&mut self, mob: &mut C, _time: i64) -> bool {
-        self.raid.and_then(|id| mob.raid_by_id(id)).is_some_and(|raid| !raid.stopped)
+        self.raid
+            .and_then(|id| mob.raid_by_id(id))
+            .is_some_and(|raid| !raid.stopped)
     }
 
     fn tick(&mut self, mob: &mut C, _time: i64) {
         if mob.entity_random().next_int_bounded(CELEBRATE_SOUND_CHANCE) == 0 {
             mob.play_celebrate_sound();
         }
-        if mob.entity_random().next_int_bounded(FIREWORK_CHANCE) == 0 && has_no_blocks_above(mob, mob.block_position()) {
+        if mob.entity_random().next_int_bounded(FIREWORK_CHANCE) == 0
+            && has_no_blocks_above(mob, mob.block_position())
+        {
             let color = mob.entity_random().next_int_bounded(DYE_COLORS);
             let flight_duration = mob.entity_random().next_int_bounded(FLIGHT_DURATIONS);
             mob.launch_firework(color, flight_duration);

@@ -4,10 +4,10 @@ use std::io::{self, ErrorKind};
 use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
 
-use serde::Deserialize;
-use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 use calcite_java::date::{parse_stored_date, stored_date_at};
 use calcite_java::gson::{self, Json, Style};
+use serde::Deserialize;
+use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
 use calcite_data::identifier;
 
@@ -155,7 +155,10 @@ pub fn save_advancements(path: &Path, progress: &[ProgressSnapshot]) -> io::Resu
             (entry.id.to_owned(), Json::Object(fields))
         })
         .collect();
-    entries.push((DATA_VERSION_KEY.to_owned(), Json::Int(i64::from(DATA_VERSION))));
+    entries.push((
+        DATA_VERSION_KEY.to_owned(),
+        Json::Int(i64::from(DATA_VERSION)),
+    ));
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;
     }

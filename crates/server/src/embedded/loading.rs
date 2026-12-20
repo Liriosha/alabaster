@@ -30,8 +30,18 @@ pub struct LoadingView {
 }
 
 impl LoadingView {
-    pub fn new(radius: i32, interval: Duration, preferred: Option<(usize, (i32, i32))>) -> LoadingView {
-        LoadingView { radius, interval, last_statuses: None, focus: None, preferred }
+    pub fn new(
+        radius: i32,
+        interval: Duration,
+        preferred: Option<(usize, (i32, i32))>,
+    ) -> LoadingView {
+        LoadingView {
+            radius,
+            interval,
+            last_statuses: None,
+            focus: None,
+            preferred,
+        }
     }
 
     pub fn preferred_focus(&self) -> Option<(usize, (i32, i32))> {
@@ -43,7 +53,9 @@ impl LoadingView {
     }
 
     pub fn update(&self, stage: Stage, ready: i32, total: i32) {
-        report(&json!({"type": "load", "event": "update", "stage": stage.name(), "ready": ready, "total": total}));
+        report(
+            &json!({"type": "load", "event": "update", "stage": stage.name(), "ready": ready, "total": total}),
+        );
     }
 
     pub fn finish(&self, stage: Stage) {
@@ -56,13 +68,18 @@ impl LoadingView {
     }
 
     pub fn is_due(&self) -> bool {
-        self.last_statuses.is_none_or(|last| last.elapsed() >= self.interval)
+        self.last_statuses
+            .is_none_or(|last| last.elapsed() >= self.interval)
     }
 
     pub fn take_area(&mut self) -> Option<(usize, (i32, i32), i32)> {
         let (level, x, z) = self.focus?;
         self.last_statuses = Some(Instant::now());
-        Some((level, (x - self.radius, z - self.radius), self.radius * 2 + 1))
+        Some((
+            level,
+            (x - self.radius, z - self.radius),
+            self.radius * 2 + 1,
+        ))
     }
 
     pub fn send_statuses(&self, statuses: &str) {

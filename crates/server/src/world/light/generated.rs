@@ -1,5 +1,8 @@
 use calcite_data::BlockState;
-use calcite_lighting::{ChunkSkyLightSources, LevelLightEngine, LightChunkGetter, LightLayer, has_different_light_properties};
+use calcite_lighting::{
+    ChunkSkyLightSources, LevelLightEngine, LightChunkGetter, LightLayer,
+    has_different_light_properties,
+};
 use calcite_world::{Chunk, Section};
 
 use super::view::LightBlocks;
@@ -31,8 +34,14 @@ pub fn light_edits(before: &[(usize, Section)], after: &Chunk) -> LightEdits {
         new.blocks.unpack_into(&mut new_ids);
         for (slot, (&old_id, &new_id)) in old_ids.iter().zip(&new_ids).enumerate() {
             if old_id != new_id && has_different_light_properties(state(old_id), state(new_id)) {
-                let (x, y, z) = ((slot & 15) as i32, (slot >> 8) as i32, (slot >> 4 & 15) as i32);
-                edits.blocks.push([after.x * 16 + x, section_y * 16 + y, after.z * 16 + z]);
+                let (x, y, z) = (
+                    (slot & 15) as i32,
+                    (slot >> 8) as i32,
+                    (slot >> 4 & 15) as i32,
+                );
+                edits
+                    .blocks
+                    .push([after.x * 16 + x, section_y * 16 + y, after.z * 16 + z]);
             }
         }
     }
@@ -40,7 +49,10 @@ pub fn light_edits(before: &[(usize, Section)], after: &Chunk) -> LightEdits {
 }
 
 fn state(id: u32) -> BlockState {
-    u16::try_from(id).ok().and_then(BlockState::from_id).unwrap_or(BlockState::AIR)
+    u16::try_from(id)
+        .ok()
+        .and_then(BlockState::from_id)
+        .unwrap_or(BlockState::AIR)
 }
 
 impl Level {
@@ -60,7 +72,12 @@ impl Level {
         self.update_light();
     }
 
-    pub(in crate::world) fn light_precomputed(&mut self, pos: (i32, i32), sources: ChunkSkyLightSources, blocks: LightBlocks) {
+    pub(in crate::world) fn light_precomputed(
+        &mut self,
+        pos: (i32, i32),
+        sources: ChunkSkyLightSources,
+        blocks: LightBlocks,
+    ) {
         self.light.precomputed.insert(pos, (sources, blocks));
     }
 
@@ -75,7 +92,16 @@ impl Level {
             return;
         }
         let tasks = edits.sections.len() + edits.blocks.len();
-        self.send_light(LightCmd::Returned { pos, blocks, sources, edits }, tasks, true);
+        self.send_light(
+            LightCmd::Returned {
+                pos,
+                blocks,
+                sources,
+                edits,
+            },
+            tasks,
+            true,
+        );
         self.retry_light_sync();
     }
 
@@ -93,7 +119,12 @@ impl Level {
     }
 }
 
-pub(super) fn forget(engine: &mut LevelLightEngine, chunks: &impl LightChunkGetter, x: i32, z: i32) {
+pub(super) fn forget(
+    engine: &mut LevelLightEngine,
+    chunks: &impl LightChunkGetter,
+    x: i32,
+    z: i32,
+) {
     engine.retain_data(x, z, false);
     engine.set_light_enabled(chunks, x, z, false);
     for section_y in engine.min_light_section()..engine.max_light_section() {

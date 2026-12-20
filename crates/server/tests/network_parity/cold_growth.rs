@@ -47,7 +47,11 @@ const SETUP: &[&str] = &[
     "tick freeze",
     "gamerule random_tick_speed 600",
 ];
-const RAIN: &[&str] = &["gamerule random_tick_speed 10", "fill 0 -61 16 15 -61 31 water", "weather rain"];
+const RAIN: &[&str] = &[
+    "gamerule random_tick_speed 10",
+    "fill 0 -61 16 15 -61 31 water",
+    "weather rain",
+];
 const LOOKS: &[&str] = &[
     "gamerule random_tick_speed 0",
     "fill 0 -61 16 15 -61 31 water replace ice",
@@ -88,5 +92,8 @@ fn weather(session: &mut Session) {
     run(session, RAIN);
     pass_time(session);
     run(session, LOOKS);
-    run(session, &["weather clear", "gamerule block_drops true", SETTLE_SAVES]);
+    run(
+        session,
+        &["weather clear", "gamerule block_drops true", SETTLE_SAVES],
+    );
 }

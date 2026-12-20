@@ -3,13 +3,12 @@ use calcite_data::waxed_block;
 use calcite_items::ItemStack;
 use calcite_protocol::play::BlockHit;
 
-
 use super::PlayListener;
 use super::block_item::Used;
 use super::transforming::{WAX_ON_EVENT, chest_partner, wax_event};
-use crate::game::sounds::sound_id;
 use crate::game::Shared;
 use crate::game::scoreboard::Scoreboard;
+use crate::game::sounds::sound_id;
 use crate::world::blocks::UPDATE_ALL_IMMEDIATE;
 use crate::world::game_events::{BLOCK_CHANGE, Context};
 
@@ -26,7 +25,9 @@ impl PlayListener {
     ) -> Used {
         let pos = hit.pos;
         let old = shared.world.levels[self.level].block(pos);
-        let Some(waxed) = waxed_block(old.block()).map(|block| block.default_state().with_properties_of(old)) else {
+        let Some(waxed) =
+            waxed_block(old.block()).map(|block| block.default_state().with_properties_of(old))
+        else {
             return Used::Pass;
         };
         self.item_used_on_block(pos, stack, commands, shared, board);

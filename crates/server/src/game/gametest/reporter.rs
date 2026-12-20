@@ -1,6 +1,6 @@
+use crate::clock::Moment;
 use std::fs;
 use std::path::PathBuf;
-use crate::clock::Moment;
 
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
@@ -29,7 +29,12 @@ pub struct JUnitReport {
 
 impl Reporter {
     pub fn junit(destination: PathBuf) -> Reporter {
-        Reporter::JUnit(JUnitReport { destination, timestamp: iso_instant(Timestamp::now()), started: Moment::now(), cases: Vec::new() })
+        Reporter::JUnit(JUnitReport {
+            destination,
+            timestamp: iso_instant(Timestamp::now()),
+            started: Moment::now(),
+            cases: Vec::new(),
+        })
     }
 }
 
@@ -50,7 +55,15 @@ fn iso_instant(time: Timestamp) -> String {
         _ if nanos % 1_000 == 0 => format!(".{:06}", nanos / 1_000),
         _ => format!(".{nanos:09}"),
     };
-    format!("{:04}-{:02}-{:02}T{:02}:{:02}:{:02}{fraction}Z", time.year(), time.month(), time.day(), time.hour(), time.minute(), time.second())
+    format!(
+        "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}{fraction}Z",
+        time.year(),
+        time.month(),
+        time.day(),
+        time.hour(),
+        time.minute(),
+        time.second()
+    )
 }
 
 fn escape(text: &str) -> String {
@@ -73,7 +86,12 @@ fn escape(text: &str) -> String {
 impl Game {
     fn test_case(&self, id: InfoId) -> String {
         let info = &self.game_tests.infos[id];
-        format!("<testcase classname=\"{}\" name=\"{}\" time=\"{}\"", escape(&info.test.structure), escape(info.id()), seconds(info.run_time()))
+        format!(
+            "<testcase classname=\"{}\" name=\"{}\" time=\"{}\"",
+            escape(&info.test.structure),
+            escape(info.id()),
+            seconds(info.run_time())
+        )
     }
 
     pub(in crate::game) fn report_global_success(&mut self, id: InfoId) {
@@ -95,15 +113,26 @@ impl Game {
         let required = info.test.required;
         if !matches!(self.game_tests.reporter, Reporter::JUnit(_)) {
             if required {
-                log::error(&format!("{} failed at {at}! {}", info.id(), error.message()));
+                log::error(&format!(
+                    "{} failed at {at}! {}",
+                    info.id(),
+                    error.message()
+                ));
             } else {
-                log::warn(&format!("(optional) {} failed at {at}. {}", info.id(), error.message()));
+                log::warn(&format!(
+                    "(optional) {} failed at {at}. {}",
+                    info.id(),
+                    error.message()
+                ));
             }
             return;
         }
         let result = if required { "failure" } else { "skipped" };
         let message = escape(&format!("({at}) {}", error.message()));
-        let case = format!("{}><{result} message=\"{message}\"/></testcase>", self.test_case(id));
+        let case = format!(
+            "{}><{result} message=\"{message}\"/></testcase>",
+            self.test_case(id)
+        );
         if let Reporter::JUnit(report) = &mut self.game_tests.reporter {
             report.cases.push(case);
         }
@@ -114,7 +143,10 @@ impl Game {
             return;
         };
         let time = seconds(report.started.elapsed().as_millis());
-        let attributes = format!("time=\"{time}\" timestamp=\"{}\"", escape(&report.timestamp));
+        let attributes = format!(
+            "time=\"{time}\" timestamp=\"{}\"",
+            escape(&report.timestamp)
+        );
         let suite = if report.cases.is_empty() {
             format!("<{SUITE} {attributes}/>")
         } else {

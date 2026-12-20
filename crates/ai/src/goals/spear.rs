@@ -71,7 +71,12 @@ pub struct SpearUseGoal {
 }
 
 impl SpearUseGoal {
-    pub fn new(speed_when_charging: f64, speed_when_repositioning: f64, approach_distance: f32, target_in_range_radius: f32) -> SpearUseGoal {
+    pub fn new(
+        speed_when_charging: f64,
+        speed_when_repositioning: f64,
+        approach_distance: f32,
+        target_in_range_radius: f32,
+    ) -> SpearUseGoal {
         SpearUseGoal {
             state: None,
             speed_when_charging,
@@ -87,10 +92,20 @@ impl SpearUseGoal {
 
     fn look_at<C: SpearUserView>(mob: &mut C, target: &Glimpse) {
         let (body, controls) = mob.parts();
-        let [y_rot, x_rot] = look_at_rotation(body.position(), body.eye_y(), target, [body.y_rot(), body.x_rot()], LOOK_SPEED);
+        let [y_rot, x_rot] = look_at_rotation(
+            body.position(),
+            body.eye_y(),
+            target,
+            [body.y_rot(), body.x_rot()],
+            LOOK_SPEED,
+        );
         body.set_x_rot(x_rot);
         body.set_y_rot(y_rot);
-        controls.look.set_look_at_with([target.position[0], target.eye_y, target.position[2]], LOOK_SPEED, LOOK_SPEED);
+        controls.look.set_look_at_with(
+            [target.position[0], target.eye_y, target.position[2]],
+            LOOK_SPEED,
+            LOOK_SPEED,
+        );
     }
 
     fn engage<C: SpearUserView>(state: &mut SpearUseState, mob: &mut C) {
@@ -98,8 +113,19 @@ impl SpearUseGoal {
         mob.start_using_item(Hand::Main);
     }
 
-    fn reposition<C: SpearUserView>(&self, state: &mut SpearUseState, mob: &mut C, target: &Glimpse, distance_sqr: f64, speed: f64) {
-        let mount = if mob.is_passenger() { MOUNTED_DISTANCE } else { 0.0 };
+    fn reposition<C: SpearUserView>(
+        &self,
+        state: &mut SpearUseState,
+        mob: &mut C,
+        target: &Glimpse,
+        distance_sqr: f64,
+        speed: f64,
+    ) {
+        let mount = if mob.is_passenger() {
+            MOUNTED_DISTANCE
+        } else {
+            0.0
+        };
         if let Some(away) = state.away {
             mob.move_to(away, speed * self.speed_when_repositioning);
             if mob.navigation_done() {
@@ -114,7 +140,10 @@ impl SpearUseGoal {
         mob.move_to_entity(target.id, speed * self.speed_when_charging);
         if distance_sqr < f64::from(self.target_in_range_radius_sq) || mob.navigation_done() {
             let distance = distance_sqr.sqrt();
-            let bounds = [MIN_REPOSITION_DISTANCE + mount - distance, MAX_REPOSITION_DISTANCE + mount - distance];
+            let bounds = [
+                MIN_REPOSITION_DISTANCE + mount - distance,
+                MAX_REPOSITION_DISTANCE + mount - distance,
+            ];
             state.away = land_pos_away(mob, bounds, AWAY_VERTICAL, target.position);
         }
     }
@@ -155,7 +184,11 @@ impl<C: SpearUserView> Goal<C> for SpearUseGoal {
         };
         let distance_sqr = mob.distance_to_sqr(target.position);
         let speed = f64::from(mob.charge_speed_modifier());
-        let mount = if mob.is_passenger() { MOUNTED_DISTANCE } else { 0.0 };
+        let mount = if mob.is_passenger() {
+            MOUNTED_DISTANCE
+        } else {
+            0.0
+        };
         SpearUseGoal::look_at(mob, &target);
         if state.engage_time < 0 {
             if distance_sqr > f64::from(self.approach_distance_sq) {

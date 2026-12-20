@@ -22,7 +22,11 @@ pub struct UseItemGoal<I, S, P> {
 }
 
 impl<I, S, P> UseItemGoal<I, S, P> {
-    pub fn new(item: I, finish_using_sound: Option<S>, can_use_selector: P) -> UseItemGoal<I, S, P> {
+    pub fn new(
+        item: I,
+        finish_using_sound: Option<S>,
+        can_use_selector: P,
+    ) -> UseItemGoal<I, S, P> {
         UseItemGoal {
             item,
             finish_using_sound,

@@ -18,12 +18,30 @@ const SETUP: &[&str] = &[
     "setblock 22 -61 0 respawn_anchor",
 ];
 const DISPENSERS: [(i32, &str); 6] = [
-    (10, r#"{id:"minecraft:stick",count:2,components:{"minecraft:dispense_behavior":[{type:"minecraft:fill_bottle"},{type:"minecraft:drop_item"}]}}"#),
-    (14, r#"{id:"minecraft:stick",count:2,components:{"minecraft:dispense_behavior":[{type:"minecraft:fill_bottle"},{type:"minecraft:drop_item"}]}}"#),
-    (18, r#"{id:"minecraft:stick",count:1,components:{"minecraft:dispense_behavior":"minecraft:honeycomb"}}"#),
-    (22, r#"{id:"minecraft:dirt",count:1,components:{"minecraft:dispense_behavior":"minecraft:glowstone"}}"#),
-    (26, r#"{id:"minecraft:stick",count:1,components:{"minecraft:dispense_behavior":[]}}"#),
-    (30, r#"{id:"minecraft:stick",count:1,components:{"minecraft:dispense_behavior":[{type:"minecraft:fill_bottle"}]}}"#),
+    (
+        10,
+        r#"{id:"minecraft:stick",count:2,components:{"minecraft:dispense_behavior":[{type:"minecraft:fill_bottle"},{type:"minecraft:drop_item"}]}}"#,
+    ),
+    (
+        14,
+        r#"{id:"minecraft:stick",count:2,components:{"minecraft:dispense_behavior":[{type:"minecraft:fill_bottle"},{type:"minecraft:drop_item"}]}}"#,
+    ),
+    (
+        18,
+        r#"{id:"minecraft:stick",count:1,components:{"minecraft:dispense_behavior":"minecraft:honeycomb"}}"#,
+    ),
+    (
+        22,
+        r#"{id:"minecraft:dirt",count:1,components:{"minecraft:dispense_behavior":"minecraft:glowstone"}}"#,
+    ),
+    (
+        26,
+        r#"{id:"minecraft:stick",count:1,components:{"minecraft:dispense_behavior":[]}}"#,
+    ),
+    (
+        30,
+        r#"{id:"minecraft:stick",count:1,components:{"minecraft:dispense_behavior":[{type:"minecraft:fill_bottle"}]}}"#,
+    ),
 ];
 const LOOKS: &[&str] = &[
     "data get block 10 -60 0 Items",
@@ -36,10 +54,19 @@ const LOOKS: &[&str] = &[
     "execute if block 22 -61 0 respawn_anchor[charges=1]",
     "execute if entity @e[type=item]",
 ];
-const DONE: &[&str] = &["kill @e[type=item]", "fill 10 -61 0 31 -59 0 air", "fill 10 -61 0 31 -61 0 grass_block"];
+const DONE: &[&str] = &[
+    "kill @e[type=item]",
+    "fill 10 -61 0 31 -59 0 air",
+    "fill 10 -61 0 31 -61 0 grass_block",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, dispense)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, dispense)],
+    )
 }
 
 fn dispense(session: &mut Session) {
@@ -47,7 +74,10 @@ fn dispense(session: &mut Session) {
     session.transcript.scattered_drops = true;
     run(session, SETUP);
     for (x, item) in DISPENSERS {
-        let place = format!("setblock {x} -60 0 dispenser[facing=down]{{Items:[{{Slot:0b,{}}}]}}", &item[1..item.len() - 1]);
+        let place = format!(
+            "setblock {x} -60 0 dispenser[facing=down]{{Items:[{{Slot:0b,{}}}]}}",
+            &item[1..item.len() - 1]
+        );
         let power = format!("setblock {x} -59 0 redstone_block");
         run(session, &[place.as_str()]);
         session.step(&format!("/{power}"), &[play::chat_command(&power)], SETTLE);

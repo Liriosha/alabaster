@@ -25,14 +25,32 @@ struct Kind {
 static OPEN_BLOCK: LazyLock<Block> = LazyLock::new(|| named("minecraft:open_eyeblossom"));
 static CLOSED_BLOCK: LazyLock<Block> = LazyLock::new(|| named("minecraft:closed_eyeblossom"));
 static POTTED_OPEN: LazyLock<Block> = LazyLock::new(|| named("minecraft:potted_open_eyeblossom"));
-static POTTED_CLOSED: LazyLock<Block> = LazyLock::new(|| named("minecraft:potted_closed_eyeblossom"));
-static OPEN_LONG: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.eyeblossom.open_long"));
+static POTTED_CLOSED: LazyLock<Block> =
+    LazyLock::new(|| named("minecraft:potted_closed_eyeblossom"));
+static OPEN_LONG: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.eyeblossom.open_long"));
 static OPEN_SHORT: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.eyeblossom.open"));
-static CLOSE_LONG: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.eyeblossom.close_long"));
-static CLOSE_SHORT: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.eyeblossom.close"));
+static CLOSE_LONG: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.eyeblossom.close_long"));
+static CLOSE_SHORT: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.eyeblossom.close"));
 
-const OPEN: Kind = Kind { open: true, block: &OPEN_BLOCK, potted: &POTTED_OPEN, long_sound: &OPEN_LONG, short_sound: &OPEN_SHORT, color: 16_545_810 };
-const CLOSED: Kind = Kind { open: false, block: &CLOSED_BLOCK, potted: &POTTED_CLOSED, long_sound: &CLOSE_LONG, short_sound: &CLOSE_SHORT, color: 6_250_335 };
+const OPEN: Kind = Kind {
+    open: true,
+    block: &OPEN_BLOCK,
+    potted: &POTTED_OPEN,
+    long_sound: &OPEN_LONG,
+    short_sound: &OPEN_SHORT,
+    color: 16_545_810,
+};
+const CLOSED: Kind = Kind {
+    open: false,
+    block: &CLOSED_BLOCK,
+    potted: &POTTED_CLOSED,
+    long_sound: &CLOSE_LONG,
+    short_sound: &CLOSE_SHORT,
+    color: 6_250_335,
+};
 
 pub struct TrailParticle {
     pub position: [f64; 3],
@@ -42,11 +60,15 @@ pub struct TrailParticle {
 }
 
 fn planted(block: Block) -> Option<Kind> {
-    [OPEN, CLOSED].into_iter().find(|kind| block == **kind.block)
+    [OPEN, CLOSED]
+        .into_iter()
+        .find(|kind| block == **kind.block)
 }
 
 fn potted(block: Block) -> Option<Kind> {
-    [OPEN, CLOSED].into_iter().find(|kind| block == **kind.potted)
+    [OPEN, CLOSED]
+        .into_iter()
+        .find(|kind| block == **kind.potted)
 }
 
 pub(in crate::world) fn is_eyeblossom(block: Block) -> bool {
@@ -63,16 +85,26 @@ fn section_range(min: i32, max: i32) -> std::ops::RangeInclusive<i32> {
 
 impl Level {
     fn should_be_open(&self, kind: Kind, pos: Pos) -> bool {
-        self.block_tri_state(env_ids::EYEBLOSSOM_OPEN, pos).to_bool(kind.open)
+        self.block_tri_state(env_ids::EYEBLOSSOM_OPEN, pos)
+            .to_bool(kind.open)
     }
 
     fn spawn_transform_particle(&mut self, kind: Kind, pos: Pos) {
         let start = block_center(pos);
         let lifetime = 0.5 + self.random.next_double();
-        let velocity = [self.random.next_double() - 0.5, self.random.next_double() + 1.0, self.random.next_double() - 0.5];
+        let velocity = [
+            self.random.next_double() - 0.5,
+            self.random.next_double() + 1.0,
+            self.random.next_double() - 0.5,
+        ];
         let target = [0, 1, 2].map(|axis| start[axis] + velocity[axis] * lifetime);
         let duration = (20.0 * lifetime) as i32;
-        self.queue_effect(Effect::Trail(TrailParticle { position: start, target, color: kind.color, duration }));
+        self.queue_effect(Effect::Trail(TrailParticle {
+            position: start,
+            target,
+            color: kind.color,
+            duration,
+        }));
     }
 
     fn matching_in_box(&self, min: Pos, max: Pos, wanted: BlockState) -> Vec<Pos> {
@@ -86,7 +118,11 @@ impl Level {
                     let to = [0, 1, 2].map(|axis| (origin[axis] + SECTION - 1).min(max[axis]));
                     for y in from[1]..=to[1] {
                         for z in from[2]..=to[2] {
-                            found.extend((from[0]..=to[0]).map(|x| [x, y, z]).filter(|&at| self.block(at) == wanted));
+                            found.extend(
+                                (from[0]..=to[0])
+                                    .map(|x| [x, y, z])
+                                    .filter(|&at| self.block(at) == wanted),
+                            );
                         }
                     }
                 }
@@ -104,11 +140,19 @@ impl Level {
         self.block_game_event(BLOCK_CHANGE, pos, Context::of(None, Some(state)));
         self.spawn_transform_particle(next, pos);
         let [x, y, z] = pos;
-        let nearby = self.matching_in_box([x - XZ_RANGE, y - Y_RANGE, z - XZ_RANGE], [x + XZ_RANGE, y + Y_RANGE, z + XZ_RANGE], state);
+        let nearby = self.matching_in_box(
+            [x - XZ_RANGE, y - Y_RANGE, z - XZ_RANGE],
+            [x + XZ_RANGE, y + Y_RANGE, z + XZ_RANGE],
+            state,
+        );
         for at in nearby {
-            let distance_squared: f64 = (0..3).map(|axis| f64::from(at[axis] - pos[axis]).powi(2)).sum();
+            let distance_squared: f64 = (0..3)
+                .map(|axis| f64::from(at[axis] - pos[axis]).powi(2))
+                .sum();
             let distance = distance_squared.sqrt();
-            let delay = self.random.next_int_between_inclusive((distance * 5.0) as i32, (distance * 10.0) as i32);
+            let delay = self
+                .random
+                .next_int_between_inclusive((distance * 5.0) as i32, (distance * 10.0) as i32);
             self.schedule_tick(at, state.block(), delay);
         }
         true

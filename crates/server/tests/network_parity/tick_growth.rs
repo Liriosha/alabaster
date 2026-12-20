@@ -69,7 +69,10 @@ const LOOKS: &[&str] = &[
     "fill 11 -57 15 13 -56 17 air replace oak_leaves",
     "fill 18 -57 15 20 -56 17 air replace birch_leaves",
 ];
-const FELLED: &[&str] = &["fill 12 -60 16 12 -56 16 air", "fill 19 -60 16 19 -56 16 air"];
+const FELLED: &[&str] = &[
+    "fill 12 -60 16 12 -56 16 air",
+    "fill 19 -60 16 19 -56 16 air",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, grow)])

@@ -41,7 +41,11 @@ impl Change {
 
 fn suggest_learnable(_: &Game, _: &Ctx, mut builder: Builder) -> Suggestions<Message> {
     let data = recipes();
-    suggest_resources(data.learnable().map(|id| &*data.recipe(id).name), &mut builder, "");
+    suggest_resources(
+        data.learnable().map(|id| &*data.recipe(id).name),
+        &mut builder,
+        "",
+    );
     builder.build()
 }
 
@@ -65,7 +69,12 @@ fn take_all(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     change(game, context, &recipes, Change::Take)
 }
 
-fn change(game: &mut Game, context: &Ctx, recipes: &[u16], change: Change) -> Result<i32, CommandError> {
+fn change(
+    game: &mut Game,
+    context: &Ctx,
+    recipes: &[u16],
+    change: Change,
+) -> Result<i32, CommandError> {
     let targets = game.get_players(entity(context, TARGETS), &context.source)?;
     let mut tracked = Vec::new();
     for target in targets {
@@ -77,7 +86,13 @@ fn change(game: &mut Game, context: &Ctx, recipes: &[u16], change: Change) -> Re
         };
         let mut announcements = Vec::new();
         let count = match change {
-            Change::Give => player.award_recipes(&peer.commands, &game.shared, &game.scoreboard, recipes, &mut announcements),
+            Change::Give => player.award_recipes(
+                &peer.commands,
+                &game.shared,
+                &game.scoreboard,
+                recipes,
+                &mut announcements,
+            ),
             Change::Take => player.reset_recipes(&peer.commands, recipes),
         };
         game.announce(target, &announcements);
@@ -85,15 +100,27 @@ fn change(game: &mut Game, context: &Ctx, recipes: &[u16], change: Change) -> Re
     }
     let name = change.name();
     if tracked.iter().all(|(_, count)| *count == 0) {
-        return Err(failure_owned(format!("commands.recipe.{name}.failed"), Vec::new()));
+        return Err(failure_owned(
+            format!("commands.recipe.{name}.failed"),
+            Vec::new(),
+        ));
     }
     Ok(game.send_tracked_values(
         &context.source,
         &tracked,
-        |player, total| Text::translatable(&format!("commands.recipe.{name}.success.single"), vec![Tag::Int(total), player]).into_tag(),
+        |player, total| {
+            Text::translatable(
+                &format!("commands.recipe.{name}.success.single"),
+                vec![Tag::Int(total), player],
+            )
+            .into_tag()
+        },
         |count, total| {
-            Text::translatable(&format!("commands.recipe.{name}.success.multiple"), vec![Tag::Int(total), Tag::Int(count)])
-                .into_tag()
+            Text::translatable(
+                &format!("commands.recipe.{name}.success.multiple"),
+                vec![Tag::Int(total), Tag::Int(count)],
+            )
+            .into_tag()
         },
     ))
 }

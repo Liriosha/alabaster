@@ -1,5 +1,5 @@
-use calcite_data::{enchantment_rules, mob_effects, registry};
 use crate::{IntProvider, ItemFilter, LootFunction, NameTarget};
+use calcite_data::{enchantment_rules, mob_effects, registry};
 use calcite_items::{ItemStack, Patch, Value};
 use calcite_nbt::{Compound, Tag};
 
@@ -28,49 +28,94 @@ const TRADE_COST_PER_LEVEL_SPREAD: i32 = 10;
 const TRADE_COST_PER_LEVEL: i32 = 3;
 
 fn item(name: &str) -> u32 {
-    registry(ITEMS).and_then(|items| items.id_of(name)).expect("vanilla has this item") as u32
+    registry(ITEMS)
+        .and_then(|items| items.id_of(name))
+        .expect("vanilla has this item") as u32
 }
 
-pub fn enchant_randomly<R: LootRandom>(stack: ItemStack, options: Option<&[u32]>, only_compatible: bool, additional_cost: bool, context: &mut LootContext<'_, R>) -> ItemStack {
+pub fn enchant_randomly<R: LootRandom>(
+    stack: ItemStack,
+    options: Option<&[u32]>,
+    only_compatible: bool,
+    additional_cost: bool,
+    context: &mut LootContext<'_, R>,
+) -> ItemStack {
     let book = stack.item == item(BOOK);
     let check = !book && only_compatible;
     let all: Vec<u32>;
     let source = match options {
         Some(options) => options,
         None => {
-            let count = calcite_data::synchronized_registries().iter().find(|synced| synced.name == ENCHANTMENTS).map_or(0, |synced| synced.entries.len());
+            let count = calcite_data::synchronized_registries()
+                .iter()
+                .find(|synced| synced.name == ENCHANTMENTS)
+                .map_or(0, |synced| synced.entries.len());
             all = (0..count as u32).collect();
             &all
         }
     };
-    let compatible: Vec<u32> = source.iter().copied().filter(|&enchantment| !check || stack.can_enchant(enchantment)).collect();
+    let compatible: Vec<u32> = source
+        .iter()
+        .copied()
+        .filter(|&enchantment| !check || stack.can_enchant(enchantment))
+        .collect();
     if compatible.is_empty() {
-        context.params.level.log_warn(&format!("Couldn't find a compatible enchantment for {}", crate::functions::stack_text(&stack)));
+        context.params.level.log_warn(&format!(
+            "Couldn't find a compatible enchantment for {}",
+            crate::functions::stack_text(&stack)
+        ));
         return stack;
     }
     let enchantment = compatible[context.random.next_int_bounded(compatible.len() as i32) as usize];
     let level = next_int_between(context.random, 1, enchantment_rules(enchantment).max_level);
-    let mut stack = if book { ItemStack::new(item(ENCHANTED_BOOK), 1, Patch::default()) } else { stack };
+    let mut stack = if book {
+        ItemStack::new(item(ENCHANTED_BOOK), 1, Patch::default())
+    } else {
+        stack
+    };
     stack.enchant(enchantment, level);
     if additional_cost && context.params.additional_cost {
-        let cost = TRADE_COST_BASE + context.random.next_int_bounded(TRADE_COST_SPREAD + level * TRADE_COST_PER_LEVEL_SPREAD) + TRADE_COST_PER_LEVEL * level;
+        let cost = TRADE_COST_BASE
+            + context
+                .random
+                .next_int_bounded(TRADE_COST_SPREAD + level * TRADE_COST_PER_LEVEL_SPREAD)
+            + TRADE_COST_PER_LEVEL * level;
         stack.set_component(crate::functions::ADDITIONAL_TRADE_COST, Value::Int(cost));
     }
     stack
 }
 
-pub fn set_enchantments<R: LootRandom>(stack: ItemStack, enchantments: &[(u32, IntProvider)], add: bool, context: &mut LootContext<'_, R>) -> ItemStack {
-    let mut stack = if stack.item == item(BOOK) { stack.transmute_copy(item(ENCHANTED_BOOK), stack.count) } else { stack };
+pub fn set_enchantments<R: LootRandom>(
+    stack: ItemStack,
+    enchantments: &[(u32, IntProvider)],
+    add: bool,
+    context: &mut LootContext<'_, R>,
+) -> ItemStack {
+    let mut stack = if stack.item == item(BOOK) {
+        stack.transmute_copy(item(ENCHANTED_BOOK), stack.count)
+    } else {
+        stack
+    };
     for (enchantment, level) in enchantments {
         let enchantment = *enchantment;
-        let base = if add { stack.enchantment_level(enchantment) } else { 0 };
-        let level = base.wrapping_add(int(level, context)).clamp(0, MAX_ENCHANTMENT_LEVEL);
+        let base = if add {
+            stack.enchantment_level(enchantment)
+        } else {
+            0
+        };
+        let level = base
+            .wrapping_add(int(level, context))
+            .clamp(0, MAX_ENCHANTMENT_LEVEL);
         stack.set_enchantment(enchantment, level);
     }
     stack
 }
 
-pub fn set_instrument<R: LootRandom>(mut stack: ItemStack, options: &[u32], context: &mut LootContext<'_, R>) -> ItemStack {
+pub fn set_instrument<R: LootRandom>(
+    mut stack: ItemStack,
+    options: &[u32],
+    context: &mut LootContext<'_, R>,
+) -> ItemStack {
     if !options.is_empty() {
         let instrument = options[context.random.next_int_bounded(options.len() as i32) as usize];
         stack.set_component(INSTRUMENT, Value::Reference(instrument));
@@ -87,11 +132,16 @@ pub fn set_name(mut stack: ItemStack, name: &Tag, target: NameTarget) -> ItemSta
     stack
 }
 
-pub fn set_stew_effect<R: LootRandom>(mut stack: ItemStack, effects: &[(u32, IntProvider)], context: &mut LootContext<'_, R>) -> ItemStack {
+pub fn set_stew_effect<R: LootRandom>(
+    mut stack: ItemStack,
+    effects: &[(u32, IntProvider)],
+    context: &mut LootContext<'_, R>,
+) -> ItemStack {
     if stack.item != item(SUSPICIOUS_STEW) || effects.is_empty() {
         return stack;
     }
-    let (effect, duration) = &effects[context.random.next_int_bounded(effects.len() as i32) as usize];
+    let (effect, duration) =
+        &effects[context.random.next_int_bounded(effects.len() as i32) as usize];
     let effect = *effect;
     let mut duration = int(duration, context);
     if !is_instantaneous(effect) {
@@ -101,13 +151,18 @@ pub fn set_stew_effect<R: LootRandom>(mut stack: ItemStack, effects: &[(u32, Int
         Some(Value::List(entries)) => entries.clone(),
         _ => Vec::new(),
     };
-    entries.push(Value::Record(vec![Value::Reference(effect), Value::Int(duration)]));
+    entries.push(Value::Record(vec![
+        Value::Reference(effect),
+        Value::Int(duration),
+    ]));
     stack.set_component(STEW_EFFECTS, Value::List(entries));
     stack
 }
 
 fn is_instantaneous(effect: u32) -> bool {
-    mob_effects().get(effect as usize).is_some_and(|definition| definition.instantaneous)
+    mob_effects()
+        .get(effect as usize)
+        .is_some_and(|definition| definition.instantaneous)
 }
 
 pub fn filtered<R: LootRandom>(
@@ -149,7 +204,10 @@ pub fn store_custom_data(mut stack: ItemStack, data: Compound) -> ItemStack {
     if data.is_empty() {
         stack.remove_component(CUSTOM_DATA);
     } else {
-        stack.set_component(CUSTOM_DATA, Value::Nbt(Tag::Compound(data.into_java_order())));
+        stack.set_component(
+            CUSTOM_DATA,
+            Value::Nbt(Tag::Compound(data.into_java_order())),
+        );
     }
     stack
 }

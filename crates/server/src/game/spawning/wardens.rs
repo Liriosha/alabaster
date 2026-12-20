@@ -30,6 +30,9 @@ impl Spawning<'_> {
             check_collisions: false,
         };
         let spawned = self.try_spawn_mob(start, &attempt);
-        WardenSummons { warden: spawned.mob, agitated: spawned.created }
+        WardenSummons {
+            warden: spawned.mob,
+            agitated: spawned.created,
+        }
     }
 }

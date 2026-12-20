@@ -17,7 +17,10 @@ pub struct Pacing<M> {
 
 impl<M> Pacing<M> {
     pub fn new() -> Pacing<M> {
-        Pacing { deferred: VecDeque::new(), rest_until: Instant::now() }
+        Pacing {
+            deferred: VecDeque::new(),
+            rest_until: Instant::now(),
+        }
     }
 
     pub fn next(&mut self, waiting: &Receiver<M>, mut idle: impl FnMut()) -> Next<M> {
@@ -60,7 +63,10 @@ impl<M> Pacing<M> {
     }
 
     pub fn take_matching(&mut self, matches: impl Fn(&M) -> bool) -> Vec<M> {
-        let (taken, kept): (VecDeque<M>, VecDeque<M>) = self.deferred.drain(..).partition(|message| matches(message));
+        let (taken, kept): (VecDeque<M>, VecDeque<M>) = self
+            .deferred
+            .drain(..)
+            .partition(|message| matches(message));
         self.deferred = kept;
         taken.into()
     }

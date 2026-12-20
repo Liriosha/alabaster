@@ -24,14 +24,25 @@ pub fn read_saved(thread: &str, folder: &Path, namespace: &str, name: &str) -> O
 }
 
 pub fn report_unreadable(thread: &str, namespace: &str, name: &str, error: &str) {
-    log::error_from(thread, &format!("Error loading saved data: SavedDataType[{namespace}:{name}]\n{error}"));
+    log::error_from(
+        thread,
+        &format!("Error loading saved data: SavedDataType[{namespace}:{name}]\n{error}"),
+    );
 }
 
 pub fn report_invalid(thread: &str, namespace: &str, name: &str, problem: &str) {
-    log::error_from(thread, &format!("Failed to parse saved data for 'SavedDataType[{namespace}:{name}]': {problem}"));
+    log::error_from(
+        thread,
+        &format!("Failed to parse saved data for 'SavedDataType[{namespace}:{name}]': {problem}"),
+    );
 }
 
-pub fn load_saved<T>(thread: &str, folder: &Path, name: &str, load: impl FnOnce(Option<&Compound>) -> Parsed<T>) -> T {
+pub fn load_saved<T>(
+    thread: &str,
+    folder: &Path,
+    name: &str,
+    load: impl FnOnce(Option<&Compound>) -> Parsed<T>,
+) -> T {
     let saved = read_saved(thread, folder, MINECRAFT, name);
     let loaded = load(saved.as_ref());
     if let Some(problem) = loaded.problem {

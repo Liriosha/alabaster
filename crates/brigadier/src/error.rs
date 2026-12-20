@@ -76,7 +76,8 @@ impl ErrorContext {
         let position = self.cursor_utf16();
         let cursor = units.len().min(position);
         let ellipsis = if cursor > CONTEXT_AMOUNT { "..." } else { "" };
-        let before = String::from_utf16_lossy(&units[cursor.saturating_sub(CONTEXT_AMOUNT)..cursor]);
+        let before =
+            String::from_utf16_lossy(&units[cursor.saturating_sub(CONTEXT_AMOUNT)..cursor]);
         format!(" at position {position}: {ellipsis}{before}<--[HERE]")
     }
 }

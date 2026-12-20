@@ -33,7 +33,11 @@ pub fn is_using(flags: u8) -> bool {
 }
 
 pub fn used_hand(flags: u8) -> EquipmentSlot {
-    if flags & OFF_HAND_FLAG != 0 { EquipmentSlot::OffHand } else { EquipmentSlot::MainHand }
+    if flags & OFF_HAND_FLAG != 0 {
+        EquipmentSlot::OffHand
+    } else {
+        EquipmentSlot::MainHand
+    }
 }
 
 pub struct Started {
@@ -41,16 +45,32 @@ pub struct Started {
     pub vibrates: bool,
 }
 
-pub fn start_using(using: &mut Option<ItemUse>, flags: &mut u8, (id, stack): (i32, Option<&ItemStack>), hand: EquipmentSlot) -> Option<Started> {
+pub fn start_using(
+    using: &mut Option<ItemUse>,
+    flags: &mut u8,
+    (id, stack): (i32, Option<&ItemStack>),
+    hand: EquipmentSlot,
+) -> Option<Started> {
     let stack = stack.filter(|stack| !stack.is_empty())?;
     if is_using(*flags) {
         return None;
     }
     let enemies = stack.is_kinetic_weapon().then(KineticEnemies::default);
-    *using = Some(ItemUse { item: stack.clone(), remaining: use_duration(stack), enemies });
+    *using = Some(ItemUse {
+        item: stack.clone(),
+        remaining: use_duration(stack),
+        enemies,
+    });
     let packet = play::set_equipment(id, &[slot_packet(hand, Some(stack))]);
-    *flags = with_flag(with_flag(*flags, USING_FLAG, true), OFF_HAND_FLAG, hand == EquipmentSlot::OffHand);
-    Some(Started { packet, vibrates: stack.interact_vibrations() })
+    *flags = with_flag(
+        with_flag(*flags, USING_FLAG, true),
+        OFF_HAND_FLAG,
+        hand == EquipmentSlot::OffHand,
+    );
+    Some(Started {
+        packet,
+        vibrates: stack.interact_vibrations(),
+    })
 }
 
 pub fn stop_using(using: &mut Option<ItemUse>, flags: &mut u8) -> bool {

@@ -56,25 +56,52 @@ impl PlayListener {
         self.item_use.spin.ticks > 0
     }
 
-    pub(super) fn launch_riptide(&mut self, stack: &ItemStack, strength: f32, sound: SoundRef<'static>, acting: &mut Acting) {
+    pub(super) fn launch_riptide(
+        &mut self,
+        stack: &ItemStack,
+        strength: f32,
+        sound: SoundRef<'static>,
+        acting: &mut Acting,
+    ) {
         let push = launch_vector(self.movement.body.rotation, strength);
         let body = &mut self.movement.body;
         body.delta = [0, 1, 2].map(|axis| body.delta[axis] + push[axis]);
         body.needs_sync = true;
-        self.item_use.spin = Spin { ticks: SPIN_TICKS, damage: SPIN_DAMAGE, item: Some(stack.clone()), slot: self.used_item_hand() };
+        self.item_use.spin = Spin {
+            ticks: SPIN_TICKS,
+            damage: SPIN_DAMAGE,
+            item: Some(stack.clone()),
+            slot: self.used_item_hand(),
+        };
         self.remove_entities_on_shoulder(acting.shared);
         self.entity_data.set_spin_attack(true);
         if self.movement.body.on_ground {
             self.situated_loading(acting.shared, acting.commands, |movement, situation| {
-                movement.body.move_by(&situation.place, &situation.physique, [0.0, f64::from(GROUND_LIFT), 0.0]);
+                movement.body.move_by(
+                    &situation.place,
+                    &situation.physique,
+                    [0.0, f64::from(GROUND_LIFT), 0.0],
+                );
             });
         }
         let spot = (self.entity_id, self.movement.body.position);
-        let mut context = UseContext { commands: acting.commands, shared: acting.shared, scores: acting.scores, announcements: &mut acting.others, hearing: None, entities: None };
+        let mut context = UseContext {
+            commands: acting.commands,
+            shared: acting.shared,
+            scores: acting.scores,
+            announcements: &mut acting.others,
+            hearing: None,
+            entities: None,
+        };
         self.entity_sound_for_all(sound, PLAYERS, spot, &mut context);
     }
 
-    pub(in crate::game::play) fn tick_spin(&mut self, before: &Aabb, after: &Aabb, (entities, rivals): (&Entities, &[Rival])) -> Option<SpinStrike> {
+    pub(in crate::game::play) fn tick_spin(
+        &mut self,
+        before: &Aabb,
+        after: &Aabb,
+        (entities, rivals): (&Entities, &[Rival]),
+    ) -> Option<SpinStrike> {
         if self.item_use.spin.ticks <= 0 {
             return None;
         }
@@ -82,14 +109,27 @@ impl PlayListener {
         let touched = entities.search_touching(&before.minmax(after), rivals);
         let living = |member: &Member| match member {
             Member::Player(_) => true,
-            Member::Entity(id) => entities.get(*id).is_some_and(|entity| matches!(entity.behavior, Behavior::Mob(_))),
+            Member::Entity(id) => entities
+                .get(*id)
+                .is_some_and(|entity| matches!(entity.behavior, Behavior::Mob(_))),
         };
-        let struck = touched.iter().find(|member| living(member)).and_then(|member| match member {
-            Member::Player(connection) => rivals.iter().find(|rival| rival.connection == *connection).map(|rival| rival.entity_id),
-            Member::Entity(id) => Some(*id),
-        });
+        let struck = touched
+            .iter()
+            .find(|member| living(member))
+            .and_then(|member| match member {
+                Member::Player(connection) => rivals
+                    .iter()
+                    .find(|rival| rival.connection == *connection)
+                    .map(|rival| rival.entity_id),
+                Member::Entity(id) => Some(*id),
+            });
         let spin = &mut self.item_use.spin;
-        let strike = struck.map(|target| SpinStrike { target, damage: spin.damage, weapon: spin.item.clone(), slot: spin.slot });
+        let strike = struck.map(|target| SpinStrike {
+            target,
+            damage: spin.damage,
+            weapon: spin.item.clone(),
+            slot: spin.slot,
+        });
         if strike.is_some() {
             spin.ticks = 0;
             self.movement.body.delta = self.movement.body.delta.map(|axis| axis * BOUNCE);

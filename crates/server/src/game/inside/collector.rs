@@ -12,8 +12,13 @@ pub enum InsideEffect {
     Extinguish,
 }
 
-const APPLY_ORDER: [InsideEffect; KINDS] =
-    [InsideEffect::Freeze, InsideEffect::ClearFreeze, InsideEffect::FireIgnite, InsideEffect::LavaIgnite, InsideEffect::Extinguish];
+const APPLY_ORDER: [InsideEffect; KINDS] = [
+    InsideEffect::Freeze,
+    InsideEffect::ClearFreeze,
+    InsideEffect::FireIgnite,
+    InsideEffect::LavaIgnite,
+    InsideEffect::Extinguish,
+];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Deferred {
@@ -39,7 +44,13 @@ pub struct Collector {
 
 impl Default for Collector {
     fn default() -> Collector {
-        Collector { in_step: [false; KINDS], before: Default::default(), after: Default::default(), finals: Vec::new(), last_step: NO_STEP }
+        Collector {
+            in_step: [false; KINDS],
+            before: Default::default(),
+            after: Default::default(),
+            finals: Vec::new(),
+            last_step: NO_STEP,
+        }
     }
 }
 
@@ -71,11 +82,13 @@ impl Collector {
     fn flush_step(&mut self) {
         for effect in APPLY_ORDER {
             let index = effect as usize;
-            self.finals.extend(self.before[index].drain(..).map(Action::Deferred));
+            self.finals
+                .extend(self.before[index].drain(..).map(Action::Deferred));
             if std::mem::take(&mut self.in_step[index]) {
                 self.finals.push(Action::Effect(effect));
             }
-            self.finals.extend(self.after[index].drain(..).map(Action::Deferred));
+            self.finals
+                .extend(self.after[index].drain(..).map(Action::Deferred));
         }
     }
 }

@@ -20,7 +20,9 @@ const POOL: &[&str] = &[
     "tick freeze",
 ];
 const KEPT: &str = r#"summon zombie_villager 2.5 -60 0.5 {NoAI:1b,Rotation:[0f,0f],Tags:["kept"],UUID:[I;5,5,5,5],Xp:5,VillagerData:{type:"minecraft:desert",profession:"minecraft:farmer",level:2}}"#;
-const BABY: &[&str] = &[r#"summon zombie_villager 2.5 -60 2.5 {NoAI:1b,IsBaby:1b,Rotation:[0f,0f],VillagerData:{type:"minecraft:snow",profession:"minecraft:none",level:1}}"#];
+const BABY: &[&str] = &[
+    r#"summon zombie_villager 2.5 -60 2.5 {NoAI:1b,IsBaby:1b,Rotation:[0f,0f],VillagerData:{type:"minecraft:snow",profession:"minecraft:none",level:1}}"#,
+];
 const SETTLE_TICKS: u64 = 2;
 const LOOKS: &[&str] = &[
     "execute if entity @e[tag=kept,nbt={VillagerDataFinalized:1b,Xp:5,ConversionTime:-1}]",
@@ -40,8 +42,7 @@ const STARTED: &[&str] = &[
     "clear @s minecraft:golden_apple 0",
     "effect clear @e[tag=sick,limit=1] minecraft:strength",
 ];
-const HEALING: &str =
-    r#"summon zombie_villager 2.5 -60 3.5 {NoAI:1b,Rotation:[0f,0f],Tags:["healing"],ConversionTime:3,Xp:9,VillagerData:{type:"minecraft:taiga",profession:"minecraft:armorer",level:3},equipment:{head:{id:"minecraft:iron_helmet"}},drop_chances:{head:2.0f}}"#;
+const HEALING: &str = r#"summon zombie_villager 2.5 -60 3.5 {NoAI:1b,Rotation:[0f,0f],Tags:["healing"],ConversionTime:3,Xp:9,VillagerData:{type:"minecraft:taiga",profession:"minecraft:armorer",level:3},equipment:{head:{id:"minecraft:iron_helmet"}},drop_chances:{head:2.0f}}"#;
 const CURE_TICKS: u64 = 5;
 const CURED: &[&str] = &[
     r#"execute if entity @e[type=villager,tag=healing,nbt={Xp:9,VillagerDataFinalized:1b,VillagerData:{type:"minecraft:taiga",profession:"minecraft:armorer",level:3},active_effects:[{id:"minecraft:nausea"}]}]"#,
@@ -50,8 +51,10 @@ const CURED: &[&str] = &[
     "kill @e[type=!player]",
 ];
 const VICTIM: &str = r#"summon villager 2.5 -60 0.5 {NoAI:1b,Silent:1b,Rotation:[0f,0f],Tags:["victim"],Xp:7,VillagerData:{type:"minecraft:savanna",profession:"minecraft:farmer",level:2}}"#;
-const KILLER: &[&str] = &[r#"summon zombie 2.5 -60 2.5 {NoAI:1b,Rotation:[0f,0f],Tags:["killer"]}"#];
-const BITE: &[&str] = &["damage @e[tag=victim,limit=1] 100 minecraft:mob_attack by @e[tag=killer,limit=1]"];
+const KILLER: &[&str] =
+    &[r#"summon zombie 2.5 -60 2.5 {NoAI:1b,Rotation:[0f,0f],Tags:["killer"]}"#];
+const BITE: &[&str] =
+    &["damage @e[tag=victim,limit=1] 100 minecraft:mob_attack by @e[tag=killer,limit=1]"];
 const BITE_TICKS: u64 = 3;
 const ZOMBIFIED: &[&str] = &[
     r#"execute if entity @e[type=zombie_villager,tag=victim,nbt={Xp:7,VillagerDataFinalized:1b,VillagerData:{type:"minecraft:savanna",profession:"minecraft:farmer",level:2}}]"#,
@@ -60,7 +63,12 @@ const ZOMBIFIED: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "zombie-villagers", &[(OPERATOR, saved), (OPERATOR, cured), (OPERATOR, zombified)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "zombie-villagers",
+        &[(OPERATOR, saved), (OPERATOR, cured), (OPERATOR, zombified)],
+    )
 }
 
 fn saved(session: &mut Session) {
@@ -80,7 +88,14 @@ fn cured(session: &mut Session) {
     commands::run(session, APPLES);
     let summoned = synced_command(session, SICK, SETTLE);
     let kind = entity_kind("minecraft:zombie_villager");
-    let sick = session.transcript.spawned.iter().rev().find(|(_, spawned)| *spawned == kind).map(|(id, _)| *id).expect("the zombie villager was seen");
+    let sick = session
+        .transcript
+        .spawned
+        .iter()
+        .rev()
+        .find(|(_, spawned)| *spawned == kind)
+        .map(|(id, _)| *id)
+        .expect("the zombie villager was seen");
     step_ticks_in_phase(session, summoned, SETTLE_TICKS);
     session.step("feeds an apple without weakness", &[use_on(sick)], SETTLE);
     commands::run(session, WEAKEN);

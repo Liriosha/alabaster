@@ -84,17 +84,28 @@ impl Default for VaultConfig {
 
 impl Default for Vault {
     fn default() -> Vault {
-        let shared = VaultShared { particles_range: DEFAULT_DEACTIVATION, ..VaultShared::default() };
-        Vault { config: VaultConfig::default(), shared, server: VaultServer::default() }
+        let shared = VaultShared {
+            particles_range: DEFAULT_DEACTIVATION,
+            ..VaultShared::default()
+        };
+        Vault {
+            config: VaultConfig::default(),
+            shared,
+            server: VaultServer::default(),
+        }
     }
 }
 
 fn double(tag: &Compound, key: &str, default: f64) -> f64 {
-    tag.get(key).and_then(|value| codec::number(value).into_result().ok()).map_or(default, Number::double_value)
+    tag.get(key)
+        .and_then(|value| codec::number(value).into_result().ok())
+        .map_or(default, Number::double_value)
 }
 
 pub(super) fn long(tag: &Compound, key: &str) -> i64 {
-    tag.get(key).and_then(|value| codec::long(value).into_result().ok()).unwrap_or(0)
+    tag.get(key)
+        .and_then(|value| codec::long(value).into_result().ok())
+        .unwrap_or(0)
 }
 
 fn table(tag: &Compound, key: &str) -> Option<String> {
@@ -102,7 +113,8 @@ fn table(tag: &Compound, key: &str) -> Option<String> {
 }
 
 pub(super) fn uuids(tag: &Compound, key: &str) -> Vec<u128> {
-    let Some(DataResult::Success(listed)) = tag.get(key).map(|listed| codec::list(listed, uuid)) else {
+    let Some(DataResult::Success(listed)) = tag.get(key).map(|listed| codec::list(listed, uuid))
+    else {
         return Vec::new();
     };
     let mut found: Vec<u128> = Vec::new();
@@ -116,7 +128,11 @@ pub(super) fn uuids(tag: &Compound, key: &str) -> Vec<u128> {
 
 fn stacks(tag: &Compound, key: &str) -> Vec<ItemStack> {
     match tag.get(key) {
-        Some(Tag::List(items)) => items.iter().map(|item| ItemStack::decode(item).filter(|stack| !stack.is_empty())).collect::<Option<Vec<_>>>().unwrap_or_default(),
+        Some(Tag::List(items)) => items
+            .iter()
+            .map(|item| ItemStack::decode(item).filter(|stack| !stack.is_empty()))
+            .collect::<Option<Vec<_>>>()
+            .unwrap_or_default(),
         _ => Vec::new(),
     }
 }
@@ -128,7 +144,10 @@ impl VaultConfig {
             loot_table: table(tag, LOOT_TABLE).unwrap_or(defaults.loot_table),
             activation_range: double(tag, ACTIVATION_RANGE, defaults.activation_range),
             deactivation_range: double(tag, DEACTIVATION_RANGE, defaults.deactivation_range),
-            key_item: tag.get(KEY_ITEM).and_then(ItemStack::decode).unwrap_or_else(|| ItemStack::new(0, 0, Default::default())),
+            key_item: tag
+                .get(KEY_ITEM)
+                .and_then(ItemStack::decode)
+                .unwrap_or_else(|| ItemStack::new(0, 0, Default::default())),
             display_table: table(tag, DISPLAY_TABLE),
         };
         (config.activation_range <= config.deactivation_range).then_some(config)
@@ -140,10 +159,16 @@ impl VaultConfig {
             tag.insert(LOOT_TABLE.to_owned(), Tag::String(self.loot_table.clone()));
         }
         if self.activation_range != DEFAULT_ACTIVATION {
-            tag.insert(ACTIVATION_RANGE.to_owned(), Tag::Double(self.activation_range));
+            tag.insert(
+                ACTIVATION_RANGE.to_owned(),
+                Tag::Double(self.activation_range),
+            );
         }
         if self.deactivation_range != DEFAULT_DEACTIVATION {
-            tag.insert(DEACTIVATION_RANGE.to_owned(), Tag::Double(self.deactivation_range));
+            tag.insert(
+                DEACTIVATION_RANGE.to_owned(),
+                Tag::Double(self.deactivation_range),
+            );
         }
         if !self.key_item.is_empty() {
             tag.insert(KEY_ITEM.to_owned(), self.key_item.encode());
@@ -158,7 +183,10 @@ impl VaultConfig {
 impl VaultShared {
     fn load(tag: &Compound) -> VaultShared {
         VaultShared {
-            display_item: tag.get(DISPLAY_ITEM).and_then(ItemStack::decode).filter(|stack| !stack.is_empty()),
+            display_item: tag
+                .get(DISPLAY_ITEM)
+                .and_then(ItemStack::decode)
+                .filter(|stack| !stack.is_empty()),
             connected_players: uuids(tag, CONNECTED_PLAYERS),
             particles_range: double(tag, PARTICLES_RANGE, DEFAULT_DEACTIVATION),
             dirty: false,
@@ -171,10 +199,22 @@ impl VaultShared {
             tag.insert(DISPLAY_ITEM.to_owned(), display.encode());
         }
         if !self.connected_players.is_empty() {
-            tag.insert(CONNECTED_PLAYERS.to_owned(), Tag::List(self.connected_players.iter().copied().map(Tag::from_uuid).collect()));
+            tag.insert(
+                CONNECTED_PLAYERS.to_owned(),
+                Tag::List(
+                    self.connected_players
+                        .iter()
+                        .copied()
+                        .map(Tag::from_uuid)
+                        .collect(),
+                ),
+            );
         }
         if self.particles_range != DEFAULT_DEACTIVATION {
-            tag.insert(PARTICLES_RANGE.to_owned(), Tag::Double(self.particles_range));
+            tag.insert(
+                PARTICLES_RANGE.to_owned(),
+                Tag::Double(self.particles_range),
+            );
         }
         Tag::Compound(tag)
     }
@@ -190,13 +230,25 @@ impl VaultServer {
     fn save(&self) -> Tag {
         let mut tag = Compound::new();
         if !self.rewarded_players.is_empty() {
-            tag.insert(REWARDED_PLAYERS.to_owned(), Tag::List(self.rewarded_players.iter().copied().map(Tag::from_uuid).collect()));
+            tag.insert(
+                REWARDED_PLAYERS.to_owned(),
+                Tag::List(
+                    self.rewarded_players
+                        .iter()
+                        .copied()
+                        .map(Tag::from_uuid)
+                        .collect(),
+                ),
+            );
         }
         if self.resumes_at != 0 {
             tag.insert(RESUMES_AT.to_owned(), Tag::Long(self.resumes_at));
         }
         if !self.items_to_eject.is_empty() {
-            tag.insert(ITEMS_TO_EJECT.to_owned(), Tag::List(self.items_to_eject.iter().map(ItemStack::encode).collect()));
+            tag.insert(
+                ITEMS_TO_EJECT.to_owned(),
+                Tag::List(self.items_to_eject.iter().map(ItemStack::encode).collect()),
+            );
         }
         if self.total_ejections != 0 {
             tag.insert(TOTAL_EJECTIONS.to_owned(), Tag::Int(self.total_ejections));
@@ -210,9 +262,15 @@ impl Vault {
         if let Some(server) = tag.compound(SERVER_DATA) {
             self.server.load(server);
         }
-        self.config = tag.compound(CONFIG).and_then(VaultConfig::load).unwrap_or_default();
+        self.config = tag
+            .compound(CONFIG)
+            .and_then(VaultConfig::load)
+            .unwrap_or_default();
         if let Some(shared) = tag.compound(SHARED_DATA) {
-            self.shared = VaultShared { dirty: self.shared.dirty, ..VaultShared::load(shared) };
+            self.shared = VaultShared {
+                dirty: self.shared.dirty,
+                ..VaultShared::load(shared)
+            };
         }
     }
 

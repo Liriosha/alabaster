@@ -12,7 +12,9 @@ use calcite_java::uuid::uuid_to_string;
 
 use super::entries::{BanDetails, IpBan, Op, UserBan};
 use super::stored::{self, Entry, LoadError, StoredList};
-use super::{BANNED_IPS, BANNED_PLAYERS, OPS, UserCache, WHITELIST, name_and_id_of, parse_whitelisted};
+use super::{
+    BANNED_IPS, BANNED_PLAYERS, OPS, UserCache, WHITELIST, name_and_id_of, parse_whitelisted,
+};
 use crate::log;
 use crate::messages::Profile;
 use crate::services::{Lookup, Services};
@@ -32,7 +34,8 @@ const SEPARATOR: char = '|';
 const COMMENT: char = '#';
 const CONVERSION_ERROR: &str = "net.minecraft.server.players.OldUsersConverter$ConversionError";
 const NOT_FOUND: &str = "com.mojang.authlib.services.ProfileNotFoundException: Server did not find the requested profile";
-const NO_FIRST_PART: &str = "java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0";
+const NO_FIRST_PART: &str =
+    "java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0";
 const CREATED: usize = 1;
 const SOURCE: usize = 2;
 const EXPIRES: usize = 3;
@@ -98,7 +101,9 @@ impl OldUsers<'_> {
                 if converted {
                     break;
                 }
-                log::warn(&format!("Encountered a problem while converting the {what}, retrying in a few seconds"));
+                log::warn(&format!(
+                    "Encountered a problem while converting the {what}, retrying in a few seconds"
+                ));
                 thread::sleep(RETRY_WAIT);
                 converted = self.run(step)?;
             }
@@ -130,8 +135,13 @@ impl OldUsers<'_> {
         let names: Vec<String> = users.iter().map(|(name, _)| name.clone()).collect();
         let looked_up = self.look_up(&names, USER_BANS.lookup_failed, |profile| {
             let Some(parts) = users.get(&profile.name.to_lowercase()) else {
-                log::warn(&format!("Could not convert user banlist entry for {}", profile.name));
-                return Err(Problem(format!("{CONVERSION_ERROR}: Profile not in the conversionlist")));
+                log::warn(&format!(
+                    "Could not convert user banlist entry for {}",
+                    profile.name
+                ));
+                return Err(Problem(format!(
+                    "{CONVERSION_ERROR}: Profile not in the conversionlist"
+                )));
             };
             let ban = UserBan {
                 user: name_and_id_of(&profile),
@@ -154,7 +164,12 @@ impl OldUsers<'_> {
             Err(error) => return Ok(unreadable(IP_BANS_UNREADABLE, &error)),
         };
         for (ip, parts) in users.iter() {
-            bans.add(ip.clone(), IpBan { details: details(parts) });
+            bans.add(
+                ip.clone(),
+                IpBan {
+                    details: details(parts),
+                },
+            );
         }
         if let Err(error) = bans.save() {
             return Ok(unreadable(IP_BANS_UNREADABLE, &error));
@@ -174,7 +189,10 @@ impl OldUsers<'_> {
         };
         let level = self.op_level;
         let looked_up = self.look_up(&names, OP_LIST.lookup_failed, |profile| {
-            ops.add(uuid_to_string(profile.id), Op::new(name_and_id_of(&profile), level, false));
+            ops.add(
+                uuid_to_string(profile.id),
+                Op::new(name_and_id_of(&profile), level, false),
+            );
             Ok(())
         });
         finish(&OP_LIST, &ops, looked_up)
@@ -210,7 +228,10 @@ impl OldUsers<'_> {
             .map(|file| file[..file.len() - PLAYER_FILE.len()].to_owned())
             .filter(|name| !name.is_empty())
             .collect();
-        let (data, unknown) = (self.world.join(PLAYER_DATA), self.world.join(UNKNOWN_PLAYERS));
+        let (data, unknown) = (
+            self.world.join(PLAYER_DATA),
+            self.world.join(UNKNOWN_PLAYERS),
+        );
         let moved = self.look_up_all(&names, |cache, found| match found {
             Lookup::Found(profile) => {
                 cache.remember(&profile);
@@ -222,12 +243,19 @@ impl OldUsers<'_> {
                 let file = file_name_for(&names, &name)?;
                 move_player_file(&old, &unknown, file, file)
             }
-            Lookup::Failed(name, exception) => Err(backend_failure(PLAYER_LOOKUP_FAILED, &name, &exception)),
+            Lookup::Failed(name, exception) => {
+                Err(backend_failure(PLAYER_LOOKUP_FAILED, &name, &exception))
+            }
         });
         Ok(settled(moved))
     }
 
-    fn look_up(&mut self, names: &[String], lookup_failed: &str, mut found: impl FnMut(Profile) -> Result<(), Problem>) -> Result<(), Problem> {
+    fn look_up(
+        &mut self,
+        names: &[String],
+        lookup_failed: &str,
+        mut found: impl FnMut(Profile) -> Result<(), Problem>,
+    ) -> Result<(), Problem> {
         self.look_up_all(names, |cache, lookup| match lookup {
             Lookup::Found(profile) => {
                 cache.remember(&profile);
@@ -237,14 +265,22 @@ impl OldUsers<'_> {
                 log::warn(&format!("{lookup_failed} {name}\n{NOT_FOUND}"));
                 Ok(())
             }
-            Lookup::Failed(name, exception) => Err(backend_failure(lookup_failed, &name, &exception)),
+            Lookup::Failed(name, exception) => {
+                Err(backend_failure(lookup_failed, &name, &exception))
+            }
         })
     }
 
-    fn look_up_all(&mut self, names: &[String], mut each: impl FnMut(&mut UserCache, Lookup) -> Result<(), Problem>) -> Result<(), Problem> {
+    fn look_up_all(
+        &mut self,
+        names: &[String],
+        mut each: impl FnMut(&mut UserCache, Lookup) -> Result<(), Problem>,
+    ) -> Result<(), Problem> {
         let cache = &mut *self.cache;
         if self.online {
-            return self.services.find_profiles_by_names(names, |lookup| each(cache, lookup));
+            return self
+                .services
+                .find_profiles_by_names(names, |lookup| each(cache, lookup));
         }
         for name in names.iter().filter(|name| !name.is_empty()) {
             each(cache, Lookup::Found(Profile::offline(name.clone())))?;
@@ -261,8 +297,12 @@ pub fn mob_owner(services: &Services, cache: &mut UserCache, name: &str) -> Opti
                 cache.remember(&profile);
                 owner.get_or_insert(profile.id);
             }
-            Lookup::Missing(name) => log::warn(&format!("{} {name}\n{NOT_FOUND}", WHITE_LIST.lookup_failed)),
-            Lookup::Failed(name, exception) => log::warn(&format!("{} {name}\n{exception}", WHITE_LIST.lookup_failed)),
+            Lookup::Missing(name) => {
+                log::warn(&format!("{} {name}\n{NOT_FOUND}", WHITE_LIST.lookup_failed))
+            }
+            Lookup::Failed(name, exception) => {
+                log::warn(&format!("{} {name}\n{exception}", WHITE_LIST.lookup_failed))
+            }
         }
         Ok(())
     });
@@ -270,7 +310,10 @@ pub fn mob_owner(services: &Services, cache: &mut UserCache, name: &str) -> Opti
 }
 
 pub fn old_lists_removed() -> bool {
-    let left: Vec<&str> = [OLD_USER_BANS, OLD_IP_BANS, OLD_OPS, OLD_WHITELIST].into_iter().filter(|old| Path::new(old).is_file()).collect();
+    let left: Vec<&str> = [OLD_USER_BANS, OLD_IP_BANS, OLD_OPS, OLD_WHITELIST]
+        .into_iter()
+        .filter(|old| Path::new(old).is_file())
+        .collect();
     if left.is_empty() {
         return true;
     }
@@ -297,7 +340,11 @@ fn existing<T>(
     }
 }
 
-fn finish<T: Entry>(wording: &Wording, list: &StoredList<T>, looked_up: Result<(), Problem>) -> Result<bool, String> {
+fn finish<T: Entry>(
+    wording: &Wording,
+    list: &StoredList<T>,
+    looked_up: Result<(), Problem>,
+) -> Result<bool, String> {
     if !settled(looked_up) {
         return Ok(false);
     }
@@ -310,7 +357,9 @@ fn finish<T: Entry>(wording: &Wording, list: &StoredList<T>, looked_up: Result<(
 
 fn settled(outcome: Result<(), Problem>) -> bool {
     if let Err(Problem(exception)) = &outcome {
-        log::error(&format!("Conversion failed, please try again later\n{exception}"));
+        log::error(&format!(
+            "Conversion failed, please try again later\n{exception}"
+        ));
     }
     outcome.is_ok()
 }
@@ -322,7 +371,9 @@ fn unreadable(message: &str, error: &io::Error) -> bool {
 
 fn backend_failure(lookup_failed: &str, name: &str, exception: &str) -> Problem {
     log::warn(&format!("{lookup_failed} {name}\n{exception}"));
-    Problem(format!("{CONVERSION_ERROR}: Could not request user {name} from backend systems\nCaused by: {exception}"))
+    Problem(format!(
+        "{CONVERSION_ERROR}: Could not request user {name} from backend systems\nCaused by: {exception}"
+    ))
 }
 
 fn rename_old(old: &str) {
@@ -330,8 +381,17 @@ fn rename_old(old: &str) {
 }
 
 fn details(parts: &[String]) -> BanDetails {
-    let date = |index: usize| parts.get(index).and_then(|date| ban_list_dates().parse(date));
-    BanDetails::converted(date(CREATED), parts.get(SOURCE).cloned(), date(EXPIRES), parts.get(REASON).cloned())
+    let date = |index: usize| {
+        parts
+            .get(index)
+            .and_then(|date| ban_list_dates().parse(date))
+    };
+    BanDetails::converted(
+        date(CREATED),
+        parts.get(SOURCE).cloned(),
+        date(EXPIRES),
+        parts.get(REASON).cloned(),
+    )
 }
 
 fn read_lines(path: &str) -> io::Result<Vec<String>> {
@@ -343,7 +403,10 @@ fn read_lines(path: &str) -> io::Result<Vec<String>> {
         let end = rest.find(['\n', '\r']).unwrap_or(rest.len());
         lines.push(rest[..end].to_owned());
         rest = &rest[end..];
-        rest = rest.strip_prefix("\r\n").or_else(|| rest.strip_prefix(['\n', '\r'])).unwrap_or(rest);
+        rest = rest
+            .strip_prefix("\r\n")
+            .or_else(|| rest.strip_prefix(['\n', '\r']))
+            .unwrap_or(rest);
     }
     Ok(lines)
 }
@@ -373,16 +436,32 @@ fn file_name_for<'a>(names: &'a [String], profile_name: &str) -> Result<&'a str,
         .iter()
         .find(|name| name.to_lowercase() == wanted)
         .map(String::as_str)
-        .ok_or_else(|| Problem(format!("{CONVERSION_ERROR}: Could not find the filename for {profile_name} anymore")))
+        .ok_or_else(|| {
+            Problem(format!(
+                "{CONVERSION_ERROR}: Could not find the filename for {profile_name} anymore"
+            ))
+        })
 }
 
 fn move_player_file(from: &Path, to: &Path, old_name: &str, new_name: &str) -> Result<(), Problem> {
-    let created = if to.exists() { to.is_dir() } else { fs::create_dir_all(to).is_ok() };
+    let created = if to.exists() {
+        to.is_dir()
+    } else {
+        fs::create_dir_all(to).is_ok()
+    };
     if !created {
-        let folder = to.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
-        return Err(Problem(format!("{CONVERSION_ERROR}: Can't create directory {folder} in world save directory.")));
+        let folder = to
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        return Err(Problem(format!(
+            "{CONVERSION_ERROR}: Can't create directory {folder} in world save directory."
+        )));
     }
     let source = from.join(format!("{old_name}{PLAYER_FILE}"));
-    fs::rename(source, to.join(format!("{new_name}{PLAYER_FILE}")))
-        .map_err(|_| Problem(format!("{CONVERSION_ERROR}: Could not convert file for {old_name}")))
+    fs::rename(source, to.join(format!("{new_name}{PLAYER_FILE}"))).map_err(|_| {
+        Problem(format!(
+            "{CONVERSION_ERROR}: Could not convert file for {old_name}"
+        ))
+    })
 }

@@ -45,9 +45,19 @@ fn pick(random: &mut LegacyRandom, odds: [i32; 3], [mother, father]: [i32; 2], c
 
 fn coat_draw(random: &mut LegacyRandom, mother: &SynchedData, father: &SynchedData) -> i32 {
     let coats = [coat(mother), coat(father)];
-    let chosen = pick(random, [MOTHER_COAT_ODDS, FATHER_COAT_ODDS, COAT_ODDS], coats, COATS.len() as i32);
+    let chosen = pick(
+        random,
+        [MOTHER_COAT_ODDS, FATHER_COAT_ODDS, COAT_ODDS],
+        coats,
+        COATS.len() as i32,
+    );
     let marks = [markings(mother), markings(father)];
-    let marked = pick(random, [MOTHER_MARKING_ODDS, FATHER_MARKING_ODDS, MARKING_ODDS], marks, MARKINGS);
+    let marked = pick(
+        random,
+        [MOTHER_MARKING_ODDS, FATHER_MARKING_ODDS, MARKING_ODDS],
+        marks,
+        MARKINGS,
+    );
     variant_and_markings(chosen, marked)
 }
 
@@ -56,13 +66,39 @@ pub fn draw_foal(random: &mut LegacyRandom, mother: &Parent, father: &Entity) ->
     let breed = mother.breed.foal_with(father_breed)?;
     let mut variant = (breed == Breed::Horse).then(|| coat_draw(random, mother.data, &father.data));
     let father_attributes = &state(father)?.living.attributes;
-    let stats = mother.breed.mixes_stats().then(|| OFFSPRING_STATS.map(|attribute| offspring_stat(attribute, (mother.attributes.base(attribute), father_attributes.base(attribute)), random)));
+    let stats = mother.breed.mixes_stats().then(|| {
+        OFFSPRING_STATS.map(|attribute| {
+            offspring_stat(
+                attribute,
+                (
+                    mother.attributes.base(attribute),
+                    father_attributes.base(attribute),
+                ),
+                random,
+            )
+        })
+    });
     let mut strength = None;
     if breed.llama() {
-        strength = Some(super::llama::offspring_strength(random, [super::llama::strength(mother.data), super::llama::strength(&father.data)]));
-        variant = Some(if random.next_boolean() { super::llama::variant(mother.data) } else { super::llama::variant(&father.data) });
+        strength = Some(super::llama::offspring_strength(
+            random,
+            [
+                super::llama::strength(mother.data),
+                super::llama::strength(&father.data),
+            ],
+        ));
+        variant = Some(if random.next_boolean() {
+            super::llama::variant(mother.data)
+        } else {
+            super::llama::variant(&father.data)
+        });
     }
-    Some(Foal { breed, variant, stats, strength })
+    Some(Foal {
+        breed,
+        variant,
+        stats,
+        strength,
+    })
 }
 
 pub fn pass_on(child: &mut Entity, inherit: Inherit) {
@@ -74,7 +110,9 @@ pub fn pass_on(child: &mut Entity, inherit: Inherit) {
     }
     match foal.variant {
         Some(variant) if foal.breed.llama() => super::llama::set_variant(&mut child.data, variant),
-        Some(variant) => child.data.set(HORSE_DATA_ID_TYPE_VARIANT, EntityValue::Int(variant)),
+        Some(variant) => child
+            .data
+            .set(HORSE_DATA_ID_TYPE_VARIANT, EntityValue::Int(variant)),
         None => {}
     }
     if foal.breed == Breed::TraderLlama {

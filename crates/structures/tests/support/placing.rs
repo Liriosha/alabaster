@@ -5,7 +5,9 @@ use calcite_structures::definition::structures;
 use calcite_structures::place::{ChunkPlacer, Finalize, SpawnedEntity, StartStore, draw_finalize};
 use calcite_structures::placement::is_structure_chunk;
 use calcite_structures::references::summaries;
-use calcite_structures::{Dimension, References, StructureStart, StructureState, create_references, create_structures};
+use calcite_structures::{
+    Dimension, References, StructureStart, StructureState, create_references, create_structures,
+};
 use calcite_worldgen::feature::{Decorator, Region};
 use calcite_worldgen::{GeneratorShape, LastResult, ProtoChunk};
 
@@ -19,8 +21,17 @@ pub type Starts = HashMap<[i32; 2], Vec<StructureStart>>;
 struct Store<'s>(&'s mut Starts);
 
 impl StartStore for Store<'_> {
-    fn with_start(&mut self, structure: usize, chunk: [i32; 2], place: &mut dyn FnMut(&mut StructureStart)) {
-        if let Some(start) = self.0.get_mut(&chunk).and_then(|starts| starts.iter_mut().find(|start| start.structure == structure)) {
+    fn with_start(
+        &mut self,
+        structure: usize,
+        chunk: [i32; 2],
+        place: &mut dyn FnMut(&mut StructureStart),
+    ) {
+        if let Some(start) = self
+            .0
+            .get_mut(&chunk)
+            .and_then(|starts| starts.iter_mut().find(|start| start.structure == structure))
+        {
             place(start);
         }
     }
@@ -53,7 +64,11 @@ fn candidates(state: &StructureState, radius: i32) -> Vec<[i32; 2]> {
     let mut chunks = Vec::new();
     for x in -radius..radius {
         for z in -radius..radius {
-            if state.possible_sets().iter().any(|&set| is_structure_chunk(state, set, x, z)) {
+            if state
+                .possible_sets()
+                .iter()
+                .any(|&set| is_structure_chunk(state, set, x, z))
+            {
                 chunks.push([x, z]);
             }
         }
@@ -61,7 +76,11 @@ fn candidates(state: &StructureState, radius: i32) -> Vec<[i32; 2]> {
     chunks
 }
 
-fn targets(order: &[([i32; 2], usize)], generated: &Starts, ported: &HashSet<&str>) -> Vec<[i32; 2]> {
+fn targets(
+    order: &[([i32; 2], usize)],
+    generated: &Starts,
+    ported: &HashSet<&str>,
+) -> Vec<[i32; 2]> {
     let mut taken: HashMap<&str, usize> = HashMap::new();
     let mut kinds = HashSet::new();
     let mut targets = Vec::new();
@@ -114,9 +133,19 @@ pub fn starts_in(generated: &Starts, chunk: [i32; 2]) -> &[StructureStart] {
     generated.get(&chunk).map_or(&[], Vec::as_slice)
 }
 
-pub fn place_targets(placing: &Placing, last: &mut LastResult, (collected, timing): (Collected, Timing), terrain: &mut BuildTerrain, before_decorating: &dyn Fn()) {
+pub fn place_targets(
+    placing: &Placing,
+    last: &mut LastResult,
+    (collected, timing): (Collected, Timing),
+    terrain: &mut BuildTerrain,
+    before_decorating: &dyn Fn(),
+) {
     let Collected { out, ported } = collected;
-    let Timing { placement, placed_chunks, print } = timing;
+    let Timing {
+        placement,
+        placed_chunks,
+        print,
+    } = timing;
     let mut generated: Starts = HashMap::new();
     let mut order = Vec::new();
     for chunk in candidates(placing.structure_state, placing.radius) {
@@ -127,37 +156,72 @@ pub fn place_targets(placing: &Placing, last: &mut LastResult, (collected, timin
     for target in targets(&order, &generated, ported) {
         let mut chunks = terrain(&generated, target, last);
         before_decorating();
-        let references = create_references(target, |source| summaries(starts_in(&generated, source)));
+        let references =
+            create_references(target, |source| summaries(starts_in(&generated, source)));
         let placed = references.clone();
         let mut store = Store(&mut generated);
-        let mut placer = ChunkPlacer::new(placing.seed, references, &mut store, Finalize::new(draw_finalize));
+        let mut placer = ChunkPlacer::new(
+            placing.seed,
+            references,
+            &mut store,
+            Finalize::new(draw_finalize),
+        );
         let mut region = Region::new(placing.seed, placing.shape, &mut chunks);
-        placing.decorator.decorate_with_structures(&mut region, &mut |step, region, random, seed| {
-            let begin = Instant::now();
-            placer.place_step(step, region, random, seed);
-            *placement += begin.elapsed();
-        });
+        placing.decorator.decorate_with_structures(
+            &mut region,
+            &mut |step, region, random, seed| {
+                let begin = Instant::now();
+                placer.place_step(step, region, random, seed);
+                *placement += begin.elapsed();
+            },
+        );
         *placed_chunks += 1;
         let entities = std::mem::take(&mut placer.entities);
         drop(placer);
         for (index, chunk) in chunks.iter().enumerate().filter(|_| print) {
             let offset = [index as i32 % 3 - 1, index as i32 / 3 - 1];
-            let prefix = format!("{} {} {},{} {},{}", placing.name, placing.seed, target[0], target[1], offset[0], offset[1]);
-            let spawned: Vec<SpawnedEntity> = entities.iter().filter(|entity| in_chunk(entity, [chunk.x(), chunk.z()])).cloned().collect();
+            let prefix = format!(
+                "{} {} {},{} {},{}",
+                placing.name, placing.seed, target[0], target[1], offset[0], offset[1]
+            );
+            let spawned: Vec<SpawnedEntity> = entities
+                .iter()
+                .filter(|entity| in_chunk(entity, [chunk.x(), chunk.z()]))
+                .cloned()
+                .collect();
             chunk_print::print(out, &prefix, chunk, &spawned);
         }
         if print {
-            print_placed_starts(out, &format!("{} {} {},{}", placing.name, placing.seed, target[0], target[1]), &placed, &generated);
+            print_placed_starts(
+                out,
+                &format!(
+                    "{} {} {},{}",
+                    placing.name, placing.seed, target[0], target[1]
+                ),
+                &placed,
+                &generated,
+            );
         }
     }
 }
 
-fn print_placed_starts(out: &mut Vec<String>, prefix: &str, references: &References, generated: &Starts) {
-    let mut structures: Vec<(&str, usize)> = references.structures().map(|(structure, _)| (structures()[structure].name, structure)).collect();
+fn print_placed_starts(
+    out: &mut Vec<String>,
+    prefix: &str,
+    references: &References,
+    generated: &Starts,
+) {
+    let mut structures: Vec<(&str, usize)> = references
+        .structures()
+        .map(|(structure, _)| (structures()[structure].name, structure))
+        .collect();
     structures.sort();
     for (_, structure) in structures {
         for source in references.for_structure(structure) {
-            if let Some(start) = starts_in(generated, source).iter().find(|start| start.structure == structure) {
+            if let Some(start) = starts_in(generated, source)
+                .iter()
+                .find(|start| start.structure == structure)
+            {
                 out.push(format!("{prefix} placed {}", start.save(source)));
             }
         }

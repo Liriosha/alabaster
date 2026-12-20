@@ -39,14 +39,32 @@ pub fn parse_decoded<T, F>(
     let tag = calcite_snbt::parse::<Message>(reader)?;
     match decode(&tag) {
         Ok(decoded) => Ok(ResourceOrId::Inline(decoded)),
-        Err(message) => Err(failure_at("argument.resource_or_id.failed_to_parse", vec![string_tag(&message)], reader)),
+        Err(message) => Err(failure_at(
+            "argument.resource_or_id.failed_to_parse",
+            vec![string_tag(&message)],
+            reader,
+        )),
     }
 }
 
 pub fn parse_feature(reader: &mut StringReader) -> Result<ResourceOrId<Feature>, CommandError> {
-    parse_decoded(reader, FEATURES, |id| feature_names().contains(&id).then_some(()), |tag| decode_installed_tag(&FEATURE_DIRECT, tag))
+    parse_decoded(
+        reader,
+        FEATURES,
+        |id| feature_names().contains(&id).then_some(()),
+        |tag| decode_installed_tag(&FEATURE_DIRECT, tag),
+    )
 }
 
-pub fn parse_resource_or_id(reader: &mut StringReader, registry: &str, exists: impl Fn(&str) -> bool) -> Result<ResourceOrId, CommandError> {
-    parse_decoded(reader, registry, |id| exists(id).then_some(()), |tag| calcite_registries::decode_inline(registry, tag))
+pub fn parse_resource_or_id(
+    reader: &mut StringReader,
+    registry: &str,
+    exists: impl Fn(&str) -> bool,
+) -> Result<ResourceOrId, CommandError> {
+    parse_decoded(
+        reader,
+        registry,
+        |id| exists(id).then_some(()),
+        |tag| calcite_registries::decode_inline(registry, tag),
+    )
 }

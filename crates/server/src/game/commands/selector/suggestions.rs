@@ -4,9 +4,9 @@ use calcite_data::registry;
 use super::super::arguments::GAME_MODES;
 use super::super::message::Message;
 use super::super::suggestions::{Builder, suggest_matching, suggest_resources, tooltip};
+use super::ENTITY_TYPES;
 use super::options::OPTIONS;
 use super::parser::SelectorParser;
-use super::ENTITY_TYPES;
 
 const SELECTORS: [(&str, &str); 6] = [
     ("@p", "argument.entity.selector.nearestPlayer"),
@@ -34,7 +34,11 @@ pub(super) enum Suggest {
 }
 
 impl<'a> SelectorParser<'_, 'a> {
-    pub fn suggestions(mut self, builder: &Builder<'a>, names: impl Fn(&mut Builder<'a>)) -> Suggestions<Message> {
+    pub fn suggestions(
+        mut self,
+        builder: &Builder<'a>,
+        names: impl Fn(&mut Builder<'a>),
+    ) -> Suggestions<Message> {
         let _ = self.read();
         let mut builder = builder.create_offset(self.reader.cursor());
         match self.suggest {
@@ -120,7 +124,10 @@ impl<'a> SelectorParser<'_, 'a> {
         }
         if self.type_option.can_parse_any_tag() {
             let tags = calcite_data::tags();
-            let allowed: Vec<&str> = tags.names(ENTITY_TYPES).filter(|name| self.type_option.can_parse_tag(name)).collect();
+            let allowed: Vec<&str> = tags
+                .names(ENTITY_TYPES)
+                .filter(|name| self.type_option.can_parse_tag(name))
+                .collect();
             if !allowed.is_empty() {
                 suggest_resources(allowed.iter().copied(), builder, "#");
                 suggest_resources(allowed.iter().copied(), builder, "!#");

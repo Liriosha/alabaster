@@ -3,9 +3,11 @@ use crate::support;
 use std::collections::HashSet;
 
 use calcite_ai::{
-    BodyRotationControl, CombatView, Controlled, Controls, FloatGoal, FollowParentGoal, Goal, LookAtPlayerGoal, MeleeAttackGoal,
-    NearestAttackableTargetGoal, PanicGoal, PolarBearAttackPlayersGoal, PolarBearFoxTargetGoal, PolarBearHurtByTargetGoal, Prey, RandomLookAroundGoal,
-    RandomStrollGoal, ResetUniversalAngerTargetGoal, Selectors, Sensing, server_ai_step,
+    BodyRotationControl, CombatView, Controlled, Controls, FloatGoal, FollowParentGoal, Goal,
+    LookAtPlayerGoal, MeleeAttackGoal, NearestAttackableTargetGoal, PanicGoal,
+    PolarBearAttackPlayersGoal, PolarBearFoxTargetGoal, PolarBearHurtByTargetGoal, Prey,
+    RandomLookAroundGoal, RandomStrollGoal, ResetUniversalAngerTargetGoal, Selectors, Sensing,
+    server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -14,7 +16,15 @@ use support::{TestMob, angle, bits, offset};
 
 const SEEDS: [i64; 4] = [3, 58, 2044, -907];
 const TICKS: i32 = 3000;
-const GOALS: [&str; 7] = ["float", "melee", "panic", "followParent", "stroll", "lookAtPlayer", "lookAround"];
+const GOALS: [&str; 7] = [
+    "float",
+    "melee",
+    "panic",
+    "followParent",
+    "stroll",
+    "lookAtPlayer",
+    "lookAround",
+];
 const TARGETS: [&str; 5] = ["hurtBy", "defendCubs", "angry", "fox", "reset"];
 const CUB_AGE: i32 = -24000;
 const FOLLOW_RANGE: f64 = 20.0;
@@ -26,7 +36,16 @@ const LOOK_DISTANCE: f32 = 6.0;
 const ANGER_INTERVAL: i32 = 10;
 
 fn player(id: i32, x: f64, z: f64) -> Player {
-    Player { id, position: [x, 0.0, z], rotation: [0.0; 2], spectator: false, alive: true, visibility: 1.0, hands: [0, 0], creative: false }
+    Player {
+        id,
+        position: [x, 0.0, z],
+        rotation: [0.0; 2],
+        spectator: false,
+        alive: true,
+        visibility: 1.0,
+        hands: [0, 0],
+        creative: false,
+    }
 }
 
 fn change(world: &mut World) {
@@ -56,14 +75,24 @@ fn change(world: &mut World) {
             let other = &mut world.pigs[script.next_int_bounded(2) as usize];
             other.age = if script.next_boolean() { CUB_AGE } else { 0 };
         }
-        7 => world.age = if script.next_int_bounded(3) == 0 { CUB_AGE } else { 0 },
+        7 => {
+            world.age = if script.next_int_bounded(3) == 0 {
+                CUB_AGE
+            } else {
+                0
+            }
+        }
         8 => {
             let culprit = world.players[script.next_int_bounded(2) as usize].id;
             world.hunt.last_hurt_by = Some((culprit, world.tick_count));
         }
         9 => world.hunt.universal_anger = script.next_int_bounded(4) == 0,
         10 => {
-            world.hunt.den.anger_end = if script.next_boolean() { world.hunt.game_time + i64::from(script.next_int_bounded(200)) } else { -1 };
+            world.hunt.den.anger_end = if script.next_boolean() {
+                world.hunt.game_time + i64::from(script.next_int_bounded(200))
+            } else {
+                -1
+            };
             let target = script.next_int_bounded(3);
             world.hunt.den.anger_target = (target != 2).then(|| world.players[target as usize].id);
         }
@@ -99,7 +128,14 @@ fn setup(seed: i64) -> World {
         .map(|index| {
             let x = offset(&mut script, 12.0);
             let z = offset(&mut script, 12.0);
-            Pig { id: 10 + index, position: [x, 0.0, z], age: if index == 1 { CUB_AGE } else { 0 }, in_love: false, alive: true, panicking: false }
+            Pig {
+                id: 10 + index,
+                position: [x, 0.0, z],
+                age: if index == 1 { CUB_AGE } else { 0 },
+                in_love: false,
+                alive: true,
+                panicking: false,
+            }
         })
         .collect();
     let mut world = World {
@@ -142,7 +178,10 @@ fn selectors() -> Selectors<dyn Goal<World>> {
     let mut selectors: Selectors<dyn Goal<World>> = Selectors::default();
     let goals = &mut selectors.goals;
     goals.add_goal(0, Box::new(FloatGoal::new()));
-    goals.add_goal(1, Box::new(MeleeAttackGoal::new(ATTACK_SPEED, true).rearing()));
+    goals.add_goal(
+        1,
+        Box::new(MeleeAttackGoal::new(ATTACK_SPEED, true).rearing()),
+    );
     goals.add_goal(1, Box::new(PanicGoal::new(PANIC_SPEED)));
     goals.add_goal(4, Box::new(FollowParentGoal::new(FOLLOW_SPEED)));
     goals.add_goal(5, Box::new(RandomStrollGoal::new(STROLL_SPEED)));
@@ -151,15 +190,26 @@ fn selectors() -> Selectors<dyn Goal<World>> {
     let targets = &mut selectors.targets;
     targets.add_goal(1, Box::new(PolarBearHurtByTargetGoal::default()));
     targets.add_goal(2, Box::new(PolarBearAttackPlayersGoal::default()));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::angry(Prey::Players, ANGER_INTERVAL, true)));
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::angry(
+            Prey::Players,
+            ANGER_INTERVAL,
+            true,
+        )),
+    );
     targets.add_goal(4, Box::new(PolarBearFoxTargetGoal::default()));
     targets.add_goal(5, Box::new(ResetUniversalAngerTargetGoal::new(false)));
     selectors
 }
 
 fn running(selectors: &Selectors<dyn Goal<World>>) -> Vec<&'static str> {
-    let goals = (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| GOALS[index]);
-    let targets = (0..selectors.targets.len()).filter(|&index| selectors.targets.is_running(index)).map(|index| TARGETS[index]);
+    let goals = (0..selectors.goals.len())
+        .filter(|&index| selectors.goals.is_running(index))
+        .map(|index| GOALS[index]);
+    let targets = (0..selectors.targets.len())
+        .filter(|&index| selectors.targets.is_running(index))
+        .map(|index| TARGETS[index]);
     goals.chain(targets).collect()
 }
 
@@ -211,7 +261,12 @@ fn polar_bear_goals_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/PolarBearGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/PolarBearGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

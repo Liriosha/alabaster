@@ -1,4 +1,7 @@
-use calcite_ai::{Followee, FollowerView, Glimpse, Seat, ShoulderRiderView, TamableView, body_box, boxes_intersect};
+use calcite_ai::{
+    Followee, FollowerView, Glimpse, Seat, ShoulderRiderView, TamableView, body_box,
+    boxes_intersect,
+};
 
 use super::pack::OWNER;
 use super::world::World;
@@ -15,8 +18,19 @@ pub struct Flier {
 
 impl Flier {
     fn followee(&self) -> Followee {
-        let glimpse = Glimpse { id: self.id, position: self.position, eye_y: self.position[1] + PIG_EYE, rotation: [0.0; 2], alive: true, size: PIG_SIZE };
-        Followee { glimpse, invisible: self.invisible, look_wanted: self.look_wanted }
+        let glimpse = Glimpse {
+            id: self.id,
+            position: self.position,
+            eye_y: self.position[1] + PIG_EYE,
+            rotation: [0.0; 2],
+            alive: true,
+            size: PIG_SIZE,
+        };
+        Followee {
+            glimpse,
+            invisible: self.invisible,
+            look_wanted: self.look_wanted,
+        }
     }
 }
 
@@ -34,12 +48,26 @@ pub struct Flock {
 impl FollowerView for World {
     fn followable_mobs(&self, inflate: f64) -> Vec<Followee> {
         let [low, high] = body_box(self.body.position, [self.body.width, self.body.height]);
-        let area = [low.map(|axis| axis - inflate), high.map(|axis| axis + inflate)];
-        self.hunt.flock.pigs.iter().filter(|pig| boxes_intersect(area, body_box(pig.position, PIG_SIZE))).map(Flier::followee).collect()
+        let area = [
+            low.map(|axis| axis - inflate),
+            high.map(|axis| axis + inflate),
+        ];
+        self.hunt
+            .flock
+            .pigs
+            .iter()
+            .filter(|pig| boxes_intersect(area, body_box(pig.position, PIG_SIZE)))
+            .map(Flier::followee)
+            .collect()
     }
 
     fn followee(&self, id: i32) -> Option<Followee> {
-        self.hunt.flock.pigs.iter().find(|pig| pig.id == id).map(Flier::followee)
+        self.hunt
+            .flock
+            .pigs
+            .iter()
+            .find(|pig| pig.id == id)
+            .map(Flier::followee)
     }
 }
 

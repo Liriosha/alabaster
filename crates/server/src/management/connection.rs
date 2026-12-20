@@ -50,7 +50,9 @@ pub fn start(stream: TcpStream, address: SocketAddr, hub: &Arc<Hub>) {
     let index = hub.next_loop();
     let id = hub.next_connection_id();
     let shared = Arc::clone(hub);
-    let spawned = thread::Builder::new().name(hub.loop_name(index)).spawn(move || serve(stream, address, id, &shared));
+    let spawned = thread::Builder::new()
+        .name(hub.loop_name(index))
+        .spawn(move || serve(stream, address, id, &shared));
     if let Ok(handle) = spawned {
         hub.keep_thread(handle);
     }
@@ -61,7 +63,12 @@ fn serve(stream: TcpStream, address: SocketAddr, id: u32, hub: &Arc<Hub>) {
     log_connection(id, &format!("Management connection opened for {shown}"));
     let opened = Moment::now();
     let outbox = hub.register(id);
-    if stream.set_nonblocking(false).and_then(|()| stream.set_read_timeout(Some(POLL))).and_then(|()| stream.set_nodelay(true)).is_ok() {
+    if stream
+        .set_nonblocking(false)
+        .and_then(|()| stream.set_read_timeout(Some(POLL)))
+        .and_then(|()| stream.set_nodelay(true))
+        .is_ok()
+    {
         let mut session = Session {
             id,
             hub,
@@ -76,7 +83,8 @@ fn serve(stream: TcpStream, address: SocketAddr, id: u32, hub: &Arc<Hub>) {
         };
         match hub.tls.clone() {
             Some(config) => {
-                let waiting = || hub.running.load(Ordering::Relaxed) && opened.elapsed() < HANDSHAKE_TIMEOUT;
+                let waiting =
+                    || hub.running.load(Ordering::Relaxed) && opened.elapsed() < HANDSHAKE_TIMEOUT;
                 if let Some(secured) = super::tls::accept(config, stream, &waiting) {
                     session.run(secured);
                 }
@@ -89,7 +97,10 @@ fn serve(stream: TcpStream, address: SocketAddr, id: u32, hub: &Arc<Hub>) {
 }
 
 pub fn log_connection(id: u32, message: &str) {
-    log::info_from(&current_thread(), &format!("RPC Connection #{id}: {message}"));
+    log::info_from(
+        &current_thread(),
+        &format!("RPC Connection #{id}: {message}"),
+    );
 }
 
 struct Session<'a> {
@@ -117,7 +128,11 @@ impl Session<'_> {
             if !self.upgraded && self.opened.elapsed() >= HANDSHAKE_TIMEOUT {
                 break;
             }
-            let step = if self.upgraded { self.read_frames(&mut socket, &mut decoder) } else { self.read_http(&mut socket) };
+            let step = if self.upgraded {
+                self.read_frames(&mut socket, &mut decoder)
+            } else {
+                self.read_http(&mut socket)
+            };
             match step {
                 Ok(Step::Continue) => {}
                 Ok(Step::Close) | Err(_) => break,
@@ -162,20 +177,29 @@ impl Session<'_> {
         }
     }
 
-    fn http_part(&mut self, socket: &mut impl Socket, part: Part, bytes: usize) -> io::Result<Option<Step>> {
+    fn http_part(
+        &mut self,
+        socket: &mut impl Socket,
+        part: Part,
+        bytes: usize,
+    ) -> io::Result<Option<Step>> {
         match &part {
-            Part::Head(request) | Part::Invalid(request) => match self.hub.authentication.check(request) {
-                Check::Allowed { token_in_protocol } => {
-                    self.authenticated = true;
-                    self.token_in_protocol |= token_in_protocol;
+            Part::Head(request) | Part::Invalid(request) => {
+                match self.hub.authentication.check(request) {
+                    Check::Allowed { token_in_protocol } => {
+                        self.authenticated = true;
+                        self.token_in_protocol |= token_in_protocol;
+                    }
+                    Check::Denied(reason) => {
+                        socket.write_all(&unauthorized(reason))?;
+                        socket.flush()?;
+                        return Ok(Some(Step::Close));
+                    }
                 }
-                Check::Denied(reason) => {
-                    socket.write_all(&unauthorized(reason))?;
-                    socket.flush()?;
-                    return Ok(Some(Step::Close));
-                }
-            },
-            Part::Content | Part::Last { .. } if !self.authenticated => return Ok(Some(Step::Close)),
+            }
+            Part::Content | Part::Last { .. } if !self.authenticated => {
+                return Ok(Some(Step::Close));
+            }
             Part::Content | Part::Last { .. } => {}
         }
         for outcome in self.aggregator.accept(part, bytes, &mut self.http) {
@@ -196,7 +220,11 @@ impl Session<'_> {
         Ok(None)
     }
 
-    fn handshake(&mut self, socket: &mut impl Socket, request: &Request) -> io::Result<Option<Step>> {
+    fn handshake(
+        &mut self,
+        socket: &mut impl Socket,
+        request: &Request,
+    ) -> io::Result<Option<Step>> {
         match answer(request, self.token_in_protocol) {
             Handshake::NotWebSocketPath => Ok(None),
             Handshake::UnsupportedVersion(reply) => {
@@ -252,7 +280,13 @@ impl Session<'_> {
         match frame {
             Frame::Text(bytes) => {
                 let text = String::from_utf8_lossy(&bytes).into_owned();
-                match handle_text(&text, &Dispatcher { hub: self.hub, client: self.id }) {
+                match handle_text(
+                    &text,
+                    &Dispatcher {
+                        hub: self.hub,
+                        client: self.id,
+                    },
+                ) {
                     Reply::Send(reply) => socket.write_all(&frames::text(&reply))?,
                     Reply::Fail(exception) => {
                         tail_warning(&exception);
@@ -293,12 +327,21 @@ impl Dispatch for Dispatcher<'_> {
         self.hub.is_started()
     }
 
-    fn run(&self, method: &'static Method, param: Option<JsonElement>) -> Result<JsonElement, Failure> {
+    fn run(
+        &self,
+        method: &'static Method,
+        param: Option<JsonElement>,
+    ) -> Result<JsonElement, Failure> {
         let Some(events) = self.hub.events() else {
             return Err(Failure::Internal(None));
         };
         let (reply, answered) = mpsc::channel();
-        let request = ManagementRequest { client: self.client, method, param, reply };
+        let request = ManagementRequest {
+            client: self.client,
+            method,
+            param,
+            reply,
+        };
         if events.send(Event::Management(request)).is_err() {
             return Err(Failure::Internal(None));
         }

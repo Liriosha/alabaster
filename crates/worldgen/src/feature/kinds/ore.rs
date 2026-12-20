@@ -3,13 +3,18 @@ use calcite_java::mth::{ceil, ceil_double, floor, sin as table_sin};
 use calcite_java::round_float;
 use calcite_random::RandomSource;
 
-use crate::feature::level::FeatureLevel;
 use crate::chunk::HeightmapKind;
 use crate::feature::defs::OreDef;
+use crate::feature::level::FeatureLevel;
 
 const PI: f32 = std::f64::consts::PI as f32;
 
-pub fn place<L: FeatureLevel>(def: &OreDef, region: &mut L, random: &mut L::Random, [x, y, z]: [i32; 3]) -> bool {
+pub fn place<L: FeatureLevel>(
+    def: &OreDef,
+    region: &mut L,
+    random: &mut L::Random,
+    [x, y, z]: [i32; 3],
+) -> bool {
     let direction = random.next_float() * PI;
     let spread = def.size as f32 / 8.0;
     let max_radius = ceil((def.size as f32 / 16.0 * 2.0 + 1.0) / 2.0);
@@ -24,9 +29,18 @@ pub fn place<L: FeatureLevel>(def: &OreDef, region: &mut L, random: &mut L::Rand
         f64::from(y + random.next_int_bounded(3) - 2),
     ];
     let reach = ceil(spread);
-    let start = [x - reach - max_radius, y - 2 - max_radius, z - reach - max_radius];
+    let start = [
+        x - reach - max_radius,
+        y - 2 - max_radius,
+        z - reach - max_radius,
+    ];
     let size_xz = 2 * (reach + max_radius);
-    if region.any_height_at_least(HeightmapKind::OceanFloorWg, [start[0], start[2]], [start[0] + size_xz - 1, start[2] + size_xz - 1], start[1]) {
+    if region.any_height_at_least(
+        HeightmapKind::OceanFloorWg,
+        [start[0], start[2]],
+        [start[0] + size_xz - 1, start[2] + size_xz - 1],
+        start[1],
+    ) {
         return place_blob(def, region, random, ends, [start[0], start[2]], size_xz);
     }
     false
@@ -109,8 +123,14 @@ fn place_blob<L: FeatureLevel>(
         let z_min = floor(zz - radius).max(z_start);
         let x_max = floor(xx + radius).clamp(x_min, grid_max[0]);
         let z_max = floor(zz + radius).clamp(z_min, grid_max[1]);
-        touched_min = [touched_min[0].min(x_min - x_start), touched_min[1].min(z_min - z_start)];
-        touched_max = [touched_max[0].max(x_max - x_start), touched_max[1].max(z_max - z_start)];
+        touched_min = [
+            touched_min[0].min(x_min - x_start),
+            touched_min[1].min(z_min - z_start),
+        ];
+        touched_max = [
+            touched_max[0].max(x_max - x_start),
+            touched_max[1].max(z_max - z_start),
+        ];
         let y_mid = yy - 0.5;
         for x in x_min..=x_max {
             let dx = f64::from(x) + 0.5 - xx;
@@ -155,8 +175,14 @@ fn place_blob<L: FeatureLevel>(
         }
     }
     let mut placed = 0;
-    let skip_air = !def.targets.iter().any(|target| target.target.may_match_air() || target.target.draws_on_air());
-    let pure_targets = def.targets.iter().all(|target| target.target.is_pure_state());
+    let skip_air = !def
+        .targets
+        .iter()
+        .any(|target| target.target.may_match_air() || target.target.draws_on_air());
+    let pure_targets = def
+        .targets
+        .iter()
+        .all(|target| target.target.is_pure_state());
     let mut last_hit: (BlockState, usize) = (BlockState::AIR, usize::MAX);
     let mut last_miss: Option<BlockState> = skip_air.then_some(BlockState::AIR);
     for grid_x in touched_min[0]..=touched_max[0] {
@@ -170,10 +196,21 @@ fn place_blob<L: FeatureLevel>(
             let y_max = column_max[index];
             let z = z_start + grid_z;
             if pure_targets {
-                placed += region.place_ore_column(def, random, x, z, y_min, y_max, skip_air, &mut last_hit, &mut last_miss);
+                placed += region.place_ore_column(
+                    def,
+                    random,
+                    x,
+                    z,
+                    y_min,
+                    y_max,
+                    skip_air,
+                    &mut last_hit,
+                    &mut last_miss,
+                );
                 continue;
             }
-            let whole_column = region.ensure_can_write([x, y_min, z]) && (y_max == y_min || region.ensure_can_write([x, y_max, z]));
+            let whole_column = region.ensure_can_write([x, y_min, z])
+                && (y_max == y_min || region.ensure_can_write([x, y_max, z]));
             for y in y_min..=y_max {
                 let position = [x, y, z];
                 if !whole_column && !region.ensure_can_write(position) {
@@ -185,7 +222,8 @@ fn place_blob<L: FeatureLevel>(
                 }
                 for target in def.targets {
                     if target.target.test(state, position, random) {
-                        if keeps_air_exposure(def, |at| region.section_block(at), random, position) {
+                        if keeps_air_exposure(def, |at| region.section_block(at), random, position)
+                        {
                             region.set_section_block(position, target.state.get());
                             placed += 1;
                         }
@@ -198,7 +236,12 @@ fn place_blob<L: FeatureLevel>(
     placed > 0
 }
 
-pub fn place_scattered<L: FeatureLevel>(def: &OreDef, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn place_scattered<L: FeatureLevel>(
+    def: &OreDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     let tries = random.next_int_bounded(def.size + 1);
     for index in 0..tries {
         let reach = index.min(7);
@@ -220,7 +263,12 @@ pub fn place_scattered<L: FeatureLevel>(def: &OreDef, region: &mut L, random: &m
     true
 }
 
-fn keeps_air_exposure(def: &OreDef, block: impl Fn([i32; 3]) -> BlockState, random: &mut impl RandomSource, position: [i32; 3]) -> bool {
+fn keeps_air_exposure(
+    def: &OreDef,
+    block: impl Fn([i32; 3]) -> BlockState,
+    random: &mut impl RandomSource,
+    position: [i32; 3],
+) -> bool {
     let skip_air_check = if def.discard_chance <= 0.0 {
         true
     } else if def.discard_chance >= 1.0 {
@@ -228,5 +276,8 @@ fn keeps_air_exposure(def: &OreDef, block: impl Fn([i32; 3]) -> BlockState, rand
     } else {
         random.next_float() >= def.discard_chance
     };
-    skip_air_check || !Direction::ALL.iter().any(|direction| block(direction.relative(position)).is_air())
+    skip_air_check
+        || !Direction::ALL
+            .iter()
+            .any(|direction| block(direction.relative(position)).is_air())
 }

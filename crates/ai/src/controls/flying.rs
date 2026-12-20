@@ -5,7 +5,12 @@ use crate::rotation::rotlerp;
 const NEAR: f64 = 1.0e-5f32 as f64;
 
 impl MoveControl {
-    pub(super) fn tick_flying(&mut self, mob: &mut (impl Controlled + ?Sized), max_turn: i32, hovers_in_place: bool) {
+    pub(super) fn tick_flying(
+        &mut self,
+        mob: &mut (impl Controlled + ?Sized),
+        max_turn: i32,
+        hovers_in_place: bool,
+    ) {
         if self.operation != Operation::MoveTo {
             if !hovers_in_place {
                 mob.set_no_gravity(false);
@@ -24,7 +29,11 @@ impl MoveControl {
             return;
         }
         mob.set_y_rot(rotlerp(mob.y_rot(), y_rot_towards(xd, zd), MAX_TURN));
-        let attribute = if mob.on_ground() { mob.movement_speed() } else { mob.flying_speed() };
+        let attribute = if mob.on_ground() {
+            mob.movement_speed()
+        } else {
+            mob.flying_speed()
+        };
         let speed = (self.speed_modifier * attribute) as f32;
         mob.set_speed(speed);
         let sd = (xd * xd + zd * zd).sqrt();

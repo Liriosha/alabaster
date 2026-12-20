@@ -1,6 +1,6 @@
 use calcite_ai::{Followee, FollowerView, PerchView, Seat, ShoulderRiderView, TamableView};
-use calcite_data::entity_data_ids::TAMABLE_ANIMAL_DATA_FLAGS_ID;
 use calcite_data::ShapeRule;
+use calcite_data::entity_data_ids::TAMABLE_ANIMAL_DATA_FLAGS_ID;
 use calcite_protocol::play::EntityValue;
 
 use super::super::view::{MobCtx, entity_glimpse};
@@ -16,7 +16,11 @@ const PERCH_REACH: [i32; 3] = [3, 6, 3];
 
 fn followee(entity: &Entity) -> Followee {
     let look_wanted = state(entity).map_or(entity.body.position, |mob| mob.controls.look.wanted());
-    Followee { glimpse: entity_glimpse(entity), invisible: entity.data.flag(INVISIBLE_FLAG), look_wanted }
+    Followee {
+        glimpse: entity_glimpse(entity),
+        invisible: entity.data.flag(INVISIBLE_FLAG),
+        look_wanted,
+    }
 }
 
 impl MobCtx<'_> {
@@ -24,7 +28,12 @@ impl MobCtx<'_> {
         let [x, y, z] = pos;
         let below = self.me.world.block_state(self.me.level, [x, y - 1, z]);
         let sits = below.block().shape_rule() == ShapeRule::Leaves || has_tag(below, LOGS);
-        sits && self.me.world.block_state(self.me.level, pos).is_air() && self.me.world.block_state(self.me.level, [x, y + 1, z]).is_air()
+        sits && self.me.world.block_state(self.me.level, pos).is_air()
+            && self
+                .me
+                .world
+                .block_state(self.me.level, [x, y + 1, z])
+                .is_air()
     }
 }
 
@@ -32,7 +41,11 @@ impl PerchView for MobCtx<'_> {
     fn tree_perch(&self) -> Option<[f64; 3]> {
         let here = self.me.body.block_position();
         let position = self.me.body.position;
-        let [low, high] = [-1.0, 1.0].map(|sign| std::array::from_fn::<i32, 3, _>(|axis| (position[axis] + sign * f64::from(PERCH_REACH[axis])).floor() as i32));
+        let [low, high] = [-1.0, 1.0].map(|sign| {
+            std::array::from_fn::<i32, 3, _>(|axis| {
+                (position[axis] + sign * f64::from(PERCH_REACH[axis])).floor() as i32
+            })
+        });
         for z in low[2]..=high[2] {
             for y in low[1]..=high[1] {
                 for x in low[0]..=high[0] {
@@ -50,9 +63,18 @@ impl PerchView for MobCtx<'_> {
 impl ShoulderRiderView for MobCtx<'_> {
     fn owner_seat(&self) -> Option<Seat> {
         let owner = self.owner()?;
-        let keeper = self.keepers.iter().find(|keeper| keeper.id == owner.glimpse.id)?;
+        let keeper = self
+            .keepers
+            .iter()
+            .find(|keeper| keeper.id == owner.glimpse.id)?;
         let perch = keeper.perch;
-        Some(Seat { glimpse: owner.glimpse, spectator: owner.spectator, flying: perch.flying, in_water: perch.in_water, in_powder_snow: perch.in_powder_snow })
+        Some(Seat {
+            glimpse: owner.glimpse,
+            spectator: owner.spectator,
+            flying: perch.flying,
+            in_water: perch.in_water,
+            in_powder_snow: perch.in_powder_snow,
+        })
     }
 
     fn can_sit_on_shoulder(&self) -> bool {
@@ -64,9 +86,13 @@ impl ShoulderRiderView for MobCtx<'_> {
     }
 
     fn sit_on_shoulder(&mut self, owner: i32) -> bool {
-        let takes = self.keepers.iter().any(|keeper| keeper.id == owner && keeper.perch.takes_rider);
+        let takes = self
+            .keepers
+            .iter()
+            .any(|keeper| keeper.id == owner && keeper.perch.takes_rider);
         if takes {
-            self.effects.push(Effect::Perch(owner, Box::new(self.me.body.clone())));
+            self.effects
+                .push(Effect::Perch(owner, Box::new(self.me.body.clone())));
         }
         takes
     }
@@ -85,6 +111,9 @@ impl FollowerView for MobCtx<'_> {
     }
 
     fn followee(&self, id: i32) -> Option<Followee> {
-        self.store.get(id).filter(|entity| is_mob(entity)).map(followee)
+        self.store
+            .get(id)
+            .filter(|entity| is_mob(entity))
+            .map(followee)
     }
 }

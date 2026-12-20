@@ -46,7 +46,12 @@ const COMMANDS: &[&str] = &[
 
 pub fn compare(pair: &mut Pair) -> Vec<String> {
     let (vanilla, ours) = pair.addresses();
-    compare_scenarios((vanilla, None), (ours, None), "item collections", &[(OPERATOR, checking)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "item collections",
+        &[(OPERATOR, checking)],
+    )
 }
 
 fn checking(session: &mut Session) {

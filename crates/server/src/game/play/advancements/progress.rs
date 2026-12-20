@@ -1,5 +1,7 @@
 use calcite_advancements::AdvancementDefinition;
-use calcite_java::{copied_capacity, grown_capacity, hash_map_order, hash_map_order_in, string_hash};
+use calcite_java::{
+    copied_capacity, grown_capacity, hash_map_order, hash_map_order_in, string_hash,
+};
 
 pub struct Progress {
     obtained: Vec<Option<i64>>,
@@ -67,11 +69,19 @@ impl Progress {
     }
 
     pub fn remaining(&self) -> Vec<usize> {
-        self.order.iter().copied().filter(|&criterion| self.obtained[criterion].is_none()).collect()
+        self.order
+            .iter()
+            .copied()
+            .filter(|&criterion| self.obtained[criterion].is_none())
+            .collect()
     }
 
     pub fn completed(&self) -> Vec<usize> {
-        self.order.iter().copied().filter(|&criterion| self.obtained[criterion].is_some()).collect()
+        self.order
+            .iter()
+            .copied()
+            .filter(|&criterion| self.obtained[criterion].is_some())
+            .collect()
     }
 
     pub fn is_criterion_done(&self, criterion: usize) -> bool {
@@ -87,7 +97,10 @@ impl Progress {
             })
     }
 
-    pub fn obtained_criteria<'a>(&'a self, definition: &'a AdvancementDefinition) -> Vec<(&'a str, i64)> {
+    pub fn obtained_criteria<'a>(
+        &'a self,
+        definition: &'a AdvancementDefinition,
+    ) -> Vec<(&'a str, i64)> {
         let obtained: Vec<(&'a str, i64)> = self
             .criteria(definition)
             .filter_map(|(name, time)| Some((name, time?)))
@@ -99,7 +112,15 @@ impl Progress {
             .collect()
     }
 
-    pub fn criteria<'a>(&'a self, definition: &'a AdvancementDefinition) -> impl Iterator<Item = (&'a str, Option<i64>)> + 'a {
-        self.order.iter().map(move |&criterion| (&*definition.criteria[criterion].name, self.obtained[criterion]))
+    pub fn criteria<'a>(
+        &'a self,
+        definition: &'a AdvancementDefinition,
+    ) -> impl Iterator<Item = (&'a str, Option<i64>)> + 'a {
+        self.order.iter().map(move |&criterion| {
+            (
+                &*definition.criteria[criterion].name,
+                self.obtained[criterion],
+            )
+        })
     }
 }

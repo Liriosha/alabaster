@@ -11,7 +11,9 @@ pub struct MountPanicGoal {
 
 impl MountPanicGoal {
     pub fn new(speed_modifier: f64) -> MountPanicGoal {
-        MountPanicGoal { panic: PanicGoal::new(speed_modifier) }
+        MountPanicGoal {
+            panic: PanicGoal::new(speed_modifier),
+        }
     }
 }
 

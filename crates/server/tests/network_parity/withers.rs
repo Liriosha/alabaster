@@ -135,7 +135,10 @@ const SKULLS: &[&str] = &[
     "summon wither_skull 29.6 -54.65 0.5 {Motion:[0.5d,0d,0d],acceleration_power:0d,UUID:[I;7,23,3,2]}",
     "summon wither_skull 29.6 -54.65 4.5 {dangerous:1b,Motion:[0.5d,0d,0d],acceleration_power:0d,UUID:[I;7,23,3,3]}",
 ];
-const SKULL_LOOKS: &[&str] = &["data get entity @e[type=wither_skull,limit=1,sort=nearest] dangerous", "data get entity @e[type=wither_skull,limit=1,sort=furthest] dangerous"];
+const SKULL_LOOKS: &[&str] = &[
+    "data get entity @e[type=wither_skull,limit=1,sort=nearest] dangerous",
+    "data get entity @e[type=wither_skull,limit=1,sort=furthest] dangerous",
+];
 const CRATERS: &[&str] = &[
     "execute if block 30 -55 -4 minecraft:air",
     "execute if block 30 -55 0 minecraft:obsidian",
@@ -223,8 +226,16 @@ const CHARGING: &[&str] = &[
     "data get entity @e[type=wither,limit=1] Invul",
     "data get entity @e[type=wither,limit=1] Health",
 ];
-const UNLEASHED: &[&str] = &["data get entity @e[type=wither,limit=1] Invul", "data get entity @e[type=wither,limit=1] Health", "kill @e[type=wither]"];
-const SHRINE_CLEAR: &[&str] = &["gamerule mob_griefing true", "difficulty normal", "fill 26 -58 -2 26 -58 -1 minecraft:air"];
+const UNLEASHED: &[&str] = &[
+    "data get entity @e[type=wither,limit=1] Invul",
+    "data get entity @e[type=wither,limit=1] Health",
+    "kill @e[type=wither]",
+];
+const SHRINE_CLEAR: &[&str] = &[
+    "gamerule mob_griefing true",
+    "difficulty normal",
+    "fill 26 -58 -2 26 -58 -1 minecraft:air",
+];
 const TEAM: &[&str] = &[
     "team add crimson",
     "team modify crimson color red",
@@ -241,7 +252,11 @@ const RETITLED: &[&str] = &[
     "data merge entity @e[tag=boss,limit=1] {CustomName:\"Plain\"}",
     "team join crimson 00000007-0000-0017-0000-000700000001",
 ];
-const DISBANDED: &[&str] = &["data get entity @e[tag=boss,limit=1] CustomName", "team remove crimson", "clear @s"];
+const DISBANDED: &[&str] = &[
+    "data get entity @e[tag=boss,limit=1] CustomName",
+    "team remove crimson",
+    "clear @s",
+];
 const TEAM_TICKS: u64 = 2;
 const HEIGHTS: &[&str] = &[
     "gamerule random_tick_speed 0",
@@ -284,7 +299,16 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
         (vanilla, None),
         (ours, None),
         GROUP,
-        &[(OPERATOR, boss), (OPERATOR, roses), (OPERATOR, skulls), (OPERATOR, bites), (OPERATOR, placed), (OPERATOR, dispensed), (OPERATOR, teamed), (OPERATOR, scaled)],
+        &[
+            (OPERATOR, boss),
+            (OPERATOR, roses),
+            (OPERATOR, skulls),
+            (OPERATOR, bites),
+            (OPERATOR, placed),
+            (OPERATOR, dispensed),
+            (OPERATOR, teamed),
+            (OPERATOR, scaled),
+        ],
     )
 }
 
@@ -295,7 +319,10 @@ pub fn masked_boss_bar(rest: &[u8]) -> Option<String> {
     }
     let (_, used) = read_any_prefix(body, &mut Accounter::unlimited()).ok()?;
     let title = masked_entity_title(&body[..used])?;
-    Some(format!("boss_event {operation} entity uuid masked {title} {}", hex(&body[used..])))
+    Some(format!(
+        "boss_event {operation} entity uuid masked {title} {}",
+        hex(&body[used..])
+    ))
 }
 
 fn summon_all(session: &mut Session, summons: &[&str]) {
@@ -366,7 +393,11 @@ fn placed(session: &mut Session) {
     let summoned = synced_command(session, LAST_SKULL, SETTLE);
     let hand = Sequence::default();
     session.step("selects the skull", &[select(SKULL_SLOT)], SETTLE);
-    session.step("tops the altar with a skull", &[hand.place_on_top(SUMMIT)], SETTLE);
+    session.step(
+        "tops the altar with a skull",
+        &[hand.place_on_top(SUMMIT)],
+        SETTLE,
+    );
     console::run(session, RISEN);
     finish(session, summoned);
 }
@@ -393,7 +424,11 @@ fn teamed(session: &mut Session) {
     let boss = last_spawned(session, WITHER);
     step_ticks_in_phase(session, summoned, TEAM_TICKS);
     console::run(session, RETITLED);
-    session.step("names the teamed wither with a tag", &[use_on(boss)], SETTLE);
+    session.step(
+        "names the teamed wither with a tag",
+        &[use_on(boss)],
+        SETTLE,
+    );
     console::run(session, DISBANDED);
     finish(session, summoned);
 }

@@ -29,6 +29,7 @@ impl FollowUps {
     }
 
     fn take(&self, bit: u8) -> bool {
-        self.0.load(Ordering::Relaxed) & bit != 0 && self.0.fetch_and(!bit, Ordering::Relaxed) & bit != 0
+        self.0.load(Ordering::Relaxed) & bit != 0
+            && self.0.fetch_and(!bit, Ordering::Relaxed) & bit != 0
     }
 }

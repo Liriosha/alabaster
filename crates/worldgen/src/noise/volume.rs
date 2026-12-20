@@ -5,8 +5,7 @@ use crate::volume::Volume;
 
 const CORNERS: usize = 8;
 const GRAD_Y: [f32; 16] = [
-    1.0, 1.0, -1.0, -1.0, 0.0, 0.0, 0.0, 0.0,
-    1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0,
+    1.0, 1.0, -1.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0,
 ];
 
 pub struct VolumePoints<'p> {
@@ -82,11 +81,19 @@ impl GradientNoise {
                 let Some((index, column)) = columns.next() else {
                     return;
                 };
-                let wanted = points.mask.map(|mask| &mask[index * size_y..(index + 1) * size_y]);
+                let wanted = points
+                    .mask
+                    .map(|mask| &mask[index * size_y..(index + 1) * size_y]);
                 if wanted.is_some_and(|w| !w.contains(&true)) {
                     continue;
                 }
-                scratch.add_runs(self, column, (&scratch.xs[x], &scratch.zs[z]), wanted, amplitude);
+                scratch.add_runs(
+                    self,
+                    column,
+                    (&scratch.xs[x], &scratch.zs[z]),
+                    wanted,
+                    amplitude,
+                );
             }
         }
     }
@@ -98,15 +105,26 @@ fn skipped(wanted: Option<&[bool]>, run: &Run) -> bool {
 }
 
 impl NoiseScratch {
-    fn prepare(&mut self, noise: &GradientNoise, volume: &Volume, [xz_scale, y_scale]: [f64; 2], fudge: Option<f64>) {
+    fn prepare(
+        &mut self,
+        noise: &GradientNoise,
+        volume: &Volume,
+        [xz_scale, y_scale]: [f64; 2],
+        fudge: Option<f64>,
+    ) {
         self.xs.clear();
         self.xs.extend((0..volume.size_x).map(|x| {
             let mut coordinate = coordinate(volume.block_x(x), xz_scale, noise.offset_x);
-            coordinate.hashes = [noise.permute(coordinate.floor), noise.permute(coordinate.floor.wrapping_add(1))];
+            coordinate.hashes = [
+                noise.permute(coordinate.floor),
+                noise.permute(coordinate.floor.wrapping_add(1)),
+            ];
             coordinate
         }));
         self.zs.clear();
-        self.zs.extend((0..volume.size_z).map(|z| coordinate(volume.block_z(z), xz_scale, noise.offset_z)));
+        self.zs.extend(
+            (0..volume.size_z).map(|z| coordinate(volume.block_z(z), xz_scale, noise.offset_z)),
+        );
         self.alphas.clear();
         self.gradients.clear();
         self.runs.clear();
@@ -183,7 +201,12 @@ impl NoiseScratch {
                 if prev_y.is_some_and(|py| py.wrapping_add(1) == run.floor_y) {
                     corners.step_y_from_tables(noise, &dots, z_idx, (xy01 as usize, xy11 as usize));
                 } else {
-                    corners.fill_from_tables(noise, &dots, z_idx, [xy00 as usize, xy01 as usize, xy10 as usize, xy11 as usize]);
+                    corners.fill_from_tables(
+                        noise,
+                        &dots,
+                        z_idx,
+                        [xy00 as usize, xy01 as usize, xy10 as usize, xy11 as usize],
+                    );
                 }
                 prev_y = Some(run.floor_y);
                 self.add_run_span(&corners, column, run, ax, az, amplitude);
@@ -197,7 +220,12 @@ impl NoiseScratch {
             if prev_y.is_some_and(|py| py.wrapping_add(1) == run.floor_y) {
                 corners.step_y_with_xy(noise, (rx0, rx1, rz0, rz1), (z0, z1), (xy01, xy11));
             } else {
-                corners.fill_with_xy(noise, (rx0, rx1, rz0, rz1), (z0, z1), [xy00, xy01, xy10, xy11]);
+                corners.fill_with_xy(
+                    noise,
+                    (rx0, rx1, rz0, rz1),
+                    (z0, z1),
+                    [xy00, xy01, xy10, xy11],
+                );
             }
             prev_y = Some(run.floor_y);
             self.add_run_span(&corners, column, run, ax, az, amplitude);
@@ -205,14 +233,30 @@ impl NoiseScratch {
     }
 
     #[inline(always)]
-    fn add_run_span(&self, corners: &Corners, column: &mut [f32], run: &Run, ax: f32, az: f32, amplitude: f32) {
+    fn add_run_span(
+        &self,
+        corners: &Corners,
+        column: &mut [f32],
+        run: &Run,
+        ax: f32,
+        az: f32,
+        amplitude: f32,
+    ) {
         if run.end - run.start == 1 {
             let idx = run.start;
-            column[idx] += amplitude * corners.lerp([ax, self.alphas[idx], az], self.gradients[idx]);
+            column[idx] +=
+                amplitude * corners.lerp([ax, self.alphas[idx], az], self.gradients[idx]);
             return;
         }
         let span = run.start..run.end;
-        corners.add_span(&mut column[span.clone()], &self.alphas[span.clone()], &self.gradients[span], ax, az, amplitude);
+        corners.add_span(
+            &mut column[span.clone()],
+            &self.alphas[span.clone()],
+            &self.gradients[span],
+            ax,
+            az,
+            amplitude,
+        );
     }
 }
 
@@ -279,8 +323,13 @@ impl Corners {
         let h5 = noise.grad_index_sum(xy10, z1);
         let h6 = noise.grad_index_sum(xy01, z1);
         let h7 = noise.grad_index_sum(xy11, z1);
-        self.xz = [dot00[h0], dot10[h1], dot00[h2], dot10[h3], dot01[h4], dot11[h5], dot01[h6], dot11[h7]];
-        self.y = [GRAD_Y[h0], GRAD_Y[h1], GRAD_Y[h2], GRAD_Y[h3], GRAD_Y[h4], GRAD_Y[h5], GRAD_Y[h6], GRAD_Y[h7]];
+        self.xz = [
+            dot00[h0], dot10[h1], dot00[h2], dot10[h3], dot01[h4], dot11[h5], dot01[h6], dot11[h7],
+        ];
+        self.y = [
+            GRAD_Y[h0], GRAD_Y[h1], GRAD_Y[h2], GRAD_Y[h3], GRAD_Y[h4], GRAD_Y[h5], GRAD_Y[h6],
+            GRAD_Y[h7],
+        ];
     }
 
     #[inline(always)]
@@ -373,7 +422,15 @@ impl Corners {
     }
 
     #[inline(always)]
-    fn add_span(&self, dst: &mut [f32], alphas: &[f32], grads: &[f32], ax: f32, az: f32, amplitude: f32) {
+    fn add_span(
+        &self,
+        dst: &mut [f32],
+        alphas: &[f32],
+        grads: &[f32],
+        ax: f32,
+        az: f32,
+        amplitude: f32,
+    ) {
         let mut dst_chunks = dst.chunks_exact_mut(4);
         let mut a_chunks = alphas.chunks_exact(4);
         let mut g_chunks = grads.chunks_exact(4);
@@ -405,7 +462,12 @@ impl Corners {
                 d[k] += res[k];
             }
         }
-        for ((d, &a), &g) in dst_chunks.into_remainder().iter_mut().zip(a_chunks.remainder()).zip(g_chunks.remainder()) {
+        for ((d, &a), &g) in dst_chunks
+            .into_remainder()
+            .iter_mut()
+            .zip(a_chunks.remainder())
+            .zip(g_chunks.remainder())
+        {
             *d += amplitude * self.lerp([ax, a, az], g);
         }
     }

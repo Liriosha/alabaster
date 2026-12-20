@@ -41,7 +41,12 @@ const FACING: [f32; 2] = [0.0, 30.0];
 const CLEAR_EFFECTS: &[&str] = &["effect clear @s"];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "vibrations", &[(OPERATOR, listen)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "vibrations",
+        &[(OPERATOR, listen)],
+    )
 }
 
 fn listen(session: &mut Session) {
@@ -49,31 +54,66 @@ fn listen(session: &mut Session) {
     let operator = Sequence::default();
     run(session, SETUP);
     session.listen("the sensor settles", SETTLING);
-    session.step("opens a door", &[operator.click(MAIN_HAND, DOOR, Direction::South, SIDE)], STEP);
+    session.step(
+        "opens a door",
+        &[operator.click(MAIN_HAND, DOOR, Direction::South, SIDE)],
+        STEP,
+    );
     session.listen("the sensor hears the door open", SETTLING);
-    session.step("pulls a lever", &[operator.click(MAIN_HAND, LEVER, Direction::Up, TOP)], STEP);
+    session.step(
+        "pulls a lever",
+        &[operator.click(MAIN_HAND, LEVER, Direction::Up, TOP)],
+        STEP,
+    );
     session.listen("the sensor hears the lever", SETTLING);
-    session.step("presses a button", &[operator.click(MAIN_HAND, BUTTON, Direction::Up, TOP)], STEP);
+    session.step(
+        "presses a button",
+        &[operator.click(MAIN_HAND, BUTTON, Direction::Up, TOP)],
+        STEP,
+    );
     session.listen("the sensor hears the press and the release", SETTLING);
-    session.step("tunes a note block", &[operator.click(MAIN_HAND, NOTE, Direction::West, SIDE)], STEP);
+    session.step(
+        "tunes a note block",
+        &[operator.click(MAIN_HAND, NOTE, Direction::West, SIDE)],
+        STEP,
+    );
     session.listen("the sensor hears the note", SETTLING);
-    session.step("hits the note block", &[operator.start(NOTE), operator.abort(NOTE)], STEP);
+    session.step(
+        "hits the note block",
+        &[operator.start(NOTE), operator.abort(NOTE)],
+        STEP,
+    );
     session.listen("the sensor hears the struck note", SETTLING);
-    session.step("opens a chest", &[operator.click(MAIN_HAND, CHEST, Direction::Up, TOP)], STEP);
+    session.step(
+        "opens a chest",
+        &[operator.click(MAIN_HAND, CHEST, Direction::Up, TOP)],
+        STEP,
+    );
     session.listen("the sensor hears the chest open", SETTLING);
     let container = session.transcript.container;
-    session.step("closes the chest", &[play::container_close(container)], STEP);
+    session.step(
+        "closes the chest",
+        &[play::container_close(container)],
+        STEP,
+    );
     session.listen("the sensor hears the chest close", SETTLING);
     run(session, POWER_TRAPDOOR);
     session.listen("a powered trapdoor opens without a source", SETTLING);
     run(session, POWER_NOTE);
     session.listen("a powered note block plays without a source", SETTLING);
     run(session, APPLE);
-    session.step("starts eating a golden apple", &[operator.use_item(MAIN_HAND, FACING)], STEP);
+    session.step(
+        "starts eating a golden apple",
+        &[operator.use_item(MAIN_HAND, FACING)],
+        STEP,
+    );
     session.listen("the sensor hears the eating", SETTLING);
     run(session, HELMET);
-    session.step("equips a helmet", &[operator.use_item(MAIN_HAND, FACING)], STEP);
+    session.step(
+        "equips a helmet",
+        &[operator.use_item(MAIN_HAND, FACING)],
+        STEP,
+    );
     session.listen("the sensor hears the helmet", SETTLING);
     run(session, CLEAR_EFFECTS);
-
 }

@@ -2,13 +2,15 @@ use calcite_data::{BlockState, Direction, GameEvent, note_pitch};
 use calcite_random::RandomSource;
 
 use super::super::Level;
-use super::{BLOCK_DESTROY, BLOCK_PLACE};
 use super::super::block_entities::{BlockEntity, Data, SculkSensor};
 use super::super::blocks::{Pos, UPDATE_ALL, UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE};
-use super::super::interaction::{Destination, Effect, VibrationParticle, block_center, is_true, value, with};
+use super::super::interaction::{
+    Destination, Effect, VibrationParticle, block_center, is_true, value, with,
+};
 use super::super::tags::{block_tag, game_event_tag};
 use super::listeners::ListenerKind;
 use super::vibration::{VibrationInfo, Vibrations};
+use super::{BLOCK_DESTROY, BLOCK_PLACE};
 use super::{Context, Source, containing};
 
 const VIBRATIONS: &str = "minecraft:vibrations";
@@ -53,7 +55,11 @@ fn redstone_strength(distance: f32, radius: i32) -> i32 {
 }
 
 fn listenable(kind: ListenerKind) -> &'static str {
-    if kind == ListenerKind::Shrieker { SHRIEKER_CAN_LISTEN } else { VIBRATIONS }
+    if kind == ListenerKind::Shrieker {
+        SHRIEKER_CAN_LISTEN
+    } else {
+        VIBRATIONS
+    }
 }
 
 fn valid_vibration(kind: ListenerKind, event: GameEvent, context: &Context) -> bool {
@@ -65,7 +71,8 @@ pub fn valid_vibration_for(listenable: &'static str, event: GameEvent, context: 
         return false;
     }
     if let Some(source) = &context.source {
-        let sneaking = source.stepping_carefully && game_event_tag(IGNORE_SNEAKING).contains_game_event(event);
+        let sneaking =
+            source.stepping_carefully && game_event_tag(IGNORE_SNEAKING).contains_game_event(event);
         if source.spectator || sneaking || source.dampens_vibrations {
             return false;
         }
@@ -77,21 +84,39 @@ fn avoided_by(kind: ListenerKind, event: GameEvent, context: &Context) -> Option
     avoided_vibration(listenable(kind), event, context).filter(|_| kind != ListenerKind::Shrieker)
 }
 
-pub fn avoided_vibration(listenable: &'static str, event: GameEvent, context: &Context) -> Option<u128> {
+pub fn avoided_vibration(
+    listenable: &'static str,
+    event: GameEvent,
+    context: &Context,
+) -> Option<u128> {
     let source = context.source?;
-    let sneaking = source.stepping_carefully && game_event_tag(IGNORE_SNEAKING).contains_game_event(event);
+    let sneaking =
+        source.stepping_carefully && game_event_tag(IGNORE_SNEAKING).contains_game_event(event);
     let heard = game_event_tag(listenable).contains_game_event(event);
     let player = source.player.filter(|&player| player == source.uuid)?;
     (heard && !source.spectator && sneaking).then_some(player)
 }
 
 fn distance_between(from: [f64; 3], to: [f64; 3]) -> f64 {
-    (0..3).map(|axis| (from[axis] - to[axis]).powi(2)).sum::<f64>().sqrt()
+    (0..3)
+        .map(|axis| (from[axis] - to[axis]).powi(2))
+        .sum::<f64>()
+        .sqrt()
 }
 
 impl Level {
-    pub(super) fn hear_vibration(&mut self, pos: Pos, kind: ListenerKind, event: GameEvent, position: [f64; 3], context: Context) {
-        if self.vibrations(pos).is_none_or(|vibrations| vibrations.current.is_some()) {
+    pub(super) fn hear_vibration(
+        &mut self,
+        pos: Pos,
+        kind: ListenerKind,
+        event: GameEvent,
+        position: [f64; 3],
+        context: Context,
+    ) {
+        if self
+            .vibrations(pos)
+            .is_none_or(|vibrations| vibrations.current.is_some())
+        {
             return;
         }
         if let Some(player) = avoided_by(kind, event, &context) {
@@ -111,13 +136,23 @@ impl Level {
         let distance = distance_between(position, destination) as f32;
         let tick = self.game_time();
         if let Some(vibrations) = self.vibrations_mut(pos) {
-            vibrations.add_candidate(VibrationInfo { event, distance, pos: position, source: context.source }, tick);
+            vibrations.add_candidate(
+                VibrationInfo {
+                    event,
+                    distance,
+                    pos: position,
+                    source: context.source,
+                },
+                tick,
+            );
         }
     }
 
     pub fn step_on_sensor(&mut self, pos: Pos, position: [f64; 3], source: Source) {
         let kind = match self.block_entity(pos) {
-            Some(entity) if matches!(entity.data, Data::SculkSensor(_)) => ListenerKind::of(entity.kind),
+            Some(entity) if matches!(entity.data, Data::SculkSensor(_)) => {
+                ListenerKind::of(entity.kind)
+            }
             _ => None,
         };
         let Some(kind) = kind else {
@@ -130,11 +165,25 @@ impl Level {
         let distance = distance_between(position, block_center(pos)) as f32;
         let tick = self.game_time();
         if let Some(vibrations) = self.vibrations_mut(pos) {
-            vibrations.add_candidate(VibrationInfo { event, distance, pos: position, source: Some(source) }, tick);
+            vibrations.add_candidate(
+                VibrationInfo {
+                    event,
+                    distance,
+                    pos: position,
+                    source: Some(source),
+                },
+                tick,
+            );
         }
     }
 
-    fn sensor_can_receive(&self, pos: Pos, kind: ListenerKind, origin: Pos, event: GameEvent) -> bool {
+    fn sensor_can_receive(
+        &self,
+        pos: Pos,
+        kind: ListenerKind,
+        origin: Pos,
+        event: GameEvent,
+    ) -> bool {
         let state = self.block(pos);
         if kind == ListenerKind::CalibratedSensor {
             let calibration = self.calibrated_back_signal(pos, state);
@@ -142,14 +191,19 @@ impl Level {
                 return false;
             }
         }
-        if origin == pos && (event == GameEvent::named(BLOCK_DESTROY) || event == GameEvent::named(BLOCK_PLACE)) {
+        if origin == pos
+            && (event == GameEvent::named(BLOCK_DESTROY) || event == GameEvent::named(BLOCK_PLACE))
+        {
             return false;
         }
         event.vibration_frequency() != 0 && can_activate(state)
     }
 
     fn calibrated_back_signal(&self, pos: Pos, state: BlockState) -> i32 {
-        let Some(back) = value(state, FACING).and_then(Direction::from_name).map(Direction::opposite) else {
+        let Some(back) = value(state, FACING)
+            .and_then(Direction::from_name)
+            .map(Direction::opposite)
+        else {
             return 0;
         };
         self.signal(back.relative(pos), back)
@@ -161,8 +215,12 @@ impl Level {
         let occludes = block_tag(OCCLUDES);
         Direction::ALL.into_iter().all(|direction| {
             let step = direction.offset();
-            let nudged = [0, 1, 2].map(|axis| from[axis] + f64::from(step[axis]) * f64::from(NUDGE));
-            calcite_physics::traverse_blocks(nudged, to, |at| occludes.contains(self.block(at)).then_some(())).is_some()
+            let nudged =
+                [0, 1, 2].map(|axis| from[axis] + f64::from(step[axis]) * f64::from(NUDGE));
+            calcite_physics::traverse_blocks(nudged, to, |at| {
+                occludes.contains(self.block(at)).then_some(())
+            })
+            .is_some()
         })
     }
 
@@ -178,7 +236,12 @@ impl Level {
             vibrations.current = Some(chosen);
             vibrations.travel_ticks = ticks;
             vibrations.candidate = None;
-            self.queue_effect(Effect::Vibration(VibrationParticle { position: chosen.pos, destination: Destination::Block(pos), ticks, reload: false }));
+            self.queue_effect(Effect::Vibration(VibrationParticle {
+                position: chosen.pos,
+                destination: Destination::Block(pos),
+                ticks,
+                reload: false,
+            }));
             self.block_entity_changed(pos);
         }
         self.advance_vibration(pos);
@@ -198,7 +261,11 @@ impl Level {
         if reload {
             self.reload_vibration_particle(pos, current, travel);
         }
-        let changed = if arrived { self.receive_vibration(pos, current) } else { travel > 0 };
+        let changed = if arrived {
+            self.receive_vibration(pos, current)
+        } else {
+            travel > 0
+        };
         if changed {
             self.block_entity_changed(pos);
         }
@@ -208,19 +275,30 @@ impl Level {
         let destination = block_center(pos);
         let initial = current.distance.floor() as i32;
         let alpha = 1.0 - f64::from(travel) / f64::from(initial);
-        let position = [0, 1, 2].map(|axis| current.pos[axis] + alpha * (destination[axis] - current.pos[axis]));
-        self.queue_effect(Effect::Vibration(VibrationParticle { position, destination: Destination::Block(pos), ticks: travel, reload: true }));
+        let position = [0, 1, 2]
+            .map(|axis| current.pos[axis] + alpha * (destination[axis] - current.pos[axis]));
+        self.queue_effect(Effect::Vibration(VibrationParticle {
+            position,
+            destination: Destination::Block(pos),
+            ticks: travel,
+            reload: true,
+        }));
     }
 
     fn receive_vibration(&mut self, pos: Pos, current: VibrationInfo) -> bool {
         let (chunk_x, chunk_z) = (pos[0] >> 4, pos[2] >> 4);
-        let ticking = (chunk_x - 1..=chunk_x + 1)
-            .all(|x| (chunk_z - 1..=chunk_z + 1).all(|z| self.chunk_map.is_ticking((x, z)) && self.has_chunk_now(x, z)));
+        let ticking = (chunk_x - 1..=chunk_x + 1).all(|x| {
+            (chunk_z - 1..=chunk_z + 1)
+                .all(|z| self.chunk_map.is_ticking((x, z)) && self.has_chunk_now(x, z))
+        });
         if !ticking {
             return false;
         }
         let origin = current.origin();
-        let distance = (0..3).map(|axis| f64::from(origin[axis] - pos[axis]).powi(2)).sum::<f64>().sqrt() as f32;
+        let distance = (0..3)
+            .map(|axis| f64::from(origin[axis] - pos[axis]).powi(2))
+            .sum::<f64>()
+            .sqrt() as f32;
         match self.block_entity(pos).map(|entity| &entity.data) {
             Some(Data::SculkShrieker(_)) => self.shrieker_received(pos, current.source),
             _ => self.sensor_received(pos, current.event, current.source, distance),
@@ -231,23 +309,43 @@ impl Level {
         true
     }
 
-    fn sensor_received(&mut self, pos: Pos, event: GameEvent, source: Option<Source>, distance: f32) {
+    fn sensor_received(
+        &mut self,
+        pos: Pos,
+        event: GameEvent,
+        source: Option<Source>,
+        distance: f32,
+    ) {
         let state = self.block(pos);
         if !can_activate(state) {
             return;
         }
         let frequency = event.vibration_frequency();
         let calibrated = state.block().property(FACING).is_some();
-        let kind = if calibrated { ListenerKind::CalibratedSensor } else { ListenerKind::Sensor };
+        let kind = if calibrated {
+            ListenerKind::CalibratedSensor
+        } else {
+            ListenerKind::Sensor
+        };
         if let Some(sensor) = self.sensor_mut(pos) {
             sensor.last_frequency = frequency;
         }
         let power = redstone_strength(distance, kind.radius());
-        let active_ticks = if calibrated { CALIBRATED_ACTIVE_TICKS } else { SENSOR_ACTIVE_TICKS };
+        let active_ticks = if calibrated {
+            CALIBRATED_ACTIVE_TICKS
+        } else {
+            SENSOR_ACTIVE_TICKS
+        };
         self.activate_sensor(source, pos, state, [power, frequency, active_ticks]);
     }
 
-    fn activate_sensor(&mut self, source: Option<Source>, pos: Pos, state: BlockState, [power, frequency, active_ticks]: [i32; 3]) {
+    fn activate_sensor(
+        &mut self,
+        source: Option<Source>,
+        pos: Pos,
+        state: BlockState,
+        [power, frequency, active_ticks]: [i32; 3],
+    ) {
         let active = with(with(state, PHASE, ACTIVE), POWER, &power.to_string());
         self.set_block(pos, active, UPDATE_ALL);
         self.schedule_tick(pos, state.block(), active_ticks);
@@ -264,12 +362,19 @@ impl Level {
         let Some(event) = GameEvent::resonance(frequency) else {
             return;
         };
-        let pitch = RESONANCE_NOTES.get(frequency as usize).and_then(|&note| note_pitch(note)).unwrap_or(1.0);
+        let pitch = RESONANCE_NOTES
+            .get(frequency as usize)
+            .and_then(|&note| note_pitch(note))
+            .unwrap_or(1.0);
         for direction in Direction::ALL {
             let relative = direction.relative(pos);
             let state = self.block(relative);
             if block_tag(RESONATORS).contains(state) {
-                self.game_event(event, block_center(relative), Context::of(source, Some(state)));
+                self.game_event(
+                    event,
+                    block_center(relative),
+                    Context::of(source, Some(state)),
+                );
                 self.play_sound(sound(RESONATE), relative, 1.0, pitch);
             }
         }
@@ -295,14 +400,30 @@ impl Level {
     }
 
     fn deactivate_sensor(&mut self, pos: Pos, state: BlockState) {
-        self.set_block(pos, with(with(state, PHASE, COOLDOWN), POWER, "0"), UPDATE_ALL);
+        self.set_block(
+            pos,
+            with(with(state, PHASE, COOLDOWN), POWER, "0"),
+            UPDATE_ALL,
+        );
         self.schedule_tick(pos, state.block(), COOLDOWN_TICKS);
         self.update_sensor_neighbours(pos, state);
     }
 
-    pub(in crate::world) fn sculk_sensor_placed(&mut self, state: BlockState, pos: Pos, old: BlockState) {
-        if state.block() != old.block() && value(state, POWER) != Some("0") && !self.has_scheduled_tick(pos, state.block()) {
-            self.set_block(pos, with(state, POWER, "0"), UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
+    pub(in crate::world) fn sculk_sensor_placed(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        old: BlockState,
+    ) {
+        if state.block() != old.block()
+            && value(state, POWER) != Some("0")
+            && !self.has_scheduled_tick(pos, state.block())
+        {
+            self.set_block(
+                pos,
+                with(state, POWER, "0"),
+                UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE,
+            );
         }
     }
 
@@ -332,7 +453,11 @@ impl Level {
 
     pub fn take_stale_vibrations(&mut self) -> Vec<(Pos, Vec<u128>)> {
         let positions = std::mem::take(&mut self.stale_vibrations);
-        positions.into_iter().filter_map(|pos| Some((pos, self.vibrations(pos)?.stale_sources()))).filter(|(_, uuids)| !uuids.is_empty()).collect()
+        positions
+            .into_iter()
+            .filter_map(|pos| Some((pos, self.vibrations(pos)?.stale_sources())))
+            .filter(|(_, uuids)| !uuids.is_empty())
+            .collect()
     }
 
     pub fn refresh_vibration_sources(&mut self, pos: Pos, fresh: &[Source]) {

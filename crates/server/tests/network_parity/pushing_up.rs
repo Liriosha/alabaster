@@ -1,8 +1,8 @@
 use std::net::SocketAddr;
 
 use super::commands::{run, step_ticks_at_once};
-use super::join::Session;
 use super::interaction::Sequence;
+use super::join::Session;
 use super::placement::{CLEAR, RESTORE, SETUP, ground, place};
 use super::players::OPERATOR;
 use super::scenario::compare_scenarios;
@@ -22,7 +22,14 @@ const CHECKS: &[&str] = &[
     r#"tellraw @s {"nbt":"Pos","entity":"@e[tag=path,limit=1]"}"#,
     r#"tellraw @s {"nbt":"Pos","entity":"@e[tag=farmland,limit=1]"}"#,
 ];
-const CLEAN: &[&str] = &["kill @e[type=armor_stand]", "kill @e[type=item]", CLEAR, "fill -4 -61 1 4 -61 6 grass_block", "tick unfreeze", RESTORE];
+const CLEAN: &[&str] = &[
+    "kill @e[type=armor_stand]",
+    "kill @e[type=item]",
+    CLEAR,
+    "fill -4 -61 1 4 -61 6 grass_block",
+    "tick unfreeze",
+    RESTORE,
+];
 
 const WALL: &[&str] = &[
     "tick freeze",
@@ -31,7 +38,11 @@ const WALL: &[&str] = &[
     "setblock 1 -59 4 stone",
     "setblock -1 -59 4 redstone_block",
 ];
-const WALL_NEIGHBOURS: &[&str] = &["setblock 3 -60 4 cobblestone_wall", "setblock 2 -60 5 stone", "setblock 2 -60 5 air"];
+const WALL_NEIGHBOURS: &[&str] = &[
+    "setblock 3 -60 4 cobblestone_wall",
+    "setblock 2 -60 5 stone",
+    "setblock 2 -60 5 air",
+];
 
 const RIDER: &[&str] = &[
     "tick freeze",
@@ -44,7 +55,12 @@ const RIDER_CHECKS: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "pushing-up", &[(OPERATOR, push_up)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "pushing-up",
+        &[(OPERATOR, push_up)],
+    )
 }
 
 fn push_up(session: &mut Session) {

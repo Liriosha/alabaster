@@ -53,12 +53,19 @@ pub fn has_world_data(dir: &Path) -> bool {
     dir.join("level.dat").exists() || dir.join("level.dat_old").exists()
 }
 
-pub fn create(properties: &ServerProperties, (bonus_chest, demo): (bool, bool)) -> Result<Created, String> {
+pub fn create(
+    properties: &ServerProperties,
+    (bonus_chest, demo): (bool, bool),
+) -> Result<Created, String> {
     log::info_from(WORKER_THREAD, "No existing world data, creating new world");
     if demo {
         return create_demo();
     }
-    let dimensions = presets::dimensions(&properties.level_type, &properties.generator_settings, WORKER_THREAD)?;
+    let dimensions = presets::dimensions(
+        &properties.level_type,
+        &properties.generator_settings,
+        WORKER_THREAD,
+    )?;
     let settings = WorldGenSettings {
         seed: seed::world_seed(&properties.level_seed),
         generate_structures: properties.generate_structures,
@@ -67,19 +74,36 @@ pub fn create(properties: &ServerProperties, (bonus_chest, demo): (bool, bool)) 
         dimensions,
     };
     let played = (properties.game_mode, properties.difficulty);
-    Ok(Created { data: LevelData::created(&properties.level_name, properties.hardcore, initial_packs(properties, false), played), settings })
+    Ok(Created {
+        data: LevelData::created(
+            &properties.level_name,
+            properties.hardcore,
+            initial_packs(properties, false),
+            played,
+        ),
+        settings,
+    })
 }
 
 pub fn create_game_test(data_packs: DataPackLists) -> Result<Created, String> {
     let dimensions = presets::dimensions(GAME_TEST_PRESET, "", WORKER_THREAD)?;
-    let settings = WorldGenSettings { seed: GAME_TEST_SEED, generate_structures: false, bonus_chest: false, legacy_custom_options: None, dimensions };
+    let settings = WorldGenSettings {
+        seed: GAME_TEST_SEED,
+        generate_structures: false,
+        bonus_chest: false,
+        legacy_custom_options: None,
+        dimensions,
+    };
     let mut data = LevelData::created(GAME_TEST_LEVEL_NAME, false, data_packs, GAME_TEST_PLAY);
     data.allow_commands = true;
     Ok(Created { data, settings })
 }
 
 fn initial_packs_demo() -> DataPackLists {
-    DataPackLists { enabled: vec![DEMO_PACK.to_owned()], disabled: Vec::new() }
+    DataPackLists {
+        enabled: vec![DEMO_PACK.to_owned()],
+        disabled: Vec::new(),
+    }
 }
 
 pub fn initial_packs(properties: &ServerProperties, demo: bool) -> DataPackLists {
@@ -101,13 +125,20 @@ fn create_demo() -> Result<Created, String> {
         legacy_custom_options: None,
         dimensions,
     };
-    Ok(Created { data: LevelData::created(DEMO_LEVEL_NAME, false, initial_packs_demo(), DEMO_PLAY), settings })
+    Ok(Created {
+        data: LevelData::created(DEMO_LEVEL_NAME, false, initial_packs_demo(), DEMO_PLAY),
+        settings,
+    })
 }
 
 pub fn saved_start(dir: &Path) -> Result<Start, String> {
     let reason = match WorldGenSettings::load(&dir.join(DATA_FOLDER)) {
         Ok(settings) => {
-            for _ in settings.dimensions.iter().filter(|dimension| lacks_flat_biome(dimension)) {
+            for _ in settings
+                .dimensions
+                .iter()
+                .filter(|dimension| lacks_flat_biome(dimension))
+            {
                 log::error_from(WORKER_THREAD, "Unknown biome, defaulting to plains");
             }
             return Ok(Start::Saved);
@@ -117,15 +148,30 @@ pub fn saved_start(dir: &Path) -> Result<Start, String> {
     };
     log::error_from(
         WORKER_THREAD,
-        &format!("Unable to read or access the world gen settings file! Falling back to the default settings with a random world seed. {reason}"),
+        &format!(
+            "Unable to read or access the world gen settings file! Falling back to the default settings with a random world seed. {reason}"
+        ),
     );
     let dimensions = presets::pack_dimensions()?;
-    if dimensions.iter().any(|dimension| dimension.name == super::OVERWORLD) {
-        return Ok(Start::Recovered(WorldGenSettings { seed: seed::random_seed(), generate_structures: true, bonus_chest: false, legacy_custom_options: None, dimensions }));
+    if dimensions
+        .iter()
+        .any(|dimension| dimension.name == super::OVERWORLD)
+    {
+        return Ok(Start::Recovered(WorldGenSettings {
+            seed: seed::random_seed(),
+            generate_structures: true,
+            bonus_chest: false,
+            legacy_custom_options: None,
+            dimensions,
+        }));
     }
-    Err(format!("java.util.concurrent.ExecutionException: {NO_OVERWORLD}\nCaused by: {NO_OVERWORLD}"))
+    Err(format!(
+        "java.util.concurrent.ExecutionException: {NO_OVERWORLD}\nCaused by: {NO_OVERWORLD}"
+    ))
 }
 
 fn pack_list(text: &str) -> Vec<String> {
-    text.split(PACK_SEPARATOR).map(|id| id.trim().to_owned()).collect()
+    text.split(PACK_SEPARATOR)
+        .map(|id| id.trim().to_owned())
+        .collect()
 }

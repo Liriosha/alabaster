@@ -27,15 +27,21 @@ pub fn block(name: &str) -> Block {
 
 pub fn parse(text: &str) -> BlockState {
     let (name, properties) = match text.split_once('[') {
-        Some((name, rest)) => (name, rest.strip_suffix(']').unwrap_or_else(|| panic!("{text} has no closing bracket"))),
+        Some((name, rest)) => (
+            name,
+            rest.strip_suffix(']')
+                .unwrap_or_else(|| panic!("{text} has no closing bracket")),
+        ),
         None => (text, ""),
     };
     let mut state = block(name).default_state();
     for pair in properties.split(',').filter(|pair| !pair.is_empty()) {
-        let (property, value) = pair.split_once('=').unwrap_or_else(|| panic!("{text} has a property without a value"));
-        state = state
-            .with_named(property, value)
-            .unwrap_or_else(|| panic!("{text} sets {property} to {value}, which its block doesn't have"));
+        let (property, value) = pair
+            .split_once('=')
+            .unwrap_or_else(|| panic!("{text} has a property without a value"));
+        state = state.with_named(property, value).unwrap_or_else(|| {
+            panic!("{text} sets {property} to {value}, which its block doesn't have")
+        });
     }
     state
 }

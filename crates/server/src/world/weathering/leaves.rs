@@ -20,15 +20,22 @@ impl Level {
     pub(in crate::world) fn leaves_tick(&mut self, state: BlockState, pos: Pos) {
         let mut distance = FAR;
         for direction in Direction::ALL {
-            distance = distance.min(leaf_distance(self.block(direction.relative(pos))).unwrap_or(FAR) + 1);
+            distance =
+                distance.min(leaf_distance(self.block(direction.relative(pos))).unwrap_or(FAR) + 1);
             if distance == 1 {
                 break;
             }
         }
-        self.set_block(pos, with(state, DISTANCE, &distance.to_string()), UPDATE_ALL);
+        self.set_block(
+            pos,
+            with(state, DISTANCE, &distance.to_string()),
+            UPDATE_ALL,
+        );
     }
 }
 
 fn own_distance(state: BlockState) -> i32 {
-    value(state, DISTANCE).and_then(|distance| distance.parse().ok()).unwrap_or(FAR)
+    value(state, DISTANCE)
+        .and_then(|distance| distance.parse().ok())
+        .unwrap_or(FAR)
 }

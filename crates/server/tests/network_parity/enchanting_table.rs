@@ -59,7 +59,11 @@ fn clicks(party: &mut Party, actor: &str, clicks: Clicks) {
 }
 
 fn use_table(party: &mut Party, actor: &str, hand: &Sequence, label: &str, pos: [i32; 3]) {
-    party.step(actor, label, &[hand.click(MAIN_HAND, pos, Direction::Up, TOP)]);
+    party.step(
+        actor,
+        label,
+        &[hand.click(MAIN_HAND, pos, Direction::Up, TOP)],
+    );
 }
 
 fn button(party: &mut Party, actor: &str, label: &str, id: i32) {
@@ -69,20 +73,63 @@ fn button(party: &mut Party, actor: &str, label: &str, id: i32) {
 
 fn enchanter(party: &mut Party) {
     let hand = Sequence::default();
-    use_table(party, ENCHANTER, &hand, "opens Arcana among 14 bookshelves", ARCANA);
+    use_table(
+        party,
+        ENCHANTER,
+        &hand,
+        "opens Arcana among 14 bookshelves",
+        ARCANA,
+    );
     clicks(party, ENCHANTER, BROWSING);
-    button(party, ENCHANTER, "lacks the lapis for the third offer", THIRD_OFFER);
-    button(party, ENCHANTER, "lacks the lapis for the second offer", SECOND_OFFER);
-    button(party, ENCHANTER, "lacks the levels for the first offer", FIRST_OFFER);
-    button(party, ENCHANTER, "presses a button past the offers", NO_OFFER);
+    button(
+        party,
+        ENCHANTER,
+        "lacks the lapis for the third offer",
+        THIRD_OFFER,
+    );
+    button(
+        party,
+        ENCHANTER,
+        "lacks the lapis for the second offer",
+        SECOND_OFFER,
+    );
+    button(
+        party,
+        ENCHANTER,
+        "lacks the levels for the first offer",
+        FIRST_OFFER,
+    );
+    button(
+        party,
+        ENCHANTER,
+        "presses a button past the offers",
+        NO_OFFER,
+    );
     clicks(party, ENCHANTER, SWAPPING);
     close(party, ENCHANTER, "closes Arcana");
     let [x, z] = PATH_TO_EAST_SHELF;
-    party.step(ENCHANTER, "blocks the east bookshelf with stone", &[hand.place_on_top(ground(x, z))]);
-    use_table(party, ENCHANTER, &hand, "opens Arcana among 13 bookshelves", ARCANA);
+    party.step(
+        ENCHANTER,
+        "blocks the east bookshelf with stone",
+        &[hand.place_on_top(ground(x, z))],
+    );
+    use_table(
+        party,
+        ENCHANTER,
+        &hand,
+        "opens Arcana among 13 bookshelves",
+        ARCANA,
+    );
     clicks(party, ENCHANTER, RETURNING);
     button(party, ENCHANTER, "enchants the pickaxe", FIRST_OFFER);
-    click(party, ENCHANTER, "shifts the enchanted pickaxe out", 0, 0, QuickMove);
+    click(
+        party,
+        ENCHANTER,
+        "shifts the enchanted pickaxe out",
+        0,
+        0,
+        QuickMove,
+    );
     close(party, ENCHANTER, "closes Arcana again");
 }
 
@@ -90,8 +137,20 @@ fn scholar(party: &mut Party) {
     let hand = Sequence::default();
     use_table(party, SCHOLAR, &hand, "opens a plain table", PLAIN_TABLE);
     click(party, SCHOLAR, "shifts the book in", 2, 0, QuickMove);
-    button(party, SCHOLAR, "enchants the book without lapis", SECOND_OFFER);
-    click(party, SCHOLAR, "shifts the enchanted book out", 0, 0, QuickMove);
+    button(
+        party,
+        SCHOLAR,
+        "enchants the book without lapis",
+        SECOND_OFFER,
+    );
+    click(
+        party,
+        SCHOLAR,
+        "shifts the enchanted book out",
+        0,
+        0,
+        QuickMove,
+    );
     close(party, SCHOLAR, "closes the table");
 }
 

@@ -40,8 +40,14 @@ const SHAFT: &[&str] = &[
     "fill 24 -59 0 24 -45 0 minecraft:air",
 ];
 const FALLING: &str = r#"summon blaze 24.5 -48 0.5 {Rotation:[90f,0f],PersistenceRequired:1b}"#;
-const HEIGHT: &[&str] = &["data get entity @e[type=blaze,limit=1] Pos[1]", "data get entity @e[type=blaze,limit=1] Motion[1]"];
-const LANDED: &[&str] = &["data get entity @e[type=blaze,limit=1] Pos[1]", "execute if entity @e[type=blaze,nbt={OnGround:1b}]"];
+const HEIGHT: &[&str] = &[
+    "data get entity @e[type=blaze,limit=1] Pos[1]",
+    "data get entity @e[type=blaze,limit=1] Motion[1]",
+];
+const LANDED: &[&str] = &[
+    "data get entity @e[type=blaze,limit=1] Pos[1]",
+    "execute if entity @e[type=blaze,nbt={OnGround:1b}]",
+];
 
 const PERCH: &[&str] = &[
     "gamerule random_tick_speed 0",
@@ -55,12 +61,18 @@ const PERCH: &[&str] = &[
     "setblock 23 -50 0 minecraft:air",
 ];
 const PERCHED: &str = r#"summon blaze 24.5 -51 0.5 {Rotation:[90f,0f],PersistenceRequired:1b}"#;
-const PROVOKE: &[&str] = &["gamemode survival", "damage @e[type=blaze,limit=1] 1 minecraft:generic by @s"];
+const PROVOKE: &[&str] = &[
+    "gamemode survival",
+    "damage @e[type=blaze,limit=1] 1 minecraft:generic by @s",
+];
 const QUENCH: &str = "kill @e[type=small_fireball]";
 const CHARGE_TICKS: u64 = 60;
 const VOLLEY_TICKS: u64 = 14;
 const REST_TICKS: u64 = 8;
-const CALM: &[&str] = &["gamemode creative", "data get entity @e[type=blaze,limit=1] Health"];
+const CALM: &[&str] = &[
+    "gamemode creative",
+    "data get entity @e[type=blaze,limit=1] Health",
+];
 const CLEAR: &[&str] = &["kill @e[type=blaze]"];
 const DOUSE_PERCH: &[&str] = &[
     "gamerule random_tick_speed 0",
@@ -73,15 +85,30 @@ const DOUSE_PERCH: &[&str] = &[
     "fill 44 -51 10 44 -50 10 minecraft:air",
     "fill 43 -51 10 43 -50 10 minecraft:air",
 ];
-const DOUSE_PERCHED: &str = r#"summon blaze 44.5 -51 10.5 {Rotation:[90f,0f],PersistenceRequired:1b}"#;
+const DOUSE_PERCHED: &str =
+    r#"summon blaze 44.5 -51 10.5 {Rotation:[90f,0f],PersistenceRequired:1b}"#;
 const WINDUP_TICKS: u64 = 10;
 const DOUSE: &str = r#"summon splash_potion 43.5 -49.9 10.5 {Motion:[0.4d,0d,0d],Item:{id:"minecraft:splash_potion",count:1,components:{"minecraft:potion_contents":{potion:"minecraft:water"}}}}"#;
 const DOUSED_TICKS: u64 = 6;
-const DOUSED: &[&str] = &["gamemode creative", "data get entity @e[type=blaze,limit=1] Health", "data get entity @e[type=blaze,limit=1] Fire"];
+const DOUSED: &[&str] = &[
+    "gamemode creative",
+    "data get entity @e[type=blaze,limit=1] Health",
+    "data get entity @e[type=blaze,limit=1] Fire",
+];
 const DYING_TICKS: u64 = 25;
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "blazes", &[(OPERATOR, flames), (OPERATOR, fall), (OPERATOR, doused), (OPERATOR, volley)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "blazes",
+        &[
+            (OPERATOR, flames),
+            (OPERATOR, fall),
+            (OPERATOR, doused),
+            (OPERATOR, volley),
+        ],
+    )
 }
 
 fn flames(session: &mut Session) {

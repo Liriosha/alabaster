@@ -1,7 +1,6 @@
 use crate::outbox::Outbox;
 use calcite_protocol::play::UseItemOnRequest;
 
-
 use super::PlayListener;
 use super::block_item::Used;
 use super::swing::SwingAnimation;
@@ -19,7 +18,12 @@ pub struct LeashBind {
 }
 
 impl PlayListener {
-    pub(super) fn bind_leashes(&mut self, pos: Pos, bind: &mut LeashBind, shared: &mut Shared) -> Used {
+    pub(super) fn bind_leashes(
+        &mut self,
+        pos: Pos,
+        bind: &mut LeashBind,
+        shared: &mut Shared,
+    ) -> Used {
         if !shared.world.levels[self.level].block(pos).is_in_tag(FENCES) {
             return Used::Pass;
         }
@@ -33,7 +37,13 @@ impl PlayListener {
         Used::Pass
     }
 
-    pub fn finish_leash_bind(&mut self, request: &UseItemOnRequest, tail: (i32, SwingAnimation), commands: &Outbox, shared: &Shared) {
+    pub fn finish_leash_bind(
+        &mut self,
+        request: &UseItemOnRequest,
+        tail: (i32, SwingAnimation),
+        commands: &Outbox,
+        shared: &Shared,
+    ) {
         let (hand, animation) = tail;
         self.swing_with(commands, hand, animation, true);
         self.swing_with(commands, hand, animation, true);

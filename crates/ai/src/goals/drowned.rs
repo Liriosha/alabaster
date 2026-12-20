@@ -49,7 +49,9 @@ pub trait DrownedView: CombatView + RangedAttackMob {
 
 fn ok_target<C: DrownedView>(mob: &C) -> bool {
     match mob.target() {
-        Some(id) => !mob.bright_outside() || mob.combatant(id).is_some_and(|target| target.in_water),
+        Some(id) => {
+            !mob.bright_outside() || mob.combatant(id).is_some_and(|target| target.in_water)
+        }
         None => false,
     }
 }
@@ -61,7 +63,10 @@ pub struct DrownedGoToWaterGoal {
 
 impl DrownedGoToWaterGoal {
     pub fn new(speed_modifier: f64) -> DrownedGoToWaterGoal {
-        DrownedGoToWaterGoal { wanted: [0.0; 3], speed_modifier }
+        DrownedGoToWaterGoal {
+            wanted: [0.0; 3],
+            speed_modifier,
+        }
     }
 }
 
@@ -73,7 +78,11 @@ fn water_pos<C: DrownedView>(mob: &mut C) -> Option<[f64; 3]> {
         let dz = mob.random().next_int_bounded(WATER_SPREAD) - WATER_REACH;
         let block = [x + dx, y + dy, z + dz];
         if mob.is_water_block(block) {
-            return Some([f64::from(block[0]) + CENTER, f64::from(block[1]), f64::from(block[2]) + CENTER]);
+            return Some([
+                f64::from(block[0]) + CENTER,
+                f64::from(block[1]),
+                f64::from(block[2]) + CENTER,
+            ]);
         }
     }
     None
@@ -110,7 +119,9 @@ pub struct DrownedTridentAttackGoal {
 
 impl DrownedTridentAttackGoal {
     pub fn new(speed_modifier: f64) -> DrownedTridentAttackGoal {
-        DrownedTridentAttackGoal { ranged: RangedAttackGoal::new(speed_modifier, TRIDENT_INTERVAL, TRIDENT_RADIUS) }
+        DrownedTridentAttackGoal {
+            ranged: RangedAttackGoal::new(speed_modifier, TRIDENT_INTERVAL, TRIDENT_RADIUS),
+        }
     }
 }
 
@@ -154,7 +165,9 @@ pub struct DrownedAttackGoal {
 
 impl DrownedAttackGoal {
     pub fn new(speed_modifier: f64, following_even_if_not_seen: bool) -> DrownedAttackGoal {
-        DrownedAttackGoal { melee: MeleeAttackGoal::zombie(speed_modifier, following_even_if_not_seen) }
+        DrownedAttackGoal {
+            melee: MeleeAttackGoal::zombie(speed_modifier, following_even_if_not_seen),
+        }
     }
 }
 
@@ -194,7 +207,9 @@ pub struct DrownedGoToBeachGoal {
 
 impl DrownedGoToBeachGoal {
     pub fn new(speed_modifier: f64) -> DrownedGoToBeachGoal {
-        DrownedGoToBeachGoal { seek: MoveToBlock::new(speed_modifier, BEACH_SEARCH, BEACH_VERTICAL_SEARCH) }
+        DrownedGoToBeachGoal {
+            seek: MoveToBlock::new(speed_modifier, BEACH_SEARCH, BEACH_VERTICAL_SEARCH),
+        }
     }
 }
 
@@ -225,7 +240,9 @@ impl<C: DrownedView> Goal<C> for DrownedGoToBeachGoal {
 
     fn tick(&mut self, mob: &mut C) {
         let [x, y, z] = self.seek.block;
-        self.seek.tick(mob, [x, y + 1, z], |ticks| ticks % BEACH_RECALCULATE_TICKS == 0);
+        self.seek.tick(mob, [x, y + 1, z], |ticks| {
+            ticks % BEACH_RECALCULATE_TICKS == 0
+        });
     }
 }
 
@@ -236,12 +253,16 @@ pub struct DrownedSwimUpGoal {
 
 impl DrownedSwimUpGoal {
     pub fn new(speed_modifier: f64) -> DrownedSwimUpGoal {
-        DrownedSwimUpGoal { speed_modifier, stuck: false }
+        DrownedSwimUpGoal {
+            speed_modifier,
+            stuck: false,
+        }
     }
 }
 
 fn close_to_next_pos<C: DrownedView>(mob: &C) -> bool {
-    mob.path_target().is_some_and(|target| mob.distance_to_sqr(target.map(f64::from)) < NEAR_NEXT_POS)
+    mob.path_target()
+        .is_some_and(|target| mob.distance_to_sqr(target.map(f64::from)) < NEAR_NEXT_POS)
 }
 
 impl<C: DrownedView> Goal<C> for DrownedSwimUpGoal {
@@ -250,7 +271,9 @@ impl<C: DrownedView> Goal<C> for DrownedSwimUpGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        !mob.bright_outside() && mob.in_water() && mob.body().position()[1] < f64::from(mob.sea_level() - SWIM_UP_DEPTH)
+        !mob.bright_outside()
+            && mob.in_water()
+            && mob.body().position()[1] < f64::from(mob.sea_level() - SWIM_UP_DEPTH)
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
@@ -272,7 +295,13 @@ impl<C: DrownedView> Goal<C> for DrownedSwimUpGoal {
         if y >= f64::from(surface) || !mob.navigation_done() && !close_to_next_pos(mob) {
             return;
         }
-        match pos_towards(mob, SWIM_UP_HORIZONTAL, SWIM_UP_VERTICAL, [x, f64::from(surface), z], SWIM_UP_SPREAD) {
+        match pos_towards(
+            mob,
+            SWIM_UP_HORIZONTAL,
+            SWIM_UP_VERTICAL,
+            [x, f64::from(surface), z],
+            SWIM_UP_SPREAD,
+        ) {
             Some(next) => {
                 mob.move_to(next, self.speed_modifier);
             }

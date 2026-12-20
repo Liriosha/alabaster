@@ -33,11 +33,21 @@ impl Scheduled {
     }
 
     fn from_nbt(compound: &Compound) -> Result<Scheduled, String> {
-        let kind = compound.string(TYPE).ok_or_else(|| format!("No key {TYPE} in MapLike[{}]", Tag::Compound(compound.clone())))?;
+        let kind = compound.string(TYPE).ok_or_else(|| {
+            format!(
+                "No key {TYPE} in MapLike[{}]",
+                Tag::Compound(compound.clone())
+            )
+        })?;
         let id = compound
             .string(ID)
             .and_then(calcite_data::identifier::parse)
-            .ok_or_else(|| format!("No key {ID} in MapLike[{}]", Tag::Compound(compound.clone())))?;
+            .ok_or_else(|| {
+                format!(
+                    "No key {ID} in MapLike[{}]",
+                    Tag::Compound(compound.clone())
+                )
+            })?;
         match calcite_data::identifier::parse(kind).as_deref() {
             Some(FUNCTION) => Ok(Scheduled::Function(id)),
             Some(FUNCTION_TAG) => Ok(Scheduled::Tag(id)),
@@ -64,9 +74,15 @@ pub struct TimerQueue {
 
 impl TimerQueue {
     pub fn load(saved: Option<&Compound>) -> Parsed<TimerQueue> {
-        let fresh = || TimerQueue { dirty: true, ..TimerQueue::default() };
+        let fresh = || TimerQueue {
+            dirty: true,
+            ..TimerQueue::default()
+        };
         let Some(saved) = saved else {
-            return Parsed { value: fresh(), problem: None };
+            return Parsed {
+                value: fresh(),
+                problem: None,
+            };
         };
         let decoded = field(saved, EVENTS, |events| list(events, event)).map(|events| {
             let mut queue = TimerQueue::default();
@@ -80,7 +96,12 @@ impl TimerQueue {
 
     pub fn schedule(&mut self, id: &str, trigger_time: i64, callback: Scheduled) {
         let row = self.rows.iter().position(|(known, _)| known == id);
-        if row.is_some_and(|row| self.rows[row].1.iter().any(|event| event.trigger_time == trigger_time)) {
+        if row.is_some_and(|row| {
+            self.rows[row]
+                .1
+                .iter()
+                .any(|event| event.trigger_time == trigger_time)
+        }) {
             return;
         }
         self.sequence += 1;
@@ -94,9 +115,9 @@ impl TimerQueue {
             Some(row) => self.rows[row].1.push(event.clone()),
             None => self.rows.push((id.to_owned(), vec![event.clone()])),
         }
-        let at = self
-            .queue
-            .partition_point(|queued| (queued.trigger_time, queued.sequence) < (event.trigger_time, event.sequence));
+        let at = self.queue.partition_point(|queued| {
+            (queued.trigger_time, queued.sequence) < (event.trigger_time, event.sequence)
+        });
         self.queue.insert(at, event);
         self.dirty = true;
     }

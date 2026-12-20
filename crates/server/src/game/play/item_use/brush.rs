@@ -24,8 +24,14 @@ const DUST_MIN: i32 = 7;
 const DUST_BOUND: i32 = 12;
 const GENERIC_SOUND: &str = "minecraft:item.brush.brushing.generic";
 const BRUSH_SOUNDS: [(&str, &str); 2] = [
-    ("minecraft:suspicious_sand", "minecraft:item.brush.brushing.sand"),
-    ("minecraft:suspicious_gravel", "minecraft:item.brush.brushing.gravel"),
+    (
+        "minecraft:suspicious_sand",
+        "minecraft:item.brush.brushing.sand",
+    ),
+    (
+        "minecraft:suspicious_gravel",
+        "minecraft:item.brush.brushing.gravel",
+    ),
 ];
 const DUSTLESS: [&str; 7] = [
     "minecraft:barrier",
@@ -42,7 +48,10 @@ fn raises_dust(state: BlockState) -> bool {
 }
 
 fn brush_sound(state: BlockState) -> &'static str {
-    BRUSH_SOUNDS.iter().find(|(block, _)| *block == state.block().name()).map_or(GENERIC_SOUND, |(_, sound)| sound)
+    BRUSH_SOUNDS
+        .iter()
+        .find(|(block, _)| *block == state.block().name())
+        .map_or(GENERIC_SOUND, |(_, sound)| sound)
 }
 
 impl PlayListener {
@@ -51,7 +60,9 @@ impl PlayListener {
     }
 
     pub fn holds_brush(&self) -> bool {
-        HANDS.into_iter().any(|hand| item_interaction(self.held_in(hand).item).use_on == ItemUseOnRule::Brush)
+        HANDS
+            .into_iter()
+            .any(|hand| item_interaction(self.held_in(hand).item).use_on == ItemUseOnRule::Brush)
     }
 
     pub fn block_interaction_range(&self) -> f64 {
@@ -64,22 +75,42 @@ impl PlayListener {
         let view = view_vector(x_rot, y_rot);
         let range = self.block_interaction_range();
         let to = std::array::from_fn(|axis| from[axis] + view[axis] * range);
-        let block = clip_including_border(&shared.world.levels[self.level], from, to, &self.collision_context());
+        let block = clip_including_border(
+            &shared.world.levels[self.level],
+            from,
+            to,
+            &self.collision_context(),
+        );
         let end = if block.miss { to } else { block.location };
-        if self.item_use.pickables.iter().any(|area| area.clip(from, end).is_some()) {
+        if self
+            .item_use
+            .pickables
+            .iter()
+            .any(|area| area.clip(from, end).is_some())
+        {
             return None;
         }
         (!block.miss).then_some(block)
     }
 
-    pub(in crate::game::play) fn start_brushing(&mut self, stack: &ItemStack, slot: EquipmentSlot, shared: &Shared) -> Used {
+    pub(in crate::game::play) fn start_brushing(
+        &mut self,
+        stack: &ItemStack,
+        slot: EquipmentSlot,
+        shared: &Shared,
+    ) -> Used {
         if self.brush_hit(shared).is_some() {
             self.start_using_item(slot, stack);
         }
         Used::Consume
     }
 
-    pub(super) fn tick_brush(&mut self, stack: &ItemStack, remaining: i32, context: &mut UseContext) {
+    pub(super) fn tick_brush(
+        &mut self,
+        stack: &ItemStack,
+        remaining: i32,
+        context: &mut UseContext,
+    ) {
         let Some(hit) = self.brush_hit(context.shared).filter(|_| remaining >= 0) else {
             return self.stop_using_item();
         };
@@ -98,17 +129,41 @@ impl PlayListener {
                 level.random.next_double();
             }
         }
-        self.sound_at_for_others(registered(brush_sound(state)), SOUND_SOURCE_BLOCKS, center(hit.pos), context);
-        let Some(loot) = context.shared.world.levels[self.level].start_brush_stroke(hit.pos, hit.direction) else {
+        self.sound_at_for_others(
+            registered(brush_sound(state)),
+            SOUND_SOURCE_BLOCKS,
+            center(hit.pos),
+            context,
+        );
+        let Some(loot) =
+            context.shared.world.levels[self.level].start_brush_stroke(hit.pos, hit.direction)
+        else {
             return;
         };
         if let Some(loot) = loot {
-            let user = self.generate_container_loot(&loot.table, context.commands, context.shared, context.scores.board, context.announcements);
-            let brushing = Brushing { user: &user, brush: stack };
+            let user = self.generate_container_loot(
+                &loot.table,
+                context.commands,
+                context.shared,
+                context.scores.board,
+                context.announcements,
+            );
+            let brushing = Brushing {
+                user: &user,
+                brush: stack,
+            };
             context.shared.world.levels[self.level].unpack_brushable(hit.pos, &loot, &brushing);
         }
         if context.shared.world.levels[self.level].count_brush_stroke(hit.pos) {
-            self.hurt_equipped(self.used_item_hand(), 1, &mut Wear { shared: context.shared, commands: context.commands, scores: context.scores });
+            self.hurt_equipped(
+                self.used_item_hand(),
+                1,
+                &mut Wear {
+                    shared: context.shared,
+                    commands: context.commands,
+                    scores: context.scores,
+                },
+            );
         }
     }
 }

@@ -3,7 +3,6 @@ use calcite_items::ItemStack;
 use calcite_protocol::play::Sound;
 use calcite_random::RandomSource;
 
-
 use super::PlayListener;
 use super::block_item::Used;
 use super::sight::Signal;
@@ -16,13 +15,25 @@ use crate::world::interaction::block_center;
 const LOCK_SOUND: &str = "minecraft:item.lodestone_compass.lock";
 
 impl PlayListener {
-    pub(super) fn lock_compass(&mut self, stack: &mut ItemStack, pos: Pos, commands: &Outbox, shared: &Shared) -> Option<Used> {
+    pub(super) fn lock_compass(
+        &mut self,
+        stack: &mut ItemStack,
+        pos: Pos,
+        commands: &Outbox,
+        shared: &Shared,
+    ) -> Option<Used> {
         let level = &shared.world.levels[self.level];
         if !is_lodestone(level.block(pos)) {
             return None;
         }
         let seed = level.sound_seeds.borrow_mut().next_long();
-        let sound = Sound { source: PLAYERS, position: block_center(pos), volume: 1.0, pitch: 1.0, seed };
+        let sound = Sound {
+            source: PLAYERS,
+            position: block_center(pos),
+            volume: 1.0,
+            pitch: 1.0,
+            seed,
+        };
         self.play_sound_at(sound_id(LOCK_SOUND), &sound, false, commands);
         let infinite = self.has_infinite_materials();
         if !infinite && stack.count == 1 {

@@ -1,5 +1,7 @@
 use super::super::ageable::{Ageable, feeding_seconds, lock_age_with_dandelion};
-use super::super::interact::{Held, Interacted, Interactor, Swing, held_is, interactive, sheared_by, wear_held};
+use super::super::interact::{
+    Held, Interacted, Interactor, Swing, held_is, interactive, sheared_by, wear_held,
+};
 use super::super::voice::{sound_effect, sound_id};
 use super::super::{mob_mut, state};
 use super::sulfur::{is_food, swallowable};
@@ -26,7 +28,9 @@ const ENTITY_INTERACT: &str = "minecraft:entity_interact";
 
 pub fn interact(entity: &mut Entity, player: &Interactor) -> Option<Interacted> {
     if state(entity)?.baby() {
-        return feed(entity, player).or_else(|| lock_age_with_dandelion(entity, player.held)).or_else(|| Some(Interacted::pass()));
+        return feed(entity, player)
+            .or_else(|| lock_age_with_dandelion(entity, player.held))
+            .or_else(|| Some(Interacted::pass()));
     }
     if primed(entity) {
         return Some(Interacted::pass());
@@ -61,32 +65,70 @@ fn feed(entity: &mut Entity, player: &Interactor) -> Option<Interacted> {
     follow_age(entity, true, &mut effects);
     let voicing = mob_mut(&mut entity.behavior).voicing();
     let position = entity.body.position;
-    effects.extend(sound_effect(&entity.data, &mut entity.random, position, sound_id(SMALL_EAT_SOUND), &voicing));
-    Some(Interacted { swing: Some(Swing::Predicted), held: Held::Used, effects })
+    effects.extend(sound_effect(
+        &entity.data,
+        &mut entity.random,
+        position,
+        sound_id(SMALL_EAT_SOUND),
+        &voicing,
+    ));
+    Some(Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Used,
+        effects,
+    })
 }
 
 fn ignite(entity: &mut Entity, player: &Interactor) -> Interacted {
     if !player.tnt_explodes {
-        return Interacted { swing: None, held: Held::Kept, effects: vec![Effect::Overlay(player.uuid, TNT_DISABLED)] };
+        return Interacted {
+            swing: None,
+            held: Held::Kept,
+            effects: vec![Effect::Overlay(player.uuid, TNT_DISABLED)],
+        };
     }
     let mut effects = Vec::new();
     prime(entity, false, player.tnt_explodes, &mut effects);
     let worn = held_is(player.held, FLINT_AND_STEEL);
     effects.push(ignite_sound(entity, worn));
     let held = Held::SpentThenUsed { worn };
-    Interacted { swing: Some(Swing::Server), held, effects }
+    Interacted {
+        swing: Some(Swing::Server),
+        held,
+        effects,
+    }
 }
 
 fn ignite_sound(entity: &Entity, flint_and_steel: bool) -> Effect {
-    let (sound, source, pitch) =
-        if flint_and_steel { (FLINT_AND_STEEL_SOUND, PLAYERS, FLINT_AND_STEEL_PITCH) } else { (FIRE_CHARGE_SOUND, BLOCKS, FIRE_CHARGE_PITCH) };
+    let (sound, source, pitch) = if flint_and_steel {
+        (FLINT_AND_STEEL_SOUND, PLAYERS, FLINT_AND_STEEL_PITCH)
+    } else {
+        (FIRE_CHARGE_SOUND, BLOCKS, FIRE_CHARGE_PITCH)
+    };
     let position = entity.body.position.map(|axis| axis.floor() + 0.5);
-    let step = Footstep { sound: sound_id(sound).into(), volume: 1.0, pitch: 1.0, position };
-    Effect::LevelPitched(Heard { sound: step, source, entity: false, except: None }, pitch)
+    let step = Footstep {
+        sound: sound_id(sound).into(),
+        volume: 1.0,
+        pitch: 1.0,
+        position,
+    };
+    Effect::LevelPitched(
+        Heard {
+            sound: step,
+            source,
+            entity: false,
+            except: None,
+        },
+        pitch,
+    )
 }
 
 fn shear_with(entity: &mut Entity, player: &Interactor) -> Interacted {
-    let shorn = state(entity).and_then(|mob| mob.equipment.get(calcite_items::EquipmentSlot::Body).cloned());
+    let shorn = state(entity).and_then(|mob| {
+        mob.equipment
+            .get(calcite_items::EquipmentSlot::Body)
+            .cloned()
+    });
     let mut effects = Vec::new();
     shear(entity, &mut effects);
     effects.push(sheared_by(entity, player));
@@ -94,16 +136,28 @@ fn shear_with(entity: &mut Entity, player: &Interactor) -> Interacted {
     if let Some(shorn) = shorn {
         effects.push(Effect::ShearedEquipment(player.uuid, Box::new(shorn)));
     }
-    Interacted { swing: Some(Swing::Predicted), held: Held::Kept, effects }
+    Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Kept,
+        effects,
+    }
 }
 
 fn swallow(entity: &mut Entity, player: &Interactor) -> Interacted {
     let mut effects = Vec::new();
     if !equip(entity, player.held, &mut effects) {
-        return Interacted { swing: None, held: Held::Kept, effects };
+        return Interacted {
+            swing: None,
+            held: Held::Kept,
+            effects,
+        };
     }
     effects.push(game_event(entity, ENTITY_INTERACT));
-    Interacted { swing: Some(Swing::Server), held: Held::Consumed, effects }
+    Interacted {
+        swing: Some(Swing::Server),
+        held: Held::Consumed,
+        effects,
+    }
 }
 
 pub fn sheared_by_dispenser(entity: &mut Entity) -> Option<Vec<Effect>> {

@@ -60,9 +60,22 @@ pub fn sorted_commands(mut reader: Reader) -> String {
         .iter()
         .map(|&node| {
             let node = &nodes[node];
-            let children: Vec<String> = node.children.iter().map(|&child| id(child).to_string()).collect();
-            let redirect = node.redirect.map(|target| id(target).to_string()).unwrap_or_default();
-            format!("{:02x} [{}] {redirect} {} {}", node.flags, children.join(","), node.name, node.parser)
+            let children: Vec<String> = node
+                .children
+                .iter()
+                .map(|&child| id(child).to_string())
+                .collect();
+            let redirect = node
+                .redirect
+                .map(|target| id(target).to_string())
+                .unwrap_or_default();
+            format!(
+                "{:02x} [{}] {redirect} {} {}",
+                node.flags,
+                children.join(","),
+                node.name,
+                node.parser
+            )
         })
         .collect();
     format!("commands root {} {}", id(root), shown.join(" | "))
@@ -81,7 +94,11 @@ fn read_node(reader: &mut Reader) -> Node {
     } else {
         String::new()
     };
-    let mut parser = if kind == ARGUMENT { read_parser(reader) } else { String::new() };
+    let mut parser = if kind == ARGUMENT {
+        read_parser(reader)
+    } else {
+        String::new()
+    };
     if flags & SUGGESTIONS != 0 {
         parser.push_str(&format!(" suggests {}", read_suggestion(reader)));
     }
@@ -130,8 +147,9 @@ fn pattern(reader: &mut Reader) -> String {
         return pattern;
     }
     let rest = reader.rest();
-    let (message, length) = calcite_nbt::read_any_prefix(rest, &mut calcite_nbt::Accounter::unlimited())
-        .expect("an error message is a component tag");
+    let (message, length) =
+        calcite_nbt::read_any_prefix(rest, &mut calcite_nbt::Accounter::unlimited())
+            .expect("an error message is a component tag");
     *reader = Reader::new(&rest[length..]);
     format!("{pattern} {message:?}")
 }
@@ -145,14 +163,24 @@ fn read_suggestion(reader: &mut Reader) -> String {
         return name.to_owned();
     }
     let count = reader.varint().expect("literal count");
-    let literals: Vec<String> = (0..count).map(|_| reader.utf(MAX_NAME).expect("literal")).collect();
+    let literals: Vec<String> = (0..count)
+        .map(|_| reader.utf(MAX_NAME).expect("literal"))
+        .collect();
     format!("{name}({})", literals.join(","))
 }
 
 fn bounds(reader: &mut Reader, read: fn(&mut Reader) -> String) -> String {
     let flags = reader.u8().expect("bound flags");
-    let min = if flags & HAS_MIN != 0 { read(reader) } else { String::new() };
-    let max = if flags & HAS_MAX != 0 { read(reader) } else { String::new() };
+    let min = if flags & HAS_MIN != 0 {
+        read(reader)
+    } else {
+        String::new()
+    };
+    let max = if flags & HAS_MAX != 0 {
+        read(reader)
+    } else {
+        String::new()
+    };
     format!("{flags} {min} {max}")
 }
 
@@ -164,7 +192,11 @@ pub fn rule_usage(packet: &[u8], mut reader: Reader) -> String {
     let text = reader.bytes(length).expect("string bytes");
     match std::str::from_utf8(text) {
         Ok(text) if text.starts_with(RULE_LINE) => {
-            format!("{RULE_ENTRY}{} {}", sorted_rule_choices(text), hex(reader.rest()))
+            format!(
+                "{RULE_ENTRY}{} {}",
+                sorted_rule_choices(text),
+                hex(reader.rest())
+            )
         }
         _ => hex(packet),
     }

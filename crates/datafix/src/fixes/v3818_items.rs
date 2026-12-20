@@ -8,7 +8,10 @@ use crate::id::namespaced;
 use crate::layout::Ty;
 use crate::raw::strip;
 use crate::read::reread;
-use crate::tag::{boolean, compound, get, is_number, list_of, number_bool, number_byte, number_int, number_long, remove, set, string, text};
+use crate::tag::{
+    boolean, compound, get, is_number, list_of, number_bool, number_byte, number_int, number_long,
+    remove, set, string, text,
+};
 
 const BOOLEAN_BLOCK_STATE_PROPERTIES: [&str; 47] = [
     "attached",
@@ -102,12 +105,21 @@ pub struct StackData {
 impl StackData {
     fn read(stack: &mut Tag) -> Option<StackData> {
         let item = namespaced(text(get(stack, "id"))?);
-        let count = number_int(Some(get(stack, "Count").filter(|count| is_number(count))?), 0);
+        let count = number_int(
+            Some(get(stack, "Count").filter(|count| is_number(count))?),
+            0,
+        );
         let mut remainder = std::mem::replace(stack, Tag::Byte(0));
         remove(&mut remainder, "id");
         remove(&mut remainder, "Count");
         let tag = remove(&mut remainder, "tag").unwrap_or_else(empty);
-        Some(StackData { item, count, components: Compound::new(), remainder, tag })
+        Some(StackData {
+            item,
+            count,
+            components: Compound::new(),
+            remainder,
+            tag,
+        })
     }
 
     pub fn is(&self, id: &str) -> bool {
@@ -142,7 +154,12 @@ impl StackData {
         }
     }
 
-    pub fn fix_sub_tag(&mut self, key: &str, only_present: bool, fix: impl FnOnce(&mut StackData, Tag) -> Tag) {
+    pub fn fix_sub_tag(
+        &mut self,
+        key: &str,
+        only_present: bool,
+        fix: impl FnOnce(&mut StackData, Tag) -> Tag,
+    ) {
         let value = get(&self.tag, key).cloned();
         if only_present && value.is_none() {
             return;
@@ -197,7 +214,11 @@ fn fix_stack(stack: &mut StackData) {
     stack.fix_sub_tag("BlockEntityTag", false, |stack, block_entity| {
         let id = namespaced(text(get(&block_entity, "id")).unwrap_or(""));
         let block_entity = block_entity_tag(stack, block_entity, &id);
-        if only_id(&block_entity) { empty() } else { block_entity }
+        if only_id(&block_entity) {
+            empty()
+        } else {
+            block_entity
+        }
     });
     stack.move_tag("BlockEntityTag", "minecraft:block_entity_data");
     if number_bool(stack.remove_tag("Unbreakable").as_ref(), false) {
@@ -207,9 +228,16 @@ fn fix_stack(stack: &mut StackData) {
     }
     parts::enchantments(stack, "Enchantments", "minecraft:enchantments", hides(1));
     if stack.is("minecraft:enchanted_book") {
-        parts::enchantments(stack, "StoredEnchantments", "minecraft:stored_enchantments", hides(32));
+        parts::enchantments(
+            stack,
+            "StoredEnchantments",
+            "minecraft:stored_enchantments",
+            hides(32),
+        );
     }
-    stack.fix_sub_tag("display", false, |stack, display| display_tag(stack, display, hide_flags));
+    stack.fix_sub_tag("display", false, |stack, display| {
+        display_tag(stack, display, hide_flags)
+    });
     parts::block_predicates(stack, "CanDestroy", "minecraft:can_break", hides(8));
     parts::block_predicates(stack, "CanPlaceOn", "minecraft:can_place_on", hides(16));
     parts::attribute_modifiers(stack, hides(2));
@@ -240,7 +268,11 @@ fn block_state_tag(state: Tag) -> Tag {
 
 fn block_state_value(key: &str, value: Tag) -> Tag {
     if BOOLEAN_BLOCK_STATE_PROPERTIES.contains(&key) && is_number(&value) {
-        return string(if number_bool(Some(&value), false) { "true" } else { "false" });
+        return string(if number_bool(Some(&value), false) {
+            "true"
+        } else {
+            "false"
+        });
     }
     match value {
         Tag::Byte(number) => Tag::String(number.to_string()),
@@ -254,7 +286,9 @@ fn block_state_value(key: &str, value: Tag) -> Tag {
 }
 
 fn only_id(block_entity: &Tag) -> bool {
-    let Tag::Compound(entries) = block_entity else { return false };
+    let Tag::Compound(entries) = block_entity else {
+        return false;
+    };
     let others = entries.keys().filter(|key| *key != "id").count();
     if others > 1 {
         return false;
@@ -280,17 +314,38 @@ fn block_entity_tag(stack: &mut StackData, mut block_entity: Tag, id: &str) -> T
         remove(&mut block_entity, "LootTableSeed");
     }
     match id {
-        "minecraft:skull" => move_out(stack, &mut block_entity, "note_block_sound", "minecraft:note_block_sound"),
+        "minecraft:skull" => move_out(
+            stack,
+            &mut block_entity,
+            "note_block_sound",
+            "minecraft:note_block_sound",
+        ),
         "minecraft:decorated_pot" => {
-            move_out(stack, &mut block_entity, "sherds", "minecraft:pot_decorations");
+            move_out(
+                stack,
+                &mut block_entity,
+                "sherds",
+                "minecraft:pot_decorations",
+            );
             if let Some(item) = remove(&mut block_entity, "item") {
-                stack.set_component("minecraft:container", Tag::List(vec![compound([("slot", Tag::Int(0)), ("item", item)])]));
+                stack.set_component(
+                    "minecraft:container",
+                    Tag::List(vec![compound([("slot", Tag::Int(0)), ("item", item)])]),
+                );
             }
         }
         "minecraft:banner" => {
-            move_out(stack, &mut block_entity, "patterns", "minecraft:banner_patterns");
+            move_out(
+                stack,
+                &mut block_entity,
+                "patterns",
+                "minecraft:banner_patterns",
+            );
             if let Some(base) = remove(&mut block_entity, "Base").filter(is_number) {
-                stack.set_component("minecraft:base_color", string(dye_color_name(number_int(Some(&base), 0))));
+                stack.set_component(
+                    "minecraft:base_color",
+                    string(dye_color_name(number_int(Some(&base), 0))),
+                );
             }
         }
         "minecraft:beehive" => move_out(stack, &mut block_entity, "bees", "minecraft:bees"),
@@ -323,10 +378,15 @@ fn display_tag(stack: &mut StackData, mut display: Tag, hide_flags: i32) -> Tag 
         stack.set_component("minecraft:custom_name", name.clone());
     }
     if let Some(lore) = get(&display, "Lore") {
-        let lines = list_of(Some(lore)).into_iter().filter(strictly_valid_json).collect();
+        let lines = list_of(Some(lore))
+            .into_iter()
+            .filter(strictly_valid_json)
+            .collect();
         stack.set_component("minecraft:lore", Tag::List(lines));
     }
-    let color = get(&display, "color").filter(|color| is_number(color)).map(|color| number_int(Some(color), 0));
+    let color = get(&display, "color")
+        .filter(|color| is_number(color))
+        .map(|color| number_int(Some(color), 0));
     let hide_dye = hide_flags & 64 != 0;
     if color.is_some() || hide_dye {
         let mut dyed = compound([("rgb", Tag::Int(color.unwrap_or(DEFAULT_DYE_COLOR)))]);

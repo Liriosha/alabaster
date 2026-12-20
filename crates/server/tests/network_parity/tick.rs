@@ -37,7 +37,13 @@ pub const TICK_COMMANDS: &[&str] = &[
     "tick query",
 ];
 
-pub const TICK_SUGGESTIONS: &[&str] = &["tick ", "tick rate ", "tick step ", "tick sprint ", "tick sprint 1"];
+pub const TICK_SUGGESTIONS: &[&str] = &[
+    "tick ",
+    "tick rate ",
+    "tick step ",
+    "tick sprint ",
+    "tick sprint 1",
+];
 
 pub fn masked_timings(chat: &[u8]) -> Option<String> {
     let mut tag = read_any(chat, &mut Accounter::unlimited()).ok()??;
@@ -55,7 +61,8 @@ fn mask(tag: &mut Tag) -> bool {
             let timed = matches!(compound.get("translate"), Some(Tag::String(key)) if TIMED_MESSAGES.contains(&key.as_str()));
             let mut masked = false;
             if timed && let Some(Tag::List(args)) = compound.get_mut("with") {
-                args.iter_mut().for_each(|arg| *arg = Tag::String(MASKED.to_owned()));
+                args.iter_mut()
+                    .for_each(|arg| *arg = Tag::String(MASKED.to_owned()));
                 masked = true;
             }
             let keys: Vec<String> = compound.iter().map(|(key, _)| key.to_owned()).collect();
@@ -66,7 +73,9 @@ fn mask(tag: &mut Tag) -> bool {
             }
             masked
         }
-        Tag::List(items) => items.iter_mut().fold(false, |masked, item| mask(item) | masked),
+        Tag::List(items) => items
+            .iter_mut()
+            .fold(false, |masked, item| mask(item) | masked),
         _ => false,
     }
 }

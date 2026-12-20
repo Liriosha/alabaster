@@ -13,7 +13,10 @@ const DIE_SPREAD: i32 = 40;
 
 impl Level {
     pub(in crate::world) fn coral_placed(&mut self, state: BlockState, pos: Pos) {
-        if matches!(state.block().shape_rule(), ShapeRule::CoralPlant | ShapeRule::CoralWallFan) {
+        if matches!(
+            state.block().shape_rule(),
+            ShapeRule::CoralPlant | ShapeRule::CoralWallFan
+        ) {
             self.schedule_coral_death(state, pos);
         }
     }

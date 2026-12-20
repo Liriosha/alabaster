@@ -1,6 +1,6 @@
-use crate::brain::view::Seer;
 use crate::brain::kinds::MemoryKind;
 use crate::brain::memory::{GlobalPos, MemoryValue};
+use crate::brain::view::Seer;
 
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct PoiKinds(pub Vec<u16>);
@@ -43,7 +43,12 @@ pub trait VillagerView: Seer {
 
     fn refresh_brain(&mut self);
 
-    fn pois_with_space(&mut self, kinds: &PoiKinds, center: [i32; 3], radius: i32) -> Vec<([i32; 3], u16)>;
+    fn pois_with_space(
+        &mut self,
+        kinds: &PoiKinds,
+        center: [i32; 3],
+        radius: i32,
+    ) -> Vec<([i32; 3], u16)>;
 
     fn poi_type(&mut self, at: &GlobalPos) -> Option<u16>;
 

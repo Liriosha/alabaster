@@ -52,12 +52,18 @@ impl Occupants {
     }
 
     fn count(&self, area: &Aabb, living_only: bool) -> usize {
-        let found = self.found(*area).filter(|occupant| !occupant.part && (!living_only || occupant.living));
-        found.map(|occupant| if living_only { 1 } else { 1 + occupant.parts }).sum()
+        let found = self
+            .found(*area)
+            .filter(|occupant| !occupant.part && (!living_only || occupant.living));
+        found
+            .map(|occupant| if living_only { 1 } else { 1 + occupant.parts })
+            .sum()
     }
 
     fn found(&self, area: Aabb) -> impl Iterator<Item = &Occupant> + '_ {
-        self.0.iter().filter(move |occupant| occupant.area.intersects(&area) && (occupant.part || reaches(&area, occupant.position)))
+        self.0.iter().filter(move |occupant| {
+            occupant.area.intersects(&area) && (occupant.part || reaches(&area, occupant.position))
+        })
     }
 
     fn any(&self, area: &Aabb) -> bool {
@@ -69,12 +75,19 @@ impl Occupants {
     }
 
     pub fn carts(&self, area: Aabb) -> impl Iterator<Item = &CartOccupant> + '_ {
-        self.found(area).filter_map(|occupant| occupant.cart.as_ref())
+        self.found(area)
+            .filter_map(|occupant| occupant.cart.as_ref())
     }
 }
 
 impl Level {
-    pub fn step_on_plate(&mut self, pos: Pos, state: BlockState, occupants: &Occupants, source: Source) {
+    pub fn step_on_plate(
+        &mut self,
+        pos: Pos,
+        state: BlockState,
+        occupants: &Occupants,
+        source: Source,
+    ) {
         if self.block(pos) == state && plate_signal(state) == 0 {
             self.check_plate((pos, state), 0, occupants, Some(source));
         }
@@ -89,7 +102,13 @@ impl Level {
         }
     }
 
-    fn check_plate(&mut self, (pos, state): (Pos, BlockState), old: i32, occupants: &Occupants, source: Option<Source>) {
+    fn check_plate(
+        &mut self,
+        (pos, state): (Pos, BlockState),
+        old: i32,
+        occupants: &Occupants,
+        source: Option<Source>,
+    ) {
         let plate = state.block().plate();
         let signal = plate_strength(pos, plate, occupants);
         let (was_pressed, pressed) = (old > 0, signal > 0);
@@ -122,14 +141,19 @@ impl Level {
 
     pub(in crate::world) fn wire_occupied(&self, pos: Pos) -> bool {
         let state = self.block(pos);
-        let bounds = outline_shape(state, self, pos, &CollisionContext::empty()).bounds().moved_to_block(pos);
+        let bounds = outline_shape(state, self, pos, &CollisionContext::empty())
+            .bounds()
+            .moved_to_block(pos);
         self.occupants.any(&bounds)
     }
 }
 
 fn plate_strength(pos: Pos, plate: calcite_data::Plate, occupants: &Occupants) -> i32 {
     let low = pos.map(f64::from);
-    let area = Aabb::new([low[0] + TOUCH_MIN, low[1], low[2] + TOUCH_MIN], [low[0] + TOUCH_MAX, low[1] + TOUCH_TOP, low[2] + TOUCH_MAX]);
+    let area = Aabb::new(
+        [low[0] + TOUCH_MIN, low[1], low[2] + TOUCH_MIN],
+        [low[0] + TOUCH_MAX, low[1] + TOUCH_TOP, low[2] + TOUCH_MAX],
+    );
     match plate.kind {
         PlateKind::Weighted => {
             let count = occupants.count(&area, false).min(plate.max_weight as usize) as i32;

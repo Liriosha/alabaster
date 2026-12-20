@@ -35,7 +35,10 @@ pub const EXECUTORS: &[(&str, Executor)] = &[
     ("time of clock rate rate", set_rate),
     ("time of clock query time", query_time),
     ("time of clock query timeline", query_timeline_ticks),
-    ("time of clock query timeline repetition", query_timeline_repetitions),
+    (
+        "time of clock query timeline repetition",
+        query_timeline_repetitions,
+    ),
 ];
 
 pub const SUGGESTERS: &[(&str, Suggester)] = &[
@@ -53,13 +56,20 @@ fn clock(game: &Game, context: &Ctx) -> Result<usize, CommandError> {
     let clocks = &game.shared.world.clocks;
     if context.argument(CLOCK).is_some() {
         let name = identifier(context, CLOCK);
-        return Ok(clocks.id_of(name).expect("clock arguments name registered clocks"));
+        return Ok(clocks
+            .id_of(name)
+            .expect("clock arguments name registered clocks"));
     }
     let dimension = game.shared.world.levels[context.source.level].dimension_type;
     dimension
         .default_clock
         .and_then(|name| clocks.id_of(name))
-        .ok_or_else(|| failure("commands.time.no_default_clock", vec![string(dimension.name)]))
+        .ok_or_else(|| {
+            failure(
+                "commands.time.no_default_clock",
+                vec![string(dimension.name)],
+            )
+        })
 }
 
 fn total_ticks(game: &Game, clock: usize) -> i64 {
@@ -67,7 +77,11 @@ fn total_ticks(game: &Game, clock: usize) -> i64 {
 }
 
 fn announce(game: &Game, context: &Ctx, key: &str, arguments: Vec<Tag>, broadcast: bool) {
-    game.send_success(&context.source, || Text::translatable(key, arguments).into_tag(), broadcast);
+    game.send_success(
+        &context.source,
+        || Text::translatable(key, arguments).into_tag(),
+        broadcast,
+    );
 }
 
 fn set_total_ticks(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -75,23 +89,40 @@ fn set_total_ticks(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> 
     let ticks = integer(context, TIME);
     let name = game.shared.world.clocks.name(clock);
     if total_ticks(game, clock) == i64::from(ticks) {
-        return Err(failure("commands.time.set.already_at_time", vec![string(name), Tag::Int(ticks)]));
+        return Err(failure(
+            "commands.time.set.already_at_time",
+            vec![string(name), Tag::Int(ticks)],
+        ));
     }
     game.modify_clock(clock, |state| {
         state.total_ticks = i64::from(ticks);
         state.partial_tick = 0.0;
     });
-    announce(game, context, "commands.time.set.absolute", vec![string(name), Tag::Int(ticks)], true);
+    announce(
+        game,
+        context,
+        "commands.time.set.absolute",
+        vec![string(name), Tag::Int(ticks)],
+        true,
+    );
     Ok(ticks)
 }
 
 fn add_time(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let clock = clock(game, context)?;
     let ticks = integer(context, TIME);
-    game.modify_clock(clock, |state| state.total_ticks = (state.total_ticks + i64::from(ticks)).max(0));
+    game.modify_clock(clock, |state| {
+        state.total_ticks = (state.total_ticks + i64::from(ticks)).max(0)
+    });
     let total = total_ticks(game, clock);
     let name = game.shared.world.clocks.name(clock);
-    announce(game, context, "commands.time.set.absolute", vec![string(name), Tag::Long(total)], true);
+    announce(
+        game,
+        context,
+        "commands.time.set.absolute",
+        vec![string(name), Tag::Long(total)],
+        true,
+    );
     Ok(wrap_time(total))
 }
 
@@ -111,7 +142,13 @@ fn set_time_marker(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> 
         )),
         MoveResult::Moved => {
             let arguments = vec![string(name), string(marker_name)];
-            announce(game, context, "commands.time.set.time_marker", arguments, true);
+            announce(
+                game,
+                context,
+                "commands.time.set.time_marker",
+                arguments,
+                true,
+            );
             Ok(wrap_time(total_ticks(game, clock)))
         }
     }
@@ -129,11 +166,19 @@ fn set_paused(game: &mut Game, context: &Ctx, paused: bool) -> Result<i32, Comma
     let clock = clock(game, context)?;
     let name = game.shared.world.clocks.name(clock);
     if game.shared.world.clocks.state(clock).paused == paused {
-        let key = if paused { "commands.time.pause.already_paused" } else { "commands.time.pause.already_running" };
+        let key = if paused {
+            "commands.time.pause.already_paused"
+        } else {
+            "commands.time.pause.already_running"
+        };
         return Err(failure(key, vec![string(name)]));
     }
     game.modify_clock(clock, |state| state.paused = paused);
-    let key = if paused { "commands.time.pause" } else { "commands.time.resume" };
+    let key = if paused {
+        "commands.time.pause"
+    } else {
+        "commands.time.resume"
+    };
     announce(game, context, key, vec![string(name)], true);
     Ok(1)
 }
@@ -143,10 +188,19 @@ fn set_rate(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let rate = float(context, RATE);
     let name = game.shared.world.clocks.name(clock);
     if game.shared.world.clocks.state(clock).rate == rate {
-        return Err(failure("commands.time.rate.already_same", vec![string(name), Tag::Float(rate)]));
+        return Err(failure(
+            "commands.time.rate.already_same",
+            vec![string(name), Tag::Float(rate)],
+        ));
     }
     game.modify_clock(clock, |state| state.rate = rate);
-    announce(game, context, "commands.time.rate", vec![string(name), Tag::Float(rate)], true);
+    announce(
+        game,
+        context,
+        "commands.time.rate",
+        vec![string(name), Tag::Float(rate)],
+        true,
+    );
     Ok(1)
 }
 
@@ -154,17 +208,32 @@ fn query_time(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let clock = clock(game, context)?;
     let total = total_ticks(game, clock);
     let name = game.shared.world.clocks.name(clock);
-    announce(game, context, "commands.time.query.absolute", vec![string(name), Tag::Long(total)], false);
+    announce(
+        game,
+        context,
+        "commands.time.query.absolute",
+        vec![string(name), Tag::Long(total)],
+        false,
+    );
     Ok(wrap_time(total))
 }
 
 fn query_game_time(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let time = game.shared.world.data.game_time;
-    announce(game, context, "commands.time.query.gametime", vec![Tag::Long(time)], false);
+    announce(
+        game,
+        context,
+        "commands.time.query.gametime",
+        vec![Tag::Long(time)],
+        false,
+    );
     Ok(wrap_time(time))
 }
 
-fn timeline_of_clock(game: &Game, context: &Ctx) -> Result<(i64, &'static TimelineData), CommandError> {
+fn timeline_of_clock(
+    game: &Game,
+    context: &Ctx,
+) -> Result<(i64, &'static TimelineData), CommandError> {
     let clock = clock(game, context)?;
     let name = identifier(context, TIMELINE);
     let timeline = timelines()
@@ -183,8 +252,16 @@ fn timeline_of_clock(game: &Game, context: &Ctx) -> Result<(i64, &'static Timeli
 
 fn query_timeline_ticks(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let (total, timeline) = timeline_of_clock(game, context)?;
-    let ticks = timeline.period_ticks.map_or(total, |period| total % i64::from(period));
-    announce(game, context, "commands.time.query.timeline", vec![string(timeline.name), Tag::Long(ticks)], false);
+    let ticks = timeline
+        .period_ticks
+        .map_or(total, |period| total % i64::from(period));
+    announce(
+        game,
+        context,
+        "commands.time.query.timeline",
+        vec![string(timeline.name), Tag::Long(ticks)],
+        false,
+    );
     Ok(wrap_time(ticks))
 }
 
@@ -194,7 +271,13 @@ fn query_timeline_repetitions(game: &mut Game, context: &Ctx) -> Result<i32, Com
         .period_ticks
         .map_or(0, |period| (total / i64::from(period)) as i32);
     let arguments = vec![string(timeline.name), Tag::Long(i64::from(repetitions))];
-    announce(game, context, "commands.time.query.timeline.repetitions", arguments, false);
+    announce(
+        game,
+        context,
+        "commands.time.query.timeline.repetitions",
+        arguments,
+        false,
+    );
     Ok(wrap_time(i64::from(repetitions)))
 }
 
@@ -203,7 +286,12 @@ fn suggest_time_markers(game: &Game, context: &Ctx, mut builder: Builder) -> Sug
         return Suggestions::empty();
     };
     let shown = clock_timelines(game.shared.world.clocks.name(clock))
-        .flat_map(|timeline| timeline.time_markers.iter().filter(|marker| marker.show_in_commands))
+        .flat_map(|timeline| {
+            timeline
+                .time_markers
+                .iter()
+                .filter(|marker| marker.show_in_commands)
+        })
         .map(|marker| marker.name);
     suggest_resources(shown, &mut builder, "");
     builder.build()

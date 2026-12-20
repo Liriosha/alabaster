@@ -60,14 +60,22 @@ const CHECKS: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, kill_wearing)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, kill_wearing)],
+    )
 }
 
 fn kill_wearing(session: &mut Session) {
     session.transcript.scattered_drops = true;
     run(session, SETUP);
     for (wearing, what) in [
-        (HELMET, "a helmet's enchantment"), (CHESTPLATE, "a victim-side enchantment"), (BOOTS, "an enchantment out of its slot"), (HELD, "the same in its slot"),
+        (HELMET, "a helmet's enchantment"),
+        (CHESTPLATE, "a victim-side enchantment"),
+        (BOOTS, "an enchantment out of its slot"),
+        (HELD, "the same in its slot"),
         (JUDGED, "an effect list behind a loot condition"),
         (UNJUDGED, "the same with another damage type"),
         (SPARED, "a condition on the victim, which reads the killer"),

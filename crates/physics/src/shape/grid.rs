@@ -13,7 +13,12 @@ pub(crate) struct Grid {
 impl Grid {
     pub(crate) fn new(sizes: [i32; 3]) -> Grid {
         let cells = (sizes[0] * sizes[1] * sizes[2]) as usize;
-        Grid { sizes, full: vec![0; cells.div_ceil(64)], first: sizes, last: [0; 3] }
+        Grid {
+            sizes,
+            full: vec![0; cells.div_ceil(64)],
+            first: sizes,
+            last: [0; 3],
+        }
     }
 
     fn index(&self, [x, y, z]: [i32; 3]) -> usize {
@@ -54,7 +59,12 @@ impl Grid {
     }
 
     fn boxes(&self, coords: &[Vec<f64>; 3]) -> Vec<Aabb> {
-        let mut left = Grid { sizes: self.sizes, full: self.full.clone(), first: self.first, last: self.last };
+        let mut left = Grid {
+            sizes: self.sizes,
+            full: self.full.clone(),
+            first: self.first,
+            last: self.last,
+        };
         let [x_size, y_size, z_size] = self.sizes;
         let mut boxes = Vec::new();
         for y in 0..y_size {
@@ -94,7 +104,12 @@ impl Grid {
         boxes
     }
 
-    pub(crate) fn into_shape(self, coords: [Vec<f64>; 3], ranges: [bool; 3], cube: bool) -> ShapeData {
+    pub(crate) fn into_shape(
+        self,
+        coords: [Vec<f64>; 3],
+        ranges: [bool; 3],
+        cube: bool,
+    ) -> ShapeData {
         let boxes = self.boxes(&coords);
         let empty = self.is_empty();
         ShapeData {

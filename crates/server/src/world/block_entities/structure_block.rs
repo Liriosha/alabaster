@@ -3,7 +3,12 @@ use calcite_nbt::{Compound, Tag};
 
 use super::{bool_or, int_or};
 
-pub const ROTATIONS: [&str; 4] = ["NONE", "CLOCKWISE_90", "CLOCKWISE_180", "COUNTERCLOCKWISE_90"];
+pub const ROTATIONS: [&str; 4] = [
+    "NONE",
+    "CLOCKWISE_90",
+    "CLOCKWISE_180",
+    "COUNTERCLOCKWISE_90",
+];
 pub const MIRRORS: [&str; 3] = ["NONE", "LEFT_RIGHT", "FRONT_BACK"];
 pub const MODES: [&str; 4] = ["SAVE", "LOAD", "CORNER", "DATA"];
 const DEFAULT_MODE: &str = "DATA";
@@ -33,7 +38,11 @@ pub struct StructureBlock {
 }
 
 pub fn structure_mode(state_mode: &str) -> &'static str {
-    MODES.iter().find(|mode| mode.eq_ignore_ascii_case(state_mode)).copied().unwrap_or(DEFAULT_MODE)
+    MODES
+        .iter()
+        .find(|mode| mode.eq_ignore_ascii_case(state_mode))
+        .copied()
+        .unwrap_or(DEFAULT_MODE)
 }
 
 fn text(tag: &Compound, key: &str) -> String {
@@ -45,7 +54,11 @@ fn text(tag: &Compound, key: &str) -> String {
 
 fn named(tag: &Compound, key: &str, names: &[&'static str], default: &'static str) -> &'static str {
     match tag.get(key) {
-        Some(Tag::String(text)) => names.iter().find(|name| **name == text.as_str()).copied().unwrap_or(default),
+        Some(Tag::String(text)) => names
+            .iter()
+            .find(|name| **name == text.as_str())
+            .copied()
+            .unwrap_or(default),
         _ => default,
     }
 }
@@ -74,10 +87,16 @@ impl StructureBlock {
     pub fn load(tag: &Compound) -> StructureBlock {
         let name = text(tag, "name");
         StructureBlock {
-            name: if name.is_empty() { None } else { identifier::parse(&name) },
+            name: if name.is_empty() {
+                None
+            } else {
+                identifier::parse(&name)
+            },
             author: text(tag, "author"),
             metadata: text(tag, "metadata"),
-            offset: [0, 1, 2].map(|axis| int_or(tag, POS_KEYS[axis], DEFAULT_POS[axis]).clamp(-MAX_OFFSET, MAX_OFFSET)),
+            offset: [0, 1, 2].map(|axis| {
+                int_or(tag, POS_KEYS[axis], DEFAULT_POS[axis]).clamp(-MAX_OFFSET, MAX_OFFSET)
+            }),
             size: SIZE_KEYS.map(|key| int_or(tag, key, 0).clamp(0, MAX_SIZE)),
             rotation: named(tag, "rotation", &ROTATIONS, ROTATIONS[0]),
             mirror: named(tag, "mirror", &MIRRORS, MIRRORS[0]),
@@ -87,26 +106,42 @@ impl StructureBlock {
             powered: bool_or(tag, "powered", false),
             show_air: bool_or(tag, "showair", false),
             show_bounding_box: bool_or(tag, "showboundingbox", true),
-            integrity: tag.get("integrity").and_then(Tag::float_value).unwrap_or(1.0),
+            integrity: tag
+                .get("integrity")
+                .and_then(Tag::float_value)
+                .unwrap_or(1.0),
             seed: tag.get("seed").and_then(Tag::long_value).unwrap_or(0),
         }
     }
 
     pub fn save(&self, tag: &mut Compound) {
-        tag.insert("name".to_owned(), Tag::String(self.name.clone().unwrap_or_default()));
+        tag.insert(
+            "name".to_owned(),
+            Tag::String(self.name.clone().unwrap_or_default()),
+        );
         tag.insert("author".to_owned(), Tag::String(self.author.clone()));
         tag.insert("metadata".to_owned(), Tag::String(self.metadata.clone()));
-        for (key, value) in POS_KEYS.iter().zip(self.offset).chain(SIZE_KEYS.iter().zip(self.size)) {
+        for (key, value) in POS_KEYS
+            .iter()
+            .zip(self.offset)
+            .chain(SIZE_KEYS.iter().zip(self.size))
+        {
             tag.insert((*key).to_owned(), Tag::Int(value));
         }
         tag.insert("rotation".to_owned(), Tag::String(self.rotation.to_owned()));
         tag.insert("mirror".to_owned(), Tag::String(self.mirror.to_owned()));
         tag.insert("mode".to_owned(), Tag::String(self.mode.to_owned()));
-        tag.insert("ignoreEntities".to_owned(), Tag::Byte(i8::from(self.ignore_entities)));
+        tag.insert(
+            "ignoreEntities".to_owned(),
+            Tag::Byte(i8::from(self.ignore_entities)),
+        );
         tag.insert("strict".to_owned(), Tag::Byte(i8::from(self.strict)));
         tag.insert("powered".to_owned(), Tag::Byte(i8::from(self.powered)));
         tag.insert("showair".to_owned(), Tag::Byte(i8::from(self.show_air)));
-        tag.insert("showboundingbox".to_owned(), Tag::Byte(i8::from(self.show_bounding_box)));
+        tag.insert(
+            "showboundingbox".to_owned(),
+            Tag::Byte(i8::from(self.show_bounding_box)),
+        );
         tag.insert("integrity".to_owned(), Tag::Float(self.integrity));
         tag.insert("seed".to_owned(), Tag::Long(self.seed));
     }

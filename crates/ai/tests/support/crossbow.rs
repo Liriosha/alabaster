@@ -11,7 +11,11 @@ impl CrossbowView for World {
     }
 
     fn crossbow_hand(&self) -> Hand {
-        if self.hunt.crossbow == MAIN_HAND { Hand::Main } else { Hand::Off }
+        if self.hunt.crossbow == MAIN_HAND {
+            Hand::Main
+        } else {
+            Hand::Off
+        }
     }
 
     fn charge_duration(&mut self) -> i32 {

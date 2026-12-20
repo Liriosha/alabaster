@@ -25,7 +25,11 @@ impl Departed {
         if let Some(raider) = mob::raider_of(entity)
             && let Some(raid) = raider.raid
         {
-            let departed = DepartedRaider { raid, health: mob::health(&entity.data), leader: raider.patrol.leader };
+            let departed = DepartedRaider {
+                raid,
+                health: mob::health(&entity.data),
+                leader: raider.patrol.leader,
+            };
             self.raiders.insert(entity.id, departed);
         }
         if let Some(living) = mob::mob_living(entity, None) {
@@ -58,7 +62,11 @@ impl Entities {
     }
 
     pub fn departed_glimpse(&self, id: i32) -> Option<Glimpse> {
-        self.departed.last_seen.get(&id).map(|living| living.glimpse).or_else(|| self.departed.last_glimpsed.get(&id).copied())
+        self.departed
+            .last_seen
+            .get(&id)
+            .map(|living| living.glimpse)
+            .or_else(|| self.departed.last_glimpsed.get(&id).copied())
     }
 
     pub(in crate::game) fn departed_raider(&self, id: i32) -> Option<DepartedRaider> {
@@ -70,7 +78,9 @@ impl Entities {
     }
 
     pub(in crate::game) fn forget_departed_raid(&mut self, raid: i32) {
-        self.departed.raiders.retain(|_, raider| raider.raid != raid);
+        self.departed
+            .raiders
+            .retain(|_, raider| raider.raid != raid);
     }
 
     pub fn depart_player(&mut self, id: i32, living: Living) {
@@ -86,7 +96,13 @@ impl Entities {
         if self.departed.last_seen.is_empty() && self.departed.last_glimpsed.is_empty() {
             return;
         }
-        let mut wanted: Vec<i32> = self.departed.last_seen.keys().chain(self.departed.last_glimpsed.keys()).copied().collect();
+        let mut wanted: Vec<i32> = self
+            .departed
+            .last_seen
+            .keys()
+            .chain(self.departed.last_glimpsed.keys())
+            .copied()
+            .collect();
         wanted.sort_unstable();
         wanted.dedup();
         let total = wanted.len();
@@ -118,8 +134,12 @@ impl Entities {
                     .filter(gone),
             );
         }
-        self.departed.last_seen.retain(|id, _| remembered.contains(id));
-        self.departed.last_glimpsed.retain(|id, _| remembered.contains(id));
+        self.departed
+            .last_seen
+            .retain(|id, _| remembered.contains(id));
+        self.departed
+            .last_glimpsed
+            .retain(|id, _| remembered.contains(id));
         self.departed.intact.retain(|id| remembered.contains(id));
     }
 }

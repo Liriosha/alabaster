@@ -56,10 +56,17 @@ impl Level {
         Ok(true)
     }
 
-    pub(super) fn valid_bonemeal_target(&mut self, rule: BonemealRule, state: BlockState, pos: Pos) -> Result<bool, NotPorted> {
+    pub(super) fn valid_bonemeal_target(
+        &mut self,
+        rule: BonemealRule,
+        state: BlockState,
+        pos: Pos,
+    ) -> Result<bool, NotPorted> {
         let [x, y, z] = pos;
         Ok(match rule {
-            BonemealRule::Crop | BonemealRule::CropThird | BonemealRule::CropOne => number(state, AGE) < state.block().crop_max_age(),
+            BonemealRule::Crop | BonemealRule::CropThird | BonemealRule::CropOne => {
+                number(state, AGE) < state.block().crop_max_age()
+            }
             BonemealRule::Stem => number(state, AGE) != STEM_MAX_AGE,
             BonemealRule::SweetBerry => number(state, AGE) < BERRY_MAX_AGE,
             BonemealRule::Cocoa => number(state, AGE) < COCOA_MAX_AGE,
@@ -68,13 +75,16 @@ impl Level {
             BonemealRule::Sapling => self.sapling_can_grow(state, pos),
             BonemealRule::Azalea => {
                 let height = minimum_tree_height(AZALEA);
-                self.is_inside_build_height(y + height + AZALEA_HEADROOM) && self.block([x, y + 1, z]).fluid_state().is_empty()
+                self.is_inside_build_height(y + height + AZALEA_HEADROOM)
+                    && self.block([x, y + 1, z]).fluid_state().is_empty()
             }
             BonemealRule::TallGrass => {
                 let Some(grown) = state.block().grown_by_bonemeal() else {
                     return Err(NotPorted);
                 };
-                can_survive(grown.default_state(), self, pos) && self.is_empty_block([x, y + 1, z]) && self.is_inside_build_height(y + 1)
+                can_survive(grown.default_state(), self, pos)
+                    && self.is_empty_block([x, y + 1, z])
+                    && self.is_inside_build_height(y + 1)
             }
             BonemealRule::Grass | BonemealRule::Nylium => self.open_above(pos),
             BonemealRule::FeaturePlacer => self.feature_placer_can_grow(pos),
@@ -88,7 +98,9 @@ impl Level {
             BonemealRule::GrowingBody => self.plant_body_can_grow(state, pos),
             BonemealRule::Berries => !is_true(state, BERRIES),
             BonemealRule::SeaPickle => self.sea_pickle_can_grow(state, pos),
-            BonemealRule::RootedDirt => self.block([x, y - 1, z]).is_air() && self.is_inside_build_height(y - 1),
+            BonemealRule::RootedDirt => {
+                self.block([x, y - 1, z]).is_air() && self.is_inside_build_height(y - 1)
+            }
             BonemealRule::GlowLichen => self.glow_lichen_can_spread(state, pos),
             BonemealRule::BigDripleaf => self.big_dripleaf_can_grow([x, y + 1, z]),
             BonemealRule::BigDripleafStem => self.big_dripleaf_stem_can_grow(state, pos),
@@ -109,7 +121,11 @@ impl Level {
         let Some(grower) = state.block().tree_grower() else {
             return false;
         };
-        let features = if self.has_flowers(pos) && !grower.flower_trees.is_empty() { grower.flower_trees } else { grower.trees };
+        let features = if self.has_flowers(pos) && !grower.flower_trees.is_empty() {
+            grower.flower_trees
+        } else {
+            grower.trees
+        };
         let feature = super::trees::pick(features, &mut self.random);
         let mega = super::trees::pick(grower.mega_trees, &mut self.random);
         if feature.is_none() && mega.is_some() && self.two_by_two_saplings(state, pos).is_none() {
@@ -124,7 +140,9 @@ impl Level {
             BonemealRule::Mushroom => self.mushroom_succeeds(),
             BonemealRule::Fungus => f64::from(self.random.next_float()) < FUNGUS_ODDS,
             BonemealRule::Propagule if is_true(state, HANGING) => !propagule_grown(state),
-            BonemealRule::Sapling | BonemealRule::Propagule | BonemealRule::Azalea => self.random.next_float() < TREE_ODDS,
+            BonemealRule::Sapling | BonemealRule::Propagule | BonemealRule::Azalea => {
+                self.random.next_float() < TREE_ODDS
+            }
             _ => true,
         }
     }
@@ -142,7 +160,11 @@ impl Level {
                 block.crop_age_state(block.crop_max_age().min(age + increase))
             }
             BonemealRule::Stem => {
-                let grown = with_number(state, AGE, STEM_MAX_AGE.min(age + between(&mut self.random, AGE_INCREASE)));
+                let grown = with_number(
+                    state,
+                    AGE,
+                    STEM_MAX_AGE.min(age + between(&mut self.random, AGE_INCREASE)),
+                );
                 self.set_block(pos, grown, UPDATE_CLIENTS);
                 if number(grown, AGE) == STEM_MAX_AGE {
                     self.stem_random_tick(grown, pos);
@@ -151,7 +173,9 @@ impl Level {
             }
             BonemealRule::SweetBerry => Some(with_number(state, AGE, BERRY_MAX_AGE.min(age + 1))),
             BonemealRule::Cocoa => Some(with_number(state, AGE, age + 1)),
-            BonemealRule::Propagule if is_true(state, HANGING) => Some(with_number(state, AGE, age + 1)),
+            BonemealRule::Propagule if is_true(state, HANGING) => {
+                Some(with_number(state, AGE, age + 1))
+            }
             BonemealRule::Sapling | BonemealRule::Propagule => {
                 self.advance_tree(state, pos);
                 None
@@ -195,7 +219,11 @@ impl Level {
             BonemealRule::Berries => Some(with_bool(state, BERRIES, true)),
             BonemealRule::ShelfMushroom => Some(with_number(state, AGE, age + 1)),
             BonemealRule::MangroveLeaves => {
-                self.set_block([pos[0], pos[1] - 1, pos[2]], with_bool(known().mangrove_propagule, HANGING, true), UPDATE_CLIENTS);
+                self.set_block(
+                    [pos[0], pos[1] - 1, pos[2]],
+                    with_bool(known().mangrove_propagule, HANGING, true),
+                    UPDATE_CLIENTS,
+                );
                 None
             }
             BonemealRule::FlowerBed => self.grow_flower_bed(state, pos),
@@ -226,8 +254,12 @@ impl Level {
             BonemealRule::BigDripleafStem => self.grow_big_dripleaf_stem(state, pos),
             BonemealRule::SmallDripleaf => self.grow_small_dripleaf(state, pos),
             BonemealRule::MossyCarpet => self.grow_mossy_carpet(pos),
-            BonemealRule::SpreadSelf => self.spread_to_neighbour(state, state.block().default_state(), pos),
-            BonemealRule::TallDryGrass => self.spread_to_neighbour(known().short_dry_grass, known().short_dry_grass, pos),
+            BonemealRule::SpreadSelf => {
+                self.spread_to_neighbour(state, state.block().default_state(), pos)
+            }
+            BonemealRule::TallDryGrass => {
+                self.spread_to_neighbour(known().short_dry_grass, known().short_dry_grass, pos)
+            }
             BonemealRule::ShortDryGrass => {
                 self.set_block(pos, known().tall_dry_grass, UPDATE_ALL);
             }
@@ -241,7 +273,15 @@ impl Level {
         for (pos, half) in [([x, y, z], "lower"), ([x, y + 1, z], "upper")] {
             let mut placed = with(state, HALF, half);
             if state.with_named(WATERLOGGED, "false").is_some() {
-                placed = with(placed, WATERLOGGED, if self.block(pos).fluid().is_water() { "true" } else { "false" });
+                placed = with(
+                    placed,
+                    WATERLOGGED,
+                    if self.block(pos).fluid().is_water() {
+                        "true"
+                    } else {
+                        "false"
+                    },
+                );
             }
             self.set_block(pos, placed, UPDATE_CLIENTS);
         }

@@ -80,7 +80,9 @@ impl<K> SectionStorage<K> {
 
     #[inline]
     pub(crate) fn layer(&self, section: i64) -> Option<&DataLayer> {
-        self.index.get(&section).map(|&slot| &self.slots[slot as usize].layer)
+        self.index
+            .get(&section)
+            .map(|&slot| &self.slots[slot as usize].layer)
     }
 
     pub(crate) fn shared_layer(&mut self, section: i64) -> Option<DataLayer> {
@@ -121,12 +123,16 @@ impl<K> SectionStorage<K> {
     }
 
     pub(crate) fn stored_level(&mut self, node: i64) -> u8 {
-        let slot = self.slot(block_to_section(node)).expect("light is only read in sections that store it");
+        let slot = self
+            .slot(block_to_section(node))
+            .expect("light is only read in sections that store it");
         self.level(slot, nibble_index(node))
     }
 
     pub(crate) fn set_stored_level(&mut self, node: i64, level: u8) {
-        let slot = self.slot(block_to_section(node)).expect("light is only written in sections that store it");
+        let slot = self
+            .slot(block_to_section(node))
+            .expect("light is only written in sections that store it");
         self.set_level(slot, nibble_index(node), level);
     }
 
@@ -135,7 +141,11 @@ impl<K> SectionStorage<K> {
             self.slots[slot as usize].layer = layer;
             return;
         }
-        let entry = Slot { key: section, layer, affected: 0 };
+        let entry = Slot {
+            key: section,
+            layer,
+            affected: 0,
+        };
         let slot = match self.free.pop() {
             Some(slot) => {
                 self.slots[slot as usize] = entry;
@@ -215,7 +225,10 @@ impl<K> SectionStorage<K> {
     }
 
     pub(crate) fn mark_section_and_neighbors_affected(&mut self, section: i64) {
-        let slot = *self.index.get(&section).expect("a section is marked once it stores light");
+        let slot = *self
+            .index
+            .get(&section)
+            .expect("a section is marked once it stores light");
         self.mark_affected(slot, ALL_NEIGHBORS);
     }
 

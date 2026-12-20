@@ -1,9 +1,9 @@
 use calcite_data::damage_type_ids::{IN_WALL, ON_FIRE, OUT_OF_WORLD, OUTSIDE_BORDER, STARVE};
 use calcite_nbt::Compound;
 
+use super::PlayListener;
 use super::combat::{Arena, DamageSource};
 use super::enchanted_location::Grounds;
-use super::PlayListener;
 use crate::game::Shared;
 use crate::game::entities::Entities;
 use crate::physics::in_wall;
@@ -38,11 +38,17 @@ impl PlayListener {
     }
 
     pub fn set_remaining_fire_ticks(&mut self, ticks: i32) {
-        self.timers.fire = if self.abilities.invulnerable() { ticks.min(1) } else { ticks };
+        self.timers.fire = if self.abilities.invulnerable() {
+            ticks.min(1)
+        } else {
+            ticks
+        };
     }
 
     pub fn ignite_for_ticks(&mut self, ticks: i32) {
-        let burning_time = self.attributes.value(calcite_data::attribute_ids::BURNING_TIME);
+        let burning_time = self
+            .attributes
+            .value(calcite_data::attribute_ids::BURNING_TIME);
         let ticks = calcite_java::mth::ceil_double(f64::from(ticks) * burning_time);
         if self.timers.fire < ticks {
             self.set_remaining_fire_ticks(ticks);
@@ -66,7 +72,11 @@ impl PlayListener {
     pub(super) fn tick_placed(&mut self, grounds: &mut Grounds, entities: &mut Entities) {
         if self.is_alive() && !self.is_removed() {
             let walled = !self.is_spectator() && self.in_wall(grounds.shared);
-            let mut arena = Arena { commands: grounds.commands, shared: grounds.shared, scores: grounds.scores };
+            let mut arena = Arena {
+                commands: grounds.commands,
+                shared: grounds.shared,
+                scores: grounds.scores,
+            };
             if walled {
                 self.hurt(&DamageSource::of(IN_WALL.get()), IN_WALL_DAMAGE, &mut arena);
             } else {
@@ -79,7 +89,8 @@ impl PlayListener {
 
     pub(super) fn tick_living(&mut self, arena: &mut Arena, entities: &mut Entities) {
         self.tick_death(arena, entities);
-        self.combat.tick_memories(self.timers.age, HURT_BY_MOB_TIMEOUT);
+        self.combat
+            .tick_memories(self.timers.age, HURT_BY_MOB_TIMEOUT);
         self.tick_effects(arena);
     }
 
@@ -93,7 +104,11 @@ impl PlayListener {
         let per_block = border.damage_per_block();
         if distance < 0.0 && per_block > 0.0 {
             let damage = ((-distance * per_block).floor() as i32).max(1);
-            self.hurt(&DamageSource::of(OUTSIDE_BORDER.get()), damage as f32, arena);
+            self.hurt(
+                &DamageSource::of(OUTSIDE_BORDER.get()),
+                damage as f32,
+                arena,
+            );
         }
     }
 
@@ -101,7 +116,9 @@ impl PlayListener {
         let [x, y, z] = self.position();
         let eye = [x, y + self.eye_height(shared), z];
         let (level, width) = (self.level, self.dimensions(shared).width);
-        shared.world.reading_loaded(level, |world| in_wall(world, level, eye, width))
+        shared
+            .world
+            .reading_loaded(level, |world| in_wall(world, level, eye, width))
     }
 
     pub fn stick_arrow(&mut self) {

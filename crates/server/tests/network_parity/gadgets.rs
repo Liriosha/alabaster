@@ -68,26 +68,106 @@ fn tinker(party: &mut Party<'_>) {
         command(party, OPERATOR, &[gift]);
     }
     command(party, OPERATOR, &[PERCH]);
-    party.step(SCRIBE, "looks through the spyglass", &[scribe.use_item(MAIN_HAND, FACING)]);
-    party.step(SCRIBE, "lowers the spyglass", &[single(ItemAction::ReleaseUseItem)]);
+    party.step(
+        SCRIBE,
+        "looks through the spyglass",
+        &[scribe.use_item(MAIN_HAND, FACING)],
+    );
+    party.step(
+        SCRIBE,
+        "lowers the spyglass",
+        &[single(ItemAction::ReleaseUseItem)],
+    );
     command(party, OPERATOR, &["kill @e[type=parrot]"]);
-    party.step_for(SCRIBE, "toots the bell horn", &[select(1), scribe.use_item(MAIN_HAND, FACING)], SHORT_TOOT);
-    party.step(SCRIBE, "blows the sing horn", &[select(2), scribe.use_item(MAIN_HAND, FACING)]);
-    party.step(SCRIBE, "stops blowing", &[single(ItemAction::ReleaseUseItem)]);
-    party.step(SCRIBE, "blows it during the cooldown", &[scribe.use_item(MAIN_HAND, FACING)]);
-    party.step(SCRIBE, "locks one of two compasses", &[select(3), scribe.click(MAIN_HAND, LODESTONE, Direction::Up, TOP)]);
-    party.step(SCRIBE, "locks the last compass", &[scribe.click(MAIN_HAND, LODESTONE, Direction::Up, TOP)]);
-    party.step(SCRIBE, "points the new compass at stone", &[select(6), scribe.click(MAIN_HAND, STONE, Direction::Up, TOP)]);
-    party.step(SCRIBE, "pours water on dirt", &[select(4), scribe.click(MAIN_HAND, DIRT, Direction::Up, TOP)]);
-    party.step(SCRIBE, "pours the empty bottle on mud", &[scribe.click(MAIN_HAND, DIRT, Direction::Up, TOP)]);
-    party.step(SCRIBE, "places powder snow", &[select(5), scribe.click(MAIN_HAND, STONE, Direction::Up, TOP)]);
+    party.step_for(
+        SCRIBE,
+        "toots the bell horn",
+        &[select(1), scribe.use_item(MAIN_HAND, FACING)],
+        SHORT_TOOT,
+    );
+    party.step(
+        SCRIBE,
+        "blows the sing horn",
+        &[select(2), scribe.use_item(MAIN_HAND, FACING)],
+    );
+    party.step(
+        SCRIBE,
+        "stops blowing",
+        &[single(ItemAction::ReleaseUseItem)],
+    );
+    party.step(
+        SCRIBE,
+        "blows it during the cooldown",
+        &[scribe.use_item(MAIN_HAND, FACING)],
+    );
+    party.step(
+        SCRIBE,
+        "locks one of two compasses",
+        &[
+            select(3),
+            scribe.click(MAIN_HAND, LODESTONE, Direction::Up, TOP),
+        ],
+    );
+    party.step(
+        SCRIBE,
+        "locks the last compass",
+        &[scribe.click(MAIN_HAND, LODESTONE, Direction::Up, TOP)],
+    );
+    party.step(
+        SCRIBE,
+        "points the new compass at stone",
+        &[
+            select(6),
+            scribe.click(MAIN_HAND, STONE, Direction::Up, TOP),
+        ],
+    );
+    party.step(
+        SCRIBE,
+        "pours water on dirt",
+        &[select(4), scribe.click(MAIN_HAND, DIRT, Direction::Up, TOP)],
+    );
+    party.step(
+        SCRIBE,
+        "pours the empty bottle on mud",
+        &[scribe.click(MAIN_HAND, DIRT, Direction::Up, TOP)],
+    );
+    party.step(
+        SCRIBE,
+        "places powder snow",
+        &[
+            select(5),
+            scribe.click(MAIN_HAND, STONE, Direction::Up, TOP),
+        ],
+    );
     command(party, OPERATOR, &["give Scribe end_crystal 2"]);
-    party.step(SCRIBE, "sets a crystal on obsidian", &[select(7), scribe.click(MAIN_HAND, OBSIDIAN, Direction::Up, TOP)]);
-    party.step(SCRIBE, "tries a second crystal on it", &[scribe.click(MAIN_HAND, OBSIDIAN, Direction::Up, TOP)]);
-    party.step(SCRIBE, "tries a crystal on mud", &[scribe.click(MAIN_HAND, DIRT, Direction::Up, TOP)]);
+    party.step(
+        SCRIBE,
+        "sets a crystal on obsidian",
+        &[
+            select(7),
+            scribe.click(MAIN_HAND, OBSIDIAN, Direction::Up, TOP),
+        ],
+    );
+    party.step(
+        SCRIBE,
+        "tries a second crystal on it",
+        &[scribe.click(MAIN_HAND, OBSIDIAN, Direction::Up, TOP)],
+    );
+    party.step(
+        SCRIBE,
+        "tries a crystal on mud",
+        &[scribe.click(MAIN_HAND, DIRT, Direction::Up, TOP)],
+    );
     command(party, OPERATOR, &["data get entity Scribe Inventory"]);
     command(party, OPERATOR, &["give Scribe debug_stick"]);
-    party.step(SCRIBE, "tries a debug stick without permission", &[select(8), scribe.click(MAIN_HAND, STAIRS, Direction::Up, TOP)]);
+    party.step(
+        SCRIBE,
+        "tries a debug stick without permission",
+        &[
+            select(8),
+            scribe.click(MAIN_HAND, STAIRS, Direction::Up, TOP),
+        ],
+    );
     party.leave(SCRIBE);
     tweak(party);
     party.leave(OPERATOR);
@@ -95,14 +175,42 @@ fn tinker(party: &mut Party<'_>) {
 
 fn tweak(party: &mut Party<'_>) {
     let operator = Sequence::default();
-    command(party, OPERATOR, &["gamemode creative", "give Operator debug_stick"]);
-    party.step(OPERATOR, "turns the stairs", &[operator.click(MAIN_HAND, STAIRS, Direction::Up, TOP)]);
-    party.step(OPERATOR, "chooses the next property", &[operator.start(STAIRS)]);
-    party.step(OPERATOR, "flips the stairs", &[operator.click(MAIN_HAND, STAIRS, Direction::Up, TOP)]);
-    party.step(OPERATOR, "sneaks", &[play::player_input(true), play::client_tick_end()]);
+    command(
+        party,
+        OPERATOR,
+        &["gamemode creative", "give Operator debug_stick"],
+    );
+    party.step(
+        OPERATOR,
+        "turns the stairs",
+        &[operator.click(MAIN_HAND, STAIRS, Direction::Up, TOP)],
+    );
+    party.step(
+        OPERATOR,
+        "chooses the next property",
+        &[operator.start(STAIRS)],
+    );
+    party.step(
+        OPERATOR,
+        "flips the stairs",
+        &[operator.click(MAIN_HAND, STAIRS, Direction::Up, TOP)],
+    );
+    party.step(
+        OPERATOR,
+        "sneaks",
+        &[play::player_input(true), play::client_tick_end()],
+    );
     party.step(OPERATOR, "chooses back", &[operator.start(STAIRS)]);
-    party.step(OPERATOR, "turns the stairs back", &[operator.click(MAIN_HAND, STAIRS, Direction::Up, TOP)]);
-    party.step(OPERATOR, "tries the debug stick on stone", &[operator.click(MAIN_HAND, STONE, Direction::Up, TOP)]);
+    party.step(
+        OPERATOR,
+        "turns the stairs back",
+        &[operator.click(MAIN_HAND, STAIRS, Direction::Up, TOP)],
+    );
+    party.step(
+        OPERATOR,
+        "tries the debug stick on stone",
+        &[operator.click(MAIN_HAND, STONE, Direction::Up, TOP)],
+    );
     command(party, OPERATOR, &["data get entity Operator SelectedItem"]);
     for line in NAMED {
         command(party, OPERATOR, &[line]);

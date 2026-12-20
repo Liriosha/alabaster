@@ -2,8 +2,8 @@ use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
 use calcite_advancements::ADVANCEMENTS;
-use calcite_loot::LootData;
 use calcite_java::json::{JsonElement, parse_strict_all};
+use calcite_loot::LootData;
 use calcite_loot::decode::{LOOT_REGISTRIES, LootDecoder, registry_folder};
 use calcite_loot::validate::{tree_report, validate};
 use calcite_recipes::{Decoded, RECIPES};
@@ -16,8 +16,10 @@ use crate::log;
 
 const ROOT: &str = "minecraft:root";
 const STATE_EXCEPTION: &str = "java.lang.IllegalStateException";
-const LOADING_FAILED: &str = "java.lang.IllegalStateException: Failed to load registries due to errors";
-const VALIDATION_FAILED: &str = "java.lang.IllegalStateException: Failed to validate loot data, see logs";
+const LOADING_FAILED: &str =
+    "java.lang.IllegalStateException: Failed to load registries due to errors";
+const VALIDATION_FAILED: &str =
+    "java.lang.IllegalStateException: Failed to validate loot data, see logs";
 const REPORTED: &str = "net.minecraft.ReportedException: Registry Loading";
 
 type ElementErrors = Vec<(String, Vec<String>)>;
@@ -30,7 +32,10 @@ pub struct RegistryErrors {
 
 impl RegistryErrors {
     pub(super) fn add(&mut self, registry: &str, element: String, exception: Vec<String>) {
-        self.by_registry.entry(registry.to_owned()).or_default().push((element, exception));
+        self.by_registry
+            .entry(registry.to_owned())
+            .or_default()
+            .push((element, exception));
     }
 
     fn is_empty(&self) -> bool {
@@ -42,7 +47,8 @@ impl RegistryErrors {
             return;
         }
         let mut text = String::from("Registry loading errors:\n");
-        let mut registries: Vec<(&String, &mut ElementErrors)> = self.by_registry.iter_mut().collect();
+        let mut registries: Vec<(&String, &mut ElementErrors)> =
+            self.by_registry.iter_mut().collect();
         registries.sort_by(|left, right| identifier_order(left.0, right.0));
         for (registry, elements) in registries {
             text.push_str(&format!("> Errors in registry {registry}:\n"));
@@ -85,22 +91,44 @@ pub struct ParsedFile {
     pub json: JsonElement,
 }
 
-fn parse_registry(resources: &Resources, registry: &str, thread: &str, errors: &mut RegistryErrors) -> Vec<ParsedFile> {
+fn parse_registry(
+    resources: &Resources,
+    registry: &str,
+    thread: &str,
+    errors: &mut RegistryErrors,
+) -> Vec<ParsedFile> {
     let folder = registry_folder(registry);
     let files: Vec<_> = resources
         .list(folder, &PACKS.json_suffix, thread)
         .into_iter()
-        .filter_map(|(location, resource)| Some((location.strip(folder, &PACKS.json_suffix)?, resource.read(), resource.pack)))
+        .filter_map(|(location, resource)| {
+            Some((
+                location.strip(folder, &PACKS.json_suffix)?,
+                resource.read(),
+                resource.pack,
+            ))
+        })
         .collect();
-    let texts: Vec<&str> = files.iter().map(|(_, text, _)| text.as_deref().unwrap_or_default()).collect();
+    let texts: Vec<&str> = files
+        .iter()
+        .map(|(_, text, _)| text.as_deref().unwrap_or_default())
+        .collect();
     let jsons = parse_strict_all(&texts);
     let mut parsed = Vec::new();
     for ((id, text, pack), json) in files.into_iter().zip(jsons) {
         let failed = format!("{STATE_EXCEPTION}: Failed to parse {id} from pack {pack}");
         match (text, json) {
-            (Err(error), _) => errors.add(registry, id, vec![failed, format!("java.io.IOException: {error}")]),
+            (Err(error), _) => errors.add(
+                registry,
+                id,
+                vec![failed, format!("java.io.IOException: {error}")],
+            ),
             (Ok(_), Ok(json)) => parsed.push(ParsedFile { id, pack, json }),
-            (Ok(_), Err(error)) => errors.add(registry, id, vec![failed, error.syntax_exception(), error.cause()]),
+            (Ok(_), Err(error)) => errors.add(
+                registry,
+                id,
+                vec![failed, error.syntax_exception(), error.cause()],
+            ),
         }
     }
     parsed
@@ -121,18 +149,29 @@ struct LookingAt {
 
 impl LookingAt {
     fn note(&mut self, advancement: &calcite_advancements::Decoded) {
-        match advancement.criteria.iter().all(|(_, criterion)| matches!(criterion.trigger, calcite_advancements::Trigger::UsingItem(_))) {
+        match advancement.criteria.iter().all(|(_, criterion)| {
+            matches!(
+                criterion.trigger,
+                calcite_advancements::Trigger::UsingItem(_)
+            )
+        }) {
             true => self.while_using = true,
             false => self.elsewhere = true,
         }
     }
 }
 
-fn load_advancements(resources: &Resources, decoder: &LootDecoder, thread: &str, errors: &mut RegistryErrors) -> (Vec<(String, calcite_advancements::Decoded)>, LookingAt) {
+fn load_advancements(
+    resources: &Resources,
+    decoder: &LootDecoder,
+    thread: &str,
+    errors: &mut RegistryErrors,
+) -> (Vec<(String, calcite_advancements::Decoded)>, LookingAt) {
     let mut advancements = Vec::new();
     let mut looking_at = LookingAt::default();
     for file in parse_registry(resources, ADVANCEMENTS, thread, errors) {
-        let (decoded, reads) = decoder.with_local_reads(|| calcite_advancements::decode(&file.json, decoder));
+        let (decoded, reads) =
+            decoder.with_local_reads(|| calcite_advancements::decode(&file.json, decoder));
         if reads.looking_at
             && let Ok(advancement) = &decoded
         {
@@ -141,8 +180,15 @@ fn load_advancements(resources: &Resources, decoder: &LootDecoder, thread: &str,
         match decoded {
             Ok(advancement) => advancements.push((file.id, advancement)),
             Err(message) => {
-                let failed = format!("{STATE_EXCEPTION}: Failed to parse {} from pack {}", file.id, file.pack);
-                errors.add(ADVANCEMENTS, file.id, vec![failed, format!("{STATE_EXCEPTION}: {message}")]);
+                let failed = format!(
+                    "{STATE_EXCEPTION}: Failed to parse {} from pack {}",
+                    file.id, file.pack
+                );
+                errors.add(
+                    ADVANCEMENTS,
+                    file.id,
+                    vec![failed, format!("{STATE_EXCEPTION}: {message}")],
+                );
             }
         }
     }
@@ -155,7 +201,10 @@ fn load_recipes(files: Vec<ParsedFile>, errors: &mut RegistryErrors) -> Vec<(Str
         match calcite_recipes::decode(&file.json) {
             Ok(recipe) => recipes.push((file.id, recipe)),
             Err(exception) => {
-                let mut lines = vec![format!("{STATE_EXCEPTION}: Failed to parse {} from pack {}", file.id, file.pack)];
+                let mut lines = vec![format!(
+                    "{STATE_EXCEPTION}: Failed to parse {} from pack {}",
+                    file.id, file.pack
+                )];
                 lines.extend(exception);
                 errors.add(RECIPES, file.id, lines);
             }
@@ -167,28 +216,60 @@ fn load_recipes(files: Vec<ParsedFile>, errors: &mut RegistryErrors) -> Vec<(Str
 pub fn load_reloadable(resources: &Resources, thread: &str) -> Result<Reloadable, RegistryErrors> {
     let mut errors = RegistryErrors::default();
     let decoder = LootDecoder::checking_paths(crate::game::check_loot_path);
-    let parsed: Vec<(&str, Vec<ParsedFile>)> = LOOT_REGISTRIES.into_iter().map(|registry| (registry, parse_registry(resources, registry, thread, &mut errors))).collect();
+    let parsed: Vec<(&str, Vec<ParsedFile>)> = LOOT_REGISTRIES
+        .into_iter()
+        .map(|registry| {
+            (
+                registry,
+                parse_registry(resources, registry, thread, &mut errors),
+            )
+        })
+        .collect();
     let recipe_files = parse_registry(resources, RECIPES, thread, &mut errors);
-    let mut listed: BTreeMap<&str, Vec<String>> = parsed.iter().map(|(registry, files)| (*registry, files.iter().map(|file| file.id.clone()).collect())).collect();
-    listed.insert(RECIPES, recipe_files.iter().map(|file| file.id.clone()).collect());
+    let mut listed: BTreeMap<&str, Vec<String>> = parsed
+        .iter()
+        .map(|(registry, files)| {
+            (
+                *registry,
+                files.iter().map(|file| file.id.clone()).collect(),
+            )
+        })
+        .collect();
+    listed.insert(
+        RECIPES,
+        recipe_files.iter().map(|file| file.id.clone()).collect(),
+    );
     let tags = super::loot_tags::load_loot_tags(resources, &listed, &decoder, thread);
     let decoder = decoder.with_tags(tags.clone());
-    let mut data = LootData { tags, ..LootData::default() };
+    let mut data = LootData {
+        tags,
+        ..LootData::default()
+    };
     let mut loaded: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     for (registry, files) in parsed {
         for file in files {
             match decoder.decode(registry, &file.id, &file.json, &mut data) {
                 Ok(()) => loaded.entry(registry).or_default().push(file.id),
                 Err(message) => {
-                    let failed = format!("{STATE_EXCEPTION}: Failed to parse {} from pack {}", file.id, file.pack);
-                    errors.add(registry, file.id, vec![failed, format!("{STATE_EXCEPTION}: {message}")]);
+                    let failed = format!(
+                        "{STATE_EXCEPTION}: Failed to parse {} from pack {}",
+                        file.id, file.pack
+                    );
+                    errors.add(
+                        registry,
+                        file.id,
+                        vec![failed, format!("{STATE_EXCEPTION}: {message}")],
+                    );
                 }
             }
         }
     }
     let outside = decoder.reads();
     let (advancements, looking_at) = load_advancements(resources, &decoder, thread, &mut errors);
-    data.reads = calcite_loot::LootReads { looking_at: outside.looking_at || looking_at.elsewhere, ..decoder.reads() };
+    data.reads = calcite_loot::LootReads {
+        looking_at: outside.looking_at || looking_at.elsewhere,
+        ..decoder.reads()
+    };
     data.looking_at_while_using = looking_at.while_using;
     data.queries = decoder.queries();
     data.texts = decoder.texts();
@@ -197,7 +278,11 @@ pub fn load_reloadable(resources: &Resources, thread: &str) -> Result<Reloadable
         Ok(trades) => trades,
         Err(failures) => {
             for failure in failures {
-                errors.add(failure.registry, failure.id.to_owned(), vec![format!("{STATE_EXCEPTION}: {}", failure.message)]);
+                errors.add(
+                    failure.registry,
+                    failure.id.to_owned(),
+                    vec![format!("{STATE_EXCEPTION}: {}", failure.message)],
+                );
             }
             Catalog::default()
         }
@@ -214,7 +299,10 @@ pub fn load_reloadable(resources: &Resources, thread: &str) -> Result<Reloadable
             continue;
         }
         unbound.sort_by(|left, right| identifier_order(left, right));
-        let message = format!("{STATE_EXCEPTION}: Unbound {kind} in registry ResourceKey[{ROOT} / {registry}]: [{}]", unbound.join(", "));
+        let message = format!(
+            "{STATE_EXCEPTION}: Unbound {kind} in registry ResourceKey[{ROOT} / {registry}]: [{}]",
+            unbound.join(", ")
+        );
         errors.add(ROOT, registry.to_owned(), vec![message]);
     }
     if !errors.is_empty() {
@@ -222,15 +310,32 @@ pub fn load_reloadable(resources: &Resources, thread: &str) -> Result<Reloadable
     }
     let validation = validate(&data);
     if !validation.problems.is_empty() {
-        log::warn_from(thread, &format!("Found validation problems in loot data: {}", tree_report(&validation.problems)));
+        log::warn_from(
+            thread,
+            &format!(
+                "Found validation problems in loot data: {}",
+                tree_report(&validation.problems)
+            ),
+        );
     }
     if validation.has_errors() {
-        return Err(RegistryErrors { invalid_loot: true, ..RegistryErrors::default() });
+        return Err(RegistryErrors {
+            invalid_loot: true,
+            ..RegistryErrors::default()
+        });
     }
     for (id, advancement) in &advancements {
         if let Some(report) = calcite_advancements::validation_report(advancement, &data) {
-            log::warn_from(thread, &format!("Found validation problems in advancement {id}: \n{report}"));
+            log::warn_from(
+                thread,
+                &format!("Found validation problems in advancement {id}: \n{report}"),
+            );
         }
     }
-    Ok(Reloadable { loot: data, trades, advancements, recipes })
+    Ok(Reloadable {
+        loot: data,
+        trades,
+        advancements,
+        recipes,
+    })
 }

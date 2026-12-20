@@ -28,12 +28,15 @@ const HARD_INTERVALS: [f32; 2] = [0.75, 1.5];
 const HOSTILE: i32 = super::monster::HOSTILE;
 
 pub fn ice_ball_in(equipment: &MobEquipment) -> bool {
-    equipment.get(EquipmentSlot::MainHand).is_some_and(|stack| held_is(stack, ICE_BALL))
+    equipment
+        .get(EquipmentSlot::MainHand)
+        .is_some_and(|stack| held_is(stack, ICE_BALL))
 }
 
 pub fn populate_equipment(mob: &mut MobState, random: &mut impl RandomSource) {
     if f64::from(random.next_float()) > ICE_BALL_CHANCE {
-        mob.equipment.set(EquipmentSlot::MainHand, default_stack(ICE_BALL));
+        mob.equipment
+            .set(EquipmentSlot::MainHand, default_stack(ICE_BALL));
     }
 }
 
@@ -42,10 +45,16 @@ pub fn is_frostbite(kind: &MobKind) -> bool {
 }
 
 pub fn throw_ice_ball(ctx: &mut MobCtx<'_>, target: i32) {
-    ctx.effects.push(Effect::ThrowIceBall(target, ctx.me.body.position));
+    ctx.effects
+        .push(Effect::ThrowIceBall(target, ctx.me.body.position));
     let pitch = THROW_PITCH / (ctx.random.next_float() * THROW_PITCH_SPREAD + THROW_PITCH_BASE);
     if !ctx.data.boolean(SILENT) {
-        let step = Footstep { sound: sound_id(THROW_SOUND).into(), volume: 1.0, pitch, position: ctx.me.body.position };
+        let step = Footstep {
+            sound: sound_id(THROW_SOUND).into(),
+            volume: 1.0,
+            pitch,
+            position: ctx.me.body.position,
+        };
         ctx.effects.push(Effect::Sound(step, HOSTILE));
     }
     ctx.swing_main_hand();
@@ -64,7 +73,10 @@ impl RangedZombieView for MobCtx<'_> {
         if !ice_ball_in(self.equipment) {
             return false;
         }
-        let Some(target) = CombatView::target(self).and_then(|id| self.combatant(id)).filter(|target| target.glimpse.alive) else {
+        let Some(target) = CombatView::target(self)
+            .and_then(|id| self.combatant(id))
+            .filter(|target| target.glimpse.alive)
+        else {
             return false;
         };
         let distance = self.distance_to_sqr(target.glimpse.position);
@@ -72,7 +84,13 @@ impl RangedZombieView for MobCtx<'_> {
             return false;
         }
         let ranged = self.zombie.as_deref().is_some_and(|zombie| zombie.ranged);
-        if distance >= if ranged { MELEE_MODE_DISTANCE_SQR } else { RANGED_MODE_DISTANCE_SQR } {
+        if distance
+            >= if ranged {
+                MELEE_MODE_DISTANCE_SQR
+            } else {
+                RANGED_MODE_DISTANCE_SQR
+            }
+        {
             return true;
         }
         if self.within_melee_range(target.glimpse.id) {
@@ -82,7 +100,9 @@ impl RangedZombieView for MobCtx<'_> {
         let reaches = match self.navigation.path.path() {
             Some(path) => Some((path.target(), path.can_reach())),
             None => self
-                .navigate_own(|navigation, view, cache, walker| navigation.create_path_to_entity(view, Some(cache), walker, block, 0))
+                .navigate_own(|navigation, view, cache, walker| {
+                    navigation.create_path_to_entity(view, Some(cache), walker, block, 0)
+                })
                 .map(|path| (path.target(), path.can_reach())),
         };
         reaches.is_some_and(|(end, can_reach)| end == block && !can_reach)

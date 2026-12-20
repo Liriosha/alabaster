@@ -1,5 +1,5 @@
-use calcite_math::JavaFloat;
 use calcite_data::packets::play::clientbound;
+use calcite_math::JavaFloat;
 
 use crate::reader::{DecodeError, Reader};
 use crate::writer::PacketWriter;
@@ -106,7 +106,13 @@ pub fn remove_entities(ids: &[i32]) -> Vec<u8> {
 }
 
 pub fn vehicle_position([x, y, z]: [f64; 3], [yaw, pitch]: [f32; 2]) -> Vec<u8> {
-    PacketWriter::new(clientbound::MOVE_VEHICLE).f64(x).f64(y).f64(z).f32(yaw).f32(pitch).finish()
+    PacketWriter::new(clientbound::MOVE_VEHICLE)
+        .f64(x)
+        .f64(y)
+        .f64(z)
+        .f32(yaw)
+        .f32(pitch)
+        .finish()
 }
 
 pub fn set_passengers(vehicle: i32, passengers: &[i32]) -> Vec<u8> {
@@ -119,7 +125,10 @@ pub fn set_passengers(vehicle: i32, passengers: &[i32]) -> Vec<u8> {
 }
 
 pub fn set_entity_link(source: i32, holder: i32) -> Vec<u8> {
-    PacketWriter::new(clientbound::SET_ENTITY_LINK).i32(source).i32(holder).finish()
+    PacketWriter::new(clientbound::SET_ENTITY_LINK)
+        .i32(source)
+        .i32(holder)
+        .finish()
 }
 
 pub fn move_entity_pos(id: i32, delta: &Delta, on_ground: bool) -> Vec<u8> {
@@ -129,7 +138,12 @@ pub fn move_entity_pos(id: i32, delta: &Delta, on_ground: bool) -> Vec<u8> {
     packet.finish()
 }
 
-pub fn move_entity_pos_rot(id: i32, delta: &Delta, [y_rot, x_rot]: [i8; 2], on_ground: bool) -> Vec<u8> {
+pub fn move_entity_pos_rot(
+    id: i32,
+    delta: &Delta,
+    [y_rot, x_rot]: [i8; 2],
+    on_ground: bool,
+) -> Vec<u8> {
     let mut packet = PacketWriter::new(clientbound::MOVE_ENTITY_POS_ROT);
     packet.varint(id).varint(properties(on_ground, delta));
     delta.write(&mut packet);
@@ -139,11 +153,20 @@ pub fn move_entity_pos_rot(id: i32, delta: &Delta, [y_rot, x_rot]: [i8; 2], on_g
 
 pub fn move_entity_rot(id: i32, [y_rot, x_rot]: [i8; 2], on_ground: bool) -> Vec<u8> {
     let mut packet = PacketWriter::new(clientbound::MOVE_ENTITY_ROT);
-    packet.varint(id).bool(on_ground).u8(y_rot as u8).u8(x_rot as u8);
+    packet
+        .varint(id)
+        .bool(on_ground)
+        .u8(y_rot as u8)
+        .u8(x_rot as u8);
     packet.finish()
 }
 
-pub fn entity_position_sync(id: i32, path: &Path, [y_rot, x_rot, y_head_rot]: [f32; 3], on_ground: bool) -> Vec<u8> {
+pub fn entity_position_sync(
+    id: i32,
+    path: &Path,
+    [y_rot, x_rot, y_head_rot]: [f32; 3],
+    on_ground: bool,
+) -> Vec<u8> {
     let mut packet = PacketWriter::new(clientbound::ENTITY_POSITION_SYNC);
     packet.varint(id);
     match path {
@@ -164,7 +187,14 @@ pub fn entity_position_sync(id: i32, path: &Path, [y_rot, x_rot, y_head_rot]: [f
     packet.finish()
 }
 
-pub fn teleport_entity(id: i32, position: [f64; 3], delta: [f64; 3], [y_rot, x_rot]: [f32; 2], relatives: i32, on_ground: bool) -> Vec<u8> {
+pub fn teleport_entity(
+    id: i32,
+    position: [f64; 3],
+    delta: [f64; 3],
+    [y_rot, x_rot]: [f32; 2],
+    relatives: i32,
+    on_ground: bool,
+) -> Vec<u8> {
     let mut packet = PacketWriter::new(clientbound::TELEPORT_ENTITY);
     packet.varint(id);
     write_doubles(&mut packet, position);
@@ -226,7 +256,10 @@ pub fn waypoint(
         .utf(icon.style, crate::reader::MAX_STRING)?
         .bool(icon.color.is_some());
     if let Some(color) = icon.color {
-        packet.u8((color >> 16) as u8).u8((color >> 8) as u8).u8(color as u8);
+        packet
+            .u8((color >> 16) as u8)
+            .u8((color >> 8) as u8)
+            .u8(color as u8);
     }
     match *shape {
         WaypointShape::Empty => packet.varint(0),
@@ -258,12 +291,14 @@ pub(super) fn write_lp_vec3(packet: &mut PacketWriter, value: [f64; 3]) {
     }
     let scale = chessboard.ceil() as i64;
     let partial = scale & LP_SCALE_MASK != scale;
-    let markers = if partial { scale & LP_SCALE_MASK | LP_CONTINUATION } else { scale };
+    let markers = if partial {
+        scale & LP_SCALE_MASK | LP_CONTINUATION
+    } else {
+        scale
+    };
     let scaled = |value: f64| lp_pack(value / scale as f64);
-    let buffer = markers
-        | scaled(x) << LP_X_OFFSET
-        | scaled(y) << LP_Y_OFFSET
-        | scaled(z) << LP_Z_OFFSET;
+    let buffer =
+        markers | scaled(x) << LP_X_OFFSET | scaled(y) << LP_Y_OFFSET | scaled(z) << LP_Z_OFFSET;
     packet
         .u8(buffer as u8)
         .u8((buffer >> 8) as u8)
@@ -274,7 +309,11 @@ pub(super) fn write_lp_vec3(packet: &mut PacketWriter, value: [f64; 3]) {
 }
 
 fn sanitize(value: f64) -> f64 {
-    if value.is_nan() { 0.0 } else { value.java_clamp(-LP_ABS_MAX, LP_ABS_MAX) }
+    if value.is_nan() {
+        0.0
+    } else {
+        value.java_clamp(-LP_ABS_MAX, LP_ABS_MAX)
+    }
 }
 
 fn lp_pack(value: f64) -> i64 {
@@ -293,7 +332,10 @@ pub(super) fn read_lp_vec3(reader: &mut Reader) -> Result<[f64; 3], DecodeError>
     if lowest & LP_CONTINUATION == LP_CONTINUATION {
         scale |= (i64::from(reader.varint()?) & 0xFFFF_FFFF) << 2;
     }
-    let unpack = |shift: u32| ((buffer >> shift & LP_DATA_MASK) as f64).min(LP_DATA_BITS_MAX) * 2.0 / LP_DATA_BITS_MAX - 1.0;
+    let unpack = |shift: u32| {
+        ((buffer >> shift & LP_DATA_MASK) as f64).min(LP_DATA_BITS_MAX) * 2.0 / LP_DATA_BITS_MAX
+            - 1.0
+    };
     Ok([LP_X_OFFSET, LP_Y_OFFSET, LP_Z_OFFSET].map(|shift| unpack(shift) * scale as f64))
 }
 
@@ -306,11 +348,16 @@ pub struct CartStep {
 
 pub fn move_minecart_along_track(id: i32, steps: &[CartStep]) -> Vec<u8> {
     let mut packet = PacketWriter::new(clientbound::MOVE_MINECART_ALONG_TRACK);
-    packet.varint(id).varint(i32::try_from(steps.len()).unwrap_or(i32::MAX));
+    packet
+        .varint(id)
+        .varint(i32::try_from(steps.len()).unwrap_or(i32::MAX));
     for step in steps {
         write_doubles(&mut packet, step.position);
         write_doubles(&mut packet, step.movement);
-        packet.u8(step.rotation[0] as u8).u8(step.rotation[1] as u8).f32(step.weight);
+        packet
+            .u8(step.rotation[0] as u8)
+            .u8(step.rotation[1] as u8)
+            .f32(step.weight);
     }
     packet.finish()
 }

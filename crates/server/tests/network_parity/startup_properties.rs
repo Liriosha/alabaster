@@ -22,7 +22,12 @@ pub const PROPERTIES: &str = concat!(
     "spawn-protection=3\n",
     "allow-flight=true\n",
 );
-pub const CONSOLE: &[&str] = &["gamerule spawn_mobs false", "gamerule random_tick_speed 0", "forceload add 0 0", "say from the console"];
+pub const CONSOLE: &[&str] = &[
+    "gamerule spawn_mobs false",
+    "gamerule random_tick_speed 0",
+    "forceload add 0 0",
+    "say from the console",
+];
 const VISITOR: &str = "Visitor";
 const OPERATOR_LINES: &[&str] = &[
     "stop",
@@ -48,14 +53,23 @@ const OPERATOR_LINES: &[&str] = &[
     "execute if block 12 -61 12 sand",
 ];
 const VISITOR_LINES: &[&str] = &["gamemode creative", "seed", "list", "me waves"];
-const AFTER_RETURN: &[&str] = &["data get entity Visitor playerGameType", "defaultgamemode survival", "data get entity Visitor playerGameType", "data get entity @s playerGameType"];
+const AFTER_RETURN: &[&str] = &[
+    "data get entity Visitor playerGameType",
+    "defaultgamemode survival",
+    "data get entity Visitor playerGameType",
+    "data get entity @s playerGameType",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_parties((vanilla, None), (ours, None), GROUP, plot)
 }
 
 fn command(party: &mut Party, actor: &str, command: &str) {
-    party.step(actor, &format!("/{command}"), &[play::chat_command(command)]);
+    party.step(
+        actor,
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+    );
 }
 
 fn plot(party: &mut Party) {

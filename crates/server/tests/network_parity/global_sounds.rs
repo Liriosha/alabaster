@@ -16,7 +16,11 @@ const FRAMES: &[&str] = &[
     "setblock 10 -60 13 end_portal_frame[facing=north]",
     "item replace entity @s weapon.mainhand with ender_eye",
 ];
-const SPOTS: &[&str] = &["gamerule random_tick_speed 0", "tp @s 10.5 -60 15.5 180 60", "tp Watcher 80.5 -60 15.5 90 0"];
+const SPOTS: &[&str] = &[
+    "gamerule random_tick_speed 0",
+    "tp @s 10.5 -60 15.5 180 60",
+    "tp Watcher 80.5 -60 15.5 90 0",
+];
 const CLEARED: &[&str] = &["fill 8 -60 9 12 -60 13 air"];
 const LOCAL: &str = "gamerule global_sound_events false";
 const GLOBAL: &str = "gamerule global_sound_events true";
@@ -33,11 +37,19 @@ fn open_twice(party: &mut Party<'_>) {
     command(party, OPERATOR, SPOTS);
     let hand = Sequence::default();
     command(party, OPERATOR, FRAMES);
-    party.step(OPERATOR, "opens a portal heard everywhere", &[hand.place_on_top(LAST_FRAME)]);
+    party.step(
+        OPERATOR,
+        "opens a portal heard everywhere",
+        &[hand.place_on_top(LAST_FRAME)],
+    );
     command(party, OPERATOR, CLEARED);
     command(party, OPERATOR, &[LOCAL]);
     command(party, OPERATOR, FRAMES);
-    party.step(OPERATOR, "opens a portal heard nearby", &[hand.place_on_top(LAST_FRAME)]);
+    party.step(
+        OPERATOR,
+        "opens a portal heard nearby",
+        &[hand.place_on_top(LAST_FRAME)],
+    );
     command(party, OPERATOR, CLEARED);
     command(party, OPERATOR, &[GLOBAL]);
     party.leave(WATCHER);

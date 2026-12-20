@@ -44,7 +44,12 @@ const CARRIED: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "riding", &[(OPERATOR, ride), (OPERATOR, carry)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "riding",
+        &[(OPERATOR, ride), (OPERATOR, carry)],
+    )
 }
 
 fn carry(session: &mut Session) {
@@ -55,7 +60,11 @@ fn carry(session: &mut Session) {
 
 fn ride(session: &mut Session) {
     for command in RIDES {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
     run(session, ANSWERED);
     session.listen("the last items despawn", DESPAWN);

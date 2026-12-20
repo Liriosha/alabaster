@@ -19,7 +19,12 @@ const SETUP: &[&str] = &[
     "clear",
     "item replace entity @s hotbar.0 with chorus_fruit 2",
 ];
-const LOOKS: &[&str] = &["data get entity @s Pos", "worldborder set 59999968", "worldborder center 0 0", "gamemode creative"];
+const LOOKS: &[&str] = &[
+    "data get entity @s Pos",
+    "worldborder set 59999968",
+    "worldborder center 0 0",
+    "gamemode creative",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, eat)])
@@ -29,6 +34,10 @@ fn eat(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, SETUP);
     let hand = Sequence::default();
-    session.step("eats a chorus fruit inside a one-block border", &[hand.use_item(MAIN_HAND, UP)], MEAL);
+    session.step(
+        "eats a chorus fruit inside a one-block border",
+        &[hand.use_item(MAIN_HAND, UP)],
+        MEAL,
+    );
     run(session, LOOKS);
 }

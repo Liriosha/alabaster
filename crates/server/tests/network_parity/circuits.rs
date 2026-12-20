@@ -4,8 +4,8 @@ use std::time::Duration;
 use calcite_protocol::play;
 
 use super::commands::run;
-use super::join::Session;
 use super::hoppers;
+use super::join::Session;
 use super::players::OPERATOR;
 use super::pushing;
 use super::scenario::compare_scenarios;
@@ -178,11 +178,21 @@ const UNSUPPORTED: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "redstone", &[(OPERATOR, circuits)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "redstone",
+        &[(OPERATOR, circuits)],
+    )
 }
 
 pub fn compare_moving(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "redstone-moving", &[(OPERATOR, moving)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "redstone-moving",
+        &[(OPERATOR, moving)],
+    )
 }
 
 fn circuits(session: &mut Session) {
@@ -191,7 +201,11 @@ fn circuits(session: &mut Session) {
     settle(session, WIRES);
     settle(session, TORCHES);
     settle(session, BURNOUT_SETUP);
-    session.step(&format!("/{BURNOUT}"), &[play::chat_command(BURNOUT)], BURNOUT_SETTLE);
+    session.step(
+        &format!("/{BURNOUT}"),
+        &[play::chat_command(BURNOUT)],
+        BURNOUT_SETTLE,
+    );
     settle(session, &[BURNOUT_CLEANUP]);
     settle(session, REPEATERS);
     settle(session, COMPARATORS);
@@ -210,6 +224,10 @@ fn moving(session: &mut Session) {
 
 fn settle(session: &mut Session, commands: &[&str]) {
     for command in commands {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
 }

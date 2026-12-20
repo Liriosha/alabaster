@@ -58,5 +58,8 @@ fn burn(session: &mut Session) {
     run(session, &["weather rain"]);
     burn_for_a_while(session);
     run(session, LOOKS);
-    run(session, &["weather clear", "gamerule block_drops true", SETTLE_SAVES]);
+    run(
+        session,
+        &["weather clear", "gamerule block_drops true", SETTLE_SAVES],
+    );
 }

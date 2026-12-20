@@ -22,7 +22,12 @@ impl PlayerAdvancements {
         true
     }
 
-    pub fn grant_criterion(&mut self, advancement: u16, criterion: usize, rewards: &mut Rewards) -> bool {
+    pub fn grant_criterion(
+        &mut self,
+        advancement: u16,
+        criterion: usize,
+        rewards: &mut Rewards,
+    ) -> bool {
         self.award(advancement, criterion, rewards)
     }
 

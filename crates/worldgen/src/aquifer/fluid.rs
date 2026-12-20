@@ -10,7 +10,11 @@ pub struct FluidStatus {
 
 impl FluidStatus {
     pub fn at(self, y: i32) -> BlockState {
-        if y < self.level { self.fluid } else { BlockState::AIR }
+        if y < self.level {
+            self.fluid
+        } else {
+            BlockState::AIR
+        }
     }
 }
 

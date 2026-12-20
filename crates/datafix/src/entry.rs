@@ -9,7 +9,9 @@ const POI_DEFAULT: i32 = 1945;
 const CONTEXT: &str = "__context";
 
 pub fn data_version(data: &Compound, default: i32) -> i32 {
-    data.get("DataVersion").and_then(Tag::int_value).unwrap_or(default)
+    data.get("DataVersion")
+        .and_then(Tag::int_value)
+        .unwrap_or(default)
 }
 
 pub fn upgrade_typed(ty: Ty, data: Compound, default: i32, to: i32) -> Compound {
@@ -33,7 +35,11 @@ pub fn upgrade_player_to(data: Compound, to: i32) -> Compound {
     upgrade_typed(Ty::Player, data, -1, to)
 }
 
-pub fn upgrade_world_gen_settings(settings: Compound, from: i32, to: i32) -> Result<Compound, &'static str> {
+pub fn upgrade_world_gen_settings(
+    settings: Compound,
+    from: i32,
+    to: i32,
+) -> Result<Compound, &'static str> {
     refusable(Ty::WorldGenSettings, settings, from, to)
 }
 
@@ -48,7 +54,12 @@ pub fn upgrade_chunk(chunk: Compound, dimension: &str, generator: Option<&str>) 
     upgrade_chunk_to(chunk, dimension, generator, CURRENT)
 }
 
-pub fn upgrade_chunk_to(mut chunk: Compound, dimension: &str, generator: Option<&str>, to: i32) -> Compound {
+pub fn upgrade_chunk_to(
+    mut chunk: Compound,
+    dimension: &str,
+    generator: Option<&str>,
+    to: i32,
+) -> Compound {
     let from = data_version(&chunk, -1);
     if from >= to {
         return chunk;
@@ -109,7 +120,9 @@ fn saved_data_type(relative: &str) -> Option<Ty> {
     if name.ends_with("/command_storage") {
         return Some(Ty::SavedCommandStorage);
     }
-    if name.strip_prefix("minecraft/maps/").is_some_and(|number| !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit())) {
+    if name.strip_prefix("minecraft/maps/").is_some_and(|number| {
+        !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit())
+    }) {
         return Some(Ty::SavedMapData);
     }
     let ty = match name {

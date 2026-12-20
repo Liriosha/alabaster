@@ -18,10 +18,20 @@ const DIALOG_COMMANDS: &[&str] = &[
     "dialog clear Nobody",
     "dialog clear @s extra",
 ];
-const DIALOG_SUGGESTIONS: &[&str] = &["/dialog ", "/dialog show @s ", "/dialog show @s minecraft:q", "/dialog clear "];
+const DIALOG_SUGGESTIONS: &[&str] = &[
+    "/dialog ",
+    "/dialog show @s ",
+    "/dialog show @s minecraft:q",
+    "/dialog clear ",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "dialog", &[(OPERATOR, dialog)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "dialog",
+        &[(OPERATOR, dialog)],
+    )
 }
 
 fn dialog(session: &mut Session) {

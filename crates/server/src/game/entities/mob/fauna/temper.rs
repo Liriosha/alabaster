@@ -1,10 +1,10 @@
 use calcite_ai::{Combatant, PlayerGlimpse};
 
+use super::super::golem::{Golem, player_created};
+use super::super::hostile::{Hostile, aim_enderman};
 use super::super::hostility::mob_combatant;
 use super::super::hurt::dead_or_dying;
-use super::super::golem::{Golem, player_created};
 use super::super::zombified_piglin::aim;
-use super::super::hostile::{Hostile, aim_enderman};
 use super::super::{MobKind, mob_mut, state};
 use super::Fauna;
 use super::anger::{Anger, NO_ANGER_END_TIME, anger_ticks, end_time, is_angry, set_end_time};
@@ -29,7 +29,11 @@ impl Temperament<'_> {
     fn combatant(&self, id: i32) -> Option<Combatant> {
         match self.players.iter().find(|player| player.glimpse.id == id) {
             Some(player) => Some(Combatant::of_player(player)),
-            None => self.store.get(id).and_then(|entity| mob_combatant(entity, None)).or_else(|| self.stray(id).map(Combatant::of_player)),
+            None => self
+                .store
+                .get(id)
+                .and_then(|entity| mob_combatant(entity, None))
+                .or_else(|| self.stray(id).map(Combatant::of_player)),
         }
     }
 
@@ -44,20 +48,30 @@ impl Temperament<'_> {
     fn uuid_of(&self, id: i32) -> Option<u128> {
         match self.keepers.iter().find(|keeper| keeper.id == id) {
             Some(keeper) => Some(keeper.uuid),
-            None => self.store.get(id).map(|entity| entity.uuid).or_else(|| self.stray(id).map(|stray| stray.uuid)),
+            None => self
+                .store
+                .get(id)
+                .map(|entity| entity.uuid)
+                .or_else(|| self.stray(id).map(|stray| stray.uuid)),
         }
     }
 
     fn id_with_uuid(&self, uuid: u128) -> Option<i32> {
         match self.keepers.iter().find(|keeper| keeper.uuid == uuid) {
             Some(keeper) => Some(keeper.id),
-            None => self.store.entity_with_uuid(uuid).or_else(|| self.stray_with_uuid(uuid).map(|stray| stray.glimpse.id)),
+            None => self
+                .store
+                .entity_with_uuid(uuid)
+                .or_else(|| self.stray_with_uuid(uuid).map(|stray| stray.glimpse.id)),
         }
     }
 
     fn player_with_uuid(&self, uuid: u128) -> Option<&PlayerGlimpse> {
         match self.keepers.iter().find(|keeper| keeper.uuid == uuid) {
-            Some(keeper) => self.players.iter().find(|player| player.glimpse.id == keeper.id),
+            Some(keeper) => self
+                .players
+                .iter()
+                .find(|player| player.glimpse.id == keeper.id),
             None => self.stray_with_uuid(uuid),
         }
     }
@@ -77,7 +91,9 @@ fn anger_clock(entity: &Entity) -> Option<Clock> {
     match &state(entity)?.kind {
         MobKind::Fauna(Fauna::Wolf(_)) => Some(Clock::Synched(super::wolf::ANGER_SLOT)),
         MobKind::Fauna(Fauna::Bee(_)) => Some(Clock::Synched(super::bee::ANGER_SLOT)),
-        MobKind::Golem(Golem::Iron(_)) | MobKind::Fauna(Fauna::PolarBear(_)) | MobKind::Hostile(Hostile::Enderman(_)) => Some(Clock::Kept),
+        MobKind::Golem(Golem::Iron(_))
+        | MobKind::Fauna(Fauna::PolarBear(_))
+        | MobKind::Hostile(Hostile::Enderman(_)) => Some(Clock::Kept),
         MobKind::Zombie(zombie) if zombie.piglin.is_some() => Some(Clock::Kept),
         _ => None,
     }
@@ -109,7 +125,10 @@ fn clock_end(entity: &Entity, clock: Clock) -> i64 {
             Some(MobKind::Golem(Golem::Iron(iron))) => iron.anger.end,
             Some(MobKind::Fauna(Fauna::PolarBear(bear))) => bear.anger.end,
             Some(MobKind::Hostile(Hostile::Enderman(enderman))) => enderman.anger.end,
-            Some(MobKind::Zombie(zombie)) => zombie.piglin.as_deref().map_or(NO_ANGER_END_TIME, |piglin| piglin.anger.end),
+            Some(MobKind::Zombie(zombie)) => zombie
+                .piglin
+                .as_deref()
+                .map_or(NO_ANGER_END_TIME, |piglin| piglin.anger.end),
             _ => NO_ANGER_END_TIME,
         },
     }
@@ -160,20 +179,28 @@ fn valid_target(entity: &Entity, around: &Temperament, target: i32) -> Option<Co
     if combatant.player && combatant.creative_or_spectator {
         return None;
     }
-    let attackable = !(combatant.player && around.difficulty == PEACEFUL) && combatant.seen_as_enemy;
+    let attackable =
+        !(combatant.player && around.difficulty == PEACEFUL) && combatant.seen_as_enemy;
     let tamable = state(entity).and_then(|mob| mob.kind.pet()).is_some();
-    let owner = tamable && pet::owner(&entity.data).is_some_and(|owner| around.uuid_of(target) == Some(owner));
+    let owner = tamable
+        && pet::owner(&entity.data).is_some_and(|owner| around.uuid_of(target) == Some(owner));
     (attackable && !owner && !golem_spares(entity, around, &combatant)).then_some(combatant)
 }
 
 fn golem_spares(entity: &Entity, around: &Temperament, target: &Combatant) -> bool {
-    if !matches!(state(entity).map(|mob| &mob.kind), Some(MobKind::Golem(Golem::Iron(_)))) {
+    if !matches!(
+        state(entity).map(|mob| &mob.kind),
+        Some(MobKind::Golem(Golem::Iron(_)))
+    ) {
         return false;
     }
     if target.player {
         return player_created(&entity.data);
     }
-    around.store.get(target.glimpse.id).is_some_and(|other| other.definition().name == CREEPER)
+    around
+        .store
+        .get(target.glimpse.id)
+        .is_some_and(|other| other.definition().name == CREEPER)
 }
 
 pub fn anger_unsettled(entity: &Entity) -> bool {
@@ -191,8 +218,12 @@ pub fn settle_loaded_anger(entity: &mut Entity, around: &Temperament) {
         set_clock_end(entity, clock, around.game_time + anger_time);
     }
     let resolved = anger_target_of(entity).and_then(|uuid| around.id_with_uuid(uuid));
-    let target = resolved.and_then(|id| valid_target(entity, around, id)).map(|target| target.glimpse.id);
-    let previous = state(entity).and_then(|mob| mob.target).and_then(|id| valid_target(entity, around, id));
+    let target = resolved
+        .and_then(|id| valid_target(entity, around, id))
+        .map(|target| target.glimpse.id);
+    let previous = state(entity)
+        .and_then(|mob| mob.target)
+        .and_then(|id| valid_target(entity, around, id));
     match target {
         Some(id) if previous.is_none() => aim(entity, id),
         _ => mob_mut(&mut entity.behavior).target = target,
@@ -225,7 +256,9 @@ fn slain_mob_target(around: &Temperament, target: i32, anger: Option<u128>) -> b
     let Some(entity) = around.store.get(target) else {
         return false;
     };
-    state(entity).is_some_and(|mob| mob.kind.is_mob()) && dead_or_dying(entity) && anger == Some(entity.uuid)
+    state(entity).is_some_and(|mob| mob.kind.is_mob())
+        && dead_or_dying(entity)
+        && anger == Some(entity.uuid)
 }
 
 pub trait AngerHost {
@@ -263,7 +296,10 @@ pub fn update_anger(host: &mut impl AngerHost, stay_angry_if_target_present: boo
             host.restart_anger_timer();
         }
     }
-    let unheld = target.as_ref().is_none_or(|(target, _)| !host.attackable_player(target)) || !stay_angry_if_target_present;
+    let unheld = target
+        .as_ref()
+        .is_none_or(|(target, _)| !host.attackable_player(target))
+        || !stay_angry_if_target_present;
     if anger.is_some() && !host.still_angry() && unheld {
         host.calm_down();
     }
@@ -319,7 +355,9 @@ impl AngerHost for EntityAnger<'_> {
     }
 
     fn held_player_calm(&self, uuid: u128) -> bool {
-        self.around.player_with_uuid(uuid).is_some_and(|player| player.creative || player.spectator || self.around.difficulty == PEACEFUL)
+        self.around.player_with_uuid(uuid).is_some_and(|player| {
+            player.creative || player.spectator || self.around.difficulty == PEACEFUL
+        })
     }
 }
 
@@ -330,7 +368,10 @@ fn anger_target_of(entity: &Entity) -> Option<u128> {
         MobKind::Golem(Golem::Iron(iron)) => iron.anger.target,
         MobKind::Fauna(Fauna::PolarBear(bear)) => bear.anger.target,
         MobKind::Hostile(Hostile::Enderman(enderman)) => enderman.anger.target,
-        MobKind::Zombie(zombie) => zombie.piglin.as_deref().and_then(|piglin| piglin.anger.target),
+        MobKind::Zombie(zombie) => zombie
+            .piglin
+            .as_deref()
+            .and_then(|piglin| piglin.anger.target),
         _ => None,
     }
 }
@@ -339,5 +380,12 @@ pub fn update_persistent_anger(entity: &mut Entity, around: &Temperament) {
     let Some(clock) = anger_clock(entity) else {
         return;
     };
-    update_anger(&mut EntityAnger { entity, around, clock }, true);
+    update_anger(
+        &mut EntityAnger {
+            entity,
+            around,
+            clock,
+        },
+        true,
+    );
 }

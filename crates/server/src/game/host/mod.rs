@@ -1,7 +1,7 @@
 mod control;
 mod focus;
-mod lifetime;
 mod game_modes;
+mod lifetime;
 mod options;
 mod pausing;
 mod publishing;
@@ -32,7 +32,12 @@ pub struct Host {
 }
 
 impl Host {
-    pub fn new(embedded: &Embedded, (settings, port): (&EmbeddedSettings, i32), lan: Arc<Lan>, level_name: &str) -> Host {
+    pub fn new(
+        embedded: &Embedded,
+        (settings, port): (&EmbeddedSettings, i32),
+        lan: Arc<Lan>,
+        level_name: &str,
+    ) -> Host {
         Host {
             owner: embedded.owner.clone(),
             settings: settings.clone(),

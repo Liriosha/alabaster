@@ -36,22 +36,41 @@ fn bottom_center([x, y, z]: Pos) -> [f64; 3] {
     [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5]
 }
 
-pub fn destination(world: &mut World, level: usize, traveler: &Traveler, used: PortalUse, pearl: bool) -> Option<Destination> {
+pub fn destination(
+    world: &mut World,
+    level: usize,
+    traveler: &Traveler,
+    used: PortalUse,
+    pearl: bool,
+) -> Option<Destination> {
     let destination = match used.kind {
         PortalKind::Nether => nether_exit(world, level, traveler),
         PortalKind::End => end_exit(world, level),
         PortalKind::Gateway => gateway_exit(world, level, used.entry, pearl),
     }?;
-    let barred = world.levels[destination.crossing.level].name == NETHER && !world.rules.boolean(ALLOW_ENTERING_NETHER_USING_PORTALS);
+    let barred = world.levels[destination.crossing.level].name == NETHER
+        && !world.rules.boolean(ALLOW_ENTERING_NETHER_USING_PORTALS);
     (!barred).then_some(destination)
 }
 
 fn nether_exit(world: &mut World, level: usize, traveler: &Traveler) -> Option<Destination> {
     let exit = world.nether_exit(level, traveler)?;
     let relatives = Relatives::DELTA.union(Relatives::ROTATION);
-    let arriving = Arriving::Portal { ticket: exit.ticket };
-    let crossing = Crossing { level: exit.level, position: exit.position, rotation: [exit.y_turn, 0.0], relatives, arriving };
-    Some(Destination { crossing, ticket: exit.ticket, built_platform: false })
+    let arriving = Arriving::Portal {
+        ticket: exit.ticket,
+    };
+    let crossing = Crossing {
+        level: exit.level,
+        position: exit.position,
+        rotation: [exit.y_turn, 0.0],
+        relatives,
+        arriving,
+    };
+    Some(Destination {
+        crossing,
+        ticket: exit.ticket,
+        built_platform: false,
+    })
 }
 
 fn end_exit(world: &mut World, level: usize) -> Option<Destination> {
@@ -61,31 +80,74 @@ fn end_exit(world: &mut World, level: usize) -> Option<Destination> {
         world.create_end_platform(to, [x, y - 1, z]);
         let relatives = Relatives::DELTA.union(Relatives::rotation(false, true));
         let arriving = Arriving::Portal { ticket: None };
-        let crossing = Crossing { level: to, position: bottom_center(END_SPAWN_POINT), rotation: [WEST, 0.0], relatives, arriving };
-        return Some(Destination { crossing, ticket: None, built_platform: true });
+        let crossing = Crossing {
+            level: to,
+            position: bottom_center(END_SPAWN_POINT),
+            rotation: [WEST, 0.0],
+            relatives,
+            arriving,
+        };
+        return Some(Destination {
+            crossing,
+            ticket: None,
+            built_platform: true,
+        });
     }
     let spawn = &world.respawn_data;
-    let (dimension, [x, z], rotation) = (spawn.dimension.clone(), [spawn.x, spawn.z], [spawn.yaw, spawn.pitch]);
+    let (dimension, [x, z], rotation) = (
+        spawn.dimension.clone(),
+        [spawn.x, spawn.z],
+        [spawn.yaw, spawn.pitch],
+    );
     let to = world.level_index(&dimension)?;
     world.load_full_now(to, &[(x >> 4, z >> 4)]);
     let height = world.levels[to].height(HeightmapKind::MotionBlockingNoLeaves, x, z);
     let relatives = Relatives::DELTA.union(Relatives::ROTATION);
     let arriving = Arriving::Portal { ticket: None };
-    let crossing = Crossing { level: to, position: bottom_center([x, height, z]), rotation, relatives, arriving };
-    Some(Destination { crossing, ticket: None, built_platform: false })
+    let crossing = Crossing {
+        level: to,
+        position: bottom_center([x, height, z]),
+        rotation,
+        relatives,
+        arriving,
+    };
+    Some(Destination {
+        crossing,
+        ticket: None,
+        built_platform: false,
+    })
 }
 
 fn gateway_exit(world: &mut World, level: usize, entry: Pos, pearl: bool) -> Option<Destination> {
     world.search_gateway_exit(level, entry);
     let position = world.levels[level].gateway_destination(entry)?;
-    let relatives = if pearl { Relatives::NONE } else { Relatives::DELTA.union(Relatives::ROTATION) };
+    let relatives = if pearl {
+        Relatives::NONE
+    } else {
+        Relatives::DELTA.union(Relatives::ROTATION)
+    };
     let arriving = Arriving::Portal { ticket: None };
-    let crossing = Crossing { level, position, rotation: [0.0, 0.0], relatives, arriving };
-    Some(Destination { crossing, ticket: None, built_platform: false })
+    let crossing = Crossing {
+        level,
+        position,
+        rotation: [0.0, 0.0],
+        relatives,
+        arriving,
+    };
+    Some(Destination {
+        crossing,
+        ticket: None,
+        built_platform: false,
+    })
 }
 
 impl Game {
-    pub(in crate::game) fn finish_portal_use(&mut self, level: usize, id: i32, portaled: Portaled) -> bool {
+    pub(in crate::game) fn finish_portal_use(
+        &mut self,
+        level: usize,
+        id: i32,
+        portaled: Portaled,
+    ) -> bool {
         self.add_all_worldgen_entities();
         match portaled {
             Portaled::Within(packet) => {
@@ -97,7 +159,11 @@ impl Game {
                 self.place_entity_portal_ticket(level, id, None);
                 false
             }
-            Portaled::Across(Departure { destination, tag, place }) => {
+            Portaled::Across(Departure {
+                destination,
+                tag,
+                place,
+            }) => {
                 let to = destination.crossing.level;
                 if destination.built_platform {
                     self.send_level_events(to);
@@ -114,11 +180,22 @@ impl Game {
         }
     }
 
-    pub(in crate::game) fn place_entity_portal_ticket(&mut self, level: usize, id: i32, at: Option<Pos>) {
+    pub(in crate::game) fn place_entity_portal_ticket(
+        &mut self,
+        level: usize,
+        id: i32,
+        at: Option<Pos>,
+    ) {
         let Some(entity) = self.entities[level].get(id) else {
             return;
         };
         let [x, _, z] = at.unwrap_or(entity.body.block_position());
-        self.shared.world.levels[level].chunk_map.add_ticket_with_radius((x >> 4, z >> 4), crate::world::chunk_map::KINDS.portal, PORTAL_TICKET_RADIUS);
+        self.shared.world.levels[level]
+            .chunk_map
+            .add_ticket_with_radius(
+                (x >> 4, z >> 4),
+                crate::world::chunk_map::KINDS.portal,
+                PORTAL_TICKET_RADIUS,
+            );
     }
 }

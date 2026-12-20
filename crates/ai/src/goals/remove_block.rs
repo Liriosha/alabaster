@@ -43,15 +43,24 @@ pub struct RemoveBlockGoal {
 impl RemoveBlockGoal {
     pub fn new(speed: f64, vertical_search_range: i32, accepted_distance: f64) -> RemoveBlockGoal {
         RemoveBlockGoal {
-            seek: MoveToBlock::new(speed, SEARCH_RANGE, vertical_search_range).accepting(accepted_distance),
+            seek: MoveToBlock::new(speed, SEARCH_RANGE, vertical_search_range)
+                .accepting(accepted_distance),
             ticks_since_reached_goal: 0,
         }
     }
 
     fn block_near<C: BlockRemoverView>(mob: &C, [x, y, z]: [i32; 3]) -> Option<[i32; 3]> {
-        [[x, y, z], [x, y - 1, z], [x - 1, y, z], [x + 1, y, z], [x, y, z - 1], [x, y, z + 1], [x, y - 2, z]]
-            .into_iter()
-            .find(|&block| mob.is_block_to_remove(block))
+        [
+            [x, y, z],
+            [x, y - 1, z],
+            [x - 1, y, z],
+            [x + 1, y, z],
+            [x, y, z - 1],
+            [x, y, z + 1],
+            [x, y - 2, z],
+        ]
+        .into_iter()
+        .find(|&block| mob.is_block_to_remove(block))
     }
 }
 
@@ -102,8 +111,10 @@ impl<C: BlockRemoverView> Goal<C> for RemoveBlockGoal {
 
     fn tick(&mut self, mob: &mut C) {
         let [x, y, z] = self.seek.block;
-        self.seek.tick(mob, [x, y + 1, z], |ticks| ticks % RECALCULATE_EVERY == 0);
-        let near = RemoveBlockGoal::block_near(mob, mob.body().position().map(|axis| axis.floor() as i32));
+        self.seek
+            .tick(mob, [x, y + 1, z], |ticks| ticks % RECALCULATE_EVERY == 0);
+        let near =
+            RemoveBlockGoal::block_near(mob, mob.body().position().map(|axis| axis.floor() as i32));
         let (true, Some(target)) = (self.seek.reached_target, near) else {
             return;
         };

@@ -1,5 +1,5 @@
-use calcite_data::{DoubleBounds, IntBounds};
 use super::tables::{BlockTest, EntityPredicate, StateTest, ToolTest};
+use calcite_data::{DoubleBounds, IntBounds};
 
 pub enum EntityPart {
     Living,

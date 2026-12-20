@@ -35,7 +35,11 @@ impl LoadProgress {
     }
 
     pub fn update_initial_chunks(&mut self, ready: i32, total: i32) {
-        self.segment_fraction = if total == 0 { 0.0 } else { ready as f32 / total as f32 };
+        self.segment_fraction = if total == 0 {
+            0.0
+        } else {
+            ready as f32 / total as f32
+        };
         let Some(started) = self.started else {
             return;
         };
@@ -49,7 +53,9 @@ impl LoadProgress {
     pub fn finish_initial_chunks(&mut self) {
         self.finalized_weight += self.segment_weight;
         self.segment_weight = 0;
-        let elapsed = self.started.map_or(0, |started| started.elapsed().as_millis());
+        let elapsed = self
+            .started
+            .map_or(0, |started| started.elapsed().as_millis());
         log::info(&format!("Time elapsed: {elapsed} ms"));
     }
 
@@ -57,6 +63,7 @@ impl LoadProgress {
         if self.total_weight == 0 {
             return 0.0;
         }
-        (self.finalized_weight as f32 + self.segment_fraction * self.segment_weight as f32) / self.total_weight as f32
+        (self.finalized_weight as f32 + self.segment_fraction * self.segment_weight as f32)
+            / self.total_weight as f32
     }
 }

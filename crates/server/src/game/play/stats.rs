@@ -3,8 +3,8 @@ use std::sync::LazyLock;
 
 use calcite_world::{StatKey, load_stats, locate_stats, save_stats, stat_types, stat_values};
 
-use super::stat_counter::StatCounter;
 use super::super::scoreboard::stat_criteria;
+use super::stat_counter::StatCounter;
 use crate::log;
 
 const CUSTOM_TYPE: &str = "minecraft:custom";
@@ -94,7 +94,8 @@ const CUSTOM_NAMES: [&str; CUSTOM_COUNT] = [
     "minecraft:nautilus_one_cm",
 ];
 
-static CUSTOM_CRITERIA: LazyLock<[String; CUSTOM_COUNT]> = LazyLock::new(|| CUSTOM_NAMES.map(|name| stat_criteria(CUSTOM_TYPE, name)));
+static CUSTOM_CRITERIA: LazyLock<[String; CUSTOM_COUNT]> =
+    LazyLock::new(|| CUSTOM_NAMES.map(|name| stat_criteria(CUSTOM_TYPE, name)));
 
 pub fn custom_criteria(stat: Custom) -> &'static str {
     &CUSTOM_CRITERIA[stat as usize]
@@ -133,7 +134,10 @@ impl Stats {
         match load_stats(&path) {
             Ok(file) => {
                 if let Some(problem) = &file.problem {
-                    log::error(&format!("Failed to parse statistics for {}: {problem}", path.display()));
+                    log::error(&format!(
+                        "Failed to parse statistics for {}: {problem}",
+                        path.display()
+                    ));
                 }
                 counter.load(&file.stats);
             }
@@ -148,12 +152,15 @@ impl Stats {
 
     pub fn award_named(&mut self, kind: &str, value: &str, count: i32) {
         let kind = stat_types().id_of(kind).expect("vanilla stat types exist");
-        let value = stat_values(kind).id_of(value).expect("stat values come from vanilla registries");
+        let value = stat_values(kind)
+            .id_of(value)
+            .expect("stat values come from vanilla registries");
         self.add(StatKey { kind, value }, count);
     }
 
     fn add(&mut self, key: StatKey, count: i32) {
-        let value = (i64::from(self.counter.get(key)) + i64::from(count)).min(i64::from(i32::MAX)) as i32;
+        let value =
+            (i64::from(self.counter.get(key)) + i64::from(count)).min(i64::from(i32::MAX)) as i32;
         self.counter.set(key, value);
     }
 
@@ -205,7 +212,13 @@ pub fn movement_stat([dx, dy, dz]: [f64; 3], gait: &Gait) -> Option<(Custom, i32
     }
     let horizontal = centimeters(dx * dx + dz * dz);
     let full = centimeters(dx * dx + dy * dy + dz * dz);
-    let swum = |stat: Custom, distance: i32| (distance > 0).then_some((stat, distance, Some(SWIM_EXHAUSTION * distance as f32 * EXHAUSTION_PER_CENTIMETER)));
+    let swum = |stat: Custom, distance: i32| {
+        (distance > 0).then_some((
+            stat,
+            distance,
+            Some(SWIM_EXHAUSTION * distance as f32 * EXHAUSTION_PER_CENTIMETER),
+        ))
+    };
     if gait.swimming {
         return swum(Custom::SwimOneCm, full);
     }
@@ -216,7 +229,13 @@ pub fn movement_stat([dx, dy, dz]: [f64; 3], gait: &Gait) -> Option<(Custom, i32
         return swum(Custom::WalkOnWaterOneCm, horizontal);
     }
     if gait.climbing {
-        return (dy > 0.0).then(|| (Custom::ClimbOneCm, (dy * f64::from(CENTIMETERS_PER_BLOCK)).round() as i32, None));
+        return (dy > 0.0).then(|| {
+            (
+                Custom::ClimbOneCm,
+                (dy * f64::from(CENTIMETERS_PER_BLOCK)).round() as i32,
+                None,
+            )
+        });
     }
     if gait.on_ground {
         if horizontal <= 0 {

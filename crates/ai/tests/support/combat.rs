@@ -1,4 +1,6 @@
-use calcite_ai::{BlockRemoverView, CombatView, Combatant, DoorBreakerView, DoorView, MobView, valid_target};
+use calcite_ai::{
+    BlockRemoverView, CombatView, Combatant, DoorBreakerView, DoorView, MobView, valid_target,
+};
 use calcite_random::RandomSource;
 
 use super::world::{World, bits64};
@@ -28,11 +30,19 @@ impl CombatView for World {
             glimpse.in_water = self.hunt.reef.wet.contains(&id);
             return Some(Combatant::of_player(&glimpse));
         }
-        if self.thinking.pond.on { self.pig_combatant(id) } else { None }
+        if self.thinking.pond.on {
+            self.pig_combatant(id)
+        } else {
+            None
+        }
     }
 
     fn combatants_of(&self, kinds: &'static [&'static str], inflate: f64) -> Vec<Combatant> {
-        if self.hunt.skulk.on && kinds.contains(&super::fox::CHICKEN) { self.prey_near(inflate) } else { Vec::new() }
+        if self.hunt.skulk.on && kinds.contains(&super::fox::CHICKEN) {
+            self.prey_near(inflate)
+        } else {
+            Vec::new()
+        }
     }
 
     fn combatants_of_class(&self, class: &'static str, inflate: f64) -> Vec<Combatant> {
@@ -90,14 +100,20 @@ impl CombatView for World {
         self.navigating = created;
         self.hunt.followed = created.then_some([0; 3]);
         self.speed = speed;
-        self.events.push(format!("follow {created} {}", bits64(speed)));
+        self.events
+            .push(format!("follow {created} {}", bits64(speed)));
         created
     }
 
     fn move_to_entity_within(&mut self, target: i32, reach: i32, speed: f64) -> bool {
-        let position = self.glimpse(target).map_or([0.0; 3], |glimpse| glimpse.position);
+        let position = self
+            .glimpse(target)
+            .map_or([0.0; 3], |glimpse| glimpse.position);
         let found = self.follow(position, speed);
-        self.events.push(format!("moveToEntity {target} {reach} {} {found}", bits64(speed)));
+        self.events.push(format!(
+            "moveToEntity {target} {reach} {} {found}",
+            bits64(speed)
+        ));
         found
     }
 
@@ -140,7 +156,10 @@ impl CombatView for World {
         if self.hunt.reef.kin == Some(id) {
             return class == super::drowned::KIN;
         }
-        self.monster(id).is_some_and(|monster| monster.enemy && class == super::snow::ENEMY || !monster.enemy && class == super::fox::PREY_CLASS)
+        self.monster(id).is_some_and(|monster| {
+            monster.enemy && class == super::snow::ENEMY
+                || !monster.enemy && class == super::fox::PREY_CLASS
+        })
     }
 
     fn spares(&self, _target: &Combatant) -> bool {
@@ -187,9 +206,14 @@ impl DoorView for World {
 
     fn path_nodes_ahead(&self) -> Option<Vec<[i32; 3]>> {
         if let Some(route) = &self.hunt.town.route {
-            return self.navigating.then(|| route.iter().take(2).copied().collect());
+            return self
+                .navigating
+                .then(|| route.iter().take(2).copied().collect());
         }
-        self.hunt.followed.filter(|_| self.navigating).map(|node| vec![node])
+        self.hunt
+            .followed
+            .filter(|_| self.navigating)
+            .map(|node| vec![node])
     }
 
     fn is_wooden_door(&self, block: [i32; 3]) -> bool {
@@ -222,7 +246,8 @@ impl DoorBreakerView for World {
     }
 
     fn door_progress(&mut self, [x, y, z]: [i32; 3], progress: i32) {
-        self.events.push(format!("progress {} {x} {y} {z} {progress}", self.id));
+        self.events
+            .push(format!("progress {} {x} {y} {z} {progress}", self.id));
     }
 
     fn break_door(&mut self, [x, y, z]: [i32; 3]) {

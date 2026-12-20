@@ -24,7 +24,12 @@ impl ColumnLight {
         sky: Option<([i32; 2], Vec<Option<DataLayer>>)>,
         queued: Vec<(LightLayer, i32, DataLayer)>,
     ) -> ColumnLight {
-        ColumnLight { min_section, block, sky: sky.map(|(bounds, layers)| SkyColumn { bounds, layers }), queued }
+        ColumnLight {
+            min_section,
+            block,
+            sky: sky.map(|(bounds, layers)| SkyColumn { bounds, layers }),
+            queued,
+        }
     }
 
     pub fn min_section(&self) -> i32 {
@@ -36,7 +41,11 @@ impl ColumnLight {
     }
 
     pub fn data_layer(&self, layer: LightLayer, section_y: i32) -> Option<&DataLayer> {
-        if let Some((_, _, queued)) = self.queued.iter().find(|(kind, y, _)| *kind == layer && *y == section_y) {
+        if let Some((_, _, queued)) = self
+            .queued
+            .iter()
+            .find(|(kind, y, _)| *kind == layer && *y == section_y)
+        {
             return Some(queued);
         }
         let index = usize::try_from(section_y - self.min_section).ok()?;
@@ -55,17 +64,27 @@ impl ColumnLight {
         let node = block_node(x, y, z);
         match layer {
             LightLayer::Block => {
-                let stored = ColumnLight::layer(&self.block, self.min_section, block_to_section(node));
+                let stored =
+                    ColumnLight::layer(&self.block, self.min_section, block_to_section(node));
                 stored.map_or(0, |layer| layer.get(x & 15, y & 15, z & 15))
             }
             LightLayer::Sky => self.sky.as_ref().map_or(0, |sky| {
-                sky_light_value(node, sky.bounds, |section| ColumnLight::layer(&sky.layers, self.min_section, section))
+                sky_light_value(node, sky.bounds, |section| {
+                    ColumnLight::layer(&sky.layers, self.min_section, section)
+                })
             }),
         }
     }
 
     pub fn raw_brightness(&self, position: [i32; 3], sky_dampen: i32) -> i32 {
-        let sky = self.sky.is_some().then(|| self.light_value(LightLayer::Sky, position));
-        combine_brightness(sky, self.light_value(LightLayer::Block, position), sky_dampen)
+        let sky = self
+            .sky
+            .is_some()
+            .then(|| self.light_value(LightLayer::Sky, position));
+        combine_brightness(
+            sky,
+            self.light_value(LightLayer::Block, position),
+            sky_dampen,
+        )
     }
 }

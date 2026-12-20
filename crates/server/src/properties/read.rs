@@ -12,10 +12,14 @@ fn json_object(raw: &str) -> Result<String, String> {
         Ok(_) => "JsonPrimitive",
         Err(error) => {
             let cause = error.cause();
-            return Err(format!("com.google.gson.JsonParseException: {cause}\nCaused by: {cause}"));
+            return Err(format!(
+                "com.google.gson.JsonParseException: {cause}\nCaused by: {cause}"
+            ));
         }
     };
-    Err(format!("com.google.gson.JsonSyntaxException: Expected a com.google.gson.JsonObject but was com.google.gson.{kind}; at path $"))
+    Err(format!(
+        "com.google.gson.JsonSyntaxException: Expected a com.google.gson.JsonObject but was com.google.gson.{kind}; at path $"
+    ))
 }
 
 pub(super) fn normalize(raw: Option<&str>, rule: &Rule) -> Result<Option<String>, String> {
@@ -46,7 +50,10 @@ pub(super) fn normalize(raw: Option<&str>, rule: &Rule) -> Result<Option<String>
             None => *default,
             Some(Ok(number)) => number.clamp(*min, *max),
             Some(Err(_)) if *strict => {
-                return Err(format!("java.lang.NumberFormatException: For input string: \"{}\"", raw.unwrap_or_default()));
+                return Err(format!(
+                    "java.lang.NumberFormatException: For input string: \"{}\"",
+                    raw.unwrap_or_default()
+                ));
             }
             Some(Err(_)) => *default,
         }
@@ -146,11 +153,15 @@ impl Reader<'_> {
     }
 
     pub(super) fn lowercase(&self, key: &str) -> Result<String, String> {
-        Ok(self.value(key, |rule| matches!(rule, Rule::Lowercase { .. }))?.to_owned())
+        Ok(self
+            .value(key, |rule| matches!(rule, Rule::Lowercase { .. }))?
+            .to_owned())
     }
 
     pub(super) fn json(&self, key: &str) -> Result<String, String> {
-        Ok(self.value(key, |rule| matches!(rule, Rule::Json { .. }))?.to_owned())
+        Ok(self
+            .value(key, |rule| matches!(rule, Rule::Json { .. }))?
+            .to_owned())
     }
 
     pub(super) fn text(&self, key: &str) -> Result<String, String> {
@@ -160,6 +171,8 @@ impl Reader<'_> {
     }
 
     pub(super) fn secret(&self, key: &str) -> Result<String, String> {
-        Ok(self.value(key, |rule| matches!(rule, Rule::Secret { .. }))?.to_owned())
+        Ok(self
+            .value(key, |rule| matches!(rule, Rule::Secret { .. }))?
+            .to_owned())
     }
 }

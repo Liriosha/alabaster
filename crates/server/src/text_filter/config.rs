@@ -60,7 +60,10 @@ pub fn read(config: &str, version: i32, thread: &str) -> Result<Option<Legacy>, 
     match version {
         LEGACY => match legacy(config) {
             Ok(settings) => return Ok(Some(settings)),
-            Err(exception) => log::warn_from(thread, &format!("Failed to parse chat filter config {config}\n{exception}")),
+            Err(exception) => log::warn_from(
+                thread,
+                &format!("Failed to parse chat filter config {config}\n{exception}"),
+            ),
         },
         PLAYER_SAFETY => {
             let members = object(config)?;
@@ -94,7 +97,10 @@ fn read_field(members: &[(String, JsonElement)], name: &str, read: Read) -> Resu
 fn int(name: &str, value: &JsonElement) -> Result<(), String> {
     match value {
         JsonElement::Number(_) => Ok(()),
-        other => Err(format!("com.google.gson.JsonSyntaxException: Expected {name} to be a Int, was {}", gson_type(other))),
+        other => Err(format!(
+            "com.google.gson.JsonSyntaxException: Expected {name} to be a Int, was {}",
+            gson_type(other)
+        )),
     }
 }
 
@@ -104,35 +110,57 @@ fn object(config: &str) -> Result<Vec<(String, JsonElement)>, String> {
         Ok(JsonElement::Array(_)) => Err(not_object("JsonArray")),
         Ok(JsonElement::Null) => Err(not_object("JsonNull")),
         Ok(_) => Err(not_object("JsonPrimitive")),
-        Err(error) => Err(format!("com.google.gson.JsonParseException: {}\nCaused by: {}", error.cause(), error.cause())),
+        Err(error) => Err(format!(
+            "com.google.gson.JsonParseException: {}\nCaused by: {}",
+            error.cause(),
+            error.cause()
+        )),
     }
 }
 
 fn not_object(kind: &str) -> String {
-    format!("com.google.gson.JsonSyntaxException: Expected a com.google.gson.JsonObject but was com.google.gson.{kind}; at path $")
+    format!(
+        "com.google.gson.JsonSyntaxException: Expected a com.google.gson.JsonObject but was com.google.gson.{kind}; at path $"
+    )
 }
 
 pub fn member<'a>(members: &'a [(String, JsonElement)], name: &str) -> Option<&'a JsonElement> {
-    members.iter().find(|(key, _)| key == name).map(|(_, value)| value)
+    members
+        .iter()
+        .find(|(key, _)| key == name)
+        .map(|(_, value)| value)
 }
 
 fn string(members: &[(String, JsonElement)], name: &str) -> Result<String, String> {
     match member(members, name) {
-        None => Err(format!("com.google.gson.JsonSyntaxException: Missing {name}, expected to find a string")),
+        None => Err(format!(
+            "com.google.gson.JsonSyntaxException: Missing {name}, expected to find a string"
+        )),
         Some(JsonElement::String(text) | JsonElement::Number(text)) => Ok(text.clone()),
         Some(JsonElement::Bool(flag)) => Ok(flag.to_string()),
-        Some(other) => Err(format!("com.google.gson.JsonSyntaxException: Expected {name} to be a string, was {}", gson_type(other))),
+        Some(other) => Err(format!(
+            "com.google.gson.JsonSyntaxException: Expected {name} to be a string, was {}",
+            gson_type(other)
+        )),
     }
 }
 
-fn optional_string(members: &[(String, JsonElement)], name: &str, default: &str) -> Result<String, String> {
+fn optional_string(
+    members: &[(String, JsonElement)],
+    name: &str,
+    default: &str,
+) -> Result<String, String> {
     match member(members, name) {
         None => Ok(default.to_owned()),
         Some(_) => string(members, name),
     }
 }
 
-fn optional_int(members: &[(String, JsonElement)], name: &str, default: i32) -> Result<i32, String> {
+fn optional_int(
+    members: &[(String, JsonElement)],
+    name: &str,
+    default: i32,
+) -> Result<i32, String> {
     match member(members, name) {
         None => Ok(default),
         Some(value) => int(name, value).map(|()| java_int(value)),
@@ -153,7 +181,10 @@ fn host(server: &str) -> Result<String, String> {
         return Err("java.lang.IllegalArgumentException: URI is not absolute".to_owned());
     };
     if !SCHEMES.contains(&scheme.to_ascii_lowercase().as_str()) {
-        return Err(format!("java.net.MalformedURLException: unknown protocol: {}", scheme.to_ascii_lowercase()));
+        return Err(format!(
+            "java.net.MalformedURLException: unknown protocol: {}",
+            scheme.to_ascii_lowercase()
+        ));
     }
     let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
     Ok(format!("{scheme}://{authority}"))
@@ -170,11 +201,17 @@ fn legacy(config: &str) -> Result<Legacy, String> {
     let server_id = optional_string(&members, "serverId", "")?;
     let room_id = optional_string(&members, "roomId", DEFAULT_ROOM)?;
     let hashes_to_drop = optional_int(&members, "hashesToDrop", NEVER_DROP)?;
-    let max_concurrent_requests = optional_int(&members, "maxConcurrentRequests", DEFAULT_REQUESTS)?;
+    let max_concurrent_requests =
+        optional_int(&members, "maxConcurrentRequests", DEFAULT_REQUESTS)?;
     let endpoints = match member(&members, "endpoints") {
         None => Vec::new(),
         Some(JsonElement::Object(endpoints)) => endpoints.clone(),
-        Some(other) => return Err(format!("com.google.gson.JsonSyntaxException: Expected endpoints to be a JsonObject, was {}", gson_type(other))),
+        Some(other) => {
+            return Err(format!(
+                "com.google.gson.JsonSyntaxException: Expected endpoints to be a JsonObject, was {}",
+                gson_type(other)
+            ));
+        }
     };
     let chat = optional_string(&endpoints, "chat", CHAT_ENDPOINT)?;
     let join = optional_string(&endpoints, "join", JOIN_ENDPOINT)?;

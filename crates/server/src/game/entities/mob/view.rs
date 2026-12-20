@@ -1,7 +1,8 @@
-use calcite_data::FluidType;
 use calcite_ai::{
-    AnimalGlimpse, AnimalView, Controlled, Controls, Fluid, Glimpse, Home, Hops, MobView, PlayerGlimpse, Sensing,
+    AnimalGlimpse, AnimalView, Controlled, Controls, Fluid, Glimpse, Home, Hops, MobView,
+    PlayerGlimpse, Sensing,
 };
+use calcite_data::FluidType;
 use calcite_data::attribute_ids::TEMPT_RANGE;
 use calcite_pathfinding::{NavigationKind, NodeEvaluator, PathNavigation, PathType, PathTypeCache};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -9,18 +10,18 @@ use calcite_random::{LegacyRandom, RandomSource};
 use super::ageable::Animal;
 use super::controlled::MobBody;
 use super::equipment::MobEquipment;
-use super::offspring::{Draw, Inherit};
-use crate::game::entities::data::SynchedData;
-use crate::game::entities::tick::Effect;
 use super::living::health;
 use super::navigation::{LevelView, Navigation, Walker};
+use super::offspring::{Draw, Inherit};
 use super::state;
 use crate::game::entities::Entities;
+use crate::game::entities::data::SynchedData;
 use crate::game::entities::entity::Entity;
-use crate::game::entities::wetness::Wetness;
 use crate::game::entities::resize::{fudged_position, outgrew};
-use crate::physics::{Aabb, Dimensions};
+use crate::game::entities::tick::Effect;
+use crate::game::entities::wetness::Wetness;
 use crate::game::spawning::SpawnView;
+use crate::physics::{Aabb, Dimensions};
 
 const REACH: i32 = 1;
 const SIGHT_RANGE: f64 = 128.0;
@@ -41,7 +42,10 @@ pub enum Brood {
     Child,
     Egg,
     Frogspawn,
-    SnifferEgg { at: [f64; 3], plop: Option<crate::game::play::body::Footstep> },
+    SnifferEgg {
+        at: [f64; 3],
+        plop: Option<crate::game::play::body::Footstep>,
+    },
 }
 
 const WATER_SEARCH_Y: i32 = 1;
@@ -152,12 +156,17 @@ pub fn entity_glimpse(entity: &Entity) -> Glimpse {
 
 impl MobCtx<'_> {
     pub(super) fn collision_context(&self) -> calcite_physics::CollisionContext {
-        self.collider.context(self.me.body.fall_distance, self.me.body.position[1])
+        self.collider
+            .context(self.me.body.fall_distance, self.me.body.position[1])
     }
 
     pub(super) fn adult_size(&self) -> Dimensions {
         let definition = &calcite_data::entity_types()[self.kind];
-        Dimensions { width: definition.width, height: definition.height, eye_height: definition.eye_height }
+        Dimensions {
+            width: definition.width,
+            height: definition.height,
+            eye_height: definition.eye_height,
+        }
     }
 
     pub(super) fn refit_to(&mut self, default: Dimensions) {
@@ -168,7 +177,8 @@ impl MobCtx<'_> {
         }
         let level = &self.me.world.levels[self.me.level];
         let context = self.collision_context();
-        if let Some(position) = fudged_position(level, &context, self.me.body.position, (old, new)) {
+        if let Some(position) = fudged_position(level, &context, self.me.body.position, (old, new))
+        {
             self.me.body.set_position(position);
         }
     }
@@ -176,7 +186,12 @@ impl MobCtx<'_> {
 
 impl MobCtx<'_> {
     pub(super) fn stop_in_place(&mut self) {
-        super::navigation::stop_in_place(&mut self.navigation.path, self.me.living, &mut self.me.body.delta, self.leash.as_deref_mut());
+        super::navigation::stop_in_place(
+            &mut self.navigation.path,
+            self.me.living,
+            &mut self.me.body.delta,
+            self.leash.as_deref_mut(),
+        );
     }
 
     fn level_bounds(&self) -> (i32, i32) {
@@ -191,7 +206,9 @@ impl MobCtx<'_> {
             return self.target;
         }
         let memories = &self.mind.as_deref()?.memories;
-        memories.get_copy(calcite_ai::brain::keys::ATTACK_TARGET).map(|calcite_ai::brain::EntityRef(id)| id)
+        memories
+            .get_copy(calcite_ai::brain::keys::ATTACK_TARGET)
+            .map(|calcite_ai::brain::EntityRef(id)| id)
     }
 
     pub fn valid_own_target(&self) -> Option<i32> {
@@ -307,7 +324,10 @@ impl<'a> MobView for MobCtx<'a> {
         if let Some(player) = self.players.iter().find(|player| player.glimpse.id == id) {
             return Some(player.glimpse);
         }
-        self.store.get(id).map(entity_glimpse).or_else(|| self.store.departed_glimpse(id))
+        self.store
+            .get(id)
+            .map(entity_glimpse)
+            .or_else(|| self.store.departed_glimpse(id))
     }
 
     fn climbs_out_of_powder_snow(&self) -> bool {
@@ -321,9 +341,15 @@ impl<'a> MobView for MobCtx<'a> {
         let [x, _, z] = self.me.body.position;
         let from = [x, self.me.eye_y(), z];
         let to = [target.position[0], target.eye_y, target.position[2]];
-        let distance = (0..3).map(|axis| (to[axis] - from[axis]) * (to[axis] - from[axis])).sum::<f64>().sqrt();
+        let distance = (0..3)
+            .map(|axis| (to[axis] - from[axis]) * (to[axis] - from[axis]))
+            .sum::<f64>()
+            .sqrt();
         let context = self.collision_context();
-        distance <= SIGHT_RANGE && self.me.world.levels[self.me.level].clip_colliders_for(from, to, &context).miss
+        distance <= SIGHT_RANGE
+            && self.me.world.levels[self.me.level]
+                .clip_colliders_for(from, to, &context)
+                .miss
     }
 
     fn navigation_done(&self) -> bool {
@@ -341,7 +367,9 @@ impl<'a> MobView for MobCtx<'a> {
     }
 
     fn move_to(&mut self, target: [f64; 3], speed: f64) -> bool {
-        self.navigate(|path, view, cache, walker| path.move_to_point(view, Some(cache), walker, target, REACH, speed))
+        self.navigate(|path, view, cache, walker| {
+            path.move_to_point(view, Some(cache), walker, target, REACH, speed)
+        })
     }
 
     fn move_to_entity(&mut self, target: i32, speed: f64) -> bool {
@@ -353,7 +381,9 @@ impl<'a> MobView for MobCtx<'a> {
 
     fn move_to_seen(&mut self, seen: &Glimpse, speed: f64) -> bool {
         let block = seen.position.map(|value| value.floor() as i32);
-        self.navigate(|path, view, cache, walker| path.move_to_entity(view, Some(cache), walker, block, speed))
+        self.navigate(|path, view, cache, walker| {
+            path.move_to_entity(view, Some(cache), walker, block, speed)
+        })
     }
 
     fn tick_navigation(&mut self) {
@@ -426,10 +456,17 @@ impl<'a> MobView for MobCtx<'a> {
 
     fn water_nearby(&self, horizontal: i32) -> Option<[i32; 3]> {
         let origin = self.me.body.block_position();
-        if !calcite_physics::block_collision_shape(self.me.block(origin), &self.me.world.levels[self.me.level], origin).is_empty() {
+        if !calcite_physics::block_collision_shape(
+            self.me.block(origin),
+            &self.me.world.levels[self.me.level],
+            origin,
+        )
+        .is_empty()
+        {
             return None;
         }
-        calcite_ai::brain::ManhattanBox::new(origin, horizontal, WATER_SEARCH_Y, horizontal).find(|&block| self.me.block(block).fluid().is_water())
+        calcite_ai::brain::ManhattanBox::new(origin, horizontal, WATER_SEARCH_Y, horizontal)
+            .find(|&block| self.me.block(block).fluid().is_water())
     }
 
     fn home(&self) -> Option<Home> {
@@ -447,7 +484,9 @@ impl<'a> MobView for MobCtx<'a> {
 
     fn stable_destination(&self, block: [i32; 3]) -> bool {
         let context = self.collision_context();
-        self.navigation.path.is_stable_destination(&self.view(), &context, block)
+        self.navigation
+            .path
+            .is_stable_destination(&self.view(), &context, block)
     }
 
     fn has_malus(&mut self, block: [i32; 3]) -> bool {
@@ -459,9 +498,20 @@ impl<'a> MobView for MobCtx<'a> {
 
     fn walk_target_value(&self, block: [i32; 3]) -> f32 {
         if let Some(turtle) = self.turtle.as_deref() {
-            return super::fauna::turtle_walk_target(&self.me.world.levels[self.me.level], block, turtle.going_home);
+            return super::fauna::turtle_walk_target(
+                &self.me.world.levels[self.me.level],
+                block,
+                turtle.going_home,
+            );
         }
-        if matches!(self.nether, Some(super::nether::NetherCtx::Boar { overworld: Some(_), .. })) && calcite_ai::brain::mobs::hoglin::near_repellent(self, block) {
+        if matches!(
+            self.nether,
+            Some(super::nether::NetherCtx::Boar {
+                overworld: Some(_),
+                ..
+            })
+        ) && calcite_ai::brain::mobs::hoglin::near_repellent(self, block)
+        {
             return -1.0;
         }
         (self.walk_target)(&self.me.world.levels[self.me.level], block)
@@ -480,7 +530,10 @@ impl<'a> MobView for MobCtx<'a> {
     }
 
     fn ground_navigation(&self) -> bool {
-        matches!(self.navigation.path.kind(), NavigationKind::Ground | NavigationKind::WallClimber | NavigationKind::Warden)
+        matches!(
+            self.navigation.path.kind(),
+            NavigationKind::Ground | NavigationKind::WallClimber | NavigationKind::Warden
+        )
     }
 }
 
@@ -492,14 +545,22 @@ impl MobCtx<'_> {
         }
     }
 
-    pub(super) fn path_for_other_reaches(&mut self, other: i32, target: [i32; 3], accuracy: i32) -> bool {
+    pub(super) fn path_for_other_reaches(
+        &mut self,
+        other: i32,
+        target: [i32; 3],
+        accuracy: i32,
+    ) -> bool {
         let Some(entity) = self.store.get(other) else {
             return false;
         };
         let Some(mob) = state(entity) else {
             return false;
         };
-        let follow_range = mob.living.attributes.value(calcite_data::attribute_ids::FOLLOW_RANGE);
+        let follow_range = mob
+            .living
+            .attributes
+            .value(calcite_data::attribute_ids::FOLLOW_RANGE);
         let mut path = PathNavigation::new(NavigationKind::Ground, follow_range);
         path.set_can_open_doors(true);
         path.set_can_float(true);
@@ -507,9 +568,21 @@ impl MobCtx<'_> {
         let mut movement = mob.controls.movement;
         let mut random = entity.random.clone();
         let mut malus = mob.navigation.malus.clone();
-        let footing = super::navigation::footing(entity, mob, (self.store, self.players), self.me.world.difficulty);
-        let water_hooks = super::navigation::water_hooks(mob.navigation.restored_water_malus, footing.on_fire, &footing.soaking);
-        let view = LevelView { world: self.me.world, level: self.me.level };
+        let footing = super::navigation::footing(
+            entity,
+            mob,
+            (self.store, self.players),
+            self.me.world.difficulty,
+        );
+        let water_hooks = super::navigation::water_hooks(
+            mob.navigation.restored_water_malus,
+            footing.on_fire,
+            &footing.soaking,
+        );
+        let view = LevelView {
+            world: self.me.world,
+            level: self.me.level,
+        };
         let mut cache = self.me.world.levels[self.me.level].path_types.borrow_mut();
         let mut walker = Walker {
             body: &entity.body,
@@ -526,14 +599,19 @@ impl MobCtx<'_> {
             water_hooks,
             creaking_home: None,
         };
-        path.create_path_to(&view, Some(&mut cache), &mut walker, target, accuracy).is_some_and(|created| created.can_reach())
+        path.create_path_to(&view, Some(&mut cache), &mut walker, target, accuracy)
+            .is_some_and(|created| created.can_reach())
     }
 
     fn tick_own_controls(&mut self, navigating: bool) {
         super::drowned::steer(self);
         if let Some(block) = self.controls.movement.strafe_block(&self.me) {
-            let path_type = self.navigate_own(|path, view, cache, walker| path.path_type_at(view, Some(cache), walker, block));
-            self.controls.movement.judge_strafe(block, path_type == PathType::Walkable);
+            let path_type = self.navigate_own(|path, view, cache, walker| {
+                path.path_type_at(view, Some(cache), walker, block)
+            });
+            self.controls
+                .movement
+                .judge_strafe(block, path_type == PathType::Walkable);
         }
         if self.hops.is_some() {
             calcite_ai::hopping::tick_controls(self, navigating);
@@ -551,16 +629,32 @@ impl MobCtx<'_> {
         }
     }
 
-    pub(super) fn navigate<R>(&mut self, act: impl FnOnce(&mut PathNavigation, &LevelView, &mut PathTypeCache, &mut Walker) -> R) -> R {
+    pub(super) fn navigate<R>(
+        &mut self,
+        act: impl FnOnce(&mut PathNavigation, &LevelView, &mut PathTypeCache, &mut Walker) -> R,
+    ) -> R {
         if self.keeps_own_navigation {
             return self.navigate_own(act);
         }
         let store = self.store;
-        let vehicle = self.reins.as_ref().and_then(|reins| store.get(reins.vehicle)).and_then(|vehicle| Some((vehicle, state(vehicle)?)));
+        let vehicle = self
+            .reins
+            .as_ref()
+            .and_then(|reins| store.get(reins.vehicle))
+            .and_then(|vehicle| Some((vehicle, state(vehicle)?)));
         if let (Some(vehicle), Some(reins)) = (vehicle, self.reins.as_deref_mut()) {
-            let view = LevelView { world: self.me.world, level: self.me.level };
+            let view = LevelView {
+                world: self.me.world,
+                level: self.me.level,
+            };
             let mut cache = self.me.world.levels[self.me.level].path_types.borrow_mut();
-            let (path, mut walker) = super::reins::vehicle_walker(vehicle, &mut *self.navigation, &mut self.controls.movement, &mut reins.random, ((store, self.players), self.me.world.difficulty));
+            let (path, mut walker) = super::reins::vehicle_walker(
+                vehicle,
+                &mut *self.navigation,
+                &mut self.controls.movement,
+                &mut reins.random,
+                ((store, self.players), self.me.world.difficulty),
+            );
             return act(path, &view, &mut cache, &mut walker);
         }
         self.navigate_own(act)
@@ -570,7 +664,10 @@ impl MobCtx<'_> {
         self.navigate(|path, view, cache, walker| path.recompute_path(view, Some(cache), walker));
     }
 
-    pub(super) fn navigate_own<R>(&mut self, act: impl FnOnce(&mut PathNavigation, &LevelView, &mut PathTypeCache, &mut Walker) -> R) -> R {
+    pub(super) fn navigate_own<R>(
+        &mut self,
+        act: impl FnOnce(&mut PathNavigation, &LevelView, &mut PathTypeCache, &mut Walker) -> R,
+    ) -> R {
         let view = LevelView {
             world: self.me.world,
             level: self.me.level,
@@ -578,13 +675,27 @@ impl MobCtx<'_> {
         let mut cache = self.me.world.levels[self.me.level].path_types.borrow_mut();
         let max_fall_distance = super::navigation::max_fall_distance(&self.fall());
         let soaking = super::navigation::Soaking::of(self.wetness);
-        let creaking_home = matches!(self.hostile.as_deref(), Some(super::hostile::Hostile::Creaking(_))).then(|| super::hostile::creaking_home(self.data)).flatten();
+        let creaking_home = matches!(
+            self.hostile.as_deref(),
+            Some(super::hostile::Hostile::Creaking(_))
+        )
+        .then(|| super::hostile::creaking_home(self.data))
+        .flatten();
         let (own, inherited) = match self.reins.as_deref_mut() {
-            Some(reins) => (&mut reins.navigation, reins.inherits_malus.then_some(&mut self.navigation.malus)),
+            Some(reins) => (
+                &mut reins.navigation,
+                reins.inherits_malus.then_some(&mut self.navigation.malus),
+            ),
             None => (&mut *self.navigation, None),
         };
-        let water_hooks = super::navigation::water_hooks(own.restored_water_malus, self.on_fire, &soaking);
-        let Navigation { path, malus, stands_on_lava, .. } = own;
+        let water_hooks =
+            super::navigation::water_hooks(own.restored_water_malus, self.on_fire, &soaking);
+        let Navigation {
+            path,
+            malus,
+            stands_on_lava,
+            ..
+        } = own;
         let malus = inherited.unwrap_or(malus);
         let mut walker = Walker {
             body: &*self.me.body,
@@ -621,7 +732,9 @@ impl MobCtx<'_> {
 
 impl AnimalView for MobCtx<'_> {
     fn age(&self) -> i32 {
-        self.animal.as_deref().map_or(0, |animal| animal.ageable.age)
+        self.animal
+            .as_deref()
+            .map_or(0, |animal| animal.ageable.age)
     }
 
     fn in_love(&self) -> bool {
@@ -633,7 +746,11 @@ impl AnimalView for MobCtx<'_> {
         self.store
             .search(&area)
             .into_iter()
-            .filter(|id| self.store.get(*id).is_some_and(|entity| entity.kind == self.kind || super::equine::shares_partners(self.kind, entity)))
+            .filter(|id| {
+                self.store.get(*id).is_some_and(|entity| {
+                    entity.kind == self.kind || super::equine::shares_partners(self.kind, entity)
+                })
+            })
             .collect()
     }
 
@@ -660,7 +777,10 @@ impl AnimalView for MobCtx<'_> {
         }
         partner != self.id
             && self.in_love()
-            && self.store.get(partner).is_some_and(|entity| entity.kind == self.kind)
+            && self
+                .store
+                .get(partner)
+                .is_some_and(|entity| entity.kind == self.kind)
             && self.animal(partner).is_some_and(|partner| partner.in_love)
     }
 
@@ -677,8 +797,13 @@ impl AnimalView for MobCtx<'_> {
         let inherit = match self.store.get(partner) {
             Some(mate) => match super::equine::Breed::of_type(self.kind) {
                 Some(breed) => {
-                    let mother = super::equine::Parent { breed, data: self.data, attributes: &self.me.living.attributes };
-                    super::equine::draw_foal(self.random, &mother, mate).map_or(Inherit::Mother, Inherit::Foal)
+                    let mother = super::equine::Parent {
+                        breed,
+                        data: self.data,
+                        attributes: &self.me.living.attributes,
+                    };
+                    super::equine::draw_foal(self.random, &mother, mate)
+                        .map_or(Inherit::Mother, Inherit::Foal)
                 }
                 None => (self.offspring)(self.random, self.data, &mate.data),
             },
@@ -690,7 +815,9 @@ impl AnimalView for MobCtx<'_> {
             animal.ageable.age = PARENT_AGE_AFTER_BREEDING;
             animal.in_love = 0;
         }
-        let experience = self.mob_drops.then(|| self.random.next_int_bounded(BREEDING_EXPERIENCE) + 1);
+        let experience = self
+            .mob_drops
+            .then(|| self.random.next_int_bounded(BREEDING_EXPERIENCE) + 1);
         self.bred = Some(Breeding {
             partner,
             inherit,
@@ -709,9 +836,19 @@ impl MobCtx<'_> {
             animal.ageable.age = PARENT_AGE_AFTER_BREEDING;
             animal.in_love = 0;
         }
-        let experience = self.mob_drops.then(|| self.random.next_int_bounded(BREEDING_EXPERIENCE) + 1);
-        self.bred = Some(Breeding { partner, inherit: Inherit::Mother, love_cause, experience, sound: None, brood: Brood::Frogspawn });
-        calcite_ai::brain::BrainView::memories_mut(self).set(calcite_ai::brain::keys::IS_PREGNANT, ());
+        let experience = self
+            .mob_drops
+            .then(|| self.random.next_int_bounded(BREEDING_EXPERIENCE) + 1);
+        self.bred = Some(Breeding {
+            partner,
+            inherit: Inherit::Mother,
+            love_cause,
+            experience,
+            sound: None,
+            brood: Brood::Frogspawn,
+        });
+        calcite_ai::brain::BrainView::memories_mut(self)
+            .set(calcite_ai::brain::keys::IS_PREGNANT, ());
     }
 
     fn breed_sniffer(&mut self, partner: i32) {
@@ -720,19 +857,40 @@ impl MobCtx<'_> {
             animal.ageable.age = PARENT_AGE_AFTER_BREEDING;
             animal.in_love = 0;
         }
-        let experience = self.mob_drops.then(|| self.random.next_int_bounded(BREEDING_EXPERIENCE) + 1);
+        let experience = self
+            .mob_drops
+            .then(|| self.random.next_int_bounded(BREEDING_EXPERIENCE) + 1);
         let brood = self.sniffer_egg();
-        self.bred = Some(Breeding { partner, inherit: Inherit::Mother, love_cause, experience, sound: None, brood });
+        self.bred = Some(Breeding {
+            partner,
+            inherit: Inherit::Mother,
+            love_cause,
+            experience,
+            sound: None,
+            brood,
+        });
     }
 
     fn breed_turtle(&mut self, partner: i32) {
         let love_cause = self.animal.as_deref().and_then(|animal| animal.love_cause);
-        self.synched.push((calcite_data::entity_data_ids::TURTLE_HAS_EGG, calcite_protocol::play::EntityValue::Bool(true)));
+        self.synched.push((
+            calcite_data::entity_data_ids::TURTLE_HAS_EGG,
+            calcite_protocol::play::EntityValue::Bool(true),
+        ));
         if let Some(animal) = self.animal.as_deref_mut() {
             animal.ageable.age = PARENT_AGE_AFTER_BREEDING;
             animal.in_love = 0;
         }
-        let experience = self.mob_drops.then(|| self.random.next_int_bounded(BREEDING_EXPERIENCE) + 1);
-        self.bred = Some(Breeding { partner, inherit: Inherit::Mother, love_cause, experience, sound: None, brood: Brood::Egg });
+        let experience = self
+            .mob_drops
+            .then(|| self.random.next_int_bounded(BREEDING_EXPERIENCE) + 1);
+        self.bred = Some(Breeding {
+            partner,
+            inherit: Inherit::Mother,
+            love_cause,
+            experience,
+            sound: None,
+            brood: Brood::Egg,
+        });
     }
 }

@@ -66,7 +66,8 @@ impl PhantomView for World {
 
     fn bite_event(&mut self) {
         let [x, y, z] = self.body().block_position();
-        self.events.push(format!("levelEvent {BITE_EVENT} {x} {y} {z}"));
+        self.events
+            .push(format!("levelEvent {BITE_EVENT} {x} {y} {z}"));
     }
 
     fn horizontal_collision(&self) -> bool {

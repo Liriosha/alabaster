@@ -6,8 +6,18 @@ use flate2::Compression;
 use flate2::write::GzEncoder;
 use serde_json::Value;
 
-const LISTS: [&str; 4] = ["banned-players.json", "banned-ips.json", "ops.json", "whitelist.json"];
-const OLD_LISTS: [&str; 4] = ["banned-players.txt", "banned-ips.txt", "ops.txt", "white-list.txt"];
+const LISTS: [&str; 4] = [
+    "banned-players.json",
+    "banned-ips.json",
+    "ops.json",
+    "whitelist.json",
+];
+const OLD_LISTS: [&str; 4] = [
+    "banned-players.txt",
+    "banned-ips.txt",
+    "ops.txt",
+    "white-list.txt",
+];
 const USER_CACHE: &str = "usercache.json";
 const EXPIRY: &str = "expiresOn";
 const OLD_PLAYER: &str = "world/players/Erin.dat";
@@ -25,7 +35,8 @@ griefer|2015-01-01 10:00:00 +0000|Second|Forever|Twice
 const OLD_IP_BANS: &str = "1.2.3.4|2014-01-01 10:00:00 +0000|Admin|Forever|Spam\r\n5.6.7.8|2014-01-01 10:00:00 +0000\rFE80::1|2014-01-01 10:00:00 +0000|Admin|2031-01-01 00:00:00 +0000";
 const OLD_OPS: &str = "Alice\nbob\n\n# not a comment\nAlice\n";
 const OLD_WHITELIST: &str = "Carol\n dave \nErin";
-const ONLINE_OPS: &str = "Alice\nBOB\ncarol\nDave\nErin\nFrank\nGrace\nHeidi\nIvan\nJudy\nGhostly\nMallory\n";
+const ONLINE_OPS: &str =
+    "Alice\nBOB\ncarol\nDave\nErin\nFrank\nGrace\nHeidi\nIvan\nJudy\nGhostly\nMallory\n";
 const ONLINE_BANS: &str = "Ghostban|2014-01-01 10:00:00 +0000|Admin|Forever|Gone\ntrent|2014-01-01 10:00:00 +0000|Admin|Forever|Found\n";
 const ONLINE_WHITELIST: &str = "Victor\nGhostlist\n";
 const ONLINE_PLAYERS: [&str; 2] = ["world/players/walter.dat", "world/players/Ghostfile.dat"];
@@ -74,23 +85,31 @@ pub fn compare(vanilla: &Path, ours: &Path) -> Vec<String> {
     for list in LISTS {
         let (left, right) = (read(vanilla, list), read(ours, list));
         if left != right {
-            failures.push(format!("{list} differs\n  vanilla {left}\n  ours    {right}"));
+            failures.push(format!(
+                "{list} differs\n  vanilla {left}\n  ours    {right}"
+            ));
         }
     }
     let (left, right) = (cached(vanilla), cached(ours));
     if left != right {
-        failures.push(format!("{USER_CACHE} differs\n  vanilla {left:?}\n  ours    {right:?}"));
+        failures.push(format!(
+            "{USER_CACHE} differs\n  vanilla {left:?}\n  ours    {right:?}"
+        ));
     }
     let (left, right) = (files(vanilla), files(ours));
     if left != right {
-        failures.push(format!("the converted files differ\n  vanilla {left:?}\n  ours    {right:?}"));
+        failures.push(format!(
+            "the converted files differ\n  vanilla {left:?}\n  ours    {right:?}"
+        ));
     }
     failures
 }
 
 fn old_player() -> Vec<u8> {
     let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
-    encoder.write_all(&EMPTY_COMPOUND).expect("memory is writable");
+    encoder
+        .write_all(&EMPTY_COMPOUND)
+        .expect("memory is writable");
     encoder.finish().expect("memory is writable")
 }
 
@@ -123,13 +142,27 @@ fn files(dir: &Path) -> Vec<String> {
         .filter(|name| name.contains(".txt"))
         .collect();
     for folder in MOVED_FOLDERS {
-        for entry in fs::read_dir(dir.join(folder)).into_iter().flatten().flatten() {
+        for entry in fs::read_dir(dir.join(folder))
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
             let kept = fs::read(entry.path()).is_ok_and(|bytes| bytes == old_player());
-            found.push(format!("{folder}/{} {kept}", entry.file_name().to_string_lossy()));
+            found.push(format!(
+                "{folder}/{} {kept}",
+                entry.file_name().to_string_lossy()
+            ));
         }
     }
-    for entry in fs::read_dir(dir.join("world/players")).into_iter().flatten().flatten() {
-        found.push(format!("world/players/{}", entry.file_name().to_string_lossy()));
+    for entry in fs::read_dir(dir.join("world/players"))
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        found.push(format!(
+            "world/players/{}",
+            entry.file_name().to_string_lossy()
+        ));
     }
     found.sort();
     found

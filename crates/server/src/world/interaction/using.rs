@@ -1,7 +1,7 @@
-use calcite_data::{AttackRule, BlockState, Direction, UseItemRule, UseRule};
-use calcite_loot::EntityFacts;
 use super::super::loot_thrown::LootThrown;
+use calcite_data::{AttackRule, BlockState, Direction, UseItemRule, UseRule};
 use calcite_items::{ItemStack, item_tag};
+use calcite_loot::EntityFacts;
 use calcite_protocol::play::BlockHit;
 
 use super::super::Level;
@@ -10,16 +10,18 @@ use super::super::daylight::invert_daylight_detector;
 use super::super::game_events::Source;
 use super::anchor::{fuel_anchor, use_anchor};
 use super::beehive::harvest_hive;
-use super::redstone_use::{cycle_repeater, light_ore, switch_comparator, teleport_egg, toggle_wire};
 use super::berries::{bush_refuses_bone_meal, pick_glow_berries, pick_sweet_berries};
 use super::bookshelf::{shelve_book, take_book};
+use super::cake::{add_candle, eat_cake, eat_candle_cake, snuff_candle, snuff_candle_cake};
 use super::campfire::use_campfire;
 use super::cauldron::use_cauldron;
-use super::decorated_pot::{fill_pot, tap_pot};
 use super::composter::{compost, extract};
-use super::cake::{add_candle, eat_cake, eat_candle_cake, snuff_candle, snuff_candle_cake};
+use super::decorated_pot::{fill_pot, tap_pot};
 use super::pots::{pot_plant, take_plant};
 use super::records::{eject_record, insert_record};
+use super::redstone_use::{
+    cycle_repeater, light_ore, switch_comparator, teleport_egg, toggle_wire,
+};
 use super::technical_use::{clear_moving_piston, cycle_light, pose_statue, pose_weathering_statue};
 use super::{Effect, Looking, NotPorted, PlaceContext, is_true, toggle};
 
@@ -49,7 +51,8 @@ pub struct Hand<'a> {
 
 impl Hand<'_> {
     pub fn holds_tagged(&self, tag: &str) -> bool {
-        self.held.is_some_and(|stack| item_tag(tag).is_some_and(|items| items.contains(&stack.item)))
+        self.held
+            .is_some_and(|stack| item_tag(tag).is_some_and(|items| items.contains(&stack.item)))
     }
 
     pub fn is_empty(&self) -> bool {
@@ -92,10 +95,18 @@ pub enum BlockUse {
     PlayerSide,
 }
 
-pub fn use_item_on(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, effects: &mut Vec<Effect>) -> Result<BlockUse, NotPorted> {
+pub fn use_item_on(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    hand: &Hand,
+    effects: &mut Vec<Effect>,
+) -> Result<BlockUse, NotPorted> {
     match state.block().use_item_rule() {
         UseItemRule::TryEmptyHand => Ok(BlockUse::TryEmptyHand),
-        UseItemRule::Note if hand.face == Direction::Up && hand.holds_tagged(TOP_INSTRUMENTS) => Ok(BlockUse::Pass),
+        UseItemRule::Note if hand.face == Direction::Up && hand.holds_tagged(TOP_INSTRUMENTS) => {
+            Ok(BlockUse::Pass)
+        }
         UseItemRule::Note => Ok(BlockUse::TryEmptyHand),
         UseItemRule::Cake => Ok(add_candle(level, state, pos, hand, effects)),
         UseItemRule::CandleCake => Ok(snuff_candle_cake(level, state, pos, hand, effects)),
@@ -114,17 +125,32 @@ pub fn use_item_on(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, 
         UseItemRule::RedstoneOre => {
             light_ore(level, state, pos);
             level.drain_events(effects);
-            Ok(if places_block(level, hand)? { BlockUse::Pass } else { BlockUse::Used(Outcome::default()) })
+            Ok(if places_block(level, hand)? {
+                BlockUse::Pass
+            } else {
+                BlockUse::Used(Outcome::default())
+            })
         }
         UseItemRule::CopperGolemStatue => Ok(pose_statue(level, state, pos, hand, effects)),
-        UseItemRule::WeatheringCopperGolemStatue => pose_weathering_statue(level, state, pos, hand, effects),
-        UseItemRule::Sign | UseItemRule::CeilingHangingSign | UseItemRule::WallHangingSign => Ok(BlockUse::TryEmptyHand),
-        UseItemRule::Tnt | UseItemRule::Pumpkin | UseItemRule::Lectern | UseItemRule::Shelf | UseItemRule::Vault => Ok(BlockUse::PlayerSide),
+        UseItemRule::WeatheringCopperGolemStatue => {
+            pose_weathering_statue(level, state, pos, hand, effects)
+        }
+        UseItemRule::Sign | UseItemRule::CeilingHangingSign | UseItemRule::WallHangingSign => {
+            Ok(BlockUse::TryEmptyHand)
+        }
+        UseItemRule::Tnt
+        | UseItemRule::Pumpkin
+        | UseItemRule::Lectern
+        | UseItemRule::Shelf
+        | UseItemRule::Vault => Ok(BlockUse::PlayerSide),
     }
 }
 
 fn places_block(level: &Level, hand: &Hand) -> Result<bool, NotPorted> {
-    let Some(stack) = hand.held.filter(|stack| calcite_data::item_interaction(stack.item).block >= 0) else {
+    let Some(stack) = hand
+        .held
+        .filter(|stack| calcite_data::item_interaction(stack.item).block >= 0)
+    else {
         return Ok(false);
     };
     PlaceContext::new(level, hand.hit, stack, hand.looking, hand.secondary)?.can_place(level)
@@ -142,20 +168,32 @@ pub fn use_without_item(
         UseRule::Pass | UseRule::Fence => Ok(BlockUse::Pass),
         UseRule::Door | UseRule::TrapDoor | UseRule::FenceGate => {
             let toggled = toggle(level, state, pos, looking, hand.source, effects)?;
-            Ok(if toggled { BlockUse::Used(Outcome::default()) } else { BlockUse::Pass })
+            Ok(if toggled {
+                BlockUse::Used(Outcome::default())
+            } else {
+                BlockUse::Pass
+            })
         }
         UseRule::Note => {
             level.tune_note(state, pos, hand.source);
             level.drain_events(effects);
-            Ok(BlockUse::Used(Outcome { stat: Some(TUNE_NOTE_BLOCK), ..Outcome::default() }))
+            Ok(BlockUse::Used(Outcome {
+                stat: Some(TUNE_NOTE_BLOCK),
+                ..Outcome::default()
+            }))
         }
-        UseRule::Bell => match level.hit_bell(state, pos, hand.face, hand.hit_height, hand.source) {
-            Some(rang) => {
-                level.drain_events(effects);
-                Ok(BlockUse::Used(Outcome { stat: rang.then_some(BELL_RING), ..Outcome::default() }))
+        UseRule::Bell => {
+            match level.hit_bell(state, pos, hand.face, hand.hit_height, hand.source) {
+                Some(rang) => {
+                    level.drain_events(effects);
+                    Ok(BlockUse::Used(Outcome {
+                        stat: rang.then_some(BELL_RING),
+                        ..Outcome::default()
+                    }))
+                }
+                None => Ok(BlockUse::Pass),
             }
-            None => Ok(BlockUse::Pass),
-        },
+        }
         UseRule::Cake => Ok(eat_cake(level, state, pos, hand, effects)),
         UseRule::CandleCake => Ok(eat_candle_cake(level, state, pos, hand, effects)),
         UseRule::FlowerPot => Ok(take_plant(level, state, pos, hand.source, effects)),
@@ -175,7 +213,9 @@ pub fn use_without_item(
         UseRule::Repeater => Ok(cycle_repeater(level, state, pos, hand, effects)),
         UseRule::Comparator => Ok(switch_comparator(level, state, pos, hand, effects)),
         UseRule::DaylightDetector => Ok(invert_daylight_detector(level, state, pos, hand, effects)),
-        UseRule::GameMasterScreen if hand.game_master && level.block_entity(pos).is_some() => Ok(BlockUse::Used(Outcome::default())),
+        UseRule::GameMasterScreen if hand.game_master && level.block_entity(pos).is_some() => {
+            Ok(BlockUse::Used(Outcome::default()))
+        }
         UseRule::GameMasterScreen | UseRule::CommandBlock => Ok(BlockUse::Pass),
         UseRule::RedstoneWire => Ok(toggle_wire(level, state, pos, hand, effects)),
         UseRule::DragonEgg => {
@@ -194,7 +234,13 @@ pub fn use_without_item(
     }
 }
 
-pub fn attack(level: &mut Level, state: BlockState, pos: Pos, source: Source, effects: &mut Vec<Effect>) -> Result<Option<&'static str>, NotPorted> {
+pub fn attack(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    source: Source,
+    effects: &mut Vec<Effect>,
+) -> Result<Option<&'static str>, NotPorted> {
     match state.block().attack_rule() {
         AttackRule::Nothing => Ok(None),
         AttackRule::Note => {

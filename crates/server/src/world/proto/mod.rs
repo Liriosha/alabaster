@@ -53,7 +53,11 @@ impl Proto {
 
     pub fn from_full(chunk: Chunk) -> Proto {
         let worldgen = [chunk.heightmaps[0].clone(), chunk.heightmaps[1].clone()];
-        let created_block_entities = chunk.block_entities.iter().map(block_entity_order::position).collect();
+        let created_block_entities = chunk
+            .block_entities
+            .iter()
+            .map(block_entity_order::position)
+            .collect();
         Proto {
             chunk,
             status: ChunkStatus::Full,
@@ -106,7 +110,9 @@ impl Proto {
     }
 
     pub fn highest_status(&self) -> ChunkStatus {
-        self.retrogen.as_ref().map_or(self.status, |retrogen| retrogen.target.max(self.status))
+        self.retrogen
+            .as_ref()
+            .map_or(self.status, |retrogen| retrogen.target.max(self.status))
     }
 
     pub fn is_upgrading(&self) -> bool {
@@ -117,9 +123,16 @@ impl Proto {
         if self.status >= status {
             return;
         }
-        self.status = self.retrogen.as_ref().map_or(status, |retrogen| retrogen.next_status(status));
+        self.status = self
+            .retrogen
+            .as_ref()
+            .map_or(status, |retrogen| retrogen.next_status(status));
         self.unsaved = true;
-        if self.retrogen.as_ref().is_some_and(|retrogen| self.status >= retrogen.target) {
+        if self
+            .retrogen
+            .as_ref()
+            .is_some_and(|retrogen| self.status >= retrogen.target)
+        {
             self.retrogen = None;
         }
     }
@@ -137,11 +150,17 @@ impl Proto {
     }
 
     pub fn world_surface_wg(&self) -> Option<&[u64]> {
-        self.present.contains(&Heightmap::WorldSurfaceWg).then(|| self.heightmap(Heightmap::WorldSurfaceWg))
+        self.present
+            .contains(&Heightmap::WorldSurfaceWg)
+            .then(|| self.heightmap(Heightmap::WorldSurfaceWg))
     }
 
     pub fn blending(&self) -> Option<Packed> {
-        self.chunk.kept.blending_data.as_ref().and_then(Packed::from_tag)
+        self.chunk
+            .kept
+            .blending_data
+            .as_ref()
+            .and_then(Packed::from_tag)
     }
 
     pub fn present_heightmaps(&self) -> impl Iterator<Item = (Heightmap, &[u64])> {
@@ -150,7 +169,6 @@ impl Proto {
             .filter(|kind| self.present.contains(kind))
             .map(|kind| (kind, self.heightmap(kind)))
     }
-
 
     pub fn entities(&self) -> &[Compound] {
         &self.entities
@@ -203,7 +221,10 @@ impl Proto {
                 self.prime(kind);
             }
         }
-        self.chunk.block_entities = block_entity_order::full_order(&self.chunk.block_entities, &self.created_block_entities);
+        self.chunk.block_entities = block_entity_order::full_order(
+            &self.chunk.block_entities,
+            &self.created_block_entities,
+        );
         for entity in &mut self.chunk.block_entities {
             if entity.string("id") == Some(PENDING) {
                 entity.insert(KEEP_PACKED.to_owned(), Tag::Byte(1));

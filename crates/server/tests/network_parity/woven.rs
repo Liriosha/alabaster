@@ -32,7 +32,14 @@ const LOOKS: &[&str] = &[
     "execute store result score @s woven run fill -4 -60 -4 4 -57 4 air replace cobweb",
     "scoreboard players get @s woven",
 ];
-const CLEANUP: &[&str] = &["tp @e[type=silverfish] 2.5 -60 2.5", "kill @e[type=silverfish]", "scoreboard objectives remove woven", "effect clear @s", "forceload remove all", "tick unfreeze"];
+const CLEANUP: &[&str] = &[
+    "tp @e[type=silverfish] 2.5 -60 2.5",
+    "kill @e[type=silverfish]",
+    "scoreboard objectives remove woven",
+    "effect clear @s",
+    "forceload remove all",
+    "tick unfreeze",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, weave)])
@@ -48,15 +55,28 @@ fn weave(session: &mut Session) {
         step(session, command, SETTLE);
     }
     run(session, &["scoreboard objectives add woven dummy"]);
-    let stand = MovePlayer { position: Some(STAND), rotation: None, on_ground: true, horizontal_collision: false };
-    session.step("stands still", &[play::move_player(&stand), play::client_tick_end()], SETTLE);
+    let stand = MovePlayer {
+        position: Some(STAND),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    };
+    session.step(
+        "stands still",
+        &[play::move_player(&stand), play::client_tick_end()],
+        SETTLE,
+    );
     for _ in 0..HITS {
         step(session, HIT, HURT_COOLDOWN);
     }
     run(session, WOVEN);
     step(session, DIE, SETTLE);
     session.defer_teleports();
-    session.step("respawns", &[play::client_command(play::PERFORM_RESPAWN)], SETTLE);
+    session.step(
+        "respawns",
+        &[play::client_command(play::PERFORM_RESPAWN)],
+        SETTLE,
+    );
     session.confirm_teleport();
     session.step("has arrived", &[], SETTLE);
     session.transcript.confirm_teleports = true;

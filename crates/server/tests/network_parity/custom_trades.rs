@@ -24,9 +24,22 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn summon(session: &mut Session, command: &str) -> i32 {
-    session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
-    let kind = registry("minecraft:entity_type").and_then(|types| types.id_of("minecraft:villager")).expect("vanilla has villagers") as i32;
-    session.transcript.spawned.iter().rev().find(|(_, spawned)| *spawned == kind).map(|(id, _)| *id).expect("a villager was summoned")
+    session.step(
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+        SETTLE,
+    );
+    let kind = registry("minecraft:entity_type")
+        .and_then(|types| types.id_of("minecraft:villager"))
+        .expect("vanilla has villagers") as i32;
+    session
+        .transcript
+        .spawned
+        .iter()
+        .rev()
+        .find(|(_, spawned)| *spawned == kind)
+        .map(|(id, _)| *id)
+        .expect("a villager was summoned")
 }
 
 fn trade(session: &mut Session) {
@@ -34,10 +47,29 @@ fn trade(session: &mut Session) {
     run(session, SETUP);
     for armorer in ARMORERS {
         let villager = summon(session, armorer);
-        let request = InteractRequest { entity: villager, hand: 0, location: [0.0, 1.0, 0.0], secondary: false };
-        session.step("opens the armorer's custom trades", &[play::interact(&request)], STEP);
+        let request = InteractRequest {
+            entity: villager,
+            hand: 0,
+            location: [0.0, 1.0, 0.0],
+            secondary: false,
+        };
+        session.step(
+            "opens the armorer's custom trades",
+            &[play::interact(&request)],
+            STEP,
+        );
         let container = session.transcript.container;
-        session.step("closes the trades", &[play::container_close(container)], STEP);
-        run(session, &["data get entity @e[tag=fresh,limit=1] Offers", "tag @e[tag=fresh] remove fresh"]);
+        session.step(
+            "closes the trades",
+            &[play::container_close(container)],
+            STEP,
+        );
+        run(
+            session,
+            &[
+                "data get entity @e[tag=fresh,limit=1] Offers",
+                "tag @e[tag=fresh] remove fresh",
+            ],
+        );
     }
 }

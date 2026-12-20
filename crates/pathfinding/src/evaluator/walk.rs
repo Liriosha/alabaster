@@ -1,12 +1,12 @@
 use super::Search;
 use crate::blocks::PathComputationType;
 use crate::java::floor_f32;
-use calcite_math::java_max;
 use crate::node::Node;
 use crate::path_type::PathType;
 use crate::pos::{ceil, floor};
 use crate::tuning::tuning;
 use crate::world::{Aabb, PathWorld};
+use calcite_math::java_max;
 
 pub(crate) const HORIZONTAL: [[i32; 2]; 4] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
@@ -15,7 +15,10 @@ pub(crate) fn clockwise(direction: usize) -> usize {
 }
 
 fn has_partial_collision(path_type: PathType) -> bool {
-    matches!(path_type, PathType::Fence | PathType::DoorWoodClosed | PathType::DoorIronClosed)
+    matches!(
+        path_type,
+        PathType::Fence | PathType::DoorWoodClosed | PathType::DoorIronClosed
+    )
 }
 
 impl<W: PathWorld> Search<'_, W> {
@@ -39,7 +42,11 @@ impl<W: PathWorld> Search<'_, W> {
                     start_y = probe;
                     probe -= 1;
                     let below = self.block(block_x, probe, block_z);
-                    if !self.blocks.is_air(below) && !self.blocks.is_pathfindable(below, PathComputationType::Land) {
+                    if !self.blocks.is_air(below)
+                        && !self
+                            .blocks
+                            .is_pathfindable(below, PathComputationType::Land)
+                    {
                         break;
                     }
                 }
@@ -92,7 +99,15 @@ impl<W: PathWorld> Search<'_, W> {
         let height = self.floor_level(x, y, z);
         let mut sides = [None; 4];
         for (index, [step_x, step_z]) in HORIZONTAL.into_iter().enumerate() {
-            let node = self.find_accepted_node(x + step_x, y, z + step_z, jump_size, height, [step_x, step_z], current_type);
+            let node = self.find_accepted_node(
+                x + step_x,
+                y,
+                z + step_z,
+                jump_size,
+                height,
+                [step_x, step_z],
+                current_type,
+            );
             sides[index] = node;
             if self.is_neighbor_valid(node, current) {
                 out[count] = node.expect("a valid neighbor exists");
@@ -128,7 +143,12 @@ impl<W: PathWorld> Search<'_, W> {
         })
     }
 
-    fn is_corner_valid(&self, current: u32, side: Option<u32>, clockwise_side: Option<u32>) -> bool {
+    fn is_corner_valid(
+        &self,
+        current: u32,
+        side: Option<u32>,
+        clockwise_side: Option<u32>,
+    ) -> bool {
         let (Some(side), Some(clockwise_side)) = (side, clockwise_side) else {
             return false;
         };
@@ -137,7 +157,9 @@ impl<W: PathWorld> Search<'_, W> {
         if north_south.y > pos_y || east_west.y > pos_y {
             return false;
         }
-        if east_west.path_type == PathType::WalkableDoor || north_south.path_type == PathType::WalkableDoor {
+        if east_west.path_type == PathType::WalkableDoor
+            || north_south.path_type == PathType::WalkableDoor
+        {
             return false;
         }
         let walk = &tuning().walk;
@@ -182,7 +204,10 @@ impl<W: PathWorld> Search<'_, W> {
     }
 
     fn jump_height(&self) -> f64 {
-        java_max(tuning().walk.jump_height, f64::from(self.mob.body.max_up_step))
+        java_max(
+            tuning().walk.jump_height,
+            f64::from(self.mob.body.max_up_step),
+        )
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -216,8 +241,10 @@ impl<W: PathWorld> Search<'_, W> {
         if path_type == PathType::Walkable || self.is_amphibious() && path_type == PathType::Water {
             return best;
         }
-        let jump_blocked = matches!(path_type, PathType::UnpassableRail | PathType::DropDown | PathType::PowderSnow)
-            || path_type == PathType::Fence && !self.eval.can_walk_over_fences;
+        let jump_blocked = matches!(
+            path_type,
+            PathType::UnpassableRail | PathType::DropDown | PathType::PowderSnow
+        ) || path_type == PathType::Fence && !self.eval.can_walk_over_fences;
         if best.is_none_or(|id| self.node(id).cost_malus < 0.0) && jump_size > 0 && !jump_blocked {
             best = self.try_jump_on(x, y, z, jump_size, node_height, travel, current_type);
         } else if !self.is_amphibious() && path_type == PathType::Water && !self.eval.can_float {
@@ -230,7 +257,14 @@ impl<W: PathWorld> Search<'_, W> {
         best
     }
 
-    pub(super) fn node_raised_to(&mut self, x: i32, y: i32, z: i32, path_type: PathType, cost: f32) -> u32 {
+    pub(super) fn node_raised_to(
+        &mut self,
+        x: i32,
+        y: i32,
+        z: i32,
+        path_type: PathType,
+        cost: f32,
+    ) -> u32 {
         let id = self.get_node(x, y, z);
         let node = self.node_mut(id);
         node.path_type = path_type;
@@ -266,13 +300,27 @@ impl<W: PathWorld> Search<'_, W> {
         travel: [i32; 2],
         current_type: PathType,
     ) -> Option<u32> {
-        let above = self.find_accepted_node(x, y + 1, z, jump_size - 1, node_height, travel, current_type)?;
+        let above = self.find_accepted_node(
+            x,
+            y + 1,
+            z,
+            jump_size - 1,
+            node_height,
+            travel,
+            current_type,
+        )?;
         let walk = &tuning().walk;
         let body = self.mob.body;
         if body.width >= walk.wide_width {
             return Some(above);
         }
-        let Node { x: above_x, y: above_y, z: above_z, path_type, .. } = *self.node(above);
+        let Node {
+            x: above_x,
+            y: above_y,
+            z: above_z,
+            path_type,
+            ..
+        } = *self.node(above);
         if path_type != PathType::Open && path_type != PathType::Walkable {
             return Some(above);
         }
@@ -282,13 +330,31 @@ impl<W: PathWorld> Search<'_, W> {
         let floor = self.floor_level(floor(center_x), y + 1, floor(center_z));
         let above_floor = self.floor_level(above_x, above_y, above_z);
         let area = Aabb::new(
-            [center_x - half_width, floor + walk.jump_floor_clearance, center_z - half_width],
-            [center_x + half_width, f64::from(body.height) + above_floor - walk.jump_head_clearance, center_z + half_width],
+            [
+                center_x - half_width,
+                floor + walk.jump_floor_clearance,
+                center_z - half_width,
+            ],
+            [
+                center_x + half_width,
+                f64::from(body.height) + above_floor - walk.jump_head_clearance,
+                center_z + half_width,
+            ],
         );
-        if self.has_collisions(&area) { None } else { Some(above) }
+        if self.has_collisions(&area) {
+            None
+        } else {
+            Some(above)
+        }
     }
 
-    fn try_first_non_water_below(&mut self, x: i32, mut y: i32, z: i32, mut best: Option<u32>) -> Option<u32> {
+    fn try_first_non_water_below(
+        &mut self,
+        x: i32,
+        mut y: i32,
+        z: i32,
+        mut best: Option<u32>,
+    ) -> Option<u32> {
         y -= 1;
         while y > self.min_y {
             let path_type = self.cached_type(x, y, z);

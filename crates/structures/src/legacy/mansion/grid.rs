@@ -32,7 +32,12 @@ pub struct SimpleGrid {
 
 impl SimpleGrid {
     fn new(width: i32, height: i32, outside: i32) -> SimpleGrid {
-        SimpleGrid { cells: vec![0; (width * height) as usize], width, height, outside }
+        SimpleGrid {
+            cells: vec![0; (width * height) as usize],
+            width,
+            height,
+            outside,
+        }
     }
 
     pub fn set(&mut self, x: i32, y: i32, value: i32) {
@@ -64,7 +69,10 @@ impl SimpleGrid {
     }
 
     fn edges_to(&self, x: i32, y: i32, value: i32) -> bool {
-        self.get(x - 1, y) == value || self.get(x + 1, y) == value || self.get(x, y + 1) == value || self.get(x, y - 1) == value
+        self.get(x - 1, y) == value
+            || self.get(x + 1, y) == value
+            || self.get(x, y + 1) == value
+            || self.get(x, y - 1) == value
     }
 }
 
@@ -97,7 +105,13 @@ impl MansionGrid {
         self.floor_rooms[floor].get(x, y) & ROOM_ID_MASK == room_id
     }
 
-    pub fn room_direction_1x2(&self, x: i32, y: i32, floor: usize, room_id: i32) -> Option<Direction> {
+    pub fn room_direction_1x2(
+        &self,
+        x: i32,
+        y: i32,
+        floor: usize,
+        room_id: i32,
+    ) -> Option<Direction> {
         HORIZONTAL.into_iter().find(|&direction| {
             let [dx, dy] = step(direction);
             self.is_room_id(x + dx, y + dy, floor, room_id)
@@ -121,7 +135,11 @@ impl MansionGrid {
         recursive_corridor(random, &mut base, ex - 2, ey - 1, Direction::West, 3);
         recursive_corridor(random, &mut base, ex - 2, ey + 2, Direction::West, 3);
         while clean_edges(&mut base) {}
-        let mut floor_rooms = [SimpleGrid::new(SIZE, SIZE, BLOCKED), SimpleGrid::new(SIZE, SIZE, BLOCKED), SimpleGrid::new(SIZE, SIZE, BLOCKED)];
+        let mut floor_rooms = [
+            SimpleGrid::new(SIZE, SIZE, BLOCKED),
+            SimpleGrid::new(SIZE, SIZE, BLOCKED),
+            SimpleGrid::new(SIZE, SIZE, BLOCKED),
+        ];
         identify_rooms(random, &base, &mut floor_rooms[0]);
         identify_rooms(random, &base, &mut floor_rooms[1]);
         floor_rooms[0].fill(ex + 1, ey, ex + 1, ey + 1, ROOM_CORRIDOR_FLAG);
@@ -132,7 +150,8 @@ impl MansionGrid {
             floor_rooms,
         };
         grid.setup_third_floor(random);
-        let mut third_rooms = std::mem::replace(&mut grid.floor_rooms[2], SimpleGrid::new(0, 0, BLOCKED));
+        let mut third_rooms =
+            std::mem::replace(&mut grid.floor_rooms[2], SimpleGrid::new(0, 0, BLOCKED));
         identify_rooms(random, &grid.third_floor, &mut third_rooms);
         grid.floor_rooms[2] = third_rooms;
         grid
@@ -156,7 +175,9 @@ impl MansionGrid {
         let [rx, ry] = potential[random.next_int_bounded(potential.len() as i32) as usize];
         let data = self.floor_rooms[1].get(rx, ry);
         self.floor_rooms[1].set(rx, ry, data | ROOM_STAIRS_FLAG);
-        let direction = self.room_direction_1x2(rx, ry, 1, data & ROOM_ID_MASK).expect("a 1x2 room has a second cell");
+        let direction = self
+            .room_direction_1x2(rx, ry, 1, data & ROOM_ID_MASK)
+            .expect("a 1x2 room has a second cell");
         let [dx, dy] = step(direction);
         let [end_x, end_y] = [rx + dx, ry + dy];
         for y in 0..height {
@@ -184,13 +205,27 @@ impl MansionGrid {
         } else {
             let direction = corridors[random.next_int_bounded(corridors.len() as i32) as usize];
             let [dx, dy] = step(direction);
-            recursive_corridor(random, &mut self.third_floor, end_x + dx, end_y + dy, direction, 4);
+            recursive_corridor(
+                random,
+                &mut self.third_floor,
+                end_x + dx,
+                end_y + dy,
+                direction,
+                4,
+            );
             while clean_edges(&mut self.third_floor) {}
         }
     }
 }
 
-fn recursive_corridor(random: &mut LegacyRandom, grid: &mut SimpleGrid, x: i32, y: i32, heading: Direction, depth: i32) {
+fn recursive_corridor(
+    random: &mut LegacyRandom,
+    grid: &mut SimpleGrid,
+    x: i32,
+    y: i32,
+    heading: Direction,
+    depth: i32,
+) {
     if depth <= 0 {
         return;
     }
@@ -260,7 +295,9 @@ fn identify_rooms(random: &mut LegacyRandom, from: &SimpleGrid, rooms: &mut Simp
             continue;
         }
         let (mut x0, mut x1, mut y0, mut y1) = (x, x, y, y);
-        let free = |dx: i32, dy: i32| rooms.get(x + dx, y + dy) == CLEAR && from.get(x + dx, y + dy) == ROOM;
+        let free = |dx: i32, dy: i32| {
+            rooms.get(x + dx, y + dy) == CLEAR && from.get(x + dx, y + dy) == ROOM
+        };
         let room_type = if free(1, 0) && free(0, 1) && free(1, 1) {
             x1 += 1;
             y1 += 1;

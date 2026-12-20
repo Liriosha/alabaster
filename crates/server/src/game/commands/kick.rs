@@ -7,7 +7,10 @@ use super::message::{CommandError, failure};
 use super::{Ctx, Executor};
 use crate::messages::ConnectionId;
 
-pub const EXECUTORS: &[(&str, Executor)] = &[("kick targets", kick_default), ("kick targets reason", kick_with_reason)];
+pub const EXECUTORS: &[(&str, Executor)] = &[
+    ("kick targets", kick_default),
+    ("kick targets reason", kick_with_reason),
+];
 
 fn kick_default(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let targets = game.get_players(entity(context, "targets"), &context.source)?;
@@ -21,7 +24,12 @@ fn kick_with_reason(game: &mut Game, context: &Ctx) -> Result<i32, CommandError>
     kick(game, context, targets, reason)
 }
 
-fn kick(game: &mut Game, context: &Ctx, targets: Vec<ConnectionId>, reason: calcite_nbt::Tag) -> Result<i32, CommandError> {
+fn kick(
+    game: &mut Game,
+    context: &Ctx,
+    targets: Vec<ConnectionId>,
+    reason: calcite_nbt::Tag,
+) -> Result<i32, CommandError> {
     if !game.shared.is_published() {
         return Err(failure("commands.kick.singleplayer.failed", Vec::new()));
     }

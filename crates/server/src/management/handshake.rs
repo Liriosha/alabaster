@@ -1,5 +1,5 @@
-use sha1::{Digest, Sha1};
 use calcite_java::base64;
+use sha1::{Digest, Sha1};
 
 use super::http::{Request, response};
 
@@ -31,18 +31,34 @@ pub fn answer(request: &Request, token_in_protocol: bool) -> Handshake {
 }
 
 fn unsupported_version() -> Vec<u8> {
-    response("426 Upgrade Required", &[("sec-websocket-version", "13".to_owned()), ("content-length", "0".to_owned())], &[])
+    response(
+        "426 Upgrade Required",
+        &[
+            ("sec-websocket-version", "13".to_owned()),
+            ("content-length", "0".to_owned()),
+        ],
+        &[],
+    )
 }
 
 fn hybi(request: &Request, token_in_protocol: bool) -> Result<Vec<u8>, String> {
     if request.method != "GET" {
-        return Err(format!("Invalid WebSocket handshake method: {}", request.method));
+        return Err(format!(
+            "Invalid WebSocket handshake method: {}",
+            request.method
+        ));
     }
     if !request.has_token("connection", "upgrade") {
-        return Err("not a WebSocket request: a |Connection| header must include a token 'Upgrade'".to_owned());
+        return Err(
+            "not a WebSocket request: a |Connection| header must include a token 'Upgrade'"
+                .to_owned(),
+        );
     }
     if !request.has_value("upgrade", "websocket") {
-        return Err("not a WebSocket request: an |Upgrade| header must containing the value 'websocket'".to_owned());
+        return Err(
+            "not a WebSocket request: an |Upgrade| header must containing the value 'websocket'"
+                .to_owned(),
+        );
     }
     let Some(key) = request.header("sec-websocket-key") else {
         return Err("not a WebSocket request: missing key".to_owned());
@@ -63,10 +79,20 @@ fn hybi(request: &Request, token_in_protocol: bool) -> Result<Vec<u8>, String> {
 
 fn hixie(request: &Request) -> Result<Vec<u8>, String> {
     if request.method != "GET" {
-        return Err(format!("Invalid WebSocket handshake method: {}", request.method));
+        return Err(format!(
+            "Invalid WebSocket handshake method: {}",
+            request.method
+        ));
     }
-    if !request.has_token("connection", "upgrade") || !request.header("upgrade").is_some_and(|value| value.eq_ignore_ascii_case("websocket")) {
+    if !request.has_token("connection", "upgrade")
+        || !request
+            .header("upgrade")
+            .is_some_and(|value| value.eq_ignore_ascii_case("websocket"))
+    {
         return Err("not a WebSocket handshake request: missing upgrade".to_owned());
     }
-    Err(format!("Missing origin header, got only [{}]", request.names().join(", ")))
+    Err(format!(
+        "Missing origin header, got only [{}]",
+        request.names().join(", ")
+    ))
 }

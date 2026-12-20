@@ -20,7 +20,11 @@ const SCENE: &[&str] = &[
     r#"item replace entity @s armor.feet with leather_boots[enchantments={"chimes:chime":1}]"#,
     "tp @s 3.5 -60 5.5 0 0",
 ];
-const BACK: &[&str] = &["data get entity @s Pos", "tp @s 3.5 -60 0.5 0 0", "setblock 3 -60 7 minecraft:air"];
+const BACK: &[&str] = &[
+    "data get entity @s Pos",
+    "tp @s 3.5 -60 0.5 0 0",
+    "setblock 3 -60 7 minecraft:air",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, chime)])
@@ -29,11 +33,27 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 fn chime(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     for command in SCENE {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
-    session.step("stands beside the gateway", &moving(Some(BESIDE_GATEWAY), None, true), SETTLE);
-    session.step("steps into the gateway", &moving(Some(IN_GATEWAY), None, true), SETTLE);
+    session.step(
+        "stands beside the gateway",
+        &moving(Some(BESIDE_GATEWAY), None, true),
+        SETTLE,
+    );
+    session.step(
+        "steps into the gateway",
+        &moving(Some(IN_GATEWAY), None, true),
+        SETTLE,
+    );
     for command in BACK {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
 }

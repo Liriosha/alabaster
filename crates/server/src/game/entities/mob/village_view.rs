@@ -7,15 +7,29 @@ use super::view::MobCtx;
 use crate::game::spawning::is_village_poi;
 
 impl MobCtx<'_> {
-    fn pois(&self, center: [i32; 3], radius: i32, predicate: &impl Fn(u16) -> bool) -> Vec<[i32; 3]> {
+    fn pois(
+        &self,
+        center: [i32; 3],
+        radius: i32,
+        predicate: &impl Fn(u16) -> bool,
+    ) -> Vec<[i32; 3]> {
         let level = &self.me.world.levels[self.me.level];
-        level.poi.borrow_mut().in_range(predicate, center, radius, Occupancy::IsOccupied).into_iter().map(|record| record.pos).collect()
+        level
+            .poi
+            .borrow_mut()
+            .in_range(predicate, center, radius, Occupancy::IsOccupied)
+            .into_iter()
+            .map(|record| record.pos)
+            .collect()
     }
 }
 
 impl VillageView for MobCtx<'_> {
     fn sections_to_village(&mut self, [x, y, z]: [i32; 3]) -> i32 {
-        self.me.world.levels[self.me.level].poi.borrow().sections_to_village((x, y, z), &is_village_poi)
+        self.me.world.levels[self.me.level]
+            .poi
+            .borrow()
+            .sections_to_village((x, y, z), &is_village_poi)
     }
 
     fn level_random(&mut self) -> &mut LegacyRandom {
@@ -43,8 +57,15 @@ impl VillageView for MobCtx<'_> {
     }
 
     fn create_path_to_block(&mut self, block: [i32; 3], accuracy: i32) -> Option<Vec<[i32; 3]>> {
-        let created = self.navigate(|path, view, cache, walker| path.create_path_to(view, Some(cache), walker, block, accuracy));
-        let nodes = created.as_ref().map(|path| (0..path.node_count()).map(|index| path.node(index)).map(|node| [node.x, node.y, node.z]).collect());
+        let created = self.navigate(|path, view, cache, walker| {
+            path.create_path_to(view, Some(cache), walker, block, accuracy)
+        });
+        let nodes = created.as_ref().map(|path| {
+            (0..path.node_count())
+                .map(|index| path.node(index))
+                .map(|node| [node.x, node.y, node.z])
+                .collect()
+        });
         self.navigation.created = created;
         nodes
     }

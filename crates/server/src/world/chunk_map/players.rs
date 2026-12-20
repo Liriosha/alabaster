@@ -46,14 +46,26 @@ impl PlayerTickets {
         }
     }
 
-    pub fn add(&mut self, id: PlayerId, chunk: ChunkPos, ignored: bool, out: &mut Vec<TicketChange>) {
+    pub fn add(
+        &mut self,
+        id: PlayerId,
+        chunk: ChunkPos,
+        ignored: bool,
+        out: &mut Vec<TicketChange>,
+    ) {
         self.players.insert(id, Present { chunk, ignored });
         if !ignored {
             self.occupy(chunk, out);
         }
     }
 
-    pub fn moved(&mut self, id: PlayerId, chunk: ChunkPos, ignored: bool, out: &mut Vec<TicketChange>) {
+    pub fn moved(
+        &mut self,
+        id: PlayerId,
+        chunk: ChunkPos,
+        ignored: bool,
+        out: &mut Vec<TicketChange>,
+    ) {
         let next = Present { chunk, ignored };
         let previous = self.players.insert(id, next);
         if previous == Some(next) {
@@ -105,7 +117,9 @@ impl PlayerTickets {
         let mut visited: crate::world::pos_hash::PosSet<ChunkPos> = Default::default();
         for centre in std::mem::take(&mut self.touched) {
             for pos in square(centre, TRACKED_DISTANCE) {
-                if visited.insert(pos) && tracked_level(&self.flushed, pos) != tracked_level(&now, pos) {
+                if visited.insert(pos)
+                    && tracked_level(&self.flushed, pos) != tracked_level(&now, pos)
+                {
                     self.to_update.insert(pack(pos));
                 }
             }
@@ -114,7 +128,10 @@ impl PlayerTickets {
         for pos in self.to_update.iter().map(unpack) {
             let (old, new) = (tracked_level(&self.flushed, pos), tracked_level(&now, pos));
             events.push(Throttled::Moved(pos, new));
-            let (saw, sees) = (i32::from(old) <= self.view_distance, i32::from(new) <= self.view_distance);
+            let (saw, sees) = (
+                i32::from(old) <= self.view_distance,
+                i32::from(new) <= self.view_distance,
+            );
             match (saw, sees) {
                 (false, true) => events.push(Throttled::Submitted(pos, new)),
                 (true, false) => events.push(Throttled::Released(pos)),
@@ -136,7 +153,10 @@ impl PlayerTickets {
         let mut events = Vec::new();
         for pos in tracked.iter().map(unpack) {
             let level = tracked_level(&self.flushed, pos);
-            match (i32::from(level) <= self.view_distance, i32::from(level) <= distance) {
+            match (
+                i32::from(level) <= self.view_distance,
+                i32::from(level) <= distance,
+            ) {
                 (false, true) => events.push(Throttled::Submitted(pos, level)),
                 (true, false) => events.push(Throttled::Released(pos)),
                 _ => {}

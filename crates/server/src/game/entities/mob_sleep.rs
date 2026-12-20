@@ -14,13 +14,19 @@ pub const SLEEPING: i32 = 2;
 const BED_HEIGHT_ADJUSTMENT: f64 = 0.125;
 
 pub fn bed_position([x, y, z]: [i32; 3], height: f64) -> [f64; 3] {
-    [f64::from(x) + 0.5, f64::from(y) + height + BED_HEIGHT_ADJUSTMENT, f64::from(z) + 0.5]
+    [
+        f64::from(x) + 0.5,
+        f64::from(y) + height + BED_HEIGHT_ADJUSTMENT,
+        f64::from(z) + 0.5,
+    ]
 }
 
 pub fn sleeping_value(bed: Option<[i32; 3]>) -> EntityValue {
     let serializer = i32::from(calcite_data::data_serializers::OPTIONAL_BLOCK_POS);
     match bed {
-        Some(bed) => EntityValue::PresentBlockPos(serializer, calcite_protocol::play::pack_position(bed)),
+        Some(bed) => {
+            EntityValue::PresentBlockPos(serializer, calcite_protocol::play::pack_position(bed))
+        }
         None => EntityValue::Empty(serializer),
     }
 }
@@ -39,7 +45,9 @@ impl Game {
             entity.body.delta = [0.0; 3];
             entity.body.needs_sync = true;
             entity.data.set_pose(SLEEPING);
-            entity.data.set(LIVING_ENTITY_SLEEPING_POS_ID, sleeping_value(Some(bed)));
+            entity
+                .data
+                .set(LIVING_ENTITY_SLEEPING_POS_ID, sleeping_value(Some(bed)));
         }
         self.send_level_events(level);
     }
@@ -73,12 +81,20 @@ pub fn wake(entity: &mut Entity, world: &World, level: usize, effects: &mut Vec<
         let state = place.block(bed);
         let destroyed = place.bed_behavior(kind, bed).destroy_on_leave;
         effects.push(Effect::LeaveBed(bed, destroyed));
-        let arrival = rise_from_bed(world, level, (bed, destroyed), (bed_facing(state), entity.body.rotation[0]), entity.type_size());
+        let arrival = rise_from_bed(
+            world,
+            level,
+            (bed, destroyed),
+            (bed_facing(state), entity.body.rotation[0]),
+            entity.type_size(),
+        );
         entity.body.position = arrival.position;
         entity.body.rotation = [arrival.yaw, 0.0];
     }
     entity.data.set_pose(STANDING);
-    entity.data.set(LIVING_ENTITY_SLEEPING_POS_ID, sleeping_value(None));
+    entity
+        .data
+        .set(LIVING_ENTITY_SLEEPING_POS_ID, sleeping_value(None));
     if let Some(mind) = super::mob::villager_mind_mut(entity) {
         mind.memories.set(LAST_WOKEN, place.game_time());
     }

@@ -29,7 +29,11 @@ fn decode(id: Option<i32>) -> Option<usize> {
 
 pub(in super::super) fn beacon_data(holders: &Holders, pos: crate::world::blocks::Pos) -> Vec<i32> {
     match holders.level.beacon(pos) {
-        Some(beacon) => vec![beacon.levels, encode(beacon.primary), encode(beacon.secondary)],
+        Some(beacon) => vec![
+            beacon.levels,
+            encode(beacon.primary),
+            encode(beacon.secondary),
+        ],
         None => vec![0, NO_EFFECT, NO_EFFECT],
     }
 }
@@ -49,7 +53,12 @@ impl PlayListener {
         }
     }
 
-    pub(in crate::game::play) fn set_beacon(&mut self, primary: Option<i32>, secondary: Option<i32>, acting: &mut Acting) -> Result<(), Component> {
+    pub(in crate::game::play) fn set_beacon(
+        &mut self,
+        primary: Option<i32>,
+        secondary: Option<i32>,
+        acting: &mut Acting,
+    ) -> Result<(), Component> {
         let Some((pos, Station::Beacon)) = self.station() else {
             return Ok(());
         };
@@ -57,10 +66,15 @@ impl PlayListener {
             return Ok(());
         }
         let (primary, secondary) = (decode(primary), decode(secondary));
-        let levels = acting.world_level_mut().beacon(pos).map_or(0, |beacon| beacon.levels);
+        let levels = acting
+            .world_level_mut()
+            .beacon(pos)
+            .map_or(0, |beacon| beacon.levels);
         if self.input(PAYMENT_SLOT).is_none() || !validate_effects(primary, secondary, levels) {
             let description = self.described(acting.shared);
-            log::warn(&format!("Player {description} tried to set invalid beacon effects"));
+            log::warn(&format!(
+                "Player {description} tried to set invalid beacon effects"
+            ));
             return Err(Component::translatable(GENERIC_DISCONNECT, Vec::new()));
         }
         let level = acting.world_level_mut();
@@ -79,7 +93,8 @@ impl PlayListener {
             payment.count -= 1;
         }
         let payment = self.menus.active_mut().contents.craft[PAYMENT_SLOT].take();
-        self.menus.active_mut().contents.craft[PAYMENT_SLOT] = payment.filter(|stack| !stack.is_empty());
+        self.menus.active_mut().contents.craft[PAYMENT_SLOT] =
+            payment.filter(|stack| !stack.is_empty());
         Ok(())
     }
 }

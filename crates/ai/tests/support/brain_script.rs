@@ -1,11 +1,15 @@
 use std::collections::{HashMap, HashSet};
 
 use calcite_ai::brain::keys::{
-    ATTACK_COOLING_DOWN, ATTACK_TARGET, GOLEM_DETECTED_RECENTLY, NEAREST_HOSTILE, VISIBLE_VILLAGER_BABIES, AVOID_TARGET, BREED_TARGET, CANT_REACH_WALK_TARGET_SINCE, GAZE_COOLDOWN_TICKS, LOOK_TARGET, NEAREST_LIVING_ENTITIES,
-    NEAREST_PLAYERS, NEAREST_VISIBLE_ADULT, NEAREST_VISIBLE_ATTACKABLE_PLAYER, NEAREST_VISIBLE_PLAYER, PACIFIED, TEMPTATION_COOLDOWN_TICKS, TEMPTING_PLAYER,
-    WALK_TARGET,
+    ATTACK_COOLING_DOWN, ATTACK_TARGET, AVOID_TARGET, BREED_TARGET, CANT_REACH_WALK_TARGET_SINCE,
+    GAZE_COOLDOWN_TICKS, GOLEM_DETECTED_RECENTLY, LOOK_TARGET, NEAREST_HOSTILE,
+    NEAREST_LIVING_ENTITIES, NEAREST_PLAYERS, NEAREST_VISIBLE_ADULT,
+    NEAREST_VISIBLE_ATTACKABLE_PLAYER, NEAREST_VISIBLE_PLAYER, PACIFIED, TEMPTATION_COOLDOWN_TICKS,
+    TEMPTING_PLAYER, VISIBLE_VILLAGER_BABIES, WALK_TARGET,
 };
-use calcite_ai::brain::{Behavior, BrainView, Entities, EntityRef, MemoryKind, OneShot, PositionTracker, Trigger};
+use calcite_ai::brain::{
+    Behavior, BrainView, Entities, EntityRef, MemoryKind, OneShot, PositionTracker, Trigger,
+};
 use calcite_ai::{Controlled, Controls, Hops, Sensing};
 use calcite_random::LegacyRandom;
 
@@ -27,14 +31,30 @@ pub fn setup(seed: i64) -> World {
         .map(|index| {
             let x = offset(&mut script, 12.0);
             let z = offset(&mut script, 12.0);
-            Pig { id: 10 + index, position: [x, 0.0, z], age: 0, in_love: false, alive: true, panicking: false }
+            Pig {
+                id: 10 + index,
+                position: [x, 0.0, z],
+                age: 0,
+                in_love: false,
+                alive: true,
+                panicking: false,
+            }
         })
         .collect();
     let players = (0..2)
         .map(|index| {
             let x = offset(&mut script, 20.0);
             let z = offset(&mut script, 20.0);
-            Player { id: 20 + index, position: [x, 0.0, z], rotation: [0.0; 2], spectator: false, alive: true, visibility: 1.0, hands: [0, 0], creative: false }
+            Player {
+                id: 20 + index,
+                position: [x, 0.0, z],
+                rotation: [0.0; 2],
+                spectator: false,
+                alive: true,
+                visibility: 1.0,
+                hands: [0, 0],
+                creative: false,
+            }
         })
         .collect();
     World {
@@ -67,7 +87,10 @@ pub fn setup(seed: i64) -> World {
         lava: false,
         in_lava: false,
         hunt: Hunt::default(),
-        thinking: Thinking { level_random: LegacyRandom::new(seed + 2), ..Thinking::default() },
+        thinking: Thinking {
+            level_random: LegacyRandom::new(seed + 2),
+            ..Thinking::default()
+        },
     }
 }
 
@@ -79,14 +102,22 @@ pub fn tracker(world: &World, tracker: PositionTracker) -> String {
     match tracker {
         PositionTracker::Entity { id, .. } => format!("e{id}"),
         _ => {
-            let [x, y, z] = calcite_ai::brain::tracker_block(world, tracker).expect("block trackers have a block");
+            let [x, y, z] = calcite_ai::brain::tracker_block(world, tracker)
+                .expect("block trackers have a block");
             format!("b{x},{y},{z}")
         }
     }
 }
 
 pub fn ids(entities: Option<&Entities>) -> String {
-    entities.map_or("-".to_owned(), |entities| entities.0.iter().map(i32::to_string).collect::<Vec<_>>().join(","))
+    entities.map_or("-".to_owned(), |entities| {
+        entities
+            .0
+            .iter()
+            .map(i32::to_string)
+            .collect::<Vec<_>>()
+            .join(",")
+    })
 }
 
 pub fn single(entity: Option<EntityRef>) -> String {
@@ -95,10 +126,25 @@ pub fn single(entity: Option<EntityRef>) -> String {
 
 pub fn memories(world: &World) -> String {
     let memories = world.memories();
-    let look = memories.get_copy(LOOK_TARGET).map_or("-".to_owned(), |target| tracker(world, target));
-    let walk = memories.get_copy(WALK_TARGET).map_or("-".to_owned(), |walk| format!("{}/{}/{}", tracker(world, walk.target), bits(walk.speed), walk.close_enough));
-    let cant = memories.get_copy(CANT_REACH_WALK_TARGET_SINCE).map_or("-".to_owned(), |time| time.to_string());
-    let gaze = memories.get_copy(GAZE_COOLDOWN_TICKS).map_or("-".to_owned(), |ticks| ticks.to_string());
+    let look = memories
+        .get_copy(LOOK_TARGET)
+        .map_or("-".to_owned(), |target| tracker(world, target));
+    let walk = memories
+        .get_copy(WALK_TARGET)
+        .map_or("-".to_owned(), |walk| {
+            format!(
+                "{}/{}/{}",
+                tracker(world, walk.target),
+                bits(walk.speed),
+                walk.close_enough
+            )
+        });
+    let cant = memories
+        .get_copy(CANT_REACH_WALK_TARGET_SINCE)
+        .map_or("-".to_owned(), |time| time.to_string());
+    let gaze = memories
+        .get_copy(GAZE_COOLDOWN_TICKS)
+        .map_or("-".to_owned(), |ticks| ticks.to_string());
     let numbered = |value: Option<i32>| value.map_or("-".to_owned(), |value| value.to_string());
     format!(
         " look={look} walk={walk} path={} cant={cant} gaze={gaze} mobs={} players={} seen={} prey={} panic={} breed={} tempt={} cool={} attack={} cooling={} pacified={} avoid={} adult={} water={} hostile={} babies={} golem={}",

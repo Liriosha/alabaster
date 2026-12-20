@@ -61,9 +61,13 @@ const TRENCH: &[&str] = &[
     "setblock 31 -61 0 minecraft:smooth_stone_slab",
 ];
 const VICTIM: &str = "summon pig 31.5 -60.5 0.5 {NoAI:1b,Rotation:[0f,0f]}";
-const PUFFING: &str = "summon pufferfish 30.5 -61 0.5 {PersistenceRequired:1b,Rotation:[0f,0f],UUID:[I;1,2,3,60]}";
+const PUFFING: &str =
+    "summon pufferfish 30.5 -61 0.5 {PersistenceRequired:1b,Rotation:[0f,0f],UUID:[I;1,2,3,60]}";
 const PUFF_TICKS: u64 = 240;
-const PUFF_CHECKS: &[&str] = &["data get entity 00000001-0000-0002-0000-00030000003c PuffState", "data get entity 00000001-0000-0002-0000-00030000003c Pos"];
+const PUFF_CHECKS: &[&str] = &[
+    "data get entity 00000001-0000-0002-0000-00030000003c PuffState",
+    "data get entity 00000001-0000-0002-0000-00030000003c Pos",
+];
 const CLEAR: &[&str] = &["kill @e[type=!player]"];
 const DYING_TICKS: u64 = 25;
 const RESAVE: &[&str] = &[
@@ -74,33 +78,67 @@ const RESAVE: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "fishes", &[(OPERATOR, puffing), (OPERATOR, bucketing)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "fishes",
+        &[(OPERATOR, puffing), (OPERATOR, bucketing)],
+    )
 }
 
 fn newest(session: &Session, name: &str) -> i32 {
     let kind = type_id(name);
-    session.transcript.spawned.iter().rev().find(|(_, spawned)| *spawned == kind).map(|(id, _)| *id).expect("the fish was summoned")
+    session
+        .transcript
+        .spawned
+        .iter()
+        .rev()
+        .find(|(_, spawned)| *spawned == kind)
+        .map(|(id, _)| *id)
+        .expect("the fish was summoned")
 }
 
 fn scoop(target: i32) -> Vec<u8> {
-    play::interact(&play::InteractRequest { entity: target, hand: 0, location: [0.0, 0.1, 0.0], secondary: false })
+    play::interact(&play::InteractRequest {
+        entity: target,
+        hand: 0,
+        location: [0.0, 0.1, 0.0],
+        secondary: false,
+    })
 }
 
 fn bucketing(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     commands::run(session, POND);
-    session.step("scoops the salmon", &[scoop(newest(session, SALMON))], SETTLE);
+    session.step(
+        "scoops the salmon",
+        &[scoop(newest(session, SALMON))],
+        SETTLE,
+    );
     commands::run(session, &[BUCKET_CHECK]);
     commands::run(session, TROPICAL_SUMMON);
-    session.step("scoops the tropical fish", &[scoop(newest(session, TROPICAL))], SETTLE);
+    session.step(
+        "scoops the tropical fish",
+        &[scoop(newest(session, TROPICAL))],
+        SETTLE,
+    );
     commands::run(session, &[BUCKET_CHECK]);
     let hand = Sequence::default();
-    let release = play::use_item(&UseItemRequest { hand: 0, sequence: hand.next(), yaw: RELEASE_YAW, pitch: RELEASE_PITCH });
+    let release = play::use_item(&UseItemRequest {
+        hand: 0,
+        sequence: hand.next(),
+        yaw: RELEASE_YAW,
+        pitch: RELEASE_PITCH,
+    });
     session.step("releases the tropical fish", &[release], SETTLE);
     commands::run(session, &[BUCKET_CHECK]);
     commands::run(session, RELEASED);
     commands::run(session, PUFFER_SUMMON);
-    session.step("scoops the pufferfish", &[scoop(newest(session, PUFFER))], SETTLE);
+    session.step(
+        "scoops the pufferfish",
+        &[scoop(newest(session, PUFFER))],
+        SETTLE,
+    );
     commands::run(session, &[BUCKET_CHECK]);
     commands::run(session, ODD_VARIANTS);
     commands::run(session, RESAVE);

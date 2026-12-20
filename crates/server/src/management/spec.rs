@@ -92,7 +92,9 @@ impl Spec {
     }
 
     pub fn notification(&self, name: &str) -> Option<&Notification> {
-        self.notifications.iter().find(|notification| notification.name == name)
+        self.notifications
+            .iter()
+            .find(|notification| notification.name == name)
     }
 
     pub fn identifier(&self, name: &str) -> String {
@@ -105,7 +107,8 @@ impl Spec {
 }
 
 pub fn spec() -> &'static Spec {
-    SPEC.as_ref().expect("the management spec was checked at startup")
+    SPEC.as_ref()
+        .expect("the management spec was checked at startup")
 }
 
 pub fn check() -> Result<(), String> {
@@ -113,9 +116,24 @@ pub fn check() -> Result<(), String> {
     let texts = spec
         .components
         .iter()
-        .flat_map(|component| component.schema.iter().chain(component.properties.iter().map(|(_, schema)| schema)))
-        .chain(spec.methods.iter().flat_map(|method| method.param.iter().chain(std::iter::once(&method.result)).map(|(_, schema)| schema)))
-        .chain(spec.notifications.iter().flat_map(|notification| notification.param.iter().map(|(_, schema)| schema)));
+        .flat_map(|component| {
+            component
+                .schema
+                .iter()
+                .chain(component.properties.iter().map(|(_, schema)| schema))
+        })
+        .chain(spec.methods.iter().flat_map(|method| {
+            method
+                .param
+                .iter()
+                .chain(std::iter::once(&method.result))
+                .map(|(_, schema)| schema)
+        }))
+        .chain(
+            spec.notifications
+                .iter()
+                .flat_map(|notification| notification.param.iter().map(|(_, schema)| schema)),
+        );
     for text in texts {
         check_schema(spec, &schema(text)).map_err(|problem| format!("schema {text}: {problem}"))?;
     }
@@ -128,7 +146,14 @@ fn check_schema(spec: &Spec, schema: &Schema) -> Result<(), String> {
             Some(kind) => Err(format!("unknown type {kind}")),
             None => Ok(()),
         },
-        Schema::Reference(name) if spec.components.iter().any(|component| component.name == *name) => Ok(()),
+        Schema::Reference(name)
+            if spec
+                .components
+                .iter()
+                .any(|component| component.name == *name) =>
+        {
+            Ok(())
+        }
         Schema::Reference(name) => Err(format!("unknown component {name}")),
         Schema::Array(item) => check_schema(spec, item),
         Schema::Enum(values) if values.iter().all(|value| !value.is_empty()) => Ok(()),

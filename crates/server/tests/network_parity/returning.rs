@@ -5,36 +5,38 @@ use calcite_parity::{Helper, scratch_dir};
 
 use super::MANIFEST_DIR;
 use super::chunks::ROVER;
-use super::players::offline_uuid;
-use super::combat::{MEDIC, VICTIM};
-use super::containers::PEEKER;
-use super::enchanting_table::{ENCHANTER, SCHOLAR};
-use super::digging::{CREATOR, MINER, ONLOOKER};
-use super::designing::{ARCHITECT, WITNESS};
-use super::harvesting::{GARDENER, HARVESTER};
-use super::placing::{BUILDER, BYSTANDER};
-use super::reach::{HELPER, RANGER, VISITOR};
-use super::landing::FALLER;
 use super::climbing::CLIMBER;
+use super::combat::{MEDIC, VICTIM};
+use super::consuming::GLUTTON;
+use super::containers::PEEKER;
+use super::designing::{ARCHITECT, WITNESS};
+use super::digging::{CREATOR, MINER, ONLOOKER};
+use super::enchanting_table::{ENCHANTER, SCHOLAR};
 use super::gliding::GLIDER;
-use super::swimming::SWIMMER;
+use super::harvesting::{GARDENER, HARVESTER};
 use super::igniting::{KINDLER, STOKER};
-use super::signs::SCRIBE;
-use super::transforming::{FARMER, NEIGHBOR};
+use super::landing::FALLER;
+use super::parrots::PERCHER;
+use super::placing::{BUILDER, BYSTANDER};
+use super::players::offline_uuid;
+use super::reach::{HELPER, RANGER, VISITOR};
 use super::respawn::{HOARDER, PHOENIX};
 use super::sight::{STRIDER, WATCHER};
+use super::signs::SCRIBE;
 use super::stance::HOLDER;
-use super::consuming::GLUTTON;
+use super::swimming::SWIMMER;
+use super::transforming::{FARMER, NEIGHBOR};
 use super::using::{DINER, EATER};
-use super::parrots::PERCHER;
 
 pub const RETURNING: &str = "Returning";
 const WRITER: &str = "tests/network_parity/WritePlayer.java";
 const SOURCE_SUFFIX: &str = "_player.snbt";
 const PLAYER_DATA: &str = "players/data";
 pub const NAMES: [&str; 37] = [
-    RETURNING, HOLDER, WATCHER, STRIDER, ROVER, MEDIC, VICTIM, PHOENIX, HOARDER, FALLER, SWIMMER, CLIMBER, GLIDER, PERCHER, MINER, CREATOR, ONLOOKER, BUILDER, ARCHITECT,
-    BYSTANDER, VISITOR, RANGER, WITNESS, HELPER, PEEKER, HARVESTER, GARDENER, ENCHANTER, SCHOLAR, EATER, DINER, GLUTTON, FARMER, NEIGHBOR, STOKER, KINDLER, SCRIBE,
+    RETURNING, HOLDER, WATCHER, STRIDER, ROVER, MEDIC, VICTIM, PHOENIX, HOARDER, FALLER, SWIMMER,
+    CLIMBER, GLIDER, PERCHER, MINER, CREATOR, ONLOOKER, BUILDER, ARCHITECT, BYSTANDER, VISITOR,
+    RANGER, WITNESS, HELPER, PEEKER, HARVESTER, GARDENER, ENCHANTER, SCHOLAR, EATER, DINER,
+    GLUTTON, FARMER, NEIGHBOR, STOKER, KINDLER, SCRIBE,
 ];
 
 pub struct SavedPlayer {
@@ -54,8 +56,12 @@ pub fn saved_players() -> Vec<SavedPlayer> {
     NAMES
         .into_iter()
         .map(|name| {
-            let snbt = fs::read_to_string(source(name)).unwrap_or_else(|error| panic!("the saved player {name} can't be read: {error}"));
-            SavedPlayer { name, file: player_file(name, &snbt) }
+            let snbt = fs::read_to_string(source(name))
+                .unwrap_or_else(|error| panic!("the saved player {name} can't be read: {error}"));
+            SavedPlayer {
+                name,
+                file: player_file(name, &snbt),
+            }
         })
         .collect()
 }

@@ -24,10 +24,18 @@ struct VariantComponents {
     sound: &'static str,
 }
 
-const PIG: VariantComponents = VariantComponents { variant: "minecraft:pig/variant", sound: "minecraft:pig/sound_variant" };
-const COW: VariantComponents = VariantComponents { variant: "minecraft:cow/variant", sound: "minecraft:cow/sound_variant" };
-const CHICKEN: VariantComponents = VariantComponents { variant: "minecraft:chicken/variant", sound: "minecraft:chicken/sound_variant" };
-
+const PIG: VariantComponents = VariantComponents {
+    variant: "minecraft:pig/variant",
+    sound: "minecraft:pig/sound_variant",
+};
+const COW: VariantComponents = VariantComponents {
+    variant: "minecraft:cow/variant",
+    sound: "minecraft:cow/sound_variant",
+};
+const CHICKEN: VariantComponents = VariantComponents {
+    variant: "minecraft:chicken/variant",
+    sound: "minecraft:chicken/sound_variant",
+};
 
 fn reference(stack: &ItemStack, component: &str) -> Option<u32> {
     match stack.component(component) {
@@ -97,13 +105,25 @@ impl Entity {
             }
             MobKind::Hostile(_) => return super::mob::apply_sulfur_content(self, stack),
             MobKind::Nautilus(ref nautilus) => {
-                if let Some(id) = reference(stack, super::mob::nautilus::VARIANT_COMPONENT).filter(|_| nautilus.zombie) {
+                if let Some(id) = reference(stack, super::mob::nautilus::VARIANT_COMPONENT)
+                    .filter(|_| nautilus.zombie)
+                {
                     super::mob::nautilus::set_variant_id(&mut self.data, id);
                 }
                 return;
             }
             MobKind::Zombie(_) => return self.apply_zombie_villager_variant(stack),
-            MobKind::Raider(_) | MobKind::Guardian(_) | MobKind::Bat(_) | MobKind::Armadillo(_) | MobKind::Goat(_) | MobKind::Sniffer(_) | MobKind::Allay(_) | MobKind::Trader(_) | MobKind::Nether(_) | MobKind::HappyGhast(_) | MobKind::ArmorStand(_) => return,
+            MobKind::Raider(_)
+            | MobKind::Guardian(_)
+            | MobKind::Bat(_)
+            | MobKind::Armadillo(_)
+            | MobKind::Goat(_)
+            | MobKind::Sniffer(_)
+            | MobKind::Allay(_)
+            | MobKind::Trader(_)
+            | MobKind::Nether(_)
+            | MobKind::HappyGhast(_)
+            | MobKind::ArmorStand(_) => return,
         };
         let Some(variants) = mob.kind.variants() else {
             return;

@@ -27,20 +27,50 @@ const SCENE: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "drowning", &[(OPERATOR, drown)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "drowning",
+        &[(OPERATOR, drown)],
+    )
 }
 
 fn drown(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     for command in SCENE {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
-    let stand = MovePlayer { position: Some(STAND), rotation: None, on_ground: true, horizontal_collision: false };
-    session.step("stands still", &[play::move_player(&stand), play::client_tick_end()], SETTLE);
-    for (plan, ticks) in [("choke", CHOKE_TICKS), ("potions", POTION_TICKS), ("column", COLUMN_TICKS)] {
+    let stand = MovePlayer {
+        position: Some(STAND),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    };
+    session.step(
+        "stands still",
+        &[play::move_player(&stand), play::client_tick_end()],
+        SETTLE,
+    );
+    for (plan, ticks) in [
+        ("choke", CHOKE_TICKS),
+        ("potions", POTION_TICKS),
+        ("column", COLUMN_TICKS),
+    ] {
         let command = format!("function drowning:{plan}");
-        session.step(&format!("/{command}"), &[play::chat_command(&command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(&command)],
+            SETTLE,
+        );
         step_ticks_at_once(session, ticks);
     }
-    session.step("/tick unfreeze", &[play::chat_command("tick unfreeze")], SETTLE);
+    session.step(
+        "/tick unfreeze",
+        &[play::chat_command("tick unfreeze")],
+        SETTLE,
+    );
 }

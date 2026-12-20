@@ -23,11 +23,16 @@ fn mode_name(mode: &str) -> Tag {
 
 impl Game {
     fn assertion(&self, id: InfoId, message: Tag) -> TestError {
-        TestError::Assert { message, tick: self.game_tests.infos[id].tick }
+        TestError::Assert {
+            message,
+            tick: self.game_tests.infos[id].tick,
+        }
     }
 
     fn absolute_pos(&self, id: InfoId, relative: Pos) -> Pos {
-        let origin = self.info_test_box(id).map_or([0; 3], |test| start_corner(&test));
+        let origin = self
+            .info_test_box(id)
+            .map_or([0; 3], |test| start_corner(&test));
         let rotation = Rotation::ALL[self.game_tests.infos[id].rotation()];
         transform(offset(origin, relative), Mirror::None, rotation, origin)
     }
@@ -37,7 +42,9 @@ impl Game {
             return true;
         };
         let level = self.game_tests.infos[id].level;
-        (area.min[0] >> 4..=area.max[0] >> 4).all(|x| (area.min[2] >> 4..=area.max[2] >> 4).all(|z| self.entity_ticking(level, (x, z))))
+        (area.min[0] >> 4..=area.max[0] >> 4).all(|x| {
+            (area.min[2] >> 4..=area.max[2] >> 4).all(|z| self.entity_ticking(level, (x, z)))
+        })
     }
 
     pub(in crate::game) fn tick_test(&mut self, id: InfoId) {
@@ -85,7 +92,10 @@ impl Game {
         }
         let info = &mut self.game_tests.infos[id];
         if info.tick > info.test.max_ticks {
-            let message = Text::translatable("test.error.timeout.no_result", vec![Tag::Int(info.test.max_ticks)]);
+            let message = Text::translatable(
+                "test.error.timeout.no_result",
+                vec![Tag::Int(info.test.max_ticks)],
+            );
             info.error = Some(TestError::Timeout(message.into_tag()));
         }
     }
@@ -103,7 +113,9 @@ impl Game {
                 self.succeed_test(id);
                 Ok(())
             }
-            TestKind::Function(function) => Err(TestError::Unknown(format!("Trying to access missing test function: {function}"))),
+            TestKind::Function(function) => Err(TestError::Unknown(format!(
+                "Trying to access missing test function: {function}"
+            ))),
             TestKind::BlockBased => self.block_based_run(id),
         };
         if let Err(error) = result {
@@ -131,7 +143,11 @@ impl Game {
         };
         let area = test.structure_box();
         let spans = std::array::from_fn::<i32, 3, _>(|axis| area.max[axis] - area.min[axis] + 1);
-        let [x_size, y_size, z_size] = if self.game_tests.infos[id].rotation() % 2 == 1 { [spans[2], spans[1], spans[0]] } else { spans };
+        let [x_size, y_size, z_size] = if self.game_tests.infos[id].rotation() % 2 == 1 {
+            [spans[2], spans[1], spans[0]]
+        } else {
+            spans
+        };
         let level = &self.shared.world.levels[self.game_tests.infos[id].level];
         let test_block = Block::from_name("minecraft:test_block");
         let mut found = Vec::new();
@@ -148,15 +164,30 @@ impl Game {
         found
     }
 
-    fn test_block_entity(&self, id: InfoId, relative: Pos) -> Result<(Pos, bool, String), TestError> {
+    fn test_block_entity(
+        &self,
+        id: InfoId,
+        relative: Pos,
+    ) -> Result<(Pos, bool, String), TestError> {
         let absolute = self.absolute_pos(id, relative);
         let tick = self.game_tests.infos[id].tick;
-        let failure = |message: Text| TestError::AssertPos { message: message.into_tag(), absolute, relative, tick };
+        let failure = |message: Text| TestError::AssertPos {
+            message: message.into_tag(),
+            absolute,
+            relative,
+            tick,
+        };
         match self.shared.world.levels[self.game_tests.infos[id].level].block_entity(absolute) {
-            None => Err(failure(Text::translatable("test.error.missing_block_entity", Vec::new()))),
+            None => Err(failure(Text::translatable(
+                "test.error.missing_block_entity",
+                Vec::new(),
+            ))),
             Some(entity) => match &entity.data {
                 Data::TestBlock(test) => Ok((absolute, test.triggered, test.message.clone())),
-                _ => Err(failure(Text::translatable("test.error.wrong_block_entity", vec![Tag::String(type_name(entity.kind).to_owned())]))),
+                _ => Err(failure(Text::translatable(
+                    "test.error.wrong_block_entity",
+                    vec![Tag::String(type_name(entity.kind).to_owned())],
+                ))),
             },
         }
     }
@@ -164,10 +195,16 @@ impl Game {
     fn block_based_run(&mut self, id: InfoId) -> Result<(), TestError> {
         let starts = self.find_test_blocks(id, START);
         if starts.is_empty() {
-            return Err(self.assertion(id, Text::translatable("test_block.error.missing", vec![mode_name(START)]).into_tag()));
+            return Err(self.assertion(
+                id,
+                Text::translatable("test_block.error.missing", vec![mode_name(START)]).into_tag(),
+            ));
         }
         if starts.len() != 1 {
-            return Err(self.assertion(id, Text::translatable("test_block.error.too_many", vec![mode_name(START)]).into_tag()));
+            return Err(self.assertion(
+                id,
+                Text::translatable("test_block.error.too_many", vec![mode_name(START)]).into_tag(),
+            ));
         }
         let (start, _, _) = self.test_block_entity(id, starts[0])?;
         let level = self.game_tests.infos[id].level;
@@ -180,7 +217,10 @@ impl Game {
     fn block_based_tick(&mut self, id: InfoId) -> Result<(), TestError> {
         let accepts = self.find_test_blocks(id, ACCEPT);
         if accepts.is_empty() {
-            return Err(self.assertion(id, Text::translatable("test_block.error.missing", vec![mode_name(ACCEPT)]).into_tag()));
+            return Err(self.assertion(
+                id,
+                Text::translatable("test_block.error.missing", vec![mode_name(ACCEPT)]).into_tag(),
+            ));
         }
         for &pos in &accepts {
             if self.test_block_entity(id, pos)?.1 {

@@ -45,7 +45,12 @@ const FROZEN: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "scaffolding", &[(OPERATOR, build)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "scaffolding",
+        &[(OPERATOR, build)],
+    )
 }
 
 fn build(session: &mut Session) {

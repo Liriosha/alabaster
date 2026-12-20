@@ -1,18 +1,26 @@
 use calcite_ai::brain::behaviors::{
-    AnimalMakeLove, AnimalPanic, CountDownCooldownTicks, FollowTemptation, LongJumpMidJump, LongJumpToRandomPos, LookAtTargetSink, Lookable, MID_JUMP_TIME_OUT,
-    MoveToTargetSink, RANDOM_JUMP_TIME_OUT, RandomStroll, SetEntityLookTargetSometimes, SetWalkTargetFromLookTarget, StartAttacking, StopAttackingIfTargetInvalid,
-    SwimStroll, TriggerIf, TryFindLand, TryFindLandNearLiquid, TryLaySpawnOnFluidNearLand,
+    AnimalMakeLove, AnimalPanic, CountDownCooldownTicks, FollowTemptation, LongJumpMidJump,
+    LongJumpToRandomPos, LookAtTargetSink, Lookable, MID_JUMP_TIME_OUT, MoveToTargetSink,
+    RANDOM_JUMP_TIME_OUT, RandomStroll, SetEntityLookTargetSometimes, SetWalkTargetFromLookTarget,
+    StartAttacking, StopAttackingIfTargetInvalid, SwimStroll, TriggerIf, TryFindLand,
+    TryFindLandNearLiquid, TryLaySpawnOnFluidNearLand,
 };
 use calcite_ai::brain::keys::{LONG_JUMP_COOLDOWN_TICKS, TEMPTATION_COOLDOWN_TICKS};
-use calcite_ai::brain::mobs::frog::{
-    CROAK_TIME_OUT, Croak, FROG_TRIES_TO_FIND_LAND_NEAR, FrogAttackablesSensor, FrogLanding, IDLE_REQUIREMENTS, IDLE_SPEED, IN_WATER_SPEED, LAY_SPAWN_REQUIREMENTS,
-    LONG_JUMP_REQUIREMENTS, MAX_JUMP_VELOCITY_MULTIPLIER, MAX_LONG_JUMP_HEIGHT, MAX_LONG_JUMP_WIDTH, PANIC_SPEED, PREFERRED_BLOCKS_CHANCE, SWIM_REQUIREMENTS,
-    ShootTongue, TEMPTED_SPEED, TIME_BETWEEN_LONG_JUMPS, TONGUE_ERASED, TONGUE_REQUIREMENTS, TONGUE_TIME_OUT, can_attack, nearest_attackable,
-};
 use calcite_ai::brain::mobs::frog as frog_ai;
+use calcite_ai::brain::mobs::frog::{
+    CROAK_TIME_OUT, Croak, FROG_TRIES_TO_FIND_LAND_NEAR, FrogAttackablesSensor, FrogLanding,
+    IDLE_REQUIREMENTS, IDLE_SPEED, IN_WATER_SPEED, LAY_SPAWN_REQUIREMENTS, LONG_JUMP_REQUIREMENTS,
+    MAX_JUMP_VELOCITY_MULTIPLIER, MAX_LONG_JUMP_HEIGHT, MAX_LONG_JUMP_WIDTH, PANIC_SPEED,
+    PREFERRED_BLOCKS_CHANCE, SWIM_REQUIREMENTS, ShootTongue, TEMPTED_SPEED,
+    TIME_BETWEEN_LONG_JUMPS, TONGUE_ERASED, TONGUE_REQUIREMENTS, TONGUE_TIME_OUT, can_attack,
+    nearest_attackable,
+};
 use calcite_ai::brain::sensors::{HurtBySensor, NearestLivingEntitySensor, TemptingSensor};
 use calcite_ai::brain::village_sensors::IsInWaterSensor;
-use calcite_ai::brain::{Activity, ActivityData, Brain, Fixed, GateBehavior, MemoryKind, MemoryStatus, Memories, OneShot, OrderPolicy, PackedMemory, RunningPolicy};
+use calcite_ai::brain::{
+    Activity, ActivityData, Brain, Fixed, GateBehavior, Memories, MemoryKind, MemoryStatus,
+    OneShot, OrderPolicy, PackedMemory, RunningPolicy,
+};
 use calcite_ai::{MoveStyle, SmoothSwimming};
 use calcite_data::data_serializers::OPTIONAL_UNSIGNED_INT;
 use calcite_data::entity_data_ids::{FROG_DATA_TONGUE_TARGET_ID, FROG_DATA_VARIANT_ID};
@@ -22,11 +30,11 @@ use calcite_protocol::play::EntityValue;
 use calcite_random::{LegacyRandom, RandomSource};
 
 use super::ageable::{Animal, in_item_tag};
+use super::brain_build::{default_timed, timed, type_id};
 use super::navigation::Navigation;
 use super::spawn::{SpawnContext, select_variant};
 use super::thinker::Thinker;
 use super::variants::{key_in, set_key_in};
-use super::brain_build::{timed, default_timed, type_id};
 use super::view::MobCtx;
 use super::voice::{Voice, sound_id};
 use super::{MobBehavior, MobKind, MobSensor as BoxedSensor, MobState, mob_mut};
@@ -65,9 +73,15 @@ const SWIM_LAND_RANGE: i32 = 8;
 const SWIM_LAND_SPEED: f32 = 1.5;
 const LAY_LAND_RANGE: i32 = 8;
 const NO_TONGUE: i32 = 0;
-const WALK_ABSENT: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
-const SMOOTH_SWIMMING: SmoothSwimming =
-    SmoothSwimming { max_turn_x: 85, max_turn_y: 10, in_water_speed_modifier: 0.02, outside_water_speed_modifier: 0.1, apply_gravity: true };
+const WALK_ABSENT: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
+const SMOOTH_SWIMMING: SmoothSwimming = SmoothSwimming {
+    max_turn_x: 85,
+    max_turn_y: 10,
+    in_water_speed_modifier: 0.02,
+    outside_water_speed_modifier: 0.1,
+    apply_gravity: true,
+};
 
 #[derive(Default)]
 pub struct Frog {
@@ -97,7 +111,9 @@ impl Frog {
 pub fn constructed(mob: &mut MobState) {
     mob.navigation = Navigation::of(NavigationKind::Frog, &mob.living);
     mob.navigation.malus.set(PathType::Water, WATER_MALUS);
-    mob.navigation.malus.set(PathType::DropDown, DROP_DOWN_MALUS);
+    mob.navigation
+        .malus
+        .set(PathType::DropDown, DROP_DOWN_MALUS);
     mob.controls.movement.style = MoveStyle::SmoothSwimming(SMOOTH_SWIMMING);
 }
 
@@ -127,12 +143,20 @@ pub fn tongue_target(data: &SynchedData) -> Option<i32> {
 }
 
 pub fn tongue_value(target: Option<i32>) -> EntityValue {
-    EntityValue::Id(i32::from(OPTIONAL_UNSIGNED_INT), target.map_or(NO_TONGUE, |id| id + 1))
+    EntityValue::Id(
+        i32::from(OPTIONAL_UNSIGNED_INT),
+        target.map_or(NO_TONGUE, |id| id + 1),
+    )
 }
 
 pub fn finalize_spawn(entity: &mut Entity, context: &SpawnContext, random: &mut impl RandomSource) {
     if let Some(variant) = select_variant(VARIANT_REGISTRY, context, random) {
-        set_key_in(&mut entity.data, FROG_DATA_VARIANT_ID, VARIANT_REGISTRY, variant);
+        set_key_in(
+            &mut entity.data,
+            FROG_DATA_VARIANT_ID,
+            VARIANT_REGISTRY,
+            variant,
+        );
     }
     if let Some(thinker) = mob_mut(&mut entity.behavior).thinker.as_deref_mut() {
         frog_ai::init_memories(&mut thinker.mind.memories, random);
@@ -154,16 +178,39 @@ pub fn voice(voice: Voice) -> Option<u32> {
 }
 
 pub fn step_sound() -> StepSound {
-    StepSound::Fixed { sound: sound_id(STEP_SOUND).into(), volume: STEP_VOLUME, pitch: PITCH }
+    StepSound::Fixed {
+        sound: sound_id(STEP_SOUND).into(),
+        volume: STEP_VOLUME,
+        pitch: PITCH,
+    }
 }
 
 pub fn eating_sound(entity: &Entity) -> Effect {
-    let sound = Footstep { sound: sound_id(EAT_SOUND).into(), volume: LOUD, pitch: PITCH, position: entity.body.position };
-    Effect::Heard(Heard { sound, source: NEUTRAL, entity: true, except: None })
+    let sound = Footstep {
+        sound: sound_id(EAT_SOUND).into(),
+        volume: LOUD,
+        pitch: PITCH,
+        position: entity.body.position,
+    };
+    Effect::Heard(Heard {
+        sound,
+        source: NEUTRAL,
+        entity: true,
+        except: None,
+    })
 }
 
-pub fn travel(entity: &mut Entity, place: &Place, physique: &Physique, (input, speed): ([f32; 3], f32)) -> bool {
-    if !(is_frog(entity) || super::axolotl::is_axolotl(entity) || super::nautilus::is_nautilus(entity)) || !entity.in_water() {
+pub fn travel(
+    entity: &mut Entity,
+    place: &Place,
+    physique: &Physique,
+    (input, speed): ([f32; 3], f32),
+) -> bool {
+    if !(is_frog(entity)
+        || super::axolotl::is_axolotl(entity)
+        || super::nautilus::is_nautilus(entity))
+        || !entity.in_water()
+    {
         return false;
     }
     let body = &mut entity.body;
@@ -174,9 +221,6 @@ pub fn travel(entity: &mut Entity, place: &Place, physique: &Physique, (input, s
     super::swimming::float_while_ridden(entity);
     true
 }
-
-
-
 
 fn on_ground(mob: &MobCtx) -> bool {
     mob.me.body.on_ground
@@ -195,15 +239,25 @@ fn attackable(mob: &mut MobCtx) -> Option<i32> {
 }
 
 fn look_at_players() -> Box<MobBehavior> {
-    Box::new(OneShot::new(SetEntityLookTargetSometimes::new(Lookable::Kind(type_id(PLAYER)), PLAYER_LOOK_DISTANCE, PLAYER_LOOK_INTERVAL)))
+    Box::new(OneShot::new(SetEntityLookTargetSometimes::new(
+        Lookable::Kind(type_id(PLAYER)),
+        PLAYER_LOOK_DISTANCE,
+        PLAYER_LOOK_INTERVAL,
+    )))
 }
 
 fn start_attacking() -> Box<MobBehavior> {
-    Box::new(OneShot::new(StartAttacking::when(attack_allowed, attackable)))
+    Box::new(OneShot::new(StartAttacking::when(
+        attack_allowed,
+        attackable,
+    )))
 }
 
 fn look_walk() -> Box<MobBehavior> {
-    Box::new(OneShot::new(SetWalkTargetFromLookTarget::new(Fixed(IDLE_SPEED), LOOK_WALK_CLOSE_ENOUGH)))
+    Box::new(OneShot::new(SetWalkTargetFromLookTarget::new(
+        Fixed(IDLE_SPEED),
+        LOOK_WALK_CLOSE_ENOUGH,
+    )))
 }
 
 fn croak() -> Box<MobBehavior> {
@@ -230,10 +284,22 @@ fn idle() -> ActivityData<MobBehavior> {
     ];
     let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![
         (0, look_at_players()),
-        (0, timed(AnimalMakeLove::new(type_id(FROG)), (LOVE_DURATION, LOVE_DURATION))),
-        (1, default_timed(FollowTemptation::new(Fixed(TEMPTED_SPEED)))),
+        (
+            0,
+            timed(
+                AnimalMakeLove::new(type_id(FROG)),
+                (LOVE_DURATION, LOVE_DURATION),
+            ),
+        ),
+        (
+            1,
+            default_timed(FollowTemptation::new(Fixed(TEMPTED_SPEED))),
+        ),
         (2, start_attacking()),
-        (3, Box::new(OneShot::new(TryFindLand::new(LAND_RANGE, IDLE_SPEED)))),
+        (
+            3,
+            Box::new(OneShot::new(TryFindLand::new(LAND_RANGE, IDLE_SPEED))),
+        ),
         (4, Box::new(GateBehavior::run_one(&WALK_ABSENT, choices))),
     ];
     ActivityData::prioritized(Activity::Idle, behaviors).requiring(&IDLE_REQUIREMENTS)
@@ -242,16 +308,34 @@ fn idle() -> ActivityData<MobBehavior> {
 fn swim() -> ActivityData<MobBehavior> {
     let choices: Vec<(Box<MobBehavior>, i32)> = vec![
         (Box::new(OneShot::new(SwimStroll::new(IN_WATER_SPEED))), 1),
-        (Box::new(OneShot::new(RandomStroll::stroll_on_land(IDLE_SPEED, true))), 1),
+        (
+            Box::new(OneShot::new(RandomStroll::stroll_on_land(IDLE_SPEED, true))),
+            1,
+        ),
         (look_walk(), 1),
         (Box::new(OneShot::new(TriggerIf::new(in_water))), 5),
     ];
-    let gate = GateBehavior::new(&WALK_ABSENT, &[], OrderPolicy::Ordered, RunningPolicy::TryAll, choices);
+    let gate = GateBehavior::new(
+        &WALK_ABSENT,
+        &[],
+        OrderPolicy::Ordered,
+        RunningPolicy::TryAll,
+        choices,
+    );
     let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![
         (0, look_at_players()),
-        (1, default_timed(FollowTemptation::new(Fixed(TEMPTED_SPEED)))),
+        (
+            1,
+            default_timed(FollowTemptation::new(Fixed(TEMPTED_SPEED))),
+        ),
         (2, start_attacking()),
-        (3, Box::new(OneShot::new(TryFindLand::new(SWIM_LAND_RANGE, SWIM_LAND_SPEED)))),
+        (
+            3,
+            Box::new(OneShot::new(TryFindLand::new(
+                SWIM_LAND_RANGE,
+                SWIM_LAND_SPEED,
+            ))),
+        ),
         (5, Box::new(gate)),
     ];
     ActivityData::prioritized(Activity::Swim, behaviors).requiring(&SWIM_REQUIREMENTS)
@@ -267,7 +351,14 @@ fn lay_spawn() -> ActivityData<MobBehavior> {
     let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![
         (0, look_at_players()),
         (1, start_attacking()),
-        (2, Box::new(OneShot::new(TryFindLandNearLiquid::new(LAY_LAND_RANGE, IDLE_SPEED, FROG_TRIES_TO_FIND_LAND_NEAR)))),
+        (
+            2,
+            Box::new(OneShot::new(TryFindLandNearLiquid::new(
+                LAY_LAND_RANGE,
+                IDLE_SPEED,
+                FROG_TRIES_TO_FIND_LAND_NEAR,
+            ))),
+        ),
         (3, Box::new(OneShot::new(TryLaySpawnOnFluidNearLand))),
         (4, Box::new(GateBehavior::run_one(&[], choices))),
     ];
@@ -275,24 +366,45 @@ fn lay_spawn() -> ActivityData<MobBehavior> {
 }
 
 fn tongue() -> ActivityData<MobBehavior> {
-    let behaviors: Vec<Box<MobBehavior>> =
-        vec![Box::new(OneShot::new(StopAttackingIfTargetInvalid::new())), timed(ShootTongue::default(), (TONGUE_TIME_OUT, TONGUE_TIME_OUT))];
-    ActivityData::ranked(Activity::Tongue, 0, behaviors).requiring(&TONGUE_REQUIREMENTS).erasing(&TONGUE_ERASED)
+    let behaviors: Vec<Box<MobBehavior>> = vec![
+        Box::new(OneShot::new(StopAttackingIfTargetInvalid::new())),
+        timed(ShootTongue::default(), (TONGUE_TIME_OUT, TONGUE_TIME_OUT)),
+    ];
+    ActivityData::ranked(Activity::Tongue, 0, behaviors)
+        .requiring(&TONGUE_REQUIREMENTS)
+        .erasing(&TONGUE_ERASED)
 }
 
 fn long_jump() -> ActivityData<MobBehavior> {
-    let jump = LongJumpToRandomPos::landing_on(TIME_BETWEEN_LONG_JUMPS, MAX_LONG_JUMP_HEIGHT, MAX_LONG_JUMP_WIDTH, MAX_JUMP_VELOCITY_MULTIPLIER, FrogLanding)
-        .preferring(PREFERRED_BLOCKS_CHANCE);
+    let jump = LongJumpToRandomPos::landing_on(
+        TIME_BETWEEN_LONG_JUMPS,
+        MAX_LONG_JUMP_HEIGHT,
+        MAX_LONG_JUMP_WIDTH,
+        MAX_JUMP_VELOCITY_MULTIPLIER,
+        FrogLanding,
+    )
+    .preferring(PREFERRED_BLOCKS_CHANCE);
     let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![
-        (0, timed(LongJumpMidJump::new(TIME_BETWEEN_LONG_JUMPS), (MID_JUMP_TIME_OUT, MID_JUMP_TIME_OUT))),
+        (
+            0,
+            timed(
+                LongJumpMidJump::new(TIME_BETWEEN_LONG_JUMPS),
+                (MID_JUMP_TIME_OUT, MID_JUMP_TIME_OUT),
+            ),
+        ),
         (1, timed(jump, (RANDOM_JUMP_TIME_OUT, RANDOM_JUMP_TIME_OUT))),
     ];
     ActivityData::prioritized(Activity::LongJump, behaviors).requiring(&LONG_JUMP_REQUIREMENTS)
 }
 
 pub fn make_brain(packed: Vec<PackedMemory>, random: &mut LegacyRandom) -> Thinker {
-    let sensors: Vec<Box<BoxedSensor>> =
-        vec![Box::new(NearestLivingEntitySensor), Box::new(HurtBySensor), Box::new(FrogAttackablesSensor), Box::new(TemptingSensor), Box::new(IsInWaterSensor)];
+    let sensors: Vec<Box<BoxedSensor>> = vec![
+        Box::new(NearestLivingEntitySensor),
+        Box::new(HurtBySensor),
+        Box::new(FrogAttackablesSensor),
+        Box::new(TemptingSensor),
+        Box::new(IsInWaterSensor),
+    ];
     let activities = vec![core(), idle(), swim(), lay_spawn(), tongue(), long_jump()];
     let (brain, mind) = Brain::build::<MobCtx<'_>>(sensors, activities, packed, random);
     Thinker { mind, brain }

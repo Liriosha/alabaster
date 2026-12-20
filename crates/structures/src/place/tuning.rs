@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
+use calcite_data::Block;
 use serde::de::Error;
 use serde::{Deserialize, Deserializer};
-use calcite_data::Block;
 
 const PLACEMENT: &str = include_str!("../../data/placement.toml");
 
@@ -117,11 +117,20 @@ pub struct Placement {
 pub fn placement() -> &'static Placement {
     static PARSED: OnceLock<Placement> = OnceLock::new();
     PARSED.get_or_init(|| {
-        let raw: Raw = toml::from_str(PLACEMENT).unwrap_or_else(|error| panic!("data/placement.toml is invalid: {error}"));
+        let raw: Raw = toml::from_str(PLACEMENT)
+            .unwrap_or_else(|error| panic!("data/placement.toml is invalid: {error}"));
         Placement {
             steps: raw.steps,
-            shape_check_blocks: raw.shape_check_blocks.into_iter().map(|known| known.0).collect(),
-            replaceable_by_structures: raw.replaceable_by_structures.into_iter().map(|known| known.0).collect(),
+            shape_check_blocks: raw
+                .shape_check_blocks
+                .into_iter()
+                .map(|known| known.0)
+                .collect(),
+            replaceable_by_structures: raw
+                .replaceable_by_structures
+                .into_iter()
+                .map(|known| known.0)
+                .collect(),
             loot: raw.loot,
             ocean_ruin: raw.ocean_ruin,
             ruined_portal: raw.ruined_portal,

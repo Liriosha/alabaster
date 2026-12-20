@@ -127,7 +127,9 @@ impl<'a, G: LightChunkGetter> ChunkCache<'a, G> {
         ChunkCache {
             getter,
             entries: [const { None }; CACHED_CHUNKS],
-            bedrock: Block::from_name("minecraft:bedrock").expect("bedrock is a block").default_state(),
+            bedrock: Block::from_name("minecraft:bedrock")
+                .expect("bedrock is a block")
+                .default_state(),
         }
     }
 
@@ -153,7 +155,11 @@ impl<'a, G: LightChunkGetter> ChunkCache<'a, G> {
     }
 
     #[inline(always)]
-    pub(crate) fn chunk_at(&mut self, chunk_x: i32, chunk_z: i32) -> (Option<&G::Blocks<'a>>, BlockState) {
+    pub(crate) fn chunk_at(
+        &mut self,
+        chunk_x: i32,
+        chunk_z: i32,
+    ) -> (Option<&G::Blocks<'a>>, BlockState) {
         let bedrock = self.bedrock;
         (self.chunk(chunk_x, chunk_z), bedrock)
     }

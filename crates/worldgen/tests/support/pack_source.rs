@@ -11,7 +11,12 @@ pub struct PackSource {
 
 impl PackSource {
     pub fn new(root: &str) -> PackSource {
-        PackSource { root: PathBuf::from(root).join("data"), vanilla: VanillaSource { version: VERSION_ID.to_owned() } }
+        PackSource {
+            root: PathBuf::from(root).join("data"),
+            vanilla: VanillaSource {
+                version: VERSION_ID.to_owned(),
+            },
+        }
     }
 
     pub fn pack_files(&self, folder: &str) -> Vec<File> {
@@ -25,10 +30,21 @@ impl PackSource {
             let mut found = Vec::new();
             walk(&top, &mut found);
             for path in found {
-                let relative = path.strip_prefix(&top).expect("walked files sit in their folder");
-                let relative = relative.components().map(|part| part.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>().join("/");
+                let relative = path
+                    .strip_prefix(&top)
+                    .expect("walked files sit in their folder");
+                let relative = relative
+                    .components()
+                    .map(|part| part.as_os_str().to_string_lossy().into_owned())
+                    .collect::<Vec<_>>()
+                    .join("/");
                 let text = fs::read_to_string(&path).map_err(|error| error.to_string());
-                files.push(File { id: format!("{name}:{relative}"), pack: "file/custom".to_owned(), known: None, text });
+                files.push(File {
+                    id: format!("{name}:{relative}"),
+                    pack: "file/custom".to_owned(),
+                    known: None,
+                    text,
+                });
             }
         }
         files
@@ -57,7 +73,12 @@ fn sort_key(file: &File) -> (String, String) {
 impl Source for PackSource {
     fn files(&self, folder: &str) -> Vec<File> {
         let ours = self.pack_files(folder);
-        let mut files: Vec<File> = self.vanilla.files(folder).into_iter().filter(|file| ours.iter().all(|own| own.id != file.id)).collect();
+        let mut files: Vec<File> = self
+            .vanilla
+            .files(folder)
+            .into_iter()
+            .filter(|file| ours.iter().all(|own| own.id != file.id))
+            .collect();
         files.extend(ours);
         files.sort_by_key(sort_key);
         files
@@ -65,7 +86,14 @@ impl Source for PackSource {
 
     fn tag_exists(&self, registry: &str, tag: &str) -> bool {
         let folder = registry.strip_prefix("minecraft:").unwrap_or(registry);
-        let own = tag.split_once(':').is_some_and(|(namespace, path)| self.root.join(namespace).join("tags").join(folder).join(format!("{path}.json")).is_file());
+        let own = tag.split_once(':').is_some_and(|(namespace, path)| {
+            self.root
+                .join(namespace)
+                .join("tags")
+                .join(folder)
+                .join(format!("{path}.json"))
+                .is_file()
+        });
         own || self.vanilla.tag_exists(registry, tag)
     }
 }

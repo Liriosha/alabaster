@@ -37,7 +37,10 @@ pub fn mind(entity: &Entity) -> Option<&calcite_ai::BeeMind> {
 }
 
 pub fn is_bee(entity: &Entity) -> bool {
-    matches!(state(entity).map(|mob| &mob.kind), Some(MobKind::Fauna(Fauna::Bee(_))))
+    matches!(
+        state(entity).map(|mob| &mob.kind),
+        Some(MobKind::Fauna(Fauna::Bee(_)))
+    )
 }
 
 pub fn custom_server_ai_step(ctx: &mut MobCtx<'_>) {
@@ -47,12 +50,20 @@ pub fn custom_server_ai_step(ctx: &mut MobCtx<'_>) {
     let Some(bee) = ctx.bee.as_deref_mut() else {
         return;
     };
-    bee.under_water_ticks = if in_water { bee.under_water_ticks + 1 } else { 0 };
+    bee.under_water_ticks = if in_water {
+        bee.under_water_ticks + 1
+    } else {
+        0
+    };
     bee.drowning = bee.under_water_ticks > DROWN_AFTER;
     if stung {
         bee.time_since_sting += 1;
         let ticks = bee.time_since_sting;
-        bee.dying = ticks % STING_DEATH_CHECK == 0 && ctx.random.next_int_bounded((STING_DEATH_COUNTDOWN - ticks).clamp(1, STING_DEATH_COUNTDOWN)) == 0;
+        bee.dying = ticks % STING_DEATH_CHECK == 0
+            && ctx
+                .random
+                .next_int_bounded((STING_DEATH_COUNTDOWN - ticks).clamp(1, STING_DEATH_COUNTDOWN))
+                == 0;
     }
     if !nectar {
         bee.ticks_without_nectar += 1;
@@ -74,11 +85,23 @@ pub fn after_think(entity: &mut Entity, place: &HurtPlace, effects: &mut Vec<Eff
     let drowning = std::mem::take(&mut bee.mind.drowning);
     let dying = std::mem::take(&mut bee.mind.dying);
     if drowning {
-        hurt(entity, &DamageSource::of(DROWN.get()), DROWN_DAMAGE, place, effects);
+        hurt(
+            entity,
+            &DamageSource::of(DROWN.get()),
+            DROWN_DAMAGE,
+            place,
+            effects,
+        );
     }
     if dying {
         let amount = health(&entity.data);
-        hurt(entity, &DamageSource::of(GENERIC.get()), amount, place, effects);
+        hurt(
+            entity,
+            &DamageSource::of(GENERIC.get()),
+            amount,
+            place,
+            effects,
+        );
     }
 }
 
@@ -91,7 +114,9 @@ pub struct Moment {
 
 pub fn ai_step(entity: &mut Entity, moment: &Moment) {
     let stung = flag(&entity.data, FLAG_HAS_STUNG);
-    let close = moment.target_distance_sqr.is_some_and(|distance| distance < ROLL_DISTANCE_SQR);
+    let close = moment
+        .target_distance_sqr
+        .is_some_and(|distance| distance < ROLL_DISTANCE_SQR);
     set_flag(&mut entity.data, FLAG_ROLL, moment.angry && !stung && close);
     let Some(bee) = bee_mut(entity) else {
         return;
@@ -106,7 +131,10 @@ pub fn nectar_drips(entity: &mut Entity, level_random: &mut LegacyRandom) {
     let Some(crops) = bee_mut(entity).map(|bee| bee.mind.crops_grown_since_pollination) else {
         return;
     };
-    if !flag(&entity.data, FLAG_HAS_NECTAR) || crops >= MAX_CROPS_GROWABLE || entity.random.next_float() >= DRIP_CHANCE {
+    if !flag(&entity.data, FLAG_HAS_NECTAR)
+        || crops >= MAX_CROPS_GROWABLE
+        || entity.random.next_float() >= DRIP_CHANCE
+    {
         return;
     }
     let mut drop = 0;

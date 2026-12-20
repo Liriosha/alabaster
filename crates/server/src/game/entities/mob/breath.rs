@@ -18,7 +18,8 @@ use crate::physics::remembered_in_wall;
 
 const CAN_BREATHE_UNDER_WATER: &str = "minecraft:can_breathe_under_water";
 const BUBBLE_COLUMN: &str = "minecraft:bubble_column";
-static BUBBLE_COLUMN_BLOCK: LazyLock<Block> = LazyLock::new(|| Block::from_name(BUBBLE_COLUMN).expect("a vanilla block"));
+static BUBBLE_COLUMN_BLOCK: LazyLock<Block> =
+    LazyLock::new(|| Block::from_name(BUBBLE_COLUMN).expect("a vanilla block"));
 const DISMOUNTS_UNDERWATER: &str = "minecraft:dismounts_underwater";
 const AIR_REFILL: i32 = 4;
 const DROWNED_AIR: i32 = -20;
@@ -49,11 +50,17 @@ fn decreased(entity: &mut Entity) -> i32 {
     if super::golem::holds_breath(entity) {
         return air;
     }
-    let Entity { random, behavior, .. } = entity;
+    let Entity {
+        random, behavior, ..
+    } = entity;
     let attributes = &mut mob_mut(behavior).living.attributes;
     attributes.ensure(OXYGEN_BONUS);
     let bonus = attributes.value(OXYGEN_BONUS);
-    if bonus > 0.0 && random.next_double() >= 1.0 / (bonus + 1.0) { air } else { air - 1 }
+    if bonus > 0.0 && random.next_double() >= 1.0 / (bonus + 1.0) {
+        air
+    } else {
+        air - 1
+    }
 }
 
 pub fn breathe(entity: &mut Entity, place: &Place, effects: &mut Vec<Effect>) {
@@ -63,7 +70,9 @@ pub fn breathe(entity: &mut Entity, place: &Place, effects: &mut Vec<Effect>) {
     }
     let [x, y, z] = entity.body.position;
     let eye = [x, y + f64::from(entity.size().eye_height), z].map(|axis| axis.floor() as i32);
-    if !entity.eye_in_water() || place.world.block_state(place.level, eye).block() == *BUBBLE_COLUMN_BLOCK {
+    if !entity.eye_in_water()
+        || place.world.block_state(place.level, eye).block() == *BUBBLE_COLUMN_BLOCK
+    {
         if entity.data.air() < max_air(entity) {
             let air = refilled(entity);
             entity.data.set_air(air);
@@ -71,16 +80,30 @@ pub fn breathe(entity: &mut Entity, place: &Place, effects: &mut Vec<Effect>) {
         return;
     }
     let active = &mob_mut(&mut entity.behavior).living.effects;
-    let water_breathing = active.has(WATER_BREATHING) || active.has(CONDUIT_POWER) || active.has(BREATH_OF_THE_NAUTILUS);
-    let refills = !active.has(BREATH_OF_THE_NAUTILUS) || active.has(WATER_BREATHING) || active.has(CONDUIT_POWER);
-    let breathes = in_entity_tag(entity.kind, CAN_BREATHE_UNDER_WATER) || super::happy_ghast::breathes_under_water(entity);
+    let water_breathing = active.has(WATER_BREATHING)
+        || active.has(CONDUIT_POWER)
+        || active.has(BREATH_OF_THE_NAUTILUS);
+    let refills = !active.has(BREATH_OF_THE_NAUTILUS)
+        || active.has(WATER_BREATHING)
+        || active.has(CONDUIT_POWER);
+    let breathes = in_entity_tag(entity.kind, CAN_BREATHE_UNDER_WATER)
+        || super::happy_ghast::breathes_under_water(entity);
     if !breathes && !super::hostile::sulfur_swallowed(entity) && !water_breathing {
         let air = decreased(entity);
         entity.data.set_air(air);
         if entity.data.air() <= DROWNED_AIR {
             entity.data.set_air(0);
-            effects.push(Effect::ToTrackers(play::entity_event(entity.id, DROWN_EVENT)));
-            hurt(entity, &DamageSource::of(DROWN.get()), DROWN_DAMAGE, place, effects);
+            effects.push(Effect::ToTrackers(play::entity_event(
+                entity.id,
+                DROWN_EVENT,
+            )));
+            hurt(
+                entity,
+                &DamageSource::of(DROWN.get()),
+                DROWN_DAMAGE,
+                place,
+                effects,
+            );
         }
     } else if entity.data.air() < max_air(entity) && refills {
         let air = refilled(entity);
@@ -92,7 +115,6 @@ pub fn breathe(entity: &mut Entity, place: &Place, effects: &mut Vec<Effect>) {
     }
 }
 
-
 pub fn suffocate(entity: &mut Entity, place: &Place, effects: &mut Vec<Effect>) {
     let alive = !entity.removed && health(&entity.data) > 0.0;
     if !alive || entity.no_physics {
@@ -101,7 +123,21 @@ pub fn suffocate(entity: &mut Entity, place: &Place, effects: &mut Vec<Effect>) 
     let size = entity.size();
     let [x, y, z] = entity.body.position;
     let sleeping = crate::game::entities::mob_sleep::is_sleeping(entity);
-    if !sleeping && remembered_in_wall(place.world, place.level, [x, y + f64::from(size.eye_height), z], size.width, &mut entity.body.wall_memo) {
-        hurt(entity, &DamageSource::of(IN_WALL.get()), IN_WALL_DAMAGE, place, effects);
+    if !sleeping
+        && remembered_in_wall(
+            place.world,
+            place.level,
+            [x, y + f64::from(size.eye_height), z],
+            size.width,
+            &mut entity.body.wall_memo,
+        )
+    {
+        hurt(
+            entity,
+            &DamageSource::of(IN_WALL.get()),
+            IN_WALL_DAMAGE,
+            place,
+            effects,
+        );
     }
 }

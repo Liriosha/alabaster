@@ -35,7 +35,11 @@ impl ChunkMap {
     pub(super) fn level_reported(&mut self, pos: ChunkPos, old: u8, new: u8) {
         let (was, now) = (FullStatus::of_level(old), FullStatus::of_level(new));
         let mut cancelled = now < was;
-        for status in [FullStatus::Full, FullStatus::BlockTicking, FullStatus::EntityTicking] {
+        for status in [
+            FullStatus::Full,
+            FullStatus::BlockTicking,
+            FullStatus::EntityTicking,
+        ] {
             if was < status && status <= now {
                 self.reports.scheduled.push((pos, status));
                 cancelled = true;
@@ -65,7 +69,11 @@ impl ChunkMap {
             }
         }
         let holders = &self.holders;
-        self.reports.queue.make_contiguous()[from..].sort_by_key(|report| holders.get(&report.pos()).map_or(u8::MAX, |holder| holder.level));
+        self.reports.queue.make_contiguous()[from..].sort_by_key(|report| {
+            holders
+                .get(&report.pos())
+                .map_or(u8::MAX, |holder| holder.level)
+        });
     }
 
     pub(super) fn confirm(&mut self, pos: ChunkPos, status: FullStatus) {
@@ -119,12 +127,20 @@ impl ChunkMap {
         if self.reports.queue.iter().any(queued) {
             return true;
         }
-        let Some(holder) = self.holders.get(&pos).filter(|holder| holder.promoted >= FullStatus::Full) else {
+        let Some(holder) = self
+            .holders
+            .get(&pos)
+            .filter(|holder| holder.promoted >= FullStatus::Full)
+        else {
             return false;
         };
         match holder.confirming {
-            Some(FullStatus::BlockTicking) => self.range_readiness(pos, 1) != Readiness::Unavailable,
-            Some(FullStatus::EntityTicking) => self.range_readiness(pos, 2) != Readiness::Unavailable,
+            Some(FullStatus::BlockTicking) => {
+                self.range_readiness(pos, 1) != Readiness::Unavailable
+            }
+            Some(FullStatus::EntityTicking) => {
+                self.range_readiness(pos, 2) != Readiness::Unavailable
+            }
             _ => false,
         }
     }

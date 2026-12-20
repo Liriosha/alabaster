@@ -40,7 +40,9 @@ const RESAVE: &[&str] = &[
 ];
 const DYING_TICKS: u64 = 25;
 const ZOMBIE: &str = r#"summon zombie 5.5 -59 0.5 {UUID:[I;7,7,4,1],Rotation:[0f,0f],attributes:[{id:"minecraft:movement_speed",base:0.0d}]}"#;
-const HUSK: &[&str] = &[r#"summon husk 5.5 -59 1.5 {UUID:[I;7,7,4,2],Rotation:[0f,0f],attributes:[{id:"minecraft:movement_speed",base:0.0d}]}"#];
+const HUSK: &[&str] = &[
+    r#"summon husk 5.5 -59 1.5 {UUID:[I;7,7,4,2],Rotation:[0f,0f],attributes:[{id:"minecraft:movement_speed",base:0.0d}]}"#,
+];
 const SOAK_TICKS: u64 = 4;
 const SOON: &[&str] = &[
     "execute as @e[type=zombie] run data merge entity @s {DrownedConversionTime:2}",
@@ -52,10 +54,18 @@ const CONVERTED: &[&str] = &[
     r#"execute if entity @e[type=zombie,nbt={attributes:[{id:"minecraft:knockback_resistance",modifiers:[{id:"minecraft:random_spawn_bonus"}]}]}]"#,
     "execute unless entity @e[type=husk]",
 ];
-const SILENCED: &[&str] = &["execute as @e[type=!player] run data merge entity @s {Silent:1b}", "kill @e[type=!player]"];
+const SILENCED: &[&str] = &[
+    "execute as @e[type=!player] run data merge entity @s {Silent:1b}",
+    "kill @e[type=!player]",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "drowned", &[(OPERATOR, saved), (OPERATOR, drowning)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "drowned",
+        &[(OPERATOR, saved), (OPERATOR, drowning)],
+    )
 }
 
 fn saved(session: &mut Session) {

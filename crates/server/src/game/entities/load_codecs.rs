@@ -1,7 +1,7 @@
 use calcite_codec::{self as codec, DataResult, Either, Message, either};
 use calcite_data::{entity_type_id, identifier};
-use calcite_nbt::{Compound, Tag};
 use calcite_items::Context;
+use calcite_nbt::{Compound, Tag};
 
 use crate::game::commands::CommandItems;
 
@@ -23,7 +23,10 @@ pub fn fixed<'a, T: Copy + Default, const N: usize>(values: Vec<T>) -> DataResul
 }
 
 pub fn vector(tag: &Tag) -> DataResult<'_, [f64; 3]> {
-    codec::list(tag, |element| codec::number(element).map(codec::Number::double_value)).flat_map(fixed)
+    codec::list(tag, |element| {
+        codec::number(element).map(codec::Number::double_value)
+    })
+    .flat_map(fixed)
 }
 
 pub fn rotation(tag: &Tag) -> DataResult<'_, [f32; 2]> {
@@ -47,7 +50,10 @@ fn fixed_ints<const N: usize>(tag: &Tag) -> DataResult<'_, [i32; N]> {
 }
 
 pub fn uuid(tag: &Tag) -> DataResult<'_, u128> {
-    fixed_ints::<4>(tag).map(|ints| ints.iter().fold(0, |uuid, &part| uuid << 32 | u128::from(part as u32)))
+    fixed_ints::<4>(tag).map(|ints| {
+        ints.iter()
+            .fold(0, |uuid, &part| uuid << 32 | u128::from(part as u32))
+    })
 }
 
 pub fn block_pos(tag: &Tag) -> DataResult<'_, [i32; 3]> {
@@ -55,9 +61,11 @@ pub fn block_pos(tag: &Tag) -> DataResult<'_, [i32; 3]> {
 }
 
 pub fn named<'a>(tag: &'a Tag, names: &[&str]) -> DataResult<'a, usize> {
-    codec::string(tag).flat_map(|name| match names.iter().position(|candidate| *candidate == name) {
-        Some(index) => DataResult::Success(index),
-        None => DataResult::error(move || format!("Unknown element name: {name}")),
+    codec::string(tag).flat_map(|name| {
+        match names.iter().position(|candidate| *candidate == name) {
+            Some(index) => DataResult::Success(index),
+            None => DataResult::error(move || format!("Unknown element name: {name}")),
+        }
     })
 }
 
@@ -103,13 +111,20 @@ pub fn tag_list(tag: &Tag) -> DataResult<'_, Vec<String>> {
             return DataResult::Success(tags);
         }
         tags.truncate(MAX_TAGS);
-        DataResult::Error(Message::new(move || format!("List is too long: {total}, expected range [0-{MAX_TAGS}]")), Some(tags))
+        DataResult::Error(
+            Message::new(move || {
+                format!("List is too long: {total}, expected range [0-{MAX_TAGS}]")
+            }),
+            Some(tags),
+        )
     })
 }
 
 pub fn identifier_of(tag: &Tag) -> DataResult<'_, String> {
     codec::string(tag).flat_map(|text| match identifier::read(&text) {
-        Err(message) => DataResult::error(move || format!("Not a valid resource location: {text} {message}")),
+        Err(message) => {
+            DataResult::error(move || format!("Not a valid resource location: {text} {message}"))
+        }
         Ok(id) => DataResult::Success(id),
     })
 }
@@ -117,6 +132,8 @@ pub fn identifier_of(tag: &Tag) -> DataResult<'_, String> {
 pub fn entity_kind(tag: &Tag) -> DataResult<'_, usize> {
     identifier_of(tag).flat_map(|id| match entity_type_id(&id) {
         Some(kind) => DataResult::Success(kind),
-        None => DataResult::error(move || format!("Unknown registry key in ResourceKey[minecraft:root / {ENTITY_TYPES}]: {id}")),
+        None => DataResult::error(move || {
+            format!("Unknown registry key in ResourceKey[minecraft:root / {ENTITY_TYPES}]: {id}")
+        }),
     })
 }

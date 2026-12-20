@@ -1,4 +1,6 @@
-use calcite_ai::{BeggarView, CombatView, Combatant, LlamaWaryView, NeutralView, Owner, TamableView};
+use calcite_ai::{
+    BeggarView, CombatView, Combatant, LlamaWaryView, NeutralView, Owner, TamableView,
+};
 use calcite_data::entity_data_ids::{LLAMA_DATA_STRENGTH_ID, TAMABLE_ANIMAL_DATA_FLAGS_ID};
 use calcite_data::{BlockState, ShapeRule, entity_is};
 use calcite_pathfinding::{NodeEvaluator, PathType};
@@ -37,7 +39,11 @@ impl MobCtx<'_> {
     }
 
     pub(in crate::game::entities::mob) fn pending(&self, slot: u8) -> &EntityValue {
-        self.synched.iter().rev().find(|(pending, _)| *pending == slot).map_or_else(|| self.data.get(slot), |(_, value)| value)
+        self.synched
+            .iter()
+            .rev()
+            .find(|(pending, _)| *pending == slot)
+            .map_or_else(|| self.data.get(slot), |(_, value)| value)
     }
 
     pub(in crate::game::entities::mob) fn pending_tame(&self) -> bool {
@@ -88,7 +94,11 @@ impl MobCtx<'_> {
     }
 
     pub fn uuid_of(&self, id: i32) -> Option<u128> {
-        self.keepers.iter().find(|keeper| keeper.id == id).map(|keeper| keeper.uuid).or_else(|| self.store.get(id).map(|entity| entity.uuid))
+        self.keepers
+            .iter()
+            .find(|keeper| keeper.id == id)
+            .map(|keeper| keeper.uuid)
+            .or_else(|| self.store.get(id).map(|entity| entity.uuid))
     }
 
     pub fn valid_player_target(&self, target: &Combatant) -> bool {
@@ -110,7 +120,8 @@ impl TamableView for MobCtx<'_> {
             return;
         };
         let flags = if sitting { flags | 1 } else { flags & !1 };
-        self.synched.push((TAMABLE_ANIMAL_DATA_FLAGS_ID, EntityValue::Byte(flags)));
+        self.synched
+            .push((TAMABLE_ANIMAL_DATA_FLAGS_ID, EntityValue::Byte(flags)));
         if calcite_data::entity_types()[self.kind].name == wolf::WOLF {
             self.me.head_x_limit = sitting.then_some(wolf::SITTING_HEAD_X_ROT);
         }
@@ -125,39 +136,62 @@ impl TamableView for MobCtx<'_> {
     }
 
     fn wants_to_attack(&self, target: i32, owner: &Owner) -> bool {
-        if let Some(player) = self.players.iter().find(|player| player.glimpse.id == target) {
-            let Some(keeper) = self.players.iter().find(|seen| seen.glimpse.id == owner.glimpse.id) else {
+        if let Some(player) = self
+            .players
+            .iter()
+            .find(|player| player.glimpse.id == target)
+        {
+            let Some(keeper) = self
+                .players
+                .iter()
+                .find(|seen| seen.glimpse.id == owner.glimpse.id)
+            else {
                 return true;
             };
-            let harmable = self.me.world.player_can_harm_player(keeper.uuid, player.uuid);
+            let harmable = self
+                .me
+                .world
+                .player_can_harm_player(keeper.uuid, player.uuid);
             return player.glimpse.id != keeper.glimpse.id && harmable;
         }
         let Some(entity) = self.store.get(target) else {
             return true;
         };
-        if [CREEPER, GHAST, ARMOR_STAND].iter().any(|class| entity_is(entity.kind, class)) {
+        if [CREEPER, GHAST, ARMOR_STAND]
+            .iter()
+            .any(|class| entity_is(entity.kind, class))
+        {
             return false;
         }
         if entity_is(entity.kind, WOLF_CLASS) {
             let owner_uuid = self.uuid_of(owner.glimpse.id);
-            return !pet::is_tame(&entity.data) || pet::owner(&entity.data).is_none() || pet::owner(&entity.data) != owner_uuid;
+            return !pet::is_tame(&entity.data)
+                || pet::owner(&entity.data).is_none()
+                || pet::owner(&entity.data) != owner_uuid;
         }
         !(entity_is(entity.kind, TAMABLE_CLASS) && pet::is_tame(&entity.data))
     }
 
     fn can_teleport_to(&mut self, block: [i32; 3]) -> bool {
-        let walkable = self.navigate_own(|_, view, cache, walker| NodeEvaluator::static_path_type(view, Some(cache), walker, block)) == PathType::Walkable;
+        let walkable = self.navigate_own(|_, view, cache, walker| {
+            NodeEvaluator::static_path_type(view, Some(cache), walker, block)
+        }) == PathType::Walkable;
         if !walkable {
             return false;
         }
-        let below: BlockState = self.me.world.block_state(self.me.level, [block[0], block[1] - 1, block[2]]);
-        if !entity_is(self.kind, FLIES_TO_OWNER) && below.block().shape_rule() == ShapeRule::Leaves {
+        let below: BlockState = self
+            .me
+            .world
+            .block_state(self.me.level, [block[0], block[1] - 1, block[2]]);
+        if !entity_is(self.kind, FLIES_TO_OWNER) && below.block().shape_rule() == ShapeRule::Leaves
+        {
             return false;
         }
         let here = self.me.body.block_position();
         let delta = [0, 1, 2].map(|axis| f64::from(block[axis] - here[axis]));
         let area = self.me.body.area(self.me.size).moved(delta);
-        no_collision(self.me.world, self.me.level, area, Fluids::Pass) && no_entity_collision(&area, &self.me.body.colliders)
+        no_collision(self.me.world, self.me.level, area, Fluids::Pass)
+            && no_entity_collision(&area, &self.me.body.colliders)
     }
 
     fn snap_to(&mut self, position: [f64; 3]) {
@@ -191,7 +225,9 @@ impl BeggarView for MobCtx<'_> {
 
 impl LlamaWaryView for MobCtx<'_> {
     fn llama_strength(&self, llama: i32) -> i32 {
-        self.store.get(llama).map_or(0, |entity| entity.data.int(LLAMA_DATA_STRENGTH_ID))
+        self.store
+            .get(llama)
+            .map_or(0, |entity| entity.data.int(LLAMA_DATA_STRENGTH_ID))
     }
 }
 
@@ -203,19 +239,32 @@ pub fn angry_at(ctx: &MobCtx<'_>, target: &Combatant) -> bool {
         return false;
     }
     let anger_target = ctx.anger.as_ref().and_then(|anger| anger.anger.target);
-    if ctx.valid_player_target(target) && ctx.universal_anger() && ctx.angry() && anger_target.is_none() {
+    if ctx.valid_player_target(target)
+        && ctx.universal_anger()
+        && ctx.angry()
+        && anger_target.is_none()
+    {
         return true;
     }
     anger_target.is_some_and(|uuid| ctx.uuid_of(target.glimpse.id) == Some(uuid))
 }
 
 pub fn owned_by(ctx: &MobCtx<'_>, target: i32) -> bool {
-    ctx.pet_ctx().and_then(|pet| pet.owner).is_some_and(|owner| owner.glimpse.id == target)
+    ctx.pet_ctx()
+        .and_then(|pet| pet.owner)
+        .is_some_and(|owner| owner.glimpse.id == target)
 }
 
-fn resolved_owner(ctx: &MobCtx<'_>, data: &crate::game::entities::data::SynchedData) -> Option<i32> {
+fn resolved_owner(
+    ctx: &MobCtx<'_>,
+    data: &crate::game::entities::data::SynchedData,
+) -> Option<i32> {
     let uuid = pet::owner(data)?;
-    ctx.keepers.iter().find(|keeper| keeper.uuid == uuid).map(|keeper| keeper.id).or_else(|| ctx.store.entity_with_uuid(uuid))
+    ctx.keepers
+        .iter()
+        .find(|keeper| keeper.uuid == uuid)
+        .map(|keeper| keeper.id)
+        .or_else(|| ctx.store.entity_with_uuid(uuid))
 }
 
 pub fn alert_allowed(ctx: &MobCtx<'_>, other: i32, hurt_by: i32) -> bool {
@@ -223,7 +272,11 @@ pub fn alert_allowed(ctx: &MobCtx<'_>, other: i32, hurt_by: i32) -> bool {
         return ctx.aggressive_panda(other);
     }
     if ctx.bear_warning.is_some() {
-        return ctx.store.get(other).and_then(super::super::state).is_some_and(|bear| !bear.baby());
+        return ctx
+            .store
+            .get(other)
+            .and_then(super::super::state)
+            .is_some_and(|bear| !bear.baby());
     }
     if ctx.pet.is_none() {
         return true;
@@ -231,7 +284,10 @@ pub fn alert_allowed(ctx: &MobCtx<'_>, other: i32, hurt_by: i32) -> bool {
     let Some(entity) = ctx.store.get(other) else {
         return false;
     };
-    let mine = ctx.pet_ctx().and_then(|pet| pet.owner).map(|owner| owner.glimpse.id);
+    let mine = ctx
+        .pet_ctx()
+        .and_then(|pet| pet.owner)
+        .map(|owner| owner.glimpse.id);
     let theirs = resolved_owner(ctx, &entity.data);
     mine == theirs && !(pet::is_tame(&entity.data) && theirs == Some(hurt_by))
 }

@@ -89,7 +89,10 @@ impl HorseView for World {
 
 impl ItemUserView<&'static str, &'static str> for World {
     fn hold_in_main_hand(&mut self, item: Option<&&'static str>) {
-        self.events.push(format!("hold mainhand {}", item.map_or("empty", |item| *item)));
+        self.events.push(format!(
+            "hold mainhand {}",
+            item.map_or("empty", |item| *item)
+        ));
     }
 
     fn play_sound(&mut self, _sound: &&'static str, _volume: f32, pitch: f32) {

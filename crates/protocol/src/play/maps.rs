@@ -27,7 +27,11 @@ pub fn map_item_data(
     patch: Option<&ColorPatch>,
 ) -> Vec<u8> {
     let mut packet = PacketWriter::new(clientbound::MAP_ITEM_DATA);
-    packet.varint(map_id).u8(scale as u8).bool(locked).bool(decorations.is_some());
+    packet
+        .varint(map_id)
+        .u8(scale as u8)
+        .bool(locked)
+        .bool(decorations.is_some());
     if let Some(decorations) = decorations {
         packet.varint(decorations.len() as i32);
         for decoration in decorations {

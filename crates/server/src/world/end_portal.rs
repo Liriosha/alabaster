@@ -14,9 +14,17 @@ const SIZE: i32 = 5;
 const INNER: i32 = 3;
 
 static FRAME: LazyLock<Block> = LazyLock::new(|| named("minecraft:end_portal_frame"));
-static PORTAL: LazyLock<BlockState> = LazyLock::new(|| named("minecraft:end_portal").default_state());
+static PORTAL: LazyLock<BlockState> =
+    LazyLock::new(|| named("minecraft:end_portal").default_state());
 
-fn rotate(origin: Pos, forwards: Direction, up: Direction, right: i32, down: i32, ahead: i32) -> Pos {
+fn rotate(
+    origin: Pos,
+    forwards: Direction,
+    up: Direction,
+    right: i32,
+    down: i32,
+    ahead: i32,
+) -> Pos {
     let [fx, fy, fz] = forwards.offset();
     let [ux, uy, uz] = up.offset();
     let [rx, ry, rz] = [fy * uz - fz * uy, fz * ux - fx * uz, fx * uy - fy * ux];
@@ -39,7 +47,11 @@ impl Level {
         self.update_neighbour_for_output_signal(pos, *FRAME);
         self.level_event(FILL_EVENT, pos, 0);
         if let Some(front_top_left) = self.find_portal(pos) {
-            let corner = [front_top_left[0] - INNER, front_top_left[1], front_top_left[2] - INNER];
+            let corner = [
+                front_top_left[0] - INNER,
+                front_top_left[1],
+                front_top_left[2] - INNER,
+            ];
             for x in 0..INNER {
                 for z in 0..INNER {
                     let inside = [corner[0] + x, corner[1], corner[2] + z];
@@ -64,7 +76,10 @@ impl Level {
                     let origin = [pos[0] + x, pos[1] + y, pos[2] + z];
                     for forwards in Direction::ALL {
                         for up in Direction::ALL {
-                            if up != forwards && up != forwards.opposite() && self.portal_matches(origin, forwards, up) {
+                            if up != forwards
+                                && up != forwards.opposite()
+                                && self.portal_matches(origin, forwards, up)
+                            {
                                 return Some(origin);
                             }
                         }
@@ -90,7 +105,9 @@ impl Level {
                     return false;
                 }
                 let state = self.block(at);
-                state.block() == *FRAME && is_true(state, HAS_EYE) && facing(state) == Some(expected)
+                state.block() == *FRAME
+                    && is_true(state, HAS_EYE)
+                    && facing(state) == Some(expected)
             })
         })
     }

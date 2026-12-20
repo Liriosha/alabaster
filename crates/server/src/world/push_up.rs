@@ -16,7 +16,8 @@ impl Level {
         let context = CollisionContext::empty();
         let before = context.collision_shape(old, self, pos);
         let after = context.collision_shape(new, self, pos);
-        let grown: VoxelShape = join_unoptimized(&before, &after, BooleanOp::ONLY_SECOND).moved_to_block(pos);
+        let grown: VoxelShape =
+            join_unoptimized(&before, &after, BooleanOp::ONLY_SECOND).moved_to_block(pos);
         (!grown.is_empty()).then_some(grown)
     }
 }

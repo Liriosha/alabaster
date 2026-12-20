@@ -54,5 +54,8 @@ impl Relatives {
 }
 
 fn flags<const N: usize>(set: [bool; N], bits: [i32; N]) -> i32 {
-    set.iter().zip(bits).filter(|(on, _)| **on).fold(0, |all, (_, bit)| all | bit)
+    set.iter()
+        .zip(bits)
+        .filter(|(on, _)| **on)
+        .fold(0, |all, (_, bit)| all | bit)
 }

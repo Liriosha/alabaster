@@ -25,7 +25,14 @@ const FLOAT_SPREAD: i32 = 5;
 const FLIGHT_GAIN: f64 = 5.0;
 const FLIGHT_DIVISOR: f64 = 3.0;
 const NEAR: f64 = 1.0e-5_f32 as f64;
-const DIRECTIONS: [[i32; 3]; 6] = [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]];
+const DIRECTIONS: [[i32; 3]; 6] = [
+    [0, -1, 0],
+    [0, 1, 0],
+    [0, 0, -1],
+    [0, 0, 1],
+    [-1, 0, 0],
+    [1, 0, 0],
+];
 
 pub trait GhastView: CombatView {
     fn silent(&self) -> bool;
@@ -49,11 +56,20 @@ pub trait GhastView: CombatView {
 
 fn normalize([x, y, z]: [f64; 3]) -> [f64; 3] {
     let length = (x * x + y * y + z * z).sqrt();
-    if length < NEAR { [0.0; 3] } else { [x / length, y / length, z / length] }
+    if length < NEAR {
+        [0.0; 3]
+    } else {
+        [x / length, y / length, z / length]
+    }
 }
 
 pub fn ghast_flight<C: GhastView>(mob: &mut C) {
-    let MoveStyle::Ghast { float_duration, careful, stopped } = mob.controls().movement.style else {
+    let MoveStyle::Ghast {
+        float_duration,
+        careful,
+        stopped,
+    } = mob.controls().movement.style
+    else {
         return;
     };
     if mob.controls().held {
@@ -80,7 +96,11 @@ pub fn ghast_flight<C: GhastView>(mob: &mut C) {
             mob.controls().movement.set_wait();
         }
     }
-    mob.controls().movement.style = MoveStyle::Ghast { float_duration: left, careful, stopped };
+    mob.controls().movement.style = MoveStyle::Ghast {
+        float_duration: left,
+        careful,
+        stopped,
+    };
 }
 
 fn wander(center: [f64; 3], random: &mut impl RandomSource) -> [f64; 3] {
@@ -95,7 +115,10 @@ fn good_target<C: GhastView>(mob: &C, target: [f64; 3], distance_to_blocks: i32)
     if !mob.air(block) {
         return false;
     }
-    DIRECTIONS.iter().any(|step| (1..distance_to_blocks).any(|i| !mob.air([0, 1, 2].map(|axis| block[axis] + step[axis] * i))))
+    DIRECTIONS.iter().any(|step| {
+        (1..distance_to_blocks)
+            .any(|i| !mob.air([0, 1, 2].map(|axis| block[axis] + step[axis] * i)))
+    })
 }
 
 fn fly_to_position<C: GhastView>(mob: &mut C, distance_to_blocks: i32) -> [f64; 3] {
@@ -113,7 +136,11 @@ fn fly_to_position<C: GhastView>(mob: &mut C, distance_to_blocks: i32) -> [f64; 
         None => wander(center, mob.random()),
     };
     let height = mob.motion_blocking_height(floor(x), floor(z));
-    if height < floor(y) && height > mob.min_y() { [x, center[1] - (center[1] - y).abs(), z] } else { [x, y, z] }
+    if height < floor(y) && height > mob.min_y() {
+        [x, center[1] - (center[1] - y).abs(), z]
+    } else {
+        [x, y, z]
+    }
 }
 
 pub struct RandomFloatAroundGoal {
@@ -138,7 +165,9 @@ impl<C: GhastView> Goal<C> for RandomFloatAroundGoal {
             return true;
         }
         let position = mob.body().position();
-        let distance: f64 = (0..3).map(|axis| (wanted[axis] - position[axis]) * (wanted[axis] - position[axis])).sum();
+        let distance: f64 = (0..3)
+            .map(|axis| (wanted[axis] - position[axis]) * (wanted[axis] - position[axis]))
+            .sum();
         !(NEAR_SQR..=FAR_SQR).contains(&distance)
     }
 
@@ -203,7 +232,11 @@ impl GhastShootFireballGoal {
         let [x, y, z] = body.position();
         let middle = y + f64::from(body.height()) * 0.5;
         let muzzle = [x + vx * MUZZLE, middle + LIFT, z + vz * MUZZLE];
-        let direction = [target[0] - muzzle[0], target[1] - muzzle[1], target[2] - muzzle[2]];
+        let direction = [
+            target[0] - muzzle[0],
+            target[1] - muzzle[1],
+            target[2] - muzzle[2],
+        ];
         if !mob.silent() {
             mob.level_event(SHOOT_EVENT);
         }

@@ -19,7 +19,14 @@ struct Links {
     red: bool,
 }
 
-const UNLINKED: Links = Links { next: NONE, prev: NONE, parent: NONE, left: NONE, right: NONE, red: false };
+const UNLINKED: Links = Links {
+    next: NONE,
+    prev: NONE,
+    parent: NONE,
+    left: NONE,
+    right: NONE,
+    red: false,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Side {
@@ -131,7 +138,11 @@ impl<T: JavaHash + Hash + Clone> GrowingHashSet<T> {
     fn resize(&mut self) {
         let old = std::mem::take(&mut self.table);
         let old_trees = std::mem::take(&mut self.trees);
-        let capacity = if old.is_empty() { DEFAULT_CAPACITY } else { old.len() * 2 };
+        let capacity = if old.is_empty() {
+            DEFAULT_CAPACITY
+        } else {
+            old.len() * 2
+        };
         self.table = vec![NONE; capacity];
         self.trees = vec![false; capacity];
         for (index, &head) in old.iter().enumerate() {
@@ -148,7 +159,10 @@ impl<T: JavaHash + Hash + Clone> GrowingHashSet<T> {
                 .into_iter()
                 .partition(|&node| self.hashes[node as usize] as u32 as usize & old.len() == 0);
             let tree = old_trees[index];
-            for (nodes, bin, other_empty) in [(&low, index, high.is_empty()), (&high, index + old.len(), low.is_empty())] {
+            for (nodes, bin, other_empty) in [
+                (&low, index, high.is_empty()),
+                (&high, index + old.len(), low.is_empty()),
+            ] {
                 if nodes.is_empty() {
                     continue;
                 }
@@ -167,7 +181,11 @@ impl<T: JavaHash + Hash + Clone> GrowingHashSet<T> {
     fn relink(&mut self, nodes: &[u32]) {
         for (position, &node) in nodes.iter().enumerate() {
             let links = &mut self.links[node as usize];
-            links.prev = if position == 0 { NONE } else { nodes[position - 1] };
+            links.prev = if position == 0 {
+                NONE
+            } else {
+                nodes[position - 1]
+            };
             links.next = nodes.get(position + 1).copied().unwrap_or(NONE);
         }
     }
@@ -204,7 +222,11 @@ impl<T: JavaHash + Hash + Clone> GrowingHashSet<T> {
         let hash = self.hashes[node as usize];
         let mut at = root;
         loop {
-            let side = if self.hashes[at as usize] < hash { Side::Right } else { Side::Left };
+            let side = if self.hashes[at as usize] < hash {
+                Side::Right
+            } else {
+                Side::Left
+            };
             let child = self.child(at, side);
             if child == NONE {
                 self.set_child(at, side, node);
@@ -223,7 +245,11 @@ impl<T: JavaHash + Hash + Clone> GrowingHashSet<T> {
         let hash = self.hashes[node as usize];
         let mut at = root;
         loop {
-            let side = if self.hashes[at as usize] < hash { Side::Right } else { Side::Left };
+            let side = if self.hashes[at as usize] < hash {
+                Side::Right
+            } else {
+                Side::Left
+            };
             let child = self.child(at, side);
             if child != NONE {
                 at = child;
@@ -268,7 +294,11 @@ impl<T: JavaHash + Hash + Clone> GrowingHashSet<T> {
 
     fn child(&self, node: u32, side: Side) -> u32 {
         let links = &self.links[node as usize];
-        if side == Side::Left { links.left } else { links.right }
+        if side == Side::Left {
+            links.left
+        } else {
+            links.right
+        }
     }
 
     fn set_child(&mut self, node: u32, side: Side, child: u32) {
@@ -285,7 +315,11 @@ impl<T: JavaHash + Hash + Clone> GrowingHashSet<T> {
     }
 
     fn parent(&self, node: u32) -> u32 {
-        if node == NONE { NONE } else { self.links[node as usize].parent }
+        if node == NONE {
+            NONE
+        } else {
+            self.links[node as usize].parent
+        }
     }
 
     fn balance_insertion(&mut self, mut root: u32, mut node: u32) -> u32 {
@@ -300,8 +334,16 @@ impl<T: JavaHash + Hash + Clone> GrowingHashSet<T> {
             if !self.red(parent) || grand == NONE {
                 return root;
             }
-            let side = if self.links[grand as usize].left == parent { Side::Left } else { Side::Right };
-            let other = if side == Side::Left { Side::Right } else { Side::Left };
+            let side = if self.links[grand as usize].left == parent {
+                Side::Left
+            } else {
+                Side::Right
+            };
+            let other = if side == Side::Left {
+                Side::Right
+            } else {
+                Side::Left
+            };
             let uncle = self.child(grand, other);
             if self.red(uncle) {
                 self.links[uncle as usize].red = false;
@@ -327,7 +369,11 @@ impl<T: JavaHash + Hash + Clone> GrowingHashSet<T> {
     }
 
     fn rotate(&mut self, mut root: u32, node: u32, toward: Side) -> u32 {
-        let away = if toward == Side::Left { Side::Right } else { Side::Left };
+        let away = if toward == Side::Left {
+            Side::Right
+        } else {
+            Side::Left
+        };
         let pivot = self.child(node, away);
         if pivot == NONE {
             return root;

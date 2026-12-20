@@ -17,11 +17,31 @@ pub fn convert(tag: &Tag) -> JsonElement {
         Tag::Float(value) => number(float_to_string(*value)),
         Tag::Double(value) => number(double_to_string(*value)),
         Tag::String(text) => JsonElement::String(text.clone()),
-        Tag::ByteArray(values) => JsonElement::Array(values.iter().map(|value| number(value.to_string())).collect()),
-        Tag::IntArray(values) => JsonElement::Array(values.iter().map(|value| number(value.to_string())).collect()),
-        Tag::LongArray(values) => JsonElement::Array(values.iter().map(|value| number(value.to_string())).collect()),
+        Tag::ByteArray(values) => JsonElement::Array(
+            values
+                .iter()
+                .map(|value| number(value.to_string()))
+                .collect(),
+        ),
+        Tag::IntArray(values) => JsonElement::Array(
+            values
+                .iter()
+                .map(|value| number(value.to_string()))
+                .collect(),
+        ),
+        Tag::LongArray(values) => JsonElement::Array(
+            values
+                .iter()
+                .map(|value| number(value.to_string()))
+                .collect(),
+        ),
         Tag::List(items) => JsonElement::Array(items.iter().map(unwrapped).map(convert).collect()),
-        Tag::Compound(compound) => JsonElement::Object(compound.iter().map(|(key, value)| (key.to_owned(), convert(value))).collect()),
+        Tag::Compound(compound) => JsonElement::Object(
+            compound
+                .iter()
+                .map(|(key, value)| (key.to_owned(), convert(value)))
+                .collect(),
+        ),
     }
 }
 

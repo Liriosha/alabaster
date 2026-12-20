@@ -1,7 +1,7 @@
+use calcite_data::BlockState;
 use calcite_data::FluidType;
 use calcite_data::attribute_ids::{BLOCK_BREAK_SPEED, MINING_EFFICIENCY, SUBMERGED_MINING_SPEED};
 use calcite_data::effect_ids::{CONDUIT_POWER, HASTE, MINING_FATIGUE};
-use calcite_data::BlockState;
 use calcite_items::{ItemStack, Value};
 
 use super::PlayListener;
@@ -41,7 +41,9 @@ impl Tool<'_> {
     pub fn mining_speed(&self, state: BlockState) -> f32 {
         self.rules
             .iter()
-            .find_map(|rule| float(rule.field(1)).filter(|_| holder_set_contains(rule.field(0), state)))
+            .find_map(|rule| {
+                float(rule.field(1)).filter(|_| holder_set_contains(rule.field(0), state))
+            })
             .unwrap_or(self.default_speed)
     }
 
@@ -67,7 +69,9 @@ pub fn holder_set_contains(set: &Value, state: BlockState) -> bool {
     let id = u32::from(state.block().id());
     match set {
         Value::Named(tag) => state.is_in_tag(tag),
-        Value::List(entries) => entries.iter().any(|entry| matches!(entry, Value::Reference(block) if *block == id)),
+        Value::List(entries) => entries
+            .iter()
+            .any(|entry| matches!(entry, Value::Reference(block) if *block == id)),
         _ => false,
     }
 }
@@ -75,11 +79,17 @@ pub fn holder_set_contains(set: &Value, state: BlockState) -> bool {
 impl PlayListener {
     pub(super) fn has_correct_tool_for_drops(&self, state: BlockState) -> bool {
         !state.block().requires_correct_tool()
-            || self.main_hand().and_then(Tool::of).is_some_and(|tool| tool.correct_for_drops(state))
+            || self
+                .main_hand()
+                .and_then(Tool::of)
+                .is_some_and(|tool| tool.correct_for_drops(state))
     }
 
     fn destroy_speed(&mut self, state: BlockState) -> f32 {
-        let mut speed = self.main_hand().and_then(Tool::of).map_or(1.0, |tool| tool.mining_speed(state));
+        let mut speed = self
+            .main_hand()
+            .and_then(Tool::of)
+            .map_or(1.0, |tool| tool.mining_speed(state));
         if speed > 1.0 {
             speed += self.attributes.value(MINING_EFFICIENCY) as f32;
         }
@@ -98,7 +108,11 @@ impl PlayListener {
     fn with_dig_speed_effects(&self, mut speed: f32) -> f32 {
         let haste = [HASTE, CONDUIT_POWER].map(|effect| self.effects.amplifier(effect));
         if haste.iter().any(Option::is_some) {
-            let amplifier = haste.iter().map(|amplifier| amplifier.unwrap_or(0)).max().unwrap_or(0);
+            let amplifier = haste
+                .iter()
+                .map(|amplifier| amplifier.unwrap_or(0))
+                .max()
+                .unwrap_or(0);
             speed *= 1.0 + (amplifier + 1) as f32 * DIG_SPEED_STEP;
         }
         if let Some(amplifier) = self.effects.amplifier(MINING_FATIGUE) {
@@ -112,7 +126,11 @@ impl PlayListener {
         if time == UNBREAKABLE_TIME {
             return 0.0;
         }
-        let divisor = if self.has_correct_tool_for_drops(state) { CORRECT_TOOL_DIVISOR } else { WRONG_TOOL_DIVISOR };
+        let divisor = if self.has_correct_tool_for_drops(state) {
+            CORRECT_TOOL_DIVISOR
+        } else {
+            WRONG_TOOL_DIVISOR
+        };
         self.destroy_speed(state) / time / divisor
     }
 }

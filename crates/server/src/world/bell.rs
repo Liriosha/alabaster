@@ -5,8 +5,8 @@ use calcite_data::{BlockState, Direction};
 
 use super::Level;
 use super::block_entities::{Bell, Data, type_id};
-use super::interaction::Effect;
 use super::blocks::{Pos, UPDATE_ALL, sound_event};
+use super::interaction::Effect;
 use super::interaction::{facing, is_true, value, with_bool};
 
 const ATTACHMENT: &str = "attachment";
@@ -24,7 +24,8 @@ const SHAKE_TICKS: i32 = 50;
 const TICKS_BEFORE_RESONATION: i32 = 5;
 const RESONATION_TICKS: i32 = 40;
 
-static RESONATE_SOUND: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.bell.resonate"));
+static RESONATE_SOUND: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.bell.resonate"));
 static BELL_SOUND: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.bell.use"));
 static BELL_ENTITY: LazyLock<Option<u16>> = LazyLock::new(|| type_id("minecraft:bell"));
 
@@ -62,7 +63,12 @@ impl Level {
         self.set_block(pos, with_bool(state, POWERED, signal), UPDATE_ALL);
     }
 
-    pub fn ring_bell(&mut self, pos: Pos, direction: Option<Direction>, source: Option<Source>) -> bool {
+    pub fn ring_bell(
+        &mut self,
+        pos: Pos,
+        direction: Option<Direction>,
+        source: Option<Source>,
+    ) -> bool {
         let state = self.block(pos);
         if !self.has_bell_entity(pos) {
             return false;
@@ -83,7 +89,14 @@ impl Level {
         true
     }
 
-    pub fn hit_bell(&mut self, state: BlockState, pos: Pos, face: Direction, height: f64, source: Option<Source>) -> Option<bool> {
+    pub fn hit_bell(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        face: Direction,
+        height: f64,
+        source: Option<Source>,
+    ) -> Option<bool> {
         proper_hit(state, face, height).then(|| self.ring_bell(pos, Some(face), source))
     }
 
@@ -148,6 +161,7 @@ impl Level {
     }
 
     fn has_bell_entity(&self, pos: Pos) -> bool {
-        self.block_entity(pos).is_some_and(|entity| Some(entity.kind) == *BELL_ENTITY)
+        self.block_entity(pos)
+            .is_some_and(|entity| Some(entity.kind) == *BELL_ENTITY)
     }
 }

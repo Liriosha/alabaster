@@ -48,7 +48,9 @@ impl Writer {
 }
 
 pub fn write_box(bb: &BoundingBox) -> Tag {
-    Tag::IntArray(vec![bb.min_x, bb.min_y, bb.min_z, bb.max_x, bb.max_y, bb.max_z])
+    Tag::IntArray(vec![
+        bb.min_x, bb.min_y, bb.min_z, bb.max_x, bb.max_y, bb.max_z,
+    ])
 }
 
 pub fn read_box(tag: &Tag) -> Option<BoundingBox> {
@@ -79,19 +81,29 @@ pub fn save_piece(piece: &Piece) -> Compound {
 fn load_reported_piece(tag: &Compound, problems: &mut Vec<Problem>) -> Option<Piece> {
     let id = tag.string("id").unwrap_or_default();
     let Some(kind) = PieceKind::from_id(id) else {
-        problems.push(Problem::Error(format!("Unknown structure piece id: {}", piece_id(id))));
+        problems.push(Problem::Error(format!(
+            "Unknown structure piece id: {}",
+            piece_id(id)
+        )));
         return None;
     };
     let piece = load_piece(tag, kind, problems);
     if piece.is_none() {
-        problems.push(Problem::Error(format!("Exception loading structure piece with id {}", kind.id())));
+        problems.push(Problem::Error(format!(
+            "Exception loading structure piece with id {}",
+            kind.id()
+        )));
     }
     piece
 }
 
 fn piece_id(id: &str) -> String {
     let id = id.to_lowercase();
-    if id.contains(':') { id } else { format!("minecraft:{id}") }
+    if id.contains(':') {
+        id
+    } else {
+        format!("minecraft:{id}")
+    }
 }
 
 fn load_piece(tag: &Compound, kind: PieceKind, problems: &mut Vec<Problem>) -> Option<Piece> {
@@ -103,7 +115,8 @@ fn load_piece(tag: &Compound, kind: PieceKind, problems: &mut Vec<Problem>) -> O
     };
     let piece = match kind {
         PieceKind::Jigsaw => {
-            let jigsaw = load_jigsaw(tag, problems).filter(|jigsaw| has_bounding_box(jigsaw.element))?;
+            let jigsaw =
+                load_jigsaw(tag, problems).filter(|jigsaw| has_bounding_box(jigsaw.element))?;
             Piece {
                 kind,
                 bb: bounding_box(jigsaw.element, jigsaw.position, jigsaw.rotation),
@@ -118,9 +131,23 @@ fn load_piece(tag: &Compound, kind: PieceKind, problems: &mut Vec<Problem>) -> O
         | PieceKind::OceanRuin
         | PieceKind::RuinedPortal
         | PieceKind::EndCityPiece
-        | PieceKind::WoodlandMansionPiece => Piece::template(kind, gen_depth, load_template(kind, tag)?),
-        PieceKind::BuriedTreasurePiece => Piece { kind, bb, orientation, gen_depth, data: PieceData::Plain },
-        _ => Piece { kind, bb, orientation, gen_depth, data: PieceData::Legacy(legacy::load(kind, tag)?) },
+        | PieceKind::WoodlandMansionPiece => {
+            Piece::template(kind, gen_depth, load_template(kind, tag)?)
+        }
+        PieceKind::BuriedTreasurePiece => Piece {
+            kind,
+            bb,
+            orientation,
+            gen_depth,
+            data: PieceData::Plain,
+        },
+        _ => Piece {
+            kind,
+            bb,
+            orientation,
+            gen_depth,
+            data: PieceData::Legacy(legacy::load(kind, tag)?),
+        },
     };
     Some(piece)
 }
@@ -134,7 +161,13 @@ fn regenerated_monument(pieces: Vec<Piece>, seed: i64, chunk: [i32; 2]) -> Vec<P
     let fallback = random_horizontal(&mut random);
     let orientation: Direction = old.orientation.unwrap_or(fallback);
     let bb = building_box(old.bb.min_x, old.bb.min_z, orientation);
-    vec![Piece::oriented(PieceKind::OceanMonumentBuilding, 0, bb, orientation, LegacyData::None)]
+    vec![Piece::oriented(
+        PieceKind::OceanMonumentBuilding,
+        0,
+        bb,
+        orientation,
+        LegacyData::None,
+    )]
 }
 
 impl StructureStart {
@@ -143,12 +176,28 @@ impl StructureStart {
         tag.int("ChunkX", chunk[0]);
         tag.int("ChunkZ", chunk[1]);
         tag.int("references", self.references);
-        tag.put("Children", Tag::List(self.pieces.iter().map(|piece| Tag::Compound(save_piece(piece))).collect()));
+        tag.put(
+            "Children",
+            Tag::List(
+                self.pieces
+                    .iter()
+                    .map(|piece| Tag::Compound(save_piece(piece)))
+                    .collect(),
+            ),
+        );
         tag.0
     }
 
-    pub fn load(structure: usize, tag: &Compound, seed: i64, problems: &mut Vec<Problem>) -> Option<StructureStart> {
-        let chunk = [tag.int("ChunkX").unwrap_or(0), tag.int("ChunkZ").unwrap_or(0)];
+    pub fn load(
+        structure: usize,
+        tag: &Compound,
+        seed: i64,
+        problems: &mut Vec<Problem>,
+    ) -> Option<StructureStart> {
+        let chunk = [
+            tag.int("ChunkX").unwrap_or(0),
+            tag.int("ChunkZ").unwrap_or(0),
+        ];
         let references = tag.int("references").unwrap_or(0);
         let mut pieces: Vec<Piece> = tag
             .list("Children")
@@ -165,23 +214,36 @@ impl StructureStart {
             problems.push(Problem::Error(format!("Structure net.minecraft.world.level.levelgen.structure.structures.{class}@{identity:x} had no pieces")));
             return None;
         }
-        if matches!(structures()[structure].kind, crate::definition::StructureKind::OceanMonument) {
+        if matches!(
+            structures()[structure].kind,
+            crate::definition::StructureKind::OceanMonument
+        ) {
             pieces = regenerated_monument(pieces, seed, chunk);
         }
         Some(StructureStart::new(structure, chunk, references, pieces))
     }
 }
 
-pub fn save_structures<'s>(chunk: [i32; 2], starts: impl IntoIterator<Item = &'s StructureStart>, references: &References) -> Compound {
+pub fn save_structures<'s>(
+    chunk: [i32; 2],
+    starts: impl IntoIterator<Item = &'s StructureStart>,
+    references: &References,
+) -> Compound {
     let mut saved_starts = Compound::new();
     for start in starts {
-        saved_starts.insert(structures()[start.structure].name.to_owned(), Tag::Compound(start.save(chunk)));
+        saved_starts.insert(
+            structures()[start.structure].name.to_owned(),
+            Tag::Compound(start.save(chunk)),
+        );
     }
     let mut saved_references = Compound::new();
     for (structure, sources) in references.structures() {
         let sources: Vec<i64> = sources.map(chunk_key).collect();
         if !sources.is_empty() {
-            saved_references.insert(structures()[structure].name.to_owned(), Tag::LongArray(sources));
+            saved_references.insert(
+                structures()[structure].name.to_owned(),
+                Tag::LongArray(sources),
+            );
         }
     }
     let mut tag = Compound::new();
@@ -190,13 +252,25 @@ pub fn save_structures<'s>(chunk: [i32; 2], starts: impl IntoIterator<Item = &'s
     tag
 }
 
-pub fn load_structures(tag: &Compound, chunk: [i32; 2], seed: i64, problems: &mut Vec<Problem>) -> (Vec<StructureStart>, References) {
+pub fn load_structures(
+    tag: &Compound,
+    chunk: [i32; 2],
+    seed: i64,
+    problems: &mut Vec<Problem>,
+) -> (Vec<StructureStart>, References) {
     let mut starts = Vec::new();
-    let saved_starts = tag.compound("starts").map(Compound::iter_java_order).into_iter().flatten();
+    let saved_starts = tag
+        .compound("starts")
+        .map(Compound::iter_java_order)
+        .into_iter()
+        .flatten();
     for (key, start) in saved_starts {
         let id = identifier::parse(key);
         let Some(structure) = id.as_deref().and_then(structure_index) else {
-            problems.push(Problem::Error(format!("Unknown structure start: {}", id.as_deref().unwrap_or("null"))));
+            problems.push(Problem::Error(format!(
+                "Unknown structure start: {}",
+                id.as_deref().unwrap_or("null")
+            )));
             continue;
         };
         let start = match start {
@@ -214,7 +288,10 @@ pub fn load_structures(tag: &Compound, chunk: [i32; 2], seed: i64, problems: &mu
                 continue;
             };
             let Some(structure) = structure_index(&id) else {
-                problems.push(Problem::Warning(format!("Found reference to an unknown structure '{id}' in chunk [{}, {}], discarding", chunk[0], chunk[1])));
+                problems.push(Problem::Warning(format!(
+                    "Found reference to an unknown structure '{id}' in chunk [{}, {}], discarding",
+                    chunk[0], chunk[1]
+                )));
                 continue;
             };
             let Tag::LongArray(sources) = sources else {

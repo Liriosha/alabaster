@@ -48,11 +48,17 @@ impl Phase {
     }
 
     pub fn by_id(id: i32) -> Phase {
-        usize::try_from(id).ok().and_then(|index| ORDER.get(index).copied()).unwrap_or(Phase::HoldingPattern)
+        usize::try_from(id)
+            .ok()
+            .and_then(|index| ORDER.get(index).copied())
+            .unwrap_or(Phase::HoldingPattern)
     }
 
     pub fn sitting(self) -> bool {
-        matches!(self, Phase::SittingFlaming | Phase::SittingScanning | Phase::SittingAttacking | Phase::Hover)
+        matches!(
+            self,
+            Phase::SittingFlaming | Phase::SittingScanning | Phase::SittingAttacking | Phase::Hover
+        )
     }
 
     pub fn fly_speed(self) -> f32 {

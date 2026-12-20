@@ -20,7 +20,14 @@ pub const FOX_POUNCING: u8 = 16;
 pub const FOX_SLEEPING: u8 = 32;
 pub const FOX_FACEPLANTED: u8 = 64;
 pub const FOX_DEFENDING: u8 = 128;
-const CLEARED: [u8; 6] = [FOX_INTERESTED, FOX_CROUCHING, FOX_SITTING, FOX_SLEEPING, FOX_DEFENDING, FOX_FACEPLANTED];
+const CLEARED: [u8; 6] = [
+    FOX_INTERESTED,
+    FOX_CROUCHING,
+    FOX_SITTING,
+    FOX_SLEEPING,
+    FOX_DEFENDING,
+    FOX_FACEPLANTED,
+];
 const FLOAT_DEPTH: f64 = 0.25;
 const JUMP_CHANCE: f32 = 0.8;
 const FACEPLANT_TICKS: i32 = 40;
@@ -103,9 +110,13 @@ pub trait FoxView: AvoiderView + AnimalView + VillageView + SunView {
     where
         Self: Sized,
     {
-        let targeting = CombatTargeting::new().range(ALERT_RANGE).ignore_line_of_sight();
+        let targeting = CombatTargeting::new()
+            .range(ALERT_RANGE)
+            .ignore_line_of_sight();
         let candidates = self.alertables();
-        candidates.iter().any(|candidate| targeting.test(self, candidate, |_| true))
+        candidates
+            .iter()
+            .any(|candidate| targeting.test(self, candidate, |_| true))
     }
 }
 
@@ -172,7 +183,9 @@ pub struct FoxPanicGoal {
 
 impl FoxPanicGoal {
     pub fn new(speed_modifier: f64) -> FoxPanicGoal {
-        FoxPanicGoal { panic: PanicGoal::new(speed_modifier) }
+        FoxPanicGoal {
+            panic: PanicGoal::new(speed_modifier),
+        }
     }
 }
 
@@ -208,7 +221,9 @@ pub struct FoxBreedGoal {
 
 impl FoxBreedGoal {
     pub fn new(speed_modifier: f64) -> FoxBreedGoal {
-        FoxBreedGoal { breed: BreedGoal::new(speed_modifier) }
+        FoxBreedGoal {
+            breed: BreedGoal::new(speed_modifier),
+        }
     }
 }
 
@@ -247,7 +262,9 @@ pub struct FoxFollowParentGoal {
 
 impl FoxFollowParentGoal {
     pub fn new(speed_modifier: f64) -> FoxFollowParentGoal {
-        FoxFollowParentGoal { follow: FollowParentGoal::new(speed_modifier) }
+        FoxFollowParentGoal {
+            follow: FollowParentGoal::new(speed_modifier),
+        }
     }
 }
 
@@ -284,12 +301,17 @@ pub struct FoxStrollThroughVillageGoal {
 
 impl FoxStrollThroughVillageGoal {
     pub fn new(interval: i32) -> FoxStrollThroughVillageGoal {
-        FoxStrollThroughVillageGoal { stroll: StrollThroughVillageGoal::new(interval) }
+        FoxStrollThroughVillageGoal {
+            stroll: StrollThroughVillageGoal::new(interval),
+        }
     }
 }
 
 fn fox_can_move<C: FoxView>(mob: &C) -> bool {
-    !mob.has(FOX_SLEEPING) && !mob.has(FOX_SITTING) && !mob.has(FOX_DEFENDING) && mob.target().is_none()
+    !mob.has(FOX_SLEEPING)
+        && !mob.has(FOX_SITTING)
+        && !mob.has(FOX_DEFENDING)
+        && mob.target().is_none()
 }
 
 impl<C: FoxView> Goal<C> for FoxStrollThroughVillageGoal {
@@ -325,7 +347,9 @@ pub struct FoxLookAtPlayerGoal {
 
 impl FoxLookAtPlayerGoal {
     pub fn new(look_distance: f32) -> FoxLookAtPlayerGoal {
-        FoxLookAtPlayerGoal { look: LookAtPlayerGoal::new(look_distance) }
+        FoxLookAtPlayerGoal {
+            look: LookAtPlayerGoal::new(look_distance),
+        }
     }
 }
 
@@ -367,7 +391,11 @@ pub struct SeekShelterGoal {
 
 impl SeekShelterGoal {
     pub fn new(speed_modifier: f64) -> SeekShelterGoal {
-        SeekShelterGoal { speed_modifier, interval: reduced_tick_delay(SHELTER_INTERVAL), wanted: [0.0; 3] }
+        SeekShelterGoal {
+            speed_modifier,
+            interval: reduced_tick_delay(SHELTER_INTERVAL),
+            wanted: [0.0; 3],
+        }
     }
 
     fn set_wanted_pos<C: FoxView>(&mut self, mob: &mut C) -> bool {
@@ -399,7 +427,10 @@ impl<C: FoxView> Goal<C> for SeekShelterGoal {
             return false;
         }
         self.interval = SHELTER_INTERVAL;
-        mob.bright_outside() && mob.can_see_sky(block) && !is_village(mob, block) && self.set_wanted_pos(mob)
+        mob.bright_outside()
+            && mob.can_see_sky(block)
+            && !is_village(mob, block)
+            && self.set_wanted_pos(mob)
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
@@ -418,7 +449,9 @@ pub struct SleepGoal {
 
 impl SleepGoal {
     pub fn new(random: &mut impl RandomSource) -> SleepGoal {
-        SleepGoal { countdown: random.next_int_bounded(reduced_tick_delay(SLEEP_WAIT)) }
+        SleepGoal {
+            countdown: random.next_int_bounded(reduced_tick_delay(SLEEP_WAIT)),
+        }
     }
 
     fn can_sleep<C: FoxView>(&mut self, mob: &mut C) -> bool {
@@ -456,7 +489,9 @@ impl<C: FoxView> Goal<C> for SleepGoal {
     }
 
     fn stop(&mut self, mob: &mut C) {
-        self.countdown = mob.random().next_int_bounded(reduced_tick_delay(SLEEP_WAIT));
+        self.countdown = mob
+            .random()
+            .next_int_bounded(reduced_tick_delay(SLEEP_WAIT));
         mob.clear_states();
     }
 }
@@ -472,7 +507,9 @@ impl PerchAndSearchGoal {
     fn reset_look<C: FoxView>(&mut self, mob: &mut C) {
         let angle = std::f64::consts::TAU * mob.random().next_double();
         self.rel = [calcite_math::cos(angle), calcite_math::sin(angle)];
-        self.look_time = reduced_tick_delay(PERCH_LOOK_TICKS + mob.random().next_int_bounded(PERCH_LOOK_TICK_SPREAD));
+        self.look_time = reduced_tick_delay(
+            PERCH_LOOK_TICKS + mob.random().next_int_bounded(PERCH_LOOK_TICK_SPREAD),
+        );
     }
 }
 

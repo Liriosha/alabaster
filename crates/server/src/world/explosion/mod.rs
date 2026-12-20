@@ -1,7 +1,7 @@
 mod blocks;
-mod triggers;
 #[cfg(test)]
 mod parity;
+mod triggers;
 
 use std::sync::LazyLock;
 
@@ -11,11 +11,11 @@ use calcite_java::mth::floor;
 use calcite_physics::CollisionContext;
 use calcite_random::RandomSource;
 
-use super::rails::in_rails_tag;
 use super::Level;
 use super::block_entities::BlockPosKey;
 use super::blocks::{Pos, named};
 use super::fluids::water;
+use super::rails::in_rails_tag;
 use super::tags::{BLOCK_REGISTRY, Tag};
 use crate::physics::Aabb;
 
@@ -48,7 +48,10 @@ pub enum BlockInteraction {
 
 impl BlockInteraction {
     fn affects_blocklike_entities(self) -> bool {
-        matches!(self, BlockInteraction::Destroy | BlockInteraction::DestroyWithDecay)
+        matches!(
+            self,
+            BlockInteraction::Destroy | BlockInteraction::DestroyWithDecay
+        )
     }
 }
 
@@ -56,11 +59,17 @@ impl BlockInteraction {
 pub enum Calculator {
     Default,
     UsedPortal,
-    Anchor { pos: Pos, in_water: bool },
+    Anchor {
+        pos: Pos,
+        in_water: bool,
+    },
     WindCharge,
     PrimedCart,
     DangerousSkull,
-    Simple { explodes_blocks: bool, immune: Option<HolderSet> },
+    Simple {
+        explodes_blocks: bool,
+        immune: Option<HolderSet>,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -113,28 +122,50 @@ impl Blast {
 
     pub fn affects_blocklike_entities(&self, mob_griefing: bool) -> bool {
         let not_wind_charge = !self.wind_charge;
-        if mob_griefing { not_wind_charge } else { self.interaction.affects_blocklike_entities() && not_wind_charge }
+        if mob_griefing {
+            not_wind_charge
+        } else {
+            self.interaction.affects_blocklike_entities() && not_wind_charge
+        }
     }
 
     fn resistance(&self, state: BlockState, pos: Pos) -> Option<f32> {
         if self.calculator == Calculator::UsedPortal && state.block() == *NETHER_PORTAL {
             return None;
         }
-        if self.calculator == (Calculator::Anchor { pos, in_water: true }) {
+        if self.calculator
+            == (Calculator::Anchor {
+                pos,
+                in_water: true,
+            })
+        {
             return Some(water().explosion_resistance());
         }
         if self.calculator == Calculator::WindCharge {
-            return WIND_IMMUNE_BLOCKS.contains(state).then_some(IMMUNE_RESISTANCE);
+            return WIND_IMMUNE_BLOCKS
+                .contains(state)
+                .then_some(IMMUNE_RESISTANCE);
         }
-        if let Calculator::Simple { immune: Some(immune), .. } = self.calculator {
-            return immune.contains(BLOCK_REGISTRY, u32::from(state.block().id())).then_some(IMMUNE_RESISTANCE);
+        if let Calculator::Simple {
+            immune: Some(immune),
+            ..
+        } = self.calculator
+        {
+            return immune
+                .contains(BLOCK_REGISTRY, u32::from(state.block().id()))
+                .then_some(IMMUNE_RESISTANCE);
         }
         let fluid = state.fluid_state();
         if state.is_air() && fluid.is_empty() {
             return None;
         }
-        let resistance = state.block().explosion_resistance().max(fluid.kind().explosion_resistance());
-        if self.calculator == Calculator::DangerousSkull && super::wither_breaking::wither_can_destroy(state) {
+        let resistance = state
+            .block()
+            .explosion_resistance()
+            .max(fluid.kind().explosion_resistance());
+        if self.calculator == Calculator::DangerousSkull
+            && super::wither_breaking::wither_can_destroy(state)
+        {
             return Some(resistance.min(DANGEROUS_SKULL_RESISTANCE));
         }
         Some(resistance)
@@ -142,7 +173,9 @@ impl Blast {
 
     fn should_block_explode(&self, state: BlockState) -> bool {
         match self.calculator {
-            Calculator::Simple { explodes_blocks, .. } => explodes_blocks,
+            Calculator::Simple {
+                explodes_blocks, ..
+            } => explodes_blocks,
             Calculator::UsedPortal => state.block() != *NETHER_PORTAL,
             _ => true,
         }
@@ -181,7 +214,9 @@ impl Level {
                 if !self.is_in_world_bounds(pos) {
                     break;
                 }
-                let spared = blast.calculator == Calculator::PrimedCart && (in_rails_tag(state) || in_rails_tag(self.block([pos[0], pos[1] + 1, pos[2]])));
+                let spared = blast.calculator == Calculator::PrimedCart
+                    && (in_rails_tag(state)
+                        || in_rails_tag(self.block([pos[0], pos[1] + 1, pos[2]])));
                 if let Some(resistance) = blast.resistance(state, pos) {
                     power -= (if spared { 0.0 } else { resistance } + RESISTANCE_OFFSET) * STEP;
                 }
@@ -192,7 +227,11 @@ impl Level {
                 power -= STEP_DECAY;
             }
         }
-        exploded.into_ordered().into_iter().map(|BlockPosKey(pos)| pos).collect()
+        exploded
+            .into_ordered()
+            .into_iter()
+            .map(|BlockPosKey(pos)| pos)
+            .collect()
     }
 
     pub fn seen_percent(&self, center: [f64; 3], area: &Aabb, context: &CollisionContext) -> f32 {
@@ -202,7 +241,8 @@ impl Level {
         if steps.iter().any(|&step| step < 0.0) {
             return 0.0;
         }
-        let lerp = |delta: f64, axis: usize| area.min[axis] + delta * (area.max[axis] - area.min[axis]);
+        let lerp =
+            |delta: f64, axis: usize| area.min[axis] + delta * (area.max[axis] - area.min[axis]);
         let (mut hits, mut count) = (0, 0);
         let mut xx = 0.0;
         while xx <= 1.0 {

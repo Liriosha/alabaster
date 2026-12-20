@@ -21,7 +21,9 @@ pub const EXECUTORS: &[(&str, Executor)] = &[
 
 fn own(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let player = game.player_or_error(&context.source)?;
-    let port = context.argument(PORT).map_or(DEFAULT_PORT, |_| integer(context, PORT));
+    let port = context
+        .argument(PORT)
+        .map_or(DEFAULT_PORT, |_| integer(context, PORT));
     transfer(game, context, port, &[player])
 }
 
@@ -30,7 +32,12 @@ fn players(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     transfer(game, context, integer(context, PORT), &targets)
 }
 
-fn transfer(game: &mut Game, context: &Ctx, port: i32, targets: &[ConnectionId]) -> Result<i32, CommandError> {
+fn transfer(
+    game: &mut Game,
+    context: &Ctx,
+    port: i32,
+    targets: &[ConnectionId],
+) -> Result<i32, CommandError> {
     let host = string(context, HOSTNAME);
     let packet = play::transfer(host, port).expect("a command argument fits in a protocol string");
     for target in targets {

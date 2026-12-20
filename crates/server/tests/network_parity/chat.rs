@@ -5,8 +5,8 @@ use calcite_protocol::configuration;
 use calcite_protocol::play::{self, ChatMessage, LastSeenUpdate};
 
 use super::join::{Session, information};
-use super::waits::{KICK as KICK_WAIT, STEP};
 use super::scenario::{Script, compare_scenarios};
+use super::waits::{KICK as KICK_WAIT, STEP};
 
 pub const TALKER: &str = "Talker";
 pub const RUDE: &str = "Rude";
@@ -64,22 +64,42 @@ fn visibility(chat_visibility: i32) -> Vec<u8> {
 }
 
 fn talk(session: &mut Session) {
-    session.step("say hello", &[message("Hello there!", 0, EMPTY_CHECKSUM)], STEP);
-    session.step("ignore checksum", &[message("No checksum", 0, IGNORED_CHECKSUM)], STEP);
+    session.step(
+        "say hello",
+        &[message("Hello there!", 0, EMPTY_CHECKSUM)],
+        STEP,
+    );
+    session.step(
+        "ignore checksum",
+        &[message("No checksum", 0, IGNORED_CHECKSUM)],
+        STEP,
+    );
     session.step("acknowledge nothing", &[play::chat_ack(0)], STEP);
     let unicode = "caf\u{e9} \u{1f600} 'quoted' <tag> %s %1$s";
     session.step("unicode", &[message(unicode, 0, EMPTY_CHECKSUM)], STEP);
 }
 
 fn rude(session: &mut Session) {
-    session.step("section sign", &[message("bad \u{a7}c red", 0, EMPTY_CHECKSUM)], KICK_WAIT);
+    session.step(
+        "section sign",
+        &[message("bad \u{a7}c red", 0, EMPTY_CHECKSUM)],
+        KICK_WAIT,
+    );
 }
 
 fn quiet(session: &mut Session) {
     session.step("system chat only", &[visibility(SYSTEM_ONLY)], STEP);
-    session.step("talk unheard", &[message("Can anyone hear me?", 0, EMPTY_CHECKSUM)], STEP);
+    session.step(
+        "talk unheard",
+        &[message("Can anyone hear me?", 0, EMPTY_CHECKSUM)],
+        STEP,
+    );
     session.step("hide chat", &[visibility(HIDDEN)], STEP);
-    session.step("talk hidden", &[message("Still here", 0, EMPTY_CHECKSUM)], STEP);
+    session.step(
+        "talk hidden",
+        &[message("Still here", 0, EMPTY_CHECKSUM)],
+        STEP,
+    );
 }
 
 fn spam(session: &mut Session) {
@@ -91,11 +111,19 @@ fn spam(session: &mut Session) {
 }
 
 fn acknowledge_unknown(session: &mut Session) {
-    session.step("acknowledge", &[message("Seen it", 1, EMPTY_CHECKSUM)], KICK_WAIT);
+    session.step(
+        "acknowledge",
+        &[message("Seen it", 1, EMPTY_CHECKSUM)],
+        KICK_WAIT,
+    );
 }
 
 fn wrong_checksum(session: &mut Session) {
-    session.step("wrong checksum", &[message("Desync", 0, WRONG_CHECKSUM)], KICK_WAIT);
+    session.step(
+        "wrong checksum",
+        &[message("Desync", 0, WRONG_CHECKSUM)],
+        KICK_WAIT,
+    );
 }
 
 fn advance_window(session: &mut Session) {
@@ -104,11 +132,21 @@ fn advance_window(session: &mut Session) {
 
 fn hidden_before_stats(session: &mut Session) {
     session.step("hide chat", &[visibility(HIDDEN)], STEP);
-    let batch = [play::client_command(REQUEST_STATS), message("Anyone?", 0, EMPTY_CHECKSUM)];
+    let batch = [
+        play::client_command(REQUEST_STATS),
+        message("Anyone?", 0, EMPTY_CHECKSUM),
+    ];
     session.step("asks its stats and talks hidden in one write", &batch, STEP);
 }
 
 fn kicked_before_stats(session: &mut Session) {
-    let batch = [play::client_command(REQUEST_STATS), message("bad \u{a7}c red", 0, EMPTY_CHECKSUM)];
-    session.step("asks its stats and sends a section sign in one write", &batch, KICK_WAIT);
+    let batch = [
+        play::client_command(REQUEST_STATS),
+        message("bad \u{a7}c red", 0, EMPTY_CHECKSUM),
+    ];
+    session.step(
+        "asks its stats and sends a section sign in one write",
+        &batch,
+        KICK_WAIT,
+    );
 }

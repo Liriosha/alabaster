@@ -2,13 +2,13 @@ use calcite_data::BlockState;
 
 use crate::context::SamplerContext;
 use crate::mth::{chunk_key, clamped_map_f64, floor_f32, map_f64, quantize};
-use calcite_math::java_clamp;
 use crate::random_state::RandomState;
 use crate::volume::Volume;
+use calcite_math::java_clamp;
 
 use super::{
-    EXCLUSION, FLOODEDNESS, FluidStatus, LAVA, NoiseBasedAquifer, SPREAD, SURFACE_LEVEL, SURFACE_OFFSET, Samplers,
-    Y_SPACING,
+    EXCLUSION, FLOODEDNESS, FluidStatus, LAVA, NoiseBasedAquifer, SPREAD, SURFACE_LEVEL,
+    SURFACE_OFFSET, Samplers, Y_SPACING,
 };
 
 const WAY_BELOW_MIN_Y: i32 = -2032 << 4;
@@ -29,11 +29,21 @@ const SURFACE_SAMPLING_OFFSETS_IN_CHUNKS: [[i32; 2]; 13] = [
 ];
 
 impl NoiseBasedAquifer {
-    pub(super) fn max_surface_level(&mut self, state: &RandomState, ctx: &mut SamplerContext, min: [i32; 2], max: [i32; 2]) -> i32 {
+    pub(super) fn max_surface_level(
+        &mut self,
+        state: &RandomState,
+        ctx: &mut SamplerContext,
+        min: [i32; 2],
+        max: [i32; 2],
+    ) -> i32 {
         let [min_quart_x, min_quart_z] = min.map(|block| block >> 2);
         let [max_quart_x, max_quart_z] = max.map(|block| block >> 2);
         let volume = Volume::stepped(
-            [max_quart_x - min_quart_x + 1, 1, max_quart_z - min_quart_z + 1],
+            [
+                max_quart_x - min_quart_x + 1,
+                1,
+                max_quart_z - min_quart_z + 1,
+            ],
             [min_quart_x << 2, 0, min_quart_z << 2],
             [4, 1, 4],
         );
@@ -58,10 +68,18 @@ impl NoiseBasedAquifer {
         *self
             .surface_levels
             .entry(chunk_key(quantized_x, quantized_z))
-            .or_insert_with(|| samplers.state.column_level(samplers.ctx, function, [quantized_x, quantized_z]))
+            .or_insert_with(|| {
+                samplers
+                    .state
+                    .column_level(samplers.ctx, function, [quantized_x, quantized_z])
+            })
     }
 
-    pub(super) fn compute_fluid(&mut self, samplers: &mut Samplers, [x, y, z]: [i32; 3]) -> FluidStatus {
+    pub(super) fn compute_fluid(
+        &mut self,
+        samplers: &mut Samplers,
+        [x, y, z]: [i32; 3],
+    ) -> FluidStatus {
         let global = self.picker.compute_fluid(x, y, z);
         let mut lowest_surface = i32::MAX;
         let top = y + Y_SPACING;
@@ -88,7 +106,13 @@ impl NoiseBasedAquifer {
             }
             lowest_surface = lowest_surface.min(surface);
         }
-        let level = self.compute_surface_level(samplers, [x, y, z], global, lowest_surface, center_under_fluid);
+        let level = self.compute_surface_level(
+            samplers,
+            [x, y, z],
+            global,
+            lowest_surface,
+            center_under_fluid,
+        );
         FluidStatus {
             level,
             fluid: self.compute_fluid_type(samplers, [x, y, z], global, level),
@@ -103,25 +127,35 @@ impl NoiseBasedAquifer {
         lowest_surface: i32,
         center_under_fluid: bool,
     ) -> i32 {
-        let (partially, fully) = if f64::from(samplers.sample(self.functions[EXCLUSION], x, y, z)) > 0.0 {
-            (-1.0, -1.0)
-        } else {
-            let below_surface = lowest_surface + SURFACE_OFFSET - y;
-            let factor = if center_under_fluid {
-                clamped_map_f64(f64::from(below_surface), 0.0, 64.0, 1.0, 0.0)
+        let (partially, fully) =
+            if f64::from(samplers.sample(self.functions[EXCLUSION], x, y, z)) > 0.0 {
+                (-1.0, -1.0)
             } else {
-                0.0
+                let below_surface = lowest_surface + SURFACE_OFFSET - y;
+                let factor = if center_under_fluid {
+                    clamped_map_f64(f64::from(below_surface), 0.0, 64.0, 1.0, 0.0)
+                } else {
+                    0.0
+                };
+                let noise = java_clamp(
+                    f64::from(samplers.sample(self.functions[FLOODEDNESS], x, y, z)),
+                    -1.0,
+                    1.0,
+                );
+                let fully_threshold = map_f64(factor, 1.0, 0.0, -0.3, 0.8);
+                let partially_threshold = map_f64(factor, 1.0, 0.0, -0.8, 0.4);
+                (noise - partially_threshold, noise - fully_threshold)
             };
-            let noise = java_clamp(f64::from(samplers.sample(self.functions[FLOODEDNESS], x, y, z)), -1.0, 1.0);
-            let fully_threshold = map_f64(factor, 1.0, 0.0, -0.3, 0.8);
-            let partially_threshold = map_f64(factor, 1.0, 0.0, -0.8, 0.4);
-            (noise - partially_threshold, noise - fully_threshold)
-        };
         if fully > 0.0 {
             global.level
         } else if partially > 0.0 {
             let cell_y = y.div_euclid(40);
-            let spread = samplers.sample(self.functions[SPREAD], x.div_euclid(16), cell_y, z.div_euclid(16)) * 10.0;
+            let spread = samplers.sample(
+                self.functions[SPREAD],
+                x.div_euclid(16),
+                cell_y,
+                z.div_euclid(16),
+            ) * 10.0;
             let target = cell_y * 40 + 20 + quantize(f64::from(spread), 3);
             lowest_surface.min(target)
         } else {
@@ -129,9 +163,20 @@ impl NoiseBasedAquifer {
         }
     }
 
-    fn compute_fluid_type(&self, samplers: &mut Samplers, [x, y, z]: [i32; 3], global: FluidStatus, level: i32) -> BlockState {
+    fn compute_fluid_type(
+        &self,
+        samplers: &mut Samplers,
+        [x, y, z]: [i32; 3],
+        global: FluidStatus,
+        level: i32,
+    ) -> BlockState {
         if level <= -10 && level != WAY_BELOW_MIN_Y && global.fluid != self.picker.lava_state() {
-            let lava = samplers.sample(self.functions[LAVA], x.div_euclid(64), y.div_euclid(40), z.div_euclid(64));
+            let lava = samplers.sample(
+                self.functions[LAVA],
+                x.div_euclid(64),
+                y.div_euclid(40),
+                z.div_euclid(64),
+            );
             if f64::from(lava).abs() > 0.3 {
                 return self.picker.lava_state();
             }

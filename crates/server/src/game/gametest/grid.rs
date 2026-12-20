@@ -43,11 +43,21 @@ fn union(first: &Aabb, second: &Aabb) -> Aabb {
 
 impl Grid {
     pub fn new(source: Source, per_row: i32, clear_on_batch: bool) -> Grid {
-        Grid { per_row, clear_on_batch, origin: Origin::AroundSource(source), dimensions: Vec::new() }
+        Grid {
+            per_row,
+            clear_on_batch,
+            origin: Origin::AroundSource(source),
+            dimensions: Vec::new(),
+        }
     }
 
     pub fn fixed(first: Pos, per_row: i32, clear_on_batch: bool) -> Grid {
-        Grid { per_row, clear_on_batch, origin: Origin::Fixed(first), dimensions: Vec::new() }
+        Grid {
+            per_row,
+            clear_on_batch,
+            origin: Origin::Fixed(first),
+            dimensions: Vec::new(),
+        }
     }
 }
 
@@ -89,7 +99,11 @@ impl Game {
 
     fn grid_dimension(&mut self, level: usize) -> Option<usize> {
         let grid = self.grid_mut()?;
-        if let Some(index) = grid.dimensions.iter().position(|dimension| dimension.level == level) {
+        if let Some(index) = grid
+            .dimensions
+            .iter()
+            .position(|dimension| dimension.level == level)
+        {
             return Some(index);
         }
         let first = match &grid.origin {
@@ -100,7 +114,14 @@ impl Game {
             }
         };
         let grid = self.grid_mut()?;
-        grid.dimensions.push(DimensionGrid { level, first, next: first, row: unit(first), count: 0, last_batch: Vec::new() });
+        grid.dimensions.push(DimensionGrid {
+            level,
+            first,
+            next: first,
+            row: unit(first),
+            count: 0,
+            last_batch: Vec::new(),
+        });
         Some(grid.dimensions.len() - 1)
     }
 
@@ -122,7 +143,8 @@ impl Game {
         dimension.count += 1;
         if dimension.count >= per_row {
             dimension.count = 0;
-            dimension.next[2] += (dimension.row.max[2] - dimension.row.min[2]) as i32 + SPACE_BETWEEN_ROWS;
+            dimension.next[2] +=
+                (dimension.row.max[2] - dimension.row.min[2]) as i32 + SPACE_BETWEEN_ROWS;
             dimension.next[0] = dimension.first[0];
             dimension.row = unit(dimension.next);
         }

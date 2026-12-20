@@ -23,12 +23,21 @@ pub const EXECUTORS: &[(&str, Executor)] = &[
 pub const SUGGESTERS: &[(&str, Suggester)] = &[("trigger objective", suggest_objectives)];
 
 fn suggest_objectives(game: &Game, context: &Ctx, mut builder: Builder) -> Suggestions<Message> {
-    let names: Vec<&str> = match context.source.entity.and_then(|entity| game.view(entity)).map(View::scoreboard_name) {
+    let names: Vec<&str> = match context
+        .source
+        .entity
+        .and_then(|entity| game.view(entity))
+        .map(View::scoreboard_name)
+    {
         Some(holder) => game
             .scoreboard
             .objectives()
             .filter(|objective| objective.criteria.is_trigger())
-            .filter(|objective| game.scoreboard.score(&holder, &objective.name).is_some_and(|score| !score.locked))
+            .filter(|objective| {
+                game.scoreboard
+                    .score(&holder, &objective.name)
+                    .is_some_and(|score| !score.locked)
+            })
             .map(|objective| objective.name.as_str())
             .collect(),
         None => Vec::new(),
@@ -39,10 +48,16 @@ fn suggest_objectives(game: &Game, context: &Ctx, mut builder: Builder) -> Sugge
 
 fn simple(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     trigger(game, context, |game, score, packets| {
-        score.add(&mut game.scoreboard, 1, packets).map_err(read_only_failure)
+        score
+            .add(&mut game.scoreboard, 1, packets)
+            .map_err(read_only_failure)
     })
     .map(|(value, display)| {
-        game.send_success(&context.source, || message("commands.trigger.simple.success", vec![display]), true);
+        game.send_success(
+            &context.source,
+            || message("commands.trigger.simple.success", vec![display]),
+            true,
+        );
         value
     })
 }
@@ -50,11 +65,17 @@ fn simple(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
 fn add(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let amount = integer(context, VALUE);
     trigger(game, context, |game, score, packets| {
-        score.add(&mut game.scoreboard, amount, packets).map_err(read_only_failure)
+        score
+            .add(&mut game.scoreboard, amount, packets)
+            .map_err(read_only_failure)
     })
     .map(|(value, display)| {
         let args = vec![display, Tag::Int(amount)];
-        game.send_success(&context.source, || message("commands.trigger.add.success", args), true);
+        game.send_success(
+            &context.source,
+            || message("commands.trigger.add.success", args),
+            true,
+        );
         value
     })
 }
@@ -62,12 +83,18 @@ fn add(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
 fn set(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let amount = integer(context, VALUE);
     trigger(game, context, |game, score, packets| {
-        score.set(&mut game.scoreboard, amount, packets).map_err(read_only_failure)?;
+        score
+            .set(&mut game.scoreboard, amount, packets)
+            .map_err(read_only_failure)?;
         Ok(amount)
     })
     .map(|(value, display)| {
         let args = vec![display, Tag::Int(amount)];
-        game.send_success(&context.source, || message("commands.trigger.set.success", args), true);
+        game.send_success(
+            &context.source,
+            || message("commands.trigger.set.success", args),
+            true,
+        );
         value
     })
 }
@@ -84,9 +111,15 @@ fn trigger(
     }
     let name = objective.name.clone();
     let display = encode(&objective.formatted_display_name());
-    let player = game.player(id).ok_or_else(|| failure("commands.trigger.failed.unprimed", Vec::new()))?;
+    let player = game
+        .player(id)
+        .ok_or_else(|| failure("commands.trigger.failed.unprimed", Vec::new()))?;
     let holder = player.score_holder(&game.scoreboard);
-    if !game.scoreboard.score(&holder.name, &name).is_some_and(|score| !score.locked) {
+    if !game
+        .scoreboard
+        .score(&holder.name, &name)
+        .is_some_and(|score| !score.locked)
+    {
         return Err(failure("commands.trigger.failed.unprimed", Vec::new()));
     }
     let mut packets = Vec::new();

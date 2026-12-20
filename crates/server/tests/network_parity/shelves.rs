@@ -23,12 +23,21 @@ const HOTBAR: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "shelves", &[(OPERATOR, use_shelves)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "shelves",
+        &[(OPERATOR, use_shelves)],
+    )
 }
 
 fn front(session: &mut Session, hand: &Sequence, label: &str, x: i32, across: f32) {
     let shelf = [x, -60, 2];
-    session.step(&format!("{label} on {shelf:?} at {across}"), &[hand.click(MAIN_HAND, shelf, Direction::North, [across, MIDDLE, 0.0])], STEP);
+    session.step(
+        &format!("{label} on {shelf:?} at {across}"),
+        &[hand.click(MAIN_HAND, shelf, Direction::North, [across, MIDDLE, 0.0])],
+        STEP,
+    );
 }
 
 fn use_shelves(session: &mut Session) {
@@ -50,16 +59,34 @@ fn use_shelves(session: &mut Session) {
     hold(session, "emerald");
     front(session, &hand, "puts an emerald", 0, RIGHT);
     front(session, &hand, "puts it in the middle", 0, MIDDLE);
-    session.step("clicks the shelf's top", &[hand.place_on_top([0, -60, 2])], STEP);
+    session.step(
+        "clicks the shelf's top",
+        &[hand.place_on_top([0, -60, 2])],
+        STEP,
+    );
     run(session, &["gamemode survival"]);
     hold(session, "gold_ingot");
     front(session, &hand, "puts gold as a survivor", 1, MIDDLE);
     run(session, &["gamemode creative"]);
-    run(session, &["setblock -1 -61 2 redstone_block", "setblock 0 -61 2 redstone_block", "setblock 1 -61 2 redstone_block"]);
+    run(
+        session,
+        &[
+            "setblock -1 -61 2 redstone_block",
+            "setblock 0 -61 2 redstone_block",
+            "setblock 1 -61 2 redstone_block",
+        ],
+    );
     run(session, HOTBAR);
     front(session, &hand, "swaps the hotbar", 0, MIDDLE);
     front(session, &hand, "swaps it back", 1, LEFT);
     run(session, &["setblock 1 -61 2 grass_block"]);
     front(session, &hand, "swaps two shelves", 0, MIDDLE);
-    run(session, &["fill -1 -61 2 1 -61 2 grass_block", "fill -1 -60 1 1 -60 3 air", "kill @e[type=item]"]);
+    run(
+        session,
+        &[
+            "fill -1 -61 2 1 -61 2 grass_block",
+            "fill -1 -60 1 1 -60 3 air",
+            "kill @e[type=item]",
+        ],
+    );
 }

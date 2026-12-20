@@ -53,11 +53,32 @@ impl Entity {
                 false
             }
             Behavior::Crystal => super::crystal::hurt(self, source, invulnerable),
-            Behavior::Tnt(_) | Behavior::Mob(_) | Behavior::Cloud(_) | Behavior::Lightning(_) | Behavior::Knot(_) | Behavior::Frame(_) | Behavior::Painting(_) | Behavior::Boat(_) | Behavior::Minecart(_) | Behavior::Eye(_) | Behavior::Cushion(_) | Behavior::Marker | Behavior::Limb(_) | Behavior::Interaction(_) | Behavior::Display(_) | Behavior::Fangs(_) | Behavior::ItemSpawner(_) => false,
+            Behavior::Tnt(_)
+            | Behavior::Mob(_)
+            | Behavior::Cloud(_)
+            | Behavior::Lightning(_)
+            | Behavior::Knot(_)
+            | Behavior::Frame(_)
+            | Behavior::Painting(_)
+            | Behavior::Boat(_)
+            | Behavior::Minecart(_)
+            | Behavior::Eye(_)
+            | Behavior::Cushion(_)
+            | Behavior::Marker
+            | Behavior::Limb(_)
+            | Behavior::Interaction(_)
+            | Behavior::Display(_)
+            | Behavior::Fangs(_)
+            | Behavior::ItemSpawner(_) => false,
         }
     }
 
-    pub fn hurt_object_noting(&mut self, source: &DamageSource, amount: f32, effects: &mut Vec<Effect>) -> bool {
+    pub fn hurt_object_noting(
+        &mut self,
+        source: &DamageSource,
+        amount: f32,
+        effects: &mut Vec<Effect>,
+    ) -> bool {
         let hurt = self.hurt_object(source, amount);
         if hurt && matches!(self.behavior, Behavior::Item(_)) {
             effects.push(super::attributed_event(self, super::ENTITY_DAMAGE, source));

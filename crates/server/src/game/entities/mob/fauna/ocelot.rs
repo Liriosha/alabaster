@@ -1,13 +1,14 @@
 use calcite_ai::{
-    BreedGoal, FloatGoal, LeapAtTargetGoal, LookAtPlayerGoal, NearestAttackableTargetGoal, OcelotAttackGoal, Prey, RandomStrollGoal, ShyAvoidGoal, ShyTemptGoal, TemptGoal,
+    BreedGoal, FloatGoal, LeapAtTargetGoal, LookAtPlayerGoal, NearestAttackableTargetGoal,
+    OcelotAttackGoal, Prey, RandomStrollGoal, ShyAvoidGoal, ShyTemptGoal, TemptGoal,
 };
 use calcite_data::entity_data_ids::OCELOT_DATA_TRUSTING;
 use calcite_nbt::{Compound, Tag};
 use calcite_protocol::play::EntityValue;
 
-use super::super::{MobState, mob_mut};
 use super::super::ageable::{Animal, in_item_tag};
 use super::super::voice::{Voice, sound_id};
+use super::super::{MobState, mob_mut};
 use super::feline::Feline;
 use crate::game::entities::data::SynchedData;
 use crate::game::entities::entity::Entity;
@@ -15,7 +16,11 @@ use crate::physics::Dimensions;
 
 pub const OCELOT: &str = "minecraft:ocelot";
 pub const CLASS_NAME: &str = "Ocelot";
-pub const BABY_DIMENSIONS: Dimensions = Dimensions { width: 0.3, height: 0.35, eye_height: 0.343_75 };
+pub const BABY_DIMENSIONS: Dimensions = Dimensions {
+    width: 0.3,
+    height: 0.35,
+    eye_height: 0.343_75,
+};
 pub const AMBIENT_INTERVAL: i32 = 900;
 pub const DESPAWN_AGE: i32 = 2400;
 pub const BABY_CHANCE: f32 = 1.0;
@@ -57,21 +62,54 @@ pub fn register_goals(mob: &mut MobState) {
     let goals = &mut mob.selectors.goals;
     goals.add_goal(1, Box::new(FloatGoal::new()));
     mob.navigation.path.set_can_float(true);
-    goals.add_goal(3, Box::new(ShyTemptGoal::ocelot(TemptGoal::new(TEMPT_SPEED, Box::new(is_food), true))));
+    goals.add_goal(
+        3,
+        Box::new(ShyTemptGoal::ocelot(TemptGoal::new(
+            TEMPT_SPEED,
+            Box::new(is_food),
+            true,
+        ))),
+    );
     goals.add_goal(7, Box::new(LeapAtTargetGoal::new(LEAP_HEIGHT)));
     goals.add_goal(8, Box::new(OcelotAttackGoal::default()));
     goals.add_goal(9, Box::new(BreedGoal::new(BREED_SPEED)));
-    goals.add_goal(10, Box::new(RandomStrollGoal::water_avoiding_with(STROLL_SPEED, STROLL_PROBABILITY)));
+    goals.add_goal(
+        10,
+        Box::new(RandomStrollGoal::water_avoiding_with(
+            STROLL_SPEED,
+            STROLL_PROBABILITY,
+        )),
+    );
     goals.add_goal(11, Box::new(LookAtPlayerGoal::new(LOOK_DISTANCE)));
     let targets = &mut mob.selectors.targets;
-    targets.add_goal(1, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(CHICKENS), false)));
-    targets.add_goal(1, Box::new(NearestAttackableTargetGoal::with(Prey::Kinds(TURTLES), TURTLE_INTERVAL, false, Some(baby_on_land))));
+    targets.add_goal(
+        1,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(CHICKENS),
+            false,
+        )),
+    );
+    targets.add_goal(
+        1,
+        Box::new(NearestAttackableTargetGoal::with(
+            Prey::Kinds(TURTLES),
+            TURTLE_INTERVAL,
+            false,
+            Some(baby_on_land),
+        )),
+    );
     reassess_trusting_goals(mob, false);
 }
 
 pub fn reassess_trusting_goals(mob: &mut MobState, trusting: bool) {
     let goals = &mut mob.selectors.goals;
-    let avoid = goals.take_where(|goal| goal.shy()).unwrap_or_else(|| Box::new(ShyAvoidGoal::ocelot(AVOID_DISTANCE, WALK_SPEED, SPRINT_SPEED)));
+    let avoid = goals.take_where(|goal| goal.shy()).unwrap_or_else(|| {
+        Box::new(ShyAvoidGoal::ocelot(
+            AVOID_DISTANCE,
+            WALK_SPEED,
+            SPRINT_SPEED,
+        ))
+    });
     if !trusting {
         goals.add_goal(AVOID_PRIORITY, avoid);
     }

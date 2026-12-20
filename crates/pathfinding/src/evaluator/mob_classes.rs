@@ -30,7 +30,9 @@ impl<W: PathWorld> Search<'_, W> {
             return self.static_type(x, y, z);
         };
         let distance = dist_sqr(home, [x, y, z]);
-        if distance > tuning().creaking.max_home_distance_sqr && distance >= dist_sqr(home, self.mob.block) {
+        if distance > tuning().creaking.max_home_distance_sqr
+            && distance >= dist_sqr(home, self.mob.block)
+        {
             return PathType::Blocked;
         }
         self.static_type(x, y, z)

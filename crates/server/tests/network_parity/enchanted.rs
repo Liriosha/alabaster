@@ -11,8 +11,16 @@ use super::sight::punch;
 const SETTLE: Duration = Duration::from_millis(1500);
 const RECHARGE: Duration = Duration::from_millis(2000);
 const DYING: Duration = Duration::from_millis(3500);
-const SETUP: &[&str] = &["difficulty easy", "gamerule advance_time false", "time set midnight", "gamerule mob_drops false"];
-const VICTIMS: &[&str] = &["summon pig ~2 ~ ~ {NoAI:1b,Silent:1b}", "summon zombie ~-2 ~ ~ {NoAI:1b,Silent:1b}"];
+const SETUP: &[&str] = &[
+    "difficulty easy",
+    "gamerule advance_time false",
+    "time set midnight",
+    "gamerule mob_drops false",
+];
+const VICTIMS: &[&str] = &[
+    "summon pig ~2 ~ ~ {NoAI:1b,Silent:1b}",
+    "summon zombie ~-2 ~ ~ {NoAI:1b,Silent:1b}",
+];
 const CLEANUP: &[&str] = &["kill @e[type=pig]", "kill @e[type=zombie]"];
 const WEAPONS: &[&str] = &[
     r#"item replace entity @s weapon.mainhand with minecraft:stick[enchantments={"minecraft:sharpness":5}]"#,
@@ -34,7 +42,12 @@ fn strike(party: &mut Party<'_>) {
         let victims = commands(party, VICTIMS, SETTLE);
         commands(party, &[weapon], RECHARGE);
         for victim in &victims {
-            party.step_for(OPERATOR, &format!("hits {victim}"), &[play::attack(*victim), punch()], RECHARGE);
+            party.step_for(
+                OPERATOR,
+                &format!("hits {victim}"),
+                &[play::attack(*victim), punch()],
+                RECHARGE,
+            );
         }
         commands(party, CLEANUP, DYING);
     }

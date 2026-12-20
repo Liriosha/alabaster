@@ -7,7 +7,11 @@ use super::scenario::compare_scenarios;
 
 pub const GROUP: &str = "custom-variants";
 const HERD: i32 = 8;
-const SETUP: &[&str] = &["tp @s 7.5 -60 6.5 180 0", "gamerule natural_health_regeneration false", "tick freeze"];
+const SETUP: &[&str] = &[
+    "tp @s 7.5 -60 6.5 180 0",
+    "gamerule natural_health_regeneration false",
+    "tick freeze",
+];
 const LOOKS: &[&str] = &[
     r#"tellraw @s {"nbt":"variant","entity":"@e[type=pig]"}"#,
     r#"tellraw @s {"nbt":"sound_variant","entity":"@e[type=cow]"}"#,
@@ -25,7 +29,17 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 fn herd(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, SETUP);
-    let summons: Vec<String> = (0..HERD).flat_map(|index| [format!("summon pig {}.5 -60 0.5", index * 2), format!("summon cow {}.5 -60 4.5", index * 2)]).collect();
-    run(session, &summons.iter().map(String::as_str).collect::<Vec<_>>());
+    let summons: Vec<String> = (0..HERD)
+        .flat_map(|index| {
+            [
+                format!("summon pig {}.5 -60 0.5", index * 2),
+                format!("summon cow {}.5 -60 4.5", index * 2),
+            ]
+        })
+        .collect();
+    run(
+        session,
+        &summons.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
     run(session, LOOKS);
 }

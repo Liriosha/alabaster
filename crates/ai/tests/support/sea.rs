@@ -1,4 +1,7 @@
-use calcite_ai::{Controls, FleeRoom, Fluid, Glimpse, Home, MobView, PlayerGlimpse, Sensing, SquidMotion, SquidView};
+use calcite_ai::{
+    Controls, FleeRoom, Fluid, Glimpse, Home, MobView, PlayerGlimpse, Sensing, SquidMotion,
+    SquidView,
+};
 use calcite_random::LegacyRandom;
 
 use super::{TestMob, obstacle};

@@ -72,5 +72,8 @@ fn hex_digit(digit: char) -> Result<i32, MalformedQuery> {
         '\u{FF41}'..='\u{FF46}' => char::from_u32(u32::from(digit) - 0xFF41 + u32::from('a')),
         _ => Some(digit),
     };
-    ascii.and_then(|ascii| ascii.to_digit(16)).map(|value| value as i32).ok_or(MalformedQuery)
+    ascii
+        .and_then(|ascii| ascii.to_digit(16))
+        .map(|value| value as i32)
+        .ok_or(MalformedQuery)
 }

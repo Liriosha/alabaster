@@ -81,19 +81,28 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn dispenser([x, y, z]: [i32; 3]) -> String {
-    format!(r#"setblock {} {y} {z} dispenser[facing=east]{{Items:[{{Slot:0b,id:"minecraft:bone_meal",count:64}}]}}"#, x - 1)
+    format!(
+        r#"setblock {} {y} {z} dispenser[facing=east]{{Items:[{{Slot:0b,id:"minecraft:bone_meal",count:64}}]}}"#,
+        x - 1
+    )
 }
 
 fn powered(on: bool) -> Vec<String> {
     let block = if on { "redstone_block" } else { "air" };
-    TARGETS.iter().map(|[x, y, z]| format!("setblock {} {y} {z} {block}", x - 2)).collect()
+    TARGETS
+        .iter()
+        .map(|[x, y, z]| format!("setblock {} {y} {z} {block}", x - 2))
+        .collect()
 }
 
 fn grow(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, SETUP);
     let dispensers: Vec<String> = TARGETS.iter().copied().map(dispenser).collect();
-    run(session, &dispensers.iter().map(String::as_str).collect::<Vec<_>>());
+    run(
+        session,
+        &dispensers.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
     let on = powered(true);
     let off = powered(false);
     for _ in 0..PULSES {

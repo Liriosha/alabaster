@@ -12,7 +12,10 @@ pub fn sections(mut reader: Reader) -> Sections {
     let masks: Vec<Vec<u8>> = (0..4)
         .map(|_| {
             let length = reader.varint().expect("mask length");
-            reader.bytes(usize::try_from(length).expect("length")).expect("mask").to_vec()
+            reader
+                .bytes(usize::try_from(length).expect("length"))
+                .expect("mask")
+                .to_vec()
         })
         .collect();
     let mut sections = Sections::new();
@@ -20,7 +23,9 @@ pub fn sections(mut reader: Reader) -> Sections {
         let count = reader.varint().expect("layer count");
         let mut layers = (0..count).map(|_| {
             let length = reader.varint().expect("layer length");
-            hex(reader.bytes(usize::try_from(length).expect("length")).expect("layer"))
+            hex(reader
+                .bytes(usize::try_from(length).expect("length"))
+                .expect("layer"))
         });
         for bit in 0..mask.len().max(empty.len()) * 8 {
             if is_set(mask, bit) {
@@ -35,7 +40,9 @@ pub fn sections(mut reader: Reader) -> Sections {
 }
 
 fn is_set(bytes: &[u8], bit: usize) -> bool {
-    bytes.get(bit / 8).is_some_and(|byte| byte >> (bit % 8) & 1 == 1)
+    bytes
+        .get(bit / 8)
+        .is_some_and(|byte| byte >> (bit % 8) & 1 == 1)
 }
 
 pub fn fold(chunk_light: &str, update: &Sections) -> String {
@@ -56,11 +63,24 @@ pub fn fold(chunk_light: &str, update: &Sections) -> String {
     for (&(layer, bit), data) in update {
         let zero = data == EMPTY || data.bytes().all(|byte| byte == b'0');
         let group = usize::from(layer == 'b');
-        groups[group].insert(bit, if zero { "zero".to_owned() } else { data.clone() });
+        groups[group].insert(
+            bit,
+            if zero {
+                "zero".to_owned()
+            } else {
+                data.clone()
+            },
+        );
     }
     groups
         .iter()
-        .map(|group| group.iter().map(|(bit, data)| format!("{bit}:{data} ")).collect::<String>() + "|")
+        .map(|group| {
+            group
+                .iter()
+                .map(|(bit, data)| format!("{bit}:{data} "))
+                .collect::<String>()
+                + "|"
+        })
         .collect()
 }
 

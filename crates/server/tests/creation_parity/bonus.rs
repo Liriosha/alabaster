@@ -29,16 +29,25 @@ pub fn compare(vanilla: &Path, ours: &Path) -> Vec<String> {
     if left == 1 && right == 1 {
         return Vec::new();
     }
-    vec![format!("the spawn chunk holds {left} bonus chests in vanilla and {right} in ours")]
+    vec![format!(
+        "the spawn chunk holds {left} bonus chests in vanilla and {right} in ours"
+    )]
 }
 
 fn bonus_chests(root: &Path) -> usize {
-    let spawn = LevelData::load(&root.join("world")).expect("the server wrote level.dat").spawn;
+    let spawn = LevelData::load(&root.join("world"))
+        .expect("the server wrote level.dat")
+        .spawn;
     let mut storage = ChunkStorage::new(root.join(REGIONS));
     let Ok(Some(chunk)) = storage.read(spawn.x >> 4, spawn.z >> 4) else {
         return 0;
     };
-    chunk.list("block_entities").unwrap_or_default().iter().filter(|entity| is_bonus_chest(entity)).count()
+    chunk
+        .list("block_entities")
+        .unwrap_or_default()
+        .iter()
+        .filter(|entity| is_bonus_chest(entity))
+        .count()
 }
 
 fn is_bonus_chest(entity: &Tag) -> bool {
@@ -46,5 +55,7 @@ fn is_bonus_chest(entity: &Tag) -> bool {
         return false;
     };
     let entity: &Compound = entity;
-    entity.string("id") == Some(CHEST) && entity.string("LootTable") == Some(LOOT_TABLE) && entity.long("LootTableSeed").is_some()
+    entity.string("id") == Some(CHEST)
+        && entity.string("LootTable") == Some(LOOT_TABLE)
+        && entity.long("LootTableSeed").is_some()
 }

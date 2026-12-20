@@ -1,4 +1,6 @@
-const NAMED: [&str; 8] = ["fn", "struct", "enum", "type", "trait", "union", "const", "static"];
+const NAMED: [&str; 8] = [
+    "fn", "struct", "enum", "type", "trait", "union", "const", "static",
+];
 const MODIFIERS: [&str; 4] = ["async", "unsafe", "mut", "extern"];
 const USE: &str = "use";
 const MODULE: &str = "mod";
@@ -64,7 +66,14 @@ pub fn first_literal(text: &str) -> Option<&str> {
 }
 
 pub fn included(text: &str) -> Vec<&str> {
-    INCLUDES.iter().flat_map(|call| text.split(call).skip(1).filter_map(|rest| rest.split('"').next())).collect()
+    INCLUDES
+        .iter()
+        .flat_map(|call| {
+            text.split(call)
+                .skip(1)
+                .filter_map(|rest| rest.split('"').next())
+        })
+        .collect()
 }
 
 fn split(source: &str) -> Vec<&str> {
@@ -124,13 +133,21 @@ fn literal_end(source: &str, at: usize) -> Option<usize> {
             }
             let closing = format!("\"{}", "#".repeat(hashes));
             let body = at + 2 + hashes;
-            Some(source[body..].find(&closing).map_or(bytes.len(), |end| body + end + closing.len()))
+            Some(
+                source[body..]
+                    .find(&closing)
+                    .map_or(bytes.len(), |end| body + end + closing.len()),
+            )
         }
         b'\'' => {
             let mut letters = rest[1..].chars();
             let letter = letters.next()?;
             if letter == '\\' {
-                return Some(source[at + 3..].find('\'').map_or(bytes.len(), |end| at + 3 + end + 1));
+                return Some(
+                    source[at + 3..]
+                        .find('\'')
+                        .map_or(bytes.len(), |end| at + 3 + end + 1),
+                );
             }
             (letters.next() == Some('\'')).then(|| at + 2 + letter.len_utf8())
         }
@@ -144,16 +161,34 @@ fn item(text: &str) -> Item {
         let mut imports = Vec::new();
         use_tree(&[], tree.trim_end().trim_end_matches(';'), &mut imports);
         (Kind::Use(imports), Vec::new())
-    } else if let Some(rest) = keyword(head, MODULE).filter(|rest| rest[word(rest).len()..].trim_start().starts_with(';')) {
-        (Kind::Module(attributes.iter().find(|attribute| attribute.starts_with(PATH_ATTRIBUTE)).and_then(|attribute| first_literal(attribute)).map(str::to_owned)), vec![word(rest).to_owned()])
+    } else if let Some(rest) =
+        keyword(head, MODULE).filter(|rest| rest[word(rest).len()..].trim_start().starts_with(';'))
+    {
+        (
+            Kind::Module(
+                attributes
+                    .iter()
+                    .find(|attribute| attribute.starts_with(PATH_ATTRIBUTE))
+                    .and_then(|attribute| first_literal(attribute))
+                    .map(str::to_owned),
+            ),
+            vec![word(rest).to_owned()],
+        )
     } else if let Some(rest) = keyword(head, IMPLEMENTATION) {
         (Kind::Implementation, implemented(rest))
     } else if let Some(rest) = head.strip_prefix(MACRO) {
         (Kind::Plain, vec![word(rest.trim_start()).to_owned()])
     } else {
-        (Kind::Plain, named(head).map(str::to_owned).into_iter().collect())
+        (
+            Kind::Plain,
+            named(head).map(str::to_owned).into_iter().collect(),
+        )
     };
-    Item { kind, names, text: text.to_owned() }
+    Item {
+        kind,
+        names,
+        text: text.to_owned(),
+    }
 }
 
 fn head(text: &str) -> (Vec<&str>, &str) {
@@ -167,7 +202,11 @@ fn head(text: &str) -> (Vec<&str>, &str) {
         rest = rest[end..].trim_start();
     }
     if let Some(visible) = keyword(rest, "pub") {
-        rest = if visible.starts_with('(') { closing(visible, b'(', b')').map_or(visible, |end| visible[end..].trim_start()) } else { visible };
+        rest = if visible.starts_with('(') {
+            closing(visible, b'(', b')').map_or(visible, |end| visible[end..].trim_start())
+        } else {
+            visible
+        };
     }
     (attributes, rest)
 }
@@ -193,7 +232,10 @@ fn keyword<'a>(text: &'a str, keyword: &str) -> Option<&'a str> {
 }
 
 fn word(text: &str) -> &str {
-    &text[..text.bytes().position(|byte| !is_word(byte)).unwrap_or(text.len())]
+    &text[..text
+        .bytes()
+        .position(|byte| !is_word(byte))
+        .unwrap_or(text.len())]
 }
 
 fn named(head: &str) -> Option<&str> {
@@ -220,12 +262,23 @@ fn named(head: &str) -> Option<&str> {
 }
 
 fn implemented(rest: &str) -> Vec<String> {
-    let rest = if rest.starts_with('<') { closing(rest, b'<', b'>').map_or(rest, |end| &rest[end..]) } else { rest };
+    let rest = if rest.starts_with('<') {
+        closing(rest, b'<', b'>').map_or(rest, |end| &rest[end..])
+    } else {
+        rest
+    };
     let signature = rest.split('{').next().unwrap_or_default();
     let signature = signature.split(" where ").next().unwrap_or_default();
     signature
         .split(" for ")
-        .map(|side| side.split('<').next().unwrap_or_default().trim().trim_start_matches('&').trim())
+        .map(|side| {
+            side.split('<')
+                .next()
+                .unwrap_or_default()
+                .trim()
+                .trim_start_matches('&')
+                .trim()
+        })
         .filter(|side| !side.is_empty() && side.bytes().all(|byte| is_word(byte) || byte == b':'))
         .map(str::to_owned)
         .collect()
@@ -267,5 +320,8 @@ fn use_tree(prefix: &[String], tree: &str, found: &mut Vec<Import>) {
 }
 
 fn segments(path: &str) -> impl Iterator<Item = String> {
-    path.split(SEPARATOR).map(str::trim).filter(|segment| !segment.is_empty()).map(str::to_owned)
+    path.split(SEPARATOR)
+        .map(str::trim)
+        .filter(|segment| !segment.is_empty())
+        .map(str::to_owned)
 }

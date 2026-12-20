@@ -25,8 +25,7 @@ fn hash_ordered(set: &AdvancementSet, items: Vec<u16>) -> Vec<u16> {
 impl PlayerAdvancements {
     pub fn flush(&mut self, show: bool) -> Option<Vec<u8>> {
         let reset = self.first_packet;
-        if !reset && self.roots_to_update.is_empty() && self.progress_changed.is_empty()
-        {
+        if !reset && self.roots_to_update.is_empty() && self.progress_changed.is_empty() {
             return None;
         }
         self.first_packet = false;
@@ -59,13 +58,21 @@ impl PlayerAdvancements {
         for &advancement in &progressed {
             self.progress(advancement);
         }
-        let added: Vec<&[u8]> = hash_ordered(&set, added).into_iter().map(|node| &*set.get(node).entry).collect();
-        let removed: Vec<&str> = hash_ordered(&set, removed).into_iter().map(|node| &*set.get(node).name).collect();
+        let added: Vec<&[u8]> = hash_ordered(&set, added)
+            .into_iter()
+            .map(|node| &*set.get(node).entry)
+            .collect();
+        let removed: Vec<&str> = hash_ordered(&set, removed)
+            .into_iter()
+            .map(|node| &*set.get(node).name)
+            .collect();
         let progress: Vec<AdvancementProgress> = hash_ordered(&set, progressed)
             .into_iter()
             .map(|advancement| AdvancementProgress {
                 id: &set.get(advancement).name,
-                criteria: self.progress[&advancement].criteria(set.get(advancement)).collect(),
+                criteria: self.progress[&advancement]
+                    .criteria(set.get(advancement))
+                    .collect(),
             })
             .collect();
         Some(

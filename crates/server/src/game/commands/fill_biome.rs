@@ -18,14 +18,20 @@ const FILTER: &str = "filter";
 const BIOMES: &str = "minecraft:worldgen/biome";
 
 pub const EXECUTORS: &[(&str, Executor)] = &[
-    ("fillbiome from to biome", |game, context| fill(game, context, None)),
+    ("fillbiome from to biome", |game, context| {
+        fill(game, context, None)
+    }),
     ("fillbiome from to biome replace filter", |game, context| {
         let filter = resource_or_tag(context, FILTER).clone();
         fill(game, context, Some(filter))
     }),
 ];
 
-fn fill(game: &mut Game, context: &Ctx, filter: Option<ResourceOrTag>) -> Result<i32, CommandError> {
+fn fill(
+    game: &mut Game,
+    context: &Ctx,
+    filter: Option<ResourceOrTag>,
+) -> Result<i32, CommandError> {
     let level = context.source.level;
     let from = loaded_block_pos(game, context, level, FROM)?;
     let to = loaded_block_pos(game, context, level, TO)?;
@@ -37,10 +43,15 @@ fn fill(game: &mut Game, context: &Ctx, filter: Option<ResourceOrTag>) -> Result
         .unwrap_or_else(|| panic!("{key} is a parsed biome")) as u32;
     let min: [i32; 3] = std::array::from_fn(|axis| from[axis].min(to[axis]));
     let max: [i32; 3] = std::array::from_fn(|axis| from[axis].max(to[axis]));
-    let volume: i64 = (0..3).map(|axis| i64::from(max[axis] - min[axis] + 1)).product();
+    let volume: i64 = (0..3)
+        .map(|axis| i64::from(max[axis] - min[axis] + 1))
+        .product();
     let limit = game.shared.world.rules.int(MAX_BLOCK_MODIFICATIONS);
     if volume > i64::from(limit) {
-        return Err(failure("commands.fillbiome.toobig", vec![Tag::Int(limit), Tag::Long(volume)]));
+        return Err(failure(
+            "commands.fillbiome.toobig",
+            vec![Tag::Int(limit), Tag::Long(volume)],
+        ));
     }
     let world = &mut game.shared.world;
     let mut chunks = Vec::new();
@@ -52,13 +63,18 @@ fn fill(game: &mut Game, context: &Ctx, filter: Option<ResourceOrTag>) -> Result
             chunks.push((chunk_x, chunk_z));
         }
     }
-    let inside = |[x, y, z]: [i32; 3]| (0..3).all(|axis| (min[axis]..=max[axis]).contains(&[x, y, z][axis]));
+    let inside =
+        |[x, y, z]: [i32; 3]| (0..3).all(|axis| (min[axis]..=max[axis]).contains(&[x, y, z][axis]));
     let mut changed = 0;
     let mut resent = Vec::new();
     for &chunk in &chunks {
         let before = changed;
         world.levels[level].fill_biomes(chunk, |block, current| {
-            if inside(block) && filter.as_ref().is_none_or(|filter| filter.contains(BIOMES, entries, current)) {
+            if inside(block)
+                && filter
+                    .as_ref()
+                    .is_none_or(|filter| filter.contains(BIOMES, entries, current))
+            {
                 if current != biome {
                     changed += 1;
                 }

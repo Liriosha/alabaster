@@ -206,7 +206,11 @@ pub const CLEAR_SUGGESTIONS: &[&str] = &[
     "clear @s stick[foo",
 ];
 
-pub const ITEM_SETUP: &[&str] = &["give @s diamond 10", "give @s iron_sword[damage=3]", "setblock ~2 ~ ~ chest"];
+pub const ITEM_SETUP: &[&str] = &[
+    "give @s diamond 10",
+    "give @s iron_sword[damage=3]",
+    "setblock ~2 ~ ~ chest",
+];
 
 pub const ITEM_COMMANDS: &[&str] = &[
     "item replace entity @s hotbar.1 with stone",
@@ -306,7 +310,12 @@ pub const ITEM_SUGGESTIONS: &[&str] = &[
 ];
 
 pub fn compare_item(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "item command", &[(OPERATOR, replacing)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "item command",
+        &[(OPERATOR, replacing)],
+    )
 }
 
 fn replacing(session: &mut Session) {
@@ -317,11 +326,21 @@ fn replacing(session: &mut Session) {
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "item commands", &[(OPERATOR, items)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "item commands",
+        &[(OPERATOR, items)],
+    )
 }
 
 pub fn compare_clear(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "clear commands", &[(OPERATOR, clearing)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "clear commands",
+        &[(OPERATOR, clearing)],
+    )
 }
 
 fn clearing(session: &mut Session) {

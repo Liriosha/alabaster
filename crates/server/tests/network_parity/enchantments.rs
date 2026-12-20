@@ -11,14 +11,31 @@ use super::sight::punch;
 const SETTLE: Duration = Duration::from_millis(1500);
 const RECHARGE: Duration = Duration::from_millis(2000);
 const DYING: Duration = Duration::from_millis(3500);
-const SETUP: &[&str] = &["gamemode survival", "difficulty easy", "gamerule advance_time false", "time set midnight", "gamerule mob_drops false", "gamerule natural_health_regeneration false"];
+const SETUP: &[&str] = &[
+    "gamemode survival",
+    "difficulty easy",
+    "gamerule advance_time false",
+    "time set midnight",
+    "gamerule mob_drops false",
+    "gamerule natural_health_regeneration false",
+];
 const CLEANUP: &[&str] = &["kill @e[type=!player]"];
 const HITS: &[(&str, &[&str])] = &[
-    (r#"item replace entity @s weapon.mainhand with minecraft:stick[enchantments={"minecraft:knockback":2}]"#, &["summon pig ~2 ~ ~ {NoAI:1b,Silent:1b}"]),
-    (r#"item replace entity @s weapon.mainhand with minecraft:stick[enchantments={"minecraft:fire_aspect":2}]"#, &["summon pig ~2 ~ ~ {NoAI:1b,Silent:1b}"]),
+    (
+        r#"item replace entity @s weapon.mainhand with minecraft:stick[enchantments={"minecraft:knockback":2}]"#,
+        &["summon pig ~2 ~ ~ {NoAI:1b,Silent:1b}"],
+    ),
+    (
+        r#"item replace entity @s weapon.mainhand with minecraft:stick[enchantments={"minecraft:fire_aspect":2}]"#,
+        &["summon pig ~2 ~ ~ {NoAI:1b,Silent:1b}"],
+    ),
     (
         r#"item replace entity @s weapon.mainhand with minecraft:wooden_sword[enchantments={"minecraft:sweeping_edge":3}]"#,
-        &["summon pig ~2 ~ ~ {NoAI:1b,Silent:1b}", "summon cow ~2 ~ ~1 {NoAI:1b,Silent:1b}", "summon zombie ~6 ~ ~ {NoAI:1b,Silent:1b}"],
+        &[
+            "summon pig ~2 ~ ~ {NoAI:1b,Silent:1b}",
+            "summon cow ~2 ~ ~1 {NoAI:1b,Silent:1b}",
+            "summon zombie ~6 ~ ~ {NoAI:1b,Silent:1b}",
+        ],
     ),
 ];
 const ARMOR: &[&str] = &[
@@ -46,7 +63,12 @@ fn enchant(party: &mut Party<'_>) {
     for (weapon, summons) in HITS {
         let victims = commands(party, summons, SETTLE);
         commands(party, &[weapon], RECHARGE);
-        party.step_for(OPERATOR, &format!("hits {}", victims[0]), &[play::attack(victims[0]), punch()], RECHARGE);
+        party.step_for(
+            OPERATOR,
+            &format!("hits {}", victims[0]),
+            &[play::attack(victims[0]), punch()],
+            RECHARGE,
+        );
         commands(party, CLEANUP, DYING);
     }
     commands(party, ARMOR, SETTLE);

@@ -9,16 +9,18 @@ mod redstone;
 
 use calcite_data::{Block, BlockState, Direction, PlaceRule};
 use calcite_physics::{BoxShape, CollisionContext, collision_shape};
-use calcite_worldgen::feature::shape::{connections_from_neighbours, fire_state, potent_sulfur_state};
+use calcite_worldgen::feature::shape::{
+    connections_from_neighbours, fire_state, potent_sulfur_state,
+};
 
 use super::super::Level;
 use super::super::blocks::{Pos, UPDATE_CLIENTS};
-use calcite_items::{ItemStack, Value};
-use crate::physics::Aabb;
 use super::rules::candles;
 use super::scaffolding::scaffolding_state;
 use super::sign_placement::{ceiling_hanging_sign, standing_sign, wall_hanging_sign, wall_sign};
 use super::{NotPorted, PlaceContext, with, with_bool};
+use crate::physics::Aabb;
+use calcite_items::{ItemStack, Value};
 
 pub use chests::{chest_from_copper_block, copper_weather_state};
 pub use growing::roll_for_placement;
@@ -31,12 +33,19 @@ const CANDLES: &str = "candles";
 const BLOCK_STATE: &str = "minecraft:block_state";
 const FULL_FLUID: u8 = 8;
 
-pub fn update_block_state_from_item(level: &mut Level, pos: Pos, state: BlockState, stack: &ItemStack) -> BlockState {
+pub fn update_block_state_from_item(
+    level: &mut Level,
+    pos: Pos,
+    state: BlockState,
+    stack: &ItemStack,
+) -> BlockState {
     let Some(Value::Map(entries)) = stack.component(BLOCK_STATE) else {
         return state;
     };
     let modified = entries.iter().fold(state, |state, entry| match entry {
-        (Value::String(name), Value::String(value)) => state.with_named(name, value).unwrap_or(state),
+        (Value::String(name), Value::String(value)) => {
+            state.with_named(name, value).unwrap_or(state)
+        }
         _ => state,
     });
     if modified != state {
@@ -45,31 +54,55 @@ pub fn update_block_state_from_item(level: &mut Level, pos: Pos, state: BlockSta
     modified
 }
 
-pub fn unobstructed(level: &Level, state: BlockState, pos: Pos, obstacles: &[Aabb], context: &CollisionContext) -> bool {
+pub fn unobstructed(
+    level: &Level,
+    state: BlockState,
+    pos: Pos,
+    obstacles: &[Aabb],
+    context: &CollisionContext,
+) -> bool {
     let shape = collision_shape(state, level, pos, context);
     if shape.is_empty() {
         return true;
     }
     let placed = shape.moved_to_block(pos);
     let bounds = placed.bounds();
-    !obstacles.iter().any(|entity| entity.intersects(&bounds) && BoxShape::new(*entity).overlaps(&placed))
+    !obstacles
+        .iter()
+        .any(|entity| entity.intersects(&bounds) && BoxShape::new(*entity).overlaps(&placed))
 }
 
-pub fn state_for_placement(level: &Level, block: Block, context: &PlaceContext) -> Result<Option<BlockState>, NotPorted> {
+pub fn state_for_placement(
+    level: &Level,
+    block: Block,
+    context: &PlaceContext,
+) -> Result<Option<BlockState>, NotPorted> {
     let pos = context.pos();
     let default = block.default_state();
     let state = match block.place_rule() {
         PlaceRule::Plain => default,
         PlaceRule::Slab => building::slab(level, block, context),
         PlaceRule::Stairs => {
-            let half = if building::bottom_half(context) { "bottom" } else { "top" };
-            let state = with(with(default, FACING, context.horizontal_direction().name()), HALF, half);
+            let half = if building::bottom_half(context) {
+                "bottom"
+            } else {
+                "top"
+            };
+            let state = with(
+                with(default, FACING, context.horizontal_direction().name()),
+                HALF,
+                half,
+            );
             connections_from_neighbours(level, waterlogged(level, state, pos), pos)
         }
         PlaceRule::Pillar => with(default, "axis", axis_name(context.face())),
-        PlaceRule::PillarWaterlogged => waterlogged(level, with(default, "axis", axis_name(context.face())), pos),
+        PlaceRule::PillarWaterlogged => {
+            waterlogged(level, with(default, "axis", axis_name(context.face())), pos)
+        }
         PlaceRule::ClickedFace => with(default, FACING, context.face().name()),
-        PlaceRule::Fence | PlaceRule::Wall | PlaceRule::Bars => connections_from_neighbours(level, waterlogged(level, default, pos), pos),
+        PlaceRule::Fence | PlaceRule::Wall | PlaceRule::Bars => {
+            connections_from_neighbours(level, waterlogged(level, default, pos), pos)
+        }
         PlaceRule::Door => return building::door(level, default, context),
         PlaceRule::TrapDoor => waterlogged(level, building::trapdoor(level, default, context), pos),
         PlaceRule::FenceGate => building::fence_gate(level, default, context),
@@ -84,7 +117,11 @@ pub fn state_for_placement(level: &Level, block: Block, context: &PlaceContext) 
         PlaceRule::Banner => attached::banner(default, context),
         PlaceRule::Bell => return attached::bell(level, default, context),
         PlaceRule::SnowLayer => building::snow_layer(level, block, context),
-        PlaceRule::Snowy => with_bool(default, "snowy", level.block(Direction::Up.relative(pos)).in_snow()),
+        PlaceRule::Snowy => with_bool(
+            default,
+            "snowy",
+            level.block(Direction::Up.relative(pos)).in_snow(),
+        ),
         PlaceRule::Bed => return building::bed(level, default, context),
         PlaceRule::Candle => {
             let clicked = level.block(pos);
@@ -131,14 +168,20 @@ pub fn state_for_placement(level: &Level, block: Block, context: &PlaceContext) 
         PlaceRule::Kelp => return Ok(growing::kelp(level, default, context)),
         PlaceRule::Coral => default,
         PlaceRule::PotentSulfur => potent_sulfur_state(level, default, pos).0,
-        PlaceRule::CreakingHeart => level.creaking_heart_state(with(default, "axis", axis_name(context.face())), pos),
+        PlaceRule::CreakingHeart => {
+            level.creaking_heart_state(with(default, "axis", axis_name(context.face())), pos)
+        }
         rule => facing::state(level, rule, default, context)?,
     };
     Ok(Some(state))
 }
 
 pub(super) fn waterlogged(level: &Level, state: BlockState, pos: Pos) -> BlockState {
-    with_bool(state, WATERLOGGED, level.block(pos).fluid().is_water_source())
+    with_bool(
+        state,
+        WATERLOGGED,
+        level.block(pos).fluid().is_water_source(),
+    )
 }
 
 pub(super) fn full_water(level: &Level, pos: Pos) -> bool {

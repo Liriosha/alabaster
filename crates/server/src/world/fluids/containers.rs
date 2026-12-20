@@ -12,8 +12,10 @@ const LIT: &str = "lit";
 const TYPE: &str = "type";
 const DOUBLE: &str = "double";
 
-static EXTINGUISH_FIRE: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:entity.generic.extinguish_fire"));
-static PLACE_IN_WATER: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.dried_ghast.place_in_water"));
+static EXTINGUISH_FIRE: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:entity.generic.extinguish_fire"));
+static PLACE_IN_WATER: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.dried_ghast.place_in_water"));
 
 pub fn can_place_liquid(state: BlockState, fluid: FluidState, creative: bool) -> bool {
     let takes_water = is_water_source(fluid);
@@ -21,9 +23,10 @@ pub fn can_place_liquid(state: BlockState, fluid: FluidState, creative: bool) ->
         LiquidContainer::None | LiquidContainer::Refuses => false,
         LiquidContainer::Barrier => creative && takes_water,
         LiquidContainer::Slab => value(state, TYPE) != Some(DOUBLE) && takes_water,
-        LiquidContainer::Waterlogged | LiquidContainer::Campfire | LiquidContainer::Candle | LiquidContainer::DriedGhast => {
-            takes_water
-        }
+        LiquidContainer::Waterlogged
+        | LiquidContainer::Campfire
+        | LiquidContainer::Candle
+        | LiquidContainer::DriedGhast => takes_water,
     }
 }
 

@@ -32,25 +32,121 @@ struct Meal {
 }
 
 const MEALS: &[(&str, Meal)] = &[
-    ("minecraft:wheat", Meal { heal: 2.0, age_up: 20, temper: 3, loves: false }),
-    ("minecraft:sugar", Meal { heal: 1.0, age_up: 30, temper: 3, loves: false }),
-    ("minecraft:hay_block", Meal { heal: 20.0, age_up: 180, temper: 0, loves: false }),
-    ("minecraft:apple", Meal { heal: 3.0, age_up: 60, temper: 3, loves: false }),
-    ("minecraft:red_mushroom", Meal { heal: 3.0, age_up: 0, temper: 3, loves: false }),
-    ("minecraft:carrot", Meal { heal: 3.0, age_up: 60, temper: 3, loves: false }),
-    ("minecraft:golden_carrot", Meal { heal: 4.0, age_up: 60, temper: 5, loves: true }),
-    ("minecraft:golden_apple", Meal { heal: 10.0, age_up: 240, temper: 10, loves: true }),
-    ("minecraft:enchanted_golden_apple", Meal { heal: 10.0, age_up: 240, temper: 10, loves: true }),
+    (
+        "minecraft:wheat",
+        Meal {
+            heal: 2.0,
+            age_up: 20,
+            temper: 3,
+            loves: false,
+        },
+    ),
+    (
+        "minecraft:sugar",
+        Meal {
+            heal: 1.0,
+            age_up: 30,
+            temper: 3,
+            loves: false,
+        },
+    ),
+    (
+        "minecraft:hay_block",
+        Meal {
+            heal: 20.0,
+            age_up: 180,
+            temper: 0,
+            loves: false,
+        },
+    ),
+    (
+        "minecraft:apple",
+        Meal {
+            heal: 3.0,
+            age_up: 60,
+            temper: 3,
+            loves: false,
+        },
+    ),
+    (
+        "minecraft:red_mushroom",
+        Meal {
+            heal: 3.0,
+            age_up: 0,
+            temper: 3,
+            loves: false,
+        },
+    ),
+    (
+        "minecraft:carrot",
+        Meal {
+            heal: 3.0,
+            age_up: 60,
+            temper: 3,
+            loves: false,
+        },
+    ),
+    (
+        "minecraft:golden_carrot",
+        Meal {
+            heal: 4.0,
+            age_up: 60,
+            temper: 5,
+            loves: true,
+        },
+    ),
+    (
+        "minecraft:golden_apple",
+        Meal {
+            heal: 10.0,
+            age_up: 240,
+            temper: 10,
+            loves: true,
+        },
+    ),
+    (
+        "minecraft:enchanted_golden_apple",
+        Meal {
+            heal: 10.0,
+            age_up: 240,
+            temper: 10,
+            loves: true,
+        },
+    ),
 ];
-const NOTHING: Meal = Meal { heal: 0.0, age_up: 0, temper: 0, loves: false };
+const NOTHING: Meal = Meal {
+    heal: 0.0,
+    age_up: 0,
+    temper: 0,
+    loves: false,
+};
 const LLAMA_MEALS: &[(&str, Meal)] = &[
-    ("minecraft:wheat", Meal { heal: 2.0, age_up: 10, temper: 3, loves: false }),
-    ("minecraft:hay_block", Meal { heal: 10.0, age_up: 90, temper: 6, loves: true }),
+    (
+        "minecraft:wheat",
+        Meal {
+            heal: 2.0,
+            age_up: 10,
+            temper: 3,
+            loves: false,
+        },
+    ),
+    (
+        "minecraft:hay_block",
+        Meal {
+            heal: 10.0,
+            age_up: 90,
+            temper: 6,
+            loves: true,
+        },
+    ),
 ];
 
 fn meal(breed: Breed, stack: &ItemStack) -> &'static Meal {
     let meals = if breed.llama() { LLAMA_MEALS } else { MEALS };
-    meals.iter().find(|(item, _)| held_is(stack, item)).map_or(&NOTHING, |(_, meal)| meal)
+    meals
+        .iter()
+        .find(|(item, _)| held_is(stack, item))
+        .map_or(&NOTHING, |(_, meal)| meal)
 }
 
 fn fall_in_love(entity: &mut Entity, player: &Interactor, effects: &mut Vec<Effect>) -> bool {
@@ -105,11 +201,21 @@ fn eating_sound(entity: &mut Entity, breed: Breed, effects: &mut Vec<Effect>) {
     };
     let pitch = 1.0 + (entity.random.next_float() - entity.random.next_float()) * EAT_PITCH_SPREAD;
     let source = mob_mut(&mut entity.behavior).sound_source();
-    let step = Footstep { sound: sound.into(), volume: EAT_VOLUME, pitch, position: entity.body.position };
+    let step = Footstep {
+        sound: sound.into(),
+        volume: EAT_VOLUME,
+        pitch,
+        position: entity.body.position,
+    };
     effects.push(Effect::Sound(step, source));
 }
 
-fn camel_eating(entity: &mut Entity, player: &Interactor, breed: Breed, effects: &mut Vec<Effect>) -> bool {
+fn camel_eating(
+    entity: &mut Entity,
+    player: &Interactor,
+    breed: Breed,
+    effects: &mut Vec<Effect>,
+) -> bool {
     let healed = heal(entity, CAMEL_HEAL);
     let loved = breed != Breed::CamelHusk && fall_in_love(entity, player, effects);
     let aged = age_up(entity, CAMEL_AGE_UP);
@@ -118,7 +224,11 @@ fn camel_eating(entity: &mut Entity, player: &Interactor, breed: Breed, effects:
     }
     eating_sound(entity, breed, effects);
     let context = Context::of(Some(vibration_source(entity)), None);
-    effects.push(Effect::GameEvent(GameEvent::named(EAT_EVENT), entity.body.position, context));
+    effects.push(Effect::GameEvent(
+        GameEvent::named(EAT_EVENT),
+        entity.body.position,
+        context,
+    ));
     true
 }
 
@@ -145,7 +255,11 @@ pub fn handle_eating(entity: &mut Entity, player: &Interactor, effects: &mut Vec
         super::steed_of(behavior).open_mouth(data);
         eating_sound(entity, breed, effects);
         let context = Context::of(Some(vibration_source(entity)), None);
-        effects.push(Effect::GameEvent(GameEvent::named(EAT_EVENT), entity.body.position, context));
+        effects.push(Effect::GameEvent(
+            GameEvent::named(EAT_EVENT),
+            entity.body.position,
+            context,
+        ));
     }
     used
 }

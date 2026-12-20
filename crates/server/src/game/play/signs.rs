@@ -4,7 +4,6 @@ use calcite_data::{BlockState, ItemPlaceRule, SignApplicator, UseItemRule, item_
 use calcite_items::{ItemStack, Value};
 use calcite_protocol::play::{self, UseItemOnRequest, pack_position};
 
-
 use super::PlayListener;
 use super::block_item::Used;
 use super::chat::{compound, text};
@@ -59,7 +58,12 @@ impl PlayListener {
         }
     }
 
-    pub fn use_item_on_sign(&mut self, request: &UseItemOnRequest, commands: &Outbox, shared: &mut Shared) -> SignStep {
+    pub fn use_item_on_sign(
+        &mut self,
+        request: &UseItemOnRequest,
+        commands: &Outbox,
+        shared: &mut Shared,
+    ) -> SignStep {
         let hit = request.hit;
         let pos = hit.pos;
         let filtering = self.information.text_filtering;
@@ -69,31 +73,52 @@ impl PlayListener {
             return SignStep::Pass;
         };
         let slot = slot_facing(state, pos, self.position());
-        let held = self.inventory.item_by_slot(hand_slot(request.hand)).filter(|stack| !stack.is_empty()).cloned();
-        let chains = held.as_ref().is_some_and(|stack| item_interaction(stack.item).place == ItemPlaceRule::HangingSign)
+        let held = self
+            .inventory
+            .item_by_slot(hand_slot(request.hand))
+            .filter(|stack| !stack.is_empty())
+            .cloned();
+        let chains = held
+            .as_ref()
+            .is_some_and(|stack| item_interaction(stack.item).place == ItemPlaceRule::HangingSign)
             && !(sign.waxed && sign.text(slot).has_any_click_commands(filtering));
         let hits_edge = match state.block().use_item_rule() {
             UseItemRule::CeilingHangingSign => hit.direction == calcite_data::Direction::Down,
-            UseItemRule::WallHangingSign => facing(state).is_some_and(|facing| hit.direction.axis() != facing.axis()),
+            UseItemRule::WallHangingSign => {
+                facing(state).is_some_and(|facing| hit.direction.axis() != facing.axis())
+            }
             _ => false,
         };
         if chains && hits_edge {
             return SignStep::Pass;
         }
-        let applicator = held.as_ref().map_or(SignApplicator::None, |stack| item_interaction(stack.item).sign_applicator);
-        if applicator == SignApplicator::None || !self.abilities.may_build() || sign.waxed || self.other_editing(sign) {
+        let applicator = held.as_ref().map_or(SignApplicator::None, |stack| {
+            item_interaction(stack.item).sign_applicator
+        });
+        if applicator == SignApplicator::None
+            || !self.abilities.may_build()
+            || sign.waxed
+            || self.other_editing(sign)
+        {
             return SignStep::TryEmptyHand;
         }
         let Some(stack) = held else {
             return SignStep::TryEmptyHand;
         };
-        let can_apply = applicator == SignApplicator::Honeycomb || sign.text(slot).has_message(filtering);
+        let can_apply =
+            applicator == SignApplicator::Honeycomb || sign.text(slot).has_message(filtering);
         if !can_apply || !self.apply_to_sign(applicator, &stack, pos, slot, commands, shared) {
             return SignStep::TryEmptyHand;
         }
-        let sign = shared.world.levels[self.level].sign(pos).cloned().unwrap_or_default();
+        let sign = shared.world.levels[self.level]
+            .sign(pos)
+            .cloned()
+            .unwrap_or_default();
         let commands_to_run = self.sign_commands(&sign, slot, commands);
-        SignStep::Applied(SignApplied { item: stack.item, commands: commands_to_run })
+        SignStep::Applied(SignApplied {
+            item: stack.item,
+            commands: commands_to_run,
+        })
     }
 
     fn apply_to_sign(
@@ -111,11 +136,17 @@ impl PlayListener {
         };
         let applied = match applicator {
             SignApplicator::Dye => match stack.component(DYE) {
-                Some(Value::Enum(color)) => level.update_sign_text(pos, slot, text.with_color(usize::from(*color))).then_some(DYE_USE),
+                Some(Value::Enum(color)) => level
+                    .update_sign_text(pos, slot, text.with_color(usize::from(*color)))
+                    .then_some(DYE_USE),
                 _ => None,
             },
-            SignApplicator::GlowInk => level.update_sign_text(pos, slot, text.with_glowing(true)).then_some(GLOW_INK_USE),
-            SignApplicator::Ink => level.update_sign_text(pos, slot, text.with_glowing(false)).then_some(INK_USE),
+            SignApplicator::GlowInk => level
+                .update_sign_text(pos, slot, text.with_glowing(true))
+                .then_some(GLOW_INK_USE),
+            SignApplicator::Ink => level
+                .update_sign_text(pos, slot, text.with_glowing(false))
+                .then_some(INK_USE),
             SignApplicator::Honeycomb => level.wax_sign(pos).then(|| {
                 level.level_event(WAX_EVENT, pos, 0);
                 WAX_ON
@@ -146,7 +177,11 @@ impl PlayListener {
         self.award_item_used(applied.item, commands, scores);
         let level = &mut shared.world.levels[self.level];
         let state = level.block(pos);
-        level.block_game_event(BLOCK_CHANGE, pos, Context::of(Some(self.vibration_source()), Some(state)));
+        level.block_game_event(
+            BLOCK_CHANGE,
+            pos,
+            Context::of(Some(self.vibration_source()), Some(state)),
+        );
         let mut effects = Vec::new();
         level.drain_events(&mut effects);
         self.apply_effects(commands, effects);
@@ -155,22 +190,43 @@ impl PlayListener {
             && let Some(mut stack) = self.inventory.item_by_slot(slot).cloned()
         {
             stack.count -= 1;
-            self.inventory.set_item_by_slot(slot, Some(stack).filter(|stack| !stack.is_empty()));
+            self.inventory
+                .set_item_by_slot(slot, Some(stack).filter(|stack| !stack.is_empty()));
         }
         self.item_used_on_block(pos, used_stack, commands, shared, scores.board);
         Used::Success { to_self: false }
     }
 
-    pub fn click_sign(&mut self, pos: Pos, commands: &Outbox, shared: &Shared) -> Option<SignClick> {
+    pub fn click_sign(
+        &mut self,
+        pos: Pos,
+        commands: &Outbox,
+        shared: &Shared,
+    ) -> Option<SignClick> {
         let level = &shared.world.levels[self.level];
         let sign = level.sign(pos)?;
         let slot = slot_facing(level.block(pos), pos, self.position());
-        let clicked = sign.text(slot).messages(self.information.text_filtering).iter().any(|line| clicks(line.style.click_event.as_ref()));
+        let clicked = sign
+            .text(slot)
+            .messages(self.information.text_filtering)
+            .iter()
+            .any(|line| clicks(line.style.click_event.as_ref()));
         let to_run = self.sign_commands(sign, slot, commands);
-        Some(SignClick { slot, commands: to_run, clicked })
+        Some(SignClick {
+            slot,
+            commands: to_run,
+            clicked,
+        })
     }
 
-    pub fn finish_sign_click(&mut self, pos: Pos, click: &SignClick, commands: &Outbox, shared: &mut Shared, scores: &Scores) -> Used {
+    pub fn finish_sign_click(
+        &mut self,
+        pos: Pos,
+        click: &SignClick,
+        commands: &Outbox,
+        shared: &mut Shared,
+        scores: &Scores,
+    ) -> Used {
         let used = self.sign_click_used(pos, click, commands, shared);
         if used.consumes() {
             self.default_block_use(pos, commands, (shared, &*scores.board));
@@ -178,10 +234,20 @@ impl PlayListener {
         used
     }
 
-    fn sign_click_used(&mut self, pos: Pos, click: &SignClick, commands: &Outbox, shared: &mut Shared) -> Used {
+    fn sign_click_used(
+        &mut self,
+        pos: Pos,
+        click: &SignClick,
+        commands: &Outbox,
+        shared: &mut Shared,
+    ) -> Used {
         let level = &mut shared.world.levels[self.level];
         let Some(sign) = level.sign(pos) else {
-            return if click.clicked { Used::Success { to_self: true } } else { Used::Pass };
+            return if click.clicked {
+                Used::Success { to_self: true }
+            } else {
+                Used::Pass
+            };
         };
         if sign.waxed {
             let sound = level.sign_fail_sound(pos);
@@ -194,7 +260,9 @@ impl PlayListener {
         if click.clicked {
             return Used::Success { to_self: true };
         }
-        let editable = sign.text(click.slot).has_editable_text(self.information.text_filtering);
+        let editable = sign
+            .text(click.slot)
+            .has_editable_text(self.information.text_filtering);
         if !self.other_editing(sign) && self.abilities.may_build() && editable {
             self.open_sign_editor(pos, click.slot, commands, shared);
             return Used::Success { to_self: true };
@@ -212,17 +280,36 @@ impl PlayListener {
         }
     }
 
-    fn open_sign_editor(&mut self, pos: Pos, slot: TextSlot, commands: &Outbox, shared: &mut Shared) {
+    fn open_sign_editor(
+        &mut self,
+        pos: Pos,
+        slot: TextSlot,
+        commands: &Outbox,
+        shared: &mut Shared,
+    ) {
         let level = &mut shared.world.levels[self.level];
         if let Some(sign) = level.sign_mut(pos) {
             sign.editor = Some(self.profile.id);
         }
         let state = level.block(pos);
-        self.send_in_order(commands, play::block_update(pack_position(pos), i32::from(state.id())));
-        self.send_in_order(commands, play::open_sign_editor(pack_position(pos), slot.id()));
+        self.send_in_order(
+            commands,
+            play::block_update(pack_position(pos), i32::from(state.id())),
+        );
+        self.send_in_order(
+            commands,
+            play::open_sign_editor(pack_position(pos), slot.id()),
+        );
     }
 
-    pub fn update_sign(&mut self, pos: Pos, lines: &[FilteredText], slot: i32, now: u64, shared: &mut Shared) {
+    pub fn update_sign(
+        &mut self,
+        pos: Pos,
+        lines: &[FilteredText],
+        slot: i32,
+        now: u64,
+        shared: &mut Shared,
+    ) {
         self.last_action = now;
         let filtering = self.information.text_filtering;
         let uuid = self.profile.id;
@@ -231,7 +318,10 @@ impl PlayListener {
             return;
         };
         if sign.waxed || sign.editor != Some(uuid) {
-            log::warn(&format!("Player {} just tried to change non-editable sign", self.profile.name));
+            log::warn(&format!(
+                "Player {} just tried to change non-editable sign",
+                self.profile.name
+            ));
             return;
         }
         let slot = TextSlot::from_id(slot);
@@ -249,8 +339,14 @@ impl PlayListener {
     fn sign_commands(&mut self, sign: &Sign, slot: TextSlot, commands: &Outbox) -> Vec<String> {
         let lines = sign.text(slot).messages(self.information.text_filtering);
         if !sign.op_features {
-            if lines.iter().any(|line| clicks(line.style.click_event.as_ref())) {
-                let message = compound(vec![("translate", text(CLICK_ACTIONS_DISABLED)), ("color", text("red"))]);
+            if lines
+                .iter()
+                .any(|line| clicks(line.style.click_event.as_ref()))
+            {
+                let message = compound(vec![
+                    ("translate", text(CLICK_ACTIONS_DISABLED)),
+                    ("color", text("red")),
+                ]);
                 self.send_in_order(commands, play::system_chat(&message, true));
             }
             return Vec::new();
@@ -266,11 +362,15 @@ impl PlayListener {
 }
 
 fn clicks(event: Option<&ClickEvent>) -> bool {
-    matches!(event, Some(ClickEvent::RunCommand(_) | ClickEvent::Custom { .. }))
+    matches!(
+        event,
+        Some(ClickEvent::RunCommand(_) | ClickEvent::Custom { .. })
+    )
 }
 
 pub fn can_hang_sign(level: &Level, state: BlockState, pos: Pos) -> bool {
-    state.block().place_rule() != calcite_data::PlaceRule::WallHangingSign || crate::world::interaction::can_hang(level, state, pos)
+    state.block().place_rule() != calcite_data::PlaceRule::WallHangingSign
+        || crate::world::interaction::can_hang(level, state, pos)
 }
 
 pub(super) fn strip_formatting(line: &str) -> String {

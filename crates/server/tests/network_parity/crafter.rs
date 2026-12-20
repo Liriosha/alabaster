@@ -40,19 +40,34 @@ const LOADING: &[Click] = &[
     click("shifts planks into the grid", 9, 0, QuickMove, &[], ""),
     click("tries to pick up the preview", 45, 0, Pickup, &[], ""),
     click("picks up the sticks", 10, 0, Pickup, &[], ""),
-    click("tries to put a stick in the disabled slot", 8, 1, Pickup, &[], ""),
+    click(
+        "tries to put a stick in the disabled slot",
+        8,
+        1,
+        Pickup,
+        &[],
+        "",
+    ),
     click("puts a stick in the middle", 4, 1, Pickup, &[], ""),
     click("puts the sticks back", 10, 0, Pickup, &[], ""),
     click("shifts the stick out", 4, 0, QuickMove, &[], ""),
 ];
 
 fn open(session: &mut Session, hand: &Sequence, label: &str) {
-    session.step(label, &[hand.click(MAIN_HAND, CRAFTER, Direction::West, SIDE)], STEP);
+    session.step(
+        label,
+        &[hand.click(MAIN_HAND, CRAFTER, Direction::West, SIDE)],
+        STEP,
+    );
 }
 
 fn toggle(session: &mut Session, label: &str, slot: i32, enabled: bool) {
     let container = session.transcript.container;
-    session.step(label, &[play::container_slot_state_changed(slot, container, enabled)], STEP);
+    session.step(
+        label,
+        &[play::container_slot_state_changed(slot, container, enabled)],
+        STEP,
+    );
 }
 
 fn close(session: &mut Session, label: &str) {
@@ -72,19 +87,58 @@ fn crafting(session: &mut Session) {
     toggle(session, "enables the last slot again", 8, true);
     toggle(session, "disables the last slot once more", 8, false);
     close(session, "closes the crafter");
-    run(session, &["setblock 2 -59 0 redstone_block", "setblock 2 -59 -2 redstone_block", "setblock 1 -60 3 redstone_block"]);
+    run(
+        session,
+        &[
+            "setblock 2 -59 0 redstone_block",
+            "setblock 2 -59 -2 redstone_block",
+            "setblock 1 -60 3 redstone_block",
+        ],
+    );
     step_ticks(session, CRAFT_TICKS);
-    run(session, &["data get block 2 -60 0", "data get block 3 -60 0 Items", "data get block 2 -60 3", "data get block 2 -60 -2"]);
+    run(
+        session,
+        &[
+            "data get block 2 -60 0",
+            "data get block 3 -60 0 Items",
+            "data get block 2 -60 3",
+            "data get block 2 -60 -2",
+        ],
+    );
     run(session, &["setblock 2 -59 0 air", "setblock 1 -60 3 air"]);
     step_ticks(session, CRAFT_TICKS);
-    run(session, &["setblock 2 -59 0 redstone_block", "setblock 1 -60 3 redstone_block"]);
+    run(
+        session,
+        &[
+            "setblock 2 -59 0 redstone_block",
+            "setblock 1 -60 3 redstone_block",
+        ],
+    );
     step_ticks(session, CRAFT_TICKS);
-    run(session, &["data get block 2 -60 0", "data get block 3 -60 0 Items", "data get block 2 -60 3"]);
+    run(
+        session,
+        &[
+            "data get block 2 -60 0",
+            "data get block 3 -60 0 Items",
+            "data get block 2 -60 3",
+        ],
+    );
     run(session, SMALLEST_STACKS);
     step_ticks(session, FEED_TICKS);
-    run(session, &["data get block 5 -60 6 Items", "data get block 5 -59 6 Items"]);
+    run(
+        session,
+        &[
+            "data get block 5 -60 6 Items",
+            "data get block 5 -59 6 Items",
+        ],
+    );
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "crafter", &[(OPERATOR, crafting)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "crafter",
+        &[(OPERATOR, crafting)],
+    )
 }

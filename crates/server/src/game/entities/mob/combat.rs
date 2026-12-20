@@ -39,7 +39,11 @@ pub struct MobCombat {
 pub fn uuid_of(tag: Option<&Tag>) -> Option<u128> {
     match tag {
         Some(Tag::IntArray(parts)) => match parts[..] {
-            [a, b, c, d] => Some([a, b, c, d].iter().fold(0u128, |uuid, part| (uuid << 32) | u128::from(*part as u32))),
+            [a, b, c, d] => Some(
+                [a, b, c, d]
+                    .iter()
+                    .fold(0u128, |uuid, part| (uuid << 32) | u128::from(*part as u32)),
+            ),
             _ => None,
         },
         _ => None,
@@ -48,10 +52,19 @@ pub fn uuid_of(tag: Option<&Tag>) -> Option<u128> {
 
 impl MobCombat {
     pub fn load(&mut self, tag: &Compound, tick_count: i32) {
-        self.hurt_by_player = uuid_of(tag.get(LAST_HURT_BY_PLAYER)).map(|uuid| HurtBy { uuid, id: None, time: tick_count });
+        self.hurt_by_player = uuid_of(tag.get(LAST_HURT_BY_PLAYER)).map(|uuid| HurtBy {
+            uuid,
+            id: None,
+            time: tick_count,
+        });
         self.player_memory = tag.int(LAST_HURT_BY_PLAYER_TIME).unwrap_or(0);
-        self.hurt_by_mob_stamp = tick_count.wrapping_sub(tag.int(TICKS_SINCE_HURT_BY_MOB).unwrap_or(0));
-        self.hurt_by_mob = uuid_of(tag.get(LAST_HURT_BY_MOB)).map(|uuid| HurtBy { uuid, id: None, time: self.hurt_by_mob_stamp });
+        self.hurt_by_mob_stamp =
+            tick_count.wrapping_sub(tag.int(TICKS_SINCE_HURT_BY_MOB).unwrap_or(0));
+        self.hurt_by_mob = uuid_of(tag.get(LAST_HURT_BY_MOB)).map(|uuid| HurtBy {
+            uuid,
+            id: None,
+            time: self.hurt_by_mob_stamp,
+        });
     }
 
     pub fn save(&self, tick_count: i32, put: &mut impl FnMut(&str, Tag)) {
@@ -61,7 +74,10 @@ impl MobCombat {
         }
         if let Some(mob) = self.hurt_by_mob {
             put(LAST_HURT_BY_MOB, Tag::from_uuid(mob.uuid));
-            put(TICKS_SINCE_HURT_BY_MOB, Tag::Int(tick_count.wrapping_sub(mob.time)));
+            put(
+                TICKS_SINCE_HURT_BY_MOB,
+                Tag::Int(tick_count.wrapping_sub(mob.time)),
+            );
         }
     }
 
@@ -111,18 +127,29 @@ impl MobCombat {
 
     pub fn kill_credit(&self) -> Option<&Culprit> {
         if let Some(player) = self.hurt_by_player {
-            return self.player_credit.as_ref().filter(|credit| credit.uuid == player.uuid);
+            return self
+                .player_credit
+                .as_ref()
+                .filter(|credit| credit.uuid == player.uuid);
         }
         let uuid = self.hurt_by_mob?.uuid;
-        self.mob_credit.as_ref().filter(|credit| credit.uuid == uuid)
+        self.mob_credit
+            .as_ref()
+            .filter(|credit| credit.uuid == uuid)
     }
 
     pub fn remembers(&self, uuid: u128) -> bool {
-        [self.hurt_by_player, self.hurt_by_mob].iter().flatten().any(|memory| memory.uuid == uuid)
+        [self.hurt_by_player, self.hurt_by_mob]
+            .iter()
+            .flatten()
+            .any(|memory| memory.uuid == uuid)
     }
 
     pub fn rebind(&mut self, uuid: u128, found: Option<&Culprit>) {
-        if self.hurt_by_player.is_some_and(|memory| memory.uuid == uuid) {
+        if self
+            .hurt_by_player
+            .is_some_and(|memory| memory.uuid == uuid)
+        {
             self.player_credit = found.cloned();
         }
         if self.hurt_by_mob.is_some_and(|memory| memory.uuid == uuid) {
@@ -132,9 +159,14 @@ impl MobCombat {
 
     pub fn unresolved_memories(&self) -> [Option<u128>; 2] {
         let unresolved = |memory: Option<HurtBy>, credit: &Option<Culprit>| {
-            memory.map(|memory| memory.uuid).filter(|uuid| credit.as_ref().is_none_or(|credit| credit.uuid != *uuid))
+            memory
+                .map(|memory| memory.uuid)
+                .filter(|uuid| credit.as_ref().is_none_or(|credit| credit.uuid != *uuid))
         };
-        [unresolved(self.hurt_by_player, &self.player_credit), unresolved(self.hurt_by_mob, &self.mob_credit)]
+        [
+            unresolved(self.hurt_by_player, &self.player_credit),
+            unresolved(self.hurt_by_mob, &self.mob_credit),
+        ]
     }
 
     pub fn resolve_memories(&mut self, [player, mob]: [Option<Culprit>; 2]) {

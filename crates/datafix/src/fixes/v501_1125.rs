@@ -6,13 +6,21 @@ use crate::id::namespaced;
 use crate::layout::Ty;
 use crate::read::{reread, typed};
 use crate::tables::{BLOCK_ENTITY_IDS, ENTITY_IDS, Lookup, SHULKER_BOX_COLORS};
-use crate::tag::{compound, get, get_mut, ints, is_number, list_of, number_bool, number_int, remove, set, string, text};
+use crate::tag::{
+    compound, get, get_mut, ints, is_number, list_of, number_bool, number_int, remove, set, string,
+    text,
+};
 
 static BLOCK_ENTITY_RENAMES: Lookup = Lookup::new(BLOCK_ENTITY_IDS);
 static ENTITY_RENAMES: Lookup = Lookup::new(ENTITY_IDS);
 
 pub fn register(out: &mut Vec<(u32, FixFn)>) {
-    out.push((5020, |cx| rename_items(cx, |id| (namespaced(id) == "minecraft:cooked_fished").then(|| "minecraft:cooked_fish".to_owned()))));
+    out.push((5020, |cx| {
+        rename_items(cx, |id| {
+            (namespaced(id) == "minecraft:cooked_fished")
+                .then(|| "minecraft:cooked_fish".to_owned())
+        })
+    }));
     out.push((5020, |cx| {
         cx.entity("Zombie", |zombie| {
             if !number_bool(get(zombie, "IsVillager"), false) {
@@ -20,7 +28,11 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             }
             if get(zombie, "ZombieType").is_none() {
                 let profession = number_int(get(zombie, "VillagerProfession"), 0);
-                let profession = if (0..=4).contains(&profession) { profession } else { -1 };
+                let profession = if (0..=4).contains(&profession) {
+                    profession
+                } else {
+                    -1
+                };
                 set(zombie, "ZombieType", Tag::Int(profession + 1));
             }
             remove(zombie, "IsVillager");
@@ -34,10 +46,12 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
         });
     }));
     out.push((7010, |cx| {
-        cx.entity("Skeleton", |skeleton| match number_int(get(skeleton, "SkeletonType"), 0) {
-            1 => set(skeleton, "id", string("WitherSkeleton")),
-            2 => set(skeleton, "id", string("Stray")),
-            _ => {}
+        cx.entity("Skeleton", |skeleton| {
+            match number_int(get(skeleton, "SkeletonType"), 0) {
+                1 => set(skeleton, "id", string("WitherSkeleton")),
+                2 => set(skeleton, "id", string("Stray")),
+                _ => {}
+            }
         });
     }));
     out.push((7020, |cx| {
@@ -71,7 +85,9 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             reread(output, Ty::Entity, horse);
         });
     }));
-    out.push((7040, |cx| rename_id(cx, Ty::BlockEntity, &BLOCK_ENTITY_RENAMES)));
+    out.push((7040, |cx| {
+        rename_id(cx, Ty::BlockEntity, &BLOCK_ENTITY_RENAMES)
+    }));
     out.push((7050, |cx| rename_id(cx, Ty::Entity, &ENTITY_RENAMES)));
     out.push((8040, |cx| {
         let input = cx.input();
@@ -85,7 +101,9 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             let damage = (number_int(Some(base), 0) & 15) as i16;
             set(banner, "Damage", Tag::Short(damage));
             let pick_marker = compound([("Lore", Tag::List(vec![string("(+NBT")]))]);
-            let Some(tag) = get_mut(banner, "tag") else { return };
+            let Some(tag) = get_mut(banner, "tag") else {
+                return;
+            };
             if get(tag, "display") == Some(&pick_marker) {
                 return;
             }
@@ -96,7 +114,15 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     }));
     out.push((8060, |cx| {
         cx.each(Ty::ItemStack, |stack| {
-            let potion = matches!(text(get(stack, "id")), Some("minecraft:potion" | "minecraft:splash_potion" | "minecraft:lingering_potion" | "minecraft:tipped_arrow"));
+            let potion = matches!(
+                text(get(stack, "id")),
+                Some(
+                    "minecraft:potion"
+                        | "minecraft:splash_potion"
+                        | "minecraft:lingering_potion"
+                        | "minecraft:tipped_arrow"
+                )
+            );
             if !potion {
                 return;
             }
@@ -126,9 +152,14 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             else {
                 return;
             };
-            let Some(color) = remove(block_entity, "Color") else { return };
+            let Some(color) = remove(block_entity, "Color") else {
+                return;
+            };
             let color = number_int(Some(&color), 0);
-            if let Some(name) = usize::try_from(color % 16).ok().and_then(|index| SHULKER_BOX_COLORS.get(index)) {
+            if let Some(name) = usize::try_from(color % 16)
+                .ok()
+                .and_then(|index| SHULKER_BOX_COLORS.get(index))
+            {
                 set(stack, "id", string(name));
             }
         });
@@ -138,7 +169,11 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             remove(shulker_box, "Color");
         });
     }));
-    out.push((8200, |cx| rename_items(cx, |id| (namespaced(id) == "minecraft:totem").then(|| "minecraft:totem_of_undying".to_owned()))));
+    out.push((8200, |cx| {
+        rename_items(cx, |id| {
+            (namespaced(id) == "minecraft:totem").then(|| "minecraft:totem_of_undying".to_owned())
+        })
+    }));
     out.push((10220, |cx| {
         let output = cx.output();
         cx.each(Ty::Player, |player| reread(output, Ty::Player, player));
@@ -167,7 +202,9 @@ fn rename_id(cx: &mut crate::fix::Cx, ty: Ty, renames: &'static Lookup) {
 }
 
 fn inject_beds(output: &'static crate::layout::Schema, chunk: &mut Tag) {
-    let Some(level) = get_mut(chunk, "Level") else { return };
+    let Some(level) = get_mut(chunk, "Level") else {
+        return;
+    };
     let chunk_x = number_int(get(level, "xPos"), 0) << 4;
     let chunk_z = number_int(get(level, "zPos"), 0) << 4;
     let mut beds = Vec::new();

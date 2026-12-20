@@ -46,6 +46,16 @@ fn warren(party: &mut Party<'_>) {
     commands(party, SURVIVAL, SETTLE);
     party.step_for(OPERATOR, "feeds a rabbit", &[use_on(rabbits[0])], SETTLE);
     party.step_for(OPERATOR, "feeds a kit", &[use_on(rabbits[1])], SETTLE);
-    party.step_for(OPERATOR, "feeds the rabbit in love", &[use_on(rabbits[0])], SETTLE);
-    party.step_for(OPERATOR, "feeds the killer bunny", &[use_on(rabbits[2])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "feeds the rabbit in love",
+        &[use_on(rabbits[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "feeds the killer bunny",
+        &[use_on(rabbits[2])],
+        SETTLE,
+    );
 }

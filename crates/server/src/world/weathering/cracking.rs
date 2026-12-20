@@ -33,11 +33,17 @@ fn is_brittle_ice(block: Block) -> bool {
 }
 
 fn age(state: BlockState) -> i32 {
-    value(state, AGE).and_then(|age| age.parse().ok()).unwrap_or(0)
+    value(state, AGE)
+        .and_then(|age| age.parse().ok())
+        .unwrap_or(0)
 }
 
 fn between(random: &mut impl RandomSource, (min, max): (i32, i32)) -> i32 {
-    if min >= max { min } else { random.next_int_bounded(max - min + 1) + min }
+    if min >= max {
+        min
+    } else {
+        random.next_int_bounded(max - min + 1) + min
+    }
 }
 
 impl Level {
@@ -46,7 +52,12 @@ impl Level {
         self.schedule_tick(pos, *FROSTED_ICE, delay);
     }
 
-    pub(in crate::world) fn frosted_ice_neighbor_changed(&mut self, state: BlockState, pos: Pos, source: Block) {
+    pub(in crate::world) fn frosted_ice_neighbor_changed(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        source: Block,
+    ) {
         if source == *FROSTED_ICE && self.fewer_frosted_neighbours(pos, NEIGHBORS_TO_MELT) {
             self.melt_ice(state, pos);
         }
@@ -62,10 +73,16 @@ impl Level {
     }
 
     fn frosted_ice_should_crack(&mut self, state: BlockState, pos: Pos) -> bool {
-        if self.random.next_int_bounded(MELT_ODDS) != 0 && !self.fewer_frosted_neighbours(pos, NEIGHBORS_TO_AGE) {
+        if self.random.next_int_bounded(MELT_ODDS) != 0
+            && !self.fewer_frosted_neighbours(pos, NEIGHBORS_TO_AGE)
+        {
             return false;
         }
-        let brightness = if self.name == THE_END { self.brightness(LightLayer::Block, pos) } else { self.raw_brightness(pos, self.sky_darken) };
+        let brightness = if self.name == THE_END {
+            self.brightness(LightLayer::Block, pos)
+        } else {
+            self.raw_brightness(pos, self.sky_darken)
+        };
         brightness > MELT_LIGHT - age(state) - i32::from(state.light().dampening())
     }
 
@@ -83,7 +100,11 @@ impl Level {
     }
 
     fn cracking_delay(&mut self, block: Block) -> i32 {
-        if is_brittle_ice(block) { BRITTLE_TICK_DELAY } else { between(&mut self.random, AGE_DELAY) }
+        if is_brittle_ice(block) {
+            BRITTLE_TICK_DELAY
+        } else {
+            between(&mut self.random, AGE_DELAY)
+        }
     }
 
     fn propagate_melting(&mut self, block: Block, pos: Pos) {
@@ -101,7 +122,11 @@ impl Level {
         let age = age(state);
         let brittle = is_brittle_ice(state.block());
         if age < MAX_AGE {
-            self.set_block(pos, with(state, AGE, &(age + 1).to_string()), UPDATE_CLIENTS);
+            self.set_block(
+                pos,
+                with(state, AGE, &(age + 1).to_string()),
+                UPDATE_CLIENTS,
+            );
             if brittle {
                 self.play_sound(sound_event(BRITTLE_CRACK_SOUND), pos, 1.0, 1.0);
                 if age == 0 {
@@ -120,6 +145,11 @@ impl Level {
     }
 
     fn fewer_frosted_neighbours(&self, pos: Pos, limit: usize) -> bool {
-        Direction::ALL.iter().filter(|direction| self.block(direction.relative(pos)).block() == *FROSTED_ICE).take(limit).count() < limit
+        Direction::ALL
+            .iter()
+            .filter(|direction| self.block(direction.relative(pos)).block() == *FROSTED_ICE)
+            .take(limit)
+            .count()
+            < limit
     }
 }

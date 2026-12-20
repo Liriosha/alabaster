@@ -44,7 +44,8 @@ const HURTS: &[&str] = &[
     "data get entity @e[tag=johnny,limit=1] Health",
     "kill @e[type=!player]",
 ];
-const TAGGED: &str = r#"summon vindicator 24.5 -60 0.5 {NoAI:1b,UUID:[I;7,7,5,4],Rotation:[0f,0f],Tags:["tagged"]}"#;
+const TAGGED: &str =
+    r#"summon vindicator 24.5 -60 0.5 {NoAI:1b,UUID:[I;7,7,5,4],Rotation:[0f,0f],Tags:["tagged"]}"#;
 const TAG: &[&str] = &[r#"give @s minecraft:name_tag[custom_name="Johnny"]"#];
 const RENAMED: &[&str] = &[
     "data get entity @e[tag=tagged,limit=1] Johnny",
@@ -64,7 +65,12 @@ const LOOT: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "illagers", &[(OPERATOR, saved), (OPERATOR, renamed), (OPERATOR, captains)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "illagers",
+        &[(OPERATOR, saved), (OPERATOR, renamed), (OPERATOR, captains)],
+    )
 }
 
 fn saved(session: &mut Session) {
@@ -84,7 +90,14 @@ fn renamed(session: &mut Session) {
     console::run(session, TAG);
     let summoned = synced_command(session, TAGGED, SETTLE);
     let kind = entity_kind("minecraft:vindicator");
-    let tagged = session.transcript.spawned.iter().rev().find(|(_, spawned)| *spawned == kind).map(|(id, _)| *id).expect("the vindicator was seen");
+    let tagged = session
+        .transcript
+        .spawned
+        .iter()
+        .rev()
+        .find(|(_, spawned)| *spawned == kind)
+        .map(|(id, _)| *id)
+        .expect("the vindicator was seen");
     step_ticks_in_phase(session, summoned, SETTLE_TICKS);
     session.step("names a vindicator Johnny", &[use_on(tagged)], SETTLE);
     console::run(session, RENAMED);

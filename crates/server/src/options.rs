@@ -44,8 +44,16 @@ pub struct Spec {
 }
 
 impl Spec {
-    pub const fn new(flags: &'static [&'static str], valued: &'static [&'static str], lenient: bool) -> Spec {
-        Spec { flags, valued, lenient }
+    pub const fn new(
+        flags: &'static [&'static str],
+        valued: &'static [&'static str],
+        lenient: bool,
+    ) -> Spec {
+        Spec {
+            flags,
+            valued,
+            lenient,
+        }
     }
 }
 
@@ -67,7 +75,10 @@ impl Options {
                 options.non_options.extend(args.by_ref());
                 break;
             }
-            let Some(body) = arg.strip_prefix("--").or_else(|| arg.strip_prefix('-').filter(|body| !body.is_empty())) else {
+            let Some(body) = arg
+                .strip_prefix("--")
+                .or_else(|| arg.strip_prefix('-').filter(|body| !body.is_empty()))
+            else {
                 options.non_options.push(arg);
                 continue;
             };
@@ -97,11 +108,15 @@ impl Options {
     }
 
     pub fn has(&self, flag: &str) -> bool {
-        self.flags.contains(&flag) || (flag == NOGUI && self.non_options.iter().any(|arg| arg == NOGUI))
+        self.flags.contains(&flag)
+            || (flag == NOGUI && self.non_options.iter().any(|arg| arg == NOGUI))
     }
 
     pub fn value(&self, option: &str) -> Option<&str> {
-        self.values.iter().find(|(name, _)| *name == option).map(|(_, value)| value.as_str())
+        self.values
+            .iter()
+            .find(|(name, _)| *name == option)
+            .map(|(_, value)| value.as_str())
     }
 
     pub fn universe(&self) -> PathBuf {
@@ -147,6 +162,8 @@ fn resolve(spec: &Spec, name: &str) -> Result<Resolved, String> {
     match (flags.next(), valued.next(), flags.next(), valued.next()) {
         (Some(flag), None, None, None) if !name.is_empty() => Ok(Resolved::Flag(flag)),
         (None, Some(option), None, None) if !name.is_empty() => Ok(Resolved::Valued(option)),
-        _ => Err(format!("joptsimple.UnrecognizedOptionException: {name} is not a recognized option")),
+        _ => Err(format!(
+            "joptsimple.UnrecognizedOptionException: {name} is not a recognized option"
+        )),
     }
 }

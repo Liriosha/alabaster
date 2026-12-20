@@ -149,11 +149,21 @@ impl Printer {
             Tag::Short(value) => self.number(&value.to_string(), Some(Token::ShortSuffix)),
             Tag::Int(value) => self.number(&value.to_string(), None),
             Tag::Long(value) => self.number(&value.to_string(), Some(Token::LongSuffix)),
-            Tag::Float(value) => self.number(&float_to_string(calcite_nbt::unsigned_zero_f32(*value)), Some(Token::FloatSuffix)),
-            Tag::Double(value) => self.number(&double_to_string(calcite_nbt::unsigned_zero(*value)), Some(Token::DoubleSuffix)),
-            Tag::ByteArray(values) => self.array(Token::ByteArrayPrefix, values, Some(Token::ByteSuffix)),
+            Tag::Float(value) => self.number(
+                &float_to_string(calcite_nbt::unsigned_zero_f32(*value)),
+                Some(Token::FloatSuffix),
+            ),
+            Tag::Double(value) => self.number(
+                &double_to_string(calcite_nbt::unsigned_zero(*value)),
+                Some(Token::DoubleSuffix),
+            ),
+            Tag::ByteArray(values) => {
+                self.array(Token::ByteArrayPrefix, values, Some(Token::ByteSuffix))
+            }
             Tag::IntArray(values) => self.array(Token::IntArrayPrefix, values, None),
-            Tag::LongArray(values) => self.array(Token::LongArrayPrefix, values, Some(Token::LongSuffix)),
+            Tag::LongArray(values) => {
+                self.array(Token::LongArrayPrefix, values, Some(Token::LongSuffix))
+            }
             Tag::List(list) => self.list(list),
             Tag::Compound(compound) => self.compound(compound),
         }
@@ -188,7 +198,8 @@ impl Printer {
             self.token(Token::ListClose);
             return;
         }
-        let wraps = list.len() < INLINE_LIST_THRESHOLD && list.iter().any(|element| !is_numeric(element));
+        let wraps =
+            list.len() < INLINE_LIST_THRESHOLD && list.iter().any(|element| !is_numeric(element));
         self.token(Token::ListOpen);
         if !wraps {
             for (index, element) in list.iter().enumerate() {

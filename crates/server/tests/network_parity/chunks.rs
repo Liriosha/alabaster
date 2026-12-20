@@ -37,6 +37,10 @@ fn walk(party: &mut Party<'_>, at: &mut [f64; 2], axis: usize, to: f64) {
         let step = (to - at[axis]).clamp(-STRIDE, STRIDE);
         at[axis] += step;
         let [x, z] = *at;
-        party.step(ROVER, &format!("walks to {x} {z}"), &moving(Some([x, GROUND, z]), None, false));
+        party.step(
+            ROVER,
+            &format!("walks to {x} {z}"),
+            &moving(Some([x, GROUND, z]), None, false),
+        );
     }
 }

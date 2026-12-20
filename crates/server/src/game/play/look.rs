@@ -1,9 +1,8 @@
-use calcite_math::JavaFloat;
 use crate::outbox::Outbox;
+use calcite_math::JavaFloat;
 
 use calcite_java::mth::{atan2, rad_to_deg, wrap_degrees};
 use calcite_protocol::play;
-
 
 use super::PlayListener;
 use crate::game::{Shared, send};
@@ -26,7 +25,11 @@ impl PlayListener {
 
     pub fn eye_position(&self, shared: &Shared, eyes: bool) -> [f64; 3] {
         let [x, y, z] = self.position();
-        if eyes { [x, y + self.eye_height(shared), z] } else { [x, y, z] }
+        if eyes {
+            [x, y + self.eye_height(shared), z]
+        } else {
+            [x, y, z]
+        }
     }
 
     pub fn look_at(
@@ -39,7 +42,10 @@ impl PlayListener {
     ) {
         let [y_rot, x_rot] = look_rotation(self.eye_position(shared, from_eyes), target);
         let body = &mut self.movement.body;
-        body.rotation = [y_rot, (x_rot % FULL_TURN).java_clamp(-RIGHT_ANGLE, RIGHT_ANGLE)];
+        body.rotation = [
+            y_rot,
+            (x_rot % FULL_TURN).java_clamp(-RIGHT_ANGLE, RIGHT_ANGLE),
+        ];
         body.head = y_rot;
         send(commands, play::player_look_at(from_eyes, target, entity));
     }

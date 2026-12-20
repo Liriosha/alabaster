@@ -1,13 +1,12 @@
 use crate::outbox::Outbox;
 use calcite_items::EquipmentSlot;
 
-
-use super::{Arena, PlayListener};
 use super::buckets::Filled;
 use super::chatting::Followup;
 use super::scores::Scores;
 use super::swing::OFF_HAND;
 use super::wear::Wear;
+use super::{Arena, PlayListener};
 use crate::game::Shared;
 use crate::game::entities::mob::Held;
 use crate::world::interaction::FillRule;
@@ -20,17 +19,44 @@ pub struct MobUse<'a, 'b> {
 }
 
 impl PlayListener {
-    pub fn bucketed_mob(&mut self, main_hand: bool, bucket: calcite_items::ItemStack, followups: &mut Vec<Followup>, arena: &mut Arena) {
-        let slot = if main_hand { EquipmentSlot::MainHand } else { EquipmentSlot::OffHand };
-        let Some(stack) = self.inventory.item_by_slot(slot).filter(|stack| !stack.is_empty()).cloned() else {
+    pub fn bucketed_mob(
+        &mut self,
+        main_hand: bool,
+        bucket: calcite_items::ItemStack,
+        followups: &mut Vec<Followup>,
+        arena: &mut Arena,
+    ) {
+        let slot = if main_hand {
+            EquipmentSlot::MainHand
+        } else {
+            EquipmentSlot::OffHand
+        };
+        let Some(stack) = self
+            .inventory
+            .item_by_slot(slot)
+            .filter(|stack| !stack.is_empty())
+            .cloned()
+        else {
             return;
         };
-        let seen = self.fill_held(stack, bucket, FillRule::Unlimited, slot, (arena.commands, followups));
-        self.trigger(arena, |advancements, rewards| advancements.filled_bucket(&seen, rewards));
+        let seen = self.fill_held(
+            stack,
+            bucket,
+            FillRule::Unlimited,
+            slot,
+            (arena.commands, followups),
+        );
+        self.trigger(arena, |advancements, rewards| {
+            advancements.filled_bucket(&seen, rewards)
+        });
     }
 
     pub fn apply_mob_use(&mut self, hand: i32, held: Held, using: &mut MobUse) {
-        let slot = if hand == OFF_HAND { EquipmentSlot::OffHand } else { EquipmentSlot::MainHand };
+        let slot = if hand == OFF_HAND {
+            EquipmentSlot::OffHand
+        } else {
+            EquipmentSlot::MainHand
+        };
         if let Held::Swapped(stack) = held {
             self.inventory.set_item_by_slot(slot, stack);
             return;
@@ -39,7 +65,12 @@ impl PlayListener {
             self.add_item(&mut stack);
             return;
         }
-        let Some(stack) = self.inventory.item_by_slot(slot).filter(|stack| !stack.is_empty()).cloned() else {
+        let Some(stack) = self
+            .inventory
+            .item_by_slot(slot)
+            .filter(|stack| !stack.is_empty())
+            .cloned()
+        else {
             return;
         };
         let infinite = self.has_infinite_materials();
@@ -50,8 +81,21 @@ impl PlayListener {
                     self.consume_held(hand);
                 }
             }
-            Held::Filled { result, limit_creative } => {
-                self.fill_held(stack, result, if limit_creative { FillRule::Limited } else { FillRule::Unlimited }, slot, (using.commands, using.followups));
+            Held::Filled {
+                result,
+                limit_creative,
+            } => {
+                self.fill_held(
+                    stack,
+                    result,
+                    if limit_creative {
+                        FillRule::Limited
+                    } else {
+                        FillRule::Unlimited
+                    },
+                    slot,
+                    (using.commands, using.followups),
+                );
             }
             Held::Used => self.use_held(hand, slot, &stack, using.commands),
             Held::Worn => self.wear_held(stack, 1, slot, using),
@@ -62,13 +106,23 @@ impl PlayListener {
                 } else if !infinite {
                     self.consume_held(hand);
                 }
-                let left = self.inventory.item_by_slot(slot).cloned().unwrap_or_else(calcite_items::ItemStack::empty);
+                let left = self
+                    .inventory
+                    .item_by_slot(slot)
+                    .cloned()
+                    .unwrap_or_else(calcite_items::ItemStack::empty);
                 self.award_item_used(left.type_item(), using.commands, using.scores);
             }
         }
     }
 
-    fn use_held(&mut self, hand: i32, slot: EquipmentSlot, stack: &calcite_items::ItemStack, commands: &Outbox) {
+    fn use_held(
+        &mut self,
+        hand: i32,
+        slot: EquipmentSlot,
+        stack: &calcite_items::ItemStack,
+        commands: &Outbox,
+    ) {
         let infinite = self.has_infinite_materials();
         if !infinite {
             self.consume_held(hand);
@@ -76,8 +130,14 @@ impl PlayListener {
         let Some(remainder) = stack.use_remainder() else {
             return;
         };
-        let used = stack.copy_with_count(if infinite { stack.count } else { stack.count - 1 });
-        if let Some(remainder) = self.convert_into_remainder(&used, stack.count, remainder, commands) {
+        let used = stack.copy_with_count(if infinite {
+            stack.count
+        } else {
+            stack.count - 1
+        });
+        if let Some(remainder) =
+            self.convert_into_remainder(&used, stack.count, remainder, commands)
+        {
             self.inventory.set_item_by_slot(slot, Some(remainder));
         }
     }
@@ -107,8 +167,24 @@ impl PlayListener {
         seen
     }
 
-    fn wear_held(&mut self, mut stack: calcite_items::ItemStack, amount: i32, slot: EquipmentSlot, using: &mut MobUse) {
-        self.hurt_and_break(&mut stack, amount, slot, &mut Wear { shared: using.shared, commands: using.commands, scores: using.scores });
-        self.inventory.set_item_by_slot(slot, Some(stack).filter(|stack| !stack.is_empty()));
+    fn wear_held(
+        &mut self,
+        mut stack: calcite_items::ItemStack,
+        amount: i32,
+        slot: EquipmentSlot,
+        using: &mut MobUse,
+    ) {
+        self.hurt_and_break(
+            &mut stack,
+            amount,
+            slot,
+            &mut Wear {
+                shared: using.shared,
+                commands: using.commands,
+                scores: using.scores,
+            },
+        );
+        self.inventory
+            .set_item_by_slot(slot, Some(stack).filter(|stack| !stack.is_empty()));
     }
 }

@@ -1,14 +1,14 @@
+use crate::clock::Moment;
 use std::fs;
 use std::path::Path;
 use std::rc::Rc;
-use crate::clock::Moment;
 
 use calcite_java::format_fixed;
 use calcite_nbt::Tag;
 
 use super::super::Game;
-use super::super::text::Text;
 use super::super::functions::Instantiation;
+use super::super::text::Text;
 use super::execution::{Action, Callback, ChainModifiers, Control, Failure, Tracer};
 use super::message::{CommandError, failure};
 use super::source::{CommandSource, FUNCTION_LEVEL, Origin, Source};
@@ -36,7 +36,11 @@ fn start(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         return Err(failure("commands.debug.alreadyRunning", Vec::new()));
     }
     game.debug_profiler = Some(DebugProfiler::Delayed);
-    game.send_success(&context.source, || Text::translatable("commands.debug.started", Vec::new()).into_tag(), true);
+    game.send_success(
+        &context.source,
+        || Text::translatable("commands.debug.started", Vec::new()).into_tag(),
+        true,
+    );
     Ok(0)
 }
 
@@ -44,24 +48,43 @@ fn stop(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let (nanos, ticks) = match game.debug_profiler.take() {
         None => return Err(failure("commands.debug.notRunning", Vec::new())),
         Some(DebugProfiler::Delayed) => (0, 0),
-        Some(DebugProfiler::Running { started, tick }) => (started.elapsed().as_nanos(), game.tick_count - tick),
+        Some(DebugProfiler::Running { started, tick }) => {
+            (started.elapsed().as_nanos(), game.tick_count - tick)
+        }
     };
     let seconds = nanos as f64 / NANOS_PER_SECOND;
     let tps = ticks as f64 / seconds;
-    let arguments = vec![Tag::String(format_fixed(seconds, DECIMALS)), Tag::Int(ticks as i32), Tag::String(format_fixed(tps, DECIMALS))];
-    game.send_success(&context.source, || Text::translatable("commands.debug.stopped", arguments).into_tag(), true);
+    let arguments = vec![
+        Tag::String(format_fixed(seconds, DECIMALS)),
+        Tag::Int(ticks as i32),
+        Tag::String(format_fixed(tps, DECIMALS)),
+    ];
+    game.send_success(
+        &context.source,
+        || Text::translatable("commands.debug.stopped", arguments).into_tag(),
+        true,
+    );
     Ok(tps as i32)
 }
 
 impl Game {
     pub(in crate::game) fn start_delayed_profiler(&mut self) {
         if matches!(self.debug_profiler, Some(DebugProfiler::Delayed)) {
-            self.debug_profiler = Some(DebugProfiler::Running { started: Moment::now(), tick: self.tick_count });
+            self.debug_profiler = Some(DebugProfiler::Running {
+                started: Moment::now(),
+                tick: self.tick_count,
+            });
         }
     }
 }
 
-fn trace_functions(game: &mut Game, control: &mut Control, sender: &Source, chain: &Rc<Chain>, modifiers: ChainModifiers) -> Result<(), Failure> {
+fn trace_functions(
+    game: &mut Game,
+    control: &mut Control,
+    sender: &Source,
+    chain: &Rc<Chain>,
+    modifiers: ChainModifiers,
+) -> Result<(), Failure> {
     if modifiers.returns {
         return Err(failure("commands.debug.function.noReturnRun", Vec::new()).into());
     }
@@ -96,7 +119,10 @@ fn trace_functions(game: &mut Game, control: &mut Control, sender: &Source, chai
         }
         Err(error) => {
             log::warn(&format!("Tracing failed\n{error}"));
-            game.send_failure(sender, Text::translatable("commands.debug.function.traceFailed", Vec::new()).into_tag());
+            game.send_failure(
+                sender,
+                Text::translatable("commands.debug.function.traceFailed", Vec::new()).into_tag(),
+            );
         }
     }
     control.queue(Action::Feedback {
@@ -126,8 +152,18 @@ fn traced_message(tracked: &[(Rc<str>, usize)], output_name: &str) -> Tag {
     let total: usize = tracked.iter().map(|(_, size)| size).sum();
     let output = Tag::String(output_name.to_owned());
     match tracked {
-        [(id, _)] => Text::translatable("commands.debug.function.success.single", vec![Tag::Int(total as i32), Tag::String(id.to_string()), output]),
-        _ => Text::translatable("commands.debug.function.success.multiple", vec![Tag::Int(total as i32), Tag::Int(tracked.len() as i32), output]),
+        [(id, _)] => Text::translatable(
+            "commands.debug.function.success.single",
+            vec![Tag::Int(total as i32), Tag::String(id.to_string()), output],
+        ),
+        _ => Text::translatable(
+            "commands.debug.function.success.multiple",
+            vec![
+                Tag::Int(total as i32),
+                Tag::Int(tracked.len() as i32),
+                output,
+            ],
+        ),
     }
     .into_tag()
 }

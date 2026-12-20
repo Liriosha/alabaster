@@ -1,9 +1,17 @@
 use calcite_ai::brain::behaviors::{
-    AnimalPanic, BabyFollowAdult, CountDownCooldownTicks, FollowTemptation, LookAtTargetSink, MoveToTargetSink, RandomStroll, SetWalkTargetFromLookTarget, Swim,
+    AnimalPanic, BabyFollowAdult, CountDownCooldownTicks, FollowTemptation, LookAtTargetSink,
+    MoveToTargetSink, RandomStroll, SetWalkTargetFromLookTarget, Swim,
 };
-use calcite_ai::brain::keys::{NEAREST_VISIBLE_ADULT, NEAREST_VISIBLE_PLAYER, TEMPTATION_COOLDOWN_TICKS};
-use calcite_ai::brain::sensors::{AdultSensorAnyType, HurtBySensor, NearestLivingEntitySensor, PlayerSensor, TemptingSensor};
-use calcite_ai::brain::{Activity, ActivityData, Brain, BrainView, Fixed, GateBehavior, MemoryKind, MemoryStatus, OneShot, PackedMemory};
+use calcite_ai::brain::keys::{
+    NEAREST_VISIBLE_ADULT, NEAREST_VISIBLE_PLAYER, TEMPTATION_COOLDOWN_TICKS,
+};
+use calcite_ai::brain::sensors::{
+    AdultSensorAnyType, HurtBySensor, NearestLivingEntitySensor, PlayerSensor, TemptingSensor,
+};
+use calcite_ai::brain::{
+    Activity, ActivityData, Brain, BrainView, Fixed, GateBehavior, MemoryKind, MemoryStatus,
+    OneShot, PackedMemory,
+};
 use calcite_random::LegacyRandom;
 
 use super::brain_build::{default_timed, timed};
@@ -23,12 +31,16 @@ const FOLLOWING_ADULT_SPEED: f32 = 1.1;
 const TEMPTED_CLOSE_ENOUGH: f64 = 3.0;
 const ADULT_FOLLOW_RANGE: (i32, i32) = (3, 16);
 const LOOK_WALK_CLOSE_ENOUGH: i32 = 3;
-const PANICKING: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::IsPanicking, MemoryStatus::ValuePresent)];
+const PANICKING: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::IsPanicking, MemoryStatus::ValuePresent)];
 
 fn core() -> ActivityData<MobBehavior> {
     let behaviors: Vec<Box<MobBehavior>> = vec![
         default_timed(Swim::new(SWIM_CHANCE)),
-        timed(AnimalPanic::flying(PANIC_SPEED, PANIC_FLY_HEIGHT), PANIC_TIME),
+        timed(
+            AnimalPanic::flying(PANIC_SPEED, PANIC_FLY_HEIGHT),
+            PANIC_TIME,
+        ),
         timed(LookAtTargetSink, LOOK_TIME),
         timed(MoveToTargetSink::default(), WALK_TIME),
         default_timed(CountDownCooldownTicks::new(TEMPTATION_COOLDOWN_TICKS)),
@@ -39,12 +51,41 @@ fn core() -> ActivityData<MobBehavior> {
 fn idle() -> ActivityData<MobBehavior> {
     let wandering: Vec<(Box<MobBehavior>, i32)> = vec![
         (Box::new(OneShot::new(RandomStroll::fly(IDLE_SPEED))), 1),
-        (Box::new(OneShot::new(SetWalkTargetFromLookTarget::new(Fixed(IDLE_SPEED), LOOK_WALK_CLOSE_ENOUGH))), 1),
+        (
+            Box::new(OneShot::new(SetWalkTargetFromLookTarget::new(
+                Fixed(IDLE_SPEED),
+                LOOK_WALK_CLOSE_ENOUGH,
+            ))),
+            1,
+        ),
     ];
     let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![
-        (1, default_timed(FollowTemptation::with(Fixed(TEMPTED_SPEED), Fixed(TEMPTED_CLOSE_ENOUGH), true))),
-        (2, Box::new(OneShot::new(BabyFollowAdult::following(ADULT_FOLLOW_RANGE, Fixed(FOLLOWING_ADULT_SPEED), NEAREST_VISIBLE_PLAYER, true)))),
-        (3, Box::new(OneShot::new(BabyFollowAdult::following(ADULT_FOLLOW_RANGE, Fixed(FOLLOWING_ADULT_SPEED), NEAREST_VISIBLE_ADULT, true)))),
+        (
+            1,
+            default_timed(FollowTemptation::with(
+                Fixed(TEMPTED_SPEED),
+                Fixed(TEMPTED_CLOSE_ENOUGH),
+                true,
+            )),
+        ),
+        (
+            2,
+            Box::new(OneShot::new(BabyFollowAdult::following(
+                ADULT_FOLLOW_RANGE,
+                Fixed(FOLLOWING_ADULT_SPEED),
+                NEAREST_VISIBLE_PLAYER,
+                true,
+            ))),
+        ),
+        (
+            3,
+            Box::new(OneShot::new(BabyFollowAdult::following(
+                ADULT_FOLLOW_RANGE,
+                Fixed(FOLLOWING_ADULT_SPEED),
+                NEAREST_VISIBLE_ADULT,
+                true,
+            ))),
+        ),
         (4, Box::new(GateBehavior::run_one(&[], wandering))),
     ];
     ActivityData::prioritized(Activity::Idle, behaviors)
@@ -62,10 +103,12 @@ pub fn make_brain(packed: Vec<PackedMemory>, random: &mut LegacyRandom) -> Think
         Box::new(AdultSensorAnyType),
         Box::new(PlayerSensor),
     ];
-    let (brain, mind) = Brain::build::<MobCtx<'_>>(sensors, vec![core(), idle(), panic()], packed, random);
+    let (brain, mind) =
+        Brain::build::<MobCtx<'_>>(sensors, vec![core(), idle(), panic()], packed, random);
     Thinker { mind, brain }
 }
 
 pub fn update_activity(ctx: &mut MobCtx<'_>) {
-    ctx.mind_mut().set_active_activity_to_first_valid(&[Activity::Panic, Activity::Idle]);
+    ctx.mind_mut()
+        .set_active_activity_to_first_valid(&[Activity::Panic, Activity::Idle]);
 }

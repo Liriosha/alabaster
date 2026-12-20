@@ -30,11 +30,17 @@ pub fn decompress(mut data: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
         let method = data[MAGIC.len()] & 0xf0;
         let compressed = read_length(data, MAGIC.len() + 1)?;
         let original = read_length(data, MAGIC.len() + 5)?;
-        let check = u32::from_le_bytes(data[MAGIC.len() + 9..HEADER].try_into().expect("four bytes"));
+        let check = u32::from_le_bytes(
+            data[MAGIC.len() + 9..HEADER]
+                .try_into()
+                .expect("four bytes"),
+        );
         if original == 0 && compressed == 0 {
             return if check == 0 { Ok(()) } else { Err(corrupted()) };
         }
-        let body = data.get(HEADER..HEADER + compressed).ok_or_else(corrupted)?;
+        let body = data
+            .get(HEADER..HEADER + compressed)
+            .ok_or_else(corrupted)?;
         let start = out.len();
         match method {
             METHOD_RAW if compressed == original => out.extend_from_slice(body),
@@ -112,7 +118,12 @@ fn compress_sequences(src: &[u8], out: &mut Vec<u8>) -> usize {
     }
 }
 
-fn find_match(src: &[u8], table: &mut [u16], start: usize, match_limit: usize) -> Option<(usize, usize)> {
+fn find_match(
+    src: &[u8],
+    table: &mut [u16],
+    start: usize,
+    match_limit: usize,
+) -> Option<(usize, usize)> {
     let mut forward = start;
     let mut step = 1;
     let mut searches = 1usize << SKIP_STRENGTH;
@@ -155,7 +166,11 @@ fn common_bytes_backward(src: &[u8], mut reference: usize, mut pos: usize, ancho
 }
 
 fn common_bytes(src: &[u8], reference: usize, pos: usize, limit: usize) -> usize {
-    src[pos..limit].iter().zip(&src[reference..]).take_while(|(a, b)| a == b).count()
+    src[pos..limit]
+        .iter()
+        .zip(&src[reference..])
+        .take_while(|(a, b)| a == b)
+        .count()
 }
 
 fn write_token_literals(literals: &[u8], out: &mut Vec<u8>) {
@@ -210,7 +225,11 @@ fn decompress_block(mut input: &[u8], original: usize, out: &mut Vec<u8>) -> io:
         out.extend_from_slice(copied);
         input = rest;
         if out.len() - start >= original {
-            return if input.is_empty() { Ok(()) } else { Err(corrupted()) };
+            return if input.is_empty() {
+                Ok(())
+            } else {
+                Err(corrupted())
+            };
         }
         let (offset, rest) = input.split_at_checked(2).ok_or_else(corrupted)?;
         input = rest;
@@ -241,7 +260,11 @@ fn extended_length(mut length: usize, input: &mut &[u8]) -> io::Result<usize> {
 }
 
 fn xxhash32(data: &[u8]) -> u32 {
-    let round = |acc: u32, lane: u32| acc.wrapping_add(lane.wrapping_mul(PRIME_2)).rotate_left(13).wrapping_mul(PRIME_1);
+    let round = |acc: u32, lane: u32| {
+        acc.wrapping_add(lane.wrapping_mul(PRIME_2))
+            .rotate_left(13)
+            .wrapping_mul(PRIME_1)
+    };
     let (stripes, tail) = data.as_chunks::<16>();
     let mut hash = if stripes.is_empty() {
         CHECKSUM_SEED.wrapping_add(PRIME_5)
@@ -258,15 +281,25 @@ fn xxhash32(data: &[u8]) -> u32 {
                 *lane = round(*lane, u32::from_le_bytes(*word));
             }
         }
-        lanes[0].rotate_left(1).wrapping_add(lanes[1].rotate_left(7)).wrapping_add(lanes[2].rotate_left(12)).wrapping_add(lanes[3].rotate_left(18))
+        lanes[0]
+            .rotate_left(1)
+            .wrapping_add(lanes[1].rotate_left(7))
+            .wrapping_add(lanes[2].rotate_left(12))
+            .wrapping_add(lanes[3].rotate_left(18))
     };
     hash = hash.wrapping_add(data.len() as u32);
     let (words, bytes) = tail.as_chunks::<4>();
     for word in words {
-        hash = hash.wrapping_add(u32::from_le_bytes(*word).wrapping_mul(PRIME_3)).rotate_left(17).wrapping_mul(PRIME_4);
+        hash = hash
+            .wrapping_add(u32::from_le_bytes(*word).wrapping_mul(PRIME_3))
+            .rotate_left(17)
+            .wrapping_mul(PRIME_4);
     }
     for &byte in bytes {
-        hash = hash.wrapping_add(u32::from(byte).wrapping_mul(PRIME_5)).rotate_left(11).wrapping_mul(PRIME_1);
+        hash = hash
+            .wrapping_add(u32::from(byte).wrapping_mul(PRIME_5))
+            .rotate_left(11)
+            .wrapping_mul(PRIME_1);
     }
     hash ^= hash >> 15;
     hash = hash.wrapping_mul(PRIME_2);

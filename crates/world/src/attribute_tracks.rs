@@ -20,8 +20,12 @@ fn cross_fade(alpha: f32, from: &EnvValue, to: &EnvValue) -> EnvValue {
     if alpha == 1.0 {
         return to.clone();
     }
-    let faded = from_list.iter().map(|(particle, probability)| (particle.clone(), probability * (1.0 - alpha)));
-    let rising = to_list.iter().map(|(particle, probability)| (particle.clone(), probability * alpha));
+    let faded = from_list
+        .iter()
+        .map(|(particle, probability)| (particle.clone(), probability * (1.0 - alpha)));
+    let rising = to_list
+        .iter()
+        .map(|(particle, probability)| (particle.clone(), probability * alpha));
     EnvValue::Particles(faded.chain(rising).collect())
 }
 
@@ -39,12 +43,25 @@ fn interpolated(alpha: f32, from: &EnvValue, to: &EnvValue) -> Option<EnvValue> 
 pub fn keyframe_lerp(alpha: f32, from: &EnvValue, to: &EnvValue) -> EnvValue {
     match (from, to) {
         (EnvValue::FloatAlpha(value, opacity), EnvValue::FloatAlpha(next_value, next_opacity)) => {
-            EnvValue::FloatAlpha(lerp(alpha, *value, *next_value), lerp(alpha, *opacity, *next_opacity))
+            EnvValue::FloatAlpha(
+                lerp(alpha, *value, *next_value),
+                lerp(alpha, *opacity, *next_opacity),
+            )
         }
-        (EnvValue::GrayBlend(brightness, factor), EnvValue::GrayBlend(next_brightness, next_factor)) => {
-            EnvValue::GrayBlend(lerp(alpha, *brightness, *next_brightness), lerp(alpha, *factor, *next_factor))
-        }
-        _ => interpolated(alpha, from, to).unwrap_or_else(|| if alpha >= KEYFRAME_STEP { to.clone() } else { from.clone() }),
+        (
+            EnvValue::GrayBlend(brightness, factor),
+            EnvValue::GrayBlend(next_brightness, next_factor),
+        ) => EnvValue::GrayBlend(
+            lerp(alpha, *brightness, *next_brightness),
+            lerp(alpha, *factor, *next_factor),
+        ),
+        _ => interpolated(alpha, from, to).unwrap_or_else(|| {
+            if alpha >= KEYFRAME_STEP {
+                to.clone()
+            } else {
+                from.clone()
+            }
+        }),
     }
 }
 
@@ -67,16 +84,24 @@ pub fn sample_attribute_track(track: &AttributeTrack, period: Option<i32>, ticks
     if keyframes.len() == 1 {
         return first.1.clone();
     }
-    let mut segments: Vec<(i32, &EnvValue, i32, &EnvValue)> = Vec::with_capacity(keyframes.len() + 1);
+    let mut segments: Vec<(i32, &EnvValue, i32, &EnvValue)> =
+        Vec::with_capacity(keyframes.len() + 1);
     if let Some(period) = period {
         segments.push((last.0 - period, &last.1, first.0, &first.1));
     }
-    segments.extend(keyframes.windows(2).map(|pair| (pair[0].0, &pair[0].1, pair[1].0, &pair[1].1)));
+    segments.extend(
+        keyframes
+            .windows(2)
+            .map(|pair| (pair[0].0, &pair[0].1, pair[1].0, &pair[1].1)),
+    );
     if let Some(period) = period {
         segments.push((last.0, &last.1, first.0 + period, &first.1));
     }
     let ticks = period.map_or(ticks, |period| ticks.rem_euclid(i64::from(period)));
-    let &(from, from_value, to, to_value) = segments.iter().find(|segment| ticks < i64::from(segment.2)).unwrap_or_else(|| segments.last().expect("a track has segments"));
+    let &(from, from_value, to, to_value) = segments
+        .iter()
+        .find(|segment| ticks < i64::from(segment.2))
+        .unwrap_or_else(|| segments.last().expect("a track has segments"));
     if ticks <= i64::from(from) {
         return from_value.clone();
     }

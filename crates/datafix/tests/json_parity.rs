@@ -1,8 +1,8 @@
 use std::fs;
 use std::path::Path;
 
-use serde_json::Value;
 use calcite_parity::Helper;
+use serde_json::Value;
 
 const INPUTS: [(&str, &str); 4] = [
     ("stats_1_12.json", "STATS"),
@@ -41,9 +41,16 @@ fn json_files_match_vanilla() {
     .run();
     let mut failures = Vec::new();
     for (index, (name, kind)) in INPUTS.iter().enumerate() {
-        assert_eq!(vanilla[index * 2], format!("# {name}"), "vanilla printed documents out of order");
+        assert_eq!(
+            vanilla[index * 2],
+            format!("# {name}"),
+            "vanilla printed documents out of order"
+        );
         let text = fs::read_to_string(inputs.join(name)).expect("the input is readable");
-        let (want, got) = (parsed(&vanilla[index * 2 + 1]), parsed(&ours(name, kind, &text)));
+        let (want, got) = (
+            parsed(&vanilla[index * 2 + 1]),
+            parsed(&ours(name, kind, &text)),
+        );
         if want != got {
             failures.push(format!("{name}\n  vanilla: {want}\n  ours:    {got}"));
         }

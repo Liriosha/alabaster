@@ -47,7 +47,10 @@ pub fn explode(explode: &Explode) -> Result<Vec<u8>, EncodeError> {
             writer.varint(event + 1);
         }
         Some(ExplosionSound::Direct(name, range)) => {
-            writer.varint(DIRECT_HOLDER).utf(name, MAX_STRING)?.bool(range.is_some());
+            writer
+                .varint(DIRECT_HOLDER)
+                .utf(name, MAX_STRING)?
+                .bool(range.is_some());
             if let Some(range) = range {
                 writer.f32(range);
             }

@@ -19,7 +19,11 @@ impl Level {
         let Some(source) = self.container_at(above, center) else {
             return CartPull::NoContainer;
         };
-        if self.pull_from(source, cart_inventory(cart, above)) { CartPull::Taken } else { CartPull::Refused }
+        if self.pull_from(source, cart_inventory(cart, above)) {
+            CartPull::Taken
+        } else {
+            CartPull::Refused
+        }
     }
 
     pub fn insert_into_entity_chest(&mut self, id: i32, stack: ItemStack) -> Option<ItemStack> {
@@ -29,5 +33,9 @@ impl Level {
 }
 
 fn cart_inventory(id: i32, first: [i32; 3]) -> Inventory {
-    Inventory { first, second: None, kind: Kind::Entity(id) }
+    Inventory {
+        first,
+        second: None,
+        kind: Kind::Entity(id),
+    }
 }

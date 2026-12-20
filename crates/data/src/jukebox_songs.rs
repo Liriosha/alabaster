@@ -14,5 +14,8 @@ pub fn install_jukebox_songs(songs: Vec<JukeboxSong>) {
 }
 
 pub fn jukebox_song(id: u32) -> Option<&'static JukeboxSong> {
-    JUKEBOX_SONGS.get().expect("the world registries are loaded before jukebox songs are read").get(id as usize)
+    JUKEBOX_SONGS
+        .get()
+        .expect("the world registries are loaded before jukebox songs are read")
+        .get(id as usize)
 }

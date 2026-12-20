@@ -14,13 +14,30 @@ pub fn encode(schema: &Schema, value: &Value) -> Tag {
         (_, Value::Double(number)) => Tag::Double(*number),
         (_, Value::String(text) | Value::Reference(text)) => Tag::String(text.clone()),
         (_, Value::Text(tag) | Value::Nbt(tag)) => tag.clone(),
-        (Schema::Reference(reference), Value::Inline(inner)) => encode(reference.inline.expect("an inline holder has a direct codec"), inner),
+        (Schema::Reference(reference), Value::Inline(inner)) => encode(
+            reference
+                .inline
+                .expect("an inline holder has a direct codec"),
+            inner,
+        ),
         (_, Value::TagSet(tag)) => Tag::String(format!("#{tag}")),
         (_, Value::Direct(items)) => compact(items, |item| encode(&Schema::String, item)),
         (Schema::Holders(shape), Value::List(items)) => holders(shape, items),
-        (Schema::List(shape), Value::List(items)) => list(items.iter().map(|item| encode(shape.element, item)).collect()),
-        (Schema::Compact(element), Value::List(items)) => compact(items, |item| encode(element, item)),
-        (Schema::Map(key, value), Value::Map(entries)) => Tag::Compound(entries.iter().map(|(name, item)| (map_key(key, name), encode(value, item))).collect()),
+        (Schema::List(shape), Value::List(items)) => list(
+            items
+                .iter()
+                .map(|item| encode(shape.element, item))
+                .collect(),
+        ),
+        (Schema::Compact(element), Value::List(items)) => {
+            compact(items, |item| encode(element, item))
+        }
+        (Schema::Map(key, value), Value::Map(entries)) => Tag::Compound(
+            entries
+                .iter()
+                .map(|(name, item)| (map_key(key, name), encode(value, item)))
+                .collect(),
+        ),
         (Schema::Record(fields), Value::Record(values)) => Tag::Compound(record(fields, values)),
         (Schema::Either(first, _), Value::First(inner)) => encode(first, inner),
         (Schema::Either(_, second), Value::Second(inner)) => encode(second, inner),

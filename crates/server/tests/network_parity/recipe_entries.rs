@@ -5,7 +5,10 @@ const MAX_STRING: usize = 32767;
 
 fn type_name(registry: &str, id: i32) -> Result<&'static str, DecodeError> {
     let names = calcite_data::registry(registry).expect("display registries exist");
-    usize::try_from(id).ok().and_then(|id| names.name_of(id)).ok_or(DecodeError::BadEnum)
+    usize::try_from(id)
+        .ok()
+        .and_then(|id| names.name_of(id))
+        .ok_or(DecodeError::BadEnum)
 }
 
 fn holder_set(reader: &mut Reader) -> Result<(), DecodeError> {
@@ -38,7 +41,9 @@ fn slot(reader: &mut Reader) -> Result<(), DecodeError> {
         }
         "minecraft:tag" => holder_set(reader),
         "minecraft:dyed" => slots(reader, 2),
-        "minecraft:smithing_trim" => slots(reader, 2).and_then(|()| calcite_items::read_trim_pattern(reader).map(|_| ())),
+        "minecraft:smithing_trim" => {
+            slots(reader, 2).and_then(|()| calcite_items::read_trim_pattern(reader).map(|_| ()))
+        }
         "minecraft:composite" => slot_list(reader),
         _ => Err(DecodeError::BadEnum),
     }

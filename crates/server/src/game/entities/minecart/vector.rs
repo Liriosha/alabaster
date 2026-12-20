@@ -48,7 +48,11 @@ pub fn distance(a: Vec3, b: Vec3) -> f64 {
 
 pub fn normalize(a: Vec3) -> Vec3 {
     let length = length(a);
-    if length < f64::from(NORMALIZE_EPSILON) { [0.0; 3] } else { [a[0] / length, a[1] / length, a[2] / length] }
+    if length < f64::from(NORMALIZE_EPSILON) {
+        [0.0; 3]
+    } else {
+        [a[0] / length, a[1] / length, a[2] / length]
+    }
 }
 
 pub fn of_ints([x, y, z]: [i32; 3]) -> Vec3 {

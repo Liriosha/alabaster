@@ -1,20 +1,24 @@
-use calcite_data::entity_data_ids::{ABSTRACT_FISH_FROM_BUCKET, AXOLOTL_FROM_BUCKET, SULFUR_CUBE_FROM_BUCKET};
+use calcite_data::entity_data_ids::{
+    ABSTRACT_FISH_FROM_BUCKET, AXOLOTL_FROM_BUCKET, SULFUR_CUBE_FROM_BUCKET,
+};
 use calcite_items::Value;
 use calcite_nbt::{Compound, Tag};
 
 use super::super::ageable::Ageable;
-use super::super::hostile::{is_sulfur_cube, set_sulfur_from_bucket, sulfur_content_component, sulfur_of_mut};
+use super::super::hostile::{
+    is_sulfur_cube, set_sulfur_from_bucket, sulfur_content_component, sulfur_of_mut,
+};
 use super::super::interact::{Held, Interacted, Interactor, Swing, held_is};
-use crate::game::entities::leash::drop_leash;
 use super::super::living::{health, no_ai, set_health, set_no_ai};
 use super::super::voice::sound_id;
 use super::super::{MobKind, mob_mut, state};
 use super::Aquatic;
 use crate::game::entities::data::{GLOWING_FLAG, NO_GRAVITY, SILENT};
-use calcite_protocol::play::EntityValue;
 use crate::game::entities::entity::Entity;
+use crate::game::entities::leash::drop_leash;
 use crate::game::entities::tick::Effect;
 use crate::game::play::body::Footstep;
+use calcite_protocol::play::EntityValue;
 
 const WATER_BUCKET: &str = "minecraft:water_bucket";
 const EMPTY_BUCKET: &str = "minecraft:bucket";
@@ -31,13 +35,24 @@ struct Bucketing {
 }
 
 fn bucket_of(entity: &Entity) -> Option<Bucketing> {
-    let water = |bucket, pickup_sound| Some(Bucketing { bucket, pickup_sound, held: WATER_BUCKET });
+    let water = |bucket, pickup_sound| {
+        Some(Bucketing {
+            bucket,
+            pickup_sound,
+            held: WATER_BUCKET,
+        })
+    };
     match &state(entity)?.kind {
         MobKind::Aquatic(Aquatic::Fish(fish)) => water(fish.bucket(), fish.pickup_sound()),
-        MobKind::Axolotl(_) => water(super::super::axolotl::BUCKET, super::super::axolotl::PICKUP_SOUND),
-        MobKind::Hostile(_) if is_sulfur_cube(entity) => {
-            Some(Bucketing { bucket: SULFUR_CUBE_BUCKET, pickup_sound: SULFUR_CUBE_PICKUP_SOUND, held: EMPTY_BUCKET })
-        }
+        MobKind::Axolotl(_) => water(
+            super::super::axolotl::BUCKET,
+            super::super::axolotl::PICKUP_SOUND,
+        ),
+        MobKind::Hostile(_) if is_sulfur_cube(entity) => Some(Bucketing {
+            bucket: SULFUR_CUBE_BUCKET,
+            pickup_sound: SULFUR_CUBE_PICKUP_SOUND,
+            held: EMPTY_BUCKET,
+        }),
         _ => None,
     }
 }
@@ -58,9 +73,14 @@ pub fn copy_from_bucket(from: &Entity, to: &mut Entity) {
 }
 
 fn sulfur_bucket_tags(entity: &Entity, tag: &mut Compound) {
-    let age = state(entity).and_then(|mob| mob.kind.ageable()).map_or(0, |ageable| ageable.age);
+    let age = state(entity)
+        .and_then(|mob| mob.kind.ageable())
+        .map_or(0, |ageable| ageable.age);
     tag.insert(SULFUR_AGE.to_owned(), Tag::Int(age));
-    tag.insert(SULFUR_AGE_LOCKED.to_owned(), Tag::Byte(i8::from(Ageable::age_locked(&entity.data))));
+    tag.insert(
+        SULFUR_AGE_LOCKED.to_owned(),
+        Tag::Byte(i8::from(Ageable::age_locked(&entity.data))),
+    );
 }
 
 fn bucket_entity_data(entity: &Entity) -> Compound {
@@ -101,11 +121,19 @@ pub fn bucket_pickup(entity: &mut Entity, player: &Interactor) -> Option<Interac
     let source = mob_mut(&mut entity.behavior).voicing().source;
     let mut effects = Vec::new();
     if !entity.data.boolean(SILENT) {
-        let sound = Footstep { sound: sound_id(bucketing.pickup_sound).into(), volume: 1.0, pitch: 1.0, position: entity.body.position };
+        let sound = Footstep {
+            sound: sound_id(bucketing.pickup_sound).into(),
+            volume: 1.0,
+            pitch: 1.0,
+            position: entity.body.position,
+        };
         effects.push(Effect::Sound(sound, source));
     }
     let mut result = entity.named_item(bucketing.bucket);
-    result.set_component(BUCKET_ENTITY_DATA, Value::Nbt(Tag::Compound(bucket_entity_data(entity))));
+    result.set_component(
+        BUCKET_ENTITY_DATA,
+        Value::Nbt(Tag::Compound(bucket_entity_data(entity))),
+    );
     if let Some(mob) = state(entity)
         && let Some((id, content)) = sulfur_content_component(mob)
     {
@@ -117,12 +145,23 @@ pub fn bucket_pickup(entity: &mut Entity, player: &Interactor) -> Option<Interac
         }
     }
     if super::super::axolotl::is_axolotl(entity) {
-        result.set_component(super::super::axolotl::VARIANT_COMPONENT, super::super::axolotl::variant_value(&entity.data));
+        result.set_component(
+            super::super::axolotl::VARIANT_COMPONENT,
+            super::super::axolotl::variant_value(&entity.data),
+        );
     }
-    effects.push(Effect::Bucketed(player.uuid, player.main_hand, Box::new(result)));
+    effects.push(Effect::Bucketed(
+        player.uuid,
+        player.main_hand,
+        Box::new(result),
+    ));
     effects.extend(drop_leash(entity, true, true).map(Effect::Unleashed));
     effects.push(Effect::Discard);
-    Some(Interacted { swing: Some(Swing::Predicted), held: Held::Kept, effects })
+    Some(Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Kept,
+        effects,
+    })
 }
 
 pub fn load_bucket_data(entity: &mut Entity, stack: &calcite_items::ItemStack) {
@@ -166,7 +205,9 @@ pub fn load_bucket_data(entity: &mut Entity, stack: &calcite_items::ItemStack) {
         super::super::axolotl::set_from_bucket(data, true);
     }
     if let Some(sulfur) = sulfur_of_mut(mob) {
-        sulfur.ageable.set_age(data, tag.int(SULFUR_AGE).unwrap_or(0));
+        sulfur
+            .ageable
+            .set_age(data, tag.int(SULFUR_AGE).unwrap_or(0));
         Ageable::set_age_locked(data, tag.boolean(SULFUR_AGE_LOCKED).unwrap_or(false));
         set_sulfur_from_bucket(data);
     }

@@ -1,7 +1,9 @@
 use calcite_data::PROTOCOL_VERSION;
 use calcite_protocol::crypto::Cipher;
 use calcite_protocol::login::{self, KeyRequest};
-use calcite_protocol::session_keys::{CLIENT_SIDE, KeyPair, SIGNATURE_BYTES, SessionInfo, stream_ivs};
+use calcite_protocol::session_keys::{
+    CLIENT_SIDE, KeyPair, SIGNATURE_BYTES, SessionInfo, stream_ivs,
+};
 
 pub struct KeyAnswer {
     pub public_key: Vec<u8>,
@@ -23,7 +25,13 @@ pub fn answer(request: &KeyRequest, name: &str) -> Option<KeyAnswer> {
         salt: request.salt,
         authenticate: request.authenticate,
     };
-    let keys = pair.session_keys(info, CLIENT_SIDE, name, &request.server_id, &request.public_key)?;
+    let keys = pair.session_keys(
+        info,
+        CLIENT_SIDE,
+        name,
+        &request.server_id,
+        &request.public_key,
+    )?;
     let signature = keys.integrity_digest();
     let ivs = stream_ivs(&signature);
     Some(KeyAnswer {

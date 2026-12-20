@@ -1,5 +1,8 @@
 use calcite_data::BlockState;
-use calcite_physics::{BlockEntityShape, BlockGetter, ClipBlock, ClipContext, ClipFluid, CollisionContext, clip, entity_can_stand_on};
+use calcite_physics::{
+    BlockEntityShape, BlockGetter, ClipBlock, ClipContext, ClipFluid, CollisionContext, clip,
+    entity_can_stand_on,
+};
 
 use super::{NavigationKind, NavigationLevel, NavigationMob, PathNavigation};
 use crate::blocks::BlockPathTypes;
@@ -11,7 +14,11 @@ use crate::tuning::tuning;
 const NORMALIZE_EPSILON: f32 = 1.0e-5;
 
 fn sub(first: [f64; 3], second: [f64; 3]) -> [f64; 3] {
-    [first[0] + -second[0], first[1] + -second[1], first[2] + -second[2]]
+    [
+        first[0] + -second[0],
+        first[1] + -second[1],
+        first[2] + -second[2],
+    ]
 }
 
 fn length_sqr(vector: [f64; 3]) -> f64 {
@@ -25,7 +32,11 @@ fn distance_sqr(from: [f64; 3], to: [f64; 3]) -> f64 {
 
 fn normalize(vector: [f64; 3]) -> [f64; 3] {
     let length = length_sqr(vector).sqrt();
-    if length < f64::from(NORMALIZE_EPSILON) { [0.0; 3] } else { vector.map(|value| value / length) }
+    if length < f64::from(NORMALIZE_EPSILON) {
+        [0.0; 3]
+    } else {
+        vector.map(|value| value / length)
+    }
 }
 
 fn bottom_center([x, y, z]: [i32; 3]) -> [f64; 3] {
@@ -33,12 +44,21 @@ fn bottom_center([x, y, z]: [i32; 3]) -> [f64; 3] {
 }
 
 fn closer_to_center([x, y, z]: [i32; 3], position: [f64; 3], distance: f64) -> bool {
-    let delta = [f64::from(x) + 0.5 - position[0], f64::from(y) + 0.5 - position[1], f64::from(z) + 0.5 - position[2]];
+    let delta = [
+        f64::from(x) + 0.5 - position[0],
+        f64::from(y) + 0.5 - position[1],
+        f64::from(z) + 0.5 - position[2],
+    ];
     length_sqr(delta) < distance * distance
 }
 
 impl PathNavigation {
-    pub fn tick<L: NavigationLevel, M: NavigationMob>(&mut self, level: &L, cache: Option<&mut PathTypeCache>, mob: &mut M) {
+    pub fn tick<L: NavigationLevel, M: NavigationMob>(
+        &mut self,
+        level: &L,
+        cache: Option<&mut PathTypeCache>,
+        mob: &mut M,
+    ) {
         if self.kind == NavigationKind::WallClimber && self.is_done() {
             self.climb_toward_target(mob);
             return;
@@ -61,7 +81,10 @@ impl PathNavigation {
                 body.block_position() == block_of(next)
             } else {
                 let position = self.temp_mob_pos(level, mob);
-                position[1] > next[1] && !body.on_ground && floor(position[0]) == floor(next[0]) && floor(position[2]) == floor(next[2])
+                position[1] > next[1]
+                    && !body.on_ground
+                    && floor(position[0]) == floor(next[0])
+                    && floor(position[2]) == floor(next[2])
             };
             if advance {
                 self.advance_path(level, mob);
@@ -84,7 +107,11 @@ impl PathNavigation {
         let width = f64::from(body.width);
         let near = closer_to_center(target, body.position, width);
         let above = body.position[1] > f64::from(target[1]);
-        let near_column = closer_to_center([target[0], floor(body.position[1]), target[2]], body.position, width);
+        let near_column = closer_to_center(
+            [target[0], floor(body.position[1]), target[2]],
+            body.position,
+            width,
+        );
         if !near && (!above || !near_column) {
             mob.set_wanted_position(target.map(f64::from), self.speed_modifier);
         } else {
@@ -117,11 +144,17 @@ impl PathNavigation {
         }
     }
 
-    pub(super) fn temp_mob_pos<L: NavigationLevel>(&self, level: &L, mob: &impl NavigationMob) -> [f64; 3] {
+    pub(super) fn temp_mob_pos<L: NavigationLevel>(
+        &self,
+        level: &L,
+        mob: &impl NavigationMob,
+    ) -> [f64; 3] {
         let body = mob.path_body();
         let [x, y, z] = body.position;
         match self.kind.base() {
-            NavigationKind::Ground | NavigationKind::WallClimber => [x, f64::from(self.surface_y(level, mob)), z],
+            NavigationKind::Ground | NavigationKind::WallClimber => {
+                [x, f64::from(self.surface_y(level, mob)), z]
+            }
             NavigationKind::Flying => body.position,
             _ => [x, y + f64::from(body.height) * 0.5, z],
         }
@@ -143,24 +176,41 @@ impl PathNavigation {
         let y_distance = (mob_y - f64::from(node_y)).abs();
         let z_distance = (mob_z - (f64::from(node_z) + 0.5)).abs();
         let waypoint = f64::from(self.max_distance_to_waypoint);
-        let close = x_distance < waypoint && z_distance < waypoint && y_distance < f64::from(self.max_vertical_distance_to_waypoint());
-        if close || self.can_cut_corner(path.next_node().path_type) && self.should_target_next_node(level, mob, position) {
+        let close = x_distance < waypoint
+            && z_distance < waypoint
+            && y_distance < f64::from(self.max_vertical_distance_to_waypoint());
+        if close
+            || self.can_cut_corner(path.next_node().path_type)
+                && self.should_target_next_node(level, mob, position)
+        {
             self.advance_path(level, mob);
         }
         self.do_stuck_detection(level, mob, position);
     }
 
-    fn should_target_next_node<L: NavigationLevel>(&self, level: &L, mob: &impl NavigationMob, position: [f64; 3]) -> bool {
+    fn should_target_next_node<L: NavigationLevel>(
+        &self,
+        level: &L,
+        mob: &impl NavigationMob,
+        position: [f64; 3],
+    ) -> bool {
         let navigation = &tuning().navigation;
         let path = self.path.as_ref().expect("following needs a path");
         if path.next_node_index() + 1 >= path.node_count() {
             return false;
         }
         let current = bottom_center(path.next_node_pos());
-        if distance_sqr(position, current) >= navigation.corner_distance * navigation.corner_distance {
+        if distance_sqr(position, current)
+            >= navigation.corner_distance * navigation.corner_distance
+        {
             return false;
         }
-        if self.can_move_directly(level, mob, position, path.next_entity_pos(mob.path_body().width)) {
+        if self.can_move_directly(
+            level,
+            mob,
+            position,
+            path.next_entity_pos(mob.path_body().width),
+        ) {
             return true;
         }
         let next = bottom_center(path.node_pos(path.next_node_index() + 1));
@@ -175,16 +225,27 @@ impl PathNavigation {
         }
         let mob_direction = normalize(to_current);
         let path_direction = normalize(to_next);
-        path_direction[0] * mob_direction[0] + path_direction[1] * mob_direction[1] + path_direction[2] * mob_direction[2] < 0.0
+        path_direction[0] * mob_direction[0]
+            + path_direction[1] * mob_direction[1]
+            + path_direction[2] * mob_direction[2]
+            < 0.0
     }
 
-    fn do_stuck_detection<L: NavigationLevel>(&mut self, level: &L, mob: &impl NavigationMob, position: [f64; 3]) {
+    fn do_stuck_detection<L: NavigationLevel>(
+        &mut self,
+        level: &L,
+        mob: &impl NavigationMob,
+        position: [f64; 3],
+    ) {
         let navigation = &tuning().navigation;
         let speed = mob.speed();
         if self.tick - self.last_stuck_check > navigation.stuck_check_interval {
             let effective_speed = if speed >= 1.0 { speed } else { speed * speed };
-            let threshold = effective_speed * navigation.stuck_check_interval as f32 * navigation.stuck_distance_factor;
-            if distance_sqr(self.last_stuck_check_pos, position) < f64::from(threshold * threshold) {
+            let threshold = effective_speed
+                * navigation.stuck_check_interval as f32
+                * navigation.stuck_distance_factor;
+            if distance_sqr(self.last_stuck_check_pos, position) < f64::from(threshold * threshold)
+            {
                 self.is_stuck = true;
                 self.stop();
             } else {
@@ -206,10 +267,15 @@ impl PathNavigation {
         } else {
             self.timeout_cached_node = node;
             let distance = distance_sqr(position, bottom_center(node)).sqrt();
-            self.timeout_limit =
-                if speed > 0.0 { distance / f64::from(speed) * navigation.ticks_per_second } else { 0.0 };
+            self.timeout_limit = if speed > 0.0 {
+                distance / f64::from(speed) * navigation.ticks_per_second
+            } else {
+                0.0
+            };
         }
-        if self.timeout_limit > 0.0 && self.timeout_timer as f64 > self.timeout_limit * navigation.timeout_factor {
+        if self.timeout_limit > 0.0
+            && self.timeout_timer as f64 > self.timeout_limit * navigation.timeout_factor
+        {
             self.reset_stuck_timeout();
             self.stop();
         }
@@ -228,10 +294,19 @@ impl PathNavigation {
         if self.kind == NavigationKind::Frog && path_type == PathType::WaterBorder {
             return false;
         }
-        !matches!(path_type, PathType::FireInNeighbor | PathType::DamagingInNeighbor | PathType::WalkableDoor)
+        !matches!(
+            path_type,
+            PathType::FireInNeighbor | PathType::DamagingInNeighbor | PathType::WalkableDoor
+        )
     }
 
-    fn can_move_directly<L: NavigationLevel>(&self, level: &L, mob: &impl NavigationMob, from: [f64; 3], to: [f64; 3]) -> bool {
+    fn can_move_directly<L: NavigationLevel>(
+        &self,
+        level: &L,
+        mob: &impl NavigationMob,
+        from: [f64; 3],
+        to: [f64; 3],
+    ) -> bool {
         let fluid = match self.kind.base() {
             NavigationKind::Ground | NavigationKind::WallClimber => return false,
             NavigationKind::Amphibious if !mob.is_in_liquid() => return false,
@@ -241,7 +316,13 @@ impl PathNavigation {
         let body = mob.path_body();
         let to = [to[0], to[1] + f64::from(body.height) * 0.5, to[2]];
         let collision = body.collision_context();
-        let context = ClipContext { from, to, block: ClipBlock::Collider, fluid, collision: &collision };
+        let context = ClipContext {
+            from,
+            to,
+            block: ClipBlock::Collider,
+            fluid,
+            collision: &collision,
+        };
         clip(&LevelBlocks(level), &context).miss
     }
 
@@ -262,7 +343,11 @@ impl PathNavigation {
                 }
             }
         }
-        if !matches!(self.kind.base(), NavigationKind::Ground | NavigationKind::WallClimber) || !self.avoid_sun {
+        if !matches!(
+            self.kind.base(),
+            NavigationKind::Ground | NavigationKind::WallClimber
+        ) || !self.avoid_sun
+        {
             return;
         }
         let [x, y, z] = mob.path_body().position;
@@ -279,18 +364,34 @@ impl PathNavigation {
         }
     }
 
-    pub fn is_stable_destination<L: NavigationLevel>(&self, level: &L, context: &CollisionContext, [x, y, z]: [i32; 3]) -> bool {
+    pub fn is_stable_destination<L: NavigationLevel>(
+        &self,
+        level: &L,
+        context: &CollisionContext,
+        [x, y, z]: [i32; 3],
+    ) -> bool {
         let blocks = BlockPathTypes::current();
         match self.kind {
-            NavigationKind::Strider if blocks.is_lava_block(level.block_state(x, y, z)) => return true,
-            NavigationKind::Turtle if self.travelling => return blocks.is_water_block(level.block_state(x, y, z)),
+            NavigationKind::Strider if blocks.is_lava_block(level.block_state(x, y, z)) => {
+                return true;
+            }
+            NavigationKind::Turtle if self.travelling => {
+                return blocks.is_water_block(level.block_state(x, y, z));
+            }
             NavigationKind::Bee => return !level.block_state(x, y - 1, z).is_air(),
             _ => {}
         }
         match self.kind.base() {
-            NavigationKind::Ground | NavigationKind::WallClimber => level.block_state(x, y - 1, z).is_solid_render(),
+            NavigationKind::Ground | NavigationKind::WallClimber => {
+                level.block_state(x, y - 1, z).is_solid_render()
+            }
             NavigationKind::WaterBound { .. } => !level.block_state(x, y, z).is_solid_render(),
-            NavigationKind::Flying => entity_can_stand_on(level.block_state(x, y, z), &LevelBlocks(level), [x, y, z], context),
+            NavigationKind::Flying => entity_can_stand_on(
+                level.block_state(x, y, z),
+                &LevelBlocks(level),
+                [x, y, z],
+                context,
+            ),
             _ => !level.block_state(x, y - 1, z).is_air(),
         }
     }
@@ -300,7 +401,9 @@ impl PathNavigation {
     }
 
     pub fn has_open_path(&self) -> bool {
-        self.path.as_ref().is_some_and(|path| path.end_node().is_some() && !path.is_done())
+        self.path
+            .as_ref()
+            .is_some_and(|path| path.end_node().is_some() && !path.is_done())
     }
 
     pub fn should_recompute_path_from(&self, [x, y, z]: [f64; 3], position: [i32; 3]) -> bool {
@@ -313,14 +416,29 @@ impl PathNavigation {
         let Some(end) = path.end_node().filter(|_| !path.is_done()) else {
             return false;
         };
-        let middle = [(f64::from(end.x) + x) / 2.0, (f64::from(end.y) + y) / 2.0, (f64::from(end.z) + z) / 2.0];
-        closer_to_center(position, middle, (path.node_count() - path.next_node_index()) as f64)
+        let middle = [
+            (f64::from(end.x) + x) / 2.0,
+            (f64::from(end.y) + y) / 2.0,
+            (f64::from(end.z) + z) / 2.0,
+        ];
+        closer_to_center(
+            position,
+            middle,
+            (path.node_count() - path.next_node_index()) as f64,
+        )
     }
 }
 
 fn static_floor_level<L: NavigationLevel>(level: &L, x: i32, y: i32, z: i32) -> f64 {
     let below = y - 1;
-    f64::from(below) + BlockPathTypes::current().collision_top(level.block_state(x, below, z), &LevelBlocks(level), [x, below, z]).unwrap_or(0.0)
+    f64::from(below)
+        + BlockPathTypes::current()
+            .collision_top(
+                level.block_state(x, below, z),
+                &LevelBlocks(level),
+                [x, below, z],
+            )
+            .unwrap_or(0.0)
 }
 
 struct LevelBlocks<'a, L: NavigationLevel>(&'a L);

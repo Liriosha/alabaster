@@ -38,18 +38,35 @@ const WADING: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "floating", &[(OPERATOR, float)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "floating",
+        &[(OPERATOR, float)],
+    )
 }
 
 fn float(session: &mut Session) {
     for command in POOLS {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
     for command in FLOWS {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], DRIFT);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            DRIFT,
+        );
     }
     for (index, command) in WADING.iter().enumerate() {
-        let wait = if index + 1 == WADING.len() { WADE } else { SETTLE };
+        let wait = if index + 1 == WADING.len() {
+            WADE
+        } else {
+            SETTLE
+        };
         session.step(&format!("/{command}"), &[play::chat_command(command)], wait);
     }
 }

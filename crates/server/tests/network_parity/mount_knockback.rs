@@ -18,7 +18,10 @@ const SETUP: &[&str] = &[
     "item replace entity Visitor weapon.mainhand with carrot_on_a_stick",
     "tick freeze",
 ];
-const BOAT: (&str, &str) = ("minecraft:oak_boat", "summon oak_boat 0.5 -60 2.5 {UUID:[I;9,41,1,1]}");
+const BOAT: (&str, &str) = (
+    "minecraft:oak_boat",
+    "summon oak_boat 0.5 -60 2.5 {UUID:[I;9,41,1,1]}",
+);
 const PIG: (&str, &str) = (
     "minecraft:pig",
     "summon pig 0.5 -60 2.5 {UUID:[I;9,41,1,2],NoAI:1b,equipment:{saddle:{id:\"minecraft:saddle\",count:1}}}",
@@ -42,20 +45,37 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn command(party: &mut Party, actor: &str, command: &str) {
-    party.step(actor, &format!("/{command}"), &[play::chat_command(command)]);
+    party.step(
+        actor,
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+    );
 }
 
 fn last_spawned(party: &mut Party, kind: &str) -> i32 {
     let kind = type_id(kind);
     let spawned = &party.session(OPERATOR).transcript.spawned;
-    spawned.iter().rev().find(|(_, spawned)| *spawned == kind).map(|(id, _)| *id).expect("the mount was spawned")
+    spawned
+        .iter()
+        .rev()
+        .find(|(_, spawned)| *spawned == kind)
+        .map(|(id, _)| *id)
+        .expect("the mount was spawned")
 }
 
 fn punch_ridden(party: &mut Party, (kind, summon): (&str, &str)) {
     command(party, OPERATOR, summon);
-    command(party, OPERATOR, &format!("ride Visitor mount @e[type={kind},limit=1]"));
+    command(
+        party,
+        OPERATOR,
+        &format!("ride Visitor mount @e[type={kind},limit=1]"),
+    );
     let mount = last_spawned(party, kind);
-    party.step(OPERATOR, &format!("punches the ridden {kind}"), &[play::attack(mount), punch()]);
+    party.step(
+        OPERATOR,
+        &format!("punches the ridden {kind}"),
+        &[play::attack(mount), punch()],
+    );
 }
 
 fn plot(party: &mut Party) {
@@ -72,7 +92,17 @@ fn plot(party: &mut Party) {
     for line in PIG_READ {
         command(party, OPERATOR, line);
     }
-    party.step_for(OPERATOR, "lets the ridden pig finish dying", &[play::client_tick_end()], DYING);
+    party.step_for(
+        OPERATOR,
+        "lets the ridden pig finish dying",
+        &[play::client_tick_end()],
+        DYING,
+    );
     command(party, OPERATOR, "tp Visitor 0.5 -60 2.5");
-    party.step_for(OPERATOR, "lets the visitor land", &[play::client_tick_end()], DYING);
+    party.step_for(
+        OPERATOR,
+        "lets the visitor land",
+        &[play::client_tick_end()],
+        DYING,
+    );
 }

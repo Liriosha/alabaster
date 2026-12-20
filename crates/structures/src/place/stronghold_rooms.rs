@@ -1,6 +1,6 @@
-use calcite_worldgen::template::TemplateLevel;
 use calcite_data::BlockState;
 use calcite_random::RandomSource;
+use calcite_worldgen::template::TemplateLevel;
 
 use crate::legacy::stronghold::SmallDoor;
 use crate::place::builder::Builder;
@@ -13,7 +13,11 @@ const EYE_CHANCE: f32 = 0.9;
 const TALL_LIBRARY_HEIGHT: i32 = 11;
 const LOW_LIBRARY_HEIGHT: i32 = 6;
 
-pub fn five_crossing<L: TemplateLevel>(b: &mut Builder<L>, door: SmallDoor, [left_low, left_high, right_low, right_high]: [bool; 4]) {
+pub fn five_crossing<L: TemplateLevel>(
+    b: &mut Builder<L>,
+    door: SmallDoor,
+    [left_low, left_high, right_low, right_high]: [bool; 4],
+) {
     walls(b, [0, 0, 0], [9, 8, 10], true);
     small_door(b, door, [4, 3, 0]);
     if left_low {
@@ -42,16 +46,32 @@ pub fn five_crossing<L: TemplateLevel>(b: &mut Builder<L>, door: SmallDoor, [lef
     b.fill_with([5, 2, 7], [7, 2, 7], slab);
     b.fill_with([4, 5, 7], [4, 5, 9], slab);
     b.fill_with([8, 5, 7], [8, 5, 9], slab);
-    b.fill_with([5, 5, 7], [7, 5, 9], state!("minecraft:smooth_stone_slab[type=double]"));
+    b.fill_with(
+        [5, 5, 7],
+        [7, 5, 9],
+        state!("minecraft:smooth_stone_slab[type=double]"),
+    );
     b.place(state!("minecraft:wall_torch[facing=south]"), 6, 5, 6);
 }
 
 pub fn library<L: TemplateLevel>(b: &mut Builder<L>, door: SmallDoor, tall: bool) {
-    let height = if tall { TALL_LIBRARY_HEIGHT } else { LOW_LIBRARY_HEIGHT };
+    let height = if tall {
+        TALL_LIBRARY_HEIGHT
+    } else {
+        LOW_LIBRARY_HEIGHT
+    };
     walls(b, [0, 0, 0], [13, height - 1, 14], true);
     small_door(b, door, [4, 1, 0]);
     let cobweb = state!("minecraft:cobweb");
-    b.maybe_fill(LIBRARY_COBWEB_CHANCE, [2, 1, 1], [11, 4, 13], cobweb, cobweb, false, false);
+    b.maybe_fill(
+        LIBRARY_COBWEB_CHANCE,
+        [2, 1, 1],
+        [11, 4, 13],
+        cobweb,
+        cobweb,
+        false,
+        false,
+    );
     let planks = state!("minecraft:oak_planks");
     let shelf = state!("minecraft:bookshelf");
     for d in 1..=13 {
@@ -99,12 +119,32 @@ fn library_gallery<L: TemplateLevel>(b: &mut Builder<L>) {
     b.fill_with([4, 6, 2], [9, 6, 2], west_east);
     b.fill_with([4, 6, 12], [7, 6, 12], west_east);
     b.place(state!("minecraft:oak_fence[north=true,east=true]"), 3, 6, 2);
-    b.place(state!("minecraft:oak_fence[south=true,east=true]"), 3, 6, 12);
-    b.place(state!("minecraft:oak_fence[north=true,west=true]"), 10, 6, 2);
+    b.place(
+        state!("minecraft:oak_fence[south=true,east=true]"),
+        3,
+        6,
+        12,
+    );
+    b.place(
+        state!("minecraft:oak_fence[north=true,west=true]"),
+        10,
+        6,
+        2,
+    );
     for i in 0..=2 {
-        b.place(state!("minecraft:oak_fence[south=true,west=true]"), 8 + i, 6, 12 - i);
+        b.place(
+            state!("minecraft:oak_fence[south=true,west=true]"),
+            8 + i,
+            6,
+            12 - i,
+        );
         if i != 2 {
-            b.place(state!("minecraft:oak_fence[north=true,east=true]"), 8 + i, 6, 11 - i);
+            b.place(
+                state!("minecraft:oak_fence[north=true,east=true]"),
+                8 + i,
+                6,
+                11 - i,
+            );
         }
     }
     let ladder = state!("minecraft:ladder[facing=south]");
@@ -170,7 +210,11 @@ pub fn portal_room<L: TemplateLevel>(b: &mut Builder<L>, has_placed_spawner: &mu
     }
     let all_eyes = eyes.iter().all(|&eye| eye);
     let frame = |facing: &str, eye: bool| -> BlockState {
-        let state = calcite_worldgen::template::states::with(state!("minecraft:end_portal_frame"), "facing", facing);
+        let state = calcite_worldgen::template::states::with(
+            state!("minecraft:end_portal_frame"),
+            "facing",
+            facing,
+        );
         calcite_worldgen::template::states::with(state, "eye", if eye { "true" } else { "false" })
     };
     let frames = [
@@ -225,7 +269,16 @@ pub fn room_crossing<L: TemplateLevel>(b: &mut Builder<L>, door: SmallDoor, room
             b.place(state!("minecraft:wall_torch[facing=south]"), 5, 3, 4);
             b.place(state!("minecraft:wall_torch[facing=north]"), 5, 3, 6);
             let slab = state!("minecraft:smooth_stone_slab");
-            for [x, z] in [[4, 4], [4, 5], [4, 6], [6, 4], [6, 5], [6, 6], [5, 4], [5, 6]] {
+            for [x, z] in [
+                [4, 4],
+                [4, 5],
+                [4, 6],
+                [6, 4],
+                [6, 5],
+                [6, 6],
+                [5, 4],
+                [5, 6],
+            ] {
                 b.place(slab, x, 1, z);
             }
         }
@@ -256,7 +309,16 @@ fn storeroom<L: TemplateLevel>(b: &mut Builder<L>) {
         b.place(cobblestone, x, 3, 1);
         b.place(cobblestone, x, 3, 9);
     }
-    for [x, y, z] in [[5, 1, 4], [5, 1, 6], [5, 3, 4], [5, 3, 6], [4, 1, 5], [6, 1, 5], [4, 3, 5], [6, 3, 5]] {
+    for [x, y, z] in [
+        [5, 1, 4],
+        [5, 1, 6],
+        [5, 3, 4],
+        [5, 3, 6],
+        [4, 1, 5],
+        [6, 1, 5],
+        [4, 3, 5],
+        [6, 3, 5],
+    ] {
         b.place(cobblestone, x, y, z);
     }
     for y in 1..=3 {

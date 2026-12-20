@@ -24,8 +24,13 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 fn school(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, SETUP);
-    let summons: Vec<String> = (0..SCHOOL).map(|index| format!("summon zombie_nautilus {}.5 -60 2.5", index * 2)).collect();
-    run(session, &summons.iter().map(String::as_str).collect::<Vec<_>>());
+    let summons: Vec<String> = (0..SCHOOL)
+        .map(|index| format!("summon zombie_nautilus {}.5 -60 2.5", index * 2))
+        .collect();
+    run(
+        session,
+        &summons.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
     run(session, NAMED);
     run(session, LOOKS);
 }

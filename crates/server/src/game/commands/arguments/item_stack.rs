@@ -1,13 +1,15 @@
 use calcite_brigadier::{BuiltIn, StringReader, SyntaxError};
 use calcite_codec::DataResult;
 use calcite_data::registry;
-use calcite_items::{Context, ItemStack, Patch, component_id, component_name, decode_component, is_persistent};
+use calcite_items::{
+    Context, ItemStack, Patch, component_id, component_name, decode_component, is_persistent,
+};
 use calcite_nbt::Tag;
 
 use super::super::super::component::{Decoding, decode, encode};
+use super::super::exception_text;
 use super::super::message::{CommandError, Message, failure, failure_at, string as string_tag};
 use super::super::suggestions::{Builder, filter_resources, suggest_resources};
-use super::super::exception_text;
 use super::read_identifier;
 
 const ITEMS: &str = "minecraft:item";
@@ -47,7 +49,10 @@ impl CommandItems {
 
     pub fn interrupted(&self, reader: &StringReader) -> Option<CommandError> {
         let message = self.decoding.thrown()?;
-        Some(SyntaxError::at(Message::from(BuiltIn::ParseException { message }), reader))
+        Some(SyntaxError::at(
+            Message::from(BuiltIn::ParseException { message }),
+            reader,
+        ))
     }
 }
 
@@ -58,10 +63,15 @@ impl Context for CommandItems {
 
     fn snbt(&self, text: &str) -> Result<Tag, String> {
         let mut reader = StringReader::new(text);
-        let parsed = calcite_snbt::parse::<Message>(&mut reader).map_err(|error| exception_text(&error))?;
+        let parsed =
+            calcite_snbt::parse::<Message>(&mut reader).map_err(|error| exception_text(&error))?;
         reader.skip_whitespace();
         if reader.can_read() {
-            return Err(exception_text(&failure_at("argument.nbt.trailing", Vec::new(), &reader)));
+            return Err(exception_text(&failure_at(
+                "argument.nbt.trailing",
+                Vec::new(),
+                &reader,
+            )));
         }
         Ok(parsed)
     }
@@ -109,7 +119,11 @@ impl<'r, 's> ItemParser<'r, 's> {
             }
             None => {
                 self.reader.set_cursor(start);
-                Err(failure_at("argument.item.id.invalid", vec![string_tag(&id)], self.reader))
+                Err(failure_at(
+                    "argument.item.id.invalid",
+                    vec![string_tag(&id)],
+                    self.reader,
+                ))
             }
         }
     }
@@ -117,7 +131,11 @@ impl<'r, 's> ItemParser<'r, 's> {
     fn read_components(&mut self) -> Result<(), CommandError> {
         self.reader.expect::<Message>(START_COMPONENTS)?;
         self.hint = Hint::AssignmentOrRemoval;
-        while self.reader.peek().is_some_and(|next| next != END_COMPONENTS) {
+        while self
+            .reader
+            .peek()
+            .is_some_and(|next| next != END_COMPONENTS)
+        {
             self.reader.skip_whitespace();
             if self.reader.peek() == Some(REMOVED) {
                 self.reader.skip();
@@ -145,7 +163,11 @@ impl<'r, 's> ItemParser<'r, 's> {
             self.reader.skip_whitespace();
             self.hint = Hint::AssignmentOrRemoval;
             if !self.reader.can_read() {
-                return Err(failure_at("arguments.item.component.expected", Vec::new(), self.reader));
+                return Err(failure_at(
+                    "arguments.item.component.expected",
+                    Vec::new(),
+                    self.reader,
+                ));
             }
         }
         self.reader.expect::<Message>(END_COMPONENTS)?;
@@ -164,7 +186,11 @@ impl<'r, 's> ItemParser<'r, 's> {
 
     fn read_component_type(&mut self) -> Result<u16, CommandError> {
         if !self.reader.can_read() {
-            return Err(failure_at("arguments.item.component.expected", Vec::new(), self.reader));
+            return Err(failure_at(
+                "arguments.item.component.expected",
+                Vec::new(),
+                self.reader,
+            ));
         }
         let start = self.reader.cursor();
         let id = read_identifier(self.reader)?;
@@ -172,7 +198,11 @@ impl<'r, 's> ItemParser<'r, 's> {
             Some(component) => Ok(component),
             None => {
                 self.reader.set_cursor(start);
-                Err(failure_at("arguments.item.component.unknown", vec![string_tag(&id)], self.reader))
+                Err(failure_at(
+                    "arguments.item.component.unknown",
+                    vec![string_tag(&id)],
+                    self.reader,
+                ))
             }
         }
     }
@@ -190,7 +220,10 @@ impl<'r, 's> ItemParser<'r, 's> {
                 self.reader.set_cursor(start);
                 Err(failure_at(
                     "arguments.item.component.malformed",
-                    vec![string_tag(component_name(component)), string_tag(&message.render())],
+                    vec![
+                        string_tag(component_name(component)),
+                        string_tag(&message.render()),
+                    ],
                     self.reader,
                 ))
             }
@@ -199,7 +232,10 @@ impl<'r, 's> ItemParser<'r, 's> {
 }
 
 fn repeated(component: u16) -> CommandError {
-    failure("arguments.item.component.repeated", vec![string_tag(component_name(component))])
+    failure(
+        "arguments.item.component.repeated",
+        vec![string_tag(component_name(component))],
+    )
 }
 
 pub fn parse_item(reader: &mut StringReader) -> Result<ItemInput, CommandError> {
@@ -251,9 +287,13 @@ fn suggest_when_empty(builder: &mut Builder, symbols: &[char]) {
 fn suggest_components(builder: &mut Builder, suffix: &str) {
     let contents = builder.remaining_lower().to_owned();
     let mut accepted = Vec::new();
-    filter_resources(calcite_items::persistent_components(), &contents, &mut |id: &str| {
-        accepted.push(format!("{id}{suffix}"));
-    });
+    filter_resources(
+        calcite_items::persistent_components(),
+        &contents,
+        &mut |id: &str| {
+            accepted.push(format!("{id}{suffix}"));
+        },
+    );
     for suggestion in accepted {
         builder.suggest(&suggestion);
     }
@@ -263,8 +303,13 @@ pub fn create_stack(input: &ItemInput, count: i32) -> Result<ItemStack, CommandE
     let stack = ItemStack::new(input.item, count, input.patch.clone());
     let max = stack.max_stack_size();
     if count > max {
-        let name = registry(ITEMS).and_then(|items| items.name_of(input.item as usize)).unwrap_or_default();
-        return Err(failure("arguments.item.overstacked", vec![string_tag(name), Tag::Int(max)]));
+        let name = registry(ITEMS)
+            .and_then(|items| items.name_of(input.item as usize))
+            .unwrap_or_default();
+        return Err(failure(
+            "arguments.item.overstacked",
+            vec![string_tag(name), Tag::Int(max)],
+        ));
     }
     stack
         .validate_strict()

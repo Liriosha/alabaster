@@ -61,7 +61,9 @@ impl NoiseStack {
             let frequency = layer.frequency;
             let sample = match layer.smear {
                 None => layer.noise.perlin_y0(x * frequency, z * frequency),
-                Some(fudge) => layer.noise.smeared(x * frequency, 0.0, z * frequency, fudge),
+                Some(fudge) => layer
+                    .noise
+                    .smeared(x * frequency, 0.0, z * frequency, fudge),
             };
             value += layer.amplitude * sample;
         }
@@ -81,8 +83,17 @@ impl NoiseStack {
             let scale = [xz_scale * frequency, y_scale * frequency];
             let layer_amplitude = amplitude * layer.amplitude;
             match layer.smear {
-                None => layer.noise.add_perlin_volume(out, points, scale, layer_amplitude, scratch),
-                Some(fudge) => layer.noise.add_smeared_volume(out, points, scale, layer_amplitude, fudge, scratch),
+                None => layer
+                    .noise
+                    .add_perlin_volume(out, points, scale, layer_amplitude, scratch),
+                Some(fudge) => layer.noise.add_smeared_volume(
+                    out,
+                    points,
+                    scale,
+                    layer_amplitude,
+                    fudge,
+                    scratch,
+                ),
             }
         }
     }

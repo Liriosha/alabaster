@@ -12,4 +12,8 @@ pub const RECIPE_COMMANDS: &[&str] = &[
     "recipe give @s minecraft:stick",
 ];
 
-pub const RECIPE_SUGGESTIONS: &[&str] = &["recipe give @s minecraft:oak_pl", "recipe take @s armor_d", "recipe give @s "];
+pub const RECIPE_SUGGESTIONS: &[&str] = &[
+    "recipe give @s minecraft:oak_pl",
+    "recipe take @s armor_d",
+    "recipe give @s ",
+];

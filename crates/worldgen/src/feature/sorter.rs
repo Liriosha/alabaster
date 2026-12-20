@@ -45,11 +45,23 @@ impl<F: Copy + Eq + Hash> FeatureOrder<F> {
         }
         sorted.reverse();
         let steps: Vec<Vec<F>> = (0..max_step)
-            .map(|step| sorted.iter().filter(|node| node.0 == step).map(|node| features[node.1]).collect())
+            .map(|step| {
+                sorted
+                    .iter()
+                    .filter(|node| node.0 == step)
+                    .map(|node| features[node.1])
+                    .collect()
+            })
             .collect();
         let indices = steps
             .iter()
-            .map(|listed| listed.iter().enumerate().map(|(index, &feature)| (feature, index)).collect())
+            .map(|listed| {
+                listed
+                    .iter()
+                    .enumerate()
+                    .map(|(index, &feature)| (feature, index))
+                    .collect()
+            })
             .collect();
         FeatureOrder { steps, indices }
     }

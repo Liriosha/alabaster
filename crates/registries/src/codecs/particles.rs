@@ -15,7 +15,9 @@ pub const PARTICLE: Schema = Schema::Custom(&Particle);
 impl Custom for Particle {
     fn decode<'a>(&self, _: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
         let tag = converted(input);
-        decode_typed_particle(&Stored, &tag).detach().map(|(particle, options)| Value::Nbt(encode_typed_particle(particle, &options)))
+        decode_typed_particle(&Stored, &tag)
+            .detach()
+            .map(|(particle, options)| Value::Nbt(encode_typed_particle(particle, &options)))
     }
 
     fn encode(&self, value: &Value) -> Tag {

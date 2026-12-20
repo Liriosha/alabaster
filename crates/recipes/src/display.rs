@@ -128,33 +128,69 @@ fn slot_list(out: &mut Vec<u8>, displays: &[Slot]) {
 
 pub fn display(out: &mut Vec<u8>, display: &Display) {
     let table = station("minecraft:crafting_table");
-    let kind = |out: &mut Vec<u8>, name: &str| write_varint(out, id("minecraft:recipe_display", name));
+    let kind =
+        |out: &mut Vec<u8>, name: &str| write_varint(out, id("minecraft:recipe_display", name));
     match display {
-        Display::Shapeless { ingredients, result } => {
+        Display::Shapeless {
+            ingredients,
+            result,
+        } => {
             kind(out, "crafting_shapeless");
             slot_list(out, ingredients);
-            [result, &table].into_iter().for_each(|part| slot(out, part));
+            [result, &table]
+                .into_iter()
+                .for_each(|part| slot(out, part));
         }
-        Display::Shaped { width, height, ingredients, result } => {
+        Display::Shaped {
+            width,
+            height,
+            ingredients,
+            result,
+        } => {
             kind(out, "crafting_shaped");
             write_varint(out, *width as i32);
             write_varint(out, *height as i32);
             slot_list(out, ingredients);
-            [result, &table].into_iter().for_each(|part| slot(out, part));
+            [result, &table]
+                .into_iter()
+                .for_each(|part| slot(out, part));
         }
-        Display::Furnace { ingredient, result, station, duration, experience } => {
+        Display::Furnace {
+            ingredient,
+            result,
+            station,
+            duration,
+            experience,
+        } => {
             kind(out, "furnace");
-            [ingredient, &Slot::AnyFuel, result, station].into_iter().for_each(|part| slot(out, part));
+            [ingredient, &Slot::AnyFuel, result, station]
+                .into_iter()
+                .for_each(|part| slot(out, part));
             write_varint(out, *duration);
             out.extend_from_slice(&experience.to_be_bytes());
         }
         Display::Stonecutter { input, result } => {
             kind(out, "stonecutter");
-            [input, result, &station("minecraft:stonecutter")].into_iter().for_each(|part| slot(out, part));
+            [input, result, &station("minecraft:stonecutter")]
+                .into_iter()
+                .for_each(|part| slot(out, part));
         }
-        Display::Smithing { template, base, addition, result } => {
+        Display::Smithing {
+            template,
+            base,
+            addition,
+            result,
+        } => {
             kind(out, "smithing");
-            [template, base, addition, result, &station("minecraft:smithing_table")].into_iter().for_each(|part| slot(out, part));
+            [
+                template,
+                base,
+                addition,
+                result,
+                &station("minecraft:smithing_table"),
+            ]
+            .into_iter()
+            .for_each(|part| slot(out, part));
         }
     }
 }

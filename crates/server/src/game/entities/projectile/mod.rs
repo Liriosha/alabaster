@@ -6,15 +6,17 @@ mod flight;
 mod hatch;
 mod hurting;
 mod impact;
+#[cfg(test)]
+mod parity;
 mod pearl;
 mod potion;
 pub mod rocket;
 mod spit;
 mod throws;
-#[cfg(test)]
-mod parity;
 
-use calcite_data::entity_data_ids::{THROWABLE_ITEM_PROJECTILE_DATA_ITEM_STACK, WITHER_SKULL_DATA_DANGEROUS};
+use calcite_data::entity_data_ids::{
+    THROWABLE_ITEM_PROJECTILE_DATA_ITEM_STACK, WITHER_SKULL_DATA_DANGEROUS,
+};
 use calcite_data::{DataDefault, entity_data_layout};
 use calcite_items::ItemStack;
 use calcite_nbt::Tag;
@@ -22,25 +24,37 @@ use calcite_physics::{CollidingEntity, CollisionContext, HitResult};
 use calcite_protocol::play::EntityValue;
 
 use super::data::{SynchedData, default_stack};
-use super::load_codecs::uuid;
-use crate::game::value_input::Input;
-use super::shot;
 use super::entity::{Behavior, Entity};
-use super::members::Member;
 use super::item::encoded;
+use super::load_codecs::uuid;
+use super::members::Member;
+use super::shot;
 use super::tick::Effect;
+use crate::game::value_input::Input;
 use crate::physics::{Aabb, Dimensions};
 
 pub use block_impact::{BlockImpact, block_impact};
-pub use deflection::{NewOwner, WIND_CHARGE_NO_DEFLECT_TICKS, aim_deflect, deflect_back, deflected, redirectable, redirected_entity, set_owner};
-pub use flight::{Airspace, Candidate, Hit, Party, PathHit, Spread, Struck, aim, clip_including_border, heading, hit_on_move, hits_on_path, left_party, nearest_hit, margin, movement_to_shoot, normalize, turned, with_source_movement};
+pub use deflection::{
+    NewOwner, WIND_CHARGE_NO_DEFLECT_TICKS, aim_deflect, deflect_back, deflected, redirectable,
+    redirected_entity, set_owner,
+};
+pub use flight::{
+    Airspace, Candidate, Hit, Party, PathHit, Spread, Struck, aim, clip_including_border, heading,
+    hit_on_move, hits_on_path, left_party, margin, movement_to_shoot, nearest_hit, normalize,
+    turned, with_source_movement,
+};
 pub use hatch::{Hatch, hatchlings};
 pub use impact::{Impact, impacts};
 pub use pearl::{PEARL_TICKET_RADIUS, pearl_ticket_due};
-pub use potion::{Splash, box_distance_squared, brew, splash_area, splash_scale, splashed, with_effect_added, within_splash};
+pub use potion::{
+    Splash, box_distance_squared, brew, splash_area, splash_scale, splashed, with_effect_added,
+    within_splash,
+};
 pub use rocket::{Rocket, RocketBlast};
 pub use spit::tick as tick_spit;
-pub use throws::{Throw, burst, check as check_throws, dispensed_of, rocket as rocket_tuning, throw_of};
+pub use throws::{
+    Throw, burst, check as check_throws, dispensed_of, rocket as rocket_tuning, throw_of,
+};
 
 const GRAVITY: f64 = 0.03;
 const HEAVY_GRAVITY: f64 = 0.07;
@@ -103,12 +117,18 @@ const THROWABLES: [(Throwable, &str); 16] = [
 
 impl Throwable {
     pub fn of(name: &str) -> Option<Throwable> {
-        THROWABLES.iter().find(|(_, candidate)| *candidate == name).map(|(throwable, _)| *throwable)
+        THROWABLES
+            .iter()
+            .find(|(_, candidate)| *candidate == name)
+            .map(|(throwable, _)| *throwable)
     }
 
     #[cfg(test)]
     pub fn name(self) -> &'static str {
-        THROWABLES.iter().find(|(throwable, _)| *throwable == self).map_or("", |(_, name)| name)
+        THROWABLES
+            .iter()
+            .find(|(throwable, _)| *throwable == self)
+            .map_or("", |(_, name)| name)
     }
 
     pub fn gravity(self) -> f64 {
@@ -122,18 +142,36 @@ impl Throwable {
             | Throwable::LargeFireball
             | Throwable::DragonFireball
             | Throwable::WitherSkull => 0.0,
-            Throwable::Snowball | Throwable::IceBall | Throwable::Egg | Throwable::EnderPearl => GRAVITY,
+            Throwable::Snowball | Throwable::IceBall | Throwable::Egg | Throwable::EnderPearl => {
+                GRAVITY
+            }
             Throwable::LlamaSpit => spit::GRAVITY,
             Throwable::ShulkerBullet => bullet::GRAVITY,
         }
     }
 
     pub fn accelerates(self) -> bool {
-        self.wind_charge() || matches!(self, Throwable::SmallFireball | Throwable::LargeFireball | Throwable::DragonFireball | Throwable::WitherSkull)
+        self.wind_charge()
+            || matches!(
+                self,
+                Throwable::SmallFireball
+                    | Throwable::LargeFireball
+                    | Throwable::DragonFireball
+                    | Throwable::WitherSkull
+            )
     }
 
     pub fn thrown(self) -> bool {
-        matches!(self, Throwable::Snowball | Throwable::IceBall | Throwable::Egg | Throwable::EnderPearl | Throwable::ExperienceBottle | Throwable::SplashPotion | Throwable::LingeringPotion)
+        matches!(
+            self,
+            Throwable::Snowball
+                | Throwable::IceBall
+                | Throwable::Egg
+                | Throwable::EnderPearl
+                | Throwable::ExperienceBottle
+                | Throwable::SplashPotion
+                | Throwable::LingeringPotion
+        )
     }
 
     pub fn ball(self) -> bool {
@@ -145,7 +183,11 @@ impl Throwable {
     }
 
     fn initial_acceleration(self) -> f64 {
-        if self.accelerates() && !self.wind_charge() { LOADED_ACCELERATION } else { 0.0 }
+        if self.accelerates() && !self.wind_charge() {
+            LOADED_ACCELERATION
+        } else {
+            0.0
+        }
     }
 
     pub fn never_burns(self) -> bool {
@@ -157,7 +199,8 @@ impl Throwable {
     }
 
     fn holds_item(self) -> bool {
-        !matches!(self, Throwable::LlamaSpit | Throwable::ShulkerBullet) && (!self.accelerates() || self.fireball())
+        !matches!(self, Throwable::LlamaSpit | Throwable::ShulkerBullet)
+            && (!self.accelerates() || self.fireball())
     }
 
     fn inertia(self, in_water: bool, dangerous: bool) -> f64 {
@@ -175,7 +218,10 @@ impl Throwable {
         }
         let half = f64::from(size.width / 2.0);
         let bottom = y - f64::from(WIND_CHARGE_DROP);
-        Aabb::new([x - half, bottom, z - half], [x + half, bottom + f64::from(size.height), z + half])
+        Aabb::new(
+            [x - half, bottom, z - half],
+            [x + half, bottom + f64::from(size.height), z + half],
+        )
     }
 }
 
@@ -209,7 +255,11 @@ pub struct ProjectileState {
 impl ProjectileState {
     pub fn new(throwable: Throwable, kind: usize) -> Option<(ProjectileState, SynchedData)> {
         let data = SynchedData::of_type(kind)?;
-        let item = if throwable.holds_item() { Some(default_item(kind)?) } else { None };
+        let item = if throwable.holds_item() {
+            Some(default_item(kind)?)
+        } else {
+            None
+        };
         let state = ProjectileState {
             throwable,
             owner: None,
@@ -220,7 +270,11 @@ impl ProjectileState {
             acceleration: throwable.initial_acceleration(),
             ticket_timer: 0,
             rocket: (throwable == Throwable::FireworkRocket).then(Rocket::default),
-            no_deflect_ticks: if throwable == Throwable::WindCharge { WIND_CHARGE_NO_DEFLECT_TICKS } else { 0 },
+            no_deflect_ticks: if throwable == Throwable::WindCharge {
+                WIND_CHARGE_NO_DEFLECT_TICKS
+            } else {
+                0
+            },
             can_break: None,
             explosion_power: DEFAULT_EXPLOSION_POWER,
             bullet: (throwable == Throwable::ShulkerBullet).then(bullet::Bullet::default),
@@ -259,19 +313,28 @@ impl ProjectileState {
         if self.throwable.accelerates() {
             self.acceleration = input.double_or(ACCELERATION, LOADED_ACCELERATION);
             if self.throwable == Throwable::WitherSkull {
-                data.set(DANGEROUS, EntityValue::Bool(input.boolean_or(DANGEROUS_TAG, false)));
+                data.set(
+                    DANGEROUS,
+                    EntityValue::Bool(input.boolean_or(DANGEROUS_TAG, false)),
+                );
             }
             if !self.throwable.fireball() {
                 return;
             }
         }
         if let Some(rocket) = &mut self.rocket {
-            if let Some(stack) = rocket.load(input, data).or_else(|| default_stack(ROCKET_ITEM)) {
+            if let Some(stack) = rocket
+                .load(input, data)
+                .or_else(|| default_stack(ROCKET_ITEM))
+            {
                 rocket::hold(self, data, stack);
             }
             return;
         }
-        if let Some(stack) = input.read("Item", ItemStack::decode_reported).or_else(|| default_item(kind)) {
+        if let Some(stack) = input
+            .read("Item", ItemStack::decode_reported)
+            .or_else(|| default_item(kind))
+        {
             self.set_item(data, &stack);
         }
         if self.throwable == Throwable::LargeFireball {
@@ -316,7 +379,10 @@ pub fn dangerous(data: &SynchedData) -> bool {
 }
 
 fn default_item(kind: usize) -> Option<ItemStack> {
-    match entity_data_layout(kind).get(usize::from(ITEM)).map(|slot| slot.default) {
+    match entity_data_layout(kind)
+        .get(usize::from(ITEM))
+        .map(|slot| slot.default)
+    {
         Some(DataDefault::Item(name)) => default_stack(name),
         _ => None,
     }
@@ -351,7 +417,12 @@ pub fn collision_context(entity: &Entity) -> CollisionContext {
     CollisionContext::of(colliding, false, entity.body.position[1], None)
 }
 
-pub fn tick<A: Airspace>(entity: &mut Entity, airspace: &A, owner: Option<&Party<A::Target>>, effects: &mut Vec<Effect>) -> Option<Landing<A::Target>> {
+pub fn tick<A: Airspace>(
+    entity: &mut Entity,
+    airspace: &A,
+    owner: Option<&Party<A::Target>>,
+    effects: &mut Vec<Effect>,
+) -> Option<Landing<A::Target>> {
     if state(entity).throwable.accelerates() {
         let landing = hurting::tick(entity, airspace, owner, effects);
         deflection::count_down(entity);
@@ -365,15 +436,28 @@ pub fn tick<A: Airspace>(entity: &mut Entity, airspace: &A, owner: Option<&Party
     let default_gravity = state(entity).throwable.gravity();
     let gravity = entity.gravity(default_gravity);
     entity.apply_gravity(gravity);
-    let inertia = if entity.in_water() { WATER_INERTIA } else { AIR_DRAG };
+    let inertia = if entity.in_water() {
+        WATER_INERTIA
+    } else {
+        AIR_DRAG
+    };
     entity.body.delta = entity.body.delta.map(|axis| axis * f64::from(inertia));
     let left_owner = state(entity).left_owner;
     let owner_root = owner.map(|party| party.root);
-    let can_hit = |candidate: &Candidate<A::Target>| left_owner || owner_root.is_none_or(|root| root != candidate.root);
+    let can_hit = |candidate: &Candidate<A::Target>| {
+        left_owner || owner_root.is_none_or(|root| root != candidate.root)
+    };
     let (position, delta) = (entity.body.position, entity.body.delta);
     let area = entity.bounding_box();
     let context = collision_context(entity);
-    let hit = flight::hit_on_move(airspace, (position, delta), &area, flight::margin(entity.tick_count), &context, can_hit);
+    let hit = flight::hit_on_move(
+        airspace,
+        (position, delta),
+        &area,
+        flight::margin(entity.tick_count),
+        &context,
+        can_hit,
+    );
     entity.body.position = match &hit {
         HitResult::Miss(_) => [0, 1, 2].map(|axis| position[axis] + delta[axis]),
         hit => hit.location(),
@@ -393,5 +477,8 @@ pub fn tick<A: Airspace>(entity: &mut Entity, airspace: &A, owner: Option<&Party
         projectile.left_owner = flight::left_party(owner, &moved, delta);
     }
     entity.base_tick(airspace.level(), effects);
-    (flight::lands(&hit, airspace.level()) && !entity.removed).then_some(Landing { hit, from: position })
+    (flight::lands(&hit, airspace.level()) && !entity.removed).then_some(Landing {
+        hit,
+        from: position,
+    })
 }

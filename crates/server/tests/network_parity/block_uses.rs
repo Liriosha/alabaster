@@ -37,8 +37,12 @@ const ADVANCEMENTS: [&str; 13] = [
     "smoked",
 ];
 const LEVER: &[&str] = &["clear @s", "setblock 1 -60 2 minecraft:lever[face=floor]"];
-const LOG: &[&str] = &["setblock -1 -60 2 minecraft:oak_log[axis=y]", "item replace entity @s weapon.mainhand with minecraft:iron_axe"];
-const CHEST: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:chest[custom_name=\"Box\"]"];
+const LOG: &[&str] = &[
+    "setblock -1 -60 2 minecraft:oak_log[axis=y]",
+    "item replace entity @s weapon.mainhand with minecraft:iron_axe",
+];
+const CHEST: &[&str] =
+    &["item replace entity @s weapon.mainhand with minecraft:chest[custom_name=\"Box\"]"];
 const SMOKE: &[&str] = &[
     "setblock 0 -61 3 minecraft:campfire[lit=true]",
     "setblock 0 -59 3 minecraft:stone",
@@ -72,21 +76,57 @@ fn uses(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     commands::run(session, SCENE);
     let hand = Sequence::default();
-    used(session, "places the first of two stones on grass", hand.place_on_top([1, -61, 1]));
-    used(session, "places the last stone on grass", hand.place_on_top([0, -61, 1]));
+    used(
+        session,
+        "places the first of two stones on grass",
+        hand.place_on_top([1, -61, 1]),
+    );
+    used(
+        session,
+        "places the last stone on grass",
+        hand.place_on_top([0, -61, 1]),
+    );
     commands::run(session, LEVER);
-    used(session, "flips a lever with an empty hand", hand.click(MAIN_HAND, [1, -60, 2], Direction::Up, [0.5, 0.1, 0.5]));
+    used(
+        session,
+        "flips a lever with an empty hand",
+        hand.click(MAIN_HAND, [1, -60, 2], Direction::Up, [0.5, 0.1, 0.5]),
+    );
     commands::run(session, LOG);
-    used(session, "strips an upright log", hand.click(MAIN_HAND, [-1, -60, 2], Direction::North, SIDE));
+    used(
+        session,
+        "strips an upright log",
+        hand.click(MAIN_HAND, [-1, -60, 2], Direction::North, SIDE),
+    );
     commands::run(session, CHEST);
     used(session, "places a chest", hand.place_on_top([-1, -61, 0]));
     commands::run(session, SMOKE);
-    used(session, "places dirt on stone above a lit campfire", hand.place_on_top([0, -59, 3]));
+    used(
+        session,
+        "places dirt on stone above a lit campfire",
+        hand.place_on_top([0, -59, 3]),
+    );
     commands::run(session, POLISH);
-    used(session, "turns planks into a log with a pack's transformer", hand.click(MAIN_HAND, [2, -60, 2], Direction::North, SIDE));
-    used(session, "turns stone under water into glass by the fallback", hand.click(MAIN_HAND, [1, -60, 2], Direction::North, SIDE));
-    used(session, "clicks the top of a stone no transform takes", hand.click(MAIN_HAND, [-1, -60, 2], Direction::Up, [0.5, 1.0, 0.5]));
-    used(session, "turns the stone into gold by the second transform", hand.click(MAIN_HAND, [-1, -60, 2], Direction::North, SIDE));
+    used(
+        session,
+        "turns planks into a log with a pack's transformer",
+        hand.click(MAIN_HAND, [2, -60, 2], Direction::North, SIDE),
+    );
+    used(
+        session,
+        "turns stone under water into glass by the fallback",
+        hand.click(MAIN_HAND, [1, -60, 2], Direction::North, SIDE),
+    );
+    used(
+        session,
+        "clicks the top of a stone no transform takes",
+        hand.click(MAIN_HAND, [-1, -60, 2], Direction::Up, [0.5, 1.0, 0.5]),
+    );
+    used(
+        session,
+        "turns the stone into gold by the second transform",
+        hand.click(MAIN_HAND, [-1, -60, 2], Direction::North, SIDE),
+    );
     commands::run(session, CLEARED);
     commands::resave_chunks(session, &["0 -60 0"]);
 }

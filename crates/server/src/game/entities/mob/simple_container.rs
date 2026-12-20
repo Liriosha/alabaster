@@ -10,7 +10,9 @@ pub struct SimpleContainer {
 
 impl SimpleContainer {
     pub fn new(size: usize) -> SimpleContainer {
-        SimpleContainer { items: vec![None; size] }
+        SimpleContainer {
+            items: vec![None; size],
+        }
     }
 
     pub fn size(&self) -> usize {
@@ -18,7 +20,10 @@ impl SimpleContainer {
     }
 
     pub fn get(&self, slot: usize) -> Option<&ItemStack> {
-        self.items.get(slot)?.as_ref().filter(|stack| !stack.is_empty())
+        self.items
+            .get(slot)?
+            .as_ref()
+            .filter(|stack| !stack.is_empty())
     }
 
     pub fn set(&mut self, slot: usize, stack: Option<ItemStack>) {
@@ -26,11 +31,17 @@ impl SimpleContainer {
     }
 
     pub fn stacks(&self) -> impl Iterator<Item = Option<&ItemStack>> {
-        self.items.iter().map(|slot| slot.as_ref().filter(|stack| !stack.is_empty()))
+        self.items
+            .iter()
+            .map(|slot| slot.as_ref().filter(|stack| !stack.is_empty()))
     }
 
     pub fn can_add(&self, stack: &ItemStack) -> bool {
-        self.stacks().any(|target| target.is_none_or(|target| target.same_item_same_components(stack) && target.count < target.max_stack_size()))
+        self.stacks().any(|target| {
+            target.is_none_or(|target| {
+                target.same_item_same_components(stack) && target.count < target.max_stack_size()
+            })
+        })
     }
 
     pub fn add(&mut self, stack: &ItemStack) -> Option<ItemStack> {
@@ -38,9 +49,16 @@ impl SimpleContainer {
             return None;
         }
         let mut remaining = stack.clone();
-        for target in self.items.iter_mut().flatten().filter(|target| !target.is_empty()) {
+        for target in self
+            .items
+            .iter_mut()
+            .flatten()
+            .filter(|target| !target.is_empty())
+        {
             if target.same_item_same_components(&remaining) {
-                let moved = remaining.count.min(target.max_stack_size().min(MAX_STACK) - target.count);
+                let moved = remaining
+                    .count
+                    .min(target.max_stack_size().min(MAX_STACK) - target.count);
                 if moved > 0 {
                     target.count += moved;
                     remaining.count -= moved;
@@ -50,7 +68,11 @@ impl SimpleContainer {
                 }
             }
         }
-        if let Some(empty) = self.items.iter_mut().find(|slot| slot.as_ref().is_none_or(ItemStack::is_empty)) {
+        if let Some(empty) = self
+            .items
+            .iter_mut()
+            .find(|slot| slot.as_ref().is_none_or(ItemStack::is_empty))
+        {
             *empty = Some(remaining);
             return None;
         }
@@ -58,7 +80,11 @@ impl SimpleContainer {
     }
 
     pub fn remove(&mut self, slot: usize, count: i32) -> Option<ItemStack> {
-        let stack = self.items.get_mut(slot)?.as_mut().filter(|stack| !stack.is_empty() && count > 0)?;
+        let stack = self
+            .items
+            .get_mut(slot)?
+            .as_mut()
+            .filter(|stack| !stack.is_empty() && count > 0)?;
         let taken = count.min(stack.count);
         let mut removed = stack.clone();
         removed.count = taken;
@@ -73,7 +99,9 @@ impl SimpleContainer {
         let mut removed = 0;
         for slot in (0..self.items.len()).rev() {
             if self.get(slot).is_some_and(|stack| stack.item == item) {
-                removed += self.remove(slot, count - removed).map_or(0, |taken| taken.count);
+                removed += self
+                    .remove(slot, count - removed)
+                    .map_or(0, |taken| taken.count);
                 if removed == count {
                     break;
                 }
@@ -87,7 +115,11 @@ impl SimpleContainer {
     }
 
     pub fn count_of(&self, item: u32) -> i32 {
-        self.stacks().flatten().filter(|stack| stack.item == item).map(|stack| stack.count).sum()
+        self.stacks()
+            .flatten()
+            .filter(|stack| stack.item == item)
+            .map(|stack| stack.count)
+            .sum()
     }
 
     pub fn save(&self) -> Tag {

@@ -1,8 +1,8 @@
-use calcite_math::JavaFloat;
 use super::moving::MoveCause;
 use super::physique::Physique;
 use super::{Body, Place};
 use crate::physics::length_squared;
+use calcite_math::JavaFloat;
 
 const NEGLIGIBLE: f64 = 1.0e-7;
 const LIMIT: f64 = 0.51;
@@ -15,7 +15,13 @@ pub(super) struct PistonDeltas {
 }
 
 impl Body {
-    pub fn move_by_piston(&mut self, place: &Place, physique: &Physique, delta: [f64; 3], game_time: i64) {
+    pub fn move_by_piston(
+        &mut self,
+        place: &Place,
+        physique: &Physique,
+        delta: [f64; 3],
+        game_time: i64,
+    ) {
         if physique.no_physics {
             self.move_as(place, physique, delta, MoveCause::Piston);
             return;
@@ -31,7 +37,10 @@ impl Body {
             return delta;
         }
         if game_time != self.piston.game_time {
-            self.piston = PistonDeltas { deltas: [0.0; 3], game_time };
+            self.piston = PistonDeltas {
+                deltas: [0.0; 3],
+                game_time,
+            };
         }
         let Some(axis) = (0..3).find(|&axis| delta[axis] != 0.0) else {
             return [0.0; 3];

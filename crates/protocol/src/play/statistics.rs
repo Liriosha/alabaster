@@ -16,7 +16,10 @@ pub fn award_stats(stats: &[StatValue]) -> Vec<u8> {
     let mut packet = PacketWriter::new(clientbound::AWARD_STATS);
     packet.varint(stats.len() as i32);
     for stat in stats {
-        packet.varint(stat.kind).varint(stat.value).varint(stat.count);
+        packet
+            .varint(stat.kind)
+            .varint(stat.value)
+            .varint(stat.count);
     }
     packet.finish()
 }
