@@ -1,7 +1,7 @@
 use std::sync::LazyLock;
 
 use jiff::tz::{TimeZone, TimeZoneDatabase};
-use jiff::{Timestamp, Zoned};
+use jiff::{Timestamp, ZonedDateTime};
 
 static RULES: LazyLock<TimeZoneDatabase> = LazyLock::new(TimeZoneDatabase::bundled);
 static DEFAULT: LazyLock<TimeZone> = LazyLock::new(|| {
@@ -17,6 +17,6 @@ pub fn default_zone() -> TimeZone {
     DEFAULT.clone()
 }
 
-pub fn now() -> Zoned {
-    Timestamp::now().to_zoned(default_zone())
+pub fn now() -> ZonedDateTime {
+    Timestamp::now().to_zoned_datetime(default_zone())
 }

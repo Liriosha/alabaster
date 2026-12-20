@@ -102,7 +102,12 @@ fn repeating(millis: i64) -> i64 {
 }
 
 fn civil_of(wall: i64) -> Option<DateTime> {
-    Some(Timestamp::from_millisecond(wall).ok()?.to_zoned(TimeZone::UTC).datetime())
+    Some(
+        Timestamp::from_millisecond(wall)
+            .ok()?
+            .to_zoned_datetime(TimeZone::UTC)
+            .datetime(),
+    )
 }
 
 fn millis(offset: Offset) -> i64 {

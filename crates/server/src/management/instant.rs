@@ -43,7 +43,9 @@ pub fn parse_iso_instant(text: &str) -> Result<Timestamp, String> {
     let civil = Date::new(year as i16, month as i8, day as i8)
         .map_err(|_| format!("Text '{text}' could not be parsed: Invalid date"))?
         .at(hour as i8, minute as i8, second.min(59) as i8, nanos as i32);
-    let zoned = civil.to_zoned(TimeZone::UTC).map_err(|error| format!("Text '{text}' could not be parsed: {error}"))?;
+    let zoned = civil
+        .to_zoned_datetime(TimeZone::UTC)
+        .map_err(|error| format!("Text '{text}' could not be parsed: {error}"))?;
     Ok(zoned.timestamp() - jiff::SignedDuration::from_secs(offset))
 }
 

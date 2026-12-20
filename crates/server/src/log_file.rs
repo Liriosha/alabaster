@@ -8,7 +8,7 @@ use std::time::SystemTime;
 use flate2::Compression;
 use flate2::write::GzEncoder;
 use jiff::civil::Date;
-use jiff::{Timestamp, Zoned};
+use jiff::{Timestamp, ZonedDateTime};
 
 const FOLDER: &str = "logs";
 const LATEST: &str = "latest.log";
@@ -29,7 +29,10 @@ pub fn open(started: SystemTime) {
     let latest = latest_path();
     let existing = fs::metadata(&latest).ok();
     let file_time = existing.as_ref().map(file_time);
-    let period = file_time.unwrap_or_else(Timestamp::now).to_zoned(calcite_java::time_zone::default_zone()).date();
+    let period = file_time
+        .unwrap_or_else(Timestamp::now)
+        .to_zoned_datetime(calcite_java::time_zone::default_zone())
+        .date();
     if let (Some(metadata), Some(time)) = (&existing, file_time)
         && time < Timestamp::try_from(started).unwrap_or(Timestamp::UNIX_EPOCH)
         && metadata.len() >= 1
@@ -42,7 +45,7 @@ pub fn open(started: SystemTime) {
     }
 }
 
-pub fn write(now: &Zoned, line: &str) {
+pub fn write(now: &ZonedDateTime, line: &str) {
     let Ok(mut slot) = LOG_FILE.lock() else {
         return;
     };
@@ -80,7 +83,9 @@ fn file_time(metadata: &fs::Metadata) -> Timestamp {
 }
 
 fn next_day_start(day: Date) -> Timestamp {
-    day.tomorrow().and_then(|next| next.to_zoned(calcite_java::time_zone::default_zone())).map_or(Timestamp::MAX, |start| start.timestamp())
+    day.tomorrow()
+        .and_then(|next| next.to_zoned_datetime(calcite_java::time_zone::default_zone()))
+        .map_or(Timestamp::MAX, |start| start.timestamp())
 }
 
 fn roll(date: Date) {

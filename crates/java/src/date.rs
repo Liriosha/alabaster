@@ -1,6 +1,6 @@
 use jiff::fmt::strtime;
 use jiff::tz::TimeZone;
-use jiff::{Timestamp, Zoned};
+use jiff::{Timestamp, ZonedDateTime};
 
 use crate::java_calendar::{Civil, civil, proleptic_civil};
 use crate::java_zone::{JavaZone, Offsets};
@@ -33,13 +33,17 @@ impl JavaDate {
     }
 }
 
-pub fn date_to_string(time: &Zoned) -> String {
+pub fn date_to_string(time: &ZonedDateTime) -> String {
     strtime::format("%a %b %d %H:%M:%S %Z %Y", time).unwrap_or_default()
 }
 
 pub fn stored_date_at(millis: i64) -> String {
     let time = Timestamp::from_millisecond(millis).unwrap_or(Timestamp::UNIX_EPOCH);
-    strtime::format("%Y-%m-%d %H:%M:%S %z", &time.to_zoned(crate::time_zone::default_zone())).unwrap_or_default()
+    strtime::format(
+        "%Y-%m-%d %H:%M:%S %z",
+        &time.to_zoned_datetime(crate::time_zone::default_zone()),
+    )
+    .unwrap_or_default()
 }
 
 pub fn parse_stored_date(text: &str) -> Option<Timestamp> {
