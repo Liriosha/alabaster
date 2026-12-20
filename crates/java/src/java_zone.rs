@@ -133,7 +133,7 @@ fn civil_of(wall: i64) -> Option<DateTime> {
     Some(
         Timestamp::from_millisecond(wall)
             .ok()?
-            .to_zoned(TimeZone::UTC)
+            .to_zoned_datetime(TimeZone::UTC)
             .datetime(),
     )
 }
