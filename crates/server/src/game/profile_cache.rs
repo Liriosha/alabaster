@@ -12,7 +12,11 @@ pub struct ProfileCache<K> {
 
 impl<K: Eq + Hash + Clone> ProfileCache<K> {
     pub fn new(idle: Duration, size: usize) -> ProfileCache<K> {
-        ProfileCache { entries: HashMap::new(), idle, size }
+        ProfileCache {
+            entries: HashMap::new(),
+            idle,
+            size,
+        }
     }
 
     pub fn get(&mut self, key: &K, now: Instant) -> Option<Option<Profile>> {
@@ -31,7 +35,12 @@ impl<K: Eq + Hash + Clone> ProfileCache<K> {
         }
         self.entries.insert(key, (profile, now));
         while self.entries.len() > self.size {
-            let Some(oldest) = self.entries.iter().min_by_key(|(_, (_, accessed))| *accessed).map(|(key, _)| key.clone()) else {
+            let Some(oldest) = self
+                .entries
+                .iter()
+                .min_by_key(|(_, (_, accessed))| *accessed)
+                .map(|(key, _)| key.clone())
+            else {
                 return;
             };
             self.entries.remove(&oldest);

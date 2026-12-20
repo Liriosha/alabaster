@@ -15,7 +15,12 @@ impl Level {
         let Some(mut into) = self.container_at_block(source.target()) else {
             return Outcome::Failure;
         };
-        let remaining = self.add_item(own, &mut into, stack.copy_with_count(1), Some(source.facing.opposite()));
+        let remaining = self.add_item(
+            own,
+            &mut into,
+            stack.copy_with_count(1),
+            Some(source.facing.opposite()),
+        );
         if remaining.is_some_and(|remaining| !remaining.is_empty()) {
             return Outcome::Stopped;
         }

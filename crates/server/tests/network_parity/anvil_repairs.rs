@@ -33,7 +33,12 @@ const SETUP: &[&str] = &[
     "item replace entity @s inventory.6 with iron_sword[damage=100]",
 ];
 const PAIRS: [(i16, i16, bool); 4] = [(0, 1, true), (2, 3, true), (4, 5, false), (6, 5, true)];
-const DONE: &[&str] = &["data get entity @s Inventory", "clear", "experience set @s 0 levels", "setblock -2 -60 0 air"];
+const DONE: &[&str] = &[
+    "data get entity @s Inventory",
+    "clear",
+    "experience set @s 0 levels",
+    "setblock -2 -60 0 air",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, repairs)])
@@ -43,19 +48,87 @@ fn repairs(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, SETUP);
     let hand = Sequence::default();
-    session.step("opens the anvil", &[hand.click(MAIN_HAND, ANVIL, Direction::Up, SIDE)], STEP);
+    session.step(
+        "opens the anvil",
+        &[hand.click(MAIN_HAND, ANVIL, Direction::Up, SIDE)],
+        STEP,
+    );
     for (item, material, repaired) in PAIRS {
-        container_clicks(session, &[click("shifts the worn item in", INVENTORY + item, 0, ClickInput::QuickMove, &[], "")]);
-        container_clicks(session, &[click("shifts the material in", INVENTORY + material, 0, ClickInput::QuickMove, &[], "")]);
+        container_clicks(
+            session,
+            &[click(
+                "shifts the worn item in",
+                INVENTORY + item,
+                0,
+                ClickInput::QuickMove,
+                &[],
+                "",
+            )],
+        );
+        container_clicks(
+            session,
+            &[click(
+                "shifts the material in",
+                INVENTORY + material,
+                0,
+                ClickInput::QuickMove,
+                &[],
+                "",
+            )],
+        );
         if repaired {
-            container_clicks(session, &[click("takes the repaired item", RESULT, 0, ClickInput::QuickMove, &[], "")]);
-            container_clicks(session, &[click("takes back the leftover material", RIGHT, 0, ClickInput::QuickMove, &[], "")]);
+            container_clicks(
+                session,
+                &[click(
+                    "takes the repaired item",
+                    RESULT,
+                    0,
+                    ClickInput::QuickMove,
+                    &[],
+                    "",
+                )],
+            );
+            container_clicks(
+                session,
+                &[click(
+                    "takes back the leftover material",
+                    RIGHT,
+                    0,
+                    ClickInput::QuickMove,
+                    &[],
+                    "",
+                )],
+            );
         } else {
-            container_clicks(session, &[click("takes back the material", RIGHT, 0, ClickInput::QuickMove, &[], "")]);
-            container_clicks(session, &[click("takes back the item", LEFT, 0, ClickInput::QuickMove, &[], "")]);
+            container_clicks(
+                session,
+                &[click(
+                    "takes back the material",
+                    RIGHT,
+                    0,
+                    ClickInput::QuickMove,
+                    &[],
+                    "",
+                )],
+            );
+            container_clicks(
+                session,
+                &[click(
+                    "takes back the item",
+                    LEFT,
+                    0,
+                    ClickInput::QuickMove,
+                    &[],
+                    "",
+                )],
+            );
         }
     }
     let container = session.transcript.container;
-    session.step("closes the anvil", &[play::container_close(container)], STEP);
+    session.step(
+        "closes the anvil",
+        &[play::container_close(container)],
+        STEP,
+    );
     run(session, DONE);
 }

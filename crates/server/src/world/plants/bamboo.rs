@@ -24,7 +24,10 @@ impl Level {
             return;
         }
         let above = [x, y + 1, z];
-        if self.random.next_int_bounded(ODDS) == 0 && self.is_empty_block(above) && self.raw_brightness(above, 0) >= GROWTH_LIGHT {
+        if self.random.next_int_bounded(ODDS) == 0
+            && self.is_empty_block(above)
+            && self.raw_brightness(above, 0) >= GROWTH_LIGHT
+        {
             let height = self.bamboo_below([x, y, z]) + 1;
             if height < MAX_HEIGHT {
                 self.grow_bamboo(state, [x, y, z], height);
@@ -34,13 +37,20 @@ impl Level {
 
     pub(in crate::world) fn bamboo_sapling_random_tick(&mut self, [x, y, z]: Pos) {
         let above = [x, y + 1, z];
-        if self.random.next_int_bounded(ODDS) == 0 && self.is_empty_block(above) && self.raw_brightness(above, 0) >= GROWTH_LIGHT {
+        if self.random.next_int_bounded(ODDS) == 0
+            && self.is_empty_block(above)
+            && self.raw_brightness(above, 0) >= GROWTH_LIGHT
+        {
             self.grow_bamboo_sapling([x, y, z]);
         }
     }
 
     pub(super) fn grow_bamboo_sapling(&mut self, [x, y, z]: Pos) {
-        self.set_block([x, y + 1, z], with(known().bamboo, LEAVES, SMALL), UPDATE_ALL);
+        self.set_block(
+            [x, y + 1, z],
+            with(known().bamboo, LEAVES, SMALL),
+            UPDATE_ALL,
+        );
     }
 
     pub(super) fn bamboo_can_grow(&self, [x, y, z]: Pos) -> bool {
@@ -61,7 +71,11 @@ impl Level {
             let top = [x, y + above + step, z];
             let top_state = self.block(top);
             let growth = [x, top[1] + 1, z];
-            if total + step >= MAX_HEIGHT || number(top_state, STAGE) == 1 || !self.is_empty_block(growth) || !self.is_inside_build_height(growth[1]) {
+            if total + step >= MAX_HEIGHT
+                || number(top_state, STAGE) == 1
+                || !self.is_empty_block(growth)
+                || !self.is_inside_build_height(growth[1])
+            {
                 return;
             }
             self.grow_bamboo(top_state, top, total + step);
@@ -104,9 +118,23 @@ impl Level {
                 }
             }
         }
-        let age = if number(state, AGE) != 1 && two_below.block() != bamboo.block() { 0 } else { 1 };
-        let stage = if (height < FINAL_FROM || self.random.next_float() >= FINAL_CHANCE) && height != LAST_HEIGHT { 0 } else { 1 };
-        let grown = with_number(with_number(with(bamboo, LEAVES, leaves), AGE, age), STAGE, stage);
+        let age = if number(state, AGE) != 1 && two_below.block() != bamboo.block() {
+            0
+        } else {
+            1
+        };
+        let stage = if (height < FINAL_FROM || self.random.next_float() >= FINAL_CHANCE)
+            && height != LAST_HEIGHT
+        {
+            0
+        } else {
+            1
+        };
+        let grown = with_number(
+            with_number(with(bamboo, LEAVES, leaves), AGE, age),
+            STAGE,
+            stage,
+        );
         self.set_block([x, y + 1, z], grown, UPDATE_ALL);
     }
 }

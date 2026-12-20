@@ -16,9 +16,15 @@ pub struct BoxShape {
 
 impl BoxShape {
     pub fn new(area: Aabb) -> BoxShape {
-        let sized = (0..3).all(|axis| (area.max[axis] - area.min[axis]).partial_cmp(&EPSILON) != Some(Ordering::Less));
+        let sized = (0..3).all(|axis| {
+            (area.max[axis] - area.min[axis]).partial_cmp(&EPSILON) != Some(Ordering::Less)
+        });
         let plain = sized && (0..3).any(|axis| find_bits(area.min[axis], area.max[axis]) < 0);
-        BoxShape { area, shape: OnceCell::new(), plain }
+        BoxShape {
+            area,
+            shape: OnceCell::new(),
+            plain,
+        }
     }
 
     pub fn area(&self) -> &Aabb {
@@ -26,7 +32,8 @@ impl BoxShape {
     }
 
     pub fn shape(&self) -> &VoxelShape {
-        self.shape.get_or_init(|| super::create(self.area.min, self.area.max))
+        self.shape
+            .get_or_init(|| super::create(self.area.min, self.area.max))
     }
 
     pub fn overlaps(&self, other: &VoxelShape) -> bool {
@@ -34,25 +41,41 @@ impl BoxShape {
             return join_is_not_empty(other, self.shape(), BooleanOp::AND);
         }
         for axis in 0..3 {
-            if other.max(axis) < self.area.min[axis] - EPSILON || self.area.max[axis] < other.min(axis) - EPSILON {
+            if other.max(axis) < self.area.min[axis] - EPSILON
+                || self.area.max[axis] < other.min(axis) - EPSILON
+            {
                 return false;
             }
         }
         let mut cells = [[0; CAPACITY]; 3];
         let mut counts = [0; 3];
         for axis in 0..3 {
-            match inside_cells(other, axis, [self.area.min[axis], self.area.max[axis]], &mut cells[axis]) {
+            match inside_cells(
+                other,
+                axis,
+                [self.area.min[axis], self.area.max[axis]],
+                &mut cells[axis],
+            ) {
                 Some(count) => counts[axis] = count,
                 None => return join_is_not_empty(other, self.shape(), BooleanOp::AND),
             }
         }
         cells[0][..counts[0]].iter().any(|&x| {
-            cells[1][..counts[1]].iter().any(|&y| cells[2][..counts[2]].iter().any(|&z| other.is_full_wide([x, y, z])))
+            cells[1][..counts[1]].iter().any(|&y| {
+                cells[2][..counts[2]]
+                    .iter()
+                    .any(|&z| other.is_full_wide([x, y, z]))
+            })
         })
     }
 }
 
-fn inside_cells(shape: &VoxelShape, axis: usize, area: [f64; 2], cells: &mut [i32; CAPACITY]) -> Option<usize> {
+fn inside_cells(
+    shape: &VoxelShape,
+    axis: usize,
+    area: [f64; 2],
+    cells: &mut [i32; CAPACITY],
+) -> Option<usize> {
     let size = shape.data().coords[axis].len();
     if size + 2 > CAPACITY {
         return None;
@@ -67,7 +90,8 @@ fn inside_cells(shape: &VoxelShape, axis: usize, area: [f64; 2], cells: &mut [i3
         if first_done && second_done {
             break;
         }
-        let chose_first = !first_done && (second_done || shape.coord(axis, first) < area[second] + EPSILON);
+        let chose_first =
+            !first_done && (second_done || shape.coord(axis, first) < area[second] + EPSILON);
         if chose_first {
             first += 1;
             if second == 0 || second_done {
@@ -80,7 +104,11 @@ fn inside_cells(shape: &VoxelShape, axis: usize, area: [f64; 2], cells: &mut [i3
             }
         }
         let pair = [first as i32 - 1, second as i32 - 1];
-        let next = if chose_first { shape.coord(axis, first - 1) } else { area[second - 1] };
+        let next = if chose_first {
+            shape.coord(axis, first - 1)
+        } else {
+            area[second - 1]
+        };
         if last >= next - EPSILON {
             pairs[count - 1] = pair;
         } else {

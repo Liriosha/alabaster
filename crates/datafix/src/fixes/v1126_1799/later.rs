@@ -5,8 +5,12 @@ use crate::fix::{Cx, has_id};
 use crate::id::namespaced;
 use crate::layout::Ty;
 use crate::read::reread;
-use crate::tables::{ENCHANTMENTS, NAMEABLE_BLOCK_ENTITIES, PAINTING_MOTIVES, STRUCTURE_TEMPLATE_RENAMES};
-use crate::tag::{boolean, get, get_mut, number_byte, number_int, remove, set, stream, string, text};
+use crate::tables::{
+    ENCHANTMENTS, NAMEABLE_BLOCK_ENTITIES, PAINTING_MOTIVES, STRUCTURE_TEMPLATE_RENAMES,
+};
+use crate::tag::{
+    boolean, get, get_mut, number_byte, number_int, remove, set, stream, string, text,
+};
 
 pub fn item_frames(cx: &mut Cx) {
     cx.entity("minecraft:item_frame", |frame| {
@@ -23,7 +27,9 @@ pub fn item_frames(cx: &mut Cx) {
 pub fn entity_custom_names(cx: &mut Cx) {
     let output = cx.output();
     cx.each(Ty::Entity, |entity| {
-        let Some(Tag::String(name)) = get(entity, "CustomName") else { return };
+        let Some(Tag::String(name)) = get(entity, "CustomName") else {
+            return;
+        };
         if name.is_empty() {
             remove(entity, "CustomName");
             reread(output, Ty::Entity, entity);
@@ -36,7 +42,10 @@ pub fn entity_custom_names(cx: &mut Cx) {
 
 pub fn item_custom_names(cx: &mut Cx) {
     cx.each(Ty::ItemStack, |stack| {
-        if let Some(Tag::String(name)) = get_mut(stack, "tag").and_then(|tag| get_mut(tag, "display")).and_then(|display| get_mut(display, "Name")) {
+        if let Some(Tag::String(name)) = get_mut(stack, "tag")
+            .and_then(|tag| get_mut(tag, "display"))
+            .and_then(|display| get_mut(display, "Name"))
+        {
             *name = text_json(name);
         }
     });
@@ -85,7 +94,10 @@ pub fn painting_motives(cx: &mut Cx) {
     cx.entity("minecraft:painting", |painting| {
         if let Some(Tag::String(motive)) = get_mut(painting, "Motive") {
             let lower = motive.to_lowercase();
-            let renamed = PAINTING_MOTIVES.iter().find(|(old, _)| *old == lower).map_or(lower.as_str(), |(_, new)| *new);
+            let renamed = PAINTING_MOTIVES
+                .iter()
+                .find(|(old, _)| *old == lower)
+                .map_or(lower.as_str(), |(_, new)| *new);
             *motive = namespaced(renamed);
         }
     });
@@ -105,7 +117,9 @@ fn is_igloo_piece(piece: &Tag) -> bool {
 
 pub fn igloo_metadata(cx: &mut Cx) {
     cx.each(Ty::StructureFeature, |structure| {
-        let Some(children) = get(structure, "Children").and_then(stream) else { return };
+        let Some(children) = get(structure, "Children").and_then(stream) else {
+            return;
+        };
         if children.iter().all(is_igloo_piece) {
             set(structure, "id", string("Igloo"));
             remove(structure, "Children");
@@ -118,16 +132,30 @@ pub fn igloo_metadata(cx: &mut Cx) {
 pub fn structure_templates(cx: &mut Cx) {
     cx.each(Ty::StructureFeature, |structure| {
         let id = text(get(structure, "id")).unwrap_or("").to_owned();
-        let Some(children) = get_mut(structure, "Children") else { return };
+        let Some(children) = get_mut(structure, "Children") else {
+            return;
+        };
         let mut fixed = stream(children).unwrap_or_default();
-        if let Some((_, piece, renames)) = STRUCTURE_TEMPLATE_RENAMES.iter().find(|(name, _, _)| *name == id) {
-            for child in fixed.iter_mut().filter(|child| text(get(child, "id")).unwrap_or("") == *piece) {
+        if let Some((_, piece, renames)) = STRUCTURE_TEMPLATE_RENAMES
+            .iter()
+            .find(|(name, _, _)| *name == id)
+        {
+            for child in fixed
+                .iter_mut()
+                .filter(|child| text(get(child, "id")).unwrap_or("") == *piece)
+            {
                 let template = text(get(child, "Template")).unwrap_or("").to_owned();
-                let renamed = renames.iter().find(|(old, _)| *old == template).map_or(template.as_str(), |(_, new)| *new);
+                let renamed = renames
+                    .iter()
+                    .find(|(old, _)| *old == template)
+                    .map_or(template.as_str(), |(_, new)| *new);
                 set(child, "Template", string(renamed));
             }
         }
-        if !matches!(children, Tag::ByteArray(_) | Tag::IntArray(_) | Tag::LongArray(_)) {
+        if !matches!(
+            children,
+            Tag::ByteArray(_) | Tag::IntArray(_) | Tag::LongArray(_)
+        ) {
             *children = Tag::List(fixed);
         }
     });
@@ -136,15 +164,23 @@ pub fn structure_templates(cx: &mut Cx) {
 fn enchantment_ids(list: &mut Tag) {
     update_each(list, |enchantment| {
         let id = number_int(get(enchantment, "id"), 0);
-        let name = ENCHANTMENTS.iter().find(|(key, _)| *key == id).map_or("null", |(_, name)| *name);
+        let name = ENCHANTMENTS
+            .iter()
+            .find(|(key, _)| *key == id)
+            .map_or("null", |(_, name)| *name);
         set(enchantment, "id", string(name));
     });
 }
 
 pub fn enchantment_names(cx: &mut Cx) {
     cx.each(Ty::ItemStack, |stack| {
-        let Some(tag) = get_mut(stack, "tag") else { return };
-        if let Some(mut enchantments) = get(tag, "ench").filter(|ench| stream(ench).is_some()).cloned() {
+        let Some(tag) = get_mut(stack, "tag") else {
+            return;
+        };
+        if let Some(mut enchantments) = get(tag, "ench")
+            .filter(|ench| stream(ench).is_some())
+            .cloned()
+        {
             enchantment_ids(&mut enchantments);
             remove(tag, "ench");
             set(tag, "Enchantments", enchantments);
@@ -156,5 +192,7 @@ pub fn enchantment_names(cx: &mut Cx) {
 }
 
 pub fn keep_packed(cx: &mut Cx) {
-    cx.block_entity("DUMMY", |block_entity| set(block_entity, "keepPacked", boolean(true)));
+    cx.block_entity("DUMMY", |block_entity| {
+        set(block_entity, "keepPacked", boolean(true))
+    });
 }

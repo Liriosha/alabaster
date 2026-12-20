@@ -28,7 +28,13 @@ static DECORATED_POT: LazyLock<u32> = LazyLock::new(|| item_named("minecraft:dec
 
 pub fn set_block_state_property(stack: &mut ItemStack, state: BlockState, property: &str) {
     let name = value(state, property).expect("the block has this property");
-    stack.set_component(BLOCK_STATE, Value::Map(vec![(Value::String(property.to_owned()), Value::String(name.to_owned()))]));
+    stack.set_component(
+        BLOCK_STATE,
+        Value::Map(vec![(
+            Value::String(property.to_owned()),
+            Value::String(name.to_owned()),
+        )]),
+    );
 }
 
 fn single(item: u32) -> ItemStack {
@@ -45,13 +51,19 @@ impl Level {
         };
         match block.clone_rule() {
             CloneRule::Item(item) => single(item),
-            CloneRule::PistonHead => single(if value(state, PISTON_TYPE) == Some(STICKY) { *STICKY_PISTON } else { *PISTON }),
+            CloneRule::PistonHead => single(if value(state, PISTON_TYPE) == Some(STICKY) {
+                *STICKY_PISTON
+            } else {
+                *PISTON
+            }),
             CloneRule::Light => with_property(LIGHT_LEVEL),
             CloneRule::TestBlock => with_property(TEST_MODE),
             CloneRule::Beehive if include_data => with_property(HONEY_LEVEL),
             CloneRule::Beehive => single(block.item()),
             CloneRule::Banner => match self.block_entity(pos) {
-                Some(entity) if matches!(entity.data, Data::Banner(_)) => entity.with_components(single(block.item())),
+                Some(entity) if matches!(entity.data, Data::Banner(_)) => {
+                    entity.with_components(single(block.item()))
+                }
                 _ => single(block.item()),
             },
             CloneRule::CopperGolemStatue => match self.block_entity(pos) {
@@ -65,7 +77,12 @@ impl Level {
             CloneRule::DecoratedPot => match self.block_entity(pos).map(|entity| &entity.data) {
                 Some(Data::Pot(pot)) => {
                     let mut stack = single(*DECORATED_POT);
-                    stack.apply_components(&Patch(pot.decorations().into_iter().map(|(id, value)| (id, Some(value))).collect()));
+                    stack.apply_components(&Patch(
+                        pot.decorations()
+                            .into_iter()
+                            .map(|(id, value)| (id, Some(value)))
+                            .collect(),
+                    ));
                     stack
                 }
                 _ => single(block.item()),
@@ -82,7 +99,12 @@ impl BlockEntity {
 
     fn apply_collected(&self, stack: &mut ItemStack) {
         let collected = self.collect_components();
-        stack.apply_components(&Patch(collected.into_iter().map(|(id, value)| (id, Some(value))).collect()));
+        stack.apply_components(&Patch(
+            collected
+                .into_iter()
+                .map(|(id, value)| (id, Some(value)))
+                .collect(),
+        ));
     }
 
     fn component_keys(&self) -> &'static [&'static str] {
@@ -108,9 +130,19 @@ impl BlockEntity {
             tag.remove(key);
         }
         if tag.is_empty() {
-            stack.apply_components(&Patch(vec![(calcite_items::component_id(BLOCK_ENTITY_DATA).expect("vanilla has block entity data"), None)]));
+            stack.apply_components(&Patch(vec![(
+                calcite_items::component_id(BLOCK_ENTITY_DATA)
+                    .expect("vanilla has block entity data"),
+                None,
+            )]));
         } else {
-            stack.set_component(BLOCK_ENTITY_DATA, Value::Record(vec![Value::Reference(u32::from(self.kind)), Value::Nbt(Tag::Compound(tag.into_java_order()))]));
+            stack.set_component(
+                BLOCK_ENTITY_DATA,
+                Value::Record(vec![
+                    Value::Reference(u32::from(self.kind)),
+                    Value::Nbt(Tag::Compound(tag.into_java_order())),
+                ]),
+            );
         }
         self.apply_collected(stack);
     }

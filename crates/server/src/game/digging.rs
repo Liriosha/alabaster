@@ -9,7 +9,10 @@ impl Game {
         if let Some(peer) = self.peers.get_mut(&origin)
             && let Listener::Play(player) = &mut peer.listener
         {
-            let mut scores = Scores { board: &mut self.scoreboard, to_others: &mut others };
+            let mut scores = Scores {
+                board: &mut self.scoreboard,
+                to_others: &mut others,
+            };
             player.resume_destroying(dig, &peer.commands, &mut self.shared, &mut scores);
         }
         self.flush_signals(origin);

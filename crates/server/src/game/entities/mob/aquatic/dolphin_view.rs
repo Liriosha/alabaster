@@ -1,6 +1,6 @@
 use calcite_ai::{DolphinPlayView, DolphinView, MotionView, Ridden, RiddenFollowerView, Rider};
-use calcite_data::effect_ids::DOLPHINS_GRACE;
 use calcite_data::damage_type_ids::DRY_OUT;
+use calcite_data::effect_ids::DOLPHINS_GRACE;
 use calcite_items::{EquipmentSlot, ItemStack};
 use calcite_java::mth;
 use calcite_pathfinding::{BlockPathTypes, PathComputationType};
@@ -22,8 +22,8 @@ use crate::game::entities::data::SILENT;
 use crate::game::entities::entity::{Behavior, Entity};
 use crate::game::entities::tick::Effect;
 use crate::game::play::DamageSource;
-use crate::game::play::body::{Footstep, Place};
 use crate::game::play::EffectInstance;
+use crate::game::play::body::{Footstep, Place};
 use crate::world::Level;
 
 const BUBBLE_COLUMN: &str = "minecraft:bubble_column";
@@ -79,7 +79,12 @@ impl MobCtx<'_> {
             return;
         }
         let sound = crate::game::sounds::sound_id(name);
-        let step = Footstep { sound: sound.into(), volume: 1.0, pitch: 1.0, position: self.me.body.position };
+        let step = Footstep {
+            sound: sound.into(),
+            volume: 1.0,
+            pitch: 1.0,
+            position: self.me.body.position,
+        };
         self.effects.push(Effect::Sound(step, NEUTRAL));
     }
 
@@ -96,9 +101,15 @@ impl MotionView for MobCtx<'_> {
     }
 
     fn move_self(&mut self) {
-        let place = Place { world: self.me.world, level: self.me.level, size: self.me.size };
+        let place = Place {
+            world: self.me.world,
+            level: self.me.level,
+            size: self.me.size,
+        };
         let delta = self.me.body.delta;
-        let physique = self.physique.expect("only dolphins move themselves while thinking");
+        let physique = self
+            .physique
+            .expect("only dolphins move themselves while thinking");
         self.me.body.move_by(&place, &physique, delta);
     }
 }
@@ -106,7 +117,11 @@ impl MotionView for MobCtx<'_> {
 impl RiddenFollowerView for MobCtx<'_> {
     fn controlling_riders(&self, ridden: Ridden, inflate: f64) -> Vec<Rider> {
         let area = self.nearby_box([inflate; 3]);
-        let carriers = self.store.search(&area).into_iter().filter_map(|id| self.store.get(id));
+        let carriers = self
+            .store
+            .search(&area)
+            .into_iter()
+            .filter_map(|id| self.store.get(id));
         let is_player = |id: i32| self.players.iter().any(|player| player.glimpse.id == id);
         match ridden {
             Ridden::Boats => carriers
@@ -123,7 +138,11 @@ impl RiddenFollowerView for MobCtx<'_> {
     fn rider(&self, id: i32) -> Option<Rider> {
         let player = self.players.iter().find(|player| player.glimpse.id == id)?;
         let [x, _, z] = player.known_movement;
-        Some(Rider { glimpse: player.glimpse, passenger: player.vehicle.is_some(), moved_recently: (x * x + z * z).sqrt().abs() > MOVED })
+        Some(Rider {
+            glimpse: player.glimpse,
+            passenger: player.vehicle.is_some(),
+            moved_recently: (x * x + z * z).sqrt().abs() > MOVED,
+        })
     }
 }
 
@@ -134,7 +153,8 @@ impl DolphinView for MobCtx<'_> {
 
     fn gives_air(&self, block: [i32; 3]) -> bool {
         let state = self.state_at(block);
-        (state.fluid().is_empty() || state.block().name() == BUBBLE_COLUMN) && BlockPathTypes::current().is_pathfindable(state, PathComputationType::Land)
+        (state.fluid().is_empty() || state.block().name() == BUBBLE_COLUMN)
+            && BlockPathTypes::current().is_pathfindable(state, PathComputationType::Land)
     }
 
     fn liquid_to_find(&self, block: [i32; 3]) -> bool {
@@ -154,7 +174,9 @@ impl DolphinView for MobCtx<'_> {
     }
 
     fn swimming(&self, player: i32) -> bool {
-        self.players.iter().any(|glimpse| glimpse.glimpse.id == player && glimpse.swimming)
+        self.players
+            .iter()
+            .any(|glimpse| glimpse.glimpse.id == player && glimpse.swimming)
     }
 
     fn give_dolphins_grace(&mut self, player: i32) {
@@ -169,14 +191,22 @@ impl DolphinView for MobCtx<'_> {
 
 impl DolphinPlayView for MobCtx<'_> {
     fn got_fish(&self) -> bool {
-        match self.synched.iter().rev().find(|(slot, _)| *slot == calcite_data::entity_data_ids::DOLPHIN_GOT_FISH) {
+        match self
+            .synched
+            .iter()
+            .rev()
+            .find(|(slot, _)| *slot == calcite_data::entity_data_ids::DOLPHIN_GOT_FISH)
+        {
             Some((_, calcite_protocol::play::EntityValue::Bool(got))) => *got,
             _ => dolphin::got_fish(self.data),
         }
     }
 
     fn set_got_fish(&mut self, got_fish: bool) {
-        self.synched.push((calcite_data::entity_data_ids::DOLPHIN_GOT_FISH, calcite_protocol::play::EntityValue::Bool(got_fish)));
+        self.synched.push((
+            calcite_data::entity_data_ids::DOLPHIN_GOT_FISH,
+            calcite_protocol::play::EntityValue::Bool(got_fish),
+        ));
     }
 
     fn treasure_pos(&self) -> Option<[i32; 3]> {
@@ -195,7 +225,8 @@ impl DolphinPlayView for MobCtx<'_> {
     }
 
     fn broadcast_event(&mut self, event: u8) {
-        self.effects.push(Effect::ToTrackers(play::entity_event(self.id, event)));
+        self.effects
+            .push(Effect::ToTrackers(play::entity_event(self.id, event)));
     }
 
     fn water_pathfindable(&self, block: [i32; 3]) -> bool {
@@ -209,14 +240,17 @@ impl DolphinPlayView for MobCtx<'_> {
             .into_iter()
             .filter(|&id| {
                 self.store.get(id).is_some_and(|entity| {
-                    matches!(&entity.behavior, Behavior::Item(item) if item.pickup_delay == 0) && !entity.removed && entity.in_water()
+                    matches!(&entity.behavior, Behavior::Item(item) if item.pickup_delay == 0)
+                        && !entity.removed
+                        && entity.in_water()
                 })
             })
             .collect()
     }
 
     fn holds_item(&self) -> bool {
-        self.equipment.get(EquipmentSlot::MainHand).is_some() && !self.dolphin().is_some_and(|dolphin| dolphin.drops_held)
+        self.equipment.get(EquipmentSlot::MainHand).is_some()
+            && !self.dolphin().is_some_and(|dolphin| dolphin.drops_held)
     }
 
     fn drop_held_item(&mut self) -> bool {
@@ -247,11 +281,23 @@ impl MobCtx<'_> {
     fn thrown(&mut self, stack: ItemStack) -> Thrown {
         let [x, y, z] = self.me.body.position;
         let eye_y = y + f64::from(self.me.size.eye_height);
-        let [y_rot, x_rot] = self.me.body.rotation.map(|degrees| f64::from(degrees * mth::DEG_TO_RAD));
+        let [y_rot, x_rot] = self
+            .me
+            .body
+            .rotation
+            .map(|degrees| f64::from(degrees * mth::DEG_TO_RAD));
         let direction = self.random.next_float() * (std::f32::consts::PI * 2.0);
         let spread = THROW_SPREAD * self.random.next_float();
-        let (sin_y, cos_y, sin_x, cos_x) = (mth::sin(y_rot), mth::cos(y_rot), mth::sin(x_rot), mth::cos(x_rot));
-        let (cos_d, sin_d) = (mth::cos(f64::from(direction)), mth::sin(f64::from(direction)));
+        let (sin_y, cos_y, sin_x, cos_x) = (
+            mth::sin(y_rot),
+            mth::cos(y_rot),
+            mth::sin(x_rot),
+            mth::cos(x_rot),
+        );
+        let (cos_d, sin_d) = (
+            mth::cos(f64::from(direction)),
+            mth::sin(f64::from(direction)),
+        );
         let delta = [
             THROW_POWER * -sin_y * cos_x + cos_d * spread,
             THROW_POWER * sin_x * THROW_LIFT,
@@ -288,8 +334,15 @@ pub fn probe_treasure(entity: &mut Entity, level: &mut Level) {
     if !dolphin.probe_needed(data, block) {
         return;
     }
-    let structures: Vec<usize> = structure_tag(dolphin::TREASURE_STRUCTURES).unwrap_or_default().iter().copied().map(usize::from).collect();
-    let found = level.find_nearest_map_structure(&structures, block, dolphin::TREASURE_SEARCH_RADIUS, false).map(|(pos, _)| pos);
+    let structures: Vec<usize> = structure_tag(dolphin::TREASURE_STRUCTURES)
+        .unwrap_or_default()
+        .iter()
+        .copied()
+        .map(usize::from)
+        .collect();
+    let found = level
+        .find_nearest_map_structure(&structures, block, dolphin::TREASURE_SEARCH_RADIUS, false)
+        .map(|(pos, _)| pos);
     dolphin.treasure_probe = Some((block, found));
 }
 
@@ -306,7 +359,13 @@ pub fn tick_end(entity: &mut Entity, level: &Level, place: &HurtPlace, effects: 
         return;
     };
     if dried {
-        hurt(entity, &DamageSource::of(DRY_OUT.get()), DRY_OUT_DAMAGE, place, effects);
+        hurt(
+            entity,
+            &DamageSource::of(DRY_OUT.get()),
+            DRY_OUT_DAMAGE,
+            place,
+            effects,
+        );
     }
     if entity.body.on_ground {
         dolphin::flop(&mut entity.body, &mut entity.random);
@@ -319,7 +378,15 @@ pub fn attack_sound(entity: &mut Entity) -> Option<(Footstep, i32)> {
         return None;
     }
     let sound = crate::game::sounds::sound_id(dolphin::ATTACK_SOUND);
-    Some((Footstep { sound: sound.into(), volume: 1.0, pitch: 1.0, position: entity.body.position }, NEUTRAL))
+    Some((
+        Footstep {
+            sound: sound.into(),
+            volume: 1.0,
+            pitch: 1.0,
+            position: entity.body.position,
+        },
+        NEUTRAL,
+    ))
 }
 
 pub fn dolphin_interact(entity: &mut Entity, player: &Interactor) -> Option<Interacted> {
@@ -330,7 +397,15 @@ pub fn dolphin_interact(entity: &mut Entity, player: &Interactor) -> Option<Inte
     let mut effects = Vec::new();
     if !entity.data.boolean(SILENT) {
         let sound = crate::game::sounds::sound_id(dolphin::EAT_SOUND);
-        effects.push(Effect::Sound(Footstep { sound: sound.into(), volume: 1.0, pitch: 1.0, position: entity.body.position }, NEUTRAL));
+        effects.push(Effect::Sound(
+            Footstep {
+                sound: sound.into(),
+                volume: 1.0,
+                pitch: 1.0,
+                position: entity.body.position,
+            },
+            NEUTRAL,
+        ));
     }
     let Entity { data, behavior, .. } = entity;
     let mob = mob_mut(behavior);
@@ -341,17 +416,33 @@ pub fn dolphin_interact(entity: &mut Entity, player: &Interactor) -> Option<Inte
     } else {
         dolphin::set_got_fish(data, true);
     }
-    Some(Interacted { swing: Some(Swing::Predicted), held: Held::Consumed, effects })
+    Some(Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Consumed,
+        effects,
+    })
 }
 
-pub fn dolphin_pick_up(entity: &mut Entity, item: i32, stack: &ItemStack, effects: &mut Vec<Effect>) -> Option<Option<i32>> {
+pub fn dolphin_pick_up(
+    entity: &mut Entity,
+    item: i32,
+    stack: &ItemStack,
+    effects: &mut Vec<Effect>,
+) -> Option<Option<i32>> {
     dolphin_of(entity)?;
     let mob = mob_mut(&mut entity.behavior);
     if mob.equipment.get(EquipmentSlot::MainHand).is_some() {
         return Some(None);
     }
     effects.push(Effect::ThrownPickup(item));
-    set_item_slot(entity, EquipmentSlot::MainHand, Some(stack.clone()), effects);
-    mob_mut(&mut entity.behavior).equipment.set_guaranteed_drop(EquipmentSlot::MainHand);
+    set_item_slot(
+        entity,
+        EquipmentSlot::MainHand,
+        Some(stack.clone()),
+        effects,
+    );
+    mob_mut(&mut entity.behavior)
+        .equipment
+        .set_guaranteed_drop(EquipmentSlot::MainHand);
     Some(Some(stack.count))
 }

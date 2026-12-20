@@ -50,7 +50,11 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn command(party: &mut Party, actor: &str, command: &str) {
-    party.step(actor, &format!("/{command}"), &[play::chat_command(command)]);
+    party.step(
+        actor,
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+    );
 }
 
 fn commands(party: &mut Party, actor: &str, list: &[&str]) {
@@ -65,7 +69,11 @@ fn edit(party: &mut Party, actor: &str, label: &str, pos: [i32; 3], lines: &[&st
 
 fn walk(party: &mut Party, path: &[[f64; 2]]) {
     for &[x, z] in path {
-        party.step(SCRIBE, &format!("walks to {x} {z}"), &moving(Some([x, GROUND, z]), None, true));
+        party.step(
+            SCRIBE,
+            &format!("walks to {x} {z}"),
+            &moving(Some([x, GROUND, z]), None, true),
+        );
     }
 }
 
@@ -90,80 +98,280 @@ fn sign(party: &mut Party) {
     apply(party, &writer);
     lose_editor(party, &writer, &scribe);
     click_commands(party, &writer, &scribe);
-    commands(party, OPERATOR, &["data get block 35 -60 -12", "data get block 34 -59 -13", "data get block 37 -60 -12"]);
+    commands(
+        party,
+        OPERATOR,
+        &[
+            "data get block 35 -60 -12",
+            "data get block 34 -59 -13",
+            "data get block 37 -60 -12",
+        ],
+    );
     party.leave(SCRIBE);
     party.leave(OPERATOR);
 }
 
 fn place(party: &mut Party, writer: &Sequence) {
-    party.step(OPERATOR, "places a standing sign", &[writer.place_on_top([35, -61, -12])]);
-    edit(party, OPERATOR, "writes the front", STANDING, &["Hello", "\u{a7}cRed \u{a7}lbold", "", "\u{a7}zkept"], FRONT);
-    edit(party, OPERATOR, "writes again without an editor", STANDING, &["Again", "", "", ""], FRONT);
-    party.step(OPERATOR, "places a wall sign", &[writer.place_beside([34, -59, -14], Direction::South, 0.5)]);
-    edit(party, OPERATOR, "writes the wall sign", WALL, &["Wall", "", "", ""], FRONT);
+    party.step(
+        OPERATOR,
+        "places a standing sign",
+        &[writer.place_on_top([35, -61, -12])],
+    );
+    edit(
+        party,
+        OPERATOR,
+        "writes the front",
+        STANDING,
+        &["Hello", "\u{a7}cRed \u{a7}lbold", "", "\u{a7}zkept"],
+        FRONT,
+    );
+    edit(
+        party,
+        OPERATOR,
+        "writes again without an editor",
+        STANDING,
+        &["Again", "", "", ""],
+        FRONT,
+    );
+    party.step(
+        OPERATOR,
+        "places a wall sign",
+        &[writer.place_beside([34, -59, -14], Direction::South, 0.5)],
+    );
+    edit(
+        party,
+        OPERATOR,
+        "writes the wall sign",
+        WALL,
+        &["Wall", "", "", ""],
+        FRONT,
+    );
     party.step(OPERATOR, "takes hanging signs", &[select(1)]);
-    party.step(OPERATOR, "hangs a sign from the ceiling", &[writer.click(MAIN_HAND, [37, -58, -12], Direction::Down, [0.5, 0.0, 0.5])]);
-    edit(party, OPERATOR, "writes the hanging sign", CEILING, &["Hang", "", "", ""], FRONT);
-    party.step(OPERATOR, "chains a sign below it", &[writer.click(MAIN_HAND, CEILING, Direction::Down, [0.5, 0.0, 0.5])]);
-    edit(party, OPERATOR, "writes the chained sign", CHAINED, &["Chain", "", "", ""], FRONT);
-    party.step(OPERATOR, "hangs a sign on the wall", &[writer.place_beside([36, -59, -14], Direction::South, 0.5)]);
-    edit(party, OPERATOR, "leaves the wall hanging sign blank", WALL_HANGING, &["", "", "", ""], FRONT);
+    party.step(
+        OPERATOR,
+        "hangs a sign from the ceiling",
+        &[writer.click(MAIN_HAND, [37, -58, -12], Direction::Down, [0.5, 0.0, 0.5])],
+    );
+    edit(
+        party,
+        OPERATOR,
+        "writes the hanging sign",
+        CEILING,
+        &["Hang", "", "", ""],
+        FRONT,
+    );
+    party.step(
+        OPERATOR,
+        "chains a sign below it",
+        &[writer.click(MAIN_HAND, CEILING, Direction::Down, [0.5, 0.0, 0.5])],
+    );
+    edit(
+        party,
+        OPERATOR,
+        "writes the chained sign",
+        CHAINED,
+        &["Chain", "", "", ""],
+        FRONT,
+    );
+    party.step(
+        OPERATOR,
+        "hangs a sign on the wall",
+        &[writer.place_beside([36, -59, -14], Direction::South, 0.5)],
+    );
+    edit(
+        party,
+        OPERATOR,
+        "leaves the wall hanging sign blank",
+        WALL_HANGING,
+        &["", "", "", ""],
+        FRONT,
+    );
 }
 
 fn edit_by_hand(party: &mut Party, writer: &Sequence, scribe: &Sequence) {
     party.step(OPERATOR, "empties the hand", &[select(8)]);
-    party.step(SCRIBE, "opens the standing sign", &[scribe.click(MAIN_HAND, STANDING, Direction::South, MIDDLE)]);
-    party.step(OPERATOR, "can't open the sign the scribe edits", &[writer.click(MAIN_HAND, STANDING, Direction::South, MIDDLE)]);
-    edit(party, OPERATOR, "can't write the scribe's sign", STANDING, &["Mine", "", "", ""], FRONT);
-    edit(party, SCRIBE, "writes the back", STANDING, &["Back", "side", "", ""], BACK);
-    edit(party, SCRIBE, "writes the front", STANDING, &["Scribe", "", "", ""], FRONT);
+    party.step(
+        SCRIBE,
+        "opens the standing sign",
+        &[scribe.click(MAIN_HAND, STANDING, Direction::South, MIDDLE)],
+    );
+    party.step(
+        OPERATOR,
+        "can't open the sign the scribe edits",
+        &[writer.click(MAIN_HAND, STANDING, Direction::South, MIDDLE)],
+    );
+    edit(
+        party,
+        OPERATOR,
+        "can't write the scribe's sign",
+        STANDING,
+        &["Mine", "", "", ""],
+        FRONT,
+    );
+    edit(
+        party,
+        SCRIBE,
+        "writes the back",
+        STANDING,
+        &["Back", "side", "", ""],
+        BACK,
+    );
+    edit(
+        party,
+        SCRIBE,
+        "writes the front",
+        STANDING,
+        &["Scribe", "", "", ""],
+        FRONT,
+    );
     party.step(SCRIBE, "turns on text filtering", &[filtering()]);
-    party.step(SCRIBE, "opens the standing sign again", &[scribe.click(MAIN_HAND, STANDING, Direction::South, MIDDLE)]);
-    edit(party, SCRIBE, "writes it filtered", STANDING, &["Filtered", "\u{a7}4lines", "", ""], FRONT);
+    party.step(
+        SCRIBE,
+        "opens the standing sign again",
+        &[scribe.click(MAIN_HAND, STANDING, Direction::South, MIDDLE)],
+    );
+    edit(
+        party,
+        SCRIBE,
+        "writes it filtered",
+        STANDING,
+        &["Filtered", "\u{a7}4lines", "", ""],
+        FRONT,
+    );
 }
 
 fn apply(party: &mut Party, writer: &Sequence) {
     let click = |writer: &Sequence, pos| writer.click(MAIN_HAND, pos, Direction::South, MIDDLE);
     party.step(OPERATOR, "takes red dye", &[select(2)]);
-    party.step(OPERATOR, "dyes the standing sign", &[click(writer, STANDING)]);
+    party.step(
+        OPERATOR,
+        "dyes the standing sign",
+        &[click(writer, STANDING)],
+    );
     party.step(OPERATOR, "dyes it red again", &[click(writer, STANDING)]);
-    edit(party, OPERATOR, "closes the editor", STANDING, &["Dyed", "", "", ""], FRONT);
-    party.step(OPERATOR, "dyes the blank wall hanging sign", &[click(writer, WALL_HANGING)]);
-    edit(party, OPERATOR, "closes that editor", WALL_HANGING, &["", "", "", ""], FRONT);
+    edit(
+        party,
+        OPERATOR,
+        "closes the editor",
+        STANDING,
+        &["Dyed", "", "", ""],
+        FRONT,
+    );
+    party.step(
+        OPERATOR,
+        "dyes the blank wall hanging sign",
+        &[click(writer, WALL_HANGING)],
+    );
+    edit(
+        party,
+        OPERATOR,
+        "closes that editor",
+        WALL_HANGING,
+        &["", "", "", ""],
+        FRONT,
+    );
     party.step(OPERATOR, "takes glow ink", &[select(3)]);
     party.step(OPERATOR, "makes the text glow", &[click(writer, STANDING)]);
     party.step(OPERATOR, "takes an ink sac", &[select(4)]);
     party.step(OPERATOR, "puts the glow out", &[click(writer, STANDING)]);
     party.step(OPERATOR, "puts it out again", &[click(writer, STANDING)]);
-    edit(party, OPERATOR, "closes the editor again", STANDING, &["Inked", "", "", ""], FRONT);
+    edit(
+        party,
+        OPERATOR,
+        "closes the editor again",
+        STANDING,
+        &["Inked", "", "", ""],
+        FRONT,
+    );
     party.step(OPERATOR, "takes honeycomb", &[select(5)]);
-    party.step(OPERATOR, "waxes the standing sign", &[click(writer, STANDING)]);
+    party.step(
+        OPERATOR,
+        "waxes the standing sign",
+        &[click(writer, STANDING)],
+    );
     party.step(OPERATOR, "can't wax it twice", &[click(writer, STANDING)]);
-    party.step(OPERATOR, "waxes the hanging sign", &[click(writer, CEILING)]);
+    party.step(
+        OPERATOR,
+        "waxes the hanging sign",
+        &[click(writer, CEILING)],
+    );
     party.step(OPERATOR, "takes dye again", &[select(2)]);
     party.step(OPERATOR, "can't dye wax", &[click(writer, STANDING)]);
     party.step(OPERATOR, "empties the hand again", &[select(8)]);
-    party.step(OPERATOR, "taps the waxed hanging sign", &[click(writer, CEILING)]);
-    edit(party, OPERATOR, "can't write wax", STANDING, &["Wax", "", "", ""], FRONT);
+    party.step(
+        OPERATOR,
+        "taps the waxed hanging sign",
+        &[click(writer, CEILING)],
+    );
+    edit(
+        party,
+        OPERATOR,
+        "can't write wax",
+        STANDING,
+        &["Wax", "", "", ""],
+        FRONT,
+    );
 }
 
 fn lose_editor(party: &mut Party, writer: &Sequence, scribe: &Sequence) {
-    party.step(SCRIBE, "opens the wall sign", &[scribe.click(MAIN_HAND, WALL, Direction::South, MIDDLE)]);
+    party.step(
+        SCRIBE,
+        "opens the wall sign",
+        &[scribe.click(MAIN_HAND, WALL, Direction::South, MIDDLE)],
+    );
     walk(party, &[[33.5, -6.5], [33.5, -3.5], [33.5, -0.5]]);
     walk(party, &[[33.5, -3.5], [33.5, -6.5], [33.5, -9.5]]);
-    party.step(OPERATOR, "opens the wall sign the scribe left", &[writer.click(MAIN_HAND, WALL, Direction::South, MIDDLE)]);
-    edit(party, SCRIBE, "can't write after leaving", WALL, &["Late", "", "", ""], FRONT);
-    edit(party, OPERATOR, "writes the wall sign again", WALL, &["Kept", "", "", ""], FRONT);
+    party.step(
+        OPERATOR,
+        "opens the wall sign the scribe left",
+        &[writer.click(MAIN_HAND, WALL, Direction::South, MIDDLE)],
+    );
+    edit(
+        party,
+        SCRIBE,
+        "can't write after leaving",
+        WALL,
+        &["Late", "", "", ""],
+        FRONT,
+    );
+    edit(
+        party,
+        OPERATOR,
+        "writes the wall sign again",
+        WALL,
+        &["Kept", "", "", ""],
+        FRONT,
+    );
 }
 
 fn click_commands(party: &mut Party, writer: &Sequence, scribe: &Sequence) {
     commands(party, OPERATOR, OP_SIGNS);
     let click = |hand: &Sequence, pos| hand.click(MAIN_HAND, pos, Direction::South, MIDDLE);
-    party.step(OPERATOR, "clicks the command sign", &[click(writer, OP_SIGN)]);
-    party.step(SCRIBE, "clicks the command sign too", &[click(scribe, OP_SIGN)]);
-    party.step(OPERATOR, "clicks the sign without op features", &[click(writer, PLAIN_CLICK_SIGN)]);
-    party.step(OPERATOR, "clicks the unwaxed command sign", &[click(writer, LIVE_SIGN)]);
+    party.step(
+        OPERATOR,
+        "clicks the command sign",
+        &[click(writer, OP_SIGN)],
+    );
+    party.step(
+        SCRIBE,
+        "clicks the command sign too",
+        &[click(scribe, OP_SIGN)],
+    );
+    party.step(
+        OPERATOR,
+        "clicks the sign without op features",
+        &[click(writer, PLAIN_CLICK_SIGN)],
+    );
+    party.step(
+        OPERATOR,
+        "clicks the unwaxed command sign",
+        &[click(writer, LIVE_SIGN)],
+    );
     party.step(OPERATOR, "takes dye for the command sign", &[select(2)]);
-    party.step(OPERATOR, "dyes the unwaxed command sign", &[click(writer, LIVE_SIGN)]);
+    party.step(
+        OPERATOR,
+        "dyes the unwaxed command sign",
+        &[click(writer, LIVE_SIGN)],
+    );
     commands(party, OPERATOR, &["data get block 31 -60 -12"]);
 }

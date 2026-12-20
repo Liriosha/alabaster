@@ -54,18 +54,37 @@ impl Party<'_> {
         self.act(actor, label, packets, quiet, None);
     }
 
-    pub fn step_awaiting(&mut self, actor: &str, label: &str, packets: &[Vec<u8>], awaited: Awaited) {
+    pub fn step_awaiting(
+        &mut self,
+        actor: &str,
+        label: &str,
+        packets: &[Vec<u8>],
+        awaited: Awaited,
+    ) {
         self.act(actor, label, packets, STEP, Some(awaited));
     }
 
-    pub fn step_while_generating(&mut self, actor: &str, label: &str, packets: &[Vec<u8>], settled: Duration) {
+    pub fn step_while_generating(
+        &mut self,
+        actor: &str,
+        label: &str,
+        packets: &[Vec<u8>],
+        settled: Duration,
+    ) {
         let label = format!("{actor} {label}");
         self.mark_all(&label);
         self.session(actor).send_now(packets);
         self.listen_in(&label, &Window::of_chunks(settled), None);
     }
 
-    fn act(&mut self, actor: &str, label: &str, packets: &[Vec<u8>], quiet: Duration, awaited: Option<Awaited>) {
+    fn act(
+        &mut self,
+        actor: &str,
+        label: &str,
+        packets: &[Vec<u8>],
+        quiet: Duration,
+        awaited: Option<Awaited>,
+    ) {
         let label = format!("{actor} {label}");
         self.mark_all(&label);
         let sent = self.session(actor).send_now(packets);
@@ -98,13 +117,21 @@ impl Party<'_> {
     }
 
     pub fn mask_player_heads(&mut self, name: &str) {
-        if let Some((_, session)) = self.present.iter_mut().find(|(present, _)| *present == name) {
+        if let Some((_, session)) = self
+            .present
+            .iter_mut()
+            .find(|(present, _)| *present == name)
+        {
             session.transcript.mask_player_heads = true;
         }
     }
 
     pub fn scatter_drops_for(&mut self, name: &str) {
-        if let Some((_, session)) = self.present.iter_mut().find(|(present, _)| *present == name) {
+        if let Some((_, session)) = self
+            .present
+            .iter_mut()
+            .find(|(present, _)| *present == name)
+        {
             session.transcript.scattered_drops = true;
         }
     }
@@ -123,7 +150,9 @@ impl Party<'_> {
     fn listen_in(&mut self, label: &str, window: &Window, awaited: Option<(&str, Awaited)>) {
         thread::scope(|scope| {
             for (name, session) in &mut self.present {
-                let awaited = awaited.filter(|(actor, _)| actor == name).map(|(_, awaited)| awaited);
+                let awaited = awaited
+                    .filter(|(actor, _)| actor == name)
+                    .map(|(_, awaited)| awaited);
                 scope.spawn(move || session.receive_in(label, window, awaited));
             }
         });
@@ -140,16 +169,25 @@ impl Party<'_> {
 
 pub fn compare_parties(vanilla: Target, ours: Target, group: &str, plot: Plot) -> Vec<String> {
     let (vanilla, ours) = thread::scope(|scope| {
-        let vanilla = scope.spawn(|| on_vanilla(vanilla.0, &format!("party {group}"), || play(vanilla, plot)));
+        let vanilla = scope
+            .spawn(|| on_vanilla(vanilla.0, &format!("party {group}"), || play(vanilla, plot)));
         let ours = play(ours, plot);
         (vanilla.join().expect("vanilla party"), ours)
     });
     let mut failures = Vec::new();
     if vanilla.len() != ours.len() {
-        failures.push(format!("{group}: {} transcripts against {}", vanilla.len(), ours.len()));
+        failures.push(format!(
+            "{group}: {} transcripts against {}",
+            vanilla.len(),
+            ours.len()
+        ));
     }
     for ((name, vanilla), (_, ours)) in vanilla.iter().zip(&ours) {
-        failures.extend(compare_transcripts(&format!("{group} {name}"), vanilla, ours));
+        failures.extend(compare_transcripts(
+            &format!("{group} {name}"),
+            vanilla,
+            ours,
+        ));
     }
     failures
 }
@@ -163,7 +201,11 @@ pub fn drive_parties(vanilla: Target, ours: Target, group: &str, plot: Plot) -> 
     let mut failures = Vec::new();
     for (side, transcripts) in [("vanilla", &vanilla), ("ours", &ours)] {
         for (name, transcript) in transcripts {
-            failures.extend(harness_failures(&format!("{group} {name}"), side, &transcript.packets));
+            failures.extend(harness_failures(
+                &format!("{group} {name}"),
+                side,
+                &transcript.packets,
+            ));
         }
     }
     failures

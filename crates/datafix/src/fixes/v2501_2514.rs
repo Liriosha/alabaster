@@ -2,21 +2,45 @@ use calcite_java::uuid::uuid_from_string;
 use calcite_nbt::{Compound, Tag};
 
 use crate::fix::{FixFn, has_id};
-use crate::fixes::shared::{namespaced_renamer, rename_advancements, rename_blocks, rename_entity, rename_items};
+use crate::fixes::shared::{
+    namespaced_renamer, rename_advancements, rename_blocks, rename_entity, rename_items,
+};
 use crate::id::namespaced;
 use crate::layout::Ty;
 use crate::raw::restore;
 use crate::read::typed;
-use crate::tables::{UUID_ABSTRACT_HORSES, UUID_ANIMALS, UUID_LIVING_ENTITIES, UUID_MOBS, UUID_PROJECTILES, UUID_TAMEABLE_ANIMALS, WALL_BLOCKS};
-use crate::tag::{compound, get, get_mut, list_of, number_int, number_long, remove, set, text, update};
+use crate::tables::{
+    UUID_ABSTRACT_HORSES, UUID_ANIMALS, UUID_LIVING_ENTITIES, UUID_MOBS, UUID_PROJECTILES,
+    UUID_TAMEABLE_ANIMALS, WALL_BLOCKS,
+};
+use crate::tag::{
+    compound, get, get_mut, list_of, number_int, number_long, remove, set, text, update,
+};
 
-const FUNGUS: &[(&str, &str)] = &[("minecraft:warped_fungi", "minecraft:warped_fungus"), ("minecraft:crimson_fungi", "minecraft:crimson_fungus")];
-const THROWABLES: [&str; 5] = ["minecraft:egg", "minecraft:ender_pearl", "minecraft:experience_bottle", "minecraft:snowball", "minecraft:potion"];
-const ARROWS: [&str; 3] = ["minecraft:arrow", "minecraft:spectral_arrow", "minecraft:trident"];
+const FUNGUS: &[(&str, &str)] = &[
+    ("minecraft:warped_fungi", "minecraft:warped_fungus"),
+    ("minecraft:crimson_fungi", "minecraft:crimson_fungus"),
+];
+const THROWABLES: [&str; 5] = [
+    "minecraft:egg",
+    "minecraft:ender_pearl",
+    "minecraft:experience_bottle",
+    "minecraft:snowball",
+    "minecraft:potion",
+];
+const ARROWS: [&str; 3] = [
+    "minecraft:arrow",
+    "minecraft:spectral_arrow",
+    "minecraft:trident",
+];
 
 pub fn register(out: &mut Vec<(u32, FixFn)>) {
     out.push((25010, |cx| {
-        for id in ["minecraft:furnace", "minecraft:blast_furnace", "minecraft:smoker"] {
+        for id in [
+            "minecraft:furnace",
+            "minecraft:blast_furnace",
+            "minecraft:smoker",
+        ] {
             cx.block_entity(id, furnace_recipes);
         }
     }));
@@ -34,7 +58,10 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
         });
     }));
     out.push((25030, |cx| {
-        rename_advancements(cx, |id| (namespaced(id) == "minecraft:recipes/misc/composter").then(|| "minecraft:recipes/decorations/composter".to_owned()));
+        rename_advancements(cx, |id| {
+            (namespaced(id) == "minecraft:recipes/misc/composter")
+                .then(|| "minecraft:recipes/decorations/composter".to_owned())
+        });
     }));
     out.push((25050, |cx| {
         cx.entity("minecraft:villager", |villager| {
@@ -50,8 +77,18 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     }));
     out.push((25080, |cx| rename_items(cx, namespaced_renamer(FUNGUS))));
     out.push((25080, |cx| rename_blocks(cx, namespaced_renamer(FUNGUS))));
-    out.push((25090, |cx| rename_entity(cx, "minecraft:zombie_pigman", "minecraft:zombified_piglin")));
-    out.push((25090, |cx| rename_items(cx, namespaced_renamer(&[("minecraft:zombie_pigman_spawn_egg", "minecraft:zombified_piglin_spawn_egg")]))));
+    out.push((25090, |cx| {
+        rename_entity(cx, "minecraft:zombie_pigman", "minecraft:zombified_piglin")
+    }));
+    out.push((25090, |cx| {
+        rename_items(
+            cx,
+            namespaced_renamer(&[(
+                "minecraft:zombie_pigman_spawn_egg",
+                "minecraft:zombified_piglin_spawn_egg",
+            )]),
+        )
+    }));
     out.push((25110, |cx| cx.each(Ty::Entity, projectile_owner)));
     out.push((25111, |cx| {
         let input = cx.input();
@@ -66,7 +103,9 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     }));
     out.push((25140, |cx| cx.each(Ty::Entity, entity_uuids)));
     out.push((25140, |cx| {
-        cx.block_entity("minecraft:conduit", |conduit| replace_ml(conduit, "target_uuid", "Target"));
+        cx.block_entity("minecraft:conduit", |conduit| {
+            replace_ml(conduit, "target_uuid", "Target")
+        });
         cx.block_entity("minecraft:skull", skull_owner);
     }));
     out.push((25140, |cx| {
@@ -81,13 +120,25 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     out.push((25140, |cx| cx.each(Ty::Level, level_uuids)));
     out.push((25140, |cx| {
         cx.each(Ty::SavedRaids, |saved| {
-            let Some(data) = get_mut(saved, "data") else { return };
+            let Some(data) = get_mut(saved, "data") else {
+                return;
+            };
             update(data, "Raids", |raids| {
                 Tag::List(
                     list_of(Some(&raids))
                         .into_iter()
                         .map(|mut raid| {
-                            update(&mut raid, "HeroesOfTheVillage", |heroes| Tag::List(list_of(Some(&heroes)).into_iter().map(|hero| uuid_from_longs(&hero, "UUIDMost", "UUIDLeast").unwrap_or(hero)).collect()));
+                            update(&mut raid, "HeroesOfTheVillage", |heroes| {
+                                Tag::List(
+                                    list_of(Some(&heroes))
+                                        .into_iter()
+                                        .map(|hero| {
+                                            uuid_from_longs(&hero, "UUIDMost", "UUIDLeast")
+                                                .unwrap_or(hero)
+                                        })
+                                        .collect(),
+                                )
+                            });
                             raid
                         })
                         .collect(),
@@ -98,7 +149,9 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     out.push((25140, |cx| {
         cx.each(Ty::ItemStack, |stack| {
             let head = text(get(stack, "id")) == Some("minecraft:player_head");
-            let Some(tag) = get_mut(stack, "tag") else { return };
+            let Some(tag) = get_mut(stack, "tag") else {
+                return;
+            };
             update(tag, "AttributeModifiers", |modifiers| {
                 Tag::List(
                     list_of(Some(&modifiers))
@@ -139,16 +192,25 @@ fn furnace_recipes(furnace: &mut Tag) {
 fn projectile_owner(entity: &mut Tag) {
     let (most, least) = if THROWABLES.iter().any(|id| has_id(entity, id)) {
         let owner = get(entity, "owner");
-        let bits = (number_long(owner.and_then(|owner| get(owner, "M")), 0), number_long(owner.and_then(|owner| get(owner, "L")), 0));
+        let bits = (
+            number_long(owner.and_then(|owner| get(owner, "M")), 0),
+            number_long(owner.and_then(|owner| get(owner, "L")), 0),
+        );
         remove(entity, "owner");
         bits
     } else if has_id(entity, "minecraft:llama_spit") {
         let owner = get(entity, "Owner");
-        let bits = (number_long(owner.and_then(|owner| get(owner, "OwnerUUIDMost")), 0), number_long(owner.and_then(|owner| get(owner, "OwnerUUIDLeast")), 0));
+        let bits = (
+            number_long(owner.and_then(|owner| get(owner, "OwnerUUIDMost")), 0),
+            number_long(owner.and_then(|owner| get(owner, "OwnerUUIDLeast")), 0),
+        );
         remove(entity, "Owner");
         bits
     } else if ARROWS.iter().any(|id| has_id(entity, id)) {
-        let bits = (number_long(get(entity, "OwnerUUIDMost"), 0), number_long(get(entity, "OwnerUUIDLeast"), 0));
+        let bits = (
+            number_long(get(entity, "OwnerUUIDMost"), 0),
+            number_long(get(entity, "OwnerUUIDLeast"), 0),
+        );
         remove(entity, "OwnerUUIDMost");
         remove(entity, "OwnerUUIDLeast");
         bits
@@ -161,7 +223,12 @@ fn projectile_owner(entity: &mut Tag) {
 }
 
 fn uuid_tag(most: i64, least: i64) -> Tag {
-    Tag::IntArray(vec![(most >> 32) as i32, most as i32, (least >> 32) as i32, least as i32])
+    Tag::IntArray(vec![
+        (most >> 32) as i32,
+        most as i32,
+        (least >> 32) as i32,
+        least as i32,
+    ])
 }
 
 fn uuid_from_longs(tag: &Tag, most: &str, least: &str) -> Option<Tag> {
@@ -262,7 +329,10 @@ fn entity_uuids(entity: &mut Tag) {
     if has_id(entity, "minecraft:fox")
         && let Some(trusted) = remove(entity, "TrustedUUIDs")
     {
-        let fixed = list_of(Some(&trusted)).into_iter().map(|uuid| uuid_from_longs(&uuid, "M", "L").unwrap_or(uuid)).collect();
+        let fixed = list_of(Some(&trusted))
+            .into_iter()
+            .map(|uuid| uuid_from_longs(&uuid, "M", "L").unwrap_or(uuid))
+            .collect();
         set(entity, "Trusted", Tag::List(fixed));
     }
     if has_id(entity, "minecraft:item") {
@@ -289,7 +359,9 @@ fn entity_uuids(entity: &mut Tag) {
 }
 
 fn skull_owner(skull: &mut Tag) {
-    let Some(mut owner) = remove(skull, "Owner") else { return };
+    let Some(mut owner) = remove(skull, "Owner") else {
+        return;
+    };
     replace_string(&mut owner, "Id", "Id");
     set(skull, "SkullOwner", owner);
 }
@@ -307,7 +379,10 @@ fn level_uuids(level: &mut Tag) {
         for event in events.values_mut() {
             let players = get(event, "Players").cloned();
             if let Some(players) = players {
-                let fixed = list_of(Some(&players)).into_iter().map(|player| uuid_from_longs(&player, "M", "L").unwrap_or(player)).collect();
+                let fixed = list_of(Some(&players))
+                    .into_iter()
+                    .map(|player| uuid_from_longs(&player, "M", "L").unwrap_or(player))
+                    .collect();
                 set(event, "Players", Tag::List(fixed));
             }
         }

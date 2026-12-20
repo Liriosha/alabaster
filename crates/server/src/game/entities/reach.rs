@@ -1,8 +1,6 @@
 use crate::outbox::Outbox;
 use std::collections::HashMap;
 
-
-
 use super::Entities;
 use crate::game::play::{Broadcast, MapCarrier};
 use crate::game::send;
@@ -33,7 +31,12 @@ impl Hearing<'_> {
             if hearer.entity_id == from || hearer.level != sound.level {
                 continue;
             }
-            let distance: f64 = sound.position.iter().zip(hearer.position).map(|(from, to)| (from - to) * (from - to)).sum();
+            let distance: f64 = sound
+                .position
+                .iter()
+                .zip(hearer.position)
+                .map(|(from, to)| (from - to) * (from - to))
+                .sum();
             if distance < reach * reach
                 && let Some(outlet) = self.outlets.get(&hearer.id)
             {
@@ -71,11 +74,18 @@ impl Reach<'_> {
     }
 
     pub fn announce(&self, from: i32, broadcasts: impl IntoIterator<Item = Broadcast>) {
-        let hearing = Hearing { hearers: self.hearers, outlets: self.outlets };
+        let hearing = Hearing {
+            hearers: self.hearers,
+            outlets: self.outlets,
+        };
         for broadcast in broadcasts {
             match broadcast {
                 Broadcast::Chat(chat) => {
-                    for hearer in self.hearers.iter().filter(|hearer| hearer.entity_id != from && hearer.accepts_chat) {
+                    for hearer in self
+                        .hearers
+                        .iter()
+                        .filter(|hearer| hearer.entity_id != from && hearer.accepts_chat)
+                    {
                         if let Some(outlet) = self.outlets.get(&hearer.id) {
                             let _ = outlet.send(chat.command(true));
                         }

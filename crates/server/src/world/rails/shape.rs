@@ -36,16 +36,28 @@ const NAMES: [(Shape, &str); 10] = [
 impl Shape {
     pub fn of(state: BlockState) -> Shape {
         let name = value(state, SHAPE).unwrap_or("north_south");
-        NAMES.iter().find(|(_, known)| *known == name).map_or(Shape::NorthSouth, |(shape, _)| *shape)
+        NAMES
+            .iter()
+            .find(|(_, known)| *known == name)
+            .map_or(Shape::NorthSouth, |(shape, _)| *shape)
     }
 
     pub fn apply(self, state: BlockState) -> BlockState {
-        let name = NAMES.iter().find(|(shape, _)| *shape == self).map_or("north_south", |(_, name)| name);
+        let name = NAMES
+            .iter()
+            .find(|(shape, _)| *shape == self)
+            .map_or("north_south", |(_, name)| name);
         with(state, SHAPE, name)
     }
 
     pub fn is_slope(self) -> bool {
-        matches!(self, Shape::AscendingEast | Shape::AscendingWest | Shape::AscendingNorth | Shape::AscendingSouth)
+        matches!(
+            self,
+            Shape::AscendingEast
+                | Shape::AscendingWest
+                | Shape::AscendingNorth
+                | Shape::AscendingSouth
+        )
     }
 
     pub fn connections(self, pos: Pos) -> Vec<Pos> {

@@ -23,20 +23,33 @@ struct Categories {
 static CATEGORIES: LazyLock<Categories> = LazyLock::new(|| Categories {
     monster: mob_category(MONSTER).expect("vanilla has monsters"),
     water_ambient: mob_category(WATER_AMBIENT).expect("vanilla has water ambient mobs"),
-    fortress: structures().iter().position(|structure| structure.name == FORTRESS),
+    fortress: structures()
+        .iter()
+        .position(|structure| structure.name == FORTRESS),
 });
 
 fn in_nether_fortress(level: &Level, category: usize, [x, y, z]: [i32; 3]) -> bool {
     category == CATEGORIES.monster
         && level.block([x, y - 1, z]).block().name() == NETHER_BRICKS
-        && CATEGORIES.fortress.is_some_and(|fortress| level.inside_structure([x, y, z], fortress, Inside::Start))
+        && CATEGORIES
+            .fortress
+            .is_some_and(|fortress| level.inside_structure([x, y, z], fortress, Inside::Start))
 }
 
 fn structure_override(level: &Level, category: usize, pos: [i32; 3]) -> Option<&'static [Spawner]> {
     level.structures_at(pos).into_iter().find_map(|structure| {
-        let found = structures()[structure].spawn_overrides.iter().find(|entry| entry.category == category)?;
-        let inside = if found.pieces { Inside::Piece } else { Inside::Start };
-        level.inside_structure(pos, structure, inside).then_some(found.spawns)
+        let found = structures()[structure]
+            .spawn_overrides
+            .iter()
+            .find(|entry| entry.category == category)?;
+        let inside = if found.pieces {
+            Inside::Piece
+        } else {
+            Inside::Start
+        };
+        level
+            .inside_structure(pos, structure, inside)
+            .then_some(found.spawns)
     })
 }
 
@@ -61,7 +74,14 @@ pub fn mobs_at(level: &Level, category: usize, pos: [i32; 3]) -> MobList {
     if let Some(spawns) = structure_override(level, category, pos) {
         return MobList::Fixed(spawns);
     }
-    MobList::Settings(Arc::clone(level.block_attribute(env_ids::NATURAL_MOB_SPAWNS, pos).spawns()), category)
+    MobList::Settings(
+        Arc::clone(
+            level
+                .block_attribute(env_ids::NATURAL_MOB_SPAWNS, pos)
+                .spawns(),
+        ),
+        category,
+    )
 }
 
 pub fn total_weight(spawners: &[Spawner]) -> i32 {
@@ -84,9 +104,11 @@ pub fn pick(spawners: &[Spawner], random: &mut impl RandomSource) -> Option<Spaw
 }
 
 fn reduces_water_ambient(level: &Level, pos: [i32; 3]) -> bool {
-    level
-        .biome_id(pos)
-        .is_some_and(|biome| tags().get(BIOME_REGISTRY, REDUCED_WATER_AMBIENT).is_some_and(|biomes| biomes.contains(&biome)))
+    level.biome_id(pos).is_some_and(|biome| {
+        tags()
+            .get(BIOME_REGISTRY, REDUCED_WATER_AMBIENT)
+            .is_some_and(|biomes| biomes.contains(&biome))
+    })
 }
 
 pub fn random_spawn_at(level: &mut Level, category: usize, pos: [i32; 3]) -> Option<Spawner> {
@@ -101,5 +123,8 @@ pub fn random_spawn_at(level: &mut Level, category: usize, pos: [i32; 3]) -> Opt
 }
 
 pub fn can_spawn_at(level: &Level, category: usize, spawner: &Spawner, pos: [i32; 3]) -> bool {
-    mobs_at(level, category, pos).spawners().iter().any(|each| each.same_data(spawner))
+    mobs_at(level, category, pos)
+        .spawners()
+        .iter()
+        .any(|each| each.same_data(spawner))
 }

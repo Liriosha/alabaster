@@ -48,7 +48,10 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 fn blocked(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     session.transcript.mask_mob_heads = true;
-    session.transcript.hidden_mover_kinds.push(type_id(SKELETON));
+    session
+        .transcript
+        .hidden_mover_kinds
+        .push(type_id(SKELETON));
     commands::run(session, CELL);
     let summoned = synced_command(session, WALLED, SETTLE);
     commands::run(session, &[HALVED]);

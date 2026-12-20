@@ -15,7 +15,10 @@ const HORIZONTAL_KNOCKBACK: f64 = 2.5;
 const VERTICAL_KNOCKBACK: f64 = 0.5;
 
 fn closer_than(from: [f64; 3], to: [f64; 3], distance: f64) -> bool {
-    (0..3).map(|axis| (from[axis] - to[axis]).powi(2)).sum::<f64>() < distance * distance
+    (0..3)
+        .map(|axis| (from[axis] - to[axis]).powi(2))
+        .sum::<f64>()
+        < distance * distance
 }
 
 impl Game {
@@ -24,7 +27,13 @@ impl Game {
         let Some(mut warden) = self.entities[level].take(id) else {
             return;
         };
-        let around = WardenSurroundings { store: &self.entities[level], players: &players, world: &self.shared.world, level, warden: warden.uuid };
+        let around = WardenSurroundings {
+            store: &self.entities[level],
+            players: &players,
+            world: &self.shared.world,
+            level,
+            warden: warden.uuid,
+        };
         let avoided = mob::warden_hear(&mut warden, &around, posted);
         self.entities[level].restore(warden);
         if let Some(player) = avoided {
@@ -34,16 +43,36 @@ impl Game {
 
     pub(super) fn warden_act(&mut self, level: usize, id: i32, act: WardenAct) {
         match act {
-            WardenAct::Struck { attacker, living, direct } => self.warden_struck(level, id, attacker, living && (direct || self.attacker_close(level, id, attacker))),
+            WardenAct::Struck {
+                attacker,
+                living,
+                direct,
+            } => self.warden_struck(
+                level,
+                id,
+                attacker,
+                living && (direct || self.attacker_close(level, id, attacker)),
+            ),
             WardenAct::Boom(shot) => self.sonic_boom(level, id, &shot),
             WardenAct::Darkness => {
-                if let Some((center, uuid)) = self.entities[level].get(id).map(|warden| (warden.body.position, warden.uuid)) {
+                if let Some((center, uuid)) = self.entities[level]
+                    .get(id)
+                    .map(|warden| (warden.body.position, warden.uuid))
+                {
                     let facts = self.loot_facts(crate::game::commands::Target::Entity(level, id));
-                    self.apply_darkness(level, center, DARKNESS_RADIUS, facts.map(|facts| (uuid, facts)));
+                    self.apply_darkness(
+                        level,
+                        center,
+                        DARKNESS_RADIUS,
+                        facts.map(|facts| (uuid, facts)),
+                    );
                 }
             }
             WardenAct::Unride => {
-                if let Some(vehicle) = self.entities[level].get(id).and_then(|warden| warden.vehicle) {
+                if let Some(vehicle) = self.entities[level]
+                    .get(id)
+                    .and_then(|warden| warden.vehicle)
+                {
                     self.dismount_entity(level, id, vehicle);
                 }
             }
@@ -57,16 +86,31 @@ impl Game {
         let Some(warden) = self.entities[level].get(id) else {
             return false;
         };
-        let member = self.entities[level].player_connection(attacker).map_or(Member::Entity(attacker), Member::Player);
-        self.member_position(level, member).is_some_and(|position| closer_than(warden.body.position, position, CLOSE_ATTACKER))
+        let member = self.entities[level]
+            .player_connection(attacker)
+            .map_or(Member::Entity(attacker), Member::Player);
+        self.member_position(level, member)
+            .is_some_and(|position| closer_than(warden.body.position, position, CLOSE_ATTACKER))
     }
 
-    fn warden_struck(&mut self, level: usize, id: i32, attacker: Option<i32>, targets_attacker: bool) {
+    fn warden_struck(
+        &mut self,
+        level: usize,
+        id: i32,
+        attacker: Option<i32>,
+        targets_attacker: bool,
+    ) {
         let players = self.player_glimpses(level);
         let Some(mut warden) = self.entities[level].take(id) else {
             return;
         };
-        let around = WardenSurroundings { store: &self.entities[level], players: &players, world: &self.shared.world, level, warden: warden.uuid };
+        let around = WardenSurroundings {
+            store: &self.entities[level],
+            players: &players,
+            world: &self.shared.world,
+            level,
+            warden: warden.uuid,
+        };
         if let Some(mut wrath) = mob::warden_wrath_of(&mut warden, around) {
             wrath.increase_anger_at(attacker, STRUCK_ANGER, false);
             if wrath.attack_target().is_none()
@@ -83,14 +127,27 @@ impl Game {
         let Some(culprit) = self.mob_culprit(level, id) else {
             return;
         };
-        let source = DamageSource { kind: SONIC_BOOM.get(), causing: Some(culprit.clone()), direct: Some(culprit), position: None, projectile_motion: None, burning_arrow: None };
-        let member = self.entities[level].player_connection(shot.target).map_or(Member::Entity(shot.target), Member::Player);
+        let source = DamageSource {
+            kind: SONIC_BOOM.get(),
+            causing: Some(culprit.clone()),
+            direct: Some(culprit),
+            position: None,
+            projectile_motion: None,
+            burning_arrow: None,
+        };
+        let member = self.entities[level]
+            .player_connection(shot.target)
+            .map_or(Member::Entity(shot.target), Member::Player);
         if !self.hurt_member(level, member, &source, SONIC_BOOM_DAMAGE) {
             return;
         }
         let kept = 1.0 - self.knockback_resistance_of(level, shot.target);
         let (horizontal, vertical) = (HORIZONTAL_KNOCKBACK * kept, VERTICAL_KNOCKBACK * kept);
         let [x, y, z] = shot.normal;
-        self.push_member(level, shot.target, [x * horizontal, y * vertical, z * horizontal]);
+        self.push_member(
+            level,
+            shot.target,
+            [x * horizontal, y * vertical, z * horizontal],
+        );
     }
 }

@@ -11,13 +11,20 @@ use crate::feature::level::{FeatureLevel, LevelReader};
 use crate::temperature::biome_info_noise;
 
 const ILLEGAL_STATE: &str = "java.lang.IllegalStateException";
-const UNREGISTERED_BIOME_CHECK: &str = "Tried to biome check an unregistered feature, or a feature that should not restrict the biome";
+const UNREGISTERED_BIOME_CHECK: &str =
+    "Tried to biome check an unregistered feature, or a feature that should not restrict the biome";
 
 pub type HasFeature<'f> = dyn Fn(Biome, PlacedId) -> bool + Sync + 'f;
 
 type Top<'c> = Option<(PlacedId, &'c HasFeature<'c>)>;
 
-pub fn place<L: FeatureLevel>(level: &mut L, random: &mut L::Random, placed: PlacedId, origin: [i32; 3], biome_check: Option<&HasFeature<'_>>) -> bool {
+pub fn place<L: FeatureLevel>(
+    level: &mut L,
+    random: &mut L::Random,
+    placed: PlacedId,
+    origin: [i32; 3],
+    biome_check: Option<&HasFeature<'_>>,
+) -> bool {
     let def = crate::feature::defs::placed_def(placed);
     if def.placement.is_empty() {
         return level.place_feature(random, def.feature, origin);
@@ -36,7 +43,14 @@ fn apply<L: FeatureLevel>(
 ) -> bool {
     let def = crate::feature::defs::placed_def(placed);
     let mut outputs = Vec::new();
-    modify(&def.placement[index], level, random, top, position, &mut outputs);
+    modify(
+        &def.placement[index],
+        level,
+        random,
+        top,
+        position,
+        &mut outputs,
+    );
     let mut placed_any = false;
     for output in outputs {
         placed_any |= if index + 1 < def.placement.len() {
@@ -76,7 +90,9 @@ fn modify<L: LevelReader + ?Sized>(
             out.push([x, y, z]);
         }
         ModifierDef::Count(count) => repeat(count.sample(random), out),
-        ModifierDef::CountOnEveryLayer(count) => count_on_every_layer(count, region, random, [x, y, z], out),
+        ModifierDef::CountOnEveryLayer(count) => {
+            count_on_every_layer(count, region, random, [x, y, z], out)
+        }
         ModifierDef::Rarity(chance) => {
             if random.next_float() < 1.0 / *chance as f32 {
                 out.push([x, y, z]);
@@ -87,7 +103,9 @@ fn modify<L: LevelReader + ?Sized>(
                 out.push([x, y, z]);
             }
         }
-        ModifierDef::HeightRange(height) => out.push([x, height.sample(random, &region.generation()), z]),
+        ModifierDef::HeightRange(height) => {
+            out.push([x, height.sample(random, &region.generation()), z])
+        }
         ModifierDef::Heightmap(kind) => {
             let height = region.height(*kind, x, z);
             if height > region.min_y() {
@@ -106,21 +124,43 @@ fn modify<L: LevelReader + ?Sized>(
                 out.push([x, y, z]);
             }
         }
-        ModifierDef::SurfaceRelative { heightmap, min, max } => {
+        ModifierDef::SurfaceRelative {
+            heightmap,
+            min,
+            max,
+        } => {
             let surface = i64::from(region.height(*heightmap, x, z));
-            if surface + i64::from(*min) <= i64::from(y) && i64::from(y) <= surface + i64::from(*max) {
+            if surface + i64::from(*min) <= i64::from(y)
+                && i64::from(y) <= surface + i64::from(*max)
+            {
                 out.push([x, y, z]);
             }
         }
-        ModifierDef::NoiseBasedCount { ratio, factor, offset } => {
-            let noise = f64::from(biome_info_noise(f64::from(x) / factor, f64::from(z) / factor));
+        ModifierDef::NoiseBasedCount {
+            ratio,
+            factor,
+            offset,
+        } => {
+            let noise = f64::from(biome_info_noise(
+                f64::from(x) / factor,
+                f64::from(z) / factor,
+            ));
             repeat(((noise + offset) * f64::from(*ratio)).ceil() as i32, out);
         }
-        ModifierDef::NoiseThresholdCount { level, below, above } => {
+        ModifierDef::NoiseThresholdCount {
+            level,
+            below,
+            above,
+        } => {
             let noise = f64::from(biome_info_noise(f64::from(x) / 200.0, f64::from(z) / 200.0));
             repeat(if noise < *level { *below } else { *above }, out);
         }
-        ModifierDef::Cuboid { xz_size, y_size, edges, interior } => {
+        ModifierDef::Cuboid {
+            xz_size,
+            y_size,
+            edges,
+            interior,
+        } => {
             let height = y_size.sample(random);
             let width = xz_size.sample(random);
             let length = xz_size.sample(random);
@@ -130,7 +170,9 @@ fn modify<L: LevelReader + ?Sized>(
                         let x_edge = dx == 0 || dx == width - 1;
                         let y_edge = dy == 0 || dy == height - 1;
                         let z_edge = dz == 0 || dz == length - 1;
-                        if (*edges || !(x_edge && y_edge)) && (*edges || !(z_edge && y_edge)) && (*edges || !(x_edge && z_edge))
+                        if (*edges || !(x_edge && y_edge))
+                            && (*edges || !(z_edge && y_edge))
+                            && (*edges || !(x_edge && z_edge))
                             && (*interior || x_edge || y_edge || z_edge)
                         {
                             out.push([x + dx, y + dy, z + dz]);
@@ -139,7 +181,12 @@ fn modify<L: LevelReader + ?Sized>(
                 }
             }
         }
-        ModifierDef::EnvironmentScan { up, target, allowed, max_steps } => {
+        ModifierDef::EnvironmentScan {
+            up,
+            target,
+            allowed,
+            max_steps,
+        } => {
             let step = if *up { 1 } else { -1 };
             let mut position = [x, y, z];
             if !allowed.test(region, position) {
@@ -210,7 +257,13 @@ fn count_on_every_layer<L: LevelReader + ?Sized>(
     }
 }
 
-fn on_ground<L: LevelReader + ?Sized>(region: &L, x: i32, start: i32, z: i32, wanted: i32) -> Option<i32> {
+fn on_ground<L: LevelReader + ?Sized>(
+    region: &L,
+    x: i32,
+    start: i32,
+    z: i32,
+    wanted: i32,
+) -> Option<i32> {
     let bedrock = bedrock();
     let mut layer = 0;
     let mut current = region.block([x, start, z]);
@@ -237,7 +290,8 @@ fn bedrock() -> Block {
 fn is_empty(state: BlockState) -> bool {
     static FLUIDS: OnceLock<[Block; 2]> = OnceLock::new();
     let [water, lava] = FLUIDS.get_or_init(|| {
-        let block = |name: &str| Block::from_name(name).unwrap_or_else(|| panic!("{name} is a block"));
+        let block =
+            |name: &str| Block::from_name(name).unwrap_or_else(|| panic!("{name} is a block"));
         [block("minecraft:water"), block("minecraft:lava")]
     });
     state.is_air() || state.block() == *water || state.block() == *lava

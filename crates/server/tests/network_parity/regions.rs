@@ -20,7 +20,12 @@ const EXACT_STATUSES: [&str; 6] = [
     "minecraft:carvers",
 ];
 const WORLDGEN_HEIGHTMAPS: [&str; 2] = ["WORLD_SURFACE_WG", "OCEAN_FLOOR_WG"];
-const DECORATED_STATUSES: [&str; 4] = ["minecraft:features", "minecraft:initialize_light", "minecraft:light", "minecraft:spawn"];
+const DECORATED_STATUSES: [&str; 4] = [
+    "minecraft:features",
+    "minecraft:initialize_light",
+    "minecraft:light",
+    "minecraft:spawn",
+];
 
 #[allow(dead_code)]
 #[derive(Clone, Copy, PartialEq)]
@@ -30,14 +35,22 @@ pub enum View {
     Decorated,
 }
 
-pub fn compare(vanilla: &Path, ours: &Path, view: View, unlit: Option<fn(&str, i32, i32) -> bool>) -> Vec<String> {
+pub fn compare(
+    vanilla: &Path,
+    ours: &Path,
+    view: View,
+    unlit: Option<fn(&str, i32, i32) -> bool>,
+) -> Vec<String> {
     let noise = view != View::Saved;
     let mut failures = Vec::new();
     for dimension in dimension_folders(&[vanilla, ours]) {
         let dimension = dimension.as_str();
         let folder = |root: &Path| root.join("world").join(dimension).join("region");
         let (vanilla_dir, our_dir) = (folder(vanilla), folder(ours));
-        let regions: BTreeSet<(i32, i32)> = regions(&vanilla_dir).into_iter().chain(regions(&our_dir)).collect();
+        let regions: BTreeSet<(i32, i32)> = regions(&vanilla_dir)
+            .into_iter()
+            .chain(regions(&our_dir))
+            .collect();
         let mut vanilla_storage = ChunkStorage::new(vanilla_dir);
         let mut our_storage = ChunkStorage::new(our_dir);
         let mut differing = Vec::new();
@@ -49,8 +62,16 @@ pub fn compare(vanilla: &Path, ours: &Path, view: View, unlit: Option<fn(&str, i
                 let lightless = unlit.is_some_and(|unlit| unlit(dimension, x, z));
                 let view = |read| {
                     let chunk = normalized(read);
-                    let chunk = if noise { chunk.map(|chunk| chunk.map(|chunk| generated_view(chunk, view))) } else { chunk };
-                    if lightless { chunk.map(|chunk| chunk.map(without_light)) } else { chunk }
+                    let chunk = if noise {
+                        chunk.map(|chunk| chunk.map(|chunk| generated_view(chunk, view)))
+                    } else {
+                        chunk
+                    };
+                    if lightless {
+                        chunk.map(|chunk| chunk.map(without_light))
+                    } else {
+                        chunk
+                    }
                 };
                 let left = view(vanilla_storage.read(x, z));
                 let right = view(our_storage.read(x, z));
@@ -65,12 +86,18 @@ pub fn compare(vanilla: &Path, ours: &Path, view: View, unlit: Option<fn(&str, i
             }
         }
         if noise && structures != [0; 2] {
-            println!("{dimension}: {} structure starts and {} chunks with references compared", structures[0], structures[1]);
+            println!(
+                "{dimension}: {} structure starts and {} chunks with references compared",
+                structures[0], structures[1]
+            );
         }
         if differing.is_empty() {
             continue;
         }
-        failures.push(format!("{dimension}: {} saved chunks differ", differing.len()));
+        failures.push(format!(
+            "{dimension}: {} saved chunks differ",
+            differing.len()
+        ));
         for (x, z, _, _, paths) in &differing {
             failures.push(format!("{dimension} chunk {x},{z}: {}", paths.join(", ")));
         }
@@ -78,13 +105,21 @@ pub fn compare(vanilla: &Path, ours: &Path, view: View, unlit: Option<fn(&str, i
             let dump = |side: &Result<Option<Compound>, String>| {
                 let mut out = String::new();
                 match side {
-                    Ok(Some(chunk)) => dump(&Tag::Compound(chunk.clone()), "", 0, false, &[], &mut out),
-                    other => out.push_str(&format!("{other:?}
-")),
+                    Ok(Some(chunk)) => {
+                        dump(&Tag::Compound(chunk.clone()), "", 0, false, &[], &mut out)
+                    }
+                    other => out.push_str(&format!(
+                        "{other:?}
+"
+                    )),
                 }
                 out
             };
-            failures.push(difference(&format!("{dimension} chunk {x},{z}"), &dump(left), &dump(right)));
+            failures.push(difference(
+                &format!("{dimension} chunk {x},{z}"),
+                &dump(left),
+                &dump(right),
+            ));
             if let (Ok(Some(left)), Ok(Some(right))) = (left, right) {
                 failures.extend(block_differences([*x, *z], left, right));
             }
@@ -104,17 +139,30 @@ fn dimension_folders(servers: &[&Path]) -> BTreeSet<String> {
                 continue;
             };
             for dimension in dimensions.flatten() {
-                folders.insert(format!("{DIMENSIONS}/{}/{}", namespace.file_name().to_string_lossy(), dimension.file_name().to_string_lossy()));
+                folders.insert(format!(
+                    "{DIMENSIONS}/{}/{}",
+                    namespace.file_name().to_string_lossy(),
+                    dimension.file_name().to_string_lossy()
+                ));
             }
         }
     }
     folders
 }
 
-fn differences(path: &str, left: &Result<Option<Compound>, String>, right: &Result<Option<Compound>, String>, out: &mut Vec<String>) {
+fn differences(
+    path: &str,
+    left: &Result<Option<Compound>, String>,
+    right: &Result<Option<Compound>, String>,
+    out: &mut Vec<String>,
+) {
     match (left, right) {
         (Ok(Some(left)), Ok(Some(right))) => compound_differences(path, left, right, out),
-        (left, right) => out.push(format!("vanilla {} but ours {}", presence(left), presence(right))),
+        (left, right) => out.push(format!(
+            "vanilla {} but ours {}",
+            presence(left),
+            presence(right)
+        )),
     }
 }
 
@@ -127,9 +175,17 @@ fn presence(side: &Result<Option<Compound>, String>) -> String {
 }
 
 fn compound_differences(path: &str, left: &Compound, right: &Compound, out: &mut Vec<String>) {
-    let keys: BTreeSet<&str> = left.iter().chain(right.iter()).map(|(key, _)| key).collect();
+    let keys: BTreeSet<&str> = left
+        .iter()
+        .chain(right.iter())
+        .map(|(key, _)| key)
+        .collect();
     for key in keys {
-        let inner = if path.is_empty() { key.to_owned() } else { format!("{path}.{key}") };
+        let inner = if path.is_empty() {
+            key.to_owned()
+        } else {
+            format!("{path}.{key}")
+        };
         match (left.get(key), right.get(key)) {
             (Some(a), Some(b)) => tag_differences(&inner, a, b, out),
             (Some(_), None) => out.push(format!("{inner} only in vanilla")),
@@ -145,7 +201,11 @@ fn tag_differences(path: &str, left: &Tag, right: &Tag, out: &mut Vec<String>) {
         (Tag::List(a), Tag::List(b)) if keyed_by_y(a) && keyed_by_y(b) => {
             let ys: BTreeSet<i8> = a.iter().chain(b).filter_map(section_y).collect();
             for y in ys {
-                let find = |list: &[Tag]| list.iter().find(|element| section_y(element) == Some(y)).cloned();
+                let find = |list: &[Tag]| {
+                    list.iter()
+                        .find(|element| section_y(element) == Some(y))
+                        .cloned()
+                };
                 let inner = format!("{path}[Y={y}]");
                 match (find(a), find(b)) {
                     (Some(a), Some(b)) => tag_differences(&inner, &a, &b, out),
@@ -160,7 +220,11 @@ fn tag_differences(path: &str, left: &Tag, right: &Tag, out: &mut Vec<String>) {
                 tag_differences(&format!("{path}[{index}]"), a, b, out);
             }
         }
-        (a @ (Tag::List(_) | Tag::Compound(_)), b) | (a, b @ (Tag::List(_) | Tag::Compound(_))) if a != b => out.push(format!("{path} differs")),
+        (a @ (Tag::List(_) | Tag::Compound(_)), b) | (a, b @ (Tag::List(_) | Tag::Compound(_)))
+            if a != b =>
+        {
+            out.push(format!("{path} differs"))
+        }
         (a, b) if a != b => out.push(format!("{path} differs: vanilla {a:?}, ours {b:?}")),
         _ => {}
     }
@@ -182,7 +246,11 @@ fn count_structures(chunk: &Compound, [starts, referencing]: &mut [usize; 2]) {
         return;
     };
     *starts += structures.compound("starts").map_or(0, Compound::len);
-    *referencing += usize::from(structures.compound("References").is_some_and(|references| !references.is_empty()));
+    *referencing += usize::from(
+        structures
+            .compound("References")
+            .is_some_and(|references| !references.is_empty()),
+    );
 }
 
 fn generated_view(mut chunk: Compound, view: View) -> Compound {
@@ -193,7 +261,10 @@ fn generated_view(mut chunk: Compound, view: View) -> Compound {
     let blocks = view == View::Decorated && DECORATED_STATUSES.contains(&status);
     let mut kept = Compound::new();
     let decorated: &[&str] = if blocks { &["block_entities"] } else { &[] };
-    for &key in ["status", "xPos", "yPos", "zPos", "structures"].iter().chain(decorated) {
+    for &key in ["status", "xPos", "yPos", "zPos", "structures"]
+        .iter()
+        .chain(decorated)
+    {
         if let Some(value) = chunk.get(key) {
             kept.insert(key.to_owned(), value.clone());
         }
@@ -279,7 +350,9 @@ fn is_dark_layer_below_world(section: &Tag, below_world: Option<i32>) -> bool {
     };
     section.len() == 2
         && section.byte("Y").map(i32::from) == below_world
-        && section.byte_array("SkyLight").is_some_and(|light| light.iter().all(|&level| level == 0))
+        && section
+            .byte_array("SkyLight")
+            .is_some_and(|light| light.iter().all(|&level| level == 0))
 }
 
 const SHOWN_BLOCKS: usize = 12;
@@ -295,13 +368,21 @@ fn block_differences([x, z]: [i32; 2], left: &Compound, right: &Compound) -> Vec
             continue;
         };
         let other = right.iter().find(|other| section_y(other) == Some(y));
-        let (Some(vanilla), Some(ours)) = (section_blocks(section), other.and_then(section_blocks)) else {
+        let (Some(vanilla), Some(ours)) = (section_blocks(section), other.and_then(section_blocks))
+        else {
             continue;
         };
         for index in 0..SECTION_BLOCKS {
             if vanilla[index] != ours[index] && out.len() < SHOWN_BLOCKS {
-                let position = [(x << 4) + (index & 15) as i32, i32::from(y) * 16 + (index >> 8) as i32, (z << 4) + (index >> 4 & 15) as i32];
-                out.push(format!("  block {position:?} vanilla {} ours {}", vanilla[index], ours[index]));
+                let position = [
+                    (x << 4) + (index & 15) as i32,
+                    i32::from(y) * 16 + (index >> 8) as i32,
+                    (z << 4) + (index >> 4 & 15) as i32,
+                ];
+                out.push(format!(
+                    "  block {position:?} vanilla {} ours {}",
+                    vanilla[index], ours[index]
+                ));
             }
         }
     }

@@ -57,8 +57,15 @@ impl PistonStep {
         }
         let bounds = self.moved_by_progress(&shape.bounds());
         let (movement, delta) = (self.movement(), self.delta_progress());
-        let boxes = shape.boxes().map(|area| movement_area(&self.moved_by_progress(&area), movement, delta)).collect();
-        Some(Shove { area: movement_area(&bounds, movement, delta).minmax(&bounds), bounces: self.piston.moved.block() == *SLIME, boxes })
+        let boxes = shape
+            .boxes()
+            .map(|area| movement_area(&self.moved_by_progress(&area), movement, delta))
+            .collect();
+        Some(Shove {
+            area: movement_area(&bounds, movement, delta).minmax(&bounds),
+            bounces: self.piston.moved.block() == *SLIME,
+            boxes,
+        })
     }
 
     pub fn shove_distance(&self, shove: &Shove, entity: &Aabb) -> Option<f64> {
@@ -84,7 +91,8 @@ impl PistonStep {
         let opposite = self.movement().opposite();
         let delta = movement_into(&base, opposite, entity) + PUSH_OFFSET;
         let intersected = movement_into(&base, opposite, &entity.intersect(&base)) + PUSH_OFFSET;
-        ((delta - intersected).abs() < PUSH_OFFSET).then(|| delta.min(self.delta_progress()) + PUSH_OFFSET)
+        ((delta - intersected).abs() < PUSH_OFFSET)
+            .then(|| delta.min(self.delta_progress()) + PUSH_OFFSET)
     }
 
     pub fn sticky_area(&self, level: &Level) -> Option<Aabb> {
@@ -97,7 +105,9 @@ impl PistonStep {
 
     pub fn sticks(area: &Aabb, stuck: &Stuck) -> bool {
         let [x, _, z] = stuck.position;
-        stuck.on_ground && (stuck.supported_here || x >= area.min[0] && x <= area.max[0] && z >= area.min[2] && z <= area.max[2])
+        stuck.on_ground
+            && (stuck.supported_here
+                || x >= area.min[0] && x <= area.max[0] && z >= area.min[2] && z <= area.max[2])
     }
 
     fn shape_of(&self, level: &Level, state: BlockState) -> VoxelShape {
@@ -109,16 +119,30 @@ impl PistonStep {
         if piston.extending || !piston.source || !is_piston(piston.moved) {
             return piston.moved;
         }
-        let head = with_bool(PISTON_HEAD.default_state(), SHORT, piston.progress > SHORT_HEAD);
+        let head = with_bool(
+            PISTON_HEAD.default_state(),
+            SHORT,
+            piston.progress > SHORT_HEAD,
+        );
         let head = with(head, TYPE, kind_of(is_sticky_piston(piston.moved)));
-        with(head, FACING, facing(piston.moved).unwrap_or(Direction::Down).name())
+        with(
+            head,
+            FACING,
+            facing(piston.moved).unwrap_or(Direction::Down).name(),
+        )
     }
 
     fn moved_by_progress(&self, area: &Aabb) -> Aabb {
         let piston = &self.piston;
-        let current = f64::from(if piston.extending { piston.progress - 1.0 } else { 1.0 - piston.progress });
+        let current = f64::from(if piston.extending {
+            piston.progress - 1.0
+        } else {
+            1.0 - piston.progress
+        });
         let step = piston.direction.offset();
-        area.moved([0, 1, 2].map(|axis| f64::from(self.pos[axis]) + current * f64::from(step[axis])))
+        area.moved(
+            [0, 1, 2].map(|axis| f64::from(self.pos[axis]) + current * f64::from(step[axis])),
+        )
     }
 }
 
@@ -126,7 +150,11 @@ fn movement_area(area: &Aabb, direction: Direction, amount: f64) -> Aabb {
     let delta = amount * f64::from(axis_step(direction));
     let (low, high) = (delta.min(0.0), delta.max(0.0));
     let axis = direction.axis();
-    let edge = if axis_step(direction) > 0 { area.max[axis] } else { area.min[axis] };
+    let edge = if axis_step(direction) > 0 {
+        area.max[axis]
+    } else {
+        area.min[axis]
+    };
     let mut min = area.min;
     let mut max = area.max;
     min[axis] = edge + low;
@@ -136,7 +164,11 @@ fn movement_area(area: &Aabb, direction: Direction, amount: f64) -> Aabb {
 
 fn movement_into(outside: &Aabb, movement: Direction, area: &Aabb) -> f64 {
     let axis = movement.axis();
-    if axis_step(movement) > 0 { outside.max[axis] - area.min[axis] } else { area.max[axis] - outside.min[axis] }
+    if axis_step(movement) > 0 {
+        outside.max[axis] - area.min[axis]
+    } else {
+        area.max[axis] - outside.min[axis]
+    }
 }
 
 fn axis_step(direction: Direction) -> i32 {

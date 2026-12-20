@@ -19,9 +19,16 @@ pub fn tick(entity: &mut Entity, around: &Around, effects: &mut Vec<Effect>) {
     };
     match reach {
         Reach::Dropped => {}
-        Reach::TooFar => mob_mut(&mut entity.behavior).selectors.goals.set_control_flag(Flag::Move, false),
+        Reach::TooFar => mob_mut(&mut entity.behavior)
+            .selectors
+            .goals
+            .set_control_flag(Flag::Move, false),
         Reach::Pulled => {
-            super::equine::on_elastic_leash_pull(entity, &around.world.levels[around.level], effects);
+            super::equine::on_elastic_leash_pull(
+                entity,
+                &around.world.levels[around.level],
+                effects,
+            );
             super::happy_ghast::on_elastic_leash_pull(entity);
             stay_near(entity, &holder);
         }
@@ -42,16 +49,27 @@ fn stay_near(entity: &mut Entity, holder: &Holder) {
 }
 
 fn follow(entity: &mut Entity, holder: &Holder, around: &Around) {
-    if !entity_is(entity.kind, PATHFINDER_MOB) || mob_mut(&mut entity.behavior).panicking || super::allay::is_allay(entity) || super::happy_ghast::is_happy_ghast(entity) {
+    if !entity_is(entity.kind, PATHFINDER_MOB)
+        || mob_mut(&mut entity.behavior).panicking
+        || super::allay::is_allay(entity)
+        || super::happy_ghast::is_happy_ghast(entity)
+    {
         return;
     }
-    mob_mut(&mut entity.behavior).selectors.goals.set_control_flag(Flag::Move, true);
+    mob_mut(&mut entity.behavior)
+        .selectors
+        .goals
+        .set_control_flag(Flag::Move, true);
     let position = entity.body.position;
     let offset = [0, 1, 2].map(|axis| holder.position[axis] - position[axis]);
     let gap = [0, 1, 2].map(|axis| (position[axis] - holder.position[axis]) as f32);
     let distance = (gap[0] * gap[0] + gap[1] * gap[1] + gap[2] * gap[2]).sqrt();
     let length = (offset[0] * offset[0] + offset[1] * offset[1] + offset[2] * offset[2]).sqrt();
-    let direction = if length < f64::from(1.0e-5_f32) { [0.0; 3] } else { offset.map(|value| value / length) };
+    let direction = if length < f64::from(1.0e-5_f32) {
+        [0.0; 3]
+    } else {
+        offset.map(|value| value / length)
+    };
     let pull = f64::from((distance - WANTED_DISTANCE).max(0.0));
     let target = [0, 1, 2].map(|axis| position[axis] + direction[axis] * pull);
     let speed = super::equine::follow_leash_speed(entity).unwrap_or(FOLLOW_SPEED);
@@ -68,18 +86,41 @@ fn walk_to(entity: &mut Entity, target: [f64; 3], around: &Around, speed: f64) {
     let water_hooks = super::navigation::water_hooks(restored, on_fire, &soaking);
     let fall = super::navigation::Fall {
         kind: entity.kind,
-        targeting: super::hostility::checked_target(entity, (around.store, around.players), around.world.difficulty).is_some(),
+        targeting: super::hostility::checked_target(
+            entity,
+            (around.store, around.players),
+            around.world.difficulty,
+        )
+        .is_some(),
         health: super::living::health(&entity.data),
         max_health: super::state(entity).map_or(0.0, |mob| mob.living.max_health()),
         difficulty: around.world.difficulty,
     };
-    let Entity { body, random, behavior, .. } = entity;
+    let Entity {
+        body,
+        random,
+        behavior,
+        ..
+    } = entity;
     let Behavior::Mob(mob) = behavior else {
         return;
     };
-    let MobState { living, navigation, controls, .. } = &mut **mob;
-    let Navigation { path, malus, stands_on_lava, .. } = navigation;
-    let view = LevelView { world: around.world, level: around.level };
+    let MobState {
+        living,
+        navigation,
+        controls,
+        ..
+    } = &mut **mob;
+    let Navigation {
+        path,
+        malus,
+        stands_on_lava,
+        ..
+    } = navigation;
+    let view = LevelView {
+        world: around.world,
+        level: around.level,
+    };
     let mut cache = around.world.levels[around.level].path_types.borrow_mut();
     let mut walker = Walker {
         body,

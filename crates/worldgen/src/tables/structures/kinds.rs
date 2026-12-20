@@ -6,7 +6,8 @@ use super::Structures;
 use super::pools::waterlogging;
 use crate::names::intern;
 use crate::structure_defs::{
-    JigsawStructureDef, PortalPlacement, PortalSetupDef, SpawnOverrideDef, StructureDef, StructureKind, TerrainAdjustment,
+    JigsawStructureDef, PortalPlacement, PortalSetupDef, SpawnOverrideDef, StructureDef,
+    StructureKind, TerrainAdjustment,
 };
 use crate::tables::features::heightmap;
 use crate::tables::leak;
@@ -31,7 +32,9 @@ fn count(value: &Value) -> SpawnCount {
 fn spawner(value: &Value) -> Spawner {
     let data = value.at(0);
     let entity = data.at(0).text();
-    let entity_type = calcite_data::registry(ENTITY_TYPE).and_then(|registry| registry.id_of(entity)).unwrap_or_else(|| panic!("{entity} is an entity type"));
+    let entity_type = calcite_data::registry(ENTITY_TYPE)
+        .and_then(|registry| registry.id_of(entity))
+        .unwrap_or_else(|| panic!("{entity} is an entity type"));
     Spawner::new(entity_type as u16, count(data.at(1)), value.at(1).int())
 }
 
@@ -43,7 +46,8 @@ fn spawn_overrides(value: &Value) -> &'static [SpawnOverrideDef] {
         entries
             .iter()
             .map(|(category, entry)| SpawnOverrideDef {
-                category: mob_category(category.text()).unwrap_or_else(|| panic!("{} is a mob category", category.text())),
+                category: mob_category(category.text())
+                    .unwrap_or_else(|| panic!("{} is a mob category", category.text())),
                 pieces: entry.at(0).text() == "piece",
                 spawns: leak::slice(entry.at(1).items().iter().map(spawner).collect()),
             })
@@ -114,12 +118,24 @@ impl Structures<'_, '_, '_> {
             4 => StructureKind::Igloo,
             5 => StructureKind::Jigsaw(self.jigsaw(body)),
             6 => StructureKind::JungleTemple,
-            7 => StructureKind::Mineshaft { mesa: body.at(1).text() == "mesa" },
-            8 => StructureKind::NetherFossil { height: height_def(body.at(1)) },
+            7 => StructureKind::Mineshaft {
+                mesa: body.at(1).text() == "mesa",
+            },
+            8 => StructureKind::NetherFossil {
+                height: height_def(body.at(1)),
+            },
             9 => StructureKind::OceanMonument,
-            10 => StructureKind::OceanRuin { warm: body.at(1).text() == "warm", large_probability: body.at(2).float(), cluster_probability: body.at(3).float() },
-            11 => StructureKind::RuinedPortal { setups: leak::slice(body.at(1).items().iter().map(setup).collect()) },
-            12 => StructureKind::Shipwreck { beached: body.at(1).boolean() },
+            10 => StructureKind::OceanRuin {
+                warm: body.at(1).text() == "warm",
+                large_probability: body.at(2).float(),
+                cluster_probability: body.at(3).float(),
+            },
+            11 => StructureKind::RuinedPortal {
+                setups: leak::slice(body.at(1).items().iter().map(setup).collect()),
+            },
+            12 => StructureKind::Shipwreck {
+                beached: body.at(1).boolean(),
+            },
             13 => StructureKind::Stronghold,
             14 => StructureKind::SwampHut,
             _ => StructureKind::WoodlandMansion,

@@ -25,7 +25,10 @@ impl PackFile {
     }
 
     pub fn text(&self) -> io::Result<String> {
-        self.bytes().map(|bytes| String::from_utf8(bytes).unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned()))
+        self.bytes().map(|bytes| {
+            String::from_utf8(bytes)
+                .unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned())
+        })
     }
 }
 
@@ -50,7 +53,9 @@ pub fn install_game_files(files: GameFiles) {
 }
 
 pub(crate) fn game_files() -> &'static GameFiles {
-    GAME_FILES.get().expect("the vanilla game files are installed before anything reads them")
+    GAME_FILES
+        .get()
+        .expect("the vanilla game files are installed before anything reads them")
 }
 
 pub fn vanilla_pack_files() -> &'static [PackFile] {
@@ -63,7 +68,10 @@ pub fn feature_packs() -> &'static [FeaturePack] {
 
 pub fn vanilla_structure(id: &str) -> Option<io::Result<Vec<u8>>> {
     let files = game_files();
-    let index = files.structures.binary_search_by(|(known, _)| (*known).cmp(id)).ok()?;
+    let index = files
+        .structures
+        .binary_search_by(|(known, _)| (*known).cmp(id))
+        .ok()?;
     Some(files.jar.read(files.structures[index].1))
 }
 

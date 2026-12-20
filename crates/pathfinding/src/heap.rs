@@ -94,7 +94,8 @@ impl BinaryHeap {
                 if !less(right_cost, cost) {
                     break;
                 }
-                let right = right.expect("a right child costs less than infinity only when it exists");
+                let right =
+                    right.expect("a right child costs less than infinity only when it exists");
                 self.heap[index] = right;
                 nodes[right].heap_index = index as i32;
                 index = right_index;

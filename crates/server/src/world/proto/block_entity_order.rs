@@ -1,5 +1,6 @@
 use calcite_java::{
-    JavaHash, OpenHashMap, block_pos_hash, collection_set_capacity, copied_capacity, grown_capacity, hash_map_order, hash_map_order_in,
+    JavaHash, OpenHashMap, block_pos_hash, collection_set_capacity, copied_capacity,
+    grown_capacity, hash_map_order, hash_map_order_in,
 };
 use calcite_nbt::Compound;
 
@@ -32,25 +33,50 @@ fn split<'a>(entities: &'a [Compound], created: &[[i32; 3]]) -> Split<'a> {
         .iter()
         .filter_map(|(key, ())| entities.iter().find(|entity| position(entity) == key.0))
         .collect();
-    let pending: Vec<&Compound> = entities.iter().filter(|entity| !created.contains(&position(entity))).collect();
-    let hashes: Vec<i32> = pending.iter().map(|entity| block_pos_hash(position(entity))).collect();
-    let pending = hash_map_order(&hashes).into_iter().map(|index| pending[index]).collect();
-    Split { created: created_order, pending }
+    let pending: Vec<&Compound> = entities
+        .iter()
+        .filter(|entity| !created.contains(&position(entity)))
+        .collect();
+    let hashes: Vec<i32> = pending
+        .iter()
+        .map(|entity| block_pos_hash(position(entity)))
+        .collect();
+    let pending = hash_map_order(&hashes)
+        .into_iter()
+        .map(|index| pending[index])
+        .collect();
+    Split {
+        created: created_order,
+        pending,
+    }
 }
 
 fn hashes(entities: &[&Compound]) -> Vec<i32> {
-    entities.iter().map(|entity| block_pos_hash(position(entity))).collect()
+    entities
+        .iter()
+        .map(|entity| block_pos_hash(position(entity)))
+        .collect()
 }
 
 pub fn full_order(entities: &[Compound], created: &[[i32; 3]]) -> Vec<Compound> {
     let Split { created, pending } = split(entities, created);
     let copied = hash_map_order_in(&hashes(&pending), copied_capacity(pending.len()));
-    created.into_iter().chain(copied.into_iter().map(|index| pending[index])).cloned().collect()
+    created
+        .into_iter()
+        .chain(copied.into_iter().map(|index| pending[index]))
+        .cloned()
+        .collect()
 }
 
 pub fn save_order(entities: &[Compound], created: &[[i32; 3]]) -> Vec<Compound> {
     let Split { created, pending } = split(entities, created);
-    let capacity = grown_capacity(collection_set_capacity(pending.len()), pending.len() + created.len());
+    let capacity = grown_capacity(
+        collection_set_capacity(pending.len()),
+        pending.len() + created.len(),
+    );
     let inserted: Vec<&Compound> = pending.into_iter().chain(created).collect();
-    hash_map_order_in(&hashes(&inserted), capacity).into_iter().map(|index| inserted[index].clone()).collect()
+    hash_map_order_in(&hashes(&inserted), capacity)
+        .into_iter()
+        .map(|index| inserted[index].clone())
+        .collect()
 }

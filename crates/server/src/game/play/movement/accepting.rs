@@ -1,8 +1,8 @@
-use calcite_math::JavaFloat;
 use calcite_data::game_rule_ids::PLAYERS_NETHER_PORTAL_DEFAULT_DELAY;
 use calcite_java::double_to_string;
-use calcite_physics::CollisionContext;
 use calcite_java::mth::wrap_degrees;
+use calcite_math::JavaFloat;
+use calcite_physics::CollisionContext;
 use calcite_protocol::Component;
 use calcite_protocol::play::MovePlayer;
 
@@ -10,7 +10,9 @@ use super::super::body::{Landing, Physique, Place};
 use super::super::relative::Relatives;
 use super::{Moved, Movement, Situation, Step, Stride};
 use crate::game::translatable;
-use crate::physics::{Aabb, Walker, collides_with_anything_new, length_squared, no_collision_for, no_entity_collision};
+use crate::physics::{
+    Aabb, Walker, collides_with_anything_new, length_squared, no_collision_for, no_entity_collision,
+};
 
 const Y: usize = 1;
 const MAX_HORIZONTAL: f64 = 3.0e7;
@@ -35,7 +37,10 @@ impl Movement {
         if id != self.awaiting_teleport {
             return Ok(Step::Moved(Moved::Stayed));
         }
-        let Some(awaiting) = self.awaiting_position.filter(|_| !invalid(position, rotation)) else {
+        let Some(awaiting) = self
+            .awaiting_position
+            .filter(|_| !invalid(position, rotation))
+        else {
             return Err(invalid_movement());
         };
         let current = self.body.rotation;
@@ -46,7 +51,11 @@ impl Movement {
         Ok(self.change_position(situation, position, rotation, false, false))
     }
 
-    pub fn handle(&mut self, situation: &Situation, request: &MovePlayer) -> Result<Step, Component> {
+    pub fn handle(
+        &mut self,
+        situation: &Situation,
+        request: &MovePlayer,
+    ) -> Result<Step, Component> {
         if invalid(
             request.position.unwrap_or([0.0; 3]),
             request.rotation.unwrap_or([0.0; 2]),
@@ -101,13 +110,21 @@ impl Movement {
         if situation.passenger {
             let position = self.body.position;
             self.body.snap_to(position, target_rotation);
-            return Step::Moved(Moved::Accepted { active: false, delta: [0.0; 3] });
+            return Step::Moved(Moved::Accepted {
+                active: false,
+                delta: [0.0; 3],
+            });
         }
         let from_first = difference(target, self.first_good);
         if situation.sleeping {
             if length_squared(from_first) > SLEEPING_DRIFT {
                 let position = self.body.position;
-                self.teleport(situation.commands, position, target_rotation, Relatives::NONE);
+                self.teleport(
+                    situation.commands,
+                    position,
+                    target_rotation,
+                    Relatives::NONE,
+                );
             }
             return Step::Moved(Moved::Stayed);
         }
@@ -116,16 +133,27 @@ impl Movement {
             self.teleport(situation.commands, position, rotation, Relatives::NONE);
             return Step::Moved(Moved::Stayed);
         }
-        let stride = Stride { target, rotation: target_rotation, on_ground, horizontal_collision };
+        let stride = Stride {
+            target,
+            rotation: target_rotation,
+            on_ground,
+            horizontal_collision,
+        };
         if self.body.on_ground && !on_ground && difference(target, self.last_good)[Y] > 0.0 {
-            self.body.jump_from_ground(&situation.place, &situation.physique);
+            self.body
+                .jump_from_ground(&situation.place, &situation.physique);
             return Step::Jumped(stride);
         }
         Step::Moved(self.stride(situation, &stride))
     }
 
     pub fn stride(&mut self, situation: &Situation, stride: &Stride) -> Moved {
-        let Stride { target, rotation: target_rotation, on_ground, horizontal_collision } = *stride;
+        let Stride {
+            target,
+            rotation: target_rotation,
+            on_ground,
+            horizontal_collision,
+        } = *stride;
         let (place, physique) = (&situation.place, &situation.physique);
         let start = self.body.position;
         let old_area = self.body.area(place.size);
@@ -145,11 +173,15 @@ impl Movement {
             && !spectator
             && !situation.impulse_grace;
         if fail {
-            situation.journal.warn(format!("{} moved wrongly!", situation.name));
+            situation
+                .journal
+                .warn(format!("{} moved wrongly!", situation.name));
         }
         let context = self.body.collision_context(physique);
         let accepted = spectator
-            || (!fail || !(no_collision_for(place.world, place.level, old_area, &context) && no_entity_collision(&old_area, &self.body.colliders)))
+            || (!fail
+                || !(no_collision_for(place.world, place.level, old_area, &context)
+                    && no_entity_collision(&old_area, &self.body.colliders)))
                 && !self.collides_with_anything_new(place, physique, &old_area, target);
         if !accepted {
             self.teleport(situation.commands, start, target_rotation, Relatives::NONE);
@@ -161,8 +193,13 @@ impl Movement {
         self.body.snap_to(target, target_rotation);
         self.client_is_floating = self.floats(situation, step[Y], stands_on_something);
         let client_delta = difference(self.body.position, start);
-        self.body
-            .set_on_ground_with_movement(place, &self.body.collision_context(&situation.physique), on_ground, horizontal_collision, client_delta);
+        self.body.set_on_ground_with_movement(
+            place,
+            &self.body.collision_context(&situation.physique),
+            on_ground,
+            horizontal_collision,
+            client_delta,
+        );
         self.landing = self.check_fall(situation, client_delta, on_ground);
         if moved_upwards && self.landing.is_none() {
             self.body.reset_fall();
@@ -182,21 +219,36 @@ impl Movement {
             packets = 1;
         }
         let gliding = situation.physique.fall_flying();
-        if self.changing_dimension || !situation.movement_check || gliding && !situation.elytra_movement_check {
+        if self.changing_dimension
+            || !situation.movement_check
+            || gliding && !situation.elytra_movement_check
+        {
             return false;
         }
         let expected = length_squared(self.body.delta);
-        let meters = if gliding { GLIDING_METERS_PER_PACKET } else { METERS_PER_PACKET };
+        let meters = if gliding {
+            GLIDING_METERS_PER_PACKET
+        } else {
+            METERS_PER_PACKET
+        };
         let allowed = f64::from(meters * packets as f32);
         if length_squared(from_first) - expected <= allowed {
             return false;
         }
         let [dx, dy, dz] = from_first.map(double_to_string);
-        situation.journal.warn(format!("{} moved too quickly! {dx},{dy},{dz}", situation.name));
+        situation.journal.warn(format!(
+            "{} moved too quickly! {dx},{dy},{dz}",
+            situation.name
+        ));
         true
     }
 
-    fn check_fall(&mut self, situation: &Situation, movement: [f64; 3], on_ground: bool) -> Option<Landing> {
+    fn check_fall(
+        &mut self,
+        situation: &Situation,
+        movement: [f64; 3],
+        on_ground: bool,
+    ) -> Option<Landing> {
         let context = self.body.collision_context(&situation.physique);
         if movement[Y] < 0.0 {
             self.reset_fall_on_crossing(situation, &context, movement);
@@ -205,15 +257,27 @@ impl Movement {
             return None;
         }
         let multiplier = self.wetness.contact.fall_distance_multiplier();
-        self.body.check_fall(&situation.place, &context, movement, on_ground, multiplier)
+        self.body
+            .check_fall(&situation.place, &context, movement, on_ground, multiplier)
     }
 
-    fn reset_fall_on_crossing(&mut self, situation: &Situation, context: &CollisionContext, movement: [f64; 3]) {
+    fn reset_fall_on_crossing(
+        &mut self,
+        situation: &Situation,
+        context: &CollisionContext,
+        movement: [f64; 3],
+    ) {
         let place = &situation.place;
         let to = self.body.position;
         let from = difference(to, movement);
-        let walker = Walker { world: place.world, level: place.level, size: place.size, context };
-        let instant_nether_portals = place.world.rules.int(PLAYERS_NETHER_PORTAL_DEFAULT_DELAY) == 0;
+        let walker = Walker {
+            world: place.world,
+            level: place.level,
+            size: place.size,
+            context,
+        };
+        let instant_nether_portals =
+            place.world.rules.int(PLAYERS_NETHER_PORTAL_DEFAULT_DELAY) == 0;
         let crossing = walker.crossing((from, to), instant_nether_portals);
         if crossing.resets_fall {
             self.body.reset_fall();
@@ -223,10 +287,25 @@ impl Movement {
         }
     }
 
-    fn collides_with_anything_new(&self, place: &Place, physique: &Physique, old_area: &Aabb, target: [f64; 3]) -> bool {
-        let new_area = self.body.area(place.size).moved(difference(target, self.body.position));
+    fn collides_with_anything_new(
+        &self,
+        place: &Place,
+        physique: &Physique,
+        old_area: &Aabb,
+        target: [f64; 3],
+    ) -> bool {
+        let new_area = self
+            .body
+            .area(place.size)
+            .moved(difference(target, self.body.position));
         let context = self.body.pre_move_context(physique, old_area.min[Y]);
-        collides_with_anything_new(place.world, place.level, &self.body.colliders, (old_area, &new_area), &context)
+        collides_with_anything_new(
+            place.world,
+            place.level,
+            &self.body.colliders,
+            (old_area, &new_area),
+            &context,
+        )
     }
 }
 

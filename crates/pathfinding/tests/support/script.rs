@@ -13,7 +13,8 @@ const TYPES_RADIUS: i32 = 40;
 const STATES_PER_LINE: usize = 64;
 
 pub fn number<T: std::str::FromStr>(word: &str) -> T {
-    word.parse().unwrap_or_else(|_| panic!("{word} is not a number"))
+    word.parse()
+        .unwrap_or_else(|_| panic!("{word} is not a number"))
 }
 
 pub fn position(text: &str) -> [i32; 3] {
@@ -42,7 +43,13 @@ fn find(level: &mut Level, profile: &mut Profile, words: &[&str]) -> Option<Path
     }
     let center = profile.mob.path_body().block_position();
     let region = Region::around(&level.layout, center, (range + REGION_OFFSET as f32) as i32);
-    profile.finder.find_path(&region, Some(&mut level.cache), &mut profile.mob, &unique, &limits)
+    profile.finder.find_path(
+        &region,
+        Some(&mut level.cache),
+        &mut profile.mob,
+        &unique,
+        &limits,
+    )
 }
 
 pub fn print(out: &mut Vec<String>, label: &str, path: Option<&Path>) {
@@ -83,10 +90,22 @@ fn types(out: &mut Vec<String>, level: &mut Level, profile: &mut Profile, words:
             let line: Vec<String> = (x0..=x1)
                 .map(|x| {
                     let evaluator = profile.finder.evaluator_mut();
-                    evaluator.path_type_of_mob(&region, Some(&mut level.cache), &mut profile.mob, [x, y, z]).id().to_string()
+                    evaluator
+                        .path_type_of_mob(
+                            &region,
+                            Some(&mut level.cache),
+                            &mut profile.mob,
+                            [x, y, z],
+                        )
+                        .id()
+                        .to_string()
                 })
                 .collect();
-            out.push(format!("types {} {x0},{y},{z}={}", words[1], line.join(",")));
+            out.push(format!(
+                "types {} {x0},{y},{z}={}",
+                words[1],
+                line.join(",")
+            ));
         }
     }
 }
@@ -102,10 +121,19 @@ fn malus(out: &mut Vec<String>, profile: &Profile, name: &str) {
 fn states(out: &mut Vec<String>) {
     let types = BlockPathTypes::current();
     let ids: Vec<String> = (0..BlockState::count())
-        .map(|id| types.path_type(BlockState::from_id(id as u16).expect("a state id")).id().to_string())
+        .map(|id| {
+            types
+                .path_type(BlockState::from_id(id as u16).expect("a state id"))
+                .id()
+                .to_string()
+        })
         .collect();
     for (index, line) in ids.chunks(STATES_PER_LINE).enumerate() {
-        out.push(format!("states {}={}", index * STATES_PER_LINE, line.join(",")));
+        out.push(format!(
+            "states {}={}",
+            index * STATES_PER_LINE,
+            line.join(",")
+        ));
     }
 }
 
@@ -129,7 +157,8 @@ pub fn run_script(script: &str, out: &mut Vec<String>, timings: &mut Vec<String>
             }
             "fill" => {
                 let state = parse_state(words[7]);
-                let [x0, y0, z0, x1, y1, z1] = [1, 2, 3, 4, 5, 6].map(|index| number::<i32>(words[index]));
+                let [x0, y0, z0, x1, y1, z1] =
+                    [1, 2, 3, 4, 5, 6].map(|index| number::<i32>(words[index]));
                 for y in y0..=y1 {
                     for z in z0..=z1 {
                         for x in x0..=x1 {
@@ -150,7 +179,10 @@ pub fn run_script(script: &str, out: &mut Vec<String>, timings: &mut Vec<String>
             }
             "mob" => {
                 profiles.insert(words[1].to_owned(), profile(&words));
-                definitions.insert(words[1].to_owned(), words.iter().map(|word| (*word).to_owned()).collect());
+                definitions.insert(
+                    words[1].to_owned(),
+                    words.iter().map(|word| (*word).to_owned()).collect(),
+                );
             }
             "at" if profiles.contains_key(words[1]) => {
                 let profile = profiles.get_mut(words[1]).expect("a known mob");
@@ -162,20 +194,40 @@ pub fn run_script(script: &str, out: &mut Vec<String>, timings: &mut Vec<String>
                 print(out, &format!("path {paths} {}", words[1]), path.as_ref());
                 paths += 1;
             }
-            "types" => types(out, &mut level, profiles.get_mut(words[1]).expect("a known mob"), &words),
+            "types" => types(
+                out,
+                &mut level,
+                profiles.get_mut(words[1]).expect("a known mob"),
+                &words,
+            ),
             "neighbors" => {
                 let profile = profiles.get_mut(words[1]).expect("a known mob");
                 let center = profile.mob.path_body().block_position();
                 let region = Region::around(&level.layout, center, TYPES_RADIUS);
                 let pos = position(words[2]);
-                for node in profile.finder.evaluator_mut().neighbors_of(&region, Some(&mut level.cache), &mut profile.mob, pos) {
-                    out.push(format!("neighbor {} {}={},{},{},{},{}", words[1], words[2], node.x, node.y, node.z, node.path_type.id(), bits(node.cost_malus)));
+                for node in profile.finder.evaluator_mut().neighbors_of(
+                    &region,
+                    Some(&mut level.cache),
+                    &mut profile.mob,
+                    pos,
+                ) {
+                    out.push(format!(
+                        "neighbor {} {}={},{},{},{},{}",
+                        words[1],
+                        words[2],
+                        node.x,
+                        node.y,
+                        node.z,
+                        node.path_type.id(),
+                        bits(node.cost_malus)
+                    ));
                 }
             }
             "malus" => malus(out, profiles.get(words[1]).expect("a known mob"), words[1]),
             "states" => states(out),
             "parallel" => {
-                let definition: Vec<&str> = definitions[words[1]].iter().map(String::as_str).collect();
+                let definition: Vec<&str> =
+                    definitions[words[1]].iter().map(String::as_str).collect();
                 let at = profiles[words[1]].mob.position;
                 parallel::compare(timings, &level, &definition, at, &words);
             }

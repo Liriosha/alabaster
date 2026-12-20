@@ -32,7 +32,10 @@ const NUMBERED: [&str; 2] = ["COM", "LPT"];
 fn reserved(name: &str) -> bool {
     let upper = name.to_uppercase();
     let stem = upper.split('.').next().unwrap_or_default();
-    let numbered = NUMBERED.iter().any(|prefix| stem.strip_prefix(prefix).is_some_and(|rest| matches!(rest.as_bytes(), [b'1'..=b'9'])));
+    let numbered = NUMBERED.iter().any(|prefix| {
+        stem.strip_prefix(prefix)
+            .is_some_and(|rest| matches!(rest.as_bytes(), [b'1'..=b'9']))
+    });
     name.ends_with('.') || RESERVED.contains(&stem) || numbered
 }
 
@@ -40,11 +43,19 @@ pub fn available_name(base: &str) -> io::Result<String> {
     let dir = Path::new(PROFILING_DIR);
     fs::create_dir_all(dir)?;
     let sanitized = sanitize_name(base);
-    let base = if reserved(&sanitized) { format!("_{sanitized}_") } else { sanitized };
+    let base = if reserved(&sanitized) {
+        format!("_{sanitized}_")
+    } else {
+        sanitized
+    };
     let base: String = base.chars().take(MAX_FILE_NAME - SUFFIX.len()).collect();
     let mut count = 0;
     loop {
-        let name = if count == 0 { format!("{base}{SUFFIX}") } else { format!("{base} ({count}){SUFFIX}") };
+        let name = if count == 0 {
+            format!("{base}{SUFFIX}")
+        } else {
+            format!("{base} ({count}){SUFFIX}")
+        };
         if !dir.join(&name).exists() {
             return Ok(name);
         }
@@ -67,13 +78,20 @@ pub struct Report {
 }
 
 pub fn write_report(name: &str, system: &str, report: &Report) -> io::Result<()> {
-    let temp = std::env::temp_dir().join(format!("{TEMP_PREFIX}{}", RandomState::new().hash_one(name)));
+    let temp = std::env::temp_dir().join(format!(
+        "{TEMP_PREFIX}{}",
+        RandomState::new().hash_one(name)
+    ));
     let files = report_files(&temp, report);
     let removed = fs::remove_dir_all(&temp);
     let files = files?;
     removed?;
     let mut entries: Vec<(&str, &[u8])> = vec![(SYSTEM_FILE, system.as_bytes())];
-    entries.extend(files.iter().map(|(path, text)| (path.as_str(), text.as_bytes())));
+    entries.extend(
+        files
+            .iter()
+            .map(|(path, text)| (path.as_str(), text.as_bytes())),
+    );
     let path = Path::new(PROFILING_DIR).join(name);
     fs::write(&path, stored_zip(&entries))?;
     log::info_from(log::IO_THREAD, &format!("Compressed to {}", path.display()));
@@ -86,18 +104,31 @@ fn report_files(temp: &Path, report: &Report) -> io::Result<Vec<(String, String)
     for (category, csv) in report.metrics.files() {
         let path = format!("{METRICS_DIR}/{category}.csv");
         write_temp(temp, &path, &csv)?;
-        log::info_from(log::IO_THREAD, &format!("Flushed metrics to {}", temp.join(&path).display()));
+        log::info_from(
+            log::IO_THREAD,
+            &format!("Flushed metrics to {}", temp.join(&path).display()),
+        );
         files.push((path, csv));
     }
     for deviation in &report.deviations {
         let stamp = strtime::format(DEVIATION_DATE, &deviation.time).unwrap_or_default();
         let path = format!("{DEVIATIONS_DIR}/{}@{stamp}.txt", deviation.tick);
-        let text = deviation.sections.report(&texts.header, witty_comment(&texts.comments), deviation.nanos, deviation.sections.ticks(deviation.tick));
+        let text = deviation.sections.report(
+            &texts.header,
+            witty_comment(&texts.comments),
+            deviation.nanos,
+            deviation.sections.ticks(deviation.tick),
+        );
         write_temp(temp, &path, &text)?;
         files.push((path, text));
     }
     if let Some((sections, nanos, ticks)) = &report.profile {
-        let text = sections.report(&texts.header, witty_comment(&texts.comments), *nanos, *ticks);
+        let text = sections.report(
+            &texts.header,
+            witty_comment(&texts.comments),
+            *nanos,
+            *ticks,
+        );
         write_temp(temp, PROFILE_FILE, &text)?;
         files.push((PROFILE_FILE.to_owned(), text));
     }

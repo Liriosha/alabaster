@@ -15,7 +15,12 @@ fn dist_sqr(a: [i32; 3], b: [i32; 3]) -> i64 {
     (0..3).map(|axis| i64::from(a[axis] - b[axis]).pow(2)).sum()
 }
 
-fn in_range(store: &Entities, (x0, y0, z0): (i32, i32, i32), (x1, y1, z1): (i32, i32, i32), level: &crate::world::Level) -> Vec<(i32, EntityListener)> {
+fn in_range(
+    store: &Entities,
+    (x0, y0, z0): (i32, i32, i32),
+    (x1, y1, z1): (i32, i32, i32),
+    level: &crate::world::Level,
+) -> Vec<(i32, EntityListener)> {
     let mut found = Vec::new();
     for x in x0..=x1 {
         for z in z0..=z1 {
@@ -46,10 +51,18 @@ impl Game {
         let center = containing(posted.position);
         let low = center.map(|axis| (axis - radius) >> 4);
         let high = center.map(|axis| (axis + radius) >> 4);
-        let listeners = in_range(&self.entities[level], (low[0], low[1], low[2]), (high[0], high[1], high[2]), &self.shared.world.levels[level]);
+        let listeners = in_range(
+            &self.entities[level],
+            (low[0], low[1], low[2]),
+            (high[0], high[1], high[2]),
+            &self.shared.world.levels[level],
+        );
         let mut heard = false;
         for (id, listener) in listeners {
-            let Some(entity) = self.entities[level].get(id).filter(|entity| !entity.removed) else {
+            let Some(entity) = self.entities[level]
+                .get(id)
+                .filter(|entity| !entity.removed)
+            else {
                 continue;
             };
             let reach = listener.radius();
@@ -76,7 +89,9 @@ impl Game {
             return;
         };
         match listener {
-            EntityListener::AllayVibration => mob::allay_hear_vibration(entity, &self.shared.world.levels[level], posted),
+            EntityListener::AllayVibration => {
+                mob::allay_hear_vibration(entity, &self.shared.world.levels[level], posted)
+            }
             EntityListener::WardenVibration => {}
             EntityListener::AllayJukebox => {
                 let jukebox = containing(posted.position);
@@ -107,7 +122,10 @@ impl Game {
         if let Some(peer) = self.peers.get_mut(&origin)
             && let Listener::Play(listener) = &mut peer.listener
         {
-            let scores = Scores { board: &mut self.scoreboard, to_others: &mut others };
+            let scores = Scores {
+                board: &mut self.scoreboard,
+                to_others: &mut others,
+            };
             listener.allay_dropped_item(pos, stack, &peer.commands, (&self.shared, scores.board));
         }
         self.flush_signals(origin);

@@ -3,7 +3,6 @@ use calcite_data::{ItemUseOnRule, empty_bucket, item_interaction};
 use calcite_items::{EquipmentSlot, ItemStack, Patch};
 use calcite_protocol::play::BlockHit;
 
-
 use super::PlayListener;
 use super::block_item::{Placed, Used};
 use super::igniting::Igniter;
@@ -13,7 +12,6 @@ use super::scores::Scores;
 use crate::game::Shared;
 use crate::physics::Aabb;
 use crate::world::blocks::Pos;
-
 
 impl PlayListener {
     pub(super) fn use_held_on(
@@ -25,7 +23,12 @@ impl PlayListener {
         shared: &mut Shared,
         scores: &mut Scores,
     ) -> Used {
-        let Some(mut stack) = self.inventory.item_by_slot(slot).filter(|stack| !stack.is_empty()).cloned() else {
+        let Some(mut stack) = self
+            .inventory
+            .item_by_slot(slot)
+            .filter(|stack| !stack.is_empty())
+            .cloned()
+        else {
             return Used::Pass;
         };
         if self.item_use.is_on_cooldown(&stack) {
@@ -62,40 +65,99 @@ impl PlayListener {
         }
         let before = stack.clone();
         let used = match item_interaction(stack.item).use_on {
-            ItemUseOnRule::Block => self.use_block_item_on(stack, hit, (slot, nearby.players), commands, shared, scores),
-            ItemUseOnRule::Plain => self.transform_with(stack, hit, (slot, nearby.players), commands, shared, scores),
+            ItemUseOnRule::Block => {
+                self.use_block_item_on(stack, hit, (slot, nearby.players), commands, shared, scores)
+            }
+            ItemUseOnRule::Plain => {
+                self.transform_with(stack, hit, (slot, nearby.players), commands, shared, scores)
+            }
             ItemUseOnRule::Honeycomb => self.wax_block(stack, hit, commands, shared, scores.board),
-            ItemUseOnRule::FlintAndSteel => self.ignite(Igniter::FlintAndSteel, stack, hit, slot, commands, shared, scores),
-            ItemUseOnRule::FireCharge => self.ignite(Igniter::FireCharge, stack, hit, slot, commands, shared, scores),
-            ItemUseOnRule::Shears => match self.shear_plant(stack, hit, slot, commands, shared, scores) {
-                Some(used) => used,
-                None => self.transform_with(stack, hit, (slot, nearby.players), commands, shared, scores),
-            },
+            ItemUseOnRule::FlintAndSteel => self.ignite(
+                Igniter::FlintAndSteel,
+                stack,
+                hit,
+                slot,
+                commands,
+                shared,
+                scores,
+            ),
+            ItemUseOnRule::FireCharge => self.ignite(
+                Igniter::FireCharge,
+                stack,
+                hit,
+                slot,
+                commands,
+                shared,
+                scores,
+            ),
+            ItemUseOnRule::Shears => {
+                match self.shear_plant(stack, hit, slot, commands, shared, scores) {
+                    Some(used) => used,
+                    None => self.transform_with(
+                        stack,
+                        hit,
+                        (slot, nearby.players),
+                        commands,
+                        shared,
+                        scores,
+                    ),
+                }
+            }
             ItemUseOnRule::EnderEye => self.place_eye(stack, hit.pos, commands, shared),
             ItemUseOnRule::BoneMeal => self.use_bone_meal(stack, hit, commands, shared),
             ItemUseOnRule::Lead => self.bind_leashes(hit.pos, &mut nearby.leash, shared),
             ItemUseOnRule::Rocket => self.launch_rocket(stack, hit, commands, shared),
             ItemUseOnRule::Map => match self.toggle_map_banner(stack, hit.pos, shared) {
                 Some(used) => used,
-                None => self.transform_with(stack, hit, (slot, nearby.players), commands, shared, scores),
+                None => self.transform_with(
+                    stack,
+                    hit,
+                    (slot, nearby.players),
+                    commands,
+                    shared,
+                    scores,
+                ),
             },
             ItemUseOnRule::Hanging => self.place_hanging(stack, hit, &mut nearby.placing, shared),
-            ItemUseOnRule::ArmorStand | ItemUseOnRule::EndCrystal | ItemUseOnRule::Minecart | ItemUseOnRule::Cushion => self.place_planned(stack, &mut nearby.placing, shared),
+            ItemUseOnRule::ArmorStand
+            | ItemUseOnRule::EndCrystal
+            | ItemUseOnRule::Minecart
+            | ItemUseOnRule::Cushion => self.place_planned(stack, &mut nearby.placing, shared),
             ItemUseOnRule::Compass => match self.lock_compass(stack, hit.pos, commands, shared) {
                 Some(used) => used,
-                None => self.transform_with(stack, hit, (slot, nearby.players), commands, shared, scores),
+                None => self.transform_with(
+                    stack,
+                    hit,
+                    (slot, nearby.players),
+                    commands,
+                    shared,
+                    scores,
+                ),
             },
             ItemUseOnRule::SolidBucket => {
-                let used = self.use_block_item_on(stack, hit, (slot, nearby.players), commands, shared, scores);
+                let used = self.use_block_item_on(
+                    stack,
+                    hit,
+                    (slot, nearby.players),
+                    commands,
+                    shared,
+                    scores,
+                );
                 if used.consumes() && !self.has_infinite_materials() {
                     *stack = ItemStack::new(empty_bucket(), 1, Patch::default());
                 }
                 used
             }
             ItemUseOnRule::Potion => self.pour_bottle(stack, hit, commands, shared),
-            ItemUseOnRule::DebugStick if self.debug_stick(stack, hit.pos, true, commands, shared) => Used::Success { to_self: false },
+            ItemUseOnRule::DebugStick
+                if self.debug_stick(stack, hit.pos, true, commands, shared) =>
+            {
+                Used::Success { to_self: false }
+            }
             ItemUseOnRule::DebugStick => Used::Fail,
-            ItemUseOnRule::SpawnEgg => self.hatch_on_block(stack, hit, &mut nearby.placing, (commands, shared)),
+            ItemUseOnRule::SpawnEgg => {
+                self.hatch_on_block(stack, hit, &mut nearby.placing, (commands, shared))
+            }
             ItemUseOnRule::Brush => self.start_brushing(stack, slot, shared),
             ItemUseOnRule::Pass => Used::Pass,
         };
@@ -124,15 +186,25 @@ impl PlayListener {
         match self.place_block_item(stack, hit, obstacles, commands, shared, scores.board) {
             Placed::Done => Used::Success { to_self: false },
             Placed::Unported => Used::Fail,
-            Placed::Failed => match self.transform_with(stack, hit, (slot, obstacles), commands, shared, scores) {
-                used if used.consumes() => used,
-                _ if stack.consumable().is_some() => self.consume_instead_of_placing(stack, slot, (commands, shared, scores)),
-                _ => Used::Fail,
-            },
+            Placed::Failed => {
+                match self.transform_with(stack, hit, (slot, obstacles), commands, shared, scores) {
+                    used if used.consumes() => used,
+                    _ if stack.consumable().is_some() => {
+                        self.consume_instead_of_placing(stack, slot, (commands, shared, scores))
+                    }
+                    _ => Used::Fail,
+                }
+            }
         }
     }
 
-    fn place_eye(&mut self, stack: &mut ItemStack, pos: Pos, commands: &Outbox, shared: &mut Shared) -> Used {
+    fn place_eye(
+        &mut self,
+        stack: &mut ItemStack,
+        pos: Pos,
+        commands: &Outbox,
+        shared: &mut Shared,
+    ) -> Used {
         let mut effects = Vec::new();
         if !shared.world.levels[self.level].place_eye(pos, &mut effects) {
             return Used::Pass;

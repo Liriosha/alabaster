@@ -40,19 +40,36 @@ impl MobCtx<'_> {
         if id == self.id {
             return self.fish().map_or(1, |fish| fish.school_size);
         }
-        self.store.get(id).and_then(fish_of).map_or(1, |fish| fish.school_size)
+        self.store
+            .get(id)
+            .and_then(fish_of)
+            .map_or(1, |fish| fish.school_size)
     }
 
     fn mate(&self, id: i32) -> Option<Schoolmate> {
         if id == self.id {
             let fish = self.fish()?;
-            let follower = fish.leader.and_then(|leader| self.glimpse(leader)).is_some_and(|leader| leader.alive);
-            return Some(Schoolmate { id, follower, can_be_followed: fish.school_size > 1 && fish.school_size < fish.max_school_size() });
+            let follower = fish
+                .leader
+                .and_then(|leader| self.glimpse(leader))
+                .is_some_and(|leader| leader.alive);
+            return Some(Schoolmate {
+                id,
+                follower,
+                can_be_followed: fish.school_size > 1 && fish.school_size < fish.max_school_size(),
+            });
         }
         let entity = self.store.get(id)?;
         let fish = fish_of(entity)?;
-        let follower = fish.leader.and_then(|leader| self.glimpse(leader)).is_some_and(|leader| leader.alive);
-        Some(Schoolmate { id, follower, can_be_followed: fish.school_size > 1 && fish.school_size < fish.max_school_size() })
+        let follower = fish
+            .leader
+            .and_then(|leader| self.glimpse(leader))
+            .is_some_and(|leader| leader.alive);
+        Some(Schoolmate {
+            id,
+            follower,
+            can_be_followed: fish.school_size > 1 && fish.school_size < fish.max_school_size(),
+        })
     }
 }
 
@@ -78,7 +95,13 @@ impl SchoolView for MobCtx<'_> {
         self.store
             .search_around(&area, self.id)
             .into_iter()
-            .filter(|&id| id == self.id || self.store.get(id).is_some_and(|other| other.kind == self.kind))
+            .filter(|&id| {
+                id == self.id
+                    || self
+                        .store
+                        .get(id)
+                        .is_some_and(|other| other.kind == self.kind)
+            })
             .filter_map(|id| self.mate(id))
             .collect()
     }
@@ -94,7 +117,8 @@ impl SchoolView for MobCtx<'_> {
             }
         }
         if follower != me || leader != me {
-            self.effects.push(Effect::School(Schooling::Join { follower, leader }));
+            self.effects
+                .push(Effect::School(Schooling::Join { follower, leader }));
         }
     }
 
@@ -111,12 +135,18 @@ impl FishView for MobCtx<'_> {
         let Some(fish) = self.fish() else {
             return true;
         };
-        !fish.schooling() || !fish.leader.and_then(|leader| self.glimpse(leader)).is_some_and(|leader| leader.alive)
+        !fish.schooling()
+            || !fish
+                .leader
+                .and_then(|leader| self.glimpse(leader))
+                .is_some_and(|leader| leader.alive)
     }
 }
 
 pub fn school(entity: &mut Entity, me: i32, schooling: &Schooling) {
-    let MobKind::Aquatic(Aquatic::Fish(fish)) = &mut super::super::mob_mut(&mut entity.behavior).kind else {
+    let MobKind::Aquatic(Aquatic::Fish(fish)) =
+        &mut super::super::mob_mut(&mut entity.behavior).kind
+    else {
         return;
     };
     match *schooling {
@@ -135,12 +165,15 @@ pub fn school(entity: &mut Entity, me: i32, schooling: &Schooling) {
 
 pub fn schooled(schooling: &Schooling, me: i32) -> Vec<i32> {
     match *schooling {
-        Schooling::Join { follower, leader } => [follower, leader].into_iter().filter(|&id| id != me).fold(Vec::new(), |mut ids, id| {
-            if !ids.contains(&id) {
-                ids.push(id);
-            }
-            ids
-        }),
+        Schooling::Join { follower, leader } => [follower, leader]
+            .into_iter()
+            .filter(|&id| id != me)
+            .fold(Vec::new(), |mut ids, id| {
+                if !ids.contains(&id) {
+                    ids.push(id);
+                }
+                ids
+            }),
         Schooling::Shrink(leader) => vec![leader],
     }
 }
@@ -152,13 +185,23 @@ const SCHOOL_CHECK_REACH: [f64; 3] = [8.0, 8.0, 8.0];
 pub fn school_tick(entity: &mut Entity, store: &Entities, level_random: &mut impl RandomSource) {
     let kind = entity.kind;
     let area = entity.body.area(entity.size()).inflate(SCHOOL_CHECK_REACH);
-    let MobKind::Aquatic(Aquatic::Fish(fish)) = &mut super::super::mob_mut(&mut entity.behavior).kind else {
+    let MobKind::Aquatic(Aquatic::Fish(fish)) =
+        &mut super::super::mob_mut(&mut entity.behavior).kind
+    else {
         return;
     };
-    if !fish.schooling() || fish.school_size <= 1 || level_random.next_int_bounded(SCHOOL_CHECK_ODDS) != SCHOOL_CHECK_HIT {
+    if !fish.schooling()
+        || fish.school_size <= 1
+        || level_random.next_int_bounded(SCHOOL_CHECK_ODDS) != SCHOOL_CHECK_HIT
+    {
         return;
     }
-    let neighbors = store.search(&area).into_iter().filter(|&id| store.get(id).is_some_and(|other| other.kind == kind)).count() + 1;
+    let neighbors = store
+        .search(&area)
+        .into_iter()
+        .filter(|&id| store.get(id).is_some_and(|other| other.kind == kind))
+        .count()
+        + 1;
     if neighbors <= 1 {
         fish.school_size = 1;
     }

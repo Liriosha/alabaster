@@ -9,8 +9,10 @@ use crate::brain::view::BrainMob;
 use crate::mob::{Fluid, MobView};
 
 const NONE: [(MemoryKind, MemoryStatus); 0] = [];
-const WALK_ABSENT_LOOK_PRESENT: [(MemoryKind, MemoryStatus); 2] =
-    [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent), (MemoryKind::LookTarget, MemoryStatus::ValuePresent)];
+const WALK_ABSENT_LOOK_PRESENT: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent),
+    (MemoryKind::LookTarget, MemoryStatus::ValuePresent),
+];
 
 pub struct Swim {
     chance: f32,
@@ -19,7 +21,10 @@ pub struct Swim {
 
 impl Swim {
     pub fn new(chance: f32) -> Swim {
-        Swim { chance, fluid: Fluid::Floatable }
+        Swim {
+            chance,
+            fluid: Fluid::Floatable,
+        }
     }
 
     pub fn in_fluid(chance: f32, fluid: Fluid) -> Swim {
@@ -58,7 +63,10 @@ pub struct CountDownCooldownTicks {
 
 impl CountDownCooldownTicks {
     pub fn new(cooldown: Memory<i32>) -> CountDownCooldownTicks {
-        CountDownCooldownTicks { cooldown, entry: [(cooldown.kind, MemoryStatus::ValuePresent)] }
+        CountDownCooldownTicks {
+            cooldown,
+            entry: [(cooldown.kind, MemoryStatus::ValuePresent)],
+        }
     }
 }
 
@@ -72,11 +80,16 @@ impl<C: BrainView> Task<C> for CountDownCooldownTicks {
     }
 
     fn can_still_use(&mut self, mob: &mut C, _time: i64) -> bool {
-        mob.memories().get_copy(self.cooldown).is_some_and(|ticks| ticks > 0)
+        mob.memories()
+            .get_copy(self.cooldown)
+            .is_some_and(|ticks| ticks > 0)
     }
 
     fn tick(&mut self, mob: &mut C, _time: i64) {
-        let ticks = mob.memories().get_copy(self.cooldown).expect("a running countdown has ticks left");
+        let ticks = mob
+            .memories()
+            .get_copy(self.cooldown)
+            .expect("a running countdown has ticks left");
         mob.memories_mut().set(self.cooldown, ticks - 1);
     }
 
@@ -105,7 +118,10 @@ pub struct EraseMemoryIf<P> {
 
 impl<P> EraseMemoryIf<P> {
     pub fn new(predicate: P, memory: MemoryKind) -> EraseMemoryIf<P> {
-        EraseMemoryIf { predicate, entry: [(memory, MemoryStatus::ValuePresent)] }
+        EraseMemoryIf {
+            predicate,
+            entry: [(memory, MemoryStatus::ValuePresent)],
+        }
     }
 }
 
@@ -131,17 +147,27 @@ pub struct SetWalkTargetFromLookTarget<P, S> {
 
 impl<S> SetWalkTargetFromLookTarget<Fixed<bool>, S> {
     pub fn new(speed: S, close_enough: i32) -> SetWalkTargetFromLookTarget<Fixed<bool>, S> {
-        SetWalkTargetFromLookTarget { can_set: Fixed(true), speed, close_enough }
+        SetWalkTargetFromLookTarget {
+            can_set: Fixed(true),
+            speed,
+            close_enough,
+        }
     }
 }
 
 impl<P, S> SetWalkTargetFromLookTarget<P, S> {
     pub fn when(can_set: P, speed: S, close_enough: i32) -> SetWalkTargetFromLookTarget<P, S> {
-        SetWalkTargetFromLookTarget { can_set, speed, close_enough }
+        SetWalkTargetFromLookTarget {
+            can_set,
+            speed,
+            close_enough,
+        }
     }
 }
 
-impl<C: BrainView, P: ByMob<C, bool>, S: ByMob<C, f32>> Trigger<C> for SetWalkTargetFromLookTarget<P, S> {
+impl<C: BrainView, P: ByMob<C, bool>, S: ByMob<C, f32>> Trigger<C>
+    for SetWalkTargetFromLookTarget<P, S>
+{
     fn conditions(&self) -> &Conditions {
         &WALK_ABSENT_LOOK_PRESENT
     }
@@ -150,8 +176,15 @@ impl<C: BrainView, P: ByMob<C, bool>, S: ByMob<C, f32>> Trigger<C> for SetWalkTa
         if !self.can_set.of(mob) {
             return false;
         }
-        let target = mob.memories().get_copy(LOOK_TARGET).expect("the look target is present");
-        let walk = WalkTarget { target, speed: self.speed.of(mob), close_enough: self.close_enough };
+        let target = mob
+            .memories()
+            .get_copy(LOOK_TARGET)
+            .expect("the look target is present");
+        let walk = WalkTarget {
+            target,
+            speed: self.speed.of(mob),
+            close_enough: self.close_enough,
+        };
         mob.memories_mut().set(WALK_TARGET, walk);
         true
     }

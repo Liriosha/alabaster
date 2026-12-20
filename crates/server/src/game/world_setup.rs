@@ -1,4 +1,6 @@
-use calcite_data::game_rule_ids::{ADVANCE_TIME, ADVANCE_WEATHER, SPAWN_WANDERING_TRADERS, TNT_EXPLODES};
+use calcite_data::game_rule_ids::{
+    ADVANCE_TIME, ADVANCE_WEATHER, SPAWN_WANDERING_TRADERS, TNT_EXPLODES,
+};
 use calcite_world::RuleValue;
 
 use super::Game;
@@ -6,7 +8,12 @@ use super::Game;
 const OVERWORLD_CLOCK: &str = "minecraft:overworld";
 const NOON: &str = "minecraft:noon";
 const SPECTATOR: u8 = 3;
-const STILL_RULES: [usize; 4] = [ADVANCE_WEATHER, ADVANCE_TIME, SPAWN_WANDERING_TRADERS, TNT_EXPLODES];
+const STILL_RULES: [usize; 4] = [
+    ADVANCE_WEATHER,
+    ADVANCE_TIME,
+    SPAWN_WANDERING_TRADERS,
+    TNT_EXPLODES,
+];
 
 impl Game {
     pub(super) fn prepare_world(&mut self) {

@@ -1,9 +1,9 @@
 use std::net::IpAddr;
 
-use serde_json::Value;
 use calcite_java::uuid::{checked_uuid, uuid_to_string};
 use calcite_java::{hash_map_order, string_hash, url_encode};
 use calcite_protocol::{Property, group_by_name};
+use serde_json::Value;
 
 use super::Services;
 use super::discovery::Service;
@@ -28,7 +28,10 @@ impl Services {
         server_id: &str,
         ip: Option<IpAddr>,
     ) -> Result<Option<Profile>, JoinFailure> {
-        let mut arguments = vec![("username", name.to_owned()), ("serverId", server_id.to_owned())];
+        let mut arguments = vec![
+            ("username", name.to_owned()),
+            ("serverId", server_id.to_owned()),
+        ];
         if let Some(ip) = ip {
             arguments.push(("ip", log::host_address(ip)));
         }
@@ -48,14 +51,26 @@ impl Services {
     pub fn fetch_profile(&self, id: u128) -> Option<Profile> {
         let fetched = self
             .url(Service::Session, PROFILE_BY_ID)
-            .map(|url| with_query(&url.replace(PROFILE_ID, &format!("{id:032x}")), &[("unsigned", "false".to_owned())]))
+            .map(|url| {
+                with_query(
+                    &url.replace(PROFILE_ID, &format!("{id:032x}")),
+                    &[("unsigned", "false".to_owned())],
+                )
+            })
             .and_then(|url| self.http.get(&url));
         match fetched {
             Ok(Some(body)) => fetched_profile(&body),
             Ok(None) => None,
             Err(failure) => {
-                log::warn_from(&super::current_thread(), &format!("Couldn't look up profile properties for {}
-{}", uuid_to_string(id), failure.exception()));
+                log::warn_from(
+                    &super::current_thread(),
+                    &format!(
+                        "Couldn't look up profile properties for {}
+{}",
+                        uuid_to_string(id),
+                        failure.exception()
+                    ),
+                );
                 None
             }
         }

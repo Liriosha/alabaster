@@ -34,7 +34,10 @@ const HITS: &[&str] = &[
     "damage @e[tag=wet,limit=1] 3 minecraft:arrow by @e[tag=third,limit=1]",
     "damage @e[tag=dry,limit=1] 2 minecraft:explosion by @e[tag=third,limit=1]",
 ];
-const OPERATOR_HIT: &[&str] = &["damage @e[tag=wet,limit=1] 1 minecraft:generic by @s", "data get entity @s Health"];
+const OPERATOR_HIT: &[&str] = &[
+    "damage @e[tag=wet,limit=1] 1 minecraft:generic by @s",
+    "data get entity @s Health",
+];
 const KILLS: &[&str] = &["kill @e[tag=dry,limit=1]", "kill @e[tag=elder,limit=1]"];
 const DYING_TICKS: u64 = 25;
 const CLEAR: &[&str] = &["kill @e[type=!player]"];
@@ -61,7 +64,10 @@ const VAULT: &[&str] = &[
 const PREY: &str = r#"summon squid 28.5 -61 0.5 {NoAI:1b,Health:6f,Rotation:[0f,0f],attributes:[{id:"minecraft:knockback_resistance",base:1.0d}]}"#;
 const HUNTER: &str = "summon guardian 24.5 -61 0.5 {PersistenceRequired:1b,Rotation:[-90f,0f]}";
 const HUNT_TICKS: u64 = 300;
-const HUNT_CHECKS: &[&str] = &["execute if entity @e[type=squid]", "execute if entity @e[type=guardian,nbt={Health:30.0f}]"];
+const HUNT_CHECKS: &[&str] = &[
+    "execute if entity @e[type=squid]",
+    "execute if entity @e[type=guardian,nbt={Health:30.0f}]",
+];
 const SHRINE: &[&str] = &[
     "gamerule random_tick_speed 0",
     "gamerule mob_drops false",
@@ -82,11 +88,19 @@ const CURSE_CHECKS: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "guardians", &[(OPERATOR, thorns), (OPERATOR, laser), (OPERATOR, curse)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "guardians",
+        &[(OPERATOR, thorns), (OPERATOR, laser), (OPERATOR, curse)],
+    )
 }
 
 fn hide_guardian_moves(session: &mut Session) {
-    session.transcript.hidden_mover_kinds.extend([type_id(GUARDIAN), type_id(ELDER)]);
+    session
+        .transcript
+        .hidden_mover_kinds
+        .extend([type_id(GUARDIAN), type_id(ELDER)]);
 }
 
 fn thorns(session: &mut Session) {

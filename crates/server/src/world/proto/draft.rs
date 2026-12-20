@@ -1,11 +1,13 @@
 use calcite_data::{Block, BlockState};
 use calcite_nbt::{Compound, Tag};
+use calcite_world::{Container, ContainerKind, HeightPacking, Palette, biome_registry, ceil_log2};
 use calcite_worldgen::blending::OldArea;
 use calcite_worldgen::block_entity::BlockEntity;
-use calcite_worldgen::ticks::{Tick, Ticks};
 use calcite_worldgen::chunk::{NARROW_BITS, SECTION_BIOMES, SECTION_BLOCKS, SectionPalette};
-use calcite_worldgen::{Biome, BlockBiomes, ChunkBiomes, ChunkStatus as RawStatus, HeightmapKind, ProtoChunk};
-use calcite_world::{Container, ContainerKind, HeightPacking, Palette, biome_registry, ceil_log2};
+use calcite_worldgen::ticks::{Tick, Ticks};
+use calcite_worldgen::{
+    Biome, BlockBiomes, ChunkBiomes, ChunkStatus as RawStatus, HeightmapKind, ProtoChunk,
+};
 
 use super::{Heightmap, PENDING, Proto, SavedRetrogen};
 use crate::world::block_entities::{Spawner, occupant};
@@ -29,9 +31,20 @@ pub(super) fn saved_tags(generated: &Generated) -> [Tag; 3] {
     let post_processing = generated
         .post_processing
         .iter()
-        .map(|offsets| Tag::List(offsets.iter().map(|&offset| Tag::Short(offset as i16)).collect()))
+        .map(|offsets| {
+            Tag::List(
+                offsets
+                    .iter()
+                    .map(|&offset| Tag::Short(offset as i16))
+                    .collect(),
+            )
+        })
         .collect();
-    [ticks(&generated.blocks, block_name), ticks(&generated.fluids, fluid_name), Tag::List(post_processing)]
+    [
+        ticks(&generated.blocks, block_name),
+        ticks(&generated.fluids, fluid_name),
+        Tag::List(post_processing),
+    ]
 }
 
 impl Draft {
@@ -44,16 +57,31 @@ impl Draft {
             let blocks = &section.blocks;
             match &blocks.palette {
                 Palette::Single(value) if *value == u32::from(BlockState::AIR.id()) => {}
-                Palette::Single(value) => raw.load_section_ids(index, vec![block_state(*value)], 0, Box::new([0; SECTION_BLOCKS])),
+                Palette::Single(value) => raw.load_section_ids(
+                    index,
+                    vec![block_state(*value)],
+                    0,
+                    Box::new([0; SECTION_BLOCKS]),
+                ),
                 Palette::Indirect(entries) if blocks.bits <= NARROW_BITS => {
                     let mut ids = Box::new([0; SECTION_BLOCKS]);
                     blocks.unpack_ids_into(&mut ids[..]);
-                    raw.load_section_ids(index, entries.iter().map(|&id| block_state(id)).collect(), blocks.bits, ids)
+                    raw.load_section_ids(
+                        index,
+                        entries.iter().map(|&id| block_state(id)).collect(),
+                        blocks.bits,
+                        ids,
+                    )
                 }
-                Palette::Indirect(entries) => {
-                    raw.load_section_blocks(index, entries.iter().map(|&id| block_state(id)).collect(), blocks.bits, |slot| blocks.id_at(slot))
+                Palette::Indirect(entries) => raw.load_section_blocks(
+                    index,
+                    entries.iter().map(|&id| block_state(id)).collect(),
+                    blocks.bits,
+                    |slot| blocks.id_at(slot),
+                ),
+                Palette::Global => {
+                    raw.load_section_blocks(index, Vec::new(), blocks.bits, |slot| blocks.get(slot))
                 }
-                Palette::Global => raw.load_section_blocks(index, Vec::new(), blocks.bits, |slot| blocks.get(slot)),
             }
             raw.load_section_biomes(index, block_biomes(&section.biomes));
         }
@@ -77,7 +105,11 @@ impl Draft {
         }
         let mut mark = |index: usize, offset: i32| {
             let section_y = chunk.min_y + index as i32 * 16;
-            raw.mark_for_post_processing(offset & 15, section_y + (offset >> 4 & 15), offset >> 8 & 15);
+            raw.mark_for_post_processing(
+                offset & 15,
+                section_y + (offset >> 4 & 15),
+                offset >> 8 & 15,
+            );
         };
         match (&generated, &proto.post_processing) {
             (Some(generated), _) => {
@@ -111,9 +143,13 @@ impl Draft {
                 *raw.fluid_ticks_mut() = generated.fluids;
             }
             None => {
-                load_ticks(raw.block_ticks_mut(), &chunk.kept.block_ticks, |name| Block::from_name(name).map(|block| block.id()));
+                load_ticks(raw.block_ticks_mut(), &chunk.kept.block_ticks, |name| {
+                    Block::from_name(name).map(|block| block.id())
+                });
                 load_ticks(raw.fluid_ticks_mut(), &chunk.kept.fluid_ticks, |name| {
-                    calcite_data::registry(FLUIDS).and_then(|fluids| fluids.id_of(name)).and_then(|id| u16::try_from(id).ok())
+                    calcite_data::registry(FLUIDS)
+                        .and_then(|fluids| fluids.id_of(name))
+                        .and_then(|id| u16::try_from(id).ok())
                 });
             }
         }
@@ -135,9 +171,15 @@ impl Draft {
                 continue;
             }
             match source.palette() {
-                SectionPalette::Air => section.replace_blocks(Container::single(u32::from(BlockState::AIR.id()))),
-                SectionPalette::Narrow { palette, bits: 0, .. } => section.replace_blocks(Container::single(u32::from(palette[0].id()))),
-                SectionPalette::Narrow { palette, ids, bits } => section.replace_blocks_narrow(palette, ids, bits),
+                SectionPalette::Air => {
+                    section.replace_blocks(Container::single(u32::from(BlockState::AIR.id())))
+                }
+                SectionPalette::Narrow {
+                    palette, bits: 0, ..
+                } => section.replace_blocks(Container::single(u32::from(palette[0].id()))),
+                SectionPalette::Narrow { palette, ids, bits } => {
+                    section.replace_blocks_narrow(palette, ids, bits)
+                }
                 SectionPalette::Wide(states) => section.replace_blocks(Container::from_ids(
                     ContainerKind::Blocks,
                     Palette::Global,
@@ -155,7 +197,8 @@ impl Draft {
                     continue;
                 }
                 for (column, slot) in heights.iter_mut().enumerate() {
-                    *slot = (raw.first_available(raw_k, (column & 15) as i32, (column >> 4) as i32) - raw.min_y()) as u16;
+                    *slot = (raw.first_available(raw_k, (column & 15) as i32, (column >> 4) as i32)
+                        - raw.min_y()) as u16;
                 }
                 *proto.heightmap_mut(kind) = pack_heights(proto.chunk.height_packing(), &heights);
                 if !proto.present.contains(&kind) {
@@ -163,9 +206,23 @@ impl Draft {
                 }
             }
         }
-        let previous: Vec<Option<[i32; 3]>> = proto.chunk.block_entities.iter().map(saved_position).collect();
-        let mut entities: Vec<([i32; 3], Compound)> = raw.block_entities().iter().map(|(&position, entity)| (position, block_entity(position, entity))).collect();
-        entities.sort_by_key(|(position, _)| previous.iter().position(|old| *old == Some(*position)).unwrap_or(usize::MAX));
+        let previous: Vec<Option<[i32; 3]>> = proto
+            .chunk
+            .block_entities
+            .iter()
+            .map(saved_position)
+            .collect();
+        let mut entities: Vec<([i32; 3], Compound)> = raw
+            .block_entities()
+            .iter()
+            .map(|(&position, entity)| (position, block_entity(position, entity)))
+            .collect();
+        entities.sort_by_key(|(position, _)| {
+            previous
+                .iter()
+                .position(|old| *old == Some(*position))
+                .unwrap_or(usize::MAX)
+        });
         proto.chunk.block_entities = entities.into_iter().map(|(_, tag)| tag).collect();
         proto.created_block_entities = raw.created_block_entities().to_vec();
         proto.chunk.kept.block_ticks = None;
@@ -174,7 +231,9 @@ impl Draft {
         proto.generated = Some(Box::new(Generated {
             blocks: named(raw.block_ticks(), block_name),
             fluids: named(raw.fluid_ticks(), fluid_name),
-            post_processing: (0..raw.section_count()).map(|index| raw.post_processing(index).into()).collect(),
+            post_processing: (0..raw.section_count())
+                .map(|index| raw.post_processing(index).into())
+                .collect(),
         }));
         proto
     }
@@ -207,7 +266,12 @@ fn biome_container(biomes: &BlockBiomes) -> Container {
         return Container::single(u32::from(palette[0]));
     }
     let entries = palette.iter().map(|&biome| u32::from(biome)).collect();
-    Container::from_ids(ContainerKind::Biomes, Palette::Indirect(entries), biomes.bits(), |slot| biomes.id(slot) as u32)
+    Container::from_ids(
+        ContainerKind::Biomes,
+        Palette::Indirect(entries),
+        biomes.bits(),
+        |slot| biomes.id(slot) as u32,
+    )
 }
 
 fn noise_containers(grid: &ChunkBiomes) -> Vec<Container> {
@@ -217,7 +281,12 @@ fn noise_containers(grid: &ChunkBiomes) -> Vec<Container> {
             let biomes = grid.section(index);
             let mut container = Container::single(u32::from(biomes[0]));
             for (slot, &biome) in biomes.iter().enumerate() {
-                container.get_and_set(ContainerKind::NoiseBiomes, global_bits, slot, u32::from(biome));
+                container.get_and_set(
+                    ContainerKind::NoiseBiomes,
+                    global_bits,
+                    slot,
+                    u32::from(biome),
+                );
             }
             container
         })
@@ -226,7 +295,10 @@ fn noise_containers(grid: &ChunkBiomes) -> Vec<Container> {
 
 fn raw_status(status: ChunkStatus) -> RawStatus {
     match status {
-        ChunkStatus::Empty | ChunkStatus::StructureStarts | ChunkStatus::StructureReferences | ChunkStatus::NoiseBiomes => RawStatus::Empty,
+        ChunkStatus::Empty
+        | ChunkStatus::StructureStarts
+        | ChunkStatus::StructureReferences
+        | ChunkStatus::NoiseBiomes => RawStatus::Empty,
         ChunkStatus::Biomes => RawStatus::Biomes,
         ChunkStatus::Terrain => RawStatus::Terrain,
         _ => RawStatus::Features,
@@ -245,11 +317,18 @@ fn raw_kind(kind: Heightmap) -> HeightmapKind {
 }
 
 fn block_state(id: u32) -> BlockState {
-    u16::try_from(id).ok().and_then(BlockState::from_id).unwrap_or(BlockState::AIR)
+    u16::try_from(id)
+        .ok()
+        .and_then(BlockState::from_id)
+        .unwrap_or(BlockState::AIR)
 }
 
 fn unpack_quart(slot: usize) -> [i32; 3] {
-    [(slot & 3) as i32, (slot >> 4 & 3) as i32, (slot >> 2 & 3) as i32]
+    [
+        (slot & 3) as i32,
+        (slot >> 4 & 3) as i32,
+        (slot >> 2 & 3) as i32,
+    ]
 }
 
 fn unpack_heights(packing: HeightPacking, longs: &[u64]) -> [u16; 256] {
@@ -273,7 +352,9 @@ fn block_entity([x, y, z]: [i32; 3], entity: &BlockEntity) -> Compound {
     let mut tag = Compound::new();
     let id = match entity {
         BlockEntity::Pending => PENDING,
-        BlockEntity::Container { kind, .. } | BlockEntity::Other(kind) | BlockEntity::Loaded { kind, .. } => type_name(*kind),
+        BlockEntity::Container { kind, .. }
+        | BlockEntity::Other(kind)
+        | BlockEntity::Loaded { kind, .. } => type_name(*kind),
         BlockEntity::Spawner { .. } => "minecraft:mob_spawner",
         BlockEntity::Beehive { .. } => "minecraft:beehive",
         BlockEntity::Gateway { .. } => "minecraft:end_gateway",
@@ -283,7 +364,10 @@ fn block_entity([x, y, z]: [i32; 3], entity: &BlockEntity) -> Compound {
     tag.insert("y".to_owned(), Tag::Int(y));
     tag.insert("z".to_owned(), Tag::Int(z));
     match entity {
-        BlockEntity::Container { loot_table: Some((table, seed)), .. } => {
+        BlockEntity::Container {
+            loot_table: Some((table, seed)),
+            ..
+        } => {
             tag.insert("LootTable".to_owned(), Tag::String((*table).to_owned()));
             tag.insert("LootTableSeed".to_owned(), Tag::Long(*seed));
         }
@@ -297,7 +381,10 @@ fn block_entity([x, y, z]: [i32; 3], entity: &BlockEntity) -> Compound {
             }
         }
         BlockEntity::Beehive { bees } => {
-            tag.insert("bees".to_owned(), Tag::List(bees.iter().map(|&ticks| occupant(ticks)).collect()));
+            tag.insert(
+                "bees".to_owned(),
+                Tag::List(bees.iter().map(|&ticks| occupant(ticks)).collect()),
+            );
         }
         BlockEntity::Spawner { entity } => Spawner::generated(*entity).save(&mut tag),
         BlockEntity::Loaded { data, .. } => {
@@ -323,7 +410,13 @@ fn loaded_block_entity(tag: &Compound) -> Option<([i32; 3], BlockEntity)> {
         return Some((position, BlockEntity::Pending));
     }
     let kind = calcite_data::registry(BLOCK_ENTITY_TYPES)?.id_of(id)?;
-    Some((position, BlockEntity::Loaded { kind: u16::try_from(kind).ok()?, data: Box::new(tag.clone()) }))
+    Some((
+        position,
+        BlockEntity::Loaded {
+            kind: u16::try_from(kind).ok()?,
+            data: Box::new(tag.clone()),
+        },
+    ))
 }
 
 fn load_ticks(into: &mut Ticks, saved: &Option<Tag>, kind: impl Fn(&str) -> Option<u16>) {
@@ -334,11 +427,21 @@ fn load_ticks(into: &mut Ticks, saved: &Option<Tag>, kind: impl Fn(&str) -> Opti
         let Tag::Compound(tick) = tick else {
             continue;
         };
-        let (Some(name), Some(x), Some(y), Some(z)) = (tick.string("i"), tick.int("x"), tick.int("y"), tick.int("z")) else {
+        let (Some(name), Some(x), Some(y), Some(z)) = (
+            tick.string("i"),
+            tick.int("x"),
+            tick.int("y"),
+            tick.int("z"),
+        ) else {
             continue;
         };
         if let Some(kind) = kind(name) {
-            into.schedule(Tick { kind, position: [x, y, z], priority: tick.int("p").unwrap_or(0), delay: tick.int("t").unwrap_or(0) });
+            into.schedule(Tick {
+                kind,
+                position: [x, y, z],
+                priority: tick.int("p").unwrap_or(0),
+                delay: tick.int("t").unwrap_or(0),
+            });
         }
     }
 }

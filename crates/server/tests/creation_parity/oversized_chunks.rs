@@ -16,8 +16,14 @@ fn scene() -> String {
     let mut random = LegacyRandom::new(SEED);
     let mut scene = String::from("forceload add 0 0\n");
     for index in 0..BLOCKS {
-        let command: String = (0..COMMAND_LENGTH).map(|_| char::from(ALPHABET[random.next_int_bounded(ALPHABET.len() as i32) as usize])).collect();
-        scene.push_str(&format!("setblock {} -60 {} minecraft:command_block{{Command:\"say {command}\"}}\n", index % 16, index / 16));
+        let command: String = (0..COMMAND_LENGTH)
+            .map(|_| char::from(ALPHABET[random.next_int_bounded(ALPHABET.len() as i32) as usize]))
+            .collect();
+        scene.push_str(&format!(
+            "setblock {} -60 {} minecraft:command_block{{Command:\"say {command}\"}}\n",
+            index % 16,
+            index / 16
+        ));
     }
     scene.push_str("stop\n");
     scene
@@ -26,15 +32,39 @@ fn scene() -> String {
 #[test]
 fn oversized_chunks_go_to_external_files() {
     let _slot = Slot::take();
-    let dirs = [scratch_dir("creation-oversized-vanilla"), scratch_dir("creation-oversized-ours")];
+    let dirs = [
+        scratch_dir("creation-oversized-vanilla"),
+        scratch_dir("creation-oversized-ours"),
+    ];
     for dir in &dirs {
         launch::prepare(dir, &format!("{BASE_PROPERTIES}{PROPERTIES}"));
     }
     let scene = scene();
     thread::scope(|scope| {
-        scope.spawn(|| launch::start_and_type(launch::vanilla(&dirs[0], &["nogui"]), &dirs[0], "vanilla", true, &scene));
-        scope.spawn(|| launch::start_and_type(launch::ours(&dirs[1], &["nogui"]), &dirs[1], "our server", true, &scene));
+        scope.spawn(|| {
+            launch::start_and_type(
+                launch::vanilla(&dirs[0], &["nogui"]),
+                &dirs[0],
+                "vanilla",
+                true,
+                &scene,
+            )
+        });
+        scope.spawn(|| {
+            launch::start_and_type(
+                launch::ours(&dirs[1], &["nogui"]),
+                &dirs[1],
+                "our server",
+                true,
+                &scene,
+            )
+        });
     });
     let failures = startup::compare_after_ready(&dirs[0], &dirs[1], &THREADS);
-    assert!(failures.is_empty(), "oversized chunks: {} differences\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "oversized chunks: {} differences\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }

@@ -2,9 +2,9 @@ use std::net::SocketAddr;
 use std::thread;
 use std::time::Duration;
 
+use super::igniting::STOKER;
 use super::join::{Session, Transcript, compare_transcripts, join};
 use super::pair::management_port;
-use super::igniting::STOKER;
 use super::players::OPERATOR;
 use super::tape::on_vanilla;
 use super::ws::Client;
@@ -25,7 +25,11 @@ const CHANGES: &[(&str, &str, &str)] = &[
     ("grows the view past the client's", "view_distance", "9"),
     ("shortens the simulation", "simulation_distance", "3"),
     ("keeps the simulation", "simulation_distance", "3"),
-    ("changes the default game mode", "game_mode", "\"adventure\""),
+    (
+        "changes the default game mode",
+        "game_mode",
+        "\"adventure\"",
+    ),
     ("forces the game mode", "force_game_mode", "true"),
     ("changes the forced game mode", "game_mode", "\"spectator\""),
     ("stops forcing", "force_game_mode", "false"),
@@ -34,7 +38,8 @@ const CHANGES: &[(&str, &str, &str)] = &[
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     let (vanilla, ours) = thread::scope(|scope| {
-        let vanilla = scope.spawn(|| on_vanilla(vanilla, &format!("scenarios {GROUP}"), || play(vanilla)));
+        let vanilla =
+            scope.spawn(|| on_vanilla(vanilla, &format!("scenarios {GROUP}"), || play(vanilla)));
         let ours = play(ours);
         (vanilla.join().expect("the vanilla session"), ours)
     });
@@ -62,10 +67,17 @@ fn change_settings(session: &mut Session, address: SocketAddr) {
     session.step("sees the management server kick Stoker", &[], SETTLE);
     client.send(SYNC);
     let after = client.until(SYNCED);
-    session.transcript.note(format!("management frames before the reply {:?}, the reply {reply}, after it {:?}", about_players(before), about_players(after)));
+    session.transcript.note(format!(
+        "management frames before the reply {:?}, the reply {reply}, after it {:?}",
+        about_players(before),
+        about_players(after)
+    ));
     drop(stoker);
 }
 
 fn about_players(frames: Vec<String>) -> Vec<String> {
-    frames.into_iter().filter(|frame| frame.contains("notification/players/")).collect()
+    frames
+        .into_iter()
+        .filter(|frame| frame.contains("notification/players/"))
+        .collect()
 }

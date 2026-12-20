@@ -31,7 +31,13 @@ fn unit_cube([x, y, z]: [i32; 3]) -> Aabb {
 }
 
 impl Game {
-    pub(super) fn take_carried_block(&mut self, level: usize, id: i32, block: [i32; 3], state: BlockState) {
+    pub(super) fn take_carried_block(
+        &mut self,
+        level: usize,
+        id: i32,
+        block: [i32; 3],
+        state: BlockState,
+    ) {
         let source = self.entities[level].get(id).map(super::vibration_source);
         let world = &mut self.shared.world.levels[level];
         world.remove_block(block);
@@ -40,13 +46,23 @@ impl Game {
     }
 
     pub(super) fn leave_carried_block(&mut self, level: usize, id: i32, block: [i32; 3]) {
-        let Some(carried) = self.entities[level].get(id).and_then(|entity| mob::carried_block(&entity.data)) else {
+        let Some(carried) = self.entities[level]
+            .get(id)
+            .and_then(|entity| mob::carried_block(&entity.data))
+        else {
             return;
         };
-        let updated = self.shared.world.levels[level].update_from_neighbour_shapes_ticking(carried, block);
+        let updated =
+            self.shared.world.levels[level].update_from_neighbour_shapes_ticking(carried, block);
         let area = unit_cube(block);
-        let crowded = self.entities[level].search(&area).into_iter().any(|other| other != id)
-            || self.player_marks(level).iter().any(|mark| !mark.spectator && mark.area.intersects(&area));
+        let crowded = self.entities[level]
+            .search(&area)
+            .into_iter()
+            .any(|other| other != id)
+            || self
+                .player_marks(level)
+                .iter()
+                .any(|mark| !mark.spectator && mark.area.intersects(&area));
         if crowded || !can_place(&self.shared.world.levels[level], block, updated) {
             self.send_level_events(level);
             return;
@@ -62,13 +78,25 @@ impl Game {
             return;
         };
         let origin = entity.body.position;
-        let special = calcite_world::special_multiplier(self.shared.world.effective_difficulty(level, entity.body.block_position()));
+        let special = calcite_world::special_multiplier(
+            self.shared
+                .world
+                .effective_difficulty(level, entity.body.block_position()),
+        );
         let mut tool = default_stack(FAKE_TOOL).expect("vanilla has diamond axes");
         enchant_with_provider(&mut tool, LOOT_PROVIDER, &mut entity.random, special);
         let mut this = mob::loot_facts(entity, &self.shared.world.levels[level]);
         self.complete_own_facts(level, id, &mut this);
-        let params = EntityParams { this, ..EntityParams::default() };
-        let drops = self.shared.world.levels[level].block_loot_at(state, origin, &tool, LootBreaker::Known(&params));
+        let params = EntityParams {
+            this,
+            ..EntityParams::default()
+        };
+        let drops = self.shared.world.levels[level].block_loot_at(
+            state,
+            origin,
+            &tool,
+            LootBreaker::Known(&params),
+        );
         for stack in drops {
             self.spawn_at_location(level, stack, origin);
         }

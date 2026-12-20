@@ -9,8 +9,9 @@ use crate::decode::{Decoding, decode, record};
 use crate::encode::encode;
 use crate::hash::{entries, hash};
 use crate::schema::{
-    Custom, Dispatch, FLOAT, Field, HolderSetShape, Kinds, POSITIVE_FLOAT, POSITIVE_INT, Preset, Schema, by_name, case, defaulted, holder, inline, int_range,
-    non_empty_list, optional, required,
+    Custom, Dispatch, FLOAT, Field, HolderSetShape, Kinds, POSITIVE_FLOAT, POSITIVE_INT, Preset,
+    Schema, by_name, case, defaulted, holder, inline, int_range, non_empty_list, optional,
+    required,
 };
 use crate::text::{converted, dynamic};
 use crate::value::Value;
@@ -18,7 +19,11 @@ use crate::value::Value;
 const DIALOGS: &str = "minecraft:dialog";
 
 pub static DIALOG: Schema = holder(DIALOGS, &DIALOG_DIRECT);
-static DIALOG_LIST: Schema = Schema::Holders(HolderSetShape { registry: DIALOGS, inline: &DIALOG_DIRECT, always_list: false });
+static DIALOG_LIST: Schema = Schema::Holders(HolderSetShape {
+    registry: DIALOGS,
+    inline: &DIALOG_DIRECT,
+    always_list: false,
+});
 static WIDTH: Schema = int_range(1, 1024);
 static ITEM_SIDE: Schema = int_range(1, 256);
 static TEXT_HEIGHT: Schema = int_range(1, 512);
@@ -35,7 +40,11 @@ impl Custom for Checked {
         json::map(input).flat_map(|members| self.decode_members(decoding, members))
     }
 
-    fn decode_members<'a>(&self, decoding: &Decoding, members: &'a Members) -> DataResult<'a, Value> {
+    fn decode_members<'a>(
+        &self,
+        decoding: &Decoding,
+        members: &'a Members,
+    ) -> DataResult<'a, Value> {
         let check = self.check;
         record(decoding, self.fields, members).flat_map(move |value| match check(&value) {
             Some(message) => DataResult::error(move || message),
@@ -61,7 +70,9 @@ pub struct VariableName;
 impl Custom for VariableName {
     fn decode<'a>(&self, _: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
         json::string(input).flat_map(|name| {
-            if name.encode_utf16().all(|unit| char::from_u32(u32::from(unit)).is_some_and(|c| c.is_alphanumeric() || c == '_')) {
+            if name.encode_utf16().all(|unit| {
+                char::from_u32(u32::from(unit)).is_some_and(|c| c.is_alphanumeric() || c == '_')
+            }) {
                 DataResult::Success(Value::String(name.to_owned()))
             } else {
                 DataResult::error(move || format!("{name} is not a valid input name"))
@@ -98,8 +109,13 @@ const SPACE: u16 = 32;
 const UNDERSCORE: u16 = 95;
 
 fn chat_error(text: &str) -> Option<String> {
-    let disallowed = text.encode_utf16().find(|&unit| unit < SPACE || unit == DELETE || unit == SECTION_SIGN)?;
-    Some(format!("Disallowed chat character: '{}'", char::from_u32(u32::from(disallowed)).unwrap_or(char::REPLACEMENT_CHARACTER)))
+    let disallowed = text
+        .encode_utf16()
+        .find(|&unit| unit < SPACE || unit == DELETE || unit == SECTION_SIGN)?;
+    Some(format!(
+        "Disallowed chat character: '{}'",
+        char::from_u32(u32::from(disallowed)).unwrap_or(char::REPLACEMENT_CHARACTER)
+    ))
 }
 
 fn template_problem(input: &str) -> Option<String> {
@@ -111,7 +127,10 @@ fn template_problem(input: &str) -> Option<String> {
                 return Some("Unterminated macro variable".to_owned());
             };
             let variable = &input[at + 2..end];
-            if !variable.encode_utf16().all(|unit| is_letter_or_digit(unit) || unit == UNDERSCORE) {
+            if !variable
+                .encode_utf16()
+                .all(|unit| is_letter_or_digit(unit) || unit == UNDERSCORE)
+            {
                 return Some(format!("Invalid macro variable name '{variable}'"));
             }
             start = end + 1;
@@ -127,9 +146,13 @@ fn template_error(input: &str) -> Option<String> {
     template_problem(input).map(|problem| format!("Failed to parse template {input}: {problem}"))
 }
 
-static URL: Schema = Schema::Custom(&ValidString { check: calcite_java::uri::untrusted_link_error });
+static URL: Schema = Schema::Custom(&ValidString {
+    check: calcite_java::uri::untrusted_link_error,
+});
 static CHAT_STRING: Schema = Schema::Custom(&ValidString { check: chat_error });
-static TEMPLATE: Schema = Schema::Custom(&ValidString { check: template_error });
+static TEMPLATE: Schema = Schema::Custom(&ValidString {
+    check: template_error,
+});
 
 pub struct Payload;
 
@@ -149,7 +172,9 @@ pub struct Components;
 impl Custom for Components {
     fn decode<'a>(&self, _: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
         let tag = converted(input);
-        decode_patch(&Stored, &tag).detach().map(move |_| Value::Nbt(tag))
+        decode_patch(&Stored, &tag)
+            .detach()
+            .map(move |_| Value::Nbt(tag))
     }
 
     fn encode(&self, value: &Value) -> Tag {
@@ -166,7 +191,11 @@ pub struct ItemTemplate;
 static ITEM_FIELDS: Schema = Schema::Record(&[
     required("id", &ITEM),
     defaulted("count", &COUNT, Preset::Int(1)),
-    defaulted("components", &Schema::Custom(&Components), Preset::Built(|| Value::Nbt(Tag::Compound(Compound::new())))),
+    defaulted(
+        "components",
+        &Schema::Custom(&Components),
+        Preset::Built(|| Value::Nbt(Tag::Compound(Compound::new()))),
+    ),
 ]);
 
 impl Custom for ItemTemplate {
@@ -174,7 +203,11 @@ impl Custom for ItemTemplate {
         let full = decode(decoding, &ITEM_FIELDS, input);
         either(full, || decode(decoding, &ITEM, input)).map(|found| match found {
             Either::Left(value) => value,
-            Either::Right(item) => Value::Record(vec![Some(item), Some(Value::Int(1)), Some(Value::Nbt(Tag::Compound(Compound::new())))]),
+            Either::Right(item) => Value::Record(vec![
+                Some(item),
+                Some(Value::Int(1)),
+                Some(Value::Nbt(Tag::Compound(Compound::new()))),
+            ]),
         })
     }
 
@@ -187,7 +220,10 @@ impl Custom for ItemTemplate {
     }
 }
 
-static PLAIN_FIELDS: Schema = Schema::Record(&[required("contents", &Schema::Text), defaulted("width", &WIDTH, Preset::Int(200))]);
+static PLAIN_FIELDS: Schema = Schema::Record(&[
+    required("contents", &Schema::Text),
+    defaulted("width", &WIDTH, Preset::Int(200)),
+]);
 
 pub struct PlainMessage;
 
@@ -230,21 +266,37 @@ static BODY: Schema = Schema::Dispatch(Dispatch {
 static BODIES: Schema = Schema::Compact(&BODY);
 
 fn range_check(value: &Value) -> Option<String> {
-    let (start, end) = (f64::from(value.at(0).float()), f64::from(value.at(1).float()));
+    let (start, end) = (
+        f64::from(value.at(0).float()),
+        f64::from(value.at(1).float()),
+    );
     let initial = f64::from(value.field(2)?.float());
     let (min, max) = (start.min(end), start.max(end));
     let shown = calcite_java::double_to_string;
-    (initial < min || initial > max).then(|| format!("Initial value {} is outside of range [{}, {}]", shown(initial), shown(min), shown(max)))
+    (initial < min || initial > max).then(|| {
+        format!(
+            "Initial value {} is outside of range [{}, {}]",
+            shown(initial),
+            shown(min),
+            shown(max)
+        )
+    })
 }
 
 fn options_check(value: &Value) -> Option<String> {
-    let initial = value.at(1).items().iter().filter(|entry| entry.at(2).boolean()).count();
+    let initial = value
+        .at(1)
+        .items()
+        .iter()
+        .filter(|entry| entry.at(2).boolean())
+        .count();
     (initial > 1).then(|| "Multiple initial values".to_owned())
 }
 
 fn text_check(value: &Value) -> Option<String> {
     let initial = value.at(3).text().encode_utf16().count();
-    (initial > value.at(4).int() as usize).then(|| "Default text length exceeds allowed size".to_owned())
+    (initial > value.at(4).int() as usize)
+        .then(|| "Default text length exceeds allowed size".to_owned())
 }
 
 static OPTION_FIELDS: Schema = Schema::Record(&[
@@ -260,7 +312,11 @@ impl Custom for OptionEntry {
         let full = decode(decoding, &OPTION_FIELDS, input);
         either(full, || json::string(input).map(str::to_owned)).map(|found| match found {
             Either::Left(value) => value,
-            Either::Right(id) => Value::Record(vec![Some(Value::String(id)), None, Some(Value::Bool(false))]),
+            Either::Right(id) => Value::Record(vec![
+                Some(Value::String(id)),
+                None,
+                Some(Value::Bool(false)),
+            ]),
         })
     }
 
@@ -274,9 +330,17 @@ impl Custom for OptionEntry {
 }
 
 static OPTIONS: Schema = non_empty_list(&Schema::Custom(&OptionEntry));
-static MULTILINE: Schema = Schema::Record(&[optional("max_lines", &POSITIVE_INT), optional("height", &TEXT_HEIGHT)]);
+static MULTILINE: Schema = Schema::Record(&[
+    optional("max_lines", &POSITIVE_INT),
+    optional("height", &TEXT_HEIGHT),
+]);
 static RANGE: Schema = Schema::Custom(&Checked {
-    fields: &[required("start", &FLOAT), required("end", &FLOAT), optional("initial", &FLOAT), optional("step", &POSITIVE_FLOAT)],
+    fields: &[
+        required("start", &FLOAT),
+        required("end", &FLOAT),
+        optional("initial", &FLOAT),
+        optional("step", &POSITIVE_FLOAT),
+    ],
     check: range_check,
 });
 
@@ -298,7 +362,11 @@ static CONTROL: Schema = Schema::Dispatch(Dispatch {
             &Schema::Record(&[
                 defaulted("width", &WIDTH, Preset::Int(200)),
                 required("label", &Schema::Text),
-                defaulted("label_format", &Schema::String, Preset::Str("options.generic_value")),
+                defaulted(
+                    "label_format",
+                    &Schema::String,
+                    Preset::Str("options.generic_value"),
+                ),
                 inline(&RANGE),
             ]),
         ),
@@ -330,32 +398,76 @@ static CONTROL: Schema = Schema::Dispatch(Dispatch {
         ),
     ],
 });
-static INPUT: Schema = Schema::Record(&[required("key", &Schema::Custom(&VariableName)), inline(&CONTROL)]);
+static INPUT: Schema = Schema::Record(&[
+    required("key", &Schema::Custom(&VariableName)),
+    inline(&CONTROL),
+]);
 static INPUTS: Schema = crate::schema::list(&INPUT);
 
 static ACTION: Schema = Schema::Dispatch(Dispatch {
     key: "type",
     kinds: Kinds::Registry("minecraft:dialog_action_type"),
     cases: &[
-        case("minecraft:open_url", &Schema::Record(&[required("url", &URL)])),
-        case("minecraft:run_command", &Schema::Record(&[required("command", &CHAT_STRING)])),
-        case("minecraft:suggest_command", &Schema::Record(&[required("command", &CHAT_STRING)])),
-        case("minecraft:show_dialog", &Schema::Record(&[required("dialog", &DIALOG)])),
-        case("minecraft:change_page", &Schema::Record(&[required("page", &POSITIVE_INT)])),
-        case("minecraft:copy_to_clipboard", &Schema::Record(&[required("value", &Schema::String)])),
-        case("minecraft:custom", &Schema::Record(&[required("id", &Schema::Identifier), optional("payload", &Schema::Custom(&Payload))])),
-        case("minecraft:dynamic/run_command", &Schema::Record(&[required("template", &TEMPLATE)])),
-        case("minecraft:dynamic/custom", &Schema::Record(&[required("id", &Schema::Identifier), optional("additions", &Schema::Custom(&Payload))])),
+        case(
+            "minecraft:open_url",
+            &Schema::Record(&[required("url", &URL)]),
+        ),
+        case(
+            "minecraft:run_command",
+            &Schema::Record(&[required("command", &CHAT_STRING)]),
+        ),
+        case(
+            "minecraft:suggest_command",
+            &Schema::Record(&[required("command", &CHAT_STRING)]),
+        ),
+        case(
+            "minecraft:show_dialog",
+            &Schema::Record(&[required("dialog", &DIALOG)]),
+        ),
+        case(
+            "minecraft:change_page",
+            &Schema::Record(&[required("page", &POSITIVE_INT)]),
+        ),
+        case(
+            "minecraft:copy_to_clipboard",
+            &Schema::Record(&[required("value", &Schema::String)]),
+        ),
+        case(
+            "minecraft:custom",
+            &Schema::Record(&[
+                required("id", &Schema::Identifier),
+                optional("payload", &Schema::Custom(&Payload)),
+            ]),
+        ),
+        case(
+            "minecraft:dynamic/run_command",
+            &Schema::Record(&[required("template", &TEMPLATE)]),
+        ),
+        case(
+            "minecraft:dynamic/custom",
+            &Schema::Record(&[
+                required("id", &Schema::Identifier),
+                optional("additions", &Schema::Custom(&Payload)),
+            ]),
+        ),
     ],
 });
 
-static BUTTON_DATA: Schema = Schema::Record(&[required("label", &Schema::Text), optional("tooltip", &Schema::Text), defaulted("width", &WIDTH, Preset::Int(150))]);
+static BUTTON_DATA: Schema = Schema::Record(&[
+    required("label", &Schema::Text),
+    optional("tooltip", &Schema::Text),
+    defaulted("width", &WIDTH, Preset::Int(150)),
+]);
 static BUTTON: Schema = Schema::Record(&[inline(&BUTTON_DATA), optional("action", &ACTION)]);
 static BUTTONS: Schema = non_empty_list(&BUTTON);
 const OK_BUTTON: Preset = Preset::Built(|| {
     let mut ok = Compound::new();
     ok.insert("translate".to_owned(), Tag::String("gui.ok".to_owned()));
-    let data = Value::Record(vec![Some(Value::Text(Tag::Compound(ok))), None, Some(Value::Int(150))]);
+    let data = Value::Record(vec![
+        Some(Value::Text(Tag::Compound(ok))),
+        None,
+        Some(Value::Int(150)),
+    ]);
     Value::Record(vec![Some(data), None])
 });
 const DIALOG_ACTIONS: Schema = Schema::Enum(&["close", "none", "wait_for_response"]);
@@ -383,10 +495,18 @@ pub static DIALOG_DIRECT: Schema = Schema::Dispatch(Dispatch {
     key: "type",
     kinds: Kinds::Registry("minecraft:dialog_type"),
     cases: &[
-        case("minecraft:notice", &Schema::Record(&[inline(&COMMON), defaulted("action", &BUTTON, OK_BUTTON)])),
+        case(
+            "minecraft:notice",
+            &Schema::Record(&[inline(&COMMON), defaulted("action", &BUTTON, OK_BUTTON)]),
+        ),
         case(
             "minecraft:server_links",
-            &Schema::Record(&[inline(&COMMON), optional("exit_action", &BUTTON), COLUMNS, defaulted("button_width", &WIDTH, Preset::Int(150))]),
+            &Schema::Record(&[
+                inline(&COMMON),
+                optional("exit_action", &BUTTON),
+                COLUMNS,
+                defaulted("button_width", &WIDTH, Preset::Int(150)),
+            ]),
         ),
         case(
             "minecraft:dialog_list",
@@ -398,7 +518,22 @@ pub static DIALOG_DIRECT: Schema = Schema::Dispatch(Dispatch {
                 defaulted("button_width", &WIDTH, Preset::Int(150)),
             ]),
         ),
-        case("minecraft:multi_action", &Schema::Record(&[inline(&COMMON), required("actions", &BUTTONS), optional("exit_action", &BUTTON), COLUMNS])),
-        case("minecraft:confirmation", &Schema::Record(&[inline(&COMMON), required("yes", &BUTTON), required("no", &BUTTON)])),
+        case(
+            "minecraft:multi_action",
+            &Schema::Record(&[
+                inline(&COMMON),
+                required("actions", &BUTTONS),
+                optional("exit_action", &BUTTON),
+                COLUMNS,
+            ]),
+        ),
+        case(
+            "minecraft:confirmation",
+            &Schema::Record(&[
+                inline(&COMMON),
+                required("yes", &BUTTON),
+                required("no", &BUTTON),
+            ]),
+        ),
     ],
 });

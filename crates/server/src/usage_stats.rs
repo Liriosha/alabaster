@@ -45,7 +45,11 @@ impl UsageStats {
         let mut bytes = [0u8; SESSION_BYTES];
         getrandom::fill(&mut bytes).ok()?;
         let session = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
-        Some(UsageStats { endpoint, session, next: Instant::now() + FIRST_REPORT })
+        Some(UsageStats {
+            endpoint,
+            session,
+            next: Instant::now() + FIRST_REPORT,
+        })
     }
 
     pub fn due(&self, now: Instant) -> bool {
@@ -67,11 +71,13 @@ impl UsageStats {
             "uptime_s": system_info::uptime().as_secs(),
         });
         let endpoint = self.endpoint;
-        let spawned = thread::Builder::new().name(THREAD.to_owned()).spawn(move || {
-            if let Err(error) = post(&format!("{endpoint}{USAGE_PATH}"), &body) {
-                warn_once(&error);
-            }
-        });
+        let spawned = thread::Builder::new()
+            .name(THREAD.to_owned())
+            .spawn(move || {
+                if let Err(error) = post(&format!("{endpoint}{USAGE_PATH}"), &body) {
+                    warn_once(&error);
+                }
+            });
         if let Err(error) = spawned {
             warn_once(&error.to_string());
         }
@@ -106,7 +112,11 @@ fn post(endpoint: &str, body: &Value) -> Result<(), String> {
         .send(body.to_string().as_bytes())
         .map_err(|error| error.to_string())?;
     let status = response.status();
-    if status.is_success() { Ok(()) } else { Err(format!("the stats server answered {status}")) }
+    if status.is_success() {
+        Ok(())
+    } else {
+        Err(format!("the stats server answered {status}"))
+    }
 }
 
 fn warn_once(error: &str) {

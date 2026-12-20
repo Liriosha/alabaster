@@ -12,11 +12,16 @@ pub(super) fn all_match(values: &[f32], pred: impl Fn(f32) -> bool) -> bool {
 
 impl Program {
     #[inline]
-    pub(crate) fn is_zero_external(&self, ctx: &SamplerContext, id: NodeId, volume: &Volume) -> bool {
+    pub(crate) fn is_zero_external(
+        &self,
+        ctx: &SamplerContext,
+        id: NodeId,
+        volume: &Volume,
+    ) -> bool {
         match &self.nodes[id as usize] {
-            Node::External(field, fallback) if *fallback == 0.0 => {
-                ctx.field(*field).is_none_or(|sampler| sampler.is_zero_in(volume))
-            }
+            Node::External(field, fallback) if *fallback == 0.0 => ctx
+                .field(*field)
+                .is_none_or(|sampler| sampler.is_zero_in(volume)),
             _ => false,
         }
     }
@@ -31,7 +36,9 @@ impl Program {
     ) {
         match &self.nodes[id as usize] {
             Node::Zip(left, right, op) => {
-                self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| op.apply(value, right));
+                self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| {
+                    op.apply(value, right)
+                });
             }
             Node::Add(left, right) => {
                 if self.is_zero_external(ctx, *right, volume) {
@@ -40,24 +47,54 @@ impl Program {
                 if self.is_zero_external(ctx, *left, volume) {
                     return self.sample_wanted(ctx, *right, out, volume, mask);
                 }
-                self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| value + right);
+                self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| {
+                    value + right
+                });
             }
             Node::Sub(left, right) => {
-                self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| value + -right);
+                self.zip_volume(ctx, [*left, *right], out, (volume, mask), |value, right| {
+                    value + -right
+                });
             }
             Node::Mul(left, right) => {
-                self.zero_short_circuit_volume(ctx, [*left, *right], out, (volume, mask), |a, b| a * b);
+                self.zero_short_circuit_volume(
+                    ctx,
+                    [*left, *right],
+                    out,
+                    (volume, mask),
+                    |a, b| a * b,
+                );
             }
             Node::Div(left, right) => {
-                self.zero_short_circuit_volume(ctx, [*left, *right], out, (volume, mask), |a, b| a / b);
+                self.zero_short_circuit_volume(
+                    ctx,
+                    [*left, *right],
+                    out,
+                    (volume, mask),
+                    |a, b| a / b,
+                );
             }
             Node::Min(left, right, right_min) => {
                 let bound = *right_min;
-                self.extrema_volume(ctx, [*left, *right], out, (volume, mask), |v| v <= bound, |second, v| second < v);
+                self.extrema_volume(
+                    ctx,
+                    [*left, *right],
+                    out,
+                    (volume, mask),
+                    |v| v <= bound,
+                    |second, v| second < v,
+                );
             }
             Node::Max(left, right, right_max) => {
                 let bound = *right_max;
-                self.extrema_volume(ctx, [*left, *right], out, (volume, mask), |v| v >= bound, |second, v| second > v);
+                self.extrema_volume(
+                    ctx,
+                    [*left, *right],
+                    out,
+                    (volume, mask),
+                    |v| v >= bound,
+                    |second, v| second > v,
+                );
             }
             Node::LerpConstFirst(alpha, first, second) => {
                 self.sample_wanted(ctx, *alpha, out, volume, mask);
@@ -72,7 +109,13 @@ impl Program {
                     }
                 }
                 let mut seconds = ctx.take(volume.len());
-                if self.sample_branch(ctx, *second, &mut seconds, (volume, mask), (&*out, |alpha| alpha != 0.0)) {
+                if self.sample_branch(
+                    ctx,
+                    *second,
+                    &mut seconds,
+                    (volume, mask),
+                    (&*out, |alpha| alpha != 0.0),
+                ) {
                     lerp_const_first_slice(out, *first, &seconds);
                 } else {
                     out.fill(*first);
@@ -92,7 +135,13 @@ impl Program {
                     }
                 }
                 let mut firsts = ctx.take(volume.len());
-                if self.sample_branch(ctx, *first, &mut firsts, (volume, mask), (&*out, |alpha| alpha != 1.0)) {
+                if self.sample_branch(
+                    ctx,
+                    *first,
+                    &mut firsts,
+                    (volume, mask),
+                    (&*out, |alpha| alpha != 1.0),
+                ) {
                     lerp_const_second_slice(out, &firsts, *second);
                 } else {
                     out.fill(*second);
@@ -112,14 +161,26 @@ impl Program {
                     }
                 }
                 let mut firsts = ctx.take(volume.len());
-                let ran_first = self.sample_branch(ctx, *first, &mut firsts, (volume, mask), (&*out, |alpha| alpha != 1.0));
+                let ran_first = self.sample_branch(
+                    ctx,
+                    *first,
+                    &mut firsts,
+                    (volume, mask),
+                    (&*out, |alpha| alpha != 1.0),
+                );
                 if !ran_first {
                     ctx.give(firsts);
                     self.sample_wanted(ctx, *second, out, volume, mask);
                     return;
                 }
                 let mut seconds = ctx.take(volume.len());
-                let ran_second = self.sample_branch(ctx, *second, &mut seconds, (volume, mask), (&*out, |alpha| alpha != 0.0));
+                let ran_second = self.sample_branch(
+                    ctx,
+                    *second,
+                    &mut seconds,
+                    (volume, mask),
+                    (&*out, |alpha| alpha != 0.0),
+                );
                 if !ran_second {
                     out.copy_from_slice(&firsts);
                 } else {
@@ -151,16 +212,27 @@ impl Program {
                         return;
                     }
                 }
-                let ran_in = self.sample_branch(ctx, *in_range, out, (volume, mask), (&inputs, inside));
+                let ran_in =
+                    self.sample_branch(ctx, *in_range, out, (volume, mask), (&inputs, inside));
                 if !ran_in {
                     self.sample_wanted(ctx, *out_of_range, out, volume, mask);
                     ctx.give(inputs);
                     return;
                 }
                 let mut outside = ctx.take(volume.len());
-                if self.sample_branch(ctx, *out_of_range, &mut outside, (volume, mask), (&inputs, |v| !inside(v))) {
+                if self.sample_branch(
+                    ctx,
+                    *out_of_range,
+                    &mut outside,
+                    (volume, mask),
+                    (&inputs, |v| !inside(v)),
+                ) {
                     for ((value, &input), &outside) in out.iter_mut().zip(&inputs).zip(&outside) {
-                        *value = if input >= min && input < max { *value } else { outside };
+                        *value = if input >= min && input < max {
+                            *value
+                        } else {
+                            outside
+                        };
                     }
                 }
                 ctx.give(outside);
@@ -185,7 +257,13 @@ impl Program {
                     }
                 }
                 let mut belows = ctx.take(volume.len());
-                let ran_below = self.sample_branch(ctx, *below, &mut belows, (volume, mask), (&*out, |value| value < threshold));
+                let ran_below = self.sample_branch(
+                    ctx,
+                    *below,
+                    &mut belows,
+                    (volume, mask),
+                    (&*out, |value| value < threshold),
+                );
                 if !ran_below {
                     ctx.give(belows);
                     self.sample_wanted(ctx, *above, out, volume, mask);
@@ -213,7 +291,13 @@ impl Program {
                 for (index, function) in functions.iter().enumerate() {
                     let mut buffer = ctx.take(volume.len());
                     let chosen = |value: f32| select(thresholds, value) == index;
-                    self.sample_branch(ctx, *function, &mut buffer, (volume, mask), (&*out, chosen));
+                    self.sample_branch(
+                        ctx,
+                        *function,
+                        &mut buffer,
+                        (volume, mask),
+                        (&*out, chosen),
+                    );
                     buffers.push(buffer);
                 }
                 for (index, value) in out.iter_mut().enumerate() {
@@ -245,7 +329,13 @@ impl Program {
             return;
         }
         let mut seconds = ctx.take(volume.len());
-        if self.sample_branch(ctx, right, &mut seconds, (volume, mask), (&*out, |v| v != 0.0)) {
+        if self.sample_branch(
+            ctx,
+            right,
+            &mut seconds,
+            (volume, mask),
+            (&*out, |v| v != 0.0),
+        ) {
             for (value, &second) in out.iter_mut().zip(&seconds) {
                 let v = *value;
                 *value = if v == 0.0 { 0.0 } else { op(v, second) };
@@ -280,7 +370,13 @@ impl Program {
             return;
         }
         let mut seconds = ctx.take(volume.len());
-        if self.sample_branch(ctx, right, &mut seconds, (volume, mask), (&*out, |v| !left_wins(v))) {
+        if self.sample_branch(
+            ctx,
+            right,
+            &mut seconds,
+            (volume, mask),
+            (&*out, |v| !left_wins(v)),
+        ) {
             for (value, &second) in out.iter_mut().zip(&seconds) {
                 let v = *value;
                 if !left_wins(v) && take_right(second, v) {
@@ -306,7 +402,10 @@ impl Program {
             } else {
                 match mask {
                     None => selector.iter().any(|&value| chosen(value)),
-                    Some(mask) => selector.iter().zip(mask).any(|(&value, &parent)| parent && chosen(value)),
+                    Some(mask) => selector
+                        .iter()
+                        .zip(mask)
+                        .any(|(&value, &parent)| parent && chosen(value)),
                 }
             };
             if any {

@@ -44,7 +44,12 @@ const LONG_STEP: u64 = 80;
 const LONG_STEPS: usize = 8;
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "geysers", &[(OPERATOR, run_geysers)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "geysers",
+        &[(OPERATOR, run_geysers)],
+    )
 }
 
 fn run_geysers(session: &mut Session) {
@@ -57,7 +62,10 @@ fn run_geysers(session: &mut Session) {
     run(session, WATER);
     run(session, RIDERS);
     step_ticks_at_once(session, 20);
-    run(session, &["kill @e[type=pig,x=2.5,y=-60,z=4.5,distance=..3]"]);
+    run(
+        session,
+        &["kill @e[type=pig,x=2.5,y=-60,z=4.5,distance=..3]"],
+    );
     for _ in 0..LONG_STEPS {
         step_ticks_at_once(session, LONG_STEP);
     }

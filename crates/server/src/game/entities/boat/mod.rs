@@ -2,20 +2,23 @@ mod seats;
 mod tick;
 mod water;
 
-use calcite_data::entity_data_ids::{ABSTRACT_BOAT_DATA_ID_BUBBLE_TIME, ABSTRACT_BOAT_DATA_ID_PADDLE_LEFT, ABSTRACT_BOAT_DATA_ID_PADDLE_RIGHT};
+use calcite_data::entity_data_ids::{
+    ABSTRACT_BOAT_DATA_ID_BUBBLE_TIME, ABSTRACT_BOAT_DATA_ID_PADDLE_LEFT,
+    ABSTRACT_BOAT_DATA_ID_PADDLE_RIGHT,
+};
 use calcite_data::entity_is;
 use calcite_nbt::Tag;
 
 use calcite_protocol::play::EntityValue;
 
 use super::data::SynchedData;
-use crate::game::value_input::Input;
 use super::entity::{Behavior, Entity};
 use super::mob::{Held, Interacted, Interactor, Swing};
 use super::riding::can_add_passenger;
 use super::tick::Effect;
 use super::vehicle::Cargo;
 use crate::game::play::body::{Physique, Place};
+use crate::game::value_input::Input;
 use crate::physics::Aabb;
 
 pub use seats::{BoatSeat, Rider, clamp_rider, dismount_location, escape_vector, seat};
@@ -29,7 +32,10 @@ const AIR_DRAG: f32 = 1.0;
 const CHEST_RAFT: &str = "ChestRaft";
 const BUBBLE_TIME: u8 = ABSTRACT_BOAT_DATA_ID_BUBBLE_TIME;
 const CHEST_SIZE: usize = 27;
-const PADDLES: [u8; 2] = [ABSTRACT_BOAT_DATA_ID_PADDLE_LEFT, ABSTRACT_BOAT_DATA_ID_PADDLE_RIGHT];
+const PADDLES: [u8; 2] = [
+    ABSTRACT_BOAT_DATA_ID_PADDLE_LEFT,
+    ABSTRACT_BOAT_DATA_ID_PADDLE_RIGHT,
+];
 
 pub struct BoatState {
     pub raft: bool,
@@ -80,7 +86,9 @@ impl BoatState {
 }
 
 pub fn passenger_cover(boat: &Entity) -> Option<Aabb> {
-    state(boat).filter(|boat| !boat.under_water()).map(|_| boat.bounding_box())
+    state(boat)
+        .filter(|boat| !boat.under_water())
+        .map(|_| boat.bounding_box())
 }
 
 pub fn is_boat(kind: usize) -> bool {
@@ -89,7 +97,12 @@ pub fn is_boat(kind: usize) -> bool {
 
 pub fn create(id: i32, kind: usize) -> Option<Entity> {
     let data = SynchedData::of_type(kind)?;
-    Some(Entity::new(id, kind, Behavior::Boat(Box::new(BoatState::new(kind))), data))
+    Some(Entity::new(
+        id,
+        kind,
+        Behavior::Boat(Box::new(BoatState::new(kind))),
+        data,
+    ))
 }
 
 pub fn has_enough_space_for(boat: &Entity, width: f32) -> bool {
@@ -129,27 +142,50 @@ pub fn save(entity: &Entity, put: &mut impl FnMut(&str, Tag)) {
 }
 
 pub fn interact(entity: &Entity, player: &Interactor, aboard: bool) -> Interacted {
-    let rides = state(entity).is_some_and(|boat| !boat.out_of_control()) && !player.secondary && !aboard && can_add_passenger(entity);
+    let rides = state(entity).is_some_and(|boat| !boat.out_of_control())
+        && !player.secondary
+        && !aboard
+        && can_add_passenger(entity);
     if rides {
-        return Interacted { swing: Some(Swing::Predicted), held: Held::Kept, effects: vec![Effect::Ride(player.uuid)] };
+        return Interacted {
+            swing: Some(Swing::Predicted),
+            held: Held::Kept,
+            effects: vec![Effect::Ride(player.uuid)],
+        };
     }
     let chest = state(entity).is_some_and(|boat| boat.chest);
     if !chest || (can_add_passenger(entity) && !player.secondary) {
         return Interacted::pass();
     }
-    Interacted { swing: Some(Swing::Predicted), held: Held::Kept, effects: vec![Effect::OpenChest(player.uuid)] }
+    Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Kept,
+        effects: vec![Effect::OpenChest(player.uuid)],
+    }
 }
 
 pub fn physique(entity: &Entity) -> Physique {
-    entity.physique(tick::GRAVITY, tick::MOVEMENT_OFFSET).dragged(AIR_DRAG).emitting_events().falling_like_boat(entity.vehicle.is_some())
+    entity
+        .physique(tick::GRAVITY, tick::MOVEMENT_OFFSET)
+        .dragged(AIR_DRAG)
+        .emitting_events()
+        .falling_like_boat(entity.vehicle.is_some())
 }
 
 pub fn gravity(entity: &Entity) -> f64 {
     entity.gravity(tick::GRAVITY)
 }
 
-pub fn steered_fall(entity: &mut Entity, place: &Place, context: &calcite_physics::CollisionContext, movement: [f64; 3], on_ground: bool) {
-    entity.body.check_supporting_block(place, context, on_ground, Some(movement));
+pub fn steered_fall(
+    entity: &mut Entity,
+    place: &Place,
+    context: &calcite_physics::CollisionContext,
+    movement: [f64; 3],
+    on_ground: bool,
+) {
+    entity
+        .body
+        .check_supporting_block(place, context, on_ground, Some(movement));
     let multiplier = entity.wetness.contact.fall_distance_multiplier();
     entity.body.add_fall(movement[1], multiplier);
     let delta_y = entity.body.delta[1];

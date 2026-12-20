@@ -10,7 +10,10 @@ use super::players::OPERATOR;
 use super::scenario::compare_scattered_scenarios;
 use super::sight::punch;
 
-const PHASE_TIMED_SOUNDS: [&str; 2] = ["minecraft:block.conduit.ambient", "minecraft:block.conduit.ambient.short"];
+const PHASE_TIMED_SOUNDS: [&str; 2] = [
+    "minecraft:block.conduit.ambient",
+    "minecraft:block.conduit.ambient.short",
+];
 const SETTLE: Duration = Duration::from_millis(1500);
 const DYING: Duration = Duration::from_millis(3500);
 const AFFECTED_STEP: u64 = 60;
@@ -25,12 +28,70 @@ const AMBIENT_WATER: &str = ".ambient_water";
 const RANDOM_MOB_SOUNDS: [&str; 1] = ["minecraft:item.wolf_armor.damage"];
 const WOLF_AMBIENTS: [&str; 3] = [".pant", ".whine", ".growl"];
 const PARTICLE_TYPES: &str = "minecraft:particle_type";
-const SCATTERED_PARTICLES: [&str; 5] = ["minecraft:happy_villager", "minecraft:pause_mob_growth", "minecraft:reset_mob_growth", "minecraft:splash", "minecraft:bubble"];
-const MOB_VOICES: [&str; 27] = [AMBIENT, AMBIENT_LAND, AMBIENT_WATER, ".hurt_water", ".death_water", ".yes", ".no", ".trade", ".hurt", ".hurt_closed", ".hurt_land", ".death", ".death_land", ".eat", ".egg", ".pant", ".whine", ".growl", ".flop", ".angry", ".blow_up", ".blow_out", ".squirt", ".dash", ".dash_land", ".dash_ready", ".dash_ready_land"];
-const CUBE_MOBS: [&str; 4] = ["entity.slime", "entity.magma_cube", "entity.sulfur_cube", "entity.small_sulfur_cube"];
-const CUBE_VOICES: [&str; 9] = [".hurt", ".hurt_small", ".death", ".death_small", ".squish", ".squish_small", ".jump", ".jump_small", ".attack"];
+const SCATTERED_PARTICLES: [&str; 5] = [
+    "minecraft:happy_villager",
+    "minecraft:pause_mob_growth",
+    "minecraft:reset_mob_growth",
+    "minecraft:splash",
+    "minecraft:bubble",
+];
+const MOB_VOICES: [&str; 27] = [
+    AMBIENT,
+    AMBIENT_LAND,
+    AMBIENT_WATER,
+    ".hurt_water",
+    ".death_water",
+    ".yes",
+    ".no",
+    ".trade",
+    ".hurt",
+    ".hurt_closed",
+    ".hurt_land",
+    ".death",
+    ".death_land",
+    ".eat",
+    ".egg",
+    ".pant",
+    ".whine",
+    ".growl",
+    ".flop",
+    ".angry",
+    ".blow_up",
+    ".blow_out",
+    ".squirt",
+    ".dash",
+    ".dash_land",
+    ".dash_ready",
+    ".dash_ready_land",
+];
+const CUBE_MOBS: [&str; 4] = [
+    "entity.slime",
+    "entity.magma_cube",
+    "entity.sulfur_cube",
+    "entity.small_sulfur_cube",
+];
+const CUBE_VOICES: [&str; 9] = [
+    ".hurt",
+    ".hurt_small",
+    ".death",
+    ".death_small",
+    ".squish",
+    ".squish_small",
+    ".jump",
+    ".jump_small",
+    ".attack",
+];
 const CREAKING: &str = "entity.creaking";
-const CREAKING_VOICES: [&str; 8] = [".activate", ".deactivate", ".freeze", ".unfreeze", ".spawn", ".sway", ".twitch", ".attack"];
+const CREAKING_VOICES: [&str; 8] = [
+    ".activate",
+    ".deactivate",
+    ".freeze",
+    ".unfreeze",
+    ".spawn",
+    ".sway",
+    ".twitch",
+    ".attack",
+];
 const VOICED_MOBS: [&str; 72] = [
     "entity.warden",
     "entity.breeze",
@@ -112,7 +173,10 @@ const PIGS: &[&str] = &[
     "summon pig ~ ~3 ~-2 {NoAI:1b,Silent:1b,Motion:[0.0,0.4,0.0],Rotation:[45f,10f]}",
     r#"summon pig ~3 ~1 ~3 {NoAI:1b,Silent:1b,attributes:[{id:"minecraft:movement_speed",base:0.4d}],home_radius:5,home_pos:[I;1,2,3],AgeLocked:1b}"#,
 ];
-const TEMPTED: &[&str] = &["give @s minecraft:carrot_on_a_stick", "summon pig ~6 ~ ~1 {Silent:1b}"];
+const TEMPTED: &[&str] = &[
+    "give @s minecraft:carrot_on_a_stick",
+    "summon pig ~6 ~ ~1 {Silent:1b}",
+];
 const WALK: Duration = Duration::from_millis(4000);
 const FROZEN: &[&str] = &["tick freeze"];
 const BURNING: &[&str] = &[
@@ -199,7 +263,10 @@ const AFFECTED: &[&str] = &[
     "effect give @e[tag=fx] minecraft:wither 3",
     "kill @e[tag=fire]",
 ];
-const NAMING: &[&str] = &[r#"give @s minecraft:name_tag[custom_name="Wilbur"]"#, "give @s minecraft:name_tag"];
+const NAMING: &[&str] = &[
+    r#"give @s minecraft:name_tag[custom_name="Wilbur"]"#,
+    "give @s minecraft:name_tag",
+];
 const COMMANDED: &[&str] = &[
     "damage @e[type=pig,name=Wilbur,limit=1] 2 minecraft:magic",
     "damage @e[type=pig,name=Wilbur,limit=1] 1 minecraft:magic",
@@ -212,7 +279,12 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 pub fn compare_gear(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "mobs-gear", &[(OPERATOR, geared)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "mobs-gear",
+        &[(OPERATOR, geared)],
+    )
 }
 
 pub fn scattered_particles(packet: &[u8]) -> Option<String> {
@@ -224,20 +296,36 @@ pub fn scattered_particles(packet: &[u8]) -> Option<String> {
         return None;
     }
     reader.bytes(2 + 3 * 8).ok()?;
-    Some(format!("level_particles {name} position masked {}", super::normalize::hex(reader.rest())))
+    Some(format!(
+        "level_particles {name} position masked {}",
+        super::normalize::hex(reader.rest())
+    ))
 }
 
 pub fn ambient_mob_sound(packet: &[u8]) -> bool {
-    voice_of(packet).is_some_and(|event| event.ends_with(AMBIENT) || event.ends_with(AMBIENT_LAND) || event.ends_with(AMBIENT_WATER) || WOLF_AMBIENTS.iter().any(|voice| event.ends_with(voice)))
+    voice_of(packet).is_some_and(|event| {
+        event.ends_with(AMBIENT)
+            || event.ends_with(AMBIENT_LAND)
+            || event.ends_with(AMBIENT_WATER)
+            || WOLF_AMBIENTS.iter().any(|voice| event.ends_with(voice))
+    })
 }
 
 pub fn mob_voice(event: &str) -> bool {
     RANDOM_MOB_SOUNDS.contains(&event)
-        || CUBE_MOBS.iter().any(|mob| CUBE_VOICES.iter().any(|voice| event == format!("minecraft:{mob}{voice}")))
-        || CREAKING_VOICES.iter().any(|voice| event == format!("minecraft:{CREAKING}{voice}"))
-        || VOICED_MOBS
-        .iter()
-        .any(|mob| MOB_VOICES.iter().any(|voice| event == format!("minecraft:{mob}{voice}")))
+        || CUBE_MOBS.iter().any(|mob| {
+            CUBE_VOICES
+                .iter()
+                .any(|voice| event == format!("minecraft:{mob}{voice}"))
+        })
+        || CREAKING_VOICES
+            .iter()
+            .any(|voice| event == format!("minecraft:{CREAKING}{voice}"))
+        || VOICED_MOBS.iter().any(|mob| {
+            MOB_VOICES
+                .iter()
+                .any(|voice| event == format!("minecraft:{mob}{voice}"))
+        })
 }
 
 pub fn phase_timed_sound(packet: &[u8]) -> bool {
@@ -260,7 +348,9 @@ fn voice_of(packet: &[u8]) -> Option<&'static str> {
 }
 
 fn pig_type() -> i32 {
-    registry(ENTITY_TYPES).and_then(|types| types.id_of(PIG)).expect("vanilla has pigs") as i32
+    registry(ENTITY_TYPES)
+        .and_then(|types| types.id_of(PIG))
+        .expect("vanilla has pigs") as i32
 }
 
 fn commands(session: &mut Session, commands: &[&str], wait: Duration) {
@@ -304,9 +394,18 @@ fn equip(session: &mut Session) {
     let pig = pig_type();
     let mut targets = Vec::new();
     for command in SADDLING {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
         if command.starts_with("summon") {
-            let spawned = session.transcript.spawned.iter().rev().find(|(_, kind)| *kind == pig);
+            let spawned = session
+                .transcript
+                .spawned
+                .iter()
+                .rev()
+                .find(|(_, kind)| *kind == pig);
             targets.extend(spawned.map(|(id, _)| *id));
         }
     }
@@ -330,16 +429,33 @@ fn attack(session: &mut Session) {
     let pig = pig_type();
     let mut targets = Vec::new();
     for command in TARGETS {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
-        let spawned = session.transcript.spawned.iter().rev().find(|(_, kind)| *kind == pig);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
+        let spawned = session
+            .transcript
+            .spawned
+            .iter()
+            .rev()
+            .find(|(_, kind)| *kind == pig);
         targets.extend(spawned.map(|(id, _)| *id));
     }
     for (index, target) in targets.iter().enumerate() {
         for hit in 0..2 {
-            session.step(&format!("punches pig {index} ({hit})"), &[play::attack(*target), punch()], DYING);
+            session.step(
+                &format!("punches pig {index} ({hit})"),
+                &[play::attack(*target), punch()],
+                DYING,
+            );
         }
     }
-    session.step("attacks twice at once", &[play::attack(targets[1]), play::attack(targets[1]), punch()], SETTLE);
+    session.step(
+        "attacks twice at once",
+        &[play::attack(targets[1]), play::attack(targets[1]), punch()],
+        SETTLE,
+    );
 }
 
 pub fn use_on(target: i32) -> Vec<u8> {
@@ -352,16 +468,30 @@ pub fn use_on(target: i32) -> Vec<u8> {
 }
 
 pub fn sneak_on(target: i32) -> Vec<u8> {
-    play::interact(&play::InteractRequest { entity: target, hand: 0, location: [0.0, 0.5, 0.0], secondary: true })
+    play::interact(&play::InteractRequest {
+        entity: target,
+        hand: 0,
+        location: [0.0, 0.5, 0.0],
+        secondary: true,
+    })
 }
 
 fn feed(session: &mut Session) {
     let pig = pig_type();
     let mut targets = Vec::new();
     for command in FEEDING {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
         if command.starts_with("summon") {
-            let spawned = session.transcript.spawned.iter().rev().find(|(_, kind)| *kind == pig);
+            let spawned = session
+                .transcript
+                .spawned
+                .iter()
+                .rev()
+                .find(|(_, kind)| *kind == pig);
             targets.extend(spawned.map(|(id, _)| *id));
         }
     }
@@ -371,7 +501,11 @@ fn feed(session: &mut Session) {
     session.step("feeds the pig in love again", &[use_on(targets[0])], SETTLE);
     for command in NAMING.iter().rev() {
         session.step("/clear", &[play::chat_command("clear")], SETTLE);
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
         session.step("names a pig", &[use_on(targets[1])], SETTLE);
     }
     commands(session, COMMANDED, DYING);

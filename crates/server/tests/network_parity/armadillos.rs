@@ -23,7 +23,10 @@ const BROKEN: &[&str] = &[
     r#"summon pig ~-6 ~ ~2 {NoAI:1b,active_effects:[{id:"minecraft:speed",duration:200,amplifier:300},{id:"minecraft:nosuch"},{duration:5},"haste"]}"#,
     r#"summon pig ~-6 ~ ~4 {NoAI:1b,active_effects:{id:"minecraft:speed"}}"#,
 ];
-const HURTS: &[&str] = &["damage @e[tag=idle,limit=1] 3 minecraft:magic", "damage @e[tag=scared,limit=1] 3 minecraft:magic"];
+const HURTS: &[&str] = &[
+    "damage @e[tag=idle,limit=1] 3 minecraft:magic",
+    "damage @e[tag=scared,limit=1] 3 minecraft:magic",
+];
 const BRUSH: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:brush"];
 const FOOD: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:spider_eye 4"];
 const ROLLER: &[&str] = &[
@@ -32,7 +35,10 @@ const ROLLER: &[&str] = &[
     "damage @e[tag=roller,limit=1] 2 minecraft:magic by @s",
 ];
 const STEP: &[&str] = &["tick step 130"];
-const RESET: &[&str] = &["execute store result entity @e[tag=roller,limit=1] scute_time int 9000 run difficulty", "kill @e[type=item]"];
+const RESET: &[&str] = &[
+    "execute store result entity @e[tag=roller,limit=1] scute_time int 9000 run difficulty",
+    "kill @e[type=item]",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_parties((vanilla, None), (ours, None), "armadillos", roll)
@@ -50,12 +56,32 @@ fn roll(party: &mut Party<'_>) {
         panic!("five armadillos were summoned");
     };
     commands(party, BRUSH, SETTLE);
-    for (label, target) in [("idle", idle), ("scared baby", scared), ("unrolling", unrolling), ("defaulted", nosuch), ("spare", spare)] {
-        party.step_for(OPERATOR, &format!("brushes the {label} armadillo"), &[use_on(target)], SETTLE);
+    for (label, target) in [
+        ("idle", idle),
+        ("scared baby", scared),
+        ("unrolling", unrolling),
+        ("defaulted", nosuch),
+        ("spare", spare),
+    ] {
+        party.step_for(
+            OPERATOR,
+            &format!("brushes the {label} armadillo"),
+            &[use_on(target)],
+            SETTLE,
+        );
     }
     commands(party, FOOD, SETTLE);
-    for (label, target) in [("scared baby", scared), ("unrolling", unrolling), ("defaulted", nosuch)] {
-        party.step_for(OPERATOR, &format!("feeds the {label} armadillo"), &[use_on(target)], SETTLE);
+    for (label, target) in [
+        ("scared baby", scared),
+        ("unrolling", unrolling),
+        ("defaulted", nosuch),
+    ] {
+        party.step_for(
+            OPERATOR,
+            &format!("feeds the {label} armadillo"),
+            &[use_on(target)],
+            SETTLE,
+        );
     }
     commands(party, BROKEN, SETTLE);
 }

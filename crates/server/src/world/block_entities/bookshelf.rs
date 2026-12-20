@@ -31,6 +31,9 @@ impl Bookshelf {
 
     pub fn save(&self, tag: &mut Compound) {
         self.books.save(tag);
-        tag.insert(LAST_INTERACTED_SLOT.to_owned(), Tag::Int(self.last_interacted));
+        tag.insert(
+            LAST_INTERACTED_SLOT.to_owned(),
+            Tag::Int(self.last_interacted),
+        );
     }
 }

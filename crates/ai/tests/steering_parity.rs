@@ -25,10 +25,32 @@ fn steer(controls: &mut Controls, style: i32) {
         })
     };
     let (movement, look) = match style {
-        0 => (MoveStyle::Flying { max_turn: 10, hovers_in_place: false }, LookStyle::Default),
-        1 => (MoveStyle::Flying { max_turn: 20, hovers_in_place: true }, LookStyle::Default),
-        2 => (swimming(0.02, true), LookStyle::SmoothSwimming { max_y_rot_from_center: 10 }),
-        _ => (swimming(0.5, false), LookStyle::SmoothSwimming { max_y_rot_from_center: 20 }),
+        0 => (
+            MoveStyle::Flying {
+                max_turn: 10,
+                hovers_in_place: false,
+            },
+            LookStyle::Default,
+        ),
+        1 => (
+            MoveStyle::Flying {
+                max_turn: 20,
+                hovers_in_place: true,
+            },
+            LookStyle::Default,
+        ),
+        2 => (
+            swimming(0.02, true),
+            LookStyle::SmoothSwimming {
+                max_y_rot_from_center: 10,
+            },
+        ),
+        _ => (
+            swimming(0.5, false),
+            LookStyle::SmoothSwimming {
+                max_y_rot_from_center: 20,
+            },
+        ),
     };
     controls.movement.style = movement;
     controls.look.style = look;
@@ -50,17 +72,29 @@ fn ours(seed: i64, style: i32) -> Vec<String> {
         let [x, y, z] = mob.position;
         match script.next_int_bounded(14) {
             0 => {
-                let wanted = [x + offset(&mut script, 16.0), mob.eye_y() + offset(&mut script, 4.0), z + offset(&mut script, 16.0)];
+                let wanted = [
+                    x + offset(&mut script, 16.0),
+                    mob.eye_y() + offset(&mut script, 4.0),
+                    z + offset(&mut script, 16.0),
+                ];
                 controls.look.set_look_at(&mob, wanted);
             }
             1 => {
-                let wanted = [x + offset(&mut script, 16.0), mob.eye_y() + offset(&mut script, 4.0), z + offset(&mut script, 16.0)];
+                let wanted = [
+                    x + offset(&mut script, 16.0),
+                    mob.eye_y() + offset(&mut script, 4.0),
+                    z + offset(&mut script, 16.0),
+                ];
                 let speed = script.next_float() * 30.0;
                 let angle = script.next_float() * 90.0;
                 controls.look.set_look_at_with(wanted, speed, angle);
             }
             2 | 3 => {
-                let wanted = [x + offset(&mut script, 10.0), y + offset(&mut script, 6.0), z + offset(&mut script, 10.0)];
+                let wanted = [
+                    x + offset(&mut script, 10.0),
+                    y + offset(&mut script, 6.0),
+                    z + offset(&mut script, 10.0),
+                ];
                 let speed = 0.5 + script.next_double();
                 controls.movement.set_wanted_position(wanted, speed);
             }
@@ -114,7 +148,15 @@ fn flying_and_swimming_controls_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/SteeringParity.java", &args, &[]);
-    let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| (0..STYLES).flat_map(move |style| ours(seed, style))).collect();
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/SteeringParity.java",
+        &args,
+        &[],
+    );
+    let ours: Vec<String> = SEEDS
+        .iter()
+        .flat_map(|&seed| (0..STYLES).flat_map(move |style| ours(seed, style)))
+        .collect();
     compare_lines(&vanilla, &ours);
 }

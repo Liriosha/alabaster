@@ -3,10 +3,10 @@ use std::time::{Duration, Instant};
 
 use eframe::egui::{self, Color32, Layout, Mesh, RichText, Sense, Shape, Stroke, Vec2, pos2};
 
-use super::theme::Theme;
-use crate::gui::settings::{StatsSettings, Texts};
 use super::memory;
+use super::theme::Theme;
 use crate::gui::Link;
+use crate::gui::settings::{StatsSettings, Texts};
 
 const NANOS_PER_MILLI: f32 = 1_000_000.0;
 const MIB: f32 = 1024.0 * 1024.0;
@@ -37,7 +37,15 @@ struct Metric<'a> {
 impl Stats {
     pub fn new(settings: &StatsSettings) -> Stats {
         let samples = settings.samples;
-        Stats { settings: settings.clone(), memory: VecDeque::with_capacity(samples), ticks: VecDeque::with_capacity(samples), used_mib: 0.0, total_mib: 0.0, millis: 0.0, next: Instant::now() }
+        Stats {
+            settings: settings.clone(),
+            memory: VecDeque::with_capacity(samples),
+            ticks: VecDeque::with_capacity(samples),
+            used_mib: 0.0,
+            total_mib: 0.0,
+            millis: 0.0,
+            next: Instant::now(),
+        }
     }
 
     pub fn sample(&mut self, link: &Link) {
@@ -59,17 +67,29 @@ impl Stats {
         let used = format!("{:.0}", self.used_mib);
         let memory_detail = if self.total_mib > 0.0 {
             let share = format!("{:.0}", self.used_mib / self.total_mib * PERCENT);
-            texts.memory_detail.replace("{share}", &share).replace("{total}", &format!("{:.1}", self.total_mib / MIB_PER_GIB))
+            texts
+                .memory_detail
+                .replace("{share}", &share)
+                .replace("{total}", &format!("{:.1}", self.total_mib / MIB_PER_GIB))
         } else {
             String::new()
         };
-        let memory = Metric { title: &texts.memory, value: texts.memory_value.replace("{used}", &used), detail: memory_detail, colour: theme.accent, history: &self.memory, floor: self.settings.memory_floor_mb };
+        let memory = Metric {
+            title: &texts.memory,
+            value: texts.memory_value.replace("{used}", &used),
+            detail: memory_detail,
+            colour: theme.accent,
+            history: &self.memory,
+            floor: self.settings.memory_floor_mb,
+        };
         self.metric(ui, theme, &memory);
         ui.add_space(gap);
         let tps = MILLIS_PER_SECOND / self.millis.max(self.settings.budget_millis);
         let tick = Metric {
             title: &texts.tick,
-            value: texts.tick_value.replace("{millis}", &format!("{:.1}", self.millis)),
+            value: texts
+                .tick_value
+                .replace("{millis}", &format!("{:.1}", self.millis)),
             detail: texts.tick_detail.replace("{tps}", &format!("{tps:.1}")),
             colour: self.tick_colour(theme),
             history: &self.ticks,
@@ -95,17 +115,28 @@ impl Stats {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(metric.title).color(theme.dim));
                 ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label(RichText::new(&metric.detail).font(theme.small()).color(theme.dim));
+                    ui.label(
+                        RichText::new(&metric.detail)
+                            .font(theme.small())
+                            .color(theme.dim),
+                    );
                 });
             });
-            ui.label(RichText::new(&metric.value).font(theme.bold(theme.layout.value_size)).color(theme.text));
+            ui.label(
+                RichText::new(&metric.value)
+                    .font(theme.bold(theme.layout.value_size))
+                    .color(theme.text),
+            );
             ui.add_space(f32::from(theme.layout.gap) / 2.0);
             self.graph(ui, theme, metric);
         });
     }
 
     fn graph(&self, ui: &mut egui::Ui, theme: &Theme, metric: &Metric) {
-        let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), theme.layout.graph_height), Sense::hover());
+        let (rect, _) = ui.allocate_exact_size(
+            Vec2::new(ui.available_width(), theme.layout.graph_height),
+            Sense::hover(),
+        );
         let painter = ui.painter_at(rect);
         let top = metric.history.iter().copied().fold(0.0, f32::max) * self.settings.headroom;
         let scale = top.max(metric.floor);
@@ -115,9 +146,17 @@ impl Stats {
             .history
             .iter()
             .enumerate()
-            .map(|(index, &value)| pos2(rect.left() + (skipped + index) as f32 * step, rect.bottom() - (value / scale).min(1.0) * rect.height()))
+            .map(|(index, &value)| {
+                pos2(
+                    rect.left() + (skipped + index) as f32 * step,
+                    rect.bottom() - (value / scale).min(1.0) * rect.height(),
+                )
+            })
             .collect();
-        painter.line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, theme.border));
+        painter.line_segment(
+            [rect.left_bottom(), rect.right_bottom()],
+            Stroke::new(1.0, theme.border),
+        );
         if points.len() < 2 {
             return;
         }

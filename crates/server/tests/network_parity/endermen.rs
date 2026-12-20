@@ -2,9 +2,9 @@ use std::net::SocketAddr;
 use std::time::Duration;
 
 use super::farm::{alone, commands, freeze};
+use super::party::{Party, compare_parties};
 use super::players::OPERATOR;
 use super::spawned::type_id;
-use super::party::{Party, compare_parties};
 
 const CHICKEN: &str = "minecraft:chicken";
 const SETTLE: Duration = Duration::from_millis(1500);

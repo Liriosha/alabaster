@@ -1,9 +1,9 @@
 use super::ageable::{Ageable, Animal};
-use super::variants::Variants;
 use super::hostile::{Hostile, SkeletonBreed};
 use super::nether::Nether;
 use super::raider::RaiderClass;
 use super::simple_container::SimpleContainer;
+use super::variants::Variants;
 use super::{MOB_AMBIENT_INTERVAL, MobKind, aquatic, chicken, cow, held_is, pig, villager};
 use calcite_items::ItemStack;
 
@@ -25,7 +25,8 @@ impl MobKind {
     }
 
     pub fn on_fire_override(&self, data: &SynchedData) -> Option<bool> {
-        matches!(self, MobKind::Nether(Nether::Blaze(_))).then(|| super::nether::blaze::charged(data))
+        matches!(self, MobKind::Nether(Nether::Blaze(_)))
+            .then(|| super::nether::blaze::charged(data))
     }
 
     pub fn converts_old_owner(&self) -> bool {
@@ -38,16 +39,23 @@ impl MobKind {
 
     pub fn preferred_weapons(&self) -> Option<&'static str> {
         match self {
-            MobKind::Hostile(Hostile::Skeleton(skeleton)) if skeleton.breed != SkeletonBreed::Wither => Some(SKELETON_PREFERRED_WEAPONS),
+            MobKind::Hostile(Hostile::Skeleton(skeleton))
+                if skeleton.breed != SkeletonBreed::Wither =>
+            {
+                Some(SKELETON_PREFERRED_WEAPONS)
+            }
             MobKind::Zombie(zombie) if zombie.drowned() => Some(DROWNED_PREFERRED_WEAPONS),
             MobKind::Zombie(zombie) if zombie.frostbite() => Some(FROSTBITE_PREFERRED_WEAPONS),
-            MobKind::Raider(raider) if matches!(raider.class, RaiderClass::Pillager(_)) => Some(PILLAGER_PREFERRED_WEAPONS),
+            MobKind::Raider(raider) if matches!(raider.class, RaiderClass::Pillager(_)) => {
+                Some(PILLAGER_PREFERRED_WEAPONS)
+            }
             _ => None,
         }
     }
 
     pub fn keeps_held(&self, current: Option<&ItemStack>) -> bool {
-        matches!(self, MobKind::Zombie(zombie) if zombie.drowned()) && current.is_some_and(|stack| held_is(stack, NAUTILUS_SHELL))
+        matches!(self, MobKind::Zombie(zombie) if zombie.drowned())
+            && current.is_some_and(|stack| held_is(stack, NAUTILUS_SHELL))
     }
 
     pub fn animal(&self) -> Option<&Animal> {
@@ -68,7 +76,18 @@ impl MobKind {
             MobKind::Fauna(fauna) => Some(fauna.animal()),
             MobKind::Equine(equine) => Some(&equine.animal),
             MobKind::Nether(nether) => nether.animal(),
-            MobKind::Allay(_) | MobKind::Zombie(_) | MobKind::Hostile(_) | MobKind::Raider(_) | MobKind::Aquatic(_) | MobKind::Guardian(_) | MobKind::Bat(_) | MobKind::Golem(_) | MobKind::Villager(_) | MobKind::Trader(_) | MobKind::ArmorStand(_) | MobKind::Mannequin(_) => None,
+            MobKind::Allay(_)
+            | MobKind::Zombie(_)
+            | MobKind::Hostile(_)
+            | MobKind::Raider(_)
+            | MobKind::Aquatic(_)
+            | MobKind::Guardian(_)
+            | MobKind::Bat(_)
+            | MobKind::Golem(_)
+            | MobKind::Villager(_)
+            | MobKind::Trader(_)
+            | MobKind::ArmorStand(_)
+            | MobKind::Mannequin(_) => None,
         }
     }
 
@@ -85,10 +104,12 @@ impl MobKind {
             | MobKind::Chicken(_)
             | MobKind::Rabbit(_)
             | MobKind::Armadillo(_)
-            | MobKind::Goat(_) | MobKind::Sniffer(_)
+            | MobKind::Goat(_)
+            | MobKind::Sniffer(_)
             | MobKind::Allay(_)
             | MobKind::Frog(_)
-            | MobKind::Axolotl(_) | MobKind::Nautilus(_)
+            | MobKind::Axolotl(_)
+            | MobKind::Nautilus(_)
             | MobKind::Fauna(_)
             | MobKind::Equine(_)
             | MobKind::Aquatic(_)
@@ -97,7 +118,8 @@ impl MobKind {
             | MobKind::Bat(_)
             | MobKind::Golem(_)
             | MobKind::HappyGhast(_)
-            | MobKind::ArmorStand(_) | MobKind::Mannequin(_) => false,
+            | MobKind::ArmorStand(_)
+            | MobKind::Mannequin(_) => false,
             MobKind::Zombie(_) | MobKind::Raider(_) | MobKind::Guardian(_) => true,
             MobKind::Hostile(hostile) => hostile.monster(),
             MobKind::Nether(nether) => nether.monster(),
@@ -159,18 +181,24 @@ impl MobKind {
             | MobKind::Chicken(_)
             | MobKind::Rabbit(_)
             | MobKind::Armadillo(_)
-            | MobKind::Goat(_) | MobKind::Sniffer(_)
+            | MobKind::Goat(_)
+            | MobKind::Sniffer(_)
             | MobKind::Frog(_)
-            | MobKind::Axolotl(_) | MobKind::Nautilus(_)
+            | MobKind::Axolotl(_)
+            | MobKind::Nautilus(_)
             | MobKind::Fauna(_)
             | MobKind::HappyGhast(_) => super::fauna::ambient_interval(self),
-            MobKind::Zombie(_) | MobKind::Hostile(_) | MobKind::Raider(_) | MobKind::Allay(_) => MOB_AMBIENT_INTERVAL,
+            MobKind::Zombie(_) | MobKind::Hostile(_) | MobKind::Raider(_) | MobKind::Allay(_) => {
+                MOB_AMBIENT_INTERVAL
+            }
             MobKind::Aquatic(_) => aquatic::AMBIENT_INTERVAL,
             MobKind::Guardian(_) => super::guardian::AMBIENT_INTERVAL,
             MobKind::Golem(_) => super::golem::AMBIENT_INTERVAL,
             MobKind::Equine(_) => super::equine::AMBIENT_INTERVAL,
             MobKind::Villager(_) | MobKind::Trader(_) => villager::AMBIENT_INTERVAL,
-            MobKind::Bat(_) | MobKind::ArmorStand(_) | MobKind::Mannequin(_) => MOB_AMBIENT_INTERVAL,
+            MobKind::Bat(_) | MobKind::ArmorStand(_) | MobKind::Mannequin(_) => {
+                MOB_AMBIENT_INTERVAL
+            }
             MobKind::Nether(nether) => nether.ambient_interval(),
         }
     }
@@ -193,7 +221,18 @@ impl MobKind {
             MobKind::Fauna(fauna) => Some(fauna.animal_mut()),
             MobKind::Equine(equine) => Some(&mut equine.animal),
             MobKind::Nether(nether) => nether.animal_mut(),
-            MobKind::Allay(_) | MobKind::Zombie(_) | MobKind::Hostile(_) | MobKind::Raider(_) | MobKind::Aquatic(_) | MobKind::Guardian(_) | MobKind::Bat(_) | MobKind::Golem(_) | MobKind::Villager(_) | MobKind::Trader(_) | MobKind::ArmorStand(_) | MobKind::Mannequin(_) => None,
+            MobKind::Allay(_)
+            | MobKind::Zombie(_)
+            | MobKind::Hostile(_)
+            | MobKind::Raider(_)
+            | MobKind::Aquatic(_)
+            | MobKind::Guardian(_)
+            | MobKind::Bat(_)
+            | MobKind::Golem(_)
+            | MobKind::Villager(_)
+            | MobKind::Trader(_)
+            | MobKind::ArmorStand(_)
+            | MobKind::Mannequin(_) => None,
         }
     }
 
@@ -207,18 +246,26 @@ impl MobKind {
             | MobKind::Sheep(_)
             | MobKind::Rabbit(_)
             | MobKind::Armadillo(_)
-            | MobKind::Goat(_) | MobKind::Sniffer(_)
+            | MobKind::Goat(_)
+            | MobKind::Sniffer(_)
             | MobKind::Allay(_)
             | MobKind::Frog(_)
-            | MobKind::Axolotl(_) | MobKind::Nautilus(_)
-            | MobKind::Zombie(_) | MobKind::Hostile(_) | MobKind::Raider(_) | MobKind::Guardian(_) | MobKind::Bat(_) | MobKind::Golem(_)
+            | MobKind::Axolotl(_)
+            | MobKind::Nautilus(_)
+            | MobKind::Zombie(_)
+            | MobKind::Hostile(_)
+            | MobKind::Raider(_)
+            | MobKind::Guardian(_)
+            | MobKind::Bat(_)
+            | MobKind::Golem(_)
             | MobKind::Aquatic(_)
             | MobKind::Equine(_)
             | MobKind::Villager(_)
             | MobKind::Trader(_)
             | MobKind::Nether(_)
             | MobKind::HappyGhast(_)
-            | MobKind::ArmorStand(_) | MobKind::Mannequin(_) => None,
+            | MobKind::ArmorStand(_)
+            | MobKind::Mannequin(_) => None,
         }
     }
 }

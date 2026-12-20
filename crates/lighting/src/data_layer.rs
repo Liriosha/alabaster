@@ -35,15 +35,21 @@ impl Default for DataLayer {
 
 impl DataLayer {
     pub fn filled(value: u8) -> DataLayer {
-        DataLayer { backing: Backing::Uniform(value) }
+        DataLayer {
+            backing: Backing::Uniform(value),
+        }
     }
 
     pub fn from_bytes(bytes: [u8; LAYER_BYTES]) -> DataLayer {
-        DataLayer { backing: Backing::Owned(Box::new(bytes)) }
+        DataLayer {
+            backing: Backing::Owned(Box::new(bytes)),
+        }
     }
 
     pub fn from_shared(bytes: Arc<[u8; LAYER_BYTES]>) -> DataLayer {
-        DataLayer { backing: Backing::Shared(bytes) }
+        DataLayer {
+            backing: Backing::Shared(bytes),
+        }
     }
 
     pub fn shared(&self) -> Arc<[u8; LAYER_BYTES]> {
@@ -63,7 +69,8 @@ impl DataLayer {
         let first = slice[0];
         if first >> 4 == first & 15 {
             let filled = filled_array(first);
-            let already = matches!(&self.backing, Backing::Shared(data) if Arc::ptr_eq(data, filled));
+            let already =
+                matches!(&self.backing, Backing::Shared(data) if Arc::ptr_eq(data, filled));
             if !already && *slice == **filled {
                 self.backing = Backing::Shared(Arc::clone(filled));
                 return;

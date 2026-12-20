@@ -12,10 +12,14 @@ pub struct References {
 
 impl References {
     pub fn add(&mut self, structure: usize, chunk: [i32; 2]) {
-        let index = match self.entries.binary_search_by_key(&structure, |(each, _)| *each) {
+        let index = match self
+            .entries
+            .binary_search_by_key(&structure, |(each, _)| *each)
+        {
             Ok(index) => index,
             Err(index) => {
-                self.entries.insert(index, (structure, LongOpenHashSet::default()));
+                self.entries
+                    .insert(index, (structure, LongOpenHashSet::default()));
                 index
             }
         };
@@ -27,7 +31,10 @@ impl References {
         for &chunk in chunks {
             set.insert(chunk_key(chunk));
         }
-        match self.entries.binary_search_by_key(&structure, |(each, _)| *each) {
+        match self
+            .entries
+            .binary_search_by_key(&structure, |(each, _)| *each)
+        {
             Ok(index) => self.entries[index].1 = set,
             Err(index) => self.entries.insert(index, (structure, set)),
         }
@@ -37,7 +44,9 @@ impl References {
         self.entries.is_empty()
     }
 
-    pub fn structures(&self) -> impl Iterator<Item = (usize, impl Iterator<Item = [i32; 2]> + '_)> + '_ {
+    pub fn structures(
+        &self,
+    ) -> impl Iterator<Item = (usize, impl Iterator<Item = [i32; 2]> + '_)> + '_ {
         self.entries
             .iter()
             .map(|(structure, chunks)| (*structure, chunks.iter().map(chunk_from_key)))
@@ -59,7 +68,10 @@ pub fn chunk_from_key(key: i64) -> [i32; 2] {
     [key as i32, (key >> 32) as i32]
 }
 
-pub fn create_references<I: IntoIterator<Item = (usize, BoundingBox)>>(chunk: [i32; 2], starts_in: impl FnMut([i32; 2]) -> I) -> References {
+pub fn create_references<I: IntoIterator<Item = (usize, BoundingBox)>>(
+    chunk: [i32; 2],
+    starts_in: impl FnMut([i32; 2]) -> I,
+) -> References {
     let mut references = References::default();
     add_references(&mut references, chunk, starts_in);
     references
@@ -83,5 +95,7 @@ pub fn add_references<I: IntoIterator<Item = (usize, BoundingBox)>>(
 }
 
 pub fn summaries(starts: &[StructureStart]) -> impl Iterator<Item = (usize, BoundingBox)> + '_ {
-    starts.iter().map(|start| (start.structure, start.bounding_box()))
+    starts
+        .iter()
+        .map(|start| (start.structure, start.bounding_box()))
 }

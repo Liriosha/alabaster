@@ -30,7 +30,8 @@ fn present(stack: Option<ItemStack>) -> Option<ItemStack> {
 
 fn shrink_leaving_remainder(slot: &mut Option<ItemStack>) -> Option<ItemStack> {
     let stack = slot.as_mut()?;
-    let remainder = crafting_remainder(stack.item).map(|(item, count)| ItemStack::new(item, count, Patch::default()));
+    let remainder = crafting_remainder(stack.item)
+        .map(|(item, count)| ItemStack::new(item, count, Patch::default()));
     stack.count -= 1;
     let used_up = stack.count <= 0;
     let spill = match remainder {
@@ -50,7 +51,10 @@ struct Fueling {
 }
 
 fn next_fuel(stand: &BrewingStand) -> Option<ItemStack> {
-    stand.items[FUEL_SLOT].as_ref().filter(|fuel| stand.fuel <= 0 && is_brewing_fuel(fuel)).cloned()
+    stand.items[FUEL_SLOT]
+        .as_ref()
+        .filter(|fuel| stand.fuel <= 0 && is_brewing_fuel(fuel))
+        .cloned()
 }
 
 fn refuel(stand: &mut BrewingStand, fueling: Option<Fueling>, step: &mut Step) {
@@ -60,11 +64,16 @@ fn refuel(stand: &mut BrewingStand, fueling: Option<Fueling>, step: &mut Step) {
     stand.fuel = fueling.uses;
     stand.total_fuel = stand.fuel;
     stand.speed_multiplier = fueling.speed_multiplier;
-    step.spills.extend(shrink_leaving_remainder(&mut stand.items[FUEL_SLOT]));
+    step.spills
+        .extend(shrink_leaving_remainder(&mut stand.items[FUEL_SLOT]));
     step.refueled = true;
 }
 
-fn recipe_for<'a>(stand: &mut BrewingStand, data: &'a RecipeData, bottle: usize) -> Option<&'a BrewingRecipe> {
+fn recipe_for<'a>(
+    stand: &mut BrewingStand,
+    data: &'a RecipeData,
+    bottle: usize,
+) -> Option<&'a BrewingRecipe> {
     let (Some(input), Some(reagent)) = (&stand.items[bottle], &stand.items[INGREDIENT_SLOT]) else {
         return None;
     };
@@ -74,11 +83,15 @@ fn recipe_for<'a>(stand: &mut BrewingStand, data: &'a RecipeData, bottle: usize)
 }
 
 fn brewable(stand: &mut BrewingStand) -> bool {
-    if !stand.items[INGREDIENT_SLOT].as_ref().is_some_and(is_reagent) {
+    if !stand.items[INGREDIENT_SLOT]
+        .as_ref()
+        .is_some_and(is_reagent)
+    {
         return false;
     }
     let data = recipes();
-    (0..BOTTLES).any(|bottle| stand.items[bottle].is_some() && recipe_for(stand, &data, bottle).is_some())
+    (0..BOTTLES)
+        .any(|bottle| stand.items[bottle].is_some() && recipe_for(stand, &data, bottle).is_some())
 }
 
 fn brew(stand: &mut BrewingStand, step: &mut Step) {
@@ -88,7 +101,8 @@ fn brew(stand: &mut BrewingStand, step: &mut Step) {
             stand.items[bottle] = created(&recipe.result);
         }
     }
-    step.spills.extend(shrink_leaving_remainder(&mut stand.items[INGREDIENT_SLOT]));
+    step.spills
+        .extend(shrink_leaving_remainder(&mut stand.items[INGREDIENT_SLOT]));
     step.brewed = true;
 }
 
@@ -96,7 +110,9 @@ fn tick(stand: &mut BrewingStand, fueling: Option<Fueling>) -> Step {
     let mut step = Step::default();
     refuel(stand, fueling, &mut step);
     let brewable = brewable(stand);
-    let ingredient = stand.items[INGREDIENT_SLOT].as_ref().map_or(item_id(AIR), |stack| stack.item);
+    let ingredient = stand.items[INGREDIENT_SLOT]
+        .as_ref()
+        .map_or(item_id(AIR), |stack| stack.item);
     if stand.brew_time > 0 {
         stand.brew_time -= 1;
         if stand.brew_time == 0 && brewable {
@@ -106,7 +122,11 @@ fn tick(stand: &mut BrewingStand, fueling: Option<Fueling>) -> Step {
         }
         step.changed = true;
     } else if brewable && stand.fuel > 0 {
-        let speed = if stand.speed_multiplier > 0.0 { stand.speed_multiplier } else { NORMAL_SPEED };
+        let speed = if stand.speed_multiplier > 0.0 {
+            stand.speed_multiplier
+        } else {
+            NORMAL_SPEED
+        };
         stand.fuel -= 1;
         stand.brew_time = (BREWING_TIME / speed).ceil() as i32;
         stand.total_brew_time = stand.brew_time;
@@ -134,7 +154,10 @@ impl Level {
         let Some(stand) = stand_at(self, pos) else {
             return;
         };
-        let fueling = next_fuel(stand).map(|fuel| Fueling { uses: self.fuel_uses(&fuel, pos), speed_multiplier: self.fuel_speed(&fuel, pos) });
+        let fueling = next_fuel(stand).map(|fuel| Fueling {
+            uses: self.fuel_uses(&fuel, pos),
+            speed_multiplier: self.fuel_speed(&fuel, pos),
+        });
         let Some(stand) = stand_at(self, pos) else {
             return;
         };
@@ -152,7 +175,10 @@ impl Level {
             self.block_entity_changed(pos);
         }
         if let Some(bottles) = step.bottles {
-            let updated = HAS_BOTTLE.iter().zip(bottles).fold(state, |state, (name, has)| with_bool(state, name, has));
+            let updated = HAS_BOTTLE
+                .iter()
+                .zip(bottles)
+                .fold(state, |state, (name, has)| with_bool(state, name, has));
             self.set_block(pos, updated, UPDATE_CLIENTS);
         }
     }

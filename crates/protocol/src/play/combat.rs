@@ -55,7 +55,10 @@ pub fn damage_event(event: &DamageEvent) -> Vec<u8> {
 }
 
 pub fn animate(entity_id: i32, action: u8) -> Vec<u8> {
-    PacketWriter::new(clientbound::ANIMATE).varint(entity_id).u8(action).finish()
+    PacketWriter::new(clientbound::ANIMATE)
+        .varint(entity_id)
+        .u8(action)
+        .finish()
 }
 
 pub fn hurt_animation(entity_id: i32, yaw: f32) -> Vec<u8> {
@@ -75,7 +78,10 @@ pub fn player_combat_end(duration: i32) -> Vec<u8> {
         .finish()
 }
 
-pub fn player_combat_kill(entity_id: i32, message: &calcite_nbt::Tag) -> Result<Vec<u8>, EncodeError> {
+pub fn player_combat_kill(
+    entity_id: i32,
+    message: &calcite_nbt::Tag,
+) -> Result<Vec<u8>, EncodeError> {
     Ok(PacketWriter::new(clientbound::PLAYER_COMBAT_KILL)
         .varint(entity_id)
         .checked_nbt(message)?

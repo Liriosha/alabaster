@@ -26,7 +26,9 @@ pub fn offline_uuid(name: &str) -> String {
 
 pub fn uuid_array(name: &str) -> String {
     let uuid = name_uuid_from_bytes(format!("OfflinePlayer:{name}").as_bytes());
-    let parts: Vec<String> = (0..4).map(|part| ((uuid >> (96 - 32 * part)) as u32 as i32).to_string()).collect();
+    let parts: Vec<String> = (0..4)
+        .map(|part| ((uuid >> (96 - 32 * part)) as u32 as i32).to_string())
+        .collect();
     format!("[I;{}]", parts.join(","))
 }
 
@@ -143,7 +145,10 @@ fn mask_dates(text: String) -> String {
             index += SHAPE.len();
             continue;
         }
-        let character = text[index..].chars().next().expect("index is on a character boundary");
+        let character = text[index..]
+            .chars()
+            .next()
+            .expect("index is on a character boundary");
         masked.push(character);
         index += character.len_utf8();
     }

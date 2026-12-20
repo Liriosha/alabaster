@@ -7,11 +7,18 @@ use crate::kind::PieceKind;
 use crate::legacy::fortress::FortressData;
 use crate::legacy::mineshaft::Shaft;
 use crate::legacy::stronghold::{Room, StrongholdData};
-use crate::legacy::{CAT, FIRST_TRAP, HIDDEN_CHEST, LegacyData, MAIN_CHEST, SECOND_TRAP, ScatteredData, WITCH};
+use crate::legacy::{
+    CAT, FIRST_TRAP, HIDDEN_CHEST, LegacyData, MAIN_CHEST, SECOND_TRAP, ScatteredData, WITCH,
+};
 use crate::tuning::FortressPiece;
 use calcite_data::Direction;
 
-const DESERT_CHESTS: [(usize, &str); 4] = [(0, "hasPlacedChest0"), (1, "hasPlacedChest1"), (2, "hasPlacedChest2"), (3, "hasPlacedChest3")];
+const DESERT_CHESTS: [(usize, &str); 4] = [
+    (0, "hasPlacedChest0"),
+    (1, "hasPlacedChest1"),
+    (2, "hasPlacedChest2"),
+    (3, "hasPlacedChest3"),
+];
 const JUNGLE_FLAGS: [(usize, &str); 4] = [
     (MAIN_CHEST, "placedMainChest"),
     (HIDDEN_CHEST, "placedHiddenChest"),
@@ -43,23 +50,36 @@ pub fn save(kind: PieceKind, data: &LegacyData, tag: &mut Writer) {
         LegacyData::Mineshaft { mesa, shaft } => {
             tag.int("MST", i32::from(*mesa));
             match shaft {
-                Shaft::Corridor { has_rails, spider_corridor, has_placed_spider, sections } => {
+                Shaft::Corridor {
+                    has_rails,
+                    spider_corridor,
+                    has_placed_spider,
+                    sections,
+                } => {
                     tag.boolean("hr", *has_rails);
                     tag.boolean("sc", *spider_corridor);
                     tag.boolean("hps", *has_placed_spider);
                     tag.int("Num", *sections);
                 }
-                Shaft::Crossing { direction, two_floored } => {
+                Shaft::Crossing {
+                    direction,
+                    two_floored,
+                } => {
                     tag.boolean("tf", *two_floored);
                     tag.put("D", Tag::Byte(data_2d(*direction) as i8));
                 }
-                Shaft::Room { entrances } => tag.put("Entrances", Tag::List(entrances.iter().map(write_box).collect())),
+                Shaft::Room { entrances } => tag.put(
+                    "Entrances",
+                    Tag::List(entrances.iter().map(write_box).collect()),
+                ),
                 Shaft::Stairs => {}
             }
         }
         LegacyData::Fortress(fortress) => match fortress.piece {
             FortressPiece::BridgeEndFiller => tag.int("Seed", fortress.self_seed),
-            FortressPiece::SmallCorridorLeftTurn | FortressPiece::SmallCorridorRightTurn => tag.boolean("Chest", fortress.needs_chest),
+            FortressPiece::SmallCorridorLeftTurn | FortressPiece::SmallCorridorRightTurn => {
+                tag.boolean("Chest", fortress.needs_chest)
+            }
             FortressPiece::MonsterThrone => tag.boolean("Mob", fortress.placed_spawner),
             _ => {}
         },
@@ -83,7 +103,12 @@ fn save_room(room: &Room, tag: &mut Writer) {
         }
         Room::RoomCrossing { room } => tag.int("Type", *room),
         Room::StairsDown { source } => tag.boolean("Source", *source),
-        Room::FiveCrossing { left_low, left_high, right_low, right_high } => {
+        Room::FiveCrossing {
+            left_low,
+            left_high,
+            right_low,
+            right_high,
+        } => {
             tag.boolean("leftLow", *left_low);
             tag.boolean("leftHigh", *left_high);
             tag.boolean("rightLow", *right_low);
@@ -120,16 +145,21 @@ pub fn load(kind: PieceKind, tag: &Compound) -> Option<LegacyData> {
     }
     Some(match kind {
         PieceKind::DesertPyramidPiece | PieceKind::JunglePyramidPiece | PieceKind::SwamplandHut => {
-            let mut scattered = ScatteredData::new([int(tag, "Width"), int(tag, "Height"), int(tag, "Depth")]);
+            let mut scattered =
+                ScatteredData::new([int(tag, "Width"), int(tag, "Height"), int(tag, "Depth")]);
             scattered.height_position = int(tag, "HPos");
             for &(slot, key) in scattered_flags(kind) {
                 scattered.placed[slot] = flag(tag, key);
             }
             LegacyData::Scattered(scattered)
         }
-        PieceKind::MineShaftCorridor | PieceKind::MineShaftCrossing | PieceKind::MineShaftRoom | PieceKind::MineShaftStairs => {
-            LegacyData::Mineshaft { mesa: int(tag, "MST") == 1, shaft: shaft(kind, tag) }
-        }
+        PieceKind::MineShaftCorridor
+        | PieceKind::MineShaftCrossing
+        | PieceKind::MineShaftRoom
+        | PieceKind::MineShaftStairs => LegacyData::Mineshaft {
+            mesa: int(tag, "MST") == 1,
+            shaft: shaft(kind, tag),
+        },
         _ => LegacyData::None,
     })
 }
@@ -143,7 +173,9 @@ fn shaft(kind: PieceKind, tag: &Compound) -> Shaft {
             sections: int(tag, "Num"),
         },
         PieceKind::MineShaftCrossing => Shaft::Crossing {
-            direction: tag.byte("D").map_or(Direction::South, |value| from_2d(i32::from(value))),
+            direction: tag
+                .byte("D")
+                .map_or(Direction::South, |value| from_2d(i32::from(value))),
             two_floored: flag(tag, "tf"),
         },
         PieceKind::MineShaftRoom => Shaft::Room {
@@ -160,16 +192,24 @@ fn shaft(kind: PieceKind, tag: &Compound) -> Shaft {
 
 fn fortress_piece(kind: PieceKind) -> Option<FortressPiece> {
     Some(match kind {
-        PieceKind::NetherFortressBridgeCrossing | PieceKind::NetherFortressStart => FortressPiece::BridgeCrossing,
+        PieceKind::NetherFortressBridgeCrossing | PieceKind::NetherFortressStart => {
+            FortressPiece::BridgeCrossing
+        }
         PieceKind::NetherFortressBridgeEndFiller => FortressPiece::BridgeEndFiller,
         PieceKind::NetherFortressBridgeStraight => FortressPiece::BridgeStraight,
         PieceKind::NetherFortressCastleCorridorStairs => FortressPiece::CorridorStairs,
         PieceKind::NetherFortressCastleCorridorTBalcony => FortressPiece::CorridorTBalcony,
         PieceKind::NetherFortressCastleEntrance => FortressPiece::CastleEntrance,
-        PieceKind::NetherFortressCastleSmallCorridorCrossing => FortressPiece::SmallCorridorCrossing,
-        PieceKind::NetherFortressCastleSmallCorridorLeftTurn => FortressPiece::SmallCorridorLeftTurn,
+        PieceKind::NetherFortressCastleSmallCorridorCrossing => {
+            FortressPiece::SmallCorridorCrossing
+        }
+        PieceKind::NetherFortressCastleSmallCorridorLeftTurn => {
+            FortressPiece::SmallCorridorLeftTurn
+        }
         PieceKind::NetherFortressCastleSmallCorridor => FortressPiece::SmallCorridor,
-        PieceKind::NetherFortressCastleSmallCorridorRightTurn => FortressPiece::SmallCorridorRightTurn,
+        PieceKind::NetherFortressCastleSmallCorridorRightTurn => {
+            FortressPiece::SmallCorridorRightTurn
+        }
         PieceKind::NetherFortressCastleStalkRoom => FortressPiece::StalkRoom,
         PieceKind::NetherFortressMonsterThrone => FortressPiece::MonsterThrone,
         PieceKind::NetherFortressRoomCrossing => FortressPiece::RoomCrossing,
@@ -180,8 +220,12 @@ fn fortress_piece(kind: PieceKind) -> Option<FortressPiece> {
 
 fn stronghold_room(kind: PieceKind, tag: &Compound) -> Option<Room> {
     Some(match kind {
-        PieceKind::StrongholdChestCorridor => Room::ChestCorridor { has_placed_chest: flag(tag, "Chest") },
-        PieceKind::StrongholdFillerCorridor => Room::FillerCorridor { steps: int(tag, "Steps") },
+        PieceKind::StrongholdChestCorridor => Room::ChestCorridor {
+            has_placed_chest: flag(tag, "Chest"),
+        },
+        PieceKind::StrongholdFillerCorridor => Room::FillerCorridor {
+            steps: int(tag, "Steps"),
+        },
         PieceKind::StrongholdFiveCrossing => Room::FiveCrossing {
             left_low: flag(tag, "leftLow"),
             left_high: flag(tag, "leftHigh"),
@@ -190,12 +234,23 @@ fn stronghold_room(kind: PieceKind, tag: &Compound) -> Option<Room> {
         },
         PieceKind::StrongholdLeftTurn => Room::LeftTurn,
         PieceKind::StrongholdRightTurn => Room::RightTurn,
-        PieceKind::StrongholdLibrary => Room::Library { tall: flag(tag, "Tall") },
-        PieceKind::StrongholdPortalRoom => Room::PortalRoom { has_placed_spawner: flag(tag, "Mob") },
+        PieceKind::StrongholdLibrary => Room::Library {
+            tall: flag(tag, "Tall"),
+        },
+        PieceKind::StrongholdPortalRoom => Room::PortalRoom {
+            has_placed_spawner: flag(tag, "Mob"),
+        },
         PieceKind::StrongholdPrisonHall => Room::PrisonHall,
-        PieceKind::StrongholdRoomCrossing => Room::RoomCrossing { room: int(tag, "Type") },
-        PieceKind::StrongholdStairsDown | PieceKind::StrongholdStart => Room::StairsDown { source: flag(tag, "Source") },
-        PieceKind::StrongholdStraight => Room::Straight { left: flag(tag, "Left"), right: flag(tag, "Right") },
+        PieceKind::StrongholdRoomCrossing => Room::RoomCrossing {
+            room: int(tag, "Type"),
+        },
+        PieceKind::StrongholdStairsDown | PieceKind::StrongholdStart => Room::StairsDown {
+            source: flag(tag, "Source"),
+        },
+        PieceKind::StrongholdStraight => Room::Straight {
+            left: flag(tag, "Left"),
+            right: flag(tag, "Right"),
+        },
         PieceKind::StrongholdStraightStairsDown => Room::StraightStairsDown,
         _ => return None,
     })

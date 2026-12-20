@@ -29,7 +29,10 @@ impl Accumulator {
 #[derive(Debug, Clone)]
 pub enum Sink {
     Store(Store),
-    FunctionResult { source: Source, function: Rc<str> },
+    FunctionResult {
+        source: Source,
+        function: Rc<str>,
+    },
     Accumulate(Rc<Accumulator>),
     CountSuccesses(Rc<Cell<i32>>),
     Filter {
@@ -71,7 +74,12 @@ impl Callback {
 }
 
 impl Game {
-    pub(in crate::game) fn report_result(&mut self, callback: &Callback, success: bool, result: i32) -> Result<(), Escape> {
+    pub(in crate::game) fn report_result(
+        &mut self,
+        callback: &Callback,
+        success: bool,
+        result: i32,
+    ) -> Result<(), Escape> {
         for sink in callback.0.iter() {
             match sink {
                 Sink::Store(store) => self.store_result(store, success, result)?,

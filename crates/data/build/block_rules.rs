@@ -7,34 +7,130 @@ use serde_json::Value;
 use crate::extractor::Extraction;
 use crate::read_json;
 
-pub const EXTRACTION: Extraction = Extraction { source: "build/BlockBehaviors.java", outputs: &["block_behaviors.json"] };
+pub const EXTRACTION: Extraction = Extraction {
+    source: "build/BlockBehaviors.java",
+    outputs: &["block_behaviors.json"],
+};
 const DEFAULT_HOOK_CLASSES: [&str; 2] = ["BlockBehaviour", "Block"];
 const PORTED_HOOKS: [(&str, usize, &[&str]); 5] = [
-    ("neighborChanged", 3, &[
-        "AbstractSkullBlock", "BaseRailBlock", "BellBlock", "BigDripleafBlock", "CommandBlock", "CopperBulbBlock",
-        "CrafterBlock", "DiodeBlock", "DispenserBlock", "DoorBlock", "FenceGateBlock", "FrostedIceBlock", "HopperBlock", "JukeboxBlock",
-        "LiquidBlock", "NoteBlock", "PistonBaseBlock", "PistonHeadBlock", "RedstoneLampBlock", "RedstoneTorchBlock",
-        "RedstoneWireBlock", "ShelfBlock", "SpongeBlock", "StructureBlock", "TestBlock", "TntBlock", "TrapDoorBlock",
-    ]),
-    ("onPlace", 4, &[
-        "BaseFireBlock", "BaseRailBlock", "BrushableBlock", "CarvedPumpkinBlock", "ComposterBlock", "CopperBulbBlock",
-        "CoralFanBlock", "CoralPlantBlock", "CoralWallFanBlock", "DetectorRailBlock", "DiodeBlock", "FallingBlock",
-        "FireBlock", "FrogspawnBlock", "FrostedIceBlock", "HopperBlock", "LightningRodBlock", "LiquidBlock",
-        "ObserverBlock", "PistonBaseBlock", "PotentSulfurBlock", "RedstoneTorchBlock", "RedstoneWireBlock",
-        "ScaffoldingBlock", "SculkSensorBlock", "ShelfBlock", "SnifferEggBlock", "SpongeBlock", "TargetBlock",
-        "TntBlock", "TripWireBlock", "TurtleEggBlock", "WetSpongeBlock",
-    ]),
-    ("affectNeighborsAfterRemoval", 5, &[
-        "AbstractFurnaceBlock", "BarrelBlock", "BasePressurePlateBlock", "BaseRailBlock", "BrewingStandBlock",
-        "ButtonBlock", "ChestBlock", "ChiseledBookShelfBlock", "CopperGolemStatueBlock", "CrafterBlock",
-        "CreakingHeartBlock", "DecoratedPotBlock", "DiodeBlock", "DispenserBlock", "HopperBlock", "JukeboxBlock",
-        "LecternBlock", "LeverBlock", "LightningRodBlock", "ObserverBlock", "PistonHeadBlock", "RedstoneTorchBlock",
-        "RedstoneWireBlock", "SculkSensorBlock", "ShelfBlock", "ShulkerBoxBlock", "TripWireBlock", "TripWireHookBlock",
-    ]),
+    (
+        "neighborChanged",
+        3,
+        &[
+            "AbstractSkullBlock",
+            "BaseRailBlock",
+            "BellBlock",
+            "BigDripleafBlock",
+            "CommandBlock",
+            "CopperBulbBlock",
+            "CrafterBlock",
+            "DiodeBlock",
+            "DispenserBlock",
+            "DoorBlock",
+            "FenceGateBlock",
+            "FrostedIceBlock",
+            "HopperBlock",
+            "JukeboxBlock",
+            "LiquidBlock",
+            "NoteBlock",
+            "PistonBaseBlock",
+            "PistonHeadBlock",
+            "RedstoneLampBlock",
+            "RedstoneTorchBlock",
+            "RedstoneWireBlock",
+            "ShelfBlock",
+            "SpongeBlock",
+            "StructureBlock",
+            "TestBlock",
+            "TntBlock",
+            "TrapDoorBlock",
+        ],
+    ),
+    (
+        "onPlace",
+        4,
+        &[
+            "BaseFireBlock",
+            "BaseRailBlock",
+            "BrushableBlock",
+            "CarvedPumpkinBlock",
+            "ComposterBlock",
+            "CopperBulbBlock",
+            "CoralFanBlock",
+            "CoralPlantBlock",
+            "CoralWallFanBlock",
+            "DetectorRailBlock",
+            "DiodeBlock",
+            "FallingBlock",
+            "FireBlock",
+            "FrogspawnBlock",
+            "FrostedIceBlock",
+            "HopperBlock",
+            "LightningRodBlock",
+            "LiquidBlock",
+            "ObserverBlock",
+            "PistonBaseBlock",
+            "PotentSulfurBlock",
+            "RedstoneTorchBlock",
+            "RedstoneWireBlock",
+            "ScaffoldingBlock",
+            "SculkSensorBlock",
+            "ShelfBlock",
+            "SnifferEggBlock",
+            "SpongeBlock",
+            "TargetBlock",
+            "TntBlock",
+            "TripWireBlock",
+            "TurtleEggBlock",
+            "WetSpongeBlock",
+        ],
+    ),
+    (
+        "affectNeighborsAfterRemoval",
+        5,
+        &[
+            "AbstractFurnaceBlock",
+            "BarrelBlock",
+            "BasePressurePlateBlock",
+            "BaseRailBlock",
+            "BrewingStandBlock",
+            "ButtonBlock",
+            "ChestBlock",
+            "ChiseledBookShelfBlock",
+            "CopperGolemStatueBlock",
+            "CrafterBlock",
+            "CreakingHeartBlock",
+            "DecoratedPotBlock",
+            "DiodeBlock",
+            "DispenserBlock",
+            "HopperBlock",
+            "JukeboxBlock",
+            "LecternBlock",
+            "LeverBlock",
+            "LightningRodBlock",
+            "ObserverBlock",
+            "PistonHeadBlock",
+            "RedstoneTorchBlock",
+            "RedstoneWireBlock",
+            "SculkSensorBlock",
+            "ShelfBlock",
+            "ShulkerBoxBlock",
+            "TripWireBlock",
+            "TripWireHookBlock",
+        ],
+    ),
     ("updateIndirectNeighbourShapes", 6, &["RedstoneWireBlock"]),
-    ("spawnAfterBreak", 7, &[
-        "DropExperienceBlock", "DropExperienceEntityBlock", "InfestedBlock", "RedStoneOreBlock", "SpawnerBlock",
-    ]),
+    (
+        "spawnAfterBreak",
+        7,
+        &[
+            "DropExperienceBlock",
+            "DropExperienceEntityBlock",
+            "InfestedBlock",
+            "RedStoneOreBlock",
+            "SpawnerBlock",
+        ],
+    ),
 ];
 const PARTICLES: usize = 8;
 const ENTITY_PARTICLES: usize = 9;
@@ -57,7 +153,8 @@ const FELL_FROM_RULES: [(&str, &str); 9] = [
     ("TwistingVinesBlock", "TwistingVines"),
     ("TwistingVinesPlantBlock", "TwistingVines"),
 ];
-const BOUNCE_RULES: [(&str, &str); 2] = [("Block", "Silent"), ("ShelfMushroomBlock", "ShelfMushroom")];
+const BOUNCE_RULES: [(&str, &str); 2] =
+    [("Block", "Silent"), ("ShelfMushroomBlock", "ShelfMushroom")];
 const HURTING_FALLS: [&str; 1] = ["AnvilBlock"];
 const QUIET_FALLS: [&str; 2] = ["FallingBlock", ""];
 const FALL_RULES: [(&str, &str); 9] = [
@@ -211,14 +308,13 @@ const CONNECTION_EXCEPTIONS: [&str; 5] = [
     "minecraft:pumpkin",
 ];
 
-pub fn generate(
-    state_count: usize,
-    out: &mut String,
-) {
+pub fn generate(state_count: usize, out: &mut String) {
     let out_dir = env::var("OUT_DIR").expect("cargo sets OUT_DIR");
     let extracted = Path::new(&out_dir).join(EXTRACTION.outputs[0]);
     let behaviors = read_json(&extracted);
-    let blocks = behaviors["blocks"].as_array().expect("extracted blocks are a list");
+    let blocks = behaviors["blocks"]
+        .as_array()
+        .expect("extracted blocks are a list");
     let names: Vec<&str> = blocks
         .iter()
         .map(|block| block[0].as_str().expect("a block starts with its name"))
@@ -236,8 +332,14 @@ pub fn generate(
         block_flags[id] |= flag;
     }
     let block_table: Vec<String> = blocks.iter().map(block_rules).collect();
-    let states = behaviors["states"].as_array().expect("extracted states are a list");
-    assert_eq!(states.len(), state_count, "the extractor and blocks.json disagree on the state count");
+    let states = behaviors["states"]
+        .as_array()
+        .expect("extracted states are a list");
+    assert_eq!(
+        states.len(),
+        state_count,
+        "the extractor and blocks.json disagree on the state count"
+    );
     let state_table: Vec<String> = states
         .iter()
         .map(|state| {
@@ -271,7 +373,9 @@ pub fn generate(
         state_table.join(",")
     )
     .unwrap();
-    let max_chunk = behaviors["maxChunk"].as_i64().expect("the chunk coordinate limit is a number");
+    let max_chunk = behaviors["maxChunk"]
+        .as_i64()
+        .expect("the chunk coordinate limit is a number");
     writeln!(out, "pub const MAX_CHUNK_COORDINATE: i32 = {max_chunk};").unwrap();
     writeln!(
         out,
@@ -299,24 +403,45 @@ fn block_rules(block: &Value) -> String {
         ("Block", "Block") => DESTROY_EVENT,
         ("StrawBedBlock", "Block") => STRAW_BED_DESTROY_EVENT,
         ("Block", "BaseFireBlock") => NO_EVENT,
-        other => panic!("{} spawns destroy particles from {other:?}, which is not ported", fields[0]),
+        other => panic!(
+            "{} spawns destroy particles from {other:?}, which is not ported",
+            fields[0]
+        ),
     };
     let fall = crate::unmapped::mapped(&FALL_RULES, "fallOn", class(FALL_ON));
-    let reduction = fields[FALL_REDUCTION].as_i64().expect("the fall reduction is float bits") as u32;
-    let fall_delay = fields[FALL_DELAY].as_i64().expect("the fall delay is a number");
+    let reduction = fields[FALL_REDUCTION]
+        .as_i64()
+        .expect("the fall reduction is float bits") as u32;
+    let fall_delay = fields[FALL_DELAY]
+        .as_i64()
+        .expect("the fall delay is a number");
     let hurts = match class(FALLING_CLASS) {
         falling if HURTING_FALLS.contains(&falling) => true,
         falling if QUIET_FALLS.contains(&falling) => false,
-        other => panic!("{} changes its falling block from {other}, which is not ported", fields[0]),
+        other => panic!(
+            "{} changes its falling block from {other}, which is not ported",
+            fields[0]
+        ),
     };
-    let turns_into = fields[TURNS_INTO].as_i64().expect("the block it turns into is a number");
-    let restitution = fields[BOUNCE_RESTITUTION].as_i64().expect("the bounce restitution is float bits") as u32;
+    let turns_into = fields[TURNS_INTO]
+        .as_i64()
+        .expect("the block it turns into is a number");
+    let restitution = fields[BOUNCE_RESTITUTION]
+        .as_i64()
+        .expect("the bounce restitution is float bits") as u32;
     let bounce = BOUNCE_RULES
         .iter()
         .find(|(name, _)| *name == class(BOUNCE_ON))
         .map(|(_, rule)| rule)
-        .unwrap_or_else(|| panic!("{} bounces with {}, which is not ported", fields[0], class(BOUNCE_ON)));
-    let fell_from = crate::unmapped::mapped(&FELL_FROM_RULES, "getFellFromLocation", class(FELL_FROM));
+        .unwrap_or_else(|| {
+            panic!(
+                "{} bounces with {}, which is not ported",
+                fields[0],
+                class(BOUNCE_ON)
+            )
+        });
+    let fell_from =
+        crate::unmapped::mapped(&FELL_FROM_RULES, "getFellFromLocation", class(FELL_FROM));
     format!(
         "BlockRules {{ shape: ShapeRule::{shape}, has_loot: {has_loot}, destroy_event: {destroy_event}, fall: FallRule::{fall}, fall_reduction: f32::from_bits({reduction}), fall_delay: {fall_delay}, hurts_falling: {hurts}, turns_into: {turns_into}, bounce_restitution: f32::from_bits({restitution}), bounce: BounceRule::{bounce}, fell_from: FellFromRule::{fell_from} }}"
     )

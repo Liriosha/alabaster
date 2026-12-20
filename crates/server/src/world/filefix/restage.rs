@@ -32,7 +32,10 @@ struct Child {
 }
 
 pub fn snapshot(world: &Path, skipped: &[PathBuf]) -> io::Result<Snapshot> {
-    let mut snapshot = Snapshot { files: HashSet::new(), listings: HashMap::new() };
+    let mut snapshot = Snapshot {
+        files: HashSet::new(),
+        listings: HashMap::new(),
+    };
     let mut pending = vec![world.to_path_buf()];
     while let Some(dir) = pending.pop() {
         let mut names = Vec::new();
@@ -40,11 +43,15 @@ pub fn snapshot(world: &Path, skipped: &[PathBuf]) -> io::Result<Snapshot> {
             if child.metadata.is_dir() {
                 pending.push(child.path);
             } else {
-                snapshot.files.insert(identity(&child.path, &child.metadata)?);
+                snapshot
+                    .files
+                    .insert(identity(&child.path, &child.metadata)?);
             }
             names.push(name);
         }
-        snapshot.listings.insert(inode(&dir, &fs::symlink_metadata(&dir)?)?, names);
+        snapshot
+            .listings
+            .insert(inode(&dir, &fs::symlink_metadata(&dir)?)?, names);
     }
     Ok(snapshot)
 }
@@ -73,12 +80,20 @@ fn children(dir: &Path, skipped: &[PathBuf]) -> io::Result<Vec<(String, Child)>>
             continue;
         }
         let metadata = fs::symlink_metadata(&path)?;
-        found.push((entry.file_name().to_string_lossy().into_owned(), Child { path, metadata }));
+        found.push((
+            entry.file_name().to_string_lossy().into_owned(),
+            Child { path, metadata },
+        ));
     }
     Ok(found)
 }
 
-pub fn stage(world: &Path, temp_world: &Path, skipped: &[PathBuf], snapshot: &Snapshot) -> io::Result<Vec<FileMove>> {
+pub fn stage(
+    world: &Path,
+    temp_world: &Path,
+    skipped: &[PathBuf],
+    snapshot: &Snapshot,
+) -> io::Result<Vec<FileMove>> {
     let mut moves = Moves::default();
     collect(world, temp_world, skipped, snapshot, &mut moves)?;
     fs::create_dir(temp_world)?;
@@ -91,10 +106,18 @@ pub fn stage(world: &Path, temp_world: &Path, skipped: &[PathBuf], snapshot: &Sn
     Ok(moves.preexisting)
 }
 
-fn collect(dir: &Path, target: &Path, skipped: &[PathBuf], snapshot: &Snapshot, moves: &mut Moves) -> io::Result<()> {
+fn collect(
+    dir: &Path,
+    target: &Path,
+    skipped: &[PathBuf],
+    snapshot: &Snapshot,
+    moves: &mut Moves,
+) -> io::Result<()> {
     let current = children(dir, skipped)?;
     let mut nodes: JavaHashMap<String, Option<Child>> = JavaHashMap::default();
-    let original = snapshot.listings.get(&inode(dir, &fs::symlink_metadata(dir)?)?);
+    let original = snapshot
+        .listings
+        .get(&inode(dir, &fs::symlink_metadata(dir)?)?);
     for name in original.into_iter().flatten() {
         nodes.insert(name.clone(), None);
     }
@@ -112,10 +135,19 @@ fn collect(dir: &Path, target: &Path, skipped: &[PathBuf], snapshot: &Snapshot, 
         if child.metadata.is_dir() {
             moves.directories.push(to.clone());
             collect(&child.path, &to, skipped, snapshot, moves)?;
-        } else if snapshot.files.contains(&identity(&child.path, &child.metadata)?) {
-            moves.preexisting.push(FileMove { from: child.path.clone(), to });
+        } else if snapshot
+            .files
+            .contains(&identity(&child.path, &child.metadata)?)
+        {
+            moves.preexisting.push(FileMove {
+                from: child.path.clone(),
+                to,
+            });
         } else {
-            moves.copied.push(FileMove { from: child.path.clone(), to });
+            moves.copied.push(FileMove {
+                from: child.path.clone(),
+                to,
+            });
         }
     }
     Ok(())

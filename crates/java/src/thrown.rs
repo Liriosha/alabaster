@@ -16,7 +16,10 @@ impl JavaException {
         if CATCHING.get() == 0 {
             panic!("{message}");
         }
-        resume_unwind(Box::new(JavaException { class, message: message.to_owned() }))
+        resume_unwind(Box::new(JavaException {
+            class,
+            message: message.to_owned(),
+        }))
     }
 
     pub fn catching<T>(run: impl FnOnce() -> T) -> Result<T, JavaException> {

@@ -1,6 +1,6 @@
 use calcite_data::packets::play::clientbound;
-use calcite_protocol::{PacketWriter, write_varint};
 use calcite_nbt::Tag;
+use calcite_protocol::{PacketWriter, write_varint};
 use calcite_world::{Chunk, Container, HeightmapKind, Palette};
 
 use super::Level;

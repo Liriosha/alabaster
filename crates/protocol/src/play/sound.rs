@@ -22,27 +22,59 @@ pub fn sound(event: i32, sound: &Sound) -> Vec<u8> {
     placed(&mut writer, sound)
 }
 
-pub fn sound_entity(event: i32, source: i32, entity: i32, volume: f32, pitch: f32, seed: i64) -> Vec<u8> {
+pub fn sound_entity(
+    event: i32,
+    source: i32,
+    entity: i32,
+    volume: f32,
+    pitch: f32,
+    seed: i64,
+) -> Vec<u8> {
     let mut writer = PacketWriter::new(clientbound::SOUND_ENTITY);
-    writer.varint(event + 1).varint(source).varint(entity).f32(volume).f32(pitch).i64(seed).finish()
+    writer
+        .varint(event + 1)
+        .varint(source)
+        .varint(entity)
+        .f32(volume)
+        .f32(pitch)
+        .i64(seed)
+        .finish()
 }
 
 pub fn direct_sound(name: &str, range: Option<f32>, sound: &Sound) -> Result<Vec<u8>, EncodeError> {
     let mut writer = PacketWriter::new(clientbound::SOUND);
-    writer.varint(DIRECT_HOLDER).utf(name, MAX_STRING)?.bool(range.is_some());
+    writer
+        .varint(DIRECT_HOLDER)
+        .utf(name, MAX_STRING)?
+        .bool(range.is_some());
     if let Some(range) = range {
         writer.f32(range);
     }
     Ok(placed(&mut writer, sound))
 }
 
-pub fn direct_sound_entity(name: &str, range: Option<f32>, (source, entity): (i32, i32), (volume, pitch): (f32, f32), seed: i64) -> Result<Vec<u8>, EncodeError> {
+pub fn direct_sound_entity(
+    name: &str,
+    range: Option<f32>,
+    (source, entity): (i32, i32),
+    (volume, pitch): (f32, f32),
+    seed: i64,
+) -> Result<Vec<u8>, EncodeError> {
     let mut writer = PacketWriter::new(clientbound::SOUND_ENTITY);
-    writer.varint(DIRECT_HOLDER).utf(name, MAX_STRING)?.bool(range.is_some());
+    writer
+        .varint(DIRECT_HOLDER)
+        .utf(name, MAX_STRING)?
+        .bool(range.is_some());
     if let Some(range) = range {
         writer.f32(range);
     }
-    Ok(writer.varint(source).varint(entity).f32(volume).f32(pitch).i64(seed).finish())
+    Ok(writer
+        .varint(source)
+        .varint(entity)
+        .f32(volume)
+        .f32(pitch)
+        .i64(seed)
+        .finish())
 }
 
 fn placed(writer: &mut PacketWriter, sound: &Sound) -> Vec<u8> {

@@ -16,7 +16,10 @@ impl FreeSpace {
     }
 
     pub fn of(bb: &BoundingBox) -> FreeSpace {
-        FreeSpace::new([bb.min_x, bb.min_y, bb.min_z], [bb.max_x + 1, bb.max_y + 1, bb.max_z + 1])
+        FreeSpace::new(
+            [bb.min_x, bb.min_y, bb.min_z],
+            [bb.max_x + 1, bb.max_y + 1, bb.max_z + 1],
+        )
     }
 
     pub fn fits(&self, bb: &BoundingBox) -> bool {

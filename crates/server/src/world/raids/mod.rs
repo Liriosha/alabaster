@@ -8,7 +8,8 @@ use calcite_java::OpenHashMap;
 
 pub use bar::{Outbox, Title, Viewer};
 pub use raid::{
-    HERO_DURATION, LOW_MOB_THRESHOLD, MAX_CELEBRATION_TICKS, MAX_OMEN_LEVEL, POST_RAID_TICK_LIMIT, PRE_RAID_TICKS, RAID_TIMEOUT_TICKS, Member, Raid, RaiderType, Status,
+    HERO_DURATION, LOW_MOB_THRESHOLD, MAX_CELEBRATION_TICKS, MAX_OMEN_LEVEL, Member,
+    POST_RAID_TICK_LIMIT, PRE_RAID_TICKS, RAID_TIMEOUT_TICKS, Raid, RaiderType, Status,
     bonus_spawns, clamp_progress, easy_groups, hard_groups, normal_groups,
 };
 
@@ -27,12 +28,20 @@ pub struct Raids {
 
 impl Default for Raids {
     fn default() -> Raids {
-        Raids { raids: OpenHashMap::default(), next_id: FIRST_ID, tick: 0, dirty: true, outbox: Outbox::new() }
+        Raids {
+            raids: OpenHashMap::default(),
+            next_id: FIRST_ID,
+            tick: 0,
+            dirty: true,
+            outbox: Outbox::new(),
+        }
     }
 }
 
 pub fn dist_sqr(a: [i32; 3], b: [i32; 3]) -> f64 {
-    (0..3).map(|axis| f64::from(a[axis] - b[axis]).powi(2)).sum()
+    (0..3)
+        .map(|axis| f64::from(a[axis] - b[axis]).powi(2))
+        .sum()
 }
 
 impl Raids {
@@ -61,7 +70,11 @@ impl Raids {
     }
 
     pub fn centers_in_chunk(&self, (x, z): (i32, i32)) -> Vec<[i32; 3]> {
-        self.raids.values().map(|raid| raid.center).filter(|center| center[0] >> 4 == x && center[2] >> 4 == z).collect()
+        self.raids
+            .values()
+            .map(|raid| raid.center)
+            .filter(|center| center[0] >> 4 == x && center[2] >> 4 == z)
+            .collect()
     }
 
     pub fn nearby_raid(&self, pos: [i32; 3], max_dist_sqr: f64) -> Option<i32> {

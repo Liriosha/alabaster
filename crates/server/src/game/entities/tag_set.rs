@@ -10,7 +10,11 @@ fn bit(tag: &str) -> u64 {
     let bytes = tag.as_bytes();
     let first = bytes.first().map_or(0, |&byte| u64::from(byte));
     let last = bytes.last().map_or(0, |&byte| u64::from(byte));
-    1 << ((bytes.len() as u64).wrapping_mul(31).wrapping_add(first * 7).wrapping_add(last) & 63)
+    1 << ((bytes.len() as u64)
+        .wrapping_mul(31)
+        .wrapping_add(first * 7)
+        .wrapping_add(last)
+        & 63)
 }
 
 fn summary_of(names: &[String]) -> u64 {

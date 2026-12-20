@@ -1,6 +1,8 @@
-use calcite_codec::json::{self, Members};
 use calcite_codec::Fields;
-use calcite_data::{CookingKind, CraftedStack, CraftingRule, Ingredient, SmithingResult, StackTest};
+use calcite_codec::json::{self, Members};
+use calcite_data::{
+    CookingKind, CraftedStack, CraftingRule, Ingredient, SmithingResult, StackTest,
+};
 
 use crate::display::Display;
 use crate::parts::{Source, enumerated};
@@ -82,20 +84,47 @@ pub const CRAFTING_CATEGORIES: [&str; 4] = ["building", "redstone", "equipment",
 pub const COOKING_CATEGORIES: [&str; 3] = ["food", "blocks", "misc"];
 
 pub fn show_notification<'a>(fields: &mut Fields<'a>, members: &'a Members) -> Option<bool> {
-    fields.take(json::defaulted_field(members, "show_notification", || true, json::boolean))
+    fields.take(json::defaulted_field(
+        members,
+        "show_notification",
+        || true,
+        json::boolean,
+    ))
 }
 
-pub fn common<'a>(fields: &mut Fields<'a>, members: &'a Members, categories: &'static [&'static str]) -> Option<Common> {
+pub fn common<'a>(
+    fields: &mut Fields<'a>,
+    members: &'a Members,
+    categories: &'static [&'static str],
+) -> Option<Common> {
     let show_notification = show_notification(fields, members);
     let misc = categories.len() - 1;
-    let category = fields.take(json::defaulted_field(members, "category", || misc, |input| enumerated(input, categories)));
-    let group = fields.take(json::defaulted_field(members, "group", String::new, |input| json::string(input).map(str::to_owned)));
-    Some(Common { show_notification: show_notification?, group: group?, category: category? })
+    let category = fields.take(json::defaulted_field(
+        members,
+        "category",
+        || misc,
+        |input| enumerated(input, categories),
+    ));
+    let group = fields.take(json::defaulted_field(
+        members,
+        "group",
+        String::new,
+        |input| json::string(input).map(str::to_owned),
+    ));
+    Some(Common {
+        show_notification: show_notification?,
+        group: group?,
+        category: category?,
+    })
 }
 
 pub fn ungrouped<'a>(fields: &mut Fields<'a>, members: &'a Members) -> Option<Common> {
     let show_notification = show_notification(fields, members)?;
-    Some(Common { show_notification, group: String::new(), category: 0 })
+    Some(Common {
+        show_notification,
+        group: String::new(),
+        category: 0,
+    })
 }
 
 pub fn crafting_category(category: usize) -> &'static str {

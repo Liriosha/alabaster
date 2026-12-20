@@ -40,14 +40,19 @@ impl Level {
         if self.random.next_int_bounded(GROWTH_CHANCE) != 0 {
             return;
         }
-        let direction = Direction::ALL[self.random.next_int_bounded(Direction::ALL.len() as i32) as usize];
+        let direction =
+            Direction::ALL[self.random.next_int_bounded(Direction::ALL.len() as i32) as usize];
         let grow_pos = direction.relative(pos);
         let relative = self.block(grow_pos);
         let Some(stage) = next_stage(relative, direction) else {
             return;
         };
         let grown = with(stage.default_state(), FACING, direction.name());
-        self.set_block(grow_pos, with_bool(grown, WATERLOGGED, relative.fluid().is_water_source()), UPDATE_ALL);
+        self.set_block(
+            grow_pos,
+            with_bool(grown, WATERLOGGED, relative.fluid().is_water_source()),
+            UPDATE_ALL,
+        );
     }
 }
 
@@ -56,6 +61,8 @@ fn next_stage(relative: BlockState, direction: Direction) -> Option<Block> {
     if relative.is_air() || relative.block() == *WATER && relative.fluid_state().is_full() {
         return Some(stages[0]);
     }
-    let index = stages[..3].iter().position(|stage| relative.block() == *stage)?;
+    let index = stages[..3]
+        .iter()
+        .position(|stage| relative.block() == *stage)?;
     (facing(relative) == Some(direction)).then_some(stages[index + 1])
 }

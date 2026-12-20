@@ -29,6 +29,10 @@ impl Level {
             return None;
         };
         let front = orientation_front(self.block(pos))?;
-        Some(JigsawStart { pool: jigsaw.pool.clone(), target: jigsaw.target.clone(), position: front.relative(pos) })
+        Some(JigsawStart {
+            pool: jigsaw.pool.clone(),
+            target: jigsaw.target.clone(),
+            position: front.relative(pos),
+        })
     }
 }

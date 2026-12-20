@@ -62,7 +62,9 @@ impl CarvingMask {
     #[inline]
     pub fn is_carved(&self, x: i32, y: i32, z: i32) -> bool {
         let offset = y - self.min_y;
-        offset >= 0 && (offset as usize) < self.height && self.is_set(offset as usize + (z + (x << 4)) as usize * self.height)
+        offset >= 0
+            && (offset as usize) < self.height
+            && self.is_set(offset as usize + (z + (x << 4)) as usize * self.height)
     }
 
     #[inline]
@@ -133,8 +135,18 @@ pub fn carve_ellipsoid(
     }
 }
 
-pub fn can_reach(chunk: [i32; 2], x: f64, z: f64, step: i32, total_steps: i32, thickness: f32) -> bool {
-    let middle = [f64::from((chunk[0] << 4) + 8), f64::from((chunk[1] << 4) + 8)];
+pub fn can_reach(
+    chunk: [i32; 2],
+    x: f64,
+    z: f64,
+    step: i32,
+    total_steps: i32,
+    thickness: f32,
+) -> bool {
+    let middle = [
+        f64::from((chunk[0] << 4) + 8),
+        f64::from((chunk[1] << 4) + 8),
+    ];
     let xd = x - middle[0];
     let zd = z - middle[1];
     let remaining = f64::from(total_steps - step);

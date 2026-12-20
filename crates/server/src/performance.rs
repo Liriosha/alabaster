@@ -19,7 +19,12 @@ pub enum Area {
 }
 
 impl Area {
-    pub const ALL: [Area; 4] = [Area::NewTerrain, Area::SavedWorld, Area::Saving, Area::Compression];
+    pub const ALL: [Area; 4] = [
+        Area::NewTerrain,
+        Area::SavedWorld,
+        Area::Saving,
+        Area::Compression,
+    ];
 
     fn index(self) -> usize {
         self as usize
@@ -55,7 +60,12 @@ fn full_share() -> u8 {
 }
 
 impl Shares {
-    const FULL: Shares = Shares { new_terrain: FULL, saved_world: FULL, saving: FULL, compression: FULL };
+    const FULL: Shares = Shares {
+        new_terrain: FULL,
+        saved_world: FULL,
+        saving: FULL,
+        compression: FULL,
+    };
 
     pub fn get(&self, area: Area) -> u8 {
         match area {
@@ -80,7 +90,10 @@ impl Shares {
         for area in Area::ALL {
             let share = self.get(area);
             if !(settings.min_share..=FULL).contains(&share) {
-                return Err(format!("every share must be between {} and {FULL}, not {share}", settings.min_share));
+                return Err(format!(
+                    "every share must be between {} and {FULL}, not {share}",
+                    settings.min_share
+                ));
             }
         }
         Ok(())
@@ -109,8 +122,11 @@ pub struct PerformanceSettings {
 
 impl PerformanceSettings {
     pub fn validate(&self) -> Result<(), String> {
-        if self.min_share == 0 || self.min_share > FULL || self.step == 0 || self.header.is_empty() {
-            return Err(format!("performance min-share must be between 1 and {FULL}, step above 0 and header not empty"));
+        if self.min_share == 0 || self.min_share > FULL || self.step == 0 || self.header.is_empty()
+        {
+            return Err(format!(
+                "performance min-share must be between 1 and {FULL}, step above 0 and header not empty"
+            ));
         }
         let [lowest, full] = self.compression_levels;
         if !(1..=12).contains(&lowest) || !(lowest..=12).contains(&full) {
@@ -135,7 +151,10 @@ impl PerformanceSettings {
     }
 
     fn default_choice(&self) -> Choice {
-        Choice { mode: Mode::Maximum, custom: self.maximum }
+        Choice {
+            mode: Mode::Maximum,
+            custom: self.maximum,
+        }
     }
 }
 
@@ -170,7 +189,10 @@ impl Editing {
                 saver: maximum,
             },
             path: PathBuf::new(),
-            choice: Mutex::new(Choice { mode: Mode::Maximum, custom: maximum }),
+            choice: Mutex::new(Choice {
+                mode: Mode::Maximum,
+                custom: maximum,
+            }),
         }
     }
 }
@@ -179,7 +201,10 @@ impl Performance {
     pub fn load(settings: &PerformanceSettings) -> Performance {
         let path = PathBuf::from(&settings.file);
         let choice = match fs::read_to_string(&path) {
-            Ok(text) => match toml::from_str::<Choice>(&text).map_err(|error| error.to_string()).and_then(|loaded| loaded.custom.validate(settings).map(|()| loaded)) {
+            Ok(text) => match toml::from_str::<Choice>(&text)
+                .map_err(|error| error.to_string())
+                .and_then(|loaded| loaded.custom.validate(settings).map(|()| loaded))
+            {
                 Ok(loaded) => loaded,
                 Err(error) => {
                     crate::log::warn(&format!("Ignoring {}: {error}", path.display()));
@@ -195,16 +220,26 @@ impl Performance {
         let shares = settings.shares(&choice);
         Performance {
             shares: Area::ALL.map(|area| AtomicU8::new(shares.get(area))),
-            compression: DeflateLevels { min_share: settings.min_share, levels: settings.compression_levels },
+            compression: DeflateLevels {
+                min_share: settings.min_share,
+                levels: settings.compression_levels,
+            },
             #[cfg(feature = "gui")]
-            editing: Editing { settings: settings.clone(), path, choice: Mutex::new(choice) },
+            editing: Editing {
+                settings: settings.clone(),
+                path,
+                choice: Mutex::new(choice),
+            },
         }
     }
 
     pub fn unlimited() -> Performance {
         Performance {
             shares: Area::ALL.map(|_| AtomicU8::new(FULL)),
-            compression: DeflateLevels { min_share: FULL, levels: [DEFAULT_DEFLATE_LEVEL; 2] },
+            compression: DeflateLevels {
+                min_share: FULL,
+                levels: [DEFAULT_DEFLATE_LEVEL; 2],
+            },
             #[cfg(feature = "gui")]
             editing: Editing::unlimited(),
         }
@@ -243,7 +278,11 @@ impl Performance {
     }
 
     pub fn choice(&self) -> Choice {
-        *self.editing.choice.lock().expect("no thread panics while it holds the performance choice")
+        *self
+            .editing
+            .choice
+            .lock()
+            .expect("no thread panics while it holds the performance choice")
     }
 
     pub fn choose(&self, choice: Choice) {
@@ -251,16 +290,26 @@ impl Performance {
         for area in Area::ALL {
             self.shares[area.index()].store(shares.get(area), Ordering::Relaxed);
         }
-        *self.editing.choice.lock().expect("no thread panics while it holds the performance choice") = choice;
+        *self
+            .editing
+            .choice
+            .lock()
+            .expect("no thread panics while it holds the performance choice") = choice;
         self.save(&choice);
     }
 
     fn save(&self, choice: &Choice) {
         let Editing { settings, path, .. } = &self.editing;
-        let written = toml::to_string(choice).map_err(|error| error.to_string()).and_then(|body| {
-            let header: String = settings.header.iter().map(|line| format!("# {line}\n")).collect();
-            fs::write(path, format!("{header}\n{body}")).map_err(|error| error.to_string())
-        });
+        let written = toml::to_string(choice)
+            .map_err(|error| error.to_string())
+            .and_then(|body| {
+                let header: String = settings
+                    .header
+                    .iter()
+                    .map(|line| format!("# {line}\n"))
+                    .collect();
+                fs::write(path, format!("{header}\n{body}")).map_err(|error| error.to_string())
+            });
         if let Err(error) = written {
             crate::log::warn(&format!("Couldn't save {}: {error}", path.display()));
         }

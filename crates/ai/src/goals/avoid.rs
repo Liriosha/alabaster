@@ -4,8 +4,8 @@ use super::random_pos::pos_away;
 use crate::combat::{CombatTargeting, CombatView, Combatant};
 use crate::controls::Controlled;
 use crate::flags::{Flag, Flags};
-use crate::mob::{Glimpse, Threats};
 use crate::goals::tamable::TamableView;
+use crate::mob::{Glimpse, Threats};
 use crate::selector::Goal;
 
 const HORIZONTAL: i32 = 16;
@@ -37,7 +37,12 @@ pub struct AvoidEntityGoal {
 }
 
 impl AvoidEntityGoal {
-    pub fn new(threats: Threats, max_dist: f32, walk_speed_modifier: f64, sprint_speed_modifier: f64) -> AvoidEntityGoal {
+    pub fn new(
+        threats: Threats,
+        max_dist: f32,
+        walk_speed_modifier: f64,
+        sprint_speed_modifier: f64,
+    ) -> AvoidEntityGoal {
         AvoidEntityGoal {
             threats,
             max_dist,
@@ -91,9 +96,15 @@ impl AvoidEntityGoal {
         mob.avoidable(self.threats, [reach, SEARCH_HEIGHT, reach])
     }
 
-    pub(crate) fn can_use_among<C: AvoiderView>(&mut self, mob: &mut C, candidates: Vec<Combatant>) -> bool {
+    pub(crate) fn can_use_among<C: AvoiderView>(
+        &mut self,
+        mob: &mut C,
+        candidates: Vec<Combatant>,
+    ) -> bool {
         let origin = mob.body().position();
-        let nearest = self.targeting.nearest(mob, candidates, origin, not_creative_or_spectator);
+        let nearest = self
+            .targeting
+            .nearest(mob, candidates, origin, not_creative_or_spectator);
         self.to_avoid = nearest.map(|target| target.glimpse);
         let Some(to_avoid) = self.to_avoid else {
             return false;
@@ -101,7 +112,9 @@ impl AvoidEntityGoal {
         let Some(away) = pos_away(mob, HORIZONTAL, VERTICAL, to_avoid.position) else {
             return false;
         };
-        if distance_sqr(to_avoid.position, away) < distance_sqr(to_avoid.position, mob.body().position()) {
+        if distance_sqr(to_avoid.position, away)
+            < distance_sqr(to_avoid.position, mob.body().position())
+        {
             return false;
         }
         mob.create_path_to_point(away, PATH_ACCURACY)
@@ -111,7 +124,9 @@ impl AvoidEntityGoal {
         let Some(to_avoid) = self.to_avoid else {
             return;
         };
-        let position = mob.glimpse(to_avoid.id).map_or(to_avoid.position, |glimpse| glimpse.position);
+        let position = mob
+            .glimpse(to_avoid.id)
+            .map_or(to_avoid.position, |glimpse| glimpse.position);
         let speed = if mob.distance_to_sqr(position) < SPRINT_DISTANCE_SQR {
             self.sprint_speed_modifier
         } else {
@@ -126,8 +141,19 @@ pub struct WolfAvoidEntityGoal {
 }
 
 impl WolfAvoidEntityGoal {
-    pub fn new(max_dist: f32, walk_speed_modifier: f64, sprint_speed_modifier: f64) -> WolfAvoidEntityGoal {
-        WolfAvoidEntityGoal { avoid: AvoidEntityGoal::new(Threats::Llamas, max_dist, walk_speed_modifier, sprint_speed_modifier) }
+    pub fn new(
+        max_dist: f32,
+        walk_speed_modifier: f64,
+        sprint_speed_modifier: f64,
+    ) -> WolfAvoidEntityGoal {
+        WolfAvoidEntityGoal {
+            avoid: AvoidEntityGoal::new(
+                Threats::Llamas,
+                max_dist,
+                walk_speed_modifier,
+                sprint_speed_modifier,
+            ),
+        }
     }
 }
 
@@ -143,7 +169,8 @@ impl<C: LlamaWaryView> Goal<C> for WolfAvoidEntityGoal {
         let Some(llama) = self.avoid.to_avoid else {
             return false;
         };
-        !mob.tame() && mob.llama_strength(llama.id) >= mob.random().next_int_bounded(LLAMA_STRENGTH_ROLL)
+        !mob.tame()
+            && mob.llama_strength(llama.id) >= mob.random().next_int_bounded(LLAMA_STRENGTH_ROLL)
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {

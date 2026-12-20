@@ -38,7 +38,9 @@ fn value(schema: &'static Schema, json: &str) -> Option<Value> {
     let element = parse_strict(json).ok()?;
     let (value, error) = decode_installed(schema, &element);
     if let Some(message) = error {
-        log::warn(&format!("An enchantment block replacement never applies: {message}"));
+        log::warn(&format!(
+            "An enchantment block replacement never applies: {message}"
+        ));
         return None;
     }
     value
@@ -49,13 +51,22 @@ fn decoded(replacement: &BlockReplacement) -> Option<Replacement> {
         Some(json) => Some(predicate(&value(&BLOCK_PREDICATE, json)?)),
         None => None,
     };
-    let provider = Providers::installed().provider(&value(&BLOCK_STATE_PROVIDER, replacement.block_state)?);
-    Some(Replacement { predicate: tested, provider })
+    let provider =
+        Providers::installed().provider(&value(&BLOCK_STATE_PROVIDER, replacement.block_state)?);
+    Some(Replacement {
+        predicate: tested,
+        provider,
+    })
 }
 
 fn replacement_of(replacement: &'static BlockReplacement) -> Option<&'static Replacement> {
-    let mut known = REPLACEMENTS.get_or_init(Mutex::default).lock().expect("decoding a replacement never panics");
-    *known.entry(std::ptr::from_ref(replacement) as usize).or_insert_with(|| decoded(replacement).map(|decoded| &*Box::leak(Box::new(decoded))))
+    let mut known = REPLACEMENTS
+        .get_or_init(Mutex::default)
+        .lock()
+        .expect("decoding a replacement never panics");
+    *known
+        .entry(std::ptr::from_ref(replacement) as usize)
+        .or_insert_with(|| decoded(replacement).map(|decoded| &*Box::leak(Box::new(decoded))))
 }
 
 pub(in crate::game) struct Obstructed<'a> {
@@ -118,38 +129,71 @@ impl LevelReader for Obstructed<'_> {
 
     fn unobstructed(&self, pos: Pos) -> bool {
         let cell = Aabb::of_block(pos);
-        !self.obstacles.iter().any(|obstacle| obstacle.intersects(&cell))
+        !self
+            .obstacles
+            .iter()
+            .any(|obstacle| obstacle.intersects(&cell))
     }
 }
 
 fn bounds(positions: &[Pos]) -> Option<Aabb> {
     let first = *positions.first()?;
     let (low, high) = positions.iter().fold((first, first), |(low, high), pos| {
-        (std::array::from_fn(|axis| low[axis].min(pos[axis])), std::array::from_fn(|axis| high[axis].max(pos[axis])))
+        (
+            std::array::from_fn(|axis| low[axis].min(pos[axis])),
+            std::array::from_fn(|axis| high[axis].max(pos[axis])),
+        )
     });
-    Some(Aabb::new(low.map(f64::from), high.map(|axis| f64::from(axis) + 1.0)))
+    Some(Aabb::new(
+        low.map(f64::from),
+        high.map(|axis| f64::from(axis) + 1.0),
+    ))
 }
 
 impl Game {
-    pub(super) fn replace_blocks(&mut self, level: usize, member: Member, replacement: &'static BlockReplacement, positions: &[Pos]) {
-        let (Some(decoded), Some(source)) = (replacement_of(replacement), self.vibration_source_of(level, member)) else {
+    pub(super) fn replace_blocks(
+        &mut self,
+        level: usize,
+        member: Member,
+        replacement: &'static BlockReplacement,
+        positions: &[Pos],
+    ) {
+        let (Some(decoded), Some(source)) = (
+            replacement_of(replacement),
+            self.vibration_source_of(level, member),
+        ) else {
             return;
         };
-        let Some(mut random) = self.member_random(level, member).map(|random| random.clone()) else {
+        let Some(mut random) = self
+            .member_random(level, member)
+            .map(|random| random.clone())
+        else {
             return;
         };
-        let obstacles = bounds(positions).map_or(Vec::new(), |area| self.building_blockers(level, &area));
+        let obstacles =
+            bounds(positions).map_or(Vec::new(), |area| self.building_blockers(level, &area));
         for &pos in positions {
             let world = &mut self.shared.world.levels[level];
-            let mut reader = Obstructed { level: world, obstacles: &obstacles };
-            if decoded.predicate.as_ref().is_some_and(|test| !test.test(&reader, pos)) {
+            let mut reader = Obstructed {
+                level: world,
+                obstacles: &obstacles,
+            };
+            if decoded
+                .predicate
+                .as_ref()
+                .is_some_and(|test| !test.test(&reader, pos))
+            {
                 continue;
             }
             let state = decoded.provider.state(&mut reader, &mut random, pos);
             if world.set_block(pos, state, UPDATE_ALL)
                 && let Some(event) = replacement.game_event
             {
-                world.game_event(GameEvent::named(event), pos.map(|axis| f64::from(axis) + CENTER), Context::of(Some(source), None));
+                world.game_event(
+                    GameEvent::named(event),
+                    pos.map(|axis| f64::from(axis) + CENTER),
+                    Context::of(Some(source), None),
+                );
             }
         }
         if let Some(own) = self.member_random(level, member) {

@@ -3,8 +3,8 @@ use std::collections::VecDeque;
 use calcite_data::{Block, RedstoneRule, UseRule};
 
 use super::block_entities::type_id;
-use super::potent_sulfur::is_potent_sulfur;
 use super::blocks::Pos;
+use super::potent_sulfur::is_potent_sulfur;
 use super::{Level, World};
 
 const END_GATEWAY: &str = "minecraft:end_gateway";
@@ -51,7 +51,9 @@ impl BlockEvents {
 
 impl World {
     pub fn run_block_events(&mut self, level: usize) -> Vec<Fired> {
-        self.levels[level].run_block_events(|level, [x, _, z]| level.chunk_map.in_block_ticking_range((x >> 4, z >> 4)))
+        self.levels[level].run_block_events(|level, [x, _, z]| {
+            level.chunk_map.in_block_ticking_range((x >> 4, z >> 4))
+        })
     }
 }
 
@@ -62,7 +64,9 @@ impl Level {
 
     pub fn clear_block_events_in(&mut self, min: Pos, max: Pos) {
         let inside = |[x, y, z]: Pos| {
-            (min[0]..=max[0]).contains(&x) && (min[1]..=max[1]).contains(&y) && (min[2]..=max[2]).contains(&z)
+            (min[0]..=max[0]).contains(&x)
+                && (min[1]..=max[1]).contains(&y)
+                && (min[2]..=max[2]).contains(&z)
         };
         self.block_events.queued.retain(|event| !inside(event.pos));
     }
@@ -81,17 +85,29 @@ impl Level {
             }
             let triggered = match state.block().redstone_rule() {
                 RedstoneRule::Note => self.note_triggered(state, event.pos).map(Some),
-                RedstoneRule::Piston => self.piston_triggered(state, event.pos, event.b0, event.b1).then_some(None),
+                RedstoneRule::Piston => self
+                    .piston_triggered(state, event.pos, event.b0, event.b1)
+                    .then_some(None),
                 RedstoneRule::Bell => self.bell_triggered(event.pos, event.b0).then_some(None),
-                _ if state.block().use_rule() == UseRule::DecoratedPot => self.pot_triggered(event.pos, event.b0, event.b1).then_some(None),
-                _ if state.block_entity_type() == type_id(END_GATEWAY) => self.gateway_triggered(event.pos, event.b0).then_some(None),
+                _ if state.block().use_rule() == UseRule::DecoratedPot => self
+                    .pot_triggered(event.pos, event.b0, event.b1)
+                    .then_some(None),
+                _ if state.block_entity_type() == type_id(END_GATEWAY) => {
+                    self.gateway_triggered(event.pos, event.b0).then_some(None)
+                }
                 _ if is_potent_sulfur(state.block()) => Some(None),
-                _ if state.block_entity_type() == type_id(MOB_SPAWNER) => self.spawner_triggered(event.b0).then_some(None),
+                _ if state.block_entity_type() == type_id(MOB_SPAWNER) => {
+                    self.spawner_triggered(event.b0).then_some(None)
+                }
                 _ => self.trigger_event(&event).then_some(None),
             };
             if let Some(sound) = triggered {
                 let effects = self.release();
-                fired.push(Fired { event, sound, effects });
+                fired.push(Fired {
+                    event,
+                    sound,
+                    effects,
+                });
             }
         }
         for event in rescheduled {

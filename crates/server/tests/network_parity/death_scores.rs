@@ -1,6 +1,8 @@
 use std::net::SocketAddr;
 
-use super::combat::{HURT_COOLDOWN_TICKS, OPERATOR_STOPS, VICTIM, WATCHER_STOPS, command, creep, sprint};
+use super::combat::{
+    HURT_COOLDOWN_TICKS, OPERATOR_STOPS, VICTIM, WATCHER_STOPS, command, creep, sprint,
+};
 use super::party::{Party, compare_parties};
 use super::players::OPERATOR;
 use super::sight::short_view;

@@ -12,11 +12,21 @@ const PARCHED: &str = "minecraft:parched";
 const IRON_SPEAR: &str = "minecraft:iron_spear";
 const CARAVAN_CHANCE: f32 = 0.1;
 
-pub fn ride_camel_husk(husk: &mut Entity, spawn: &Circumstances, random: &mut impl RandomSource, host: &mut dyn SpawnHost) {
-    if spawn.reason != SpawnReason::Natural || !spawn.spot.camel_husk_room || random.next_float() >= CARAVAN_CHANCE {
+pub fn ride_camel_husk(
+    husk: &mut Entity,
+    spawn: &Circumstances,
+    random: &mut impl RandomSource,
+    host: &mut dyn SpawnHost,
+) {
+    if spawn.reason != SpawnReason::Natural
+        || !spawn.spot.camel_husk_room
+        || random.next_float() >= CARAVAN_CHANCE
+    {
         return;
     }
-    mob_mut(&mut husk.behavior).equipment.set(EquipmentSlot::MainHand, default_stack(IRON_SPEAR));
+    mob_mut(&mut husk.behavior)
+        .equipment
+        .set(EquipmentSlot::MainHand, default_stack(IRON_SPEAR));
     let Some(mut mount) = entity_type_id(CAMEL_HUSK).and_then(|kind| host.create(kind)) else {
         return;
     };
@@ -30,5 +40,9 @@ pub fn ride_camel_husk(husk: &mut Entity, spawn: &Circumstances, random: &mut im
     finalize_spawn_in(&mut behind, spawn, random, &mut None, host);
     behind.body.rotation = FRESH_STEED_VIEW;
     let left = host.dismount().map(Box::new);
-    host.mount(Jockey::Caravan { left, mount: Box::new(mount), behind: Box::new(behind) });
+    host.mount(Jockey::Caravan {
+        left,
+        mount: Box::new(mount),
+        behind: Box::new(behind),
+    });
 }

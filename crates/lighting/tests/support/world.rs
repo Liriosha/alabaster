@@ -4,8 +4,8 @@ use std::sync::OnceLock;
 
 use calcite_data::{Block, BlockState};
 use calcite_lighting::{
-    ChunkBlocks, ChunkSkyLightSources, DataLayer, LAYER_BYTES, LevelLightEngine, LightChunkGetter, LightLayer,
-    has_different_light_properties,
+    ChunkBlocks, ChunkSkyLightSources, DataLayer, LAYER_BYTES, LevelLightEngine, LightChunkGetter,
+    LightLayer, has_different_light_properties,
 };
 
 const SECTION_BLOCKS: usize = 4096;
@@ -18,14 +18,19 @@ pub struct Section {
 
 impl Section {
     fn new() -> Section {
-        Section { states: Box::new([BlockState::AIR; SECTION_BLOCKS]), non_air: 0, emitters: 0 }
+        Section {
+            states: Box::new([BlockState::AIR; SECTION_BLOCKS]),
+            non_air: 0,
+            emitters: 0,
+        }
     }
 
     fn set(&mut self, x: i32, y: i32, z: i32, state: BlockState) -> BlockState {
         let slot = &mut self.states[((y & 15) << 8 | (z & 15) << 4 | (x & 15)) as usize];
         let old = std::mem::replace(slot, state);
         self.non_air = self.non_air - u16::from(!old.is_air()) + u16::from(!state.is_air());
-        self.emitters = self.emitters - u16::from(old.light().emission() != 0) + u16::from(state.light().emission() != 0);
+        self.emitters = self.emitters - u16::from(old.light().emission() != 0)
+            + u16::from(state.light().emission() != 0);
         old
     }
 }
@@ -50,7 +55,10 @@ impl ChunkBlocks for Blocks {
 
     fn block_state(&self, local_x: i32, y: i32, local_z: i32) -> BlockState {
         let index = (y >> 4) - self.min_section_y;
-        let Some(section) = usize::try_from(index).ok().and_then(|index| self.sections.get(index)) else {
+        let Some(section) = usize::try_from(index)
+            .ok()
+            .and_then(|index| self.sections.get(index))
+        else {
             return void_air();
         };
         if section.non_air == 0 {
@@ -79,7 +87,10 @@ pub struct TestChunk {
 impl TestChunk {
     pub fn new(min_y: i32, height: i32) -> TestChunk {
         TestChunk {
-            blocks: Blocks { min_section_y: min_y >> 4, sections: (0..height >> 4).map(|_| Section::new()).collect() },
+            blocks: Blocks {
+                min_section_y: min_y >> 4,
+                sections: (0..height >> 4).map(|_| Section::new()).collect(),
+            },
             sources: ChunkSkyLightSources::new(min_y),
             lit: false,
         }
@@ -116,7 +127,8 @@ impl Hasher for ChunkHasher {
     }
 
     fn write_i32(&mut self, value: i32) {
-        self.0 = (self.0.rotate_left(32) ^ u64::from(value as u32)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        self.0 =
+            (self.0.rotate_left(32) ^ u64::from(value as u32)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
     }
 }
 
@@ -175,7 +187,10 @@ impl World {
     }
 
     pub fn chunk_mut(&mut self, x: i32, z: i32) -> &mut TestChunk {
-        self.chunks.loaded.get_mut(&(x, z)).unwrap_or_else(|| panic!("chunk {x},{z} is not loaded"))
+        self.chunks
+            .loaded
+            .get_mut(&(x, z))
+            .unwrap_or_else(|| panic!("chunk {x},{z} is not loaded"))
     }
 
     pub fn set(&mut self, x: i32, y: i32, z: i32, state: BlockState) {
@@ -183,7 +198,11 @@ impl World {
             return;
         }
         let engine = &mut self.engine;
-        let chunk = self.chunks.loaded.get_mut(&(x >> 4, z >> 4)).unwrap_or_else(|| panic!("no chunk holds {x},{z}"));
+        let chunk = self
+            .chunks
+            .loaded
+            .get_mut(&(x >> 4, z >> 4))
+            .unwrap_or_else(|| panic!("no chunk holds {x},{z}"));
         let index = ((y >> 4) - chunk.blocks.min_section_y) as usize;
         let section = &mut chunk.blocks.sections[index];
         let was_empty = section.non_air == 0;
@@ -208,7 +227,10 @@ impl World {
         let mut saved = Vec::new();
         for y in self.engine.min_light_section()..self.engine.max_light_section() {
             let kept = |layer: LightLayer| {
-                self.engine.data_layer(layer, x, y, z).filter(|layer| !layer.is_empty()).map(DataLayer::to_bytes)
+                self.engine
+                    .data_layer(layer, x, y, z)
+                    .filter(|layer| !layer.is_empty())
+                    .map(DataLayer::to_bytes)
             };
             let (block, sky) = (kept(LightLayer::Block), kept(LightLayer::Sky));
             if block.is_some() || sky.is_some() {
@@ -216,13 +238,21 @@ impl World {
             }
         }
         self.saved.insert((x, z), saved);
-        let chunk = self.chunks.loaded.remove(&(x, z)).unwrap_or_else(|| panic!("chunk {x},{z} is not loaded"));
+        let chunk = self
+            .chunks
+            .loaded
+            .remove(&(x, z))
+            .unwrap_or_else(|| panic!("chunk {x},{z} is not loaded"));
         self.chunks.parked.insert((x, z), chunk);
         self.engine.update_chunk_status(&self.chunks, x, z);
     }
 
     pub fn load(&mut self, x: i32, z: i32) {
-        let chunk = self.chunks.parked.remove(&(x, z)).unwrap_or_else(|| panic!("chunk {x},{z} is not unloaded"));
+        let chunk = self
+            .chunks
+            .parked
+            .remove(&(x, z))
+            .unwrap_or_else(|| panic!("chunk {x},{z} is not unloaded"));
         self.chunks.loaded.insert((x, z), chunk);
         let mut any = false;
         for section in self.saved.remove(&(x, z)).unwrap_or_default() {
@@ -235,10 +265,22 @@ impl World {
                 any = true;
             }
             if let Some(bytes) = section.block {
-                self.engine.queue_section_data(LightLayer::Block, x, section.y, z, Some(DataLayer::from_bytes(bytes)));
+                self.engine.queue_section_data(
+                    LightLayer::Block,
+                    x,
+                    section.y,
+                    z,
+                    Some(DataLayer::from_bytes(bytes)),
+                );
             }
             if let Some(bytes) = sky {
-                self.engine.queue_section_data(LightLayer::Sky, x, section.y, z, Some(DataLayer::from_bytes(bytes)));
+                self.engine.queue_section_data(
+                    LightLayer::Sky,
+                    x,
+                    section.y,
+                    z,
+                    Some(DataLayer::from_bytes(bytes)),
+                );
             }
         }
     }
@@ -246,5 +288,9 @@ impl World {
 
 pub fn void_air() -> BlockState {
     static STATE: OnceLock<BlockState> = OnceLock::new();
-    *STATE.get_or_init(|| Block::from_name("minecraft:void_air").expect("void air is a block").default_state())
+    *STATE.get_or_init(|| {
+        Block::from_name("minecraft:void_air")
+            .expect("void air is a block")
+            .default_state()
+    })
 }

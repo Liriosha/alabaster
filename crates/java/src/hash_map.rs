@@ -31,14 +31,20 @@ impl<K: JavaHash, V> JavaHashMap<K, V> {
     where
         K: Borrow<Q>,
     {
-        self.entries.iter().find(|(known, _)| known.borrow() == key).map(|(_, value)| value)
+        self.entries
+            .iter()
+            .find(|(known, _)| known.borrow() == key)
+            .map(|(_, value)| value)
     }
 
     pub fn get_mut<Q: PartialEq + ?Sized>(&mut self, key: &Q) -> Option<&mut V>
     where
         K: Borrow<Q>,
     {
-        self.entries.iter_mut().find(|(known, _)| known.borrow() == key).map(|(_, value)| value)
+        self.entries
+            .iter_mut()
+            .find(|(known, _)| known.borrow() == key)
+            .map(|(_, value)| value)
     }
 
     pub fn insert(&mut self, key: K, value: V) -> Option<V> {
@@ -54,7 +60,10 @@ impl<K: JavaHash, V> JavaHashMap<K, V> {
     where
         K: Borrow<Q>,
     {
-        let index = self.entries.iter().position(|(known, _)| known.borrow() == key)?;
+        let index = self
+            .entries
+            .iter()
+            .position(|(known, _)| known.borrow() == key)?;
         Some(self.entries.remove(index).1)
     }
 
@@ -75,12 +84,22 @@ impl<K: JavaHash, V> JavaHashMap<K, V> {
 
     pub fn values_mut(&mut self) -> impl Iterator<Item = &mut V> {
         let order = self.order();
-        let mut slots: Vec<Option<&mut V>> = self.entries.iter_mut().map(|(_, value)| Some(value)).collect();
-        order.into_iter().filter_map(move |index| slots[index].take())
+        let mut slots: Vec<Option<&mut V>> = self
+            .entries
+            .iter_mut()
+            .map(|(_, value)| Some(value))
+            .collect();
+        order
+            .into_iter()
+            .filter_map(move |index| slots[index].take())
     }
 
     fn order(&self) -> Vec<usize> {
-        let hashes: Vec<i32> = self.entries.iter().map(|(key, _)| key.java_hash()).collect();
+        let hashes: Vec<i32> = self
+            .entries
+            .iter()
+            .map(|(key, _)| key.java_hash())
+            .collect();
         hash_map_order_in(&hashes, self.capacity)
     }
 }

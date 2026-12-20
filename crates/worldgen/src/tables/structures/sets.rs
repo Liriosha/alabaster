@@ -1,7 +1,9 @@
 use calcite_registries::value::Value;
 
 use super::Structures;
-use crate::structure_defs::{ExclusionDef, PlacementDef, PlacementKind, ReductionMethod, SelectionDef, StructureSetDef};
+use crate::structure_defs::{
+    ExclusionDef, PlacementDef, PlacementKind, ReductionMethod, SelectionDef, StructureSetDef,
+};
 use crate::tables::leak;
 
 fn reduction(value: &Value) -> ReductionMethod {
@@ -20,8 +22,20 @@ fn offset(value: &Value) -> [i32; 3] {
 
 impl Structures<'_, '_, '_> {
     pub(super) fn set(&mut self, id: &str, value: &Value) -> StructureSetDef {
-        let entries = value.at(0).items().iter().map(|entry| SelectionDef { structure: self.structure_ref(entry.at(0)), weight: entry.at(1).int() }).collect();
-        StructureSetDef { name: leak::text(id), placement: self.placement(value.at(1)), entries: leak::slice(entries) }
+        let entries = value
+            .at(0)
+            .items()
+            .iter()
+            .map(|entry| SelectionDef {
+                structure: self.structure_ref(entry.at(0)),
+                weight: entry.at(1).int(),
+            })
+            .collect();
+        StructureSetDef {
+            name: leak::text(id),
+            placement: self.placement(value.at(1)),
+            entries: leak::slice(entries),
+        }
     }
 
     fn structure_ref(&mut self, value: &Value) -> u16 {
@@ -31,18 +45,31 @@ impl Structures<'_, '_, '_> {
                 self.structures.push(structure);
                 (self.structures.len() - 1) as u16
             }
-            named => *self.structure_ids.get(named.text()).unwrap_or_else(|| panic!("the structure {} is bound", named.text())),
+            named => *self
+                .structure_ids
+                .get(named.text())
+                .unwrap_or_else(|| panic!("the structure {} is bound", named.text())),
         }
     }
 
     fn placement(&self, value: &Value) -> PlacementDef {
         let (kind, body) = value.case();
         if kind == 1 {
-            return PlacementDef { locate_offset: [0; 3], reduction: ReductionMethod::Default, frequency: 1.0, salt: 0, exclusion: None, kind: PlacementKind::DimensionOrigin };
+            return PlacementDef {
+                locate_offset: [0; 3],
+                reduction: ReductionMethod::Default,
+                frequency: 1.0,
+                salt: 0,
+                exclusion: None,
+                kind: PlacementKind::DimensionOrigin,
+            };
         }
         let spreading = body.at(0);
         let exclusion = spreading.field(4).map(|zone| ExclusionDef {
-            other_set: *self.set_ids.get(zone.at(0).text()).unwrap_or_else(|| panic!("the structure set {} is bound", zone.at(0).text())),
+            other_set: *self
+                .set_ids
+                .get(zone.at(0).text())
+                .unwrap_or_else(|| panic!("the structure set {} is bound", zone.at(0).text())),
             chunk_count: zone.at(1).int(),
         });
         let kind = match kind {
@@ -52,7 +79,11 @@ impl Structures<'_, '_, '_> {
                 count: body.at(3).int(),
                 preferred_biomes: self.biome_set(body.at(4)),
             },
-            _ => PlacementKind::RandomSpread { spacing: body.at(1).int(), separation: body.at(2).int(), triangular: body.at(3).text() == "triangular" },
+            _ => PlacementKind::RandomSpread {
+                spacing: body.at(1).int(),
+                separation: body.at(2).int(),
+                triangular: body.at(3).text() == "triangular",
+            },
         };
         PlacementDef {
             locate_offset: offset(spreading.at(0)),

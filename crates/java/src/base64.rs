@@ -7,10 +7,14 @@ pub fn encode(bytes: &[u8]) -> String {
         let group = chunk
             .iter()
             .enumerate()
-            .fold(0u32, |group, (index, &byte)| group | u32::from(byte) << (16 - 8 * index));
+            .fold(0u32, |group, (index, &byte)| {
+                group | u32::from(byte) << (16 - 8 * index)
+            });
         for index in 0..4 {
             if index <= chunk.len() {
-                out.push(char::from(ALPHABET[(group >> (18 - 6 * index)) as usize & 63]));
+                out.push(char::from(
+                    ALPHABET[(group >> (18 - 6 * index)) as usize & 63],
+                ));
             } else {
                 out.push(char::from(PAD));
             }

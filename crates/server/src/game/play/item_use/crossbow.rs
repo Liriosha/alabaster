@@ -8,13 +8,13 @@ use super::super::wear::Wear;
 use super::ammo::{Held, is_rocket};
 use super::sounds::{holder_ref, registered};
 use super::{UseContext, UseOrigin, UseResult, use_duration};
-use crate::game::enchanted::weapon_value;
-use calcite_data::{ValueScene, without_loot};
-use calcite_random::LegacyRandom;
 use crate::game::Shared;
+use crate::game::enchanted::weapon_value;
 use crate::game::entities::projectile::rocket::{new_rocket, shot_at_angle};
 use crate::game::entities::projectile::{Spread, shoot};
 use crate::game::entities::{Behavior, Entity};
+use calcite_data::{ValueScene, without_loot};
+use calcite_random::LegacyRandom;
 
 const PLAYERS: i32 = 7;
 const CHARGE_SECONDS: f32 = 1.25;
@@ -39,13 +39,26 @@ const LOADED_PITCH_LIFT: f32 = 0.2;
 const SHOOT_SOUND: &str = "minecraft:item.crossbow.shoot";
 const HIT_SOUND: &str = "minecraft:item.crossbow.hit";
 const DEFAULT_SOUNDS: ChargingSounds = ChargingSounds {
-    start: Some(SoundHolder::Registered("minecraft:item.crossbow.loading_start")),
-    mid: Some(SoundHolder::Registered("minecraft:item.crossbow.loading_middle")),
-    end: Some(SoundHolder::Registered("minecraft:item.crossbow.loading_end")),
+    start: Some(SoundHolder::Registered(
+        "minecraft:item.crossbow.loading_start",
+    )),
+    mid: Some(SoundHolder::Registered(
+        "minecraft:item.crossbow.loading_middle",
+    )),
+    end: Some(SoundHolder::Registered(
+        "minecraft:item.crossbow.loading_end",
+    )),
 };
 
 pub fn charge_duration(crossbow: &ItemStack, random: &mut LegacyRandom) -> i32 {
-    let seconds = weapon_value(crossbow, "minecraft:crossbow_charge_time", &ValueScene::default(), &mut without_loot(random), CHARGE_SECONDS).max(0.0);
+    let seconds = weapon_value(
+        crossbow,
+        "minecraft:crossbow_charge_time",
+        &ValueScene::default(),
+        &mut without_loot(random),
+        CHARGE_SECONDS,
+    )
+    .max(0.0);
     (seconds * TICKS_PER_SECOND).floor() as i32
 }
 
@@ -67,18 +80,27 @@ pub(in crate::game) fn shot_pitch(index: usize, random: &mut impl RandomSource) 
     if index == 0 {
         return 1.0;
     }
-    let range = if index & 1 == 1 { HIGH_PITCH } else { LOW_PITCH };
+    let range = if index & 1 == 1 {
+        HIGH_PITCH
+    } else {
+        LOW_PITCH
+    };
     1.0 / (random.next_float() * SHOT_PITCH_SPREAD + SHOT_PITCH_BASE) + range
 }
 
 fn cos_from_sin(sin: f64, angle: f64) -> f64 {
     let cos = (1.0 - sin * sin).sqrt();
     let turned = angle + std::f64::consts::FRAC_PI_2;
-    let mut wrapped = turned - f64::from((turned / std::f64::consts::TAU) as i32) * std::f64::consts::TAU;
+    let mut wrapped =
+        turned - f64::from((turned / std::f64::consts::TAU) as i32) * std::f64::consts::TAU;
     if wrapped < 0.0 {
         wrapped += std::f64::consts::TAU;
     }
-    if wrapped >= std::f64::consts::PI { -cos } else { cos }
+    if wrapped >= std::f64::consts::PI {
+        -cos
+    } else {
+        cos
+    }
 }
 
 pub(in crate::game) fn rotated(vector: [f64; 3], axis: [f64; 3], degrees: f32) -> [f32; 3] {
@@ -98,7 +120,12 @@ pub(in crate::game) fn rotated(vector: [f64; 3], axis: [f64; 3], degrees: f32) -
 }
 
 impl PlayListener {
-    pub(super) fn use_crossbow(&mut self, stack: &mut ItemStack, slot: EquipmentSlot, origin: &mut UseOrigin) -> UseResult {
+    pub(super) fn use_crossbow(
+        &mut self,
+        stack: &mut ItemStack,
+        slot: EquipmentSlot,
+        origin: &mut UseOrigin,
+    ) -> UseResult {
         if !stack.charged_projectiles().is_empty() {
             self.shoot_crossbow(stack, slot, origin);
             return UseResult::CONSUME;
@@ -111,9 +138,15 @@ impl PlayListener {
         UseResult::CONSUME
     }
 
-    pub(super) fn charge_crossbow(&mut self, stack: &ItemStack, remaining: i32, context: &mut UseContext) {
+    pub(super) fn charge_crossbow(
+        &mut self,
+        stack: &ItemStack,
+        remaining: i32,
+        context: &mut UseContext,
+    ) {
         let sounds = charging_sounds(stack);
-        let percent = (use_duration(stack) - remaining) as f32 / charge_duration(stack, &mut self.random) as f32;
+        let percent = (use_duration(stack) - remaining) as f32
+            / charge_duration(stack, &mut self.random) as f32;
         let charging = &mut context.shared.crossbow_charging;
         if percent < START_PERCENT {
             *charging = Default::default();
@@ -122,10 +155,16 @@ impl PlayListener {
         charging.start_played |= start;
         let mid = percent >= MID_PERCENT && !charging.mid_played;
         charging.mid_played |= mid;
-        for sound in [sounds.start.filter(|_| start), sounds.mid.filter(|_| mid)].into_iter().flatten() {
+        for sound in [sounds.start.filter(|_| start), sounds.mid.filter(|_| mid)]
+            .into_iter()
+            .flatten()
+        {
             self.sound_for_all(holder_ref(sound), PLAYERS, CHARGE_VOLUME, 1.0, context);
         }
-        if percent < 1.0 || !stack.charged_projectiles().is_empty() || !self.load_crossbow(stack, context.shared) {
+        if percent < 1.0
+            || !stack.charged_projectiles().is_empty()
+            || !self.load_crossbow(stack, context.shared)
+        {
             return;
         }
         if let Some(sound) = sounds.end {
@@ -136,7 +175,8 @@ impl PlayListener {
     }
 
     pub(super) fn crossbow_released(&mut self, stack: &ItemStack, remaining: i32) -> bool {
-        let power = (use_duration(stack) - remaining) as f32 / charge_duration(stack, &mut self.random) as f32;
+        let power = (use_duration(stack) - remaining) as f32
+            / charge_duration(stack, &mut self.random) as f32;
         power >= 1.0 && !stack.charged_projectiles().is_empty()
     }
 
@@ -157,23 +197,60 @@ impl PlayListener {
         true
     }
 
-    fn shoot_crossbow(&mut self, weapon: &mut ItemStack, hand: EquipmentSlot, origin: &mut UseOrigin) {
+    fn shoot_crossbow(
+        &mut self,
+        weapon: &mut ItemStack,
+        hand: EquipmentSlot,
+        origin: &mut UseOrigin,
+    ) {
         let projectiles = weapon.charged_projectiles();
         weapon.set_charged_projectiles(&[]);
-        let power = if projectiles.iter().any(is_rocket) { ROCKET_POWER } else { ARROW_POWER };
-        let spread = self.wielder_value(weapon, "minecraft:projectile_spread", origin.shared, 0.0).max(0.0);
+        let power = if projectiles.iter().any(is_rocket) {
+            ROCKET_POWER
+        } else {
+            ARROW_POWER
+        };
+        let spread = self
+            .wielder_value(weapon, "minecraft:projectile_spread", origin.shared, 0.0)
+            .max(0.0);
         let mut angles = Spread::new(projectiles.len(), spread);
-        for (index, projectile) in projectiles.iter().enumerate().filter(|(_, projectile)| !projectile.is_empty()) {
+        for (index, projectile) in projectiles
+            .iter()
+            .enumerate()
+            .filter(|(_, projectile)| !projectile.is_empty())
+        {
             let angle = angles.next_angle(index);
             self.loose_bolt(weapon, projectile, index, power, angle, origin);
-            let wear = if is_rocket(projectile) { ROCKET_WEAR } else { ARROW_WEAR };
-            self.hurt_and_break(weapon, wear, hand, &mut Wear { shared: origin.shared, commands: origin.commands, scores: origin.scores });
+            let wear = if is_rocket(projectile) {
+                ROCKET_WEAR
+            } else {
+                ARROW_WEAR
+            };
+            self.hurt_and_break(
+                weapon,
+                wear,
+                hand,
+                &mut Wear {
+                    shared: origin.shared,
+                    commands: origin.commands,
+                    scores: origin.scores,
+                },
+            );
             if weapon.is_empty() {
                 break;
             }
         }
-        let (advancements, mut rewards) = self.rewards(origin.commands, origin.shared, origin.scores.board, origin.announcements);
-        let shot_with = if weapon.is_empty() { ItemStack::empty() } else { weapon.clone() };
+        let (advancements, mut rewards) = self.rewards(
+            origin.commands,
+            origin.shared,
+            origin.scores.board,
+            origin.announcements,
+        );
+        let shot_with = if weapon.is_empty() {
+            ItemStack::empty()
+        } else {
+            weapon.clone()
+        };
         advancements.shot_crossbow(&shot_with, &mut rewards);
         self.award_item_used(weapon.type_item(), origin.commands, origin.scores);
     }
@@ -181,12 +258,22 @@ impl PlayListener {
     fn crossbow_rocket(&self, projectile: &ItemStack, shared: &Shared) -> Option<Entity> {
         let [x, y, z] = self.movement.body.position;
         let position = [x, y + self.eye_height(shared) - f64::from(ROCKET_DROP), z];
-        let mut entity = new_rocket(shared.next_entity_id(), position, projectile, Some((self.uuid(), self.entity_id)))?;
+        let mut entity = new_rocket(
+            shared.next_entity_id(),
+            position,
+            projectile,
+            Some((self.uuid(), self.entity_id)),
+        )?;
         shot_at_angle(&mut entity);
         Some(entity)
     }
 
-    fn crossbow_bolt(&self, weapon: &ItemStack, projectile: &ItemStack, shared: &Shared) -> Option<Entity> {
+    fn crossbow_bolt(
+        &self,
+        weapon: &ItemStack,
+        projectile: &ItemStack,
+        shared: &Shared,
+    ) -> Option<Entity> {
         if is_rocket(projectile) {
             return self.crossbow_rocket(projectile, shared);
         }
@@ -197,7 +284,15 @@ impl PlayListener {
         Some(entity)
     }
 
-    fn loose_bolt(&mut self, weapon: &ItemStack, projectile: &ItemStack, index: usize, power: f32, angle: f32, origin: &mut UseOrigin) {
+    fn loose_bolt(
+        &mut self,
+        weapon: &ItemStack,
+        projectile: &ItemStack,
+        index: usize,
+        power: f32,
+        angle: f32,
+        origin: &mut UseOrigin,
+    ) {
         let Some(mut entity) = self.crossbow_bolt(weapon, projectile, origin.shared) else {
             return;
         };
@@ -206,7 +301,13 @@ impl PlayListener {
         let shot = rotated(view_vector(x_rot, y_rot), up, angle).map(f64::from);
         shoot(&mut entity, shot, power, UNCERTAINTY);
         let pitch = shot_pitch(index, &mut self.random);
-        self.sound_for_all(registered(SHOOT_SOUND), PLAYERS, 1.0, pitch, &mut origin.context());
+        self.sound_for_all(
+            registered(SHOOT_SOUND),
+            PLAYERS,
+            1.0,
+            pitch,
+            &mut origin.context(),
+        );
         self.spawn_launched(entity, projectile, origin.commands);
     }
 }

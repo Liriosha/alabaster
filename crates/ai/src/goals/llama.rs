@@ -49,7 +49,11 @@ pub struct TraderLlamaDefendWanderingTraderGoal {
 
 impl Default for TraderLlamaDefendWanderingTraderGoal {
     fn default() -> TraderLlamaDefendWanderingTraderGoal {
-        TraderLlamaDefendWanderingTraderGoal { tracking: Tracking::new(false), owner_last_hurt_by: None, timestamp: 0 }
+        TraderLlamaDefendWanderingTraderGoal {
+            tracking: Tracking::new(false),
+            owner_last_hurt_by: None,
+            timestamp: 0,
+        }
     }
 }
 
@@ -75,7 +79,8 @@ impl<C: TraderGuardView> Goal<C> for TraderLlamaDefendWanderingTraderGoal {
         let Some(attacker) = mob.combatant(id) else {
             return false;
         };
-        self.tracking.can_attack(mob, &attacker, CombatTargeting::new())
+        self.tracking
+            .can_attack(mob, &attacker, CombatTargeting::new())
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {

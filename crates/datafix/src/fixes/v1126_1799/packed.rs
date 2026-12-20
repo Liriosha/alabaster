@@ -14,11 +14,19 @@ pub struct PackedBits {
 
 impl PackedBits {
     pub fn new(bits: usize, size: usize) -> PackedBits {
-        PackedBits { data: vec![0; (size * bits).div_ceil(64)], bits, mask: (1u64 << bits) - 1 }
+        PackedBits {
+            data: vec![0; (size * bits).div_ceil(64)],
+            bits,
+            mask: (1u64 << bits) - 1,
+        }
     }
 
     pub fn from_raw(bits: usize, size: usize, data: Vec<i64>) -> Option<PackedBits> {
-        (data.len() == (size * bits).div_ceil(64)).then_some(PackedBits { data, bits, mask: (1u64 << bits) - 1 })
+        (data.len() == (size * bits).div_ceil(64)).then_some(PackedBits {
+            data,
+            bits,
+            mask: (1u64 << bits) - 1,
+        })
     }
 
     pub fn bits(&self) -> usize {
@@ -31,11 +39,13 @@ impl PackedBits {
         let end = ((index + 1) * self.bits - 1) >> 6;
         let shift = position - (start << 6);
         let value = value & self.mask;
-        self.data[start] = ((self.data[start] as u64 & !(self.mask << shift)) | value << shift) as i64;
+        self.data[start] =
+            ((self.data[start] as u64 & !(self.mask << shift)) | value << shift) as i64;
         if start != end {
             let shift_bits = 64 - shift;
             let wanted = self.bits - shift_bits;
-            self.data[end] = ((self.data[end] as u64 >> wanted << wanted) | value >> shift_bits) as i64;
+            self.data[end] =
+                ((self.data[end] as u64 >> wanted << wanted) | value >> shift_bits) as i64;
         }
     }
 
@@ -72,7 +82,11 @@ impl PaletteSection {
             let states = get(section, "BlockStates").map(longs).unwrap_or_default();
             PackedBits::from_raw(ceil_log2(palette.len()).max(4), 4096, states)
         };
-        PaletteSection { palette, y, storage }
+        PaletteSection {
+            palette,
+            y,
+            storage,
+        }
     }
 
     pub fn skippable(&self) -> bool {

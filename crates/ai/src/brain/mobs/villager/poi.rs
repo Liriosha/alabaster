@@ -34,7 +34,11 @@ struct Retry {
 
 impl Retry {
     fn new(random: &mut impl RandomSource, time: i64) -> Retry {
-        let mut retry = Retry { previous: 0, next: 0, delay: 0 };
+        let mut retry = Retry {
+            previous: 0,
+            next: 0,
+            delay: 0,
+        };
         retry.mark_attempt(random, time);
         retry
     }
@@ -67,11 +71,24 @@ pub struct AcquirePoi {
 }
 
 impl AcquirePoi {
-    pub fn new(kinds: PoiKinds, memory: Memory<GlobalPos>, only_if_adult: bool, event: Option<u8>, check: PoiCheck) -> AcquirePoi {
+    pub fn new(
+        kinds: PoiKinds,
+        memory: Memory<GlobalPos>,
+        only_if_adult: bool,
+        event: Option<u8>,
+        check: PoiCheck,
+    ) -> AcquirePoi {
         AcquirePoi::validating(kinds, memory, memory, only_if_adult, event, check)
     }
 
-    pub fn validating(kinds: PoiKinds, validate: Memory<GlobalPos>, memory: Memory<GlobalPos>, only_if_adult: bool, event: Option<u8>, check: PoiCheck) -> AcquirePoi {
+    pub fn validating(
+        kinds: PoiKinds,
+        validate: Memory<GlobalPos>,
+        memory: Memory<GlobalPos>,
+        only_if_adult: bool,
+        event: Option<u8>,
+        check: PoiCheck,
+    ) -> AcquirePoi {
         let mut conditions = vec![(validate.kind, MemoryStatus::ValueAbsent)];
         if validate.kind != memory.kind {
             conditions.push((memory.kind, MemoryStatus::ValueAbsent));
@@ -110,12 +127,17 @@ impl AcquirePoi {
         }
         passed.sort_by_key(|(pos, _)| distance_sqr(*pos, center));
         passed.truncate(BATCH_SIZE);
-        passed.retain(|(pos, _)| self.check == PoiCheck::Any || mob.bed_occupied(*pos) == Some(false));
+        passed.retain(|(pos, _)| {
+            self.check == PoiCheck::Any || mob.bed_occupied(*pos) == Some(false)
+        });
         pair_set_order(mob, passed)
     }
 
     fn acquire<C: VillagerView>(&mut self, mob: &mut C, target: [i32; 3]) {
-        let at = GlobalPos { dimension: mob.dimension(), pos: target };
+        let at = GlobalPos {
+            dimension: mob.dimension(),
+            pos: target,
+        };
         if mob.poi_type(&at).is_none() {
             return;
         }
@@ -128,15 +150,24 @@ impl AcquirePoi {
         mob.note_poi_update(target);
     }
 
-    fn remember_failures<C: VillagerView>(&mut self, mob: &mut C, pois: Vec<([i32; 3], u16)>, time: i64) {
+    fn remember_failures<C: VillagerView>(
+        &mut self,
+        mob: &mut C,
+        pois: Vec<([i32; 3], u16)>,
+        time: i64,
+    ) {
         for (pos, _) in pois {
-            self.batch_cache.entry(pos).or_insert_with(|| Retry::new(mob.level_random(), time));
+            self.batch_cache
+                .entry(pos)
+                .or_insert_with(|| Retry::new(mob.level_random(), time));
         }
     }
 }
 
 fn distance_sqr(pos: [i32; 3], center: [i32; 3]) -> i64 {
-    (0..3).map(|axis| i64::from(pos[axis] - center[axis]).pow(2)).sum()
+    (0..3)
+        .map(|axis| i64::from(pos[axis] - center[axis]).pow(2))
+        .sum()
 }
 
 fn pair_set_order<C: VillagerView>(mob: &C, pairs: Vec<([i32; 3], u16)>) -> Vec<([i32; 3], u16)> {
@@ -146,15 +177,27 @@ fn pair_set_order<C: VillagerView>(mob: &C, pairs: Vec<([i32; 3], u16)>) -> Vec<
             unique.push(pair);
         }
     }
-    let hashes: Vec<i32> = unique.iter().map(|&(pos, kind)| pair_hash(mob.poi_type_hash(kind), pos)).collect();
-    hash_map_order(&hashes).into_iter().map(|index| unique[index]).collect()
+    let hashes: Vec<i32> = unique
+        .iter()
+        .map(|&(pos, kind)| pair_hash(mob.poi_type_hash(kind), pos))
+        .collect();
+    hash_map_order(&hashes)
+        .into_iter()
+        .map(|index| unique[index])
+        .collect()
 }
 
 fn pair_hash(kind_hash: i32, pos: [i32; 3]) -> i32 {
-    31i32.wrapping_add(kind_hash).wrapping_mul(31).wrapping_add(block_pos_hash(pos))
+    31i32
+        .wrapping_add(kind_hash)
+        .wrapping_mul(31)
+        .wrapping_add(block_pos_hash(pos))
 }
 
-fn find_path_to_pois<C: VillagerView>(mob: &mut C, pois: &[([i32; 3], u16)]) -> Option<([i32; 3], bool)> {
+fn find_path_to_pois<C: VillagerView>(
+    mob: &mut C,
+    pois: &[([i32; 3], u16)],
+) -> Option<([i32; 3], bool)> {
     let mut range = 1;
     let mut targets = Vec::new();
     for &(pos, kind) in pois {
@@ -174,16 +217,22 @@ impl<C: VillagerView> Trigger<C> for AcquirePoi {
             return false;
         }
         if self.next_scheduled_start == 0 {
-            self.next_scheduled_start = mob.game_time() + i64::from(mob.level_random().next_int_bounded(SCAN_JITTER));
+            self.next_scheduled_start =
+                mob.game_time() + i64::from(mob.level_random().next_int_bounded(SCAN_JITTER));
             return false;
         }
         if mob.game_time() < self.next_scheduled_start {
             return false;
         }
-        self.next_scheduled_start = time + SCAN_INTERVAL + i64::from(mob.level_random().next_int_bounded(SCAN_JITTER));
+        self.next_scheduled_start =
+            time + SCAN_INTERVAL + i64::from(mob.level_random().next_int_bounded(SCAN_JITTER));
         self.batch_cache.retain(|_, retry| retry.still_valid(time));
         let pois = self.candidates(mob, time);
-        let path = if pois.is_empty() { None } else { find_path_to_pois(mob, &pois) };
+        let path = if pois.is_empty() {
+            None
+        } else {
+            find_path_to_pois(mob, &pois)
+        };
         match path {
             Some((target, true)) => self.acquire(mob, target),
             _ => self.remember_failures(mob, pois, time),
@@ -200,12 +249,18 @@ pub struct ValidateNearbyPoi {
 
 impl ValidateNearbyPoi {
     pub fn new(kinds: PoiKinds, memory: Memory<GlobalPos>) -> ValidateNearbyPoi {
-        ValidateNearbyPoi { kinds, memory, conditions: [(memory.kind, MemoryStatus::ValuePresent)] }
+        ValidateNearbyPoi {
+            kinds,
+            memory,
+            conditions: [(memory.kind, MemoryStatus::ValuePresent)],
+        }
     }
 }
 
 pub fn closer_to_center_than(pos: [i32; 3], point: [f64; 3], distance: f64) -> bool {
-    let sqr: f64 = (0..3).map(|axis| (f64::from(pos[axis]) + 0.5 - point[axis]).powi(2)).sum();
+    let sqr: f64 = (0..3)
+        .map(|axis| (f64::from(pos[axis]) + 0.5 - point[axis]).powi(2))
+        .sum();
     sqr < distance * distance
 }
 
@@ -218,7 +273,9 @@ impl<C: VillagerView> Trigger<C> for ValidateNearbyPoi {
         let Some(at) = mob.memories().get(self.memory).cloned() else {
             return false;
         };
-        if at.dimension != mob.dimension() || !closer_to_center_than(at.pos, mob.position(), VALIDATE_DISTANCE) {
+        if at.dimension != mob.dimension()
+            || !closer_to_center_than(at.pos, mob.position(), VALIDATE_DISTANCE)
+        {
             return false;
         }
         if !mob.poi_type(&at).is_some_and(|kind| self.kinds.test(kind)) {

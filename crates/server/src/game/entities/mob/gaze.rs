@@ -15,14 +15,24 @@ pub struct Gaze {
 
 pub fn normalize([x, y, z]: [f64; 3]) -> [f64; 3] {
     let length = (x * x + y * y + z * z).sqrt();
-    if length < f64::from(1.0E-5_f32) { [0.0; 3] } else { [x / length, y / length, z / length] }
+    if length < f64::from(1.0E-5_f32) {
+        [0.0; 3]
+    } else {
+        [x / length, y / length, z / length]
+    }
 }
 
 pub fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
-pub fn is_looking_at_me(level: &Level, [x, _, z]: [f64; 3], player: &PlayerGlimpse, gaze: &Gaze, heights: &[f64]) -> bool {
+pub fn is_looking_at_me(
+    level: &Level,
+    [x, _, z]: [f64; 3],
+    player: &PlayerGlimpse,
+    gaze: &Gaze,
+    heights: &[f64],
+) -> bool {
     let [yaw, pitch] = player.glimpse.rotation;
     let look = normalize(view_vector(pitch, yaw));
     let [px, _, pz] = player.glimpse.position;
@@ -30,8 +40,13 @@ pub fn is_looking_at_me(level: &Level, [x, _, z]: [f64; 3], player: &PlayerGlimp
     heights.iter().any(|&height| {
         let offset = [x - px, height - eye, z - pz];
         let distance = dot(offset, offset).sqrt();
-        let scale = if gaze.adjust_for_distance { distance } else { 1.0 };
-        dot(look, normalize(offset)) > 1.0 - gaze.cone / scale && sees(level, player, [x, height, z], gaze.see_through)
+        let scale = if gaze.adjust_for_distance {
+            distance
+        } else {
+            1.0
+        };
+        dot(look, normalize(offset)) > 1.0 - gaze.cone / scale
+            && sees(level, player, [x, height, z], gaze.see_through)
     })
 }
 
@@ -48,8 +63,19 @@ fn looker_context(player: &PlayerGlimpse) -> CollisionContext {
 }
 
 fn sees(level: &Level, player: &PlayerGlimpse, to: [f64; 3], see_through: bool) -> bool {
-    let from = [player.glimpse.position[0], player.glimpse.eye_y, player.glimpse.position[2]];
+    let from = [
+        player.glimpse.position[0],
+        player.glimpse.eye_y,
+        player.glimpse.position[2],
+    ];
     let span = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
-    let block = if see_through { ClipBlock::Visual } else { ClipBlock::Collider };
-    dot(span, span).sqrt() <= SIGHT_RANGE && level.clip_for(from, to, (block, ClipFluid::None), &looker_context(player)).miss
+    let block = if see_through {
+        ClipBlock::Visual
+    } else {
+        ClipBlock::Collider
+    };
+    dot(span, span).sqrt() <= SIGHT_RANGE
+        && level
+            .clip_for(from, to, (block, ClipFluid::None), &looker_context(player))
+            .miss
 }

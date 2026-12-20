@@ -15,6 +15,8 @@ impl ReportedException {
     }
 
     pub fn null_invoke(method: &str, variable: &str) -> String {
-        format!("java.lang.NullPointerException: Cannot invoke \"{method}\" because \"{variable}\" is null")
+        format!(
+            "java.lang.NullPointerException: Cannot invoke \"{method}\" because \"{variable}\" is null"
+        )
     }
 }

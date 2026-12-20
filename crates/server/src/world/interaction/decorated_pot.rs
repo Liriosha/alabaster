@@ -2,10 +2,10 @@ use std::sync::LazyLock;
 
 use calcite_data::BlockState;
 
-use super::super::game_events::{BLOCK_CHANGE, Context, Source};
 use super::super::Level;
 use super::super::block_entities::{Data, DecoratedPot};
 use super::super::blocks::{Pos, sound_event};
+use super::super::game_events::{BLOCK_CHANGE, Context, Source};
 use super::using::{BlockUse, Hand, Outcome};
 use super::{Effect, NotPorted, ParticleEffect};
 
@@ -18,9 +18,12 @@ const PLUME_COUNT: i32 = 7;
 const BASE_PITCH: f32 = 0.7;
 const PITCH_BEND: f32 = 0.5;
 
-static INSERT: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.decorated_pot.insert"));
-static INSERT_FAIL: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.decorated_pot.insert_fail"));
-static DUST_PLUME: LazyLock<i32> = LazyLock::new(|| calcite_data::particle_id("minecraft:dust_plume"));
+static INSERT: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.decorated_pot.insert"));
+static INSERT_FAIL: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.decorated_pot.insert_fail"));
+static DUST_PLUME: LazyLock<i32> =
+    LazyLock::new(|| calcite_data::particle_id("minecraft:dust_plume"));
 
 impl Level {
     fn pot_mut(&mut self, pos: Pos) -> Option<&mut DecoratedPot> {
@@ -31,11 +34,21 @@ impl Level {
     }
 
     pub(in crate::world) fn pot_triggered(&self, pos: Pos, b0: u8, b1: u8) -> bool {
-        matches!(self.block_entity(pos).map(|entity| &entity.data), Some(Data::Pot(_))) && b0 == WOBBLE_EVENT && b1 < WOBBLE_STYLES
+        matches!(
+            self.block_entity(pos).map(|entity| &entity.data),
+            Some(Data::Pot(_))
+        ) && b0 == WOBBLE_EVENT
+            && b1 < WOBBLE_STYLES
     }
 }
 
-pub fn fill_pot(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, effects: &mut Vec<Effect>) -> Result<BlockUse, NotPorted> {
+pub fn fill_pot(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    hand: &Hand,
+    effects: &mut Vec<Effect>,
+) -> Result<BlockUse, NotPorted> {
     level.unpack_loot(pos, None);
     let Some(pot) = level.pot_mut(pos) else {
         return Ok(BlockUse::Pass);
@@ -45,7 +58,11 @@ pub fn fill_pot(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, eff
     };
     let fits = match pot.item().filter(|item| !item.is_empty()) {
         None => true,
-        Some(item) => item.item == held.item && item.patch.same_entries(&held.patch) && item.count < item.max_stack_size(),
+        Some(item) => {
+            item.item == held.item
+                && item.patch.same_entries(&held.patch)
+                && item.count < item.max_stack_size()
+        }
     };
     if !fits {
         return Ok(BlockUse::TryEmptyHand);
@@ -54,7 +71,10 @@ pub fn fill_pot(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, eff
     let Some(pot) = level.pot_mut(pos) else {
         return Ok(BlockUse::Pass);
     };
-    let stored = match pot.contents.items[0].as_mut().filter(|item| !item.is_empty()) {
+    let stored = match pot.contents.items[0]
+        .as_mut()
+        .filter(|item| !item.is_empty())
+    {
         Some(item) => {
             item.count += 1;
             item.clone()
@@ -85,7 +105,13 @@ pub fn fill_pot(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, eff
     }))
 }
 
-pub fn tap_pot(level: &mut Level, state: BlockState, pos: Pos, source: Option<Source>, effects: &mut Vec<Effect>) -> BlockUse {
+pub fn tap_pot(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    source: Option<Source>,
+    effects: &mut Vec<Effect>,
+) -> BlockUse {
     if level.pot_mut(pos).is_none() {
         return BlockUse::Pass;
     }

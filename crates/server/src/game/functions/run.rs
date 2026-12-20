@@ -16,7 +16,9 @@ impl Game {
     }
 
     pub(in crate::game) fn compilation_source(&self) -> Source {
-        Rc::new(CommandSource::compilation(self.shared.properties.function_permission_level))
+        Rc::new(CommandSource::compilation(
+            self.shared.properties.function_permission_level,
+        ))
     }
 
     pub(in crate::game) fn tick_functions(&mut self) {
@@ -33,7 +35,13 @@ impl Game {
         let now = self.shared.world.data.game_time;
         while let Some(callback) = self.scheduled.pop_due(now) {
             let functions: Vec<Rc<CommandFunction>> = match &callback {
-                Scheduled::Function(id) => self.functions.library.function(id).cloned().into_iter().collect(),
+                Scheduled::Function(id) => self
+                    .functions
+                    .library
+                    .function(id)
+                    .cloned()
+                    .into_iter()
+                    .collect(),
                 Scheduled::Tag(id) => self.functions.library.tag(id).to_vec(),
             };
             for function in functions {
@@ -50,10 +58,20 @@ impl Game {
         if self.queue_in_context(Rc::clone(&instantiated), Rc::clone(&source)) {
             return;
         }
-        let executed = self.execute_in_context(|execution| execution.queue_function(instantiated, source, Callback::empty()));
+        let executed = self.execute_in_context(|execution| {
+            execution.queue_function(instantiated, source, Callback::empty())
+        });
         if let Err(Escape(error)) = executed {
-            let exception = error.into_fields().message.exception.map(|exception| format!("\n{}", exception.line())).unwrap_or_default();
-            log::warn(&format!("Failed to execute function {}{exception}", function.id));
+            let exception = error
+                .into_fields()
+                .message
+                .exception
+                .map(|exception| format!("\n{}", exception.line()))
+                .unwrap_or_default();
+            log::warn(&format!(
+                "Failed to execute function {}{exception}",
+                function.id
+            ));
         }
         self.flush_all_signals();
     }

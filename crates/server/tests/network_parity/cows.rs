@@ -47,11 +47,19 @@ const COWS: &[&str] = &[
     r#"summon cow ~4 ~ ~-2 {NoAI:1b,variant:"minecraft:warm",sound_variant:"minecraft:moody",AgeLocked:1b,InLove:20}"#,
     r#"summon cow ~2 ~ ~-3 {NoAI:1b,variant:"minecraft:nosuch",Rotation:[45f,10f]}"#,
 ];
-const CREATIVE: &[&str] = &["gamemode creative", "clear @s minecraft:milk_bucket", "give @s minecraft:bucket"];
+const CREATIVE: &[&str] = &[
+    "gamemode creative",
+    "clear @s minecraft:milk_bucket",
+    "give @s minecraft:bucket",
+];
 const SURVIVAL: &[&str] = &["gamemode survival"];
-const DANDELION: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:golden_dandelion 2"];
-const LOCKED: &[&str] = &["execute if entity @e[type=minecraft:cow,nbt={AgeLocked:1b,PersistenceRequired:1b,Age:-24000}]"];
-const TEMPTED: &[&str] = &[r#"summon cow ~-6 ~ ~-3 {Silent:1b,Rotation:[-63f,0f],Tags:["tempted"]}"#];
+const DANDELION: &[&str] =
+    &["item replace entity @s weapon.mainhand with minecraft:golden_dandelion 2"];
+const LOCKED: &[&str] = &[
+    "execute if entity @e[type=minecraft:cow,nbt={AgeLocked:1b,PersistenceRequired:1b,Age:-24000}]",
+];
+const TEMPTED: &[&str] =
+    &[r#"summon cow ~-6 ~ ~-3 {Silent:1b,Rotation:[-63f,0f],Tags:["tempted"]}"#];
 const STILLED: &[&str] = &["data merge entity @e[tag=tempted,limit=1] {NoAI:1b}"];
 const BURNING: &[&str] = &[
     "summon cow ~5 ~ ~4 {NoAI:1b,Silent:1b,Fire:20s,Health:1f}",
@@ -97,42 +105,127 @@ fn herd(party: &mut Party<'_>) {
     feed(party, &cows);
     commands(party, DANDELION, SETTLE);
     party.step_for(OPERATOR, "locks a calf's age", &[use_on(cows[1])], SETTLE);
-    party.step_for(OPERATOR, "offers a golden dandelion to a cow", &[use_on(cows[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "offers a golden dandelion to a cow",
+        &[use_on(cows[0])],
+        SETTLE,
+    );
     commands(party, LOCKED, SETTLE);
     commands(party, GROWING, SETTLE);
     commands(party, SCALED, SETTLE);
 }
 
 fn shear(party: &mut Party<'_>, mooshrooms: &[i32]) {
-    party.step_for(OPERATOR, "milks a mooshroom with one of two bowls", &[select(BOWLS), use_on(mooshrooms[0])], SETTLE);
-    party.step_for(OPERATOR, "can't milk a mooshroom calf", &[use_on(mooshrooms[1])], SETTLE);
-    party.step_for(OPERATOR, "can't shear a mooshroom calf", &[select(SHEARS), use_on(mooshrooms[1])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "milks a mooshroom with one of two bowls",
+        &[select(BOWLS), use_on(mooshrooms[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "can't milk a mooshroom calf",
+        &[use_on(mooshrooms[1])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "can't shear a mooshroom calf",
+        &[select(SHEARS), use_on(mooshrooms[1])],
+        SETTLE,
+    );
     party.mask_mob_heads(true);
-    party.step_for(OPERATOR, "shears a brown mooshroom into a cow", &[use_on(mooshrooms[2])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "shears a brown mooshroom into a cow",
+        &[use_on(mooshrooms[2])],
+        SETTLE,
+    );
     party.mask_mob_heads(false);
-    party.step_for(OPERATOR, "milks a mooshroom with a bucket", &[select(MOOSHROOM_BUCKET), use_on(mooshrooms[0])], SETTLE);
-    party.step_for(OPERATOR, "milks a mooshroom with the last bowl", &[select(BOWLS), use_on(mooshrooms[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "milks a mooshroom with a bucket",
+        &[select(MOOSHROOM_BUCKET), use_on(mooshrooms[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "milks a mooshroom with the last bowl",
+        &[select(BOWLS), use_on(mooshrooms[0])],
+        SETTLE,
+    );
 }
 
 fn flower(party: &mut Party<'_>) {
     let flowered = commands(party, FLOWERED, SETTLE);
-    party.step_for(OPERATOR, "feeds a brown mooshroom a flower", &[use_on(flowered[0])], SETTLE);
-    party.step_for(OPERATOR, "offers the fed mooshroom another flower", &[use_on(flowered[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "feeds a brown mooshroom a flower",
+        &[use_on(flowered[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "offers the fed mooshroom another flower",
+        &[use_on(flowered[0])],
+        SETTLE,
+    );
     commands(party, STEWED, SETTLE);
-    party.step_for(OPERATOR, "milks suspicious stew from the fed mooshroom", &[use_on(flowered[0])], SETTLE);
-    party.step_for(OPERATOR, "milks a red mooshroom with saved stew effects", &[use_on(flowered[1])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "milks suspicious stew from the fed mooshroom",
+        &[use_on(flowered[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "milks a red mooshroom with saved stew effects",
+        &[use_on(flowered[1])],
+        SETTLE,
+    );
     commands(party, UNFLOWERED, DYING);
 }
 
 fn milk(party: &mut Party<'_>, cows: &[i32]) {
-    party.step_for(OPERATOR, "milks with one of two buckets", &[select(BUCKETS), use_on(cows[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "milks with one of two buckets",
+        &[select(BUCKETS), use_on(cows[0])],
+        SETTLE,
+    );
     party.step_for(OPERATOR, "can't milk a calf", &[use_on(cows[1])], SETTLE);
-    party.step_for(OPERATOR, "milks with the last bucket", &[use_on(cows[2])], SETTLE);
-    party.step_for(OPERATOR, "milks with a milk bucket", &[use_on(cows[3])], SETTLE);
-    party.step_for(OPERATOR, "touches a cow empty-handed", &[select(EMPTY), use_on(cows[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "milks with the last bucket",
+        &[use_on(cows[2])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "milks with a milk bucket",
+        &[use_on(cows[3])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "touches a cow empty-handed",
+        &[select(EMPTY), use_on(cows[0])],
+        SETTLE,
+    );
     commands(party, CREATIVE, SETTLE);
-    party.step_for(OPERATOR, "milks in creative", &[select(BUCKETS), use_on(cows[0])], SETTLE);
-    party.step_for(OPERATOR, "milks in creative with milk at hand", &[use_on(cows[2])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "milks in creative",
+        &[select(BUCKETS), use_on(cows[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "milks in creative with milk at hand",
+        &[use_on(cows[2])],
+        SETTLE,
+    );
     commands(party, SURVIVAL, SETTLE);
 }
 
@@ -140,5 +233,10 @@ fn feed(party: &mut Party<'_>, cows: &[i32]) {
     party.step_for(OPERATOR, "feeds a cow", &[use_on(cows[0])], SETTLE);
     party.step_for(OPERATOR, "feeds a calf", &[use_on(cows[1])], SETTLE);
     party.step_for(OPERATOR, "feeds a cow in love", &[use_on(cows[2])], SETTLE);
-    party.step_for(OPERATOR, "feeds the loving cow again", &[use_on(cows[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "feeds the loving cow again",
+        &[use_on(cows[0])],
+        SETTLE,
+    );
 }

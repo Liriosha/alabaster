@@ -56,13 +56,18 @@ impl<C: CreakingView> Task<C> for CreakingSwim {
 }
 
 pub fn still_valid<C: BrainView + CombatView>(mob: &C, target: i32) -> bool {
-    mob.memories().get(NEAREST_VISIBLE_ATTACKABLE_PLAYERS).is_some_and(|Entities(players)| players.contains(&target))
-        && mob.combatant(target).is_some_and(|target| can_attack(mob, &target))
+    mob.memories()
+        .get(NEAREST_VISIBLE_ATTACKABLE_PLAYERS)
+        .is_some_and(|Entities(players)| players.contains(&target))
+        && mob
+            .combatant(target)
+            .is_some_and(|target| can_attack(mob, &target))
 }
 
 pub fn update_activity<C: CreakingView>(mob: &mut C) {
     if mob.unfrozen() {
-        mob.mind_mut().set_active_activity_to_first_valid(&ACTIVITY_ORDER);
+        mob.mind_mut()
+            .set_active_activity_to_first_valid(&ACTIVITY_ORDER);
     } else {
         mob.mind_mut().use_default_activity();
     }

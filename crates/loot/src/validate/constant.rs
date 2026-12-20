@@ -1,7 +1,8 @@
 use crate::{LootCondition, LootData};
 
 use super::{
-    BLOCK_ENTITY, BLOCK_STATE, DAMAGE_SOURCE, ENCHANTMENT_ACTIVE, EXPLOSION_RADIUS, LAST_DAMAGE_PLAYER, ORIGIN, Scope, TOOL, target_param,
+    BLOCK_ENTITY, BLOCK_STATE, DAMAGE_SOURCE, ENCHANTMENT_ACTIVE, EXPLOSION_RADIUS,
+    LAST_DAMAGE_PLAYER, ORIGIN, Scope, TOOL, target_param,
 };
 
 struct Evaluation<'d> {
@@ -11,7 +12,11 @@ struct Evaluation<'d> {
 }
 
 pub fn constant(data: &LootData, scope: &Scope, condition: &LootCondition) -> Option<bool> {
-    let mut evaluation = Evaluation { data, allowed: scope.allowed, visiting: Vec::new() };
+    let mut evaluation = Evaluation {
+        data,
+        allowed: scope.allowed,
+        visiting: Vec::new(),
+    };
     let resolved = evaluation.resolve(condition)?;
     evaluation.visiting.push(resolved);
     evaluation.value(resolved)
@@ -40,7 +45,11 @@ impl<'d> Evaluation<'d> {
     {
         match condition {
             LootCondition::Reference(id) => {
-                let (_, found) = self.data.predicates.iter().find(|(name, _)| **name == **id)?;
+                let (_, found) = self
+                    .data
+                    .predicates
+                    .iter()
+                    .find(|(name, _)| **name == **id)?;
                 self.resolve(found)
             }
             direct => Some(direct),
@@ -60,7 +69,10 @@ impl<'d> Evaluation<'d> {
     }
 
     fn requires(&self, params: &[&str]) -> Option<bool> {
-        match params.iter().all(|param| self.allowed.iter().any(|allowed| allowed == param)) {
+        match params
+            .iter()
+            .all(|param| self.allowed.iter().any(|allowed| allowed == param))
+        {
             true => None,
             false => Some(false),
         }
@@ -83,24 +95,36 @@ impl<'d> Evaluation<'d> {
                 result
             }
             LootCondition::Inverted(term) => self.nested(term).ok()?.map(|value| !value),
-            LootCondition::SurvivesExplosion => match self.allowed.iter().any(|allowed| allowed == EXPLOSION_RADIUS) {
+            LootCondition::SurvivesExplosion => match self
+                .allowed
+                .iter()
+                .any(|allowed| allowed == EXPLOSION_RADIUS)
+            {
                 true => None,
                 false => Some(true),
             },
-            LootCondition::MatchBlock(block) if block.nbt.is_some() || !block.components.is_empty() || !block.predicates.is_empty() => {
+            LootCondition::MatchBlock(block)
+                if block.nbt.is_some()
+                    || !block.components.is_empty()
+                    || !block.predicates.is_empty() =>
+            {
                 self.requires(&[BLOCK_STATE, BLOCK_ENTITY])
             }
             LootCondition::MatchBlock(_) => self.requires(&[BLOCK_STATE]),
             LootCondition::MatchTool(_) => self.requires(&[TOOL]),
             LootCondition::Location { .. } => self.requires(&[ORIGIN]),
             LootCondition::EntityPresent => self.requires(&[super::THIS_ENTITY]),
-            LootCondition::Entity { target, .. } | LootCondition::EntityUnchecked(target) | LootCondition::EntityScores { target, .. } => {
-                self.requires(&[target_param(*target)])
-            }
+            LootCondition::Entity { target, .. }
+            | LootCondition::EntityUnchecked(target)
+            | LootCondition::EntityScores { target, .. } => self.requires(&[target_param(*target)]),
             LootCondition::KilledByPlayer => self.requires(&[LAST_DAMAGE_PLAYER]),
             LootCondition::DamageSource(_) => self.requires(&[ORIGIN, DAMAGE_SOURCE]),
             LootCondition::EnchantmentActive(_) => self.requires(&[ENCHANTMENT_ACTIVE]),
-            LootCondition::EnvironmentAttribute { attribute, .. } if calcite_data::environment_attributes()[*attribute].positional => self.requires(&[ORIGIN]),
+            LootCondition::EnvironmentAttribute { attribute, .. }
+                if calcite_data::environment_attributes()[*attribute].positional =>
+            {
+                self.requires(&[ORIGIN])
+            }
             LootCondition::Reference(_) => None,
             LootCondition::EnvironmentAttribute { .. }
             | LootCondition::TableBonus { .. }

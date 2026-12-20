@@ -27,7 +27,12 @@ use super::tags::{BLOCK_REGISTRY, Tag};
 use super::tags::block_tag;
 
 const AGE: &str = "age";
-const HORIZONTAL: [Direction; 4] = [Direction::North, Direction::East, Direction::South, Direction::West];
+const HORIZONTAL: [Direction; 4] = [
+    Direction::North,
+    Direction::East,
+    Direction::South,
+    Direction::West,
+];
 
 struct Known {
     grows_crops: Tag,
@@ -48,7 +53,9 @@ struct Known {
 
 fn known() -> &'static Known {
     static KNOWN: LazyLock<Known> = LazyLock::new(|| {
-        let block = |name: &str| Block::from_name(name).unwrap_or_else(|| panic!("{name} is a vanilla block"));
+        let block = |name: &str| {
+            Block::from_name(name).unwrap_or_else(|| panic!("{name} is a vanilla block"))
+        };
         let tag = |name: &str| Tag::load(BLOCK_REGISTRY, name);
         Known {
             grows_crops: tag("minecraft:grows_crops"),
@@ -71,9 +78,13 @@ fn known() -> &'static Known {
 }
 
 fn number(state: BlockState, property: &str) -> usize {
-    value(state, property).and_then(|value| value.parse().ok()).unwrap_or(0)
+    value(state, property)
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(0)
 }
 
 fn with_number(state: BlockState, property: &str, number: usize) -> BlockState {
-    state.with_named(property, &number.to_string()).unwrap_or(state)
+    state
+        .with_named(property, &number.to_string())
+        .unwrap_or(state)
 }

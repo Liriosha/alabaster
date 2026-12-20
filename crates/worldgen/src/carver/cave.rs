@@ -16,7 +16,14 @@ struct Tunnel {
     floor_level: f64,
 }
 
-pub fn carve(def: &CaveDef, generation: &Generation, random: &mut LegacyRandom, chunk: [i32; 2], source: [i32; 2], mask: &mut CarvingMask) {
+pub fn carve(
+    def: &CaveDef,
+    generation: &Generation,
+    random: &mut LegacyRandom,
+    chunk: [i32; 2],
+    source: [i32; 2],
+    mask: &mut CarvingMask,
+) {
     let max_distance = (RANGE * 2 - 1) << 4;
     let caves = def.count.sample(random);
     for _ in 0..caves {
@@ -38,7 +45,14 @@ pub fn carve(def: &CaveDef, generation: &Generation, random: &mut LegacyRandom, 
             let thickness = 1.0 + random.next_float() * 6.0;
             let horizontal_radius = 1.5 + f64::from(sin(f64::from(HALF_PI)) * thickness);
             let skip = |xd, yd, zd, _| skips(xd, yd, zd, tunnel.floor_level);
-            carve_ellipsoid(chunk, [x + 1.0, y, z], horizontal_radius, horizontal_radius * y_scale, mask, skip);
+            carve_ellipsoid(
+                chunk,
+                [x + 1.0, y, z],
+                horizontal_radius,
+                horizontal_radius * y_scale,
+                mask,
+                skip,
+            );
             tunnels += random.next_int_bounded(4);
         }
         for _ in 0..tunnels {
@@ -48,7 +62,17 @@ pub fn carve(def: &CaveDef, generation: &Generation, random: &mut LegacyRandom, 
             let distance = max_distance - random.next_int_bounded(max_distance / 4);
             let seed = random.next_long();
             let rotation = [horizontal_rotation, vertical_rotation];
-            create_tunnel(&tunnel, chunk, seed, [x, y, z], thickness, rotation, [0, distance], start_vertical, mask);
+            create_tunnel(
+                &tunnel,
+                chunk,
+                seed,
+                [x, y, z],
+                thickness,
+                rotation,
+                [0, distance],
+                start_vertical,
+                mask,
+            );
         }
     }
 }
@@ -83,7 +107,8 @@ fn create_tunnel(
     let mut y_rotation_speed = 0.0f32;
     let mut x_rotation_speed = 0.0f32;
     for current in step..distance {
-        let horizontal_radius = 1.5 + f64::from(sin(f64::from(PI * current as f32 / distance as f32)) * thickness);
+        let horizontal_radius =
+            1.5 + f64::from(sin(f64::from(PI * current as f32 / distance as f32)) * thickness);
         let vertical_radius = horizontal_radius * y_scale;
         let cos_x = cos(f64::from(vertical_rotation));
         x += f64::from(cos(f64::from(horizontal_rotation)) * cos_x);
@@ -101,7 +126,17 @@ fn create_tunnel(
                 let seed = random.next_long();
                 let branch_thickness = random.next_float() * 0.5 + 0.5;
                 let rotation = [horizontal_rotation + side, vertical_rotation / 3.0];
-                create_tunnel(tunnel, chunk, seed, [x, y, z], branch_thickness, rotation, [current, distance], 1.0, mask);
+                create_tunnel(
+                    tunnel,
+                    chunk,
+                    seed,
+                    [x, y, z],
+                    branch_thickness,
+                    rotation,
+                    [current, distance],
+                    1.0,
+                    mask,
+                );
             }
             return;
         }

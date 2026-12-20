@@ -3,7 +3,10 @@ mod trident;
 
 use std::sync::LazyLock;
 
-use calcite_data::entity_data_ids::{ABSTRACT_ARROW_ID_FLAGS, ABSTRACT_ARROW_IN_GROUND, ABSTRACT_ARROW_PIERCE_LEVEL, ARROW_ID_EFFECT_COLOR};
+use calcite_data::entity_data_ids::{
+    ABSTRACT_ARROW_ID_FLAGS, ABSTRACT_ARROW_IN_GROUND, ABSTRACT_ARROW_PIERCE_LEVEL,
+    ARROW_ID_EFFECT_COLOR,
+};
 use calcite_data::{BlockState, entity_type_id, registry};
 use calcite_items::{ItemStack, PotionContents};
 use calcite_nbt::Tag;
@@ -11,14 +14,14 @@ use calcite_protocol::play::{self, EntityValue};
 
 use super::data::{SynchedData, default_stack};
 use super::entity::{Behavior, Entity};
+use super::load_codecs::{identifier_of, uuid};
 use super::members::Member;
 use super::projectile::can_break;
-use super::load_codecs::{identifier_of, uuid};
 use super::states::{block_state, encode_state};
 use super::tick::Effect;
+use crate::game::entities::projectile::brew;
 use crate::game::value_input::Input;
 use calcite_codec::DataResult;
-use crate::game::entities::projectile::brew;
 
 pub use flight::{Flight, GRAVITY, fall_if_loose, finish_tick, hit_block, hit_sound, step, tick};
 pub use trident::{Anchor, loyalty, returns, settle_loyalty};
@@ -50,9 +53,24 @@ pub enum ArrowKind {
 }
 
 const ARROWS: [(ArrowKind, &str, &str, &str); 3] = [
-    (ArrowKind::Arrow, "minecraft:arrow", "minecraft:arrow", ARROW_HIT),
-    (ArrowKind::Spectral, "minecraft:spectral_arrow", "minecraft:spectral_arrow", ARROW_HIT),
-    (ArrowKind::Trident, "minecraft:trident", "minecraft:trident", "minecraft:item.trident.hit_ground"),
+    (
+        ArrowKind::Arrow,
+        "minecraft:arrow",
+        "minecraft:arrow",
+        ARROW_HIT,
+    ),
+    (
+        ArrowKind::Spectral,
+        "minecraft:spectral_arrow",
+        "minecraft:spectral_arrow",
+        ARROW_HIT,
+    ),
+    (
+        ArrowKind::Trident,
+        "minecraft:trident",
+        "minecraft:trident",
+        "minecraft:item.trident.hit_ground",
+    ),
 ];
 const ARROW_ITEMS: [(&str, ArrowKind); 3] = [
     ("minecraft:arrow", ArrowKind::Arrow),
@@ -61,35 +79,62 @@ const ARROW_ITEMS: [(&str, ArrowKind); 3] = [
 ];
 static ARROW_ITEM_IDS: LazyLock<Vec<(u32, ArrowKind)>> = LazyLock::new(|| {
     let items = registry("minecraft:item").expect("vanilla has items");
-    ARROW_ITEMS.iter().map(|(name, kind)| (items.id_of(name).expect("vanilla has this arrow item") as u32, *kind)).collect()
+    ARROW_ITEMS
+        .iter()
+        .map(|(name, kind)| {
+            (
+                items.id_of(name).expect("vanilla has this arrow item") as u32,
+                *kind,
+            )
+        })
+        .collect()
 });
 
 impl ArrowKind {
     pub fn of(name: &str) -> Option<ArrowKind> {
-        ARROWS.iter().find(|(_, entity, _, _)| *entity == name).map(|(kind, _, _, _)| *kind)
+        ARROWS
+            .iter()
+            .find(|(_, entity, _, _)| *entity == name)
+            .map(|(kind, _, _, _)| *kind)
     }
 
     pub fn of_item(item: u32) -> Option<ArrowKind> {
-        ARROW_ITEM_IDS.iter().find(|(id, _)| *id == item).map(|(_, kind)| *kind)
+        ARROW_ITEM_IDS
+            .iter()
+            .find(|(id, _)| *id == item)
+            .map(|(_, kind)| *kind)
     }
 
     pub fn entity(self) -> usize {
-        let (_, name, _, _) = ARROWS.iter().find(|(kind, _, _, _)| *kind == self).expect("every arrow kind is listed");
+        let (_, name, _, _) = ARROWS
+            .iter()
+            .find(|(kind, _, _, _)| *kind == self)
+            .expect("every arrow kind is listed");
         entity_type_id(name).expect("vanilla has this arrow")
     }
 
     fn default_item(self) -> ItemStack {
-        let (_, _, item, _) = ARROWS.iter().find(|(kind, _, _, _)| *kind == self).expect("every arrow kind is listed");
+        let (_, _, item, _) = ARROWS
+            .iter()
+            .find(|(kind, _, _, _)| *kind == self)
+            .expect("every arrow kind is listed");
         default_stack(item).expect("vanilla has this arrow item")
     }
 
     fn default_hit_sound(self) -> String {
-        let (_, _, _, sound) = ARROWS.iter().find(|(kind, _, _, _)| *kind == self).expect("every arrow kind is listed");
+        let (_, _, _, sound) = ARROWS
+            .iter()
+            .find(|(kind, _, _, _)| *kind == self)
+            .expect("every arrow kind is listed");
         (*sound).to_owned()
     }
 
     pub fn water_inertia(self) -> f32 {
-        if self == ArrowKind::Trident { TRIDENT_WATER_INERTIA } else { WATER_INERTIA }
+        if self == ArrowKind::Trident {
+            TRIDENT_WATER_INERTIA
+        } else {
+            WATER_INERTIA
+        }
     }
 }
 
@@ -190,7 +235,11 @@ impl ArrowState {
     }
 
     pub fn set_pickup_item(&mut self, data: &mut SynchedData, stack: &ItemStack) {
-        self.item = if stack.is_empty() { self.kind.default_item() } else { stack.clone() };
+        self.item = if stack.is_empty() {
+            self.kind.default_item()
+        } else {
+            stack.clone()
+        };
         if self.kind == ArrowKind::Arrow {
             let color = tipping(&self.item).map_or(NO_COLOR, |contents| brew(Some(contents)).color);
             data.set(EFFECT_COLOR, EntityValue::Int(color));
@@ -222,12 +271,18 @@ impl ArrowState {
         set_crit(data, crit);
         let pierce = input.byte_or("PierceLevel", 0);
         data.set(PIERCE_LEVEL, EntityValue::Byte(pierce as u8));
-        self.hit_sound = input.read("SoundEvent", identifier_of).unwrap_or_else(|| self.kind.default_hit_sound());
-        let item = input.read("item", ItemStack::decode_reported).unwrap_or_else(|| self.kind.default_item());
+        self.hit_sound = input
+            .read("SoundEvent", identifier_of)
+            .unwrap_or_else(|| self.kind.default_hit_sound());
+        let item = input
+            .read("item", ItemStack::decode_reported)
+            .unwrap_or_else(|| self.kind.default_item());
         self.set_item(data, &item);
         self.weapon = input.read("weapon", ItemStack::decode_reported);
         match self.kind {
-            ArrowKind::Spectral => self.glowing_duration = input.int_or("Duration", SPECTRAL_DURATION),
+            ArrowKind::Spectral => {
+                self.glowing_duration = input.int_or("Duration", SPECTRAL_DURATION)
+            }
             ArrowKind::Trident => self.dealt_damage = input.boolean_or("DealtDamage", false),
             ArrowKind::Arrow => {}
         }
@@ -275,13 +330,18 @@ fn byte(data: &SynchedData, index: u8) -> u8 {
 
 fn tipping(item: &ItemStack) -> Option<PotionContents<'_>> {
     item.potion_contents().filter(|contents| {
-        contents.potion.is_some() || contents.custom_color.is_some() || !contents.custom_effects.is_empty() || contents.custom_name.is_some()
+        contents.potion.is_some()
+            || contents.custom_color.is_some()
+            || !contents.custom_effects.is_empty()
+            || contents.custom_name.is_some()
     })
 }
 
 pub fn wear_off_potion(entity: &mut Entity) -> Option<Effect> {
     let arrow = state_of(entity);
-    let worn = arrow.kind == ArrowKind::Arrow && arrow.in_ground_time >= POTION_WEAR_OFF_TICKS && tipping(&arrow.item).is_some();
+    let worn = arrow.kind == ArrowKind::Arrow
+        && arrow.in_ground_time >= POTION_WEAR_OFF_TICKS
+        && tipping(&arrow.item).is_some();
     if entity.removed || !in_ground(&entity.data) || !worn {
         return None;
     }
@@ -289,7 +349,10 @@ pub fn wear_off_potion(entity: &mut Entity) -> Option<Effect> {
     if let Behavior::Arrow(arrow) = behavior {
         arrow.set_pickup_item(data, &ArrowKind::Arrow.default_item());
     }
-    Some(Effect::ToTrackers(play::entity_event(entity.id, POTION_WORE_OFF_EVENT)))
+    Some(Effect::ToTrackers(play::entity_event(
+        entity.id,
+        POTION_WORE_OFF_EVENT,
+    )))
 }
 
 pub fn in_ground(data: &SynchedData) -> bool {
@@ -306,13 +369,18 @@ pub fn is_crit(data: &SynchedData) -> bool {
 
 pub fn set_crit(data: &mut SynchedData, on: bool) {
     let flags = byte(data, FLAGS);
-    data.set(FLAGS, EntityValue::Byte(if on { flags | CRIT } else { flags & !CRIT }));
+    data.set(
+        FLAGS,
+        EntityValue::Byte(if on { flags | CRIT } else { flags & !CRIT }),
+    );
 }
 
 pub fn set_no_physics(entity: &mut Entity) {
     entity.no_physics = true;
     let flags = byte(&entity.data, FLAGS);
-    entity.data.set(FLAGS, EntityValue::Byte(flags | NO_PHYSICS));
+    entity
+        .data
+        .set(FLAGS, EntityValue::Byte(flags | NO_PHYSICS));
 }
 
 pub fn pierce_level(data: &SynchedData) -> u8 {

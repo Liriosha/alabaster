@@ -1,18 +1,25 @@
 use crate::brain::behavior::{Conditions, Task};
 use crate::brain::behaviors::entity_tracker;
-use crate::brain::keys::{LOOK_TARGET, NEAREST_ATTACKABLE, ROAR_SOUND_COOLDOWN, ROAR_SOUND_DELAY, ROAR_TARGET};
+use crate::brain::keys::{
+    LOOK_TARGET, NEAREST_ATTACKABLE, ROAR_SOUND_COOLDOWN, ROAR_SOUND_DELAY, ROAR_TARGET,
+};
 use crate::brain::kinds::MemoryKind;
 use crate::brain::memory::{EntityRef, MemoryStatus};
 
-use super::{DIGGING, EMERGING, ROAR_DURATION, ROARING, SNIFFING, STANDING, WardenSound, WardenView, disturb, set_attack_target};
+use super::{
+    DIGGING, EMERGING, ROAR_DURATION, ROARING, SNIFFING, STANDING, WardenSound, WardenView,
+    disturb, set_attack_target,
+};
 
 const ROAR_SOUND_DELAY_TICKS: i64 = 25;
 const ROAR_ANGER_INCREASE: i32 = 20;
 const DEFAULT_ANGER: i32 = 35;
 const SNIFF_ANGER_DISTANCE_XZ: f64 = 6.0;
 const SNIFF_ANGER_DISTANCE_Y: f64 = 20.0;
-const DIGGING_ENTRY: [(MemoryKind, MemoryStatus); 2] =
-    [(MemoryKind::AttackTarget, MemoryStatus::ValueAbsent), (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
+const DIGGING_ENTRY: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::AttackTarget, MemoryStatus::ValueAbsent),
+    (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent),
+];
 const EMERGING_ENTRY: [(MemoryKind, MemoryStatus); 3] = [
     (MemoryKind::IsEmerging, MemoryStatus::ValuePresent),
     (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent),
@@ -104,19 +111,30 @@ impl<C: WardenView> Task<C> for Roar {
     }
 
     fn start(&mut self, mob: &mut C, _time: i64) {
-        mob.memories_mut().set_with_expiry(ROAR_SOUND_DELAY, (), ROAR_SOUND_DELAY_TICKS);
+        mob.memories_mut()
+            .set_with_expiry(ROAR_SOUND_DELAY, (), ROAR_SOUND_DELAY_TICKS);
         mob.memories_mut().erase(MemoryKind::WalkTarget);
-        let EntityRef(target) = mob.memories().get_copy(ROAR_TARGET).expect("the roar target is present");
-        mob.memories_mut().set(LOOK_TARGET, entity_tracker(target, true));
+        let EntityRef(target) = mob
+            .memories()
+            .get_copy(ROAR_TARGET)
+            .expect("the roar target is present");
+        mob.memories_mut()
+            .set(LOOK_TARGET, entity_tracker(target, true));
         mob.set_pose(ROARING);
         mob.increase_anger_at(target, ROAR_ANGER_INCREASE, false);
     }
 
     fn tick(&mut self, mob: &mut C, _time: i64) {
-        if mob.memories().has(MemoryKind::RoarSoundDelay) || mob.memories().has(MemoryKind::RoarSoundCooldown) {
+        if mob.memories().has(MemoryKind::RoarSoundDelay)
+            || mob.memories().has(MemoryKind::RoarSoundCooldown)
+        {
             return;
         }
-        mob.memories_mut().set_with_expiry(ROAR_SOUND_COOLDOWN, (), i64::from(ROAR_DURATION) - ROAR_SOUND_DELAY_TICKS);
+        mob.memories_mut().set_with_expiry(
+            ROAR_SOUND_COOLDOWN,
+            (),
+            i64::from(ROAR_DURATION) - ROAR_SOUND_DELAY_TICKS,
+        );
         mob.play_warden_sound(WardenSound::Roar);
     }
 
@@ -152,7 +170,11 @@ impl<C: WardenView> Task<C> for Sniffing {
             mob.set_pose(STANDING);
         }
         mob.memories_mut().erase(MemoryKind::IsSniffing);
-        let Some(EntityRef(target)) = mob.memories().get_copy(NEAREST_ATTACKABLE).filter(|&EntityRef(id)| mob.can_target(id)) else {
+        let Some(EntityRef(target)) = mob
+            .memories()
+            .get_copy(NEAREST_ATTACKABLE)
+            .filter(|&EntityRef(id)| mob.can_target(id))
+        else {
             return;
         };
         if mob.closer_than_split(target, SNIFF_ANGER_DISTANCE_XZ, SNIFF_ANGER_DISTANCE_Y) {

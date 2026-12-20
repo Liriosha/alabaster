@@ -5,16 +5,31 @@ use serde_json::{Map, Value};
 pub fn read(language: &str, deprecated: &str) -> Result<Vec<(&'static str, &'static str)>, String> {
     let mut translations = BTreeMap::new();
     for (key, value) in object(language, "en_us.json")? {
-        let text = value.as_str().ok_or_else(|| format!("translation {key} is not text"))?;
+        let text = value
+            .as_str()
+            .ok_or_else(|| format!("translation {key} is not text"))?;
         let text = supported_formats(text);
         translations.insert(key, text);
     }
     let deprecated = object(deprecated, "deprecated.json")?;
-    for key in deprecated.get("removed").and_then(Value::as_array).ok_or("deprecated.json lists no removed keys")? {
-        translations.remove(key.as_str().ok_or("deprecated.json has a removed key that is not text")?);
+    for key in deprecated
+        .get("removed")
+        .and_then(Value::as_array)
+        .ok_or("deprecated.json lists no removed keys")?
+    {
+        translations.remove(
+            key.as_str()
+                .ok_or("deprecated.json has a removed key that is not text")?,
+        );
     }
-    for (from, to) in deprecated.get("renamed").and_then(Value::as_object).ok_or("deprecated.json maps no renamed keys")? {
-        let to = to.as_str().ok_or("deprecated.json has a renamed key that is not text")?;
+    for (from, to) in deprecated
+        .get("renamed")
+        .and_then(Value::as_object)
+        .ok_or("deprecated.json maps no renamed keys")?
+    {
+        let to = to
+            .as_str()
+            .ok_or("deprecated.json has a renamed key that is not text")?;
         match translations.remove(from) {
             Some(text) => {
                 translations.insert(to.to_owned(), text);
@@ -24,7 +39,10 @@ pub fn read(language: &str, deprecated: &str) -> Result<Vec<(&'static str, &'sta
             }
         }
     }
-    Ok(translations.into_iter().map(|(key, text)| (&*key.leak(), &*text.leak())).collect())
+    Ok(translations
+        .into_iter()
+        .map(|(key, text)| (&*key.leak(), &*text.leak()))
+        .collect())
 }
 
 fn object(text: &str, name: &str) -> Result<Map<String, Value>, String> {
@@ -46,8 +64,14 @@ fn supported_formats(text: &str) -> String {
             continue;
         }
         let digits_end = skip(bytes, index + 1, |byte| byte.is_ascii_digit());
-        let position_end = if digits_end > index + 1 && bytes.get(digits_end) == Some(&b'$') { digits_end + 1 } else { index + 1 };
-        let width_end = skip(bytes, position_end, |byte| byte.is_ascii_digit() || byte == b'.');
+        let position_end = if digits_end > index + 1 && bytes.get(digits_end) == Some(&b'$') {
+            digits_end + 1
+        } else {
+            index + 1
+        };
+        let width_end = skip(bytes, position_end, |byte| {
+            byte.is_ascii_digit() || byte == b'.'
+        });
         if matches!(bytes.get(width_end), Some(b'd' | b'f')) {
             out.push_str(&text[copied..index]);
             out.push('%');

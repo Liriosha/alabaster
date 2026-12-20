@@ -37,9 +37,13 @@ pub struct StructureTemplate {
 
 impl Level {
     pub fn fill_template(&mut self, capture: &TemplateCapture) -> Option<(Pos, Pos)> {
-        let captured = self.capture_template_blocks(capture.position, capture.size, capture.ignored);
+        let captured =
+            self.capture_template_blocks(capture.position, capture.size, capture.ignored);
         let templates = self.templates.clone();
-        let mut template = StructureTemplate { author: capture.author.to_owned(), ..StructureTemplate::default() };
+        let mut template = StructureTemplate {
+            author: capture.author.to_owned(),
+            ..StructureTemplate::default()
+        };
         let bounds = captured.map(|captured| {
             template.size = capture.size;
             template.palettes = vec![captured.blocks];

@@ -2,15 +2,37 @@ use super::int_providers::INT_PROVIDER;
 use super::placements::CHANCE;
 use super::positions::DIRECTION;
 use super::state_providers::BLOCK_STATE_PROVIDER;
-use crate::schema::{Dispatch, Field, Kinds, NON_NEGATIVE_INT, POSITIVE_INT, Preset, Schema, case, codec_int_range, defaulted, non_empty_list, optional, required};
+use crate::schema::{
+    Dispatch, Field, Kinds, NON_NEGATIVE_INT, POSITIVE_INT, Preset, Schema, case, codec_int_range,
+    defaulted, non_empty_list, optional, required,
+};
 
 const BLOCKS: Schema = Schema::HolderSet("minecraft:block");
-const FOLIAGE: [Field; 2] = [required("radius", &int_provider!(0, 16)), required("offset", &int_provider!(0, 16))];
+const FOLIAGE: [Field; 2] = [
+    required("radius", &int_provider!(0, 16)),
+    required("offset", &int_provider!(0, 16)),
+];
 static FOLIAGE_ONLY: [Field; 2] = FOLIAGE;
-static BLOB: [Field; 3] = [FOLIAGE[0], FOLIAGE[1], required("height", &codec_int_range(0, 16))];
-static SPRUCE: [Field; 3] = [FOLIAGE[0], FOLIAGE[1], required("trunk_height", &int_provider!(0, 24))];
-static PINE: [Field; 3] = [FOLIAGE[0], FOLIAGE[1], required("height", &int_provider!(0, 24))];
-static MEGA_PINE: [Field; 3] = [FOLIAGE[0], FOLIAGE[1], required("crown_height", &int_provider!(0, 24))];
+static BLOB: [Field; 3] = [
+    FOLIAGE[0],
+    FOLIAGE[1],
+    required("height", &codec_int_range(0, 16)),
+];
+static SPRUCE: [Field; 3] = [
+    FOLIAGE[0],
+    FOLIAGE[1],
+    required("trunk_height", &int_provider!(0, 24)),
+];
+static PINE: [Field; 3] = [
+    FOLIAGE[0],
+    FOLIAGE[1],
+    required("height", &int_provider!(0, 24)),
+];
+static MEGA_PINE: [Field; 3] = [
+    FOLIAGE[0],
+    FOLIAGE[1],
+    required("crown_height", &int_provider!(0, 24)),
+];
 
 pub static FOLIAGE_PLACER: Schema = Schema::Dispatch(Dispatch {
     key: "type",
@@ -19,15 +41,29 @@ pub static FOLIAGE_PLACER: Schema = Schema::Dispatch(Dispatch {
         case("minecraft:blob_foliage_placer", &Schema::Record(&BLOB)),
         case("minecraft:spruce_foliage_placer", &Schema::Record(&SPRUCE)),
         case("minecraft:pine_foliage_placer", &Schema::Record(&PINE)),
-        case("minecraft:acacia_foliage_placer", &Schema::Record(&FOLIAGE_ONLY)),
+        case(
+            "minecraft:acacia_foliage_placer",
+            &Schema::Record(&FOLIAGE_ONLY),
+        ),
         case("minecraft:bush_foliage_placer", &Schema::Record(&BLOB)),
         case("minecraft:fancy_foliage_placer", &Schema::Record(&BLOB)),
         case("minecraft:jungle_foliage_placer", &Schema::Record(&BLOB)),
-        case("minecraft:mega_pine_foliage_placer", &Schema::Record(&MEGA_PINE)),
-        case("minecraft:dark_oak_foliage_placer", &Schema::Record(&FOLIAGE_ONLY)),
+        case(
+            "minecraft:mega_pine_foliage_placer",
+            &Schema::Record(&MEGA_PINE),
+        ),
+        case(
+            "minecraft:dark_oak_foliage_placer",
+            &Schema::Record(&FOLIAGE_ONLY),
+        ),
         case(
             "minecraft:random_spread_foliage_placer",
-            &Schema::Record(&[FOLIAGE[0], FOLIAGE[1], required("foliage_height", &int_provider!(1, 512)), required("leaf_placement_attempts", &codec_int_range(0, 256))]),
+            &Schema::Record(&[
+                FOLIAGE[0],
+                FOLIAGE[1],
+                required("foliage_height", &int_provider!(1, 512)),
+                required("leaf_placement_attempts", &codec_int_range(0, 256)),
+            ]),
         ),
         case(
             "minecraft:cherry_foliage_placer",
@@ -43,12 +79,20 @@ pub static FOLIAGE_PLACER: Schema = Schema::Dispatch(Dispatch {
         ),
         case(
             "minecraft:poplar_foliage_placer",
-            &Schema::Record(&[FOLIAGE[0], FOLIAGE[1], required("height", &int_provider!(5, 16)), required("side_hole_chance", &CHANCE)]),
+            &Schema::Record(&[
+                FOLIAGE[0],
+                FOLIAGE[1],
+                required("height", &int_provider!(5, 16)),
+                required("side_hole_chance", &CHANCE),
+            ]),
         ),
     ],
 });
 
-static ABOVE_ROOT: Schema = Schema::Record(&[required("above_root_provider", &BLOCK_STATE_PROVIDER), required("above_root_placement_chance", &CHANCE)]);
+static ABOVE_ROOT: Schema = Schema::Record(&[
+    required("above_root_provider", &BLOCK_STATE_PROVIDER),
+    required("above_root_placement_chance", &CHANCE),
+]);
 static MANGROVE: Schema = Schema::Record(&[
     required("can_grow_through", &BLOCKS),
     required("muddy_roots_in", &BLOCKS),
@@ -110,13 +154,20 @@ pub static TREE_DECORATOR: Schema = Schema::Dispatch(Dispatch {
         case("minecraft:leave_vine", &PROBABILITY),
         case(
             "minecraft:pale_moss",
-            &Schema::Record(&[required("leaves_probability", &CHANCE), required("trunk_probability", &CHANCE), required("ground_probability", &CHANCE)]),
+            &Schema::Record(&[
+                required("leaves_probability", &CHANCE),
+                required("trunk_probability", &CHANCE),
+                required("ground_probability", &CHANCE),
+            ]),
         ),
         case("minecraft:creaking_heart", &PROBABILITY),
         case("minecraft:cocoa", &PROBABILITY),
         case("minecraft:shelf_mushroom", &PROBABILITY),
         case("minecraft:beehive", &PROBABILITY),
-        case("minecraft:alter_ground", &Schema::Record(&[required("provider", &BLOCK_STATE_PROVIDER)])),
+        case(
+            "minecraft:alter_ground",
+            &Schema::Record(&[required("provider", &BLOCK_STATE_PROVIDER)]),
+        ),
         case(
             "minecraft:attached_to_leaves",
             &Schema::Record(&[
@@ -139,7 +190,11 @@ pub static TREE_DECORATOR: Schema = Schema::Dispatch(Dispatch {
         ),
         case(
             "minecraft:attached_to_logs",
-            &Schema::Record(&[required("probability", &CHANCE), required("block_provider", &BLOCK_STATE_PROVIDER), required("directions", &DIRECTIONS)]),
+            &Schema::Record(&[
+                required("probability", &CHANCE),
+                required("block_provider", &BLOCK_STATE_PROVIDER),
+                required("directions", &DIRECTIONS),
+            ]),
         ),
     ],
 });

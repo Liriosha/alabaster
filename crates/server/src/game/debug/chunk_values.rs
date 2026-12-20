@@ -2,7 +2,6 @@ use crate::outbox::Outbox;
 use calcite_java::{JavaHash, JavaHashMap};
 use calcite_protocol::play;
 
-
 use crate::messages::Command;
 
 const X_FACTOR: i32 = 1_664_525;
@@ -43,7 +42,9 @@ pub(super) struct BlockKey(pub [i32; 3]);
 impl JavaHash for BlockKey {
     fn java_hash(&self) -> i32 {
         let [x, y, z] = self.0;
-        y.wrapping_add(z.wrapping_mul(VEC_PRIME)).wrapping_mul(VEC_PRIME).wrapping_add(x)
+        y.wrapping_add(z.wrapping_mul(VEC_PRIME))
+            .wrapping_mul(VEC_PRIME)
+            .wrapping_add(x)
     }
 }
 
@@ -70,7 +71,10 @@ pub(super) struct Subscribers {
 
 impl Subscribers {
     pub(super) fn new(subscription: i32) -> Subscribers {
-        Subscribers { subscription, subscribed: Vec::new() }
+        Subscribers {
+            subscription,
+            subscribed: Vec::new(),
+        }
     }
 
     pub(super) fn subscription(&self) -> i32 {
@@ -102,8 +106,16 @@ impl Subscribers {
         self.subscribed.retain(|uuid| present.contains(uuid));
     }
 
-    pub(super) fn send_to_tracking(&self, chunk: (i32, i32), packet: &[u8], trackers: &[Tracker<'_>]) {
-        for tracker in trackers.iter().filter(|tracker| self.is_subscribed(tracker.uuid) && (tracker.tracks)(chunk)) {
+    pub(super) fn send_to_tracking(
+        &self,
+        chunk: (i32, i32),
+        packet: &[u8],
+        trackers: &[Tracker<'_>],
+    ) {
+        for tracker in trackers
+            .iter()
+            .filter(|tracker| self.is_subscribed(tracker.uuid) && (tracker.tracks)(chunk))
+        {
             let _ = tracker.commands.send(Command::Send(packet.to_vec()));
         }
     }
@@ -119,7 +131,10 @@ pub(super) type BlockValues = Values<BlockKey>;
 
 impl<K: SourceKey> Values<K> {
     pub(super) fn new(subscription: i32) -> Values<K> {
-        Values { subscribers: Subscribers::new(subscription), sources: JavaHashMap::default() }
+        Values {
+            subscribers: Subscribers::new(subscription),
+            sources: JavaHashMap::default(),
+        }
     }
 
     pub(super) fn clear(&mut self) {
@@ -149,7 +164,8 @@ impl<K: SourceKey> Values<K> {
             return;
         }
         let packet = key.packet(self.subscribers.subscription(), None);
-        self.subscribers.send_to_tracking(key.chunk(), &packet, trackers);
+        self.subscribers
+            .send_to_tracking(key.chunk(), &packet, trackers);
     }
 
     pub(super) fn send_initial(&self, uuid: u128, chunk: (i32, i32), commands: &Outbox) {
@@ -160,7 +176,9 @@ impl<K: SourceKey> Values<K> {
             if let Some(last) = last
                 && key.chunk() == chunk
             {
-                let _ = commands.send(Command::Send(key.packet(self.subscribers.subscription(), Some(last))));
+                let _ = commands.send(Command::Send(
+                    key.packet(self.subscribers.subscription(), Some(last)),
+                ));
             }
         }
     }
@@ -179,7 +197,8 @@ impl<K: SourceKey> Values<K> {
             }
             *last = now;
             let packet = key.packet(self.subscribers.subscription(), last.as_deref());
-            self.subscribers.send_to_tracking(key.chunk(), &packet, trackers);
+            self.subscribers
+                .send_to_tracking(key.chunk(), &packet, trackers);
         }
     }
 }

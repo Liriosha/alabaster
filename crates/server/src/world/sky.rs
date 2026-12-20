@@ -21,7 +21,11 @@ pub trait LightReader {
 
     fn max_local_raw_brightness_with(&self, pos: [i32; 3], sky_darken: i32) -> i32 {
         let inside = |value: i32| (-WORLD_BOUND..WORLD_BOUND).contains(&value);
-        if inside(pos[0]) && inside(pos[2]) { self.raw_brightness_at(pos, sky_darken) } else { OUTSIDE_BRIGHTNESS }
+        if inside(pos[0]) && inside(pos[2]) {
+            self.raw_brightness_at(pos, sky_darken)
+        } else {
+            OUTSIDE_BRIGHTNESS
+        }
     }
 
     fn light_magic_value(&self, pos: [i32; 3]) -> f32 {
@@ -52,7 +56,8 @@ impl LightReader for Level {
 
 impl Level {
     pub fn update_sky_brightness(&mut self) {
-        self.sky_darken = (DEFAULT_SKY_LIGHT - self.dimension_attribute(env_ids::SKY_LIGHT_LEVEL).float()) as i32;
+        self.sky_darken =
+            (DEFAULT_SKY_LIGHT - self.dimension_attribute(env_ids::SKY_LIGHT_LEVEL).float()) as i32;
     }
 
     pub fn is_bright_outside(&self) -> bool {

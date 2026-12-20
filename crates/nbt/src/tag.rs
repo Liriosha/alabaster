@@ -20,7 +20,11 @@ pub enum Tag {
 
 impl Tag {
     pub fn from_uuid(uuid: u128) -> Tag {
-        Tag::IntArray([uuid >> 96, uuid >> 64, uuid >> 32, uuid].map(|part| part as u32 as i32).to_vec())
+        Tag::IntArray(
+            [uuid >> 96, uuid >> 64, uuid >> 32, uuid]
+                .map(|part| part as u32 as i32)
+                .to_vec(),
+        )
     }
 
     pub fn from_float(value: f32) -> Tag {
@@ -234,7 +238,11 @@ impl Compound {
     }
 
     fn java_order(&self) -> Vec<usize> {
-        let hashes: Vec<i32> = self.entries.iter().map(|(key, _)| string_hash(key)).collect();
+        let hashes: Vec<i32> = self
+            .entries
+            .iter()
+            .map(|(key, _)| string_hash(key))
+            .collect();
         hash_map_order_in(&hashes, grown_capacity(DEFAULT_CAPACITY, self.peak))
     }
 
@@ -243,7 +251,9 @@ impl Compound {
     }
 
     pub fn iter_mut(&mut self) -> impl Iterator<Item = (&str, &mut Tag)> {
-        self.entries.iter_mut().map(|(name, tag)| (name.as_str(), tag))
+        self.entries
+            .iter_mut()
+            .map(|(name, tag)| (name.as_str(), tag))
     }
 
     pub fn keys(&self) -> impl Iterator<Item = &str> {
@@ -313,7 +323,10 @@ impl Extend<(String, Tag)> for Compound {
 
 impl<'a> IntoIterator for &'a Compound {
     type Item = (&'a String, &'a Tag);
-    type IntoIter = std::iter::Map<std::slice::Iter<'a, (String, Tag)>, fn(&'a (String, Tag)) -> (&'a String, &'a Tag)>;
+    type IntoIter = std::iter::Map<
+        std::slice::Iter<'a, (String, Tag)>,
+        fn(&'a (String, Tag)) -> (&'a String, &'a Tag),
+    >;
 
     fn into_iter(self) -> Self::IntoIter {
         self.entries.iter().map(|(key, tag)| (key, tag))
@@ -322,7 +335,10 @@ impl<'a> IntoIterator for &'a Compound {
 
 impl<'a> IntoIterator for &'a mut Compound {
     type Item = (&'a String, &'a mut Tag);
-    type IntoIter = std::iter::Map<std::slice::IterMut<'a, (String, Tag)>, fn(&'a mut (String, Tag)) -> (&'a String, &'a mut Tag)>;
+    type IntoIter = std::iter::Map<
+        std::slice::IterMut<'a, (String, Tag)>,
+        fn(&'a mut (String, Tag)) -> (&'a String, &'a mut Tag),
+    >;
 
     fn into_iter(self) -> Self::IntoIter {
         self.entries.iter_mut().map(|(key, tag)| (&*key, tag))

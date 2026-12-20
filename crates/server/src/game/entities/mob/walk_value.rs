@@ -12,7 +12,8 @@ pub fn walk_target(kind: &MobKind) -> fn(&dyn SpawnView, [i32; 3]) -> f32 {
         | MobKind::Chicken(_)
         | MobKind::Rabbit(_)
         | MobKind::Armadillo(_)
-        | MobKind::Goat(_) | MobKind::Sniffer(_)
+        | MobKind::Goat(_)
+        | MobKind::Sniffer(_)
         | MobKind::Frog(_)
         | MobKind::Fauna(_)
         | MobKind::Equine(_)
@@ -20,7 +21,9 @@ pub fn walk_target(kind: &MobKind) -> fn(&dyn SpawnView, [i32; 3]) -> f32 {
         | MobKind::Mannequin(_) => walk_target_value,
         MobKind::Mooshroom(_) => super::mooshroom::walk_target_value,
         MobKind::Villager(_) | MobKind::Trader(_) => |_, _| 0.0,
-        MobKind::Aquatic(_) | MobKind::Axolotl(_) | MobKind::Allay(_) | MobKind::Nautilus(_) => super::aquatic::walk_target_value,
+        MobKind::Aquatic(_) | MobKind::Axolotl(_) | MobKind::Allay(_) | MobKind::Nautilus(_) => {
+            super::aquatic::walk_target_value
+        }
         MobKind::Zombie(_) => super::monster::walk_target_value,
         MobKind::Guardian(_) => super::guardian::walk_target_value,
         MobKind::Bat(_) => super::bat::walk_target_value,

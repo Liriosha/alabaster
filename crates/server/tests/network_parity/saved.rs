@@ -3,11 +3,16 @@ use std::fs;
 use std::io::Read;
 use std::path::Path;
 
+use calcite_nbt::{Accounter, Tag, read_named};
 use flate2::read::GzDecoder;
 use serde_json::Value;
-use calcite_nbt::{Accounter, Tag, read_named};
 
-const FOLDERS: [(&str, bool); 4] = [("players/data", false), ("players/stats", false), ("players/advancements", false), ("data/minecraft/maps", true)];
+const FOLDERS: [(&str, bool); 4] = [
+    ("players/data", false),
+    ("players/stats", false),
+    ("players/advancements", false),
+    ("data/minecraft/maps", true),
+];
 const SAVED_DATA: [&str; 14] = [
     "data/minecraft/scheduled_events.dat",
     "data/minecraft/game_rules.dat",
@@ -45,7 +50,13 @@ const MASKED_NBT: [&str; 8] = [
 ];
 const HASTY_PLAYER_FILE: &str = "dff81bb8-7d9f-3846-8e69-94049db47c2a.dat";
 const HASTY_MASKED: [&str; 1] = ["OnGround"];
-const SORTED_NBT: [&str; 5] = ["attributes", "active_effects", "recipes", "toBeDisplayed", "PlayerScores"];
+const SORTED_NBT: [&str; 5] = [
+    "attributes",
+    "active_effects",
+    "recipes",
+    "toBeDisplayed",
+    "PlayerScores",
+];
 const MASKED_STATS: [&str; 5] = [
     "minecraft:play_time",
     "minecraft:total_world_time",
@@ -67,27 +78,48 @@ pub fn compare(vanilla: &Path, ours: &Path) -> Vec<String> {
             ));
             continue;
         }
-        for name in vanilla_names.into_iter().filter(|name| !name.ends_with(BACKUP)) {
+        for name in vanilla_names
+            .into_iter()
+            .filter(|name| !name.ends_with(BACKUP))
+        {
             let read = |root: &Path| {
-                fs::read(root.join("world").join(folder).join(&name)).expect("saved files are readable")
+                fs::read(root.join("world").join(folder).join(&name))
+                    .expect("saved files are readable")
             };
-            let normalized = |root: &Path| if saved_data { normalize_saved_data(&read(root), &[]) } else { normalize(&name, &read(root)) };
+            let normalized = |root: &Path| {
+                if saved_data {
+                    normalize_saved_data(&read(root), &[])
+                } else {
+                    normalize(&name, &read(root))
+                }
+            };
             let (left, right) = (normalized(vanilla), normalized(ours));
             if left != right {
                 failures.push(difference(&format!("{folder}/{name}"), &left, &right));
             }
         }
     }
-    let saved = SAVED_DATA.iter().map(|file| (*file, &[][..])).chain(RAIDS_DATA.iter().map(|file| (*file, &RAIDS_MASKED[..])));
+    let saved = SAVED_DATA
+        .iter()
+        .map(|file| (*file, &[][..]))
+        .chain(RAIDS_DATA.iter().map(|file| (*file, &RAIDS_MASKED[..])));
     for (file, masked) in saved {
-        let read = |root: &Path| fs::read(root.join("world").join(file)).ok().map(|bytes| normalize_saved_data(&bytes, masked));
+        let read = |root: &Path| {
+            fs::read(root.join("world").join(file))
+                .ok()
+                .map(|bytes| normalize_saved_data(&bytes, masked))
+        };
         let (left, right) = (read(vanilla), read(ours));
         if left != right {
             let show = |side: Option<String>| side.unwrap_or_else(|| "no file\n".to_owned());
             failures.push(difference(file, &show(left), &show(right)));
         }
     }
-    let read = |root: &Path| fs::read(root.join("world").join(LEVEL_DAT)).ok().map(|bytes| normalize_saved_data(&bytes, &LEVEL_MASKED));
+    let read = |root: &Path| {
+        fs::read(root.join("world").join(LEVEL_DAT))
+            .ok()
+            .map(|bytes| normalize_saved_data(&bytes, &LEVEL_MASKED))
+    };
     let (left, right) = (read(vanilla), read(ours));
     if left != right {
         let show = |side: Option<String>| side.unwrap_or_else(|| "no file\n".to_owned());
@@ -111,7 +143,9 @@ fn names(dir: &Path) -> Vec<String> {
 
 fn read_nbt(bytes: &[u8]) -> Tag {
     let mut raw = Vec::new();
-    GzDecoder::new(bytes).read_to_end(&mut raw).expect("NBT files are gzip");
+    GzDecoder::new(bytes)
+        .read_to_end(&mut raw)
+        .expect("NBT files are gzip");
     Tag::Compound(read_named(&raw, &mut Accounter::unlimited()).expect("NBT files are NBT"))
 }
 
@@ -123,7 +157,11 @@ fn normalize_saved_data(bytes: &[u8], masked: &[&str]) -> String {
 
 fn normalize(name: &str, bytes: &[u8]) -> String {
     if name.ends_with(".dat") || name.ends_with(".dat_old") {
-        let masked: &[&str] = if name == HASTY_PLAYER_FILE { &HASTY_MASKED } else { &[] };
+        let masked: &[&str] = if name == HASTY_PLAYER_FILE {
+            &HASTY_MASKED
+        } else {
+            &[]
+        };
         let mut out = String::new();
         dump(&read_nbt(bytes), "", 0, false, masked, &mut out);
         return out;
@@ -167,7 +205,14 @@ fn sort_progress(text: &str) -> String {
         .collect()
 }
 
-pub fn dump(tag: &Tag, key: &str, depth: usize, sort_keys: bool, masked: &[&str], out: &mut String) {
+pub fn dump(
+    tag: &Tag,
+    key: &str,
+    depth: usize,
+    sort_keys: bool,
+    masked: &[&str],
+    out: &mut String,
+) {
     let pad = "  ".repeat(depth);
     match tag {
         Tag::Compound(compound) => {
@@ -213,11 +258,14 @@ fn mask_dates(text: &str) -> String {
     while index < characters.len() {
         let window = characters.get(index..index + shape.len());
         let is_date = window.is_some_and(|window| {
-            window.iter().zip(&shape).all(|(found, wanted)| match wanted {
-                'd' => found.is_ascii_digit(),
-                's' => *found == '+' || *found == '-',
-                other => found == other,
-            })
+            window
+                .iter()
+                .zip(&shape)
+                .all(|(found, wanted)| match wanted {
+                    'd' => found.is_ascii_digit(),
+                    's' => *found == '+' || *found == '-',
+                    other => found == other,
+                })
         });
         if is_date {
             out.push_str("<date>");

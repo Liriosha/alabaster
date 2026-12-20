@@ -1,10 +1,11 @@
 use super::shared::{
     BOOL, CONSUME_EFFECTS, DOUBLE, FLOAT, IDENTIFIER, NO_FIELDS, NON_NEGATIVE_FLOAT,
-    NON_NEGATIVE_INT, OUTSIDE_UNIT_FLOAT, POSITIVE_FLOAT, RGB, SOUND_EVENT, STRING, TEXT, holder_set,
+    NON_NEGATIVE_INT, OUTSIDE_UNIT_FLOAT, POSITIVE_FLOAT, RGB, SOUND_EVENT, STRING, TEXT,
+    holder_set,
 };
 use crate::schema::{
-    Bounds, Case, Check, DispatchKey, EnumWire, ListShape, Preset, Schema, checked_int, defaulted, list,
-    optional, reference, required,
+    Bounds, Case, Check, DispatchKey, EnumWire, ListShape, Preset, Schema, checked_int, defaulted,
+    list, optional, reference, required,
 };
 use crate::value::Value;
 
@@ -16,7 +17,10 @@ pub static USE_EFFECTS: Schema = Schema::Record(&[
 
 pub static DAMAGE_TYPE: Schema = reference("minecraft:damage_type");
 
-pub static RARITY: Schema = Schema::Enum(&[("common", 0), ("uncommon", 1), ("rare", 2), ("epic", 3)], EnumWire::Zero);
+pub static RARITY: Schema = Schema::Enum(
+    &[("common", 0), ("uncommon", 1), ("rare", 2), ("epic", 3)],
+    EnumWire::Zero,
+);
 
 pub static ENCHANTMENTS: Schema = Schema::Map {
     key: &reference("minecraft:enchantment"),
@@ -29,27 +33,33 @@ pub static ATTRIBUTE_MODIFIERS: Schema = list(&Schema::Record(&[
     required("amount", &DOUBLE),
     required(
         "operation",
-        &Schema::Enum(&[
-            ("add_value", 0),
-            ("add_multiplied_base", 1),
-            ("add_multiplied_total", 2),
-        ], EnumWire::Zero),
+        &Schema::Enum(
+            &[
+                ("add_value", 0),
+                ("add_multiplied_base", 1),
+                ("add_multiplied_total", 2),
+            ],
+            EnumWire::Zero,
+        ),
     ),
     defaulted(
         "slot",
-        &Schema::Enum(&[
-            ("any", 0),
-            ("mainhand", 1),
-            ("offhand", 2),
-            ("hand", 3),
-            ("feet", 4),
-            ("legs", 5),
-            ("chest", 6),
-            ("head", 7),
-            ("armor", 8),
-            ("body", 9),
-            ("saddle", 10),
-        ], EnumWire::Zero),
+        &Schema::Enum(
+            &[
+                ("any", 0),
+                ("mainhand", 1),
+                ("offhand", 2),
+                ("hand", 3),
+                ("feet", 4),
+                ("legs", 5),
+                ("chest", 6),
+                ("head", 7),
+                ("armor", 8),
+                ("body", 9),
+                ("saddle", 10),
+            ],
+            EnumWire::Zero,
+        ),
         Preset::Enum(0),
     ),
     defaulted(
@@ -117,20 +127,23 @@ pub static CONSUMABLE: Schema = Schema::Record(&[
     defaulted("consume_seconds", &NON_NEGATIVE_FLOAT, Preset::Float(1.6)),
     defaulted(
         "animation",
-        &Schema::Enum(&[
-            ("none", 0),
-            ("eat", 1),
-            ("drink", 2),
-            ("block", 3),
-            ("bow", 4),
-            ("trident", 5),
-            ("crossbow", 6),
-            ("spyglass", 7),
-            ("toot_horn", 8),
-            ("brush", 9),
-            ("bundle", 10),
-            ("spear", 11),
-        ], EnumWire::Zero),
+        &Schema::Enum(
+            &[
+                ("none", 0),
+                ("eat", 1),
+                ("drink", 2),
+                ("block", 3),
+                ("bow", 4),
+                ("trident", 5),
+                ("crossbow", 6),
+                ("spyglass", 7),
+                ("toot_horn", 8),
+                ("brush", 9),
+                ("bundle", 10),
+                ("spear", 11),
+            ],
+            EnumWire::Zero,
+        ),
         Preset::Enum(1),
     ),
     optional("sound", &SOUND_EVENT),

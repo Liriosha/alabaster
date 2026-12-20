@@ -5,12 +5,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::thread;
 
-use rsa::PrivateKey;
-use rsa::pkcs8::EncodePublicKey;
-use getrandom::SysRng;
-use sha1::{Digest, Sha1};
 use calcite_java::base64;
 use calcite_java::uuid::name_uuid_from_bytes;
+use getrandom::SysRng;
+use rsa::PrivateKey;
+use rsa::pkcs8::EncodePublicKey;
+use sha1::{Digest, Sha1};
 
 const MOJANG_KEY_BITS: usize = 2048;
 const DISCOVERY: &str = "/discovery";
@@ -30,7 +30,8 @@ const HANGUP: &str = "hangup";
 const DETAILED: &str = "detailed";
 const DETAILED_ANSWER: &str = r#"{"path":"/profiles","error":"Refused","details":{"zone":"west","count":3,"again":{"second":true,"first":[1,"two",null]}},"errorMessage":"Not today"}"#;
 const DOUBLED: &str = "doubled";
-const DOUBLED_ANSWER: &str = r#"{"path":"/profiles","details":{"zone":"west","count":3,"zone":"east"}}"#;
+const DOUBLED_ANSWER: &str =
+    r#"{"path":"/profiles","details":{"zone":"west","count":3,"zone":"east"}}"#;
 pub const MISFILED: &str = "Misfiled";
 pub const CROWDED: &str = "Crowded";
 const MISFILED_ID: &str = "0123456789abcdef0123456789abcdeg";
@@ -212,13 +213,21 @@ fn answer(mut stream: TcpStream, routes: &Routes, ledger: &Mutex<Ledger>) {
         }
         header.clear();
     }
-    let length = headers.iter().find(|(name, _)| name == "content-length").and_then(|(_, value)| value.parse().ok()).unwrap_or(0);
+    let length = headers
+        .iter()
+        .find(|(name, _)| name == "content-length")
+        .and_then(|(_, value)| value.parse().ok())
+        .unwrap_or(0);
     let mut body = vec![0; length];
     if reader.read_exact(&mut body).is_err() {
         return;
     }
     let body = String::from_utf8_lossy(&body).into_owned();
-    let target = request_line.split_whitespace().nth(1).unwrap_or_default().to_owned();
+    let target = request_line
+        .split_whitespace()
+        .nth(1)
+        .unwrap_or_default()
+        .to_owned();
     let (path, query) = target.split_once('?').unwrap_or((&target, ""));
     let arguments: Vec<(&str, &str)> = query
         .split('&')
@@ -255,8 +264,12 @@ fn answer(mut stream: TcpStream, routes: &Routes, ledger: &Mutex<Ledger>) {
                     OUTAGE => Reply::Empty(500, "Internal Server Error"),
                     GARBLED => Reply::Json("{not json".to_owned()),
                     NAMELESS if joined => Reply::Json(format!("{{\"name\":\"{name}\"}}")),
-                    MISFILED if joined => Reply::Json(format!("{{\"id\":\"{MISFILED_ID}\",\"name\":\"{name}\"}}")),
-                    CROWDED if joined => Reply::Json(format!("{{\"id\":\"{CROWDED_ID}\",\"name\":\"{name}\"}}")),
+                    MISFILED if joined => {
+                        Reply::Json(format!("{{\"id\":\"{MISFILED_ID}\",\"name\":\"{name}\"}}"))
+                    }
+                    CROWDED if joined => {
+                        Reply::Json(format!("{{\"id\":\"{CROWDED_ID}\",\"name\":\"{name}\"}}"))
+                    }
                     _ if joined => Reply::Json(joined_profile(name)),
                     _ => Reply::Empty(204, "No Content"),
                 }
@@ -298,7 +311,9 @@ fn profile_by_name(path: &str, name: &str) -> Reply {
         _ => Reply::Error(
             404,
             "Not Found",
-            format!("{{\"path\":\"{path}\",\"errorMessage\":\"Couldn't find any profile with name {name}\"}}"),
+            format!(
+                "{{\"path\":\"{path}\",\"errorMessage\":\"Couldn't find any profile with name {name}\"}}"
+            ),
         ),
     }
 }
@@ -313,8 +328,16 @@ fn profiles_by_names(body: &str) -> Reply {
         .filter(|name| !name.starts_with(UNKNOWN_PREFIX))
         .map(|name| {
             let mut letters = name.chars();
-            let proper: String = letters.next().into_iter().flat_map(char::to_uppercase).chain(letters).collect();
-            format!("{{\"id\":\"{:032x}\",\"name\":\"{proper}\"}}", profile_id(&proper))
+            let proper: String = letters
+                .next()
+                .into_iter()
+                .flat_map(char::to_uppercase)
+                .chain(letters)
+                .collect();
+            format!(
+                "{{\"id\":\"{:032x}\",\"name\":\"{proper}\"}}",
+                profile_id(&proper)
+            )
         })
         .collect();
     Reply::Json(format!("[{}]", found.join(",")))
@@ -334,7 +357,10 @@ fn filter_request(path: &str, headers: &[(String, String)], body: &str) -> Strin
     let shown: Vec<String> = FILTER_HEADERS
         .iter()
         .map(|wanted| {
-            let value = headers.iter().find(|(name, _)| name == wanted).map_or("", |(_, value)| value);
+            let value = headers
+                .iter()
+                .find(|(name, _)| name == wanted)
+                .map_or("", |(_, value)| value);
             format!("{wanted}={value}")
         })
         .collect();
@@ -360,8 +386,13 @@ fn filter_verdict(body: &str) -> Reply {
         return Reply::Json("{\"response\":true}".to_owned());
     };
     let first = text[..start].encode_utf16().count();
-    let hashes: Vec<String> = (first..first + SWEAR.len()).map(|index| index.to_string()).collect();
-    Reply::Json(format!("{{\"response\":false,\"hashed\":\"masked\",\"hashes\":[{}]}}", hashes.join(",")))
+    let hashes: Vec<String> = (first..first + SWEAR.len())
+        .map(|index| index.to_string())
+        .collect();
+    Reply::Json(format!(
+        "{{\"response\":false,\"hashed\":\"masked\",\"hashes\":[{}]}}",
+        hashes.join(",")
+    ))
 }
 
 fn masked_request(path: &str, arguments: &[(&str, &str)]) -> String {

@@ -57,7 +57,12 @@ fn settle(party: &mut Party<'_>, column: [f64; 2], label: &str, packets: &[Vec<u
 
 fn descend(party: &mut Party<'_>, column: [f64; 2], label: &str, stages: &[u32]) {
     rise(party, column, label, stages);
-    settle(party, column, &format!("{label} to the ground"), &at(column, GROUND, false));
+    settle(
+        party,
+        column,
+        &format!("{label} to the ground"),
+        &at(column, GROUND, false),
+    );
 }
 
 fn drop(party: &mut Party<'_>, column: [f64; 2], label: &str) {
@@ -70,18 +75,26 @@ fn drop(party: &mut Party<'_>, column: [f64; 2], label: &str) {
 fn climb(party: &mut Party<'_>) {
     party.join(OPERATOR);
     party.step(OPERATOR, "shortens view", &[short_view()]);
-    party.step(OPERATOR, "walks off", &[play::move_player(&MovePlayer {
-        position: Some(OPERATOR_STOP),
-        rotation: None,
-        on_ground: true,
-        horizontal_collision: false,
-    })]);
+    party.step(
+        OPERATOR,
+        "walks off",
+        &[play::move_player(&MovePlayer {
+            position: Some(OPERATOR_STOP),
+            rotation: None,
+            on_ground: true,
+            horizontal_collision: false,
+        })],
+    );
     for line in SETUP {
         command(party, OPERATOR, &[line]);
     }
     party.join(CLIMBER);
     party.step(CLIMBER, "shortens view", &[short_view()]);
-    party.step(CLIMBER, "sneaks", &[play::player_input(true), play::client_tick_end()]);
+    party.step(
+        CLIMBER,
+        "sneaks",
+        &[play::player_input(true), play::client_tick_end()],
+    );
     party.step(CLIMBER, "steps onto the ladder", &at(LADDER, GROUND, true));
     rise(party, LADDER, "climbs", &[1, 2, STAGES]);
     rise(party, LADDER, "climbs down", &[2, 1]);
@@ -90,15 +103,35 @@ fn climb(party: &mut Party<'_>) {
     settle(party, LADDER, "stands up", &stand_up);
     party.step(CLIMBER, "steps off the ladder", &at(OPEN_AIR, GROUND, true));
     command(party, OPERATOR, &[AWAY]);
-    command(party, OPERATOR, &["effect give Climber minecraft:slow_falling 30 0 true"]);
+    command(
+        party,
+        OPERATOR,
+        &["effect give Climber minecraft:slow_falling 30 0 true"],
+    );
     rise(party, OPEN_AIR, "rises", &[STAGES]);
     descend(party, OPEN_AIR, "drifts down", &[2, 1]);
-    command(party, OPERATOR, &["effect give Climber minecraft:levitation 30 0 true"]);
-    command(party, OPERATOR, &["effect clear Climber minecraft:slow_falling"]);
+    command(
+        party,
+        OPERATOR,
+        &["effect give Climber minecraft:levitation 30 0 true"],
+    );
+    command(
+        party,
+        OPERATOR,
+        &["effect clear Climber minecraft:slow_falling"],
+    );
     rise(party, OPEN_AIR, "levitates", &[STAGES, 2, 1]);
-    command(party, OPERATOR, &["effect clear Climber minecraft:levitation"]);
+    command(
+        party,
+        OPERATOR,
+        &["effect clear Climber minecraft:levitation"],
+    );
     settle(party, OPEN_AIR, "lands", &at(OPEN_AIR, GROUND, false));
-    command(party, OPERATOR, &["effect give Climber minecraft:jump_boost 30 0 true"]);
+    command(
+        party,
+        OPERATOR,
+        &["effect give Climber minecraft:jump_boost 30 0 true"],
+    );
     drop(party, OPEN_AIR, "jumps and lands");
     command(party, OPERATOR, &["effect clear Climber"]);
     drop(party, OPEN_AIR, "jumps and lands again");

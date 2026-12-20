@@ -1,8 +1,8 @@
 use std::collections::HashSet;
 
+use super::World;
 use super::chunk_map::{ChunkPos, ChunkStatus};
 use super::load_progress::LoadProgress;
-use super::World;
 use crate::embedded::{LoadingView, Stage};
 
 pub struct Preparing {
@@ -17,7 +17,11 @@ impl World {
             self.set_initial_spawn(&mut progress);
             self.data.initialized = true;
         }
-        let (level, chunk) = self.loading.as_ref().and_then(LoadingView::preferred_focus).unwrap_or_else(|| self.spawn_focus());
+        let (level, chunk) = self
+            .loading
+            .as_ref()
+            .and_then(LoadingView::preferred_focus)
+            .unwrap_or_else(|| self.spawn_focus());
         self.report_load_focus(level, chunk);
         let pending = self.activate_saved_tickets();
         progress.start_initial_chunks(pending.len() as i32);
@@ -27,7 +31,11 @@ impl World {
 
     pub fn prepare_step(&mut self, preparing: &mut Preparing) -> bool {
         let total = preparing.pending.len() as i32;
-        let ready = preparing.pending.iter().filter(|&&(level, pos)| self.levels[level].chunk_map.reached(pos, ChunkStatus::Full)).count() as i32;
+        let ready = preparing
+            .pending
+            .iter()
+            .filter(|&&(level, pos)| self.levels[level].chunk_map.reached(pos, ChunkStatus::Full))
+            .count() as i32;
         preparing.progress.update_initial_chunks(ready, total);
         self.report_load_update(Stage::LoadInitialChunks, ready, total);
         self.post_process_ready_chunks();
@@ -47,7 +55,10 @@ impl World {
 
     fn spawn_focus(&self) -> (usize, ChunkPos) {
         let spawn = &self.data.spawn;
-        (self.level_index(&spawn.dimension).unwrap_or(0), (spawn.x >> 4, spawn.z >> 4))
+        (
+            self.level_index(&spawn.dimension).unwrap_or(0),
+            (spawn.x >> 4, spawn.z >> 4),
+        )
     }
 
     fn post_process_ready_chunks(&mut self) {
@@ -68,7 +79,13 @@ impl World {
             let before: HashSet<ChunkPos> = chunk_map.full_level_chunks().into_iter().collect();
             chunk_map.restore_tickets(tickets);
             chunk_map.update();
-            pending.extend(chunk_map.full_level_chunks().into_iter().filter(|pos| !before.contains(pos)).map(|pos| (index, pos)));
+            pending.extend(
+                chunk_map
+                    .full_level_chunks()
+                    .into_iter()
+                    .filter(|pos| !before.contains(pos))
+                    .map(|pos| (index, pos)),
+            );
         }
         self.update_chunk_maps();
         pending

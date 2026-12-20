@@ -5,7 +5,6 @@ use calcite_items::ItemStack;
 use calcite_nbt::Tag;
 use calcite_protocol::play::{self, Sound};
 
-
 use super::super::chatting::Followup;
 use super::super::interaction::{block_within_reach, within};
 use super::super::scores::Scores;
@@ -31,34 +30,62 @@ fn still_there(level: &Level, storage: Storage, pos: Pos) -> bool {
     }
 }
 
-fn blocks_still_valid(level: &Level, (kind, owners): (Kind, &[(Pos, u64)]), near: impl Fn(Pos) -> bool) -> bool {
-    !super::replaced(level, owners, None) && match kind {
-        Kind::Inventory | Kind::HopperCart(_) | Kind::Mount { .. } | Kind::Merchant(_) => true,
-        Kind::Crafting(pos) => level.block(pos).block().use_rule() == UseRule::CraftingTable && near(pos),
-        Kind::Chest { storage, .. } => storage.positions().into_iter().all(|pos| still_there(level, storage, pos) && near(pos)),
-        Kind::Station { pos, station } => level.block(pos).block().use_rule() == station.use_rule() && near(pos),
-        Kind::ShulkerBox(pos) | Kind::Dispenser(pos) | Kind::Hopper(pos) | Kind::Brewing(pos) | Kind::Furnace { pos, .. } | Kind::Crafter(pos) => {
-            level.block(pos);
-            level.container_items(pos).is_some() && near(pos)
+fn blocks_still_valid(
+    level: &Level,
+    (kind, owners): (Kind, &[(Pos, u64)]),
+    near: impl Fn(Pos) -> bool,
+) -> bool {
+    !super::replaced(level, owners, None)
+        && match kind {
+            Kind::Inventory | Kind::HopperCart(_) | Kind::Mount { .. } | Kind::Merchant(_) => true,
+            Kind::Crafting(pos) => {
+                level.block(pos).block().use_rule() == UseRule::CraftingTable && near(pos)
+            }
+            Kind::Chest { storage, .. } => storage
+                .positions()
+                .into_iter()
+                .all(|pos| still_there(level, storage, pos) && near(pos)),
+            Kind::Station { pos, station } => {
+                level.block(pos).block().use_rule() == station.use_rule() && near(pos)
+            }
+            Kind::ShulkerBox(pos)
+            | Kind::Dispenser(pos)
+            | Kind::Hopper(pos)
+            | Kind::Brewing(pos)
+            | Kind::Furnace { pos, .. }
+            | Kind::Crafter(pos) => {
+                level.block(pos);
+                level.container_items(pos).is_some() && near(pos)
+            }
+            Kind::Lectern(pos) => {
+                level.block(pos);
+                level
+                    .lectern(pos)
+                    .is_some_and(|lectern| has_book(lectern.book.as_ref()))
+                    && near(pos)
+            }
         }
-        Kind::Lectern(pos) => {
-            level.block(pos);
-            level.lectern(pos).is_some_and(|lectern| has_book(lectern.book.as_ref())) && near(pos)
-        }
-    }
 }
 
 impl Kind {
     pub fn entity_chest(self) -> Option<i32> {
         match self {
-            Kind::Chest { storage: Storage::Entity(id), .. } | Kind::HopperCart(id) | Kind::Mount { id, .. } => Some(id),
+            Kind::Chest {
+                storage: Storage::Entity(id),
+                ..
+            }
+            | Kind::HopperCart(id)
+            | Kind::Mount { id, .. } => Some(id),
             _ => None,
         }
     }
 
     fn chest_entity(self) -> Option<i32> {
         match self {
-            Kind::Chest { storage: Storage::Entity(id), .. } => Some(id),
+            Kind::Chest {
+                storage: Storage::Entity(id),
+                ..
+            } => Some(id),
             _ => None,
         }
     }
@@ -66,14 +93,34 @@ impl Kind {
     fn owner_positions(self) -> Vec<Pos> {
         match self {
             Kind::Chest { storage, .. } => storage.positions(),
-            Kind::ShulkerBox(pos) | Kind::Dispenser(pos) | Kind::Hopper(pos) | Kind::Brewing(pos) | Kind::Furnace { pos, .. } | Kind::Crafter(pos) | Kind::Lectern(pos) => vec![pos],
-            Kind::Inventory | Kind::Crafting(_) | Kind::Station { .. } | Kind::HopperCart(_) | Kind::Mount { .. } | Kind::Merchant(_) => Vec::new(),
+            Kind::ShulkerBox(pos)
+            | Kind::Dispenser(pos)
+            | Kind::Hopper(pos)
+            | Kind::Brewing(pos)
+            | Kind::Furnace { pos, .. }
+            | Kind::Crafter(pos)
+            | Kind::Lectern(pos) => vec![pos],
+            Kind::Inventory
+            | Kind::Crafting(_)
+            | Kind::Station { .. }
+            | Kind::HopperCart(_)
+            | Kind::Mount { .. }
+            | Kind::Merchant(_) => Vec::new(),
         }
     }
 
     fn opened_positions(self) -> Vec<Pos> {
         match self {
-            Kind::Inventory | Kind::Crafting(_) | Kind::Furnace { .. } | Kind::Brewing(_) | Kind::Station { .. } | Kind::Lectern(_) | Kind::Crafter(_) | Kind::HopperCart(_) | Kind::Mount { .. } | Kind::Merchant(_) => Vec::new(),
+            Kind::Inventory
+            | Kind::Crafting(_)
+            | Kind::Furnace { .. }
+            | Kind::Brewing(_)
+            | Kind::Station { .. }
+            | Kind::Lectern(_)
+            | Kind::Crafter(_)
+            | Kind::HopperCart(_)
+            | Kind::Mount { .. }
+            | Kind::Merchant(_) => Vec::new(),
             Kind::Chest { storage, .. } => storage.positions(),
             Kind::ShulkerBox(pos) | Kind::Dispenser(pos) | Kind::Hopper(pos) => vec![pos],
         }
@@ -83,7 +130,12 @@ impl Kind {
 impl PlayListener {
     pub(in super::super) fn menu_still_valid(&self, shared: &mut Shared) -> bool {
         let (kind, owners) = (self.menus.active().kind, &self.menus.active().owners);
-        if let Kind::Chest { storage: Storage::Entity(id), .. } | Kind::HopperCart(id) = kind {
+        if let Kind::Chest {
+            storage: Storage::Entity(id),
+            ..
+        }
+        | Kind::HopperCart(id) = kind
+        {
             return self.chest_vehicle_still_valid(shared, id);
         }
         if let Kind::Mount { id, inventory, .. } = kind {
@@ -96,13 +148,19 @@ impl PlayListener {
         let eye = self.eye_position(shared, true);
         let reach = self.attributes.value(BLOCK_INTERACTION_RANGE) + STILL_VALID_BUFFER;
         let level = self.level;
-        shared.world.reading_loaded(level, |world| blocks_still_valid(&world.levels[level], (kind, owners), |pos| block_within_reach(eye, reach, pos)))
+        shared.world.reading_loaded(level, |world| {
+            blocks_still_valid(&world.levels[level], (kind, owners), |pos| {
+                block_within_reach(eye, reach, pos)
+            })
+        })
     }
 
     fn chest_vehicle_still_valid(&self, shared: &Shared, id: i32) -> bool {
         let level = &shared.world.levels[self.level];
         let eye = self.eye_position(shared, true);
-        level.entity_chest(id).is_some_and(|chest| !chest.removed && self.within_interaction_range(&chest.bounds, eye, STILL_VALID_BUFFER))
+        level.entity_chest(id).is_some_and(|chest| {
+            !chest.removed && self.within_interaction_range(&chest.bounds, eye, STILL_VALID_BUFFER)
+        })
     }
 
     pub(in super::super) fn open_menu(&mut self, kind: Kind, title: &Tag, acting: &mut Acting) {
@@ -111,10 +169,17 @@ impl PlayListener {
         }
         let id = self.menus.next_counter();
         self.start_open(kind, acting);
-        send(acting.commands, play::open_screen(id, kind.menu_type(), title));
+        send(
+            acting.commands,
+            play::open_screen(id, kind.menu_type(), title),
+        );
         let mut menu = Menu::new(id, kind);
         let level = acting.world_level();
-        menu.owners = kind.owner_positions().into_iter().filter_map(|pos| level.block_entity(pos).map(|entity| (pos, entity.serial))).collect();
+        menu.owners = kind
+            .owner_positions()
+            .into_iter()
+            .filter_map(|pos| level.block_entity(pos).map(|entity| (pos, entity.serial)))
+            .collect();
         self.menus.open = Some(menu);
         self.station_opened();
         let mut announcements = Vec::new();
@@ -131,7 +196,10 @@ impl PlayListener {
     }
 
     pub(in super::super) fn close_menu(&mut self, acting: &mut Acting) {
-        send(acting.commands, play::container_close_screen(self.menus.active().id));
+        send(
+            acting.commands,
+            play::container_close_screen(self.menus.active().id),
+        );
         self.do_close_container(acting);
     }
 

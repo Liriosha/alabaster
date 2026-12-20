@@ -17,11 +17,24 @@ const LOOKS: &[&str] = &["data get block 2 -60 0 pool", "setblock 2 -60 0 air"];
 
 fn generating(session: &mut Session) {
     run(session, SETUP);
-    let generate = JigsawGenerate { pos: [2, -60, 0], levels: 3, keep_jigsaws: false };
-    session.step("generates from a jigsaw whose pool does not exist", &[play::jigsaw_generate(&generate)], STEP);
+    let generate = JigsawGenerate {
+        pos: [2, -60, 0],
+        levels: 3,
+        keep_jigsaws: false,
+    };
+    session.step(
+        "generates from a jigsaw whose pool does not exist",
+        &[play::jigsaw_generate(&generate)],
+        STEP,
+    );
     run(session, LOOKS);
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, generating)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, generating)],
+    )
 }

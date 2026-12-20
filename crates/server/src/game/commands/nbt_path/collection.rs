@@ -17,7 +17,11 @@ pub fn len(tag: &Tag) -> Option<usize> {
 }
 
 pub fn actual_index(index: i32, size: usize) -> Option<usize> {
-    let actual = if index < 0 { size as i64 + i64::from(index) } else { i64::from(index) };
+    let actual = if index < 0 {
+        size as i64 + i64::from(index)
+    } else {
+        i64::from(index)
+    };
     usize::try_from(actual).ok().filter(|actual| *actual < size)
 }
 
@@ -32,7 +36,9 @@ pub fn element(tag: &Tag, index: usize) -> Option<Cow<'_, Tag>> {
 }
 
 pub fn elements(tag: &Tag) -> Vec<Cow<'_, Tag>> {
-    (0..len(tag).unwrap_or(0)).filter_map(|index| element(tag, index)).collect()
+    (0..len(tag).unwrap_or(0))
+        .filter_map(|index| element(tag, index))
+        .collect()
 }
 
 pub fn slot(tag: &mut Tag, index: usize) -> Option<Slot<'_>> {
@@ -45,7 +51,11 @@ pub fn slot(tag: &mut Tag, index: usize) -> Option<Slot<'_>> {
 pub fn slots<'t>(tag: &'t mut Tag, out: &mut Vec<Slot<'t>>) {
     match tag {
         Tag::List(values) => out.extend(values.iter_mut().map(Slot::Live)),
-        other => out.extend(elements(other).into_iter().map(|value| Slot::Copy(value.into_owned()))),
+        other => out.extend(
+            elements(other)
+                .into_iter()
+                .map(|value| Slot::Copy(value.into_owned())),
+        ),
     }
 }
 
@@ -72,9 +82,15 @@ pub fn set(tag: &mut Tag, index: usize, value: Tag) -> bool {
 pub fn add(tag: &mut Tag, index: i64, value: Tag) -> Result<bool, OutOfBounds> {
     match tag {
         Tag::List(values) => insert(values, index, value),
-        Tag::ByteArray(values) => value.byte_value().map_or(Ok(false), |number| insert(values, index, number)),
-        Tag::IntArray(values) => value.int_value().map_or(Ok(false), |number| insert(values, index, number)),
-        Tag::LongArray(values) => value.long_value().map_or(Ok(false), |number| insert(values, index, number)),
+        Tag::ByteArray(values) => value
+            .byte_value()
+            .map_or(Ok(false), |number| insert(values, index, number)),
+        Tag::IntArray(values) => value
+            .int_value()
+            .map_or(Ok(false), |number| insert(values, index, number)),
+        Tag::LongArray(values) => value
+            .long_value()
+            .map_or(Ok(false), |number| insert(values, index, number)),
         _ => Ok(false),
     }
 }

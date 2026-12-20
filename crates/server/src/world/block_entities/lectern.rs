@@ -38,7 +38,10 @@ pub fn page_count(book: Option<&ItemStack>) -> i32 {
 }
 
 pub fn has_book(book: Option<&ItemStack>) -> bool {
-    book.is_some_and(|book| book.component(WRITTEN_BOOK_CONTENT).is_some() || book.component(WRITABLE_BOOK_CONTENT).is_some())
+    book.is_some_and(|book| {
+        book.component(WRITTEN_BOOK_CONTENT).is_some()
+            || book.component(WRITABLE_BOOK_CONTENT).is_some()
+    })
 }
 
 pub fn resolve_book(book: &mut ItemStack) {
@@ -63,7 +66,10 @@ pub fn clamp_page(page: i32, page_count: i32) -> i32 {
 
 impl Lectern {
     pub fn load(tag: &Compound) -> Lectern {
-        let book = tag.get(BOOK_KEY).and_then(ItemStack::decode).filter(|book| !book.is_empty());
+        let book = tag
+            .get(BOOK_KEY)
+            .and_then(ItemStack::decode)
+            .filter(|book| !book.is_empty());
         let page_count = page_count(book.as_ref());
         Lectern {
             page: clamp_page(int_or(tag, PAGE_KEY, 0), page_count),
@@ -80,7 +86,11 @@ impl Lectern {
     }
 
     pub fn redstone_signal(&self) -> i32 {
-        let progress = if self.page_count > 1 { self.page as f32 / (self.page_count as f32 - 1.0) } else { 1.0 };
+        let progress = if self.page_count > 1 {
+            self.page as f32 / (self.page_count as f32 - 1.0)
+        } else {
+            1.0
+        };
         (progress * 14.0).floor() as i32 + i32::from(has_book(self.book.as_ref()))
     }
 }

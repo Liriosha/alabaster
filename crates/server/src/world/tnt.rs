@@ -40,7 +40,11 @@ impl Level {
         let turn = self.random.next_double() * f64::from(FULL_TURN);
         Primed {
             position: [f64::from(x) + CENTER, f64::from(y), f64::from(z) + CENTER],
-            delta: [-calcite_math::sin(turn) * DRIFT, f64::from(LIFT), -calcite_math::cos(turn) * DRIFT],
+            delta: [
+                -calcite_math::sin(turn) * DRIFT,
+                f64::from(LIFT),
+                -calcite_math::cos(turn) * DRIFT,
+            ],
             fuse: DEFAULT_FUSE,
             owner,
             sound_seed: None,
@@ -61,7 +65,12 @@ impl Level {
         }
     }
 
-    pub(in crate::world) fn tnt_will_destroy(&mut self, state: BlockState, pos: Pos, instabuild: bool) {
+    pub(in crate::world) fn tnt_will_destroy(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        instabuild: bool,
+    ) {
         if !instabuild && is_true(state, UNSTABLE) {
             self.prime_tnt(pos);
         }

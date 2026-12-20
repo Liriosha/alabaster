@@ -8,9 +8,9 @@ use crate::definition::SettingsDef;
 use crate::material::MaterialSystem;
 use crate::mth::{chunk_key, floor_f32};
 use crate::providers::Generation;
+use crate::sampler::YGate;
 use crate::sampler::{CornerColumns, NodeId, Program, SharedCorners};
 use crate::seeding::{Positional, Seeding};
-use crate::sampler::YGate;
 use crate::volume::Volume;
 
 pub struct SpawnBound {
@@ -49,7 +49,11 @@ const IDLE_TRIM: Duration = Duration::from_secs(30);
 
 impl RandomState {
     pub fn new(seed: i64, settings: &SettingsDef) -> RandomState {
-        let anchors = Generation { min_y: settings.min_y, depth: settings.height, sea_level: settings.sea_level };
+        let anchors = Generation {
+            min_y: settings.min_y,
+            depth: settings.height,
+            sea_level: settings.sea_level,
+        };
         RandomState::for_level(seed, settings, anchors)
     }
 
@@ -59,11 +63,25 @@ impl RandomState {
         let mut compile = |def| compiler.compile(def);
         let router = settings.router.map(&mut compile);
         let aquifers = settings.aquifers.map(|aquifers| aquifers.map(&mut compile));
-        let materials = MaterialSystem::new(&seeding, &mut compiler, settings, router[CHUNK_SURFACE_LEVEL]);
+        let materials = MaterialSystem::new(
+            &seeding,
+            &mut compiler,
+            settings,
+            router[CHUNK_SURFACE_LEVEL],
+        );
         let spawn_target = settings
             .spawn_target
             .iter()
-            .map(|point| point.iter().map(|bound| SpawnBound { function: compiler.compile(bound.function), min: bound.min, max: bound.max }).collect())
+            .map(|point| {
+                point
+                    .iter()
+                    .map(|bound| SpawnBound {
+                        function: compiler.compile(bound.function),
+                        min: bound.min,
+                        max: bound.max,
+                    })
+                    .collect()
+            })
             .collect();
         RandomState {
             seed,
@@ -86,7 +104,11 @@ impl RandomState {
         usage.contexts += 1;
         usage.idle_since = None;
         drop(usage);
-        let pool = self.buffer_pools.lock().expect("no thread panics holding the pools").pop();
+        let pool = self
+            .buffer_pools
+            .lock()
+            .expect("no thread panics holding the pools")
+            .pop();
         let mut ctx = SamplerContext::cached_in(pool.unwrap_or_default());
         ctx.share_corners(SharedCorners::clone(&self.corners));
         ctx
@@ -94,7 +116,10 @@ impl RandomState {
 
     pub fn release_context(&self, ctx: SamplerContext) {
         let pool = ctx.into_pool();
-        let mut pools = self.buffer_pools.lock().expect("no thread panics holding the pools");
+        let mut pools = self
+            .buffer_pools
+            .lock()
+            .expect("no thread panics holding the pools");
         if pools.len() < MAX_BUFFER_POOLS {
             pools.push(pool);
         }
@@ -108,18 +133,29 @@ impl RandomState {
 
     pub fn trim_if_idle(&self) -> bool {
         let mut usage = self.usage();
-        if usage.idle_since.is_none_or(|since| since.elapsed() < IDLE_TRIM) {
+        if usage
+            .idle_since
+            .is_none_or(|since| since.elapsed() < IDLE_TRIM)
+        {
             return false;
         }
         usage.idle_since = None;
-        *self.buffer_pools.lock().expect("no thread panics holding the pools") = Vec::new();
-        *self.corners.lock().expect("no thread panics holding the corners") = CornerColumns::default();
+        *self
+            .buffer_pools
+            .lock()
+            .expect("no thread panics holding the pools") = Vec::new();
+        *self
+            .corners
+            .lock()
+            .expect("no thread panics holding the corners") = CornerColumns::default();
         *self.kept_levels() = HashMap::new();
         true
     }
 
     fn usage(&self) -> std::sync::MutexGuard<'_, Usage> {
-        self.usage.lock().expect("no thread panics holding the generation usage")
+        self.usage
+            .lock()
+            .expect("no thread panics holding the generation usage")
     }
 
     pub fn seed(&self) -> i64 {
@@ -158,13 +194,26 @@ impl RandomState {
         &self.materials
     }
 
-    pub fn sample(&self, ctx: &mut SamplerContext, function: Function, x: i32, y: i32, z: i32) -> f32 {
+    pub fn sample(
+        &self,
+        ctx: &mut SamplerContext,
+        function: Function,
+        x: i32,
+        y: i32,
+        z: i32,
+    ) -> f32 {
         self.program.sample(ctx, function.node, x, y, z)
     }
 
-    pub(crate) fn column_level(&self, ctx: &mut SamplerContext, function: Function, [x, z]: [i32; 2]) -> i32 {
+    pub(crate) fn column_level(
+        &self,
+        ctx: &mut SamplerContext,
+        function: Function,
+        [x, z]: [i32; 2],
+    ) -> i32 {
         let point = Volume::blocks([1, 1, 1], [x, 0, z]);
-        let shared = !self.program.reads_context(ctx, function.node, &point) && !ctx.volumes_cover(x, z);
+        let shared =
+            !self.program.reads_context(ctx, function.node, &point) && !ctx.volumes_cover(x, z);
         let key = (function.node, chunk_key(x, z));
         if shared && let Some(&level) = self.kept_levels().get(&key) {
             return level;
@@ -181,20 +230,41 @@ impl RandomState {
     }
 
     fn kept_levels(&self) -> std::sync::MutexGuard<'_, HashMap<(NodeId, i64), i32>> {
-        self.column_levels.lock().expect("no thread panics holding the column levels")
+        self.column_levels
+            .lock()
+            .expect("no thread panics holding the column levels")
     }
 
     pub(crate) fn y_gate(&self, function: Function, heights: [i32; 2]) -> Option<YGate> {
         self.program.y_gate(function.node, heights)
     }
 
-    pub fn sample_volume(&self, ctx: &mut SamplerContext, function: Function, out: &mut [f32], volume: &Volume) {
-        assert!(out.len() == volume.len(), "the buffer doesn't fit the volume");
+    pub fn sample_volume(
+        &self,
+        ctx: &mut SamplerContext,
+        function: Function,
+        out: &mut [f32],
+        volume: &Volume,
+    ) {
+        assert!(
+            out.len() == volume.len(),
+            "the buffer doesn't fit the volume"
+        );
         self.program.sample_volume(ctx, function.node, out, volume);
     }
 
-    pub(crate) fn sample_density_sign_only(&self, ctx: &mut SamplerContext, function: Function, out: &mut [f32], volume: &Volume) -> bool {
-        assert!(out.len() == volume.len(), "the buffer doesn't fit the volume");
-        self.program.sample_density_sign_only(ctx, function.node, out, volume)
+    pub(crate) fn sample_density_sign_only(
+        &self,
+        ctx: &mut SamplerContext,
+        function: Function,
+        out: &mut [f32],
+        volume: &Volume,
+    ) -> bool {
+        assert!(
+            out.len() == volume.len(),
+            "the buffer doesn't fit the volume"
+        );
+        self.program
+            .sample_density_sign_only(ctx, function.node, out, volume)
     }
 }

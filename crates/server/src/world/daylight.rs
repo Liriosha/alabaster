@@ -19,7 +19,10 @@ const DUSK_PULL: f32 = 0.2;
 impl Level {
     fn update_daylight_signal(&mut self, state: BlockState, pos: Pos) {
         let mut target = (self.brightness(LightLayer::Sky, pos) - self.sky_darken).max(0);
-        let mut angle = self.block_attribute(calcite_data::env_ids::SUN_ANGLE, pos).float() * DEG_TO_RAD;
+        let mut angle = self
+            .block_attribute(calcite_data::env_ids::SUN_ANGLE, pos)
+            .float()
+            * DEG_TO_RAD;
         if is_true(state, INVERTED) {
             target = MAX_SIGNAL - target;
         } else if target > 0 {
@@ -42,7 +45,13 @@ impl Level {
     }
 }
 
-pub fn invert_daylight_detector(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, effects: &mut Vec<Effect>) -> BlockUse {
+pub fn invert_daylight_detector(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    hand: &Hand,
+    effects: &mut Vec<Effect>,
+) -> BlockUse {
     if !hand.may_build {
         return BlockUse::Pass;
     }

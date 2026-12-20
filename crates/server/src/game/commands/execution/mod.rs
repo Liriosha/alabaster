@@ -11,9 +11,9 @@ use calcite_nbt::Tag;
 
 use super::super::Game;
 use super::super::functions::{Instantiated, Thrown};
+use super::Chain;
 use super::message::{CommandError, runtime_exception};
 use super::source::{Source, Sources};
-use super::Chain;
 use crate::log;
 
 pub use callback::{Accumulator, Callback, Sink};
@@ -237,7 +237,11 @@ impl Execution {
         match control {
             FrameControl::ClearQueue => self.queue.clear(),
             FrameControl::DiscardFrom(depth) => {
-                while self.queue.front().is_some_and(|entry| entry.frame.depth >= depth) {
+                while self
+                    .queue
+                    .front()
+                    .is_some_and(|entry| entry.frame.depth >= depth)
+                {
                     self.queue.pop_front();
                 }
             }
@@ -273,7 +277,10 @@ impl Control<'_> {
 }
 
 impl Game {
-    pub(in crate::game) fn execute_in_context(&mut self, seed: impl FnOnce(&mut Execution) + 'static) -> Result<(), Escape> {
+    pub(in crate::game) fn execute_in_context(
+        &mut self,
+        seed: impl FnOnce(&mut Execution) + 'static,
+    ) -> Result<(), Escape> {
         if self.shared.executing {
             self.reentrant.push(Box::new(seed));
             return Ok(());
@@ -289,11 +296,18 @@ impl Game {
         result
     }
 
-    pub(in crate::game) fn queue_in_context(&mut self, function: Rc<Instantiated>, source: Source) -> bool {
+    pub(in crate::game) fn queue_in_context(
+        &mut self,
+        function: Rc<Instantiated>,
+        source: Source,
+    ) -> bool {
         if !self.shared.executing {
             return false;
         }
-        self.reentrant.push(Box::new(move |execution: &mut Execution| execution.queue_function(function, source, Callback::empty())));
+        self.reentrant
+            .push(Box::new(move |execution: &mut Execution| {
+                execution.queue_function(function, source, Callback::empty())
+            }));
         true
     }
 
@@ -347,7 +361,9 @@ impl Game {
         match action {
             Action::Build(step) => {
                 if step.stage == 0 {
-                    self.trace(|tracer| tracer.on_command(frame.depth, &step.chain.executable.input));
+                    self.trace(|tracer| {
+                        tracer.on_command(frame.depth, &step.chain.executable.input)
+                    });
                 }
                 self.build_contexts(execution, &frame, step)
             }
@@ -368,11 +384,13 @@ impl Game {
             } => {
                 let task = tasks::execute_action(modifiers, &chain, &sources[next]);
                 let count = sources.len();
-                resume(execution, &frame, task, next, count, |next| Action::Executes {
-                    modifiers,
-                    chain,
-                    sources,
-                    next,
+                resume(execution, &frame, task, next, count, |next| {
+                    Action::Executes {
+                        modifiers,
+                        chain,
+                        sources,
+                        next,
+                    }
                 });
                 Ok(())
             }
@@ -382,21 +400,44 @@ impl Game {
                 returns_parent,
                 source,
             } => {
-                self.trace(|tracer| tracer.on_call(frame.depth, &function.id, function.lines.len()));
-                call_function(execution, &frame, &function, callback, returns_parent, &source);
+                self.trace(|tracer| {
+                    tracer.on_call(frame.depth, &function.id, function.lines.len())
+                });
+                call_function(
+                    execution,
+                    &frame,
+                    &function,
+                    callback,
+                    returns_parent,
+                    &source,
+                );
                 Ok(())
             }
-            Action::Lines { function, mut next, source } => {
+            Action::Lines {
+                function,
+                mut next,
+                source,
+            } => {
                 let count = function.lines.len();
                 loop {
-                    if execution.quota <= 0 || execution.overflow || !execution.fresh.is_empty() || !self.reentrant.is_empty() {
+                    if execution.quota <= 0
+                        || execution.overflow
+                        || !execution.fresh.is_empty()
+                        || !self.reentrant.is_empty()
+                    {
                         let task = line_step(&function.lines[next], &source);
-                        resume(execution, &frame, task, next, count, |next| Action::Lines { function, next, source });
+                        resume(execution, &frame, task, next, count, |next| Action::Lines {
+                            function,
+                            next,
+                            source,
+                        });
                         return Ok(());
                     }
                     let discards = execution.discards;
                     let step = line_build(&function.lines[next], &source);
-                    self.trace(|tracer| tracer.on_command(frame.depth, &step.chain.executable.input));
+                    self.trace(|tracer| {
+                        tracer.on_command(frame.depth, &step.chain.executable.input)
+                    });
                     self.build_contexts(execution, &frame, step)?;
                     self.seed_reentrant(execution);
                     next += 1;
@@ -404,7 +445,14 @@ impl Game {
                         return Ok(());
                     }
                     if execution.quota <= 0 || execution.overflow || !execution.fresh.is_empty() {
-                        execution.queue(&frame, Action::Lines { function, next, source });
+                        execution.queue(
+                            &frame,
+                            Action::Lines {
+                                function,
+                                next,
+                                source,
+                            },
+                        );
                         return Ok(());
                     }
                 }
@@ -437,7 +485,10 @@ impl Game {
                 execution.queue(&isolated, Action::Fallthrough);
                 Ok(())
             }
-            Action::Accumulated { accumulator, callback } => {
+            Action::Accumulated {
+                accumulator,
+                callback,
+            } => {
                 if let Some(total) = accumulator.total() {
                     self.report_result(&callback, true, total)?;
                 }

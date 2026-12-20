@@ -6,11 +6,11 @@ use calcite_physics::SupportType;
 use calcite_worldgen::feature::LevelReader;
 
 use super::Level;
-use crate::physics::Aabb;
 use super::blocks::{Pos, UPDATE_ALL, UPDATE_MOVE_BY_PISTON};
 use super::interaction::{can_survive, is_true, with_bool};
 use super::plates::CartCargo;
 use super::redstone::container_signal;
+use crate::physics::Aabb;
 use shape::{Shape, is_straight};
 use state::RailState;
 
@@ -23,11 +23,24 @@ const DETECTOR_INSET: f64 = 0.2;
 
 fn detector_area([x, y, z]: Pos) -> Aabb {
     let [x, y, z] = [f64::from(x), f64::from(y), f64::from(z)];
-    Aabb::new([x + DETECTOR_INSET, y, z + DETECTOR_INSET], [x + 1.0 - DETECTOR_INSET, y + 1.0 - DETECTOR_INSET, z + 1.0 - DETECTOR_INSET])
+    Aabb::new(
+        [x + DETECTOR_INSET, y, z + DETECTOR_INSET],
+        [
+            x + 1.0 - DETECTOR_INSET,
+            y + 1.0 - DETECTOR_INSET,
+            z + 1.0 - DETECTOR_INSET,
+        ],
+    )
 }
 
 impl Level {
-    pub(in crate::world) fn rail_placed(&mut self, state: BlockState, pos: Pos, old: BlockState, moved: bool) {
+    pub(in crate::world) fn rail_placed(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        old: BlockState,
+        moved: bool,
+    ) {
         if old.block() == state.block() {
             return;
         }
@@ -47,10 +60,18 @@ impl Level {
 
     fn update_rail_direction(&mut self, state: BlockState, pos: Pos, first: bool) -> BlockState {
         let signal = self.has_neighbor_signal(pos);
-        RailState::new(pos, state).place(self, signal, first, Shape::of(state)).state
+        RailState::new(pos, state)
+            .place(self, signal, first, Shape::of(state))
+            .state
     }
 
-    pub(in crate::world) fn rail_neighbor_changed(&mut self, state: BlockState, pos: Pos, source: Block, moved: bool) {
+    pub(in crate::world) fn rail_neighbor_changed(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        source: Block,
+        moved: bool,
+    ) {
         if self.block(pos).block() != state.block() {
             return;
         }
@@ -68,7 +89,9 @@ impl Level {
     }
 
     fn rail_should_be_removed(&self, pos: Pos, shape: Shape) -> bool {
-        let rigid = |pos: Pos, face: Direction| self.face_sturdy(self.block(pos), pos, face, SupportType::Rigid);
+        let rigid = |pos: Pos, face: Direction| {
+            self.face_sturdy(self.block(pos), pos, face, SupportType::Rigid)
+        };
         if !rigid(Direction::Down.relative(pos), Direction::Up) {
             return true;
         }
@@ -104,7 +127,13 @@ impl Level {
         }
     }
 
-    fn find_powered_rail_signal(&self, [x, y, z]: Pos, state: BlockState, forward: bool, depth: i32) -> bool {
+    fn find_powered_rail_signal(
+        &self,
+        [x, y, z]: Pos,
+        state: BlockState,
+        forward: bool,
+        depth: i32,
+    ) -> bool {
         if depth >= MAX_POWER_SEARCH {
             return false;
         }
@@ -120,24 +149,47 @@ impl Level {
         };
         let next = [x + offset[0], y + offset[1], z + offset[2]];
         self.same_rail_with_power(state.block(), next, forward, depth, along)
-            || below && self.same_rail_with_power(state.block(), Direction::Down.relative(next), forward, depth, along)
+            || below
+                && self.same_rail_with_power(
+                    state.block(),
+                    Direction::Down.relative(next),
+                    forward,
+                    depth,
+                    along,
+                )
     }
 
-    fn same_rail_with_power(&self, block: Block, pos: Pos, forward: bool, depth: i32, along: Shape) -> bool {
+    fn same_rail_with_power(
+        &self,
+        block: Block,
+        pos: Pos,
+        forward: bool,
+        depth: i32,
+        along: Shape,
+    ) -> bool {
         let state = self.block(pos);
         if state.block() != block {
             return false;
         }
         let shape = Shape::of(state);
-        let crosses_north_south = matches!(shape, Shape::NorthSouth | Shape::AscendingNorth | Shape::AscendingSouth);
-        let crosses_east_west = matches!(shape, Shape::EastWest | Shape::AscendingEast | Shape::AscendingWest);
-        if along == Shape::EastWest && crosses_north_south || along == Shape::NorthSouth && crosses_east_west {
+        let crosses_north_south = matches!(
+            shape,
+            Shape::NorthSouth | Shape::AscendingNorth | Shape::AscendingSouth
+        );
+        let crosses_east_west = matches!(
+            shape,
+            Shape::EastWest | Shape::AscendingEast | Shape::AscendingWest
+        );
+        if along == Shape::EastWest && crosses_north_south
+            || along == Shape::NorthSouth && crosses_east_west
+        {
             return false;
         }
         if !is_true(state, POWERED) {
             return false;
         }
-        self.has_neighbor_signal(pos) || self.find_powered_rail_signal(pos, state, forward, depth + 1)
+        self.has_neighbor_signal(pos)
+            || self.find_powered_rail_signal(pos, state, forward, depth + 1)
     }
 
     pub(in crate::world) fn rail_removed(&mut self, state: BlockState, pos: Pos, moved: bool) {
@@ -167,7 +219,9 @@ impl Level {
     }
 
     fn check_pressed(&mut self, state: BlockState, pos: Pos) {
-        if !can_survive(self, state, pos).unwrap_or(true) || self.block(pos).block() != state.block() {
+        if !can_survive(self, state, pos).unwrap_or(true)
+            || self.block(pos).block() != state.block()
+        {
             return;
         }
         let was_pressed = is_true(state, POWERED);
@@ -192,12 +246,22 @@ impl Level {
         if !is_true(state, POWERED) {
             return 0;
         }
-        if let Some(successes) = self.occupants.carts(detector_area(pos)).find_map(|cart| cart.command_successes) {
+        if let Some(successes) = self
+            .occupants
+            .carts(detector_area(pos))
+            .find_map(|cart| cart.command_successes)
+        {
             return successes;
         }
-        match self.occupants.carts(detector_area(pos)).find_map(|cart| cart.cargo.as_ref()) {
+        match self
+            .occupants
+            .carts(detector_area(pos))
+            .find_map(|cart| cart.cargo.as_ref())
+        {
             Some(CartCargo::Signal(signal)) => *signal,
-            Some(CartCargo::Packed(slots)) => container_signal(&[&self.unpacked_cargo(slots).container_items()]),
+            Some(CartCargo::Packed(slots)) => {
+                container_signal(&[&self.unpacked_cargo(slots).container_items()])
+            }
             None => 0,
         }
     }

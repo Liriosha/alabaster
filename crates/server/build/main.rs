@@ -42,15 +42,23 @@ fn main() -> Result<(), String> {
         return Ok(());
     }
     let text = fs::read_to_string(SETTINGS).map_err(|error| format!("{SETTINGS}: {error}"))?;
-    let gui = toml::from_str::<Settings>(&text).map_err(|error| format!("{SETTINGS}: {error}"))?.gui;
+    let gui = toml::from_str::<Settings>(&text)
+        .map_err(|error| format!("{SETTINGS}: {error}"))?
+        .gui;
     gui.mark.validate()?;
     for &pixels in &gui.file_icon_pixels {
         calcite_mark::validate_pixels(pixels)?;
     }
     let out = PathBuf::from(env::var("OUT_DIR").map_err(|error| format!("OUT_DIR: {error}"))?);
-    fs::write(out.join(ICON_FILE), icon(&gui.mark, &gui.file_icon_pixels)?).map_err(|error| format!("{ICON_FILE}: {error}"))?;
-    fs::write(out.join(RESOURCE_SCRIPT), format!("1 ICON \"{ICON_FILE}\"\n")).map_err(|error| format!("{RESOURCE_SCRIPT}: {error}"))?;
-    let arch = env::var("CARGO_CFG_TARGET_ARCH").map_err(|error| format!("CARGO_CFG_TARGET_ARCH: {error}"))?;
+    fs::write(out.join(ICON_FILE), icon(&gui.mark, &gui.file_icon_pixels)?)
+        .map_err(|error| format!("{ICON_FILE}: {error}"))?;
+    fs::write(
+        out.join(RESOURCE_SCRIPT),
+        format!("1 ICON \"{ICON_FILE}\"\n"),
+    )
+    .map_err(|error| format!("{RESOURCE_SCRIPT}: {error}"))?;
+    let arch = env::var("CARGO_CFG_TARGET_ARCH")
+        .map_err(|error| format!("CARGO_CFG_TARGET_ARCH: {error}"))?;
     let windres = format!("{arch}-w64-mingw32-windres");
     let status = Command::new(&windres)
         .current_dir(&out)
@@ -60,19 +68,29 @@ fn main() -> Result<(), String> {
     if !status.success() {
         return Err(format!("{windres} failed: {status}"));
     }
-    println!("cargo:rustc-link-arg-bins={}", out.join(RESOURCE_OBJECT).display());
+    println!(
+        "cargo:rustc-link-arg-bins={}",
+        out.join(RESOURCE_OBJECT).display()
+    );
     Ok(())
 }
 
 fn icon(mark: &Mark, sizes: &[u32]) -> Result<Vec<u8>, String> {
-    let images = sizes.iter().map(|&pixels| png(pixels, &mark.rgba(pixels))).collect::<Result<Vec<_>, _>>()?;
+    let images = sizes
+        .iter()
+        .map(|&pixels| png(pixels, &mark.rgba(pixels)))
+        .collect::<Result<Vec<_>, _>>()?;
     let mut out = Vec::new();
     for field in [0, ICON_TYPE, sizes.len() as u16] {
         out.extend(field.to_le_bytes());
     }
     let mut offset = ICON_HEADER + ICON_ENTRY * sizes.len();
     for (&pixels, image) in sizes.iter().zip(&images) {
-        let side = if pixels >= ICON_FULL_SIDE { 0 } else { pixels as u8 };
+        let side = if pixels >= ICON_FULL_SIDE {
+            0
+        } else {
+            pixels as u8
+        };
         out.extend([side, side, 0, 0]);
         out.extend(ICON_PLANES.to_le_bytes());
         out.extend(ICON_BITS.to_le_bytes());
@@ -93,7 +111,9 @@ fn png(pixels: u32, rgba: &[u8]) -> Result<Vec<u8>, String> {
         raw.extend_from_slice(line);
     }
     let mut encoder = ZlibEncoder::new(Vec::new(), Compression::best());
-    encoder.write_all(&raw).map_err(|error| format!("icon: {error}"))?;
+    encoder
+        .write_all(&raw)
+        .map_err(|error| format!("icon: {error}"))?;
     let data = encoder.finish().map_err(|error| format!("icon: {error}"))?;
     let mut header = Vec::new();
     header.extend(pixels.to_be_bytes());

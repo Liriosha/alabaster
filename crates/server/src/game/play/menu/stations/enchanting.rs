@@ -52,7 +52,10 @@ impl Default for Offers {
 
 impl Offers {
     pub(super) fn opened(seed: i32) -> Offers {
-        Offers { seed, ..Offers::default() }
+        Offers {
+            seed,
+            ..Offers::default()
+        }
     }
 
     pub(super) fn data(&self) -> Vec<i32> {
@@ -82,20 +85,34 @@ fn is_plain_book(stack: &ItemStack) -> bool {
 
 fn bookshelf_offsets() -> impl Iterator<Item = [i32; 3]> {
     (-SHELF_DISTANCE..=SHELF_DISTANCE)
-        .flat_map(|z| (0..=SHELF_HEIGHT).flat_map(move |y| (-SHELF_DISTANCE..=SHELF_DISTANCE).map(move |x| [x, y, z])))
+        .flat_map(|z| {
+            (0..=SHELF_HEIGHT)
+                .flat_map(move |y| (-SHELF_DISTANCE..=SHELF_DISTANCE).map(move |x| [x, y, z]))
+        })
         .filter(|[x, _, z]| x.abs() == SHELF_DISTANCE || z.abs() == SHELF_DISTANCE)
 }
 
 fn valid_bookshelf(level: &Level, [x, y, z]: Pos, [dx, dy, dz]: [i32; 3]) -> bool {
     has_tag(level.block([x + dx, y + dy, z + dz]), POWER_PROVIDER)
-        && has_tag(level.block([x + dx / 2, y + dy, z + dz / 2]), POWER_TRANSMITTER)
+        && has_tag(
+            level.block([x + dx / 2, y + dy, z + dz / 2]),
+            POWER_TRANSMITTER,
+        )
 }
 
 fn bookshelves(level: &Level, pos: Pos) -> i32 {
-    bookshelf_offsets().filter(|&offset| valid_bookshelf(level, pos, offset)).count() as i32
+    bookshelf_offsets()
+        .filter(|&offset| valid_bookshelf(level, pos, offset))
+        .count() as i32
 }
 
-fn enchantment_list(random: &mut LegacyRandom, seed: i32, stack: &ItemStack, slot: i32, cost: i32) -> Vec<(u32, i32)> {
+fn enchantment_list(
+    random: &mut LegacyRandom,
+    seed: i32,
+    stack: &ItemStack,
+    slot: i32,
+    cost: i32,
+) -> Vec<(u32, i32)> {
     random.set_seed(i64::from(seed.wrapping_add(slot)));
     let Some(table) = registry_tag(ENCHANTMENT_REGISTRY, IN_ENCHANTING_TABLE) else {
         return Vec::new();
@@ -153,7 +170,10 @@ impl PlayListener {
             return false;
         };
         let Some(offer) = usize::try_from(button).ok().filter(|&offer| offer < OFFERS) else {
-            log::error(&format!("{} pressed invalid button id: {button}", self.profile.name));
+            log::error(&format!(
+                "{} pressed invalid button id: {button}",
+                self.profile.name
+            ));
             return false;
         };
         let cost = self.state().offers.costs[offer];
@@ -213,7 +233,8 @@ impl PlayListener {
     fn trigger_enchanted_item(&mut self, enchanted: &ItemStack, cost: i32, acting: &mut Acting) {
         let board = &*acting.scores.board;
         let mut announcements = Vec::new();
-        let (advancements, mut rewards) = self.rewards(acting.commands, acting.shared, board, &mut announcements);
+        let (advancements, mut rewards) =
+            self.rewards(acting.commands, acting.shared, board, &mut announcements);
         advancements.enchanted_item(enchanted, cost, &mut rewards);
         acting.others.extend(announcements);
     }

@@ -5,7 +5,8 @@ use calcite_nbt::Tag;
 use super::blocks::{UPDATE_INVISIBLE, UPDATE_KNOWN_SHAPE, UPDATE_SKIP_BLOCK_ENTITY_SIDE_EFFECTS};
 use super::{Level, Slot};
 
-const POST_PROCESS_FLAGS: u32 = UPDATE_SKIP_BLOCK_ENTITY_SIDE_EFFECTS | UPDATE_KNOWN_SHAPE | UPDATE_INVISIBLE;
+const POST_PROCESS_FLAGS: u32 =
+    UPDATE_SKIP_BLOCK_ENTITY_SIDE_EFFECTS | UPDATE_KNOWN_SHAPE | UPDATE_INVISIBLE;
 
 impl Level {
     pub fn post_process_generation(&mut self, pos: (i32, i32), game_time: i64) {
@@ -31,7 +32,11 @@ impl Level {
             };
             let section_y = min_y + index as i32 * 16;
             for offset in offsets.iter().filter_map(Tag::int_value) {
-                let pos = [(x << 4) + (offset & 15), section_y + (offset >> 4 & 15), (z << 4) + (offset >> 8 & 15)];
+                let pos = [
+                    (x << 4) + (offset & 15),
+                    section_y + (offset >> 4 & 15),
+                    (z << 4) + (offset >> 8 & 15),
+                ];
                 self.post_process(pos);
             }
         }

@@ -27,18 +27,32 @@ const FIELD: &[&str] = &[
 ];
 const STEED: &str = r#"summon horse 0.5 -60 0.5 {UUID:[I;7,7,12,1],NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[-90f,0f],Tags:["steed"]}"#;
 const SEATED: &[&str] = &["ride @s mount @e[tag=steed,limit=1]"];
-const SHORT: &str =
-    r#"summon zombie 0.5 -60 -0.5 {UUID:[I;7,7,12,2],IsBaby:1b,Silent:1b,PersistenceRequired:1b,Tags:["short"],attributes:[{id:"minecraft:movement_speed",base:0.0d},{id:"minecraft:attack_damage",base:1.0d},{id:"minecraft:knockback_resistance",base:1.0d}]}"#;
-const TALL: &str =
-    r#"summon zombie 0.5 -60 1.6 {UUID:[I;7,7,12,3],Silent:1b,PersistenceRequired:1b,Tags:["tall"],attributes:[{id:"minecraft:movement_speed",base:0.0d},{id:"minecraft:attack_damage",base:1.0d},{id:"minecraft:knockback_resistance",base:1.0d}]}"#;
+const SHORT: &str = r#"summon zombie 0.5 -60 -0.5 {UUID:[I;7,7,12,2],IsBaby:1b,Silent:1b,PersistenceRequired:1b,Tags:["short"],attributes:[{id:"minecraft:movement_speed",base:0.0d},{id:"minecraft:attack_damage",base:1.0d},{id:"minecraft:knockback_resistance",base:1.0d}]}"#;
+const TALL: &str = r#"summon zombie 0.5 -60 1.6 {UUID:[I;7,7,12,3],Silent:1b,PersistenceRequired:1b,Tags:["tall"],attributes:[{id:"minecraft:movement_speed",base:0.0d},{id:"minecraft:attack_damage",base:1.0d},{id:"minecraft:knockback_resistance",base:1.0d}]}"#;
 const WARM_UP: u64 = 41;
-const PROVOKE_SHORT: &[&str] = &["gamemode survival", "damage @e[tag=short,limit=1] 1 minecraft:player_attack by @s"];
+const PROVOKE_SHORT: &[&str] = &[
+    "gamemode survival",
+    "damage @e[tag=short,limit=1] 1 minecraft:player_attack by @s",
+];
 const RESTED: &[&str] = &["gamemode creative"];
-const PROVOKE_TALL: &[&str] = &["gamemode survival", "damage @e[tag=tall,limit=1] 1 minecraft:player_attack by @s"];
+const PROVOKE_TALL: &[&str] = &[
+    "gamemode survival",
+    "damage @e[tag=tall,limit=1] 1 minecraft:player_attack by @s",
+];
 const FIGHT_TICKS: u64 = 30;
-const SPARED: &[&str] = &["data get entity @s Health", "data get entity @e[tag=short,limit=1] Health"];
-const STRUCK: &[&str] = &["data get entity @s Health", "data get entity @e[tag=tall,limit=1] Health"];
-const CALM: &[&str] = &["gamemode creative", "ride @s dismount", "effect give @s minecraft:instant_health 1 5 true"];
+const SPARED: &[&str] = &[
+    "data get entity @s Health",
+    "data get entity @e[tag=short,limit=1] Health",
+];
+const STRUCK: &[&str] = &[
+    "data get entity @s Health",
+    "data get entity @e[tag=tall,limit=1] Health",
+];
+const CALM: &[&str] = &[
+    "gamemode creative",
+    "ride @s dismount",
+    "effect give @s minecraft:instant_health 1 5 true",
+];
 const GONE: &[&str] = &["kill @e[type=zombie]", "kill @e[type=horse]"];
 const DYING_TICKS: u64 = 25;
 
@@ -49,7 +63,10 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 fn mounted(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     session.transcript.mask_mob_heads = true;
-    session.transcript.hidden_mover_kinds.extend([type_id(ZOMBIE), type_id(HORSE)]);
+    session
+        .transcript
+        .hidden_mover_kinds
+        .extend([type_id(ZOMBIE), type_id(HORSE)]);
     commands::run(session, FIELD);
     let summoned = synced_command(session, STEED, SETTLE);
     commands::run(session, SEATED);

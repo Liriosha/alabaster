@@ -31,7 +31,11 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 
 fn sneak(party: &mut Party<'_>, shift: bool) {
     let label = if shift { "sneaks" } else { "stands up" };
-    party.step(OPERATOR, label, &[play::player_input(shift), play::client_tick_end()]);
+    party.step(
+        OPERATOR,
+        label,
+        &[play::player_input(shift), play::client_tick_end()],
+    );
 }
 
 fn spectate(party: &mut Party<'_>) {

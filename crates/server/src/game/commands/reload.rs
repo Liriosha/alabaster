@@ -15,7 +15,10 @@ fn reload(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         true,
     );
     if !game.reload_resources(selected) {
-        game.send_failure(&context.source, Text::translatable(RELOAD_FAILURE, Vec::new()).into_tag());
+        game.send_failure(
+            &context.source,
+            Text::translatable(RELOAD_FAILURE, Vec::new()).into_tag(),
+        );
     }
     Ok(0)
 }

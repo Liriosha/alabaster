@@ -4,9 +4,9 @@ use calcite_data::game_rule_ids::MOB_GRIEFING;
 use calcite_items::ItemStack;
 use calcite_random::LegacyRandom;
 
-use super::entities::{Behavior, Effect, Entity, Member};
 use super::entities::mob::is_mob;
 use super::entities::mob::{DiskPlacement, changed_block, sulfur_body_changed};
+use super::entities::{Behavior, Effect, Entity, Member};
 use super::play::{disk_reach, place_disk};
 use crate::messages::ConnectionId;
 use crate::physics::Aabb;
@@ -21,13 +21,24 @@ impl Game {
         is_mob && !self.shared.world.rules.boolean(MOB_GRIEFING)
     }
 
-    pub(in crate::game) fn place_disk(&mut self, level: usize, member: Member, placement: &DiskPlacement) {
+    pub(in crate::game) fn place_disk(
+        &mut self,
+        level: usize,
+        member: Member,
+        placement: &DiskPlacement,
+    ) {
         if self.mob_may_not_grief(level, member) {
             return;
         }
         let obstacles = self.building_blockers(level, &disk_reach(placement.position));
         let world = &mut self.shared.world.levels[level];
-        place_disk(world, &obstacles, (placement.disk, placement.enchantment_level), placement.position, placement.source);
+        place_disk(
+            world,
+            &obstacles,
+            (placement.disk, placement.enchantment_level),
+            placement.position,
+            placement.source,
+        );
         self.send_level_events(level);
     }
 
@@ -39,11 +50,23 @@ impl Game {
         });
     }
 
-    pub(in crate::game) fn sulfur_body_changed(&mut self, level: usize, id: i32, previous: &ItemStack) {
-        self.run_located(level, id, |entity, around, random, effects| sulfur_body_changed(entity, Some(previous), around, random, effects));
+    pub(in crate::game) fn sulfur_body_changed(
+        &mut self,
+        level: usize,
+        id: i32,
+        previous: &ItemStack,
+    ) {
+        self.run_located(level, id, |entity, around, random, effects| {
+            sulfur_body_changed(entity, Some(previous), around, random, effects)
+        });
     }
 
-    fn run_located(&mut self, level: usize, id: i32, run: impl FnOnce(&mut Entity, (&World, usize), &mut LegacyRandom, &mut Vec<Effect>)) {
+    fn run_located(
+        &mut self,
+        level: usize,
+        id: i32,
+        run: impl FnOnce(&mut Entity, (&World, usize), &mut LegacyRandom, &mut Vec<Effect>),
+    ) {
         let Some(mut entity) = self.entities[level].take(id) else {
             return;
         };

@@ -15,12 +15,21 @@ const BODY_CATCH_UP: f32 = 4.0;
 pub enum LookStyle {
     #[default]
     Default,
-    SmoothSwimming { max_y_rot_from_center: i32 },
-    Bee { angry: bool, pollinating: bool },
-    Shulker { up: u8 },
+    SmoothSwimming {
+        max_y_rot_from_center: i32,
+    },
+    Bee {
+        angry: bool,
+        pollinating: bool,
+    },
+    Shulker {
+        up: u8,
+    },
     Still,
     Squared,
-    HappyGhast { still: bool },
+    HappyGhast {
+        still: bool,
+    },
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -42,7 +51,12 @@ impl LookControl {
         self.set_look_at_with(wanted, speed, angle);
     }
 
-    pub fn set_look_at_with(&mut self, wanted: [f64; 3], y_max_rot_speed: f32, x_max_rot_angle: f32) {
+    pub fn set_look_at_with(
+        &mut self,
+        wanted: [f64; 3],
+        y_max_rot_speed: f32,
+        x_max_rot_angle: f32,
+    ) {
         self.wanted = wanted;
         self.y_max_rot_speed = y_max_rot_speed;
         self.x_max_rot_angle = x_max_rot_angle;
@@ -65,7 +79,9 @@ impl LookControl {
             }
             LookStyle::Bee { angry: true, .. } | LookStyle::Still => {}
             LookStyle::Bee { pollinating, .. } => self.tick_default(mob, navigating, !pollinating),
-            LookStyle::SmoothSwimming { max_y_rot_from_center } => self.tick_smooth_swimming(mob, navigating, max_y_rot_from_center as f32),
+            LookStyle::SmoothSwimming {
+                max_y_rot_from_center,
+            } => self.tick_smooth_swimming(mob, navigating, max_y_rot_from_center as f32),
             LookStyle::Shulker { up } => self.tick_shulker(mob, up),
             LookStyle::Squared => {
                 let y_rot = mob.y_rot();
@@ -102,30 +118,59 @@ impl LookControl {
         if self.look_at_cooldown > 0 {
             self.look_at_cooldown -= 1;
             let [x, _, z] = mob.position();
-            let out = [self.wanted[0] - x, self.wanted[1] - mob.eye_y(), self.wanted[2] - z];
+            let out = [
+                self.wanted[0] - x,
+                self.wanted[1] - mob.eye_y(),
+                self.wanted[2] - z,
+            ];
             if let Some(y_rot) = super::shulker_look::y_rot_d(up, out) {
-                mob.set_y_head_rot(rotate_towards(mob.y_head_rot(), y_rot, self.y_max_rot_speed));
+                mob.set_y_head_rot(rotate_towards(
+                    mob.y_head_rot(),
+                    y_rot,
+                    self.y_max_rot_speed,
+                ));
             }
             mob.set_x_rot(rotate_towards(mob.x_rot(), 0.0, self.x_max_rot_angle));
         } else {
-            mob.set_y_head_rot(rotate_towards(mob.y_head_rot(), mob.y_body_rot(), RETURN_TURN));
+            mob.set_y_head_rot(rotate_towards(
+                mob.y_head_rot(),
+                mob.y_body_rot(),
+                RETURN_TURN,
+            ));
         }
     }
 
-    fn tick_smooth_swimming(&mut self, mob: &mut (impl Controlled + ?Sized), navigating: bool, max_y_rot_from_center: f32) {
+    fn tick_smooth_swimming(
+        &mut self,
+        mob: &mut (impl Controlled + ?Sized),
+        navigating: bool,
+        max_y_rot_from_center: f32,
+    ) {
         if self.look_at_cooldown > 0 {
             self.look_at_cooldown -= 1;
             if let Some(y_rot) = self.y_rot_d(mob) {
-                mob.set_y_head_rot(rotate_towards(mob.y_head_rot(), y_rot + HEAD_TILT_Y, self.y_max_rot_speed));
+                mob.set_y_head_rot(rotate_towards(
+                    mob.y_head_rot(),
+                    y_rot + HEAD_TILT_Y,
+                    self.y_max_rot_speed,
+                ));
             }
             if let Some(x_rot) = self.x_rot_d(mob) {
-                mob.set_x_rot(rotate_towards(mob.x_rot(), x_rot + HEAD_TILT_X, self.x_max_rot_angle));
+                mob.set_x_rot(rotate_towards(
+                    mob.x_rot(),
+                    x_rot + HEAD_TILT_X,
+                    self.x_max_rot_angle,
+                ));
             }
         } else {
             if !navigating {
                 mob.set_x_rot(rotate_towards(mob.x_rot(), 0.0, LEVEL_TURN));
             }
-            mob.set_y_head_rot(rotate_towards(mob.y_head_rot(), mob.y_body_rot(), self.y_max_rot_speed));
+            mob.set_y_head_rot(rotate_towards(
+                mob.y_head_rot(),
+                mob.y_body_rot(),
+                self.y_max_rot_speed,
+            ));
         }
         let head_diff_body = wrap_degrees(mob.y_head_rot() - mob.y_body_rot());
         if head_diff_body < -max_y_rot_from_center {
@@ -135,24 +180,41 @@ impl LookControl {
         }
     }
 
-    fn tick_default(&mut self, mob: &mut (impl Controlled + ?Sized), navigating: bool, reset_x_rot: bool) {
+    fn tick_default(
+        &mut self,
+        mob: &mut (impl Controlled + ?Sized),
+        navigating: bool,
+        reset_x_rot: bool,
+    ) {
         if reset_x_rot {
             mob.set_x_rot(0.0);
         }
         if self.look_at_cooldown > 0 {
             self.look_at_cooldown -= 1;
             if let Some(y_rot) = self.y_rot_d(mob) {
-                mob.set_y_head_rot(rotate_towards(mob.y_head_rot(), y_rot, self.y_max_rot_speed));
+                mob.set_y_head_rot(rotate_towards(
+                    mob.y_head_rot(),
+                    y_rot,
+                    self.y_max_rot_speed,
+                ));
             }
             if let Some(x_rot) = self.x_rot_d(mob) {
                 mob.set_x_rot(rotate_towards(mob.x_rot(), x_rot, self.x_max_rot_angle));
             }
         } else {
-            mob.set_y_head_rot(rotate_towards(mob.y_head_rot(), mob.y_body_rot(), RETURN_TURN));
+            mob.set_y_head_rot(rotate_towards(
+                mob.y_head_rot(),
+                mob.y_body_rot(),
+                RETURN_TURN,
+            ));
         }
         if navigating {
             let limit = mob.max_head_y_rot() as f32;
-            mob.set_y_head_rot(rotate_if_necessary(mob.y_head_rot(), mob.y_body_rot(), limit));
+            mob.set_y_head_rot(rotate_if_necessary(
+                mob.y_head_rot(),
+                mob.y_body_rot(),
+                limit,
+            ));
         }
     }
 

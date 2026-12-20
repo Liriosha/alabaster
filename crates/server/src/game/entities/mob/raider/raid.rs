@@ -57,7 +57,8 @@ pub fn make_raid_leader(entity: &mut Entity) {
 pub fn wear_raid_banner(entity: &mut Entity) {
     let mob = mob_mut(&mut entity.behavior);
     mob.equipment.set(EquipmentSlot::Head, ominous_banner());
-    mob.equipment.set_drop_chance(EquipmentSlot::Head, gear().captain_drop_chance);
+    mob.equipment
+        .set_drop_chance(EquipmentSlot::Head, gear().captain_drop_chance);
 }
 
 pub fn apply_raid_buffs(entity: &mut Entity, buffs: &RaidBuffs) {
@@ -77,19 +78,40 @@ pub fn apply_raid_buffs(entity: &mut Entity, buffs: &RaidBuffs) {
             } else {
                 return;
             };
-            enchanted(&gear().weapons.pillager, Some(provider), entity, buffs.special)
+            enchanted(
+                &gear().weapons.pillager,
+                Some(provider),
+                entity,
+                buffs.special,
+            )
         }
         RaiderClass::Vindicator(_) => {
             let roll = entity.random.next_float() <= buffs.enchant_odds;
-            let provider = if buffs.wave > normal_groups() { &table.vindicator_after_normal } else { &table.vindicator };
-            enchanted(&gear().weapons.vindicator, roll.then_some(provider), entity, buffs.special)
+            let provider = if buffs.wave > normal_groups() {
+                &table.vindicator_after_normal
+            } else {
+                &table.vindicator
+            };
+            enchanted(
+                &gear().weapons.vindicator,
+                roll.then_some(provider),
+                entity,
+                buffs.special,
+            )
         }
         _ => return,
     };
-    mob_mut(&mut entity.behavior).equipment.set(EquipmentSlot::MainHand, held);
+    mob_mut(&mut entity.behavior)
+        .equipment
+        .set(EquipmentSlot::MainHand, held);
 }
 
-fn enchanted(item: &str, provider: Option<&String>, entity: &mut Entity, special: f32) -> Option<calcite_items::ItemStack> {
+fn enchanted(
+    item: &str,
+    provider: Option<&String>,
+    entity: &mut Entity,
+    special: f32,
+) -> Option<calcite_items::ItemStack> {
     let mut stack = weapon(item)?;
     if let Some(provider) = provider {
         enchant_with_provider(&mut stack, provider, &mut entity.random, special);
@@ -97,7 +119,13 @@ fn enchanted(item: &str, provider: Option<&String>, entity: &mut Entity, special
     Some(stack)
 }
 
-pub fn take_raid_banner(entity: &mut Entity, item: i32, stack: &calcite_items::ItemStack, level: &Level, effects: &mut Vec<Effect>) -> bool {
+pub fn take_raid_banner(
+    entity: &mut Entity,
+    item: i32,
+    stack: &calcite_items::ItemStack,
+    level: &Level,
+    effects: &mut Vec<Effect>,
+) -> bool {
     let Some(raider) = raider_of(entity) else {
         return false;
     };
@@ -105,10 +133,17 @@ pub fn take_raid_banner(entity: &mut Entity, item: i32, stack: &calcite_items::I
     let Some(raid) = raider.raid.filter(|_| has_active_raid(raider, level)) else {
         return false;
     };
-    if level.raids.get(raid).is_some_and(|found| found.leader(wave).is_some()) || !is_ominous_banner(Some(stack)) {
+    if level
+        .raids
+        .get(raid)
+        .is_some_and(|found| found.leader(wave).is_some())
+        || !is_ominous_banner(Some(stack))
+    {
         return false;
     }
-    let Entity { random, behavior, .. } = &mut *entity;
+    let Entity {
+        random, behavior, ..
+    } = &mut *entity;
     let mob = mob_mut(behavior);
     if let Some(current) = mob.equipment.get(EquipmentSlot::Head).cloned()
         && mob.equipment.drop_roll(EquipmentSlot::Head, random)
@@ -129,16 +164,29 @@ pub fn hurt(entity: &Entity, level: &Level) -> Option<Effect> {
     if !level.raids.get(raid).is_some_and(|found| found.active) {
         return None;
     }
-    Some(Effect::RaidEvent(RaidEvent::Hurt { raid, health: super::super::health(&entity.data) }))
+    Some(Effect::RaidEvent(RaidEvent::Hurt {
+        raid,
+        health: super::super::health(&entity.data),
+    }))
 }
 
 pub fn died(entity: &mut Entity, killer: Option<u128>) -> Option<Effect> {
     let raider = raider_of_mut(entity)?;
     let raid = raider.raid.take()?;
-    Some(Effect::RaidEvent(RaidEvent::Died { raid, wave: raider.wave, leader: raider.patrol.leader, killer }))
+    Some(Effect::RaidEvent(RaidEvent::Died {
+        raid,
+        wave: raider.wave,
+        leader: raider.patrol.leader,
+        killer,
+    }))
 }
 
-pub fn ai_step(entity: &mut Entity, (store, players): (&Entities, &[PlayerGlimpse]), level: &Level, effects: &mut Vec<Effect>) {
+pub fn ai_step(
+    entity: &mut Entity,
+    (store, players): (&Entities, &[PlayerGlimpse]),
+    level: &Level,
+    effects: &mut Vec<Effect>,
+) {
     if !super::super::tick::alive(entity) {
         return;
     }
@@ -153,7 +201,10 @@ pub fn ai_step(entity: &mut Entity, (store, players): (&Entities, &[PlayerGlimps
     }
     if raider.raid.is_some() {
         let opposed = mob.target.is_some_and(|target| {
-            players.iter().any(|player| player.glimpse.id == target) || store.get(target).is_some_and(super::super::golem::is_iron_golem)
+            players.iter().any(|player| player.glimpse.id == target)
+                || store
+                    .get(target)
+                    .is_some_and(super::super::golem::is_iron_golem)
         });
         if opposed {
             mob_mut(&mut entity.behavior).living.no_action_time = 0;

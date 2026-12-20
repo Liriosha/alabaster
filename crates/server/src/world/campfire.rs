@@ -6,8 +6,8 @@ use calcite_items::ItemStack;
 use super::Level;
 use super::block_entities::{Campfire, Data};
 use super::blocks::Pos;
-use super::game_events::{BLOCK_CHANGE, Context, Source};
 use super::cooking::{find_recipe, result_of};
+use super::game_events::{BLOCK_CHANGE, Context, Source};
 use super::interaction::is_true;
 
 const LIT: &str = "lit";
@@ -17,7 +17,10 @@ fn cook(campfire: &mut Campfire, hint: &mut Option<Arc<str>>) -> (bool, Vec<Item
     let mut changed = false;
     let mut cooked = Vec::new();
     for slot in 0..campfire.food.items.len() {
-        let Some(stack) = campfire.food.items[slot].clone().filter(|stack| !stack.is_empty()) else {
+        let Some(stack) = campfire.food.items[slot]
+            .clone()
+            .filter(|stack| !stack.is_empty())
+        else {
             continue;
         };
         changed = true;
@@ -52,10 +55,16 @@ impl Level {
         let state = self.block(pos);
         let lit = is_true(state, LIT);
         let mut hint = self.tickers.cooking_hint(ticker);
-        let Some(Data::Campfire(campfire)) = self.block_entity_mut(pos).map(|entity| &mut entity.data) else {
+        let Some(Data::Campfire(campfire)) =
+            self.block_entity_mut(pos).map(|entity| &mut entity.data)
+        else {
             return;
         };
-        let (changed, cooked) = if lit { cook(campfire, &mut hint) } else { (cool(campfire), Vec::new()) };
+        let (changed, cooked) = if lit {
+            cook(campfire, &mut hint)
+        } else {
+            (cool(campfire), Vec::new())
+        };
         self.tickers.set_cooking_hint(ticker, hint);
         for result in cooked {
             self.spill(pos, result);
@@ -67,14 +76,28 @@ impl Level {
         }
     }
 
-    pub(in crate::world) fn place_food(&mut self, pos: Pos, food: &ItemStack, source: Option<Source>) -> bool {
-        let Some(Data::Campfire(campfire)) = self.block_entity_mut(pos).map(|entity| &mut entity.data) else {
+    pub(in crate::world) fn place_food(
+        &mut self,
+        pos: Pos,
+        food: &ItemStack,
+        source: Option<Source>,
+    ) -> bool {
+        let Some(Data::Campfire(campfire)) =
+            self.block_entity_mut(pos).map(|entity| &mut entity.data)
+        else {
             return false;
         };
-        let Some(slot) = campfire.food.items.iter().position(|item| item.as_ref().is_none_or(ItemStack::is_empty)) else {
+        let Some(slot) = campfire
+            .food
+            .items
+            .iter()
+            .position(|item| item.as_ref().is_none_or(ItemStack::is_empty))
+        else {
             return false;
         };
-        let Some(time) = find_recipe(&recipes(), CookingKind::Campfire, food.item, None).map(|recipe| recipe.time) else {
+        let Some(time) = find_recipe(&recipes(), CookingKind::Campfire, food.item, None)
+            .map(|recipe| recipe.time)
+        else {
             return false;
         };
         campfire.total[slot] = time;

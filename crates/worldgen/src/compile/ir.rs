@@ -119,9 +119,17 @@ impl Ir {
                 shift: shift.map(&mut map),
             },
             Ir::Unary(unary, input) => Ir::Unary(*unary, map(*input)),
-            Ir::Round { rounding, input, multiple } => {
+            Ir::Round {
+                rounding,
+                input,
+                multiple,
+            } => {
                 let input = map(*input);
-                Ir::Round { rounding: *rounding, input, multiple: map(*multiple) }
+                Ir::Round {
+                    rounding: *rounding,
+                    input,
+                    multiple: map(*multiple),
+                }
             }
             Ir::Pow(base, exponent) => {
                 let base = map(*base);
@@ -167,10 +175,16 @@ impl Ir {
                 }
             }
             Ir::BlendDensity(input) => Ir::BlendDensity(map(*input)),
-            Ir::Upscale { input, axes } => Ir::Upscale { input: map(*input), axes: *axes },
+            Ir::Upscale { input, axes } => Ir::Upscale {
+                input: map(*input),
+                axes: *axes,
+            },
             Ir::DomainWarp { input, offsets } => {
                 let input = map(*input);
-                Ir::DomainWarp { input, offsets: offsets.map(&mut map) }
+                Ir::DomainWarp {
+                    input,
+                    offsets: offsets.map(&mut map),
+                }
             }
             Ir::Slice {
                 axis,

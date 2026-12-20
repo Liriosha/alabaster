@@ -52,7 +52,11 @@ pub trait RestView: VillagerView + DoorUserView {
 }
 
 fn walk_to(pos: [i32; 3], speed: f32, close_enough: i32) -> WalkTarget {
-    WalkTarget { target: PositionTracker::Block(pos), speed, close_enough }
+    WalkTarget {
+        target: PositionTracker::Block(pos),
+        speed,
+        close_enough,
+    }
 }
 
 #[derive(Default)]
@@ -65,7 +69,10 @@ const SLEEP_CONDITIONS: [(MemoryKind, MemoryStatus); 5] = [
     (MemoryKind::LastWoken, MemoryStatus::Registered),
     (MemoryKind::LastSlept, MemoryStatus::Registered),
     (MemoryKind::WalkTarget, MemoryStatus::Registered),
-    (MemoryKind::CantReachWalkTargetSince, MemoryStatus::Registered),
+    (
+        MemoryKind::CantReachWalkTargetSince,
+        MemoryStatus::Registered,
+    ),
 ];
 
 fn recently_woken<C: RestView>(mob: &C) -> bool {
@@ -90,7 +97,8 @@ impl<C: RestView> Task<C> for SleepInBed {
         if mob.dimension() != home.dimension || recently_woken(mob) {
             return false;
         }
-        closer_to_center_than(home.pos, mob.position(), BED_REACH) && mob.bed_occupied(home.pos) == Some(false)
+        closer_to_center_than(home.pos, mob.position(), BED_REACH)
+            && mob.bed_occupied(home.pos) == Some(false)
     }
 
     fn can_still_use(&mut self, mob: &mut C, _time: i64) -> bool {
@@ -98,7 +106,9 @@ impl<C: RestView> Task<C> for SleepInBed {
             return false;
         };
         let position = mob.position();
-        mob.mind().is_active(Activity::Rest) && position[1] > f64::from(bed[1]) + SLEEP_HEIGHT && closer_to_center_than(bed, position, SLEEP_REACH)
+        mob.mind().is_active(Activity::Rest)
+            && position[1] > f64::from(bed[1]) + SLEEP_HEIGHT
+            && closer_to_center_than(bed, position, SLEEP_REACH)
     }
 
     fn times_out(&self) -> bool {
@@ -110,12 +120,17 @@ impl<C: RestView> Task<C> for SleepInBed {
             return;
         }
         close_doors_passed_through(mob, None, None);
-        let bed = mob.memories().get(HOME).map(|home| home.pos).expect("the entry condition holds a home");
+        let bed = mob
+            .memories()
+            .get(HOME)
+            .map(|home| home.pos)
+            .expect("the entry condition holds a home");
         if mob.start_sleeping(bed) {
             mob.memories_mut().set(LAST_SLEPT, time);
         }
         mob.memories_mut().erase(MemoryKind::WalkTarget);
-        mob.memories_mut().erase(MemoryKind::CantReachWalkTargetSince);
+        mob.memories_mut()
+            .erase(MemoryKind::CantReachWalkTargetSince);
     }
 
     fn stop(&mut self, mob: &mut C, time: i64) {
@@ -151,7 +166,12 @@ pub struct SetClosestHomeAsWalkTarget {
 
 impl SetClosestHomeAsWalkTarget {
     pub fn new(speed: f32) -> SetClosestHomeAsWalkTarget {
-        SetClosestHomeAsWalkTarget { speed, cache: HashMap::new(), tried: 0, last_update: 0 }
+        SetClosestHomeAsWalkTarget {
+            speed,
+            cache: HashMap::new(),
+            tried: 0,
+            last_update: 0,
+        }
     }
 
     fn tested(&mut self, pos: [i32; 3]) -> bool {
@@ -162,7 +182,8 @@ impl SetClosestHomeAsWalkTarget {
         if self.tried >= HOME_BATCH {
             return false;
         }
-        self.cache.insert(pos, self.last_update + HOME_CACHE_TIMEOUT);
+        self.cache
+            .insert(pos, self.last_update + HOME_CACHE_TIMEOUT);
         true
     }
 }
@@ -171,7 +192,10 @@ fn distance_sqr(a: [i32; 3], b: [i32; 3]) -> i64 {
     (0..3).map(|axis| i64::from(a[axis] - b[axis]).pow(2)).sum()
 }
 
-const HOME_CONDITIONS: [(MemoryKind, MemoryStatus); 2] = [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent), (MemoryKind::Home, MemoryStatus::ValueAbsent)];
+const HOME_CONDITIONS: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent),
+    (MemoryKind::Home, MemoryStatus::ValueAbsent),
+];
 
 impl<C: RestView> Trigger<C> for SetClosestHomeAsWalkTarget {
     fn conditions(&self) -> &Conditions {
@@ -184,12 +208,16 @@ impl<C: RestView> Trigger<C> for SetClosestHomeAsWalkTarget {
         }
         let center = mob.block_position();
         let homes = mob.homes_around(HOME_RANGE);
-        let closest = homes.iter().map(|&(pos, _)| distance_sqr(pos, center)).min();
+        let closest = homes
+            .iter()
+            .map(|&(pos, _)| distance_sqr(pos, center))
+            .min();
         if closest.is_none_or(|closest| closest <= HOME_OK_DISTANCE_SQR) {
             return false;
         }
         self.tried = 0;
-        self.last_update = mob.game_time() + i64::from(mob.level_random().next_int_bounded(HOME_JITTER));
+        self.last_update =
+            mob.game_time() + i64::from(mob.level_random().next_int_bounded(HOME_JITTER));
         let mut range = 1;
         let mut accepted = Vec::new();
         for (pos, valid_range) in homes {
@@ -198,11 +226,22 @@ impl<C: RestView> Trigger<C> for SetClosestHomeAsWalkTarget {
                 accepted.push(pos);
             }
         }
-        let path = if accepted.is_empty() { None } else { mob.path_to_any(&hash_set_order(accepted), range) };
+        let path = if accepted.is_empty() {
+            None
+        } else {
+            mob.path_to_any(&hash_set_order(accepted), range)
+        };
         match path {
             Some((target, true)) => {
-                if mob.poi_type(&GlobalPos { dimension: mob.dimension(), pos: target }).is_some() {
-                    mob.memories_mut().set(WALK_TARGET, walk_to(target, self.speed, 1));
+                if mob
+                    .poi_type(&GlobalPos {
+                        dimension: mob.dimension(),
+                        pos: target,
+                    })
+                    .is_some()
+                {
+                    mob.memories_mut()
+                        .set(WALK_TARGET, walk_to(target, self.speed, 1));
                     mob.note_poi_update(target);
                 }
             }
@@ -226,10 +265,15 @@ impl InsideBrownianWalk {
     }
 }
 
-const WALK_ABSENT: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
+const WALK_ABSENT: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
 
 fn cube_around([x, y, z]: [i32; 3]) -> Vec<[i32; 3]> {
-    (-1..=1).flat_map(|dz| (-1..=1).flat_map(move |dy| (-1..=1).map(move |dx| [x + dx, y + dy, z + dz]))).collect()
+    (-1..=1)
+        .flat_map(|dz| {
+            (-1..=1).flat_map(move |dy| (-1..=1).map(move |dx| [x + dx, y + dy, z + dz]))
+        })
+        .collect()
 }
 
 impl<C: RestView> Trigger<C> for InsideBrownianWalk {
@@ -244,9 +288,12 @@ impl<C: RestView> Trigger<C> for InsideBrownianWalk {
         }
         let mut blocks = cube_around(block);
         mob.shuffle_blocks(&mut blocks);
-        let target = blocks.into_iter().find(|&pos| !mob.sky_visible(pos) && mob.can_stand_on(pos) && mob.fits());
+        let target = blocks
+            .into_iter()
+            .find(|&pos| !mob.sky_visible(pos) && mob.can_stand_on(pos) && mob.fits());
         if let Some(target) = target {
-            mob.memories_mut().set(WALK_TARGET, walk_to(target, self.speed, 0));
+            mob.memories_mut()
+                .set(WALK_TARGET, walk_to(target, self.speed, 0));
         }
         true
     }
@@ -262,7 +309,13 @@ pub struct JumpOnBed {
 
 impl JumpOnBed {
     pub fn new(speed: f32) -> JumpOnBed {
-        JumpOnBed { speed, target: None, remaining_time: 0, remaining_jumps: 0, cooldown: 0 }
+        JumpOnBed {
+            speed,
+            target: None,
+            remaining_time: 0,
+            remaining_jumps: 0,
+            cooldown: 0,
+        }
     }
 
     fn on_or_over_bed<C: RestView>(mob: &C) -> bool {
@@ -271,11 +324,18 @@ impl JumpOnBed {
     }
 
     fn tired<C: RestView>(&self, mob: &C) -> bool {
-        if JumpOnBed::on_or_over_bed(mob) { self.remaining_jumps <= 0 } else { self.remaining_time <= 0 }
+        if JumpOnBed::on_or_over_bed(mob) {
+            self.remaining_jumps <= 0
+        } else {
+            self.remaining_time <= 0
+        }
     }
 }
 
-const JUMP_CONDITIONS: [(MemoryKind, MemoryStatus); 2] = [(MemoryKind::NearestBed, MemoryStatus::ValuePresent), (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
+const JUMP_CONDITIONS: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::NearestBed, MemoryStatus::ValuePresent),
+    (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent),
+];
 
 impl<C: RestView> Task<C> for JumpOnBed {
     fn entry_condition(&self) -> &Conditions {
@@ -294,7 +354,8 @@ impl<C: RestView> Task<C> for JumpOnBed {
         self.remaining_time = BED_TIME;
         self.remaining_jumps = MIN_JUMPS + mob.level_random().next_int_bounded(EXTRA_JUMPS);
         self.cooldown = 0;
-        mob.memories_mut().set(WALK_TARGET, walk_to(bed, self.speed, 0));
+        mob.memories_mut()
+            .set(WALK_TARGET, walk_to(bed, self.speed, 0));
     }
 
     fn stop(&mut self, _mob: &mut C, _time: i64) {

@@ -42,7 +42,12 @@ impl Embedded {
                 }
             }
         });
-        Embedded { child, input, output, lines: Vec::new() }
+        Embedded {
+            child,
+            input,
+            output,
+            lines: Vec::new(),
+        }
     }
 
     pub fn mark(&self) -> usize {
@@ -50,23 +55,33 @@ impl Embedded {
     }
 
     pub fn log(&mut self, from: usize, text: &str, timeout: Duration) -> String {
-        self.wait(from, timeout, |line| !line.starts_with(PREFIX) && line.contains(text))
-            .unwrap_or_else(|| panic!("no log line with {text:?} within {timeout:?}"))
+        self.wait(from, timeout, |line| {
+            !line.starts_with(PREFIX) && line.contains(text)
+        })
+        .unwrap_or_else(|| panic!("no log line with {text:?} within {timeout:?}"))
     }
 
     pub fn machine(&mut self, from: usize, kind: &str, timeout: Duration) -> Value {
         let line = self
-            .wait(from, timeout, |line| machine_line(line).is_some_and(|value| value["type"] == kind))
+            .wait(from, timeout, |line| {
+                machine_line(line).is_some_and(|value| value["type"] == kind)
+            })
             .unwrap_or_else(|| panic!("no {kind} machine line within {timeout:?}"));
         machine_line(&line).expect("matched a machine line")
     }
 
     pub fn machine_lines(&self, kind: &str) -> Vec<Value> {
-        self.lines.iter().filter_map(|line| machine_line(line)).filter(|value| value["type"] == kind).collect()
+        self.lines
+            .iter()
+            .filter_map(|line| machine_line(line))
+            .filter(|value| value["type"] == kind)
+            .collect()
     }
 
     pub fn logged(&self, text: &str) -> bool {
-        self.lines.iter().any(|line| !line.starts_with(PREFIX) && line.contains(text))
+        self.lines
+            .iter()
+            .any(|line| !line.starts_with(PREFIX) && line.contains(text))
     }
 
     pub fn send(&mut self, message: &Value) {
@@ -89,7 +104,10 @@ impl Embedded {
                 }
                 return status;
             }
-            assert!(Instant::now() < deadline, "the server did not exit within {timeout:?}");
+            assert!(
+                Instant::now() < deadline,
+                "the server did not exit within {timeout:?}"
+            );
             thread::sleep(EXIT_POLL);
         }
     }
@@ -100,7 +118,12 @@ impl Embedded {
         }
     }
 
-    fn wait(&mut self, from: usize, timeout: Duration, matches: impl Fn(&str) -> bool) -> Option<String> {
+    fn wait(
+        &mut self,
+        from: usize,
+        timeout: Duration,
+        matches: impl Fn(&str) -> bool,
+    ) -> Option<String> {
         let deadline = Instant::now() + timeout;
         let mut checked = from;
         loop {

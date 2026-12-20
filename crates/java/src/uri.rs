@@ -33,7 +33,9 @@ const L_SCHEME: u64 = L_DIGIT | 0x680000000000;
 const H_SCHEME: u64 = H_ALPHA;
 const L_SCOPE_ID: u64 = L_ALPHANUM | 0x400000000000;
 const H_SCOPE_ID: u64 = H_ALPHANUM | 0x80000000;
-const SPACE_CHARS: [u16; 12] = [0x20, 0xA0, 0x1680, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0x2000, 0x2005, 0x200A, 0x2009];
+const SPACE_CHARS: [u16; 12] = [
+    0x20, 0xA0, 0x1680, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0x2000, 0x2005, 0x200A, 0x2009,
+];
 
 pub struct UriError {
     reason: String,
@@ -52,12 +54,18 @@ impl UriError {
 type Parsed<T> = Result<T, UriError>;
 
 pub fn scheme(input: &str) -> Parsed<Option<String>> {
-    let parser = Parser { input: input.encode_utf16().collect(), ipv6_bytes: 0 };
+    let parser = Parser {
+        input: input.encode_utf16().collect(),
+        ipv6_bytes: 0,
+    };
     parser.parse()
 }
 
 fn fail<T>(reason: impl Into<String>, index: usize) -> Parsed<T> {
-    Err(UriError { reason: reason.into(), index: Some(index) })
+    Err(UriError {
+        reason: reason.into(),
+        index: Some(index),
+    })
 }
 
 fn fail_expecting<T>(expected: &str, index: usize) -> Parsed<T> {
@@ -74,7 +82,10 @@ fn matches(unit: u16, low: u64, high: u64) -> bool {
 }
 
 fn space_or_control(unit: u16) -> bool {
-    (0x2000..=0x200A).contains(&unit) || SPACE_CHARS.contains(&unit) || unit <= 0x1F || (0x7F..=0x9F).contains(&unit)
+    (0x2000..=0x200A).contains(&unit)
+        || SPACE_CHARS.contains(&unit)
+        || unit <= 0x1F
+        || (0x7F..=0x9F).contains(&unit)
 }
 
 struct Parser {
@@ -93,11 +104,16 @@ impl Parser {
 
     fn at_str(&self, start: usize, end: usize, text: &str) -> bool {
         let units: Vec<u16> = text.encode_utf16().collect();
-        units.len() <= end.saturating_sub(start) && self.input[start..start + units.len()] == units[..]
+        units.len() <= end.saturating_sub(start)
+            && self.input[start..start + units.len()] == units[..]
     }
 
     fn skip(&self, start: usize, end: usize, unit: char) -> usize {
-        if self.at(start, end, unit) { start + 1 } else { start }
+        if self.at(start, end, unit) {
+            start + 1
+        } else {
+            start
+        }
     }
 
     fn scan_until(&self, start: usize, end: usize, error: &str, stop: &str) -> Option<usize> {
@@ -121,7 +137,10 @@ impl Parser {
 
     fn scan_escape(&self, start: usize, end: usize, unit: u16) -> Parsed<usize> {
         if unit == u16::from(b'%') {
-            if start + 3 <= end && matches(self.input[start + 1], L_HEX, H_HEX) && matches(self.input[start + 2], L_HEX, H_HEX) {
+            if start + 3 <= end
+                && matches(self.input[start + 1], L_HEX, H_HEX)
+                && matches(self.input[start + 2], L_HEX, H_HEX)
+            {
                 return Ok(start + 3);
             }
             return fail("Malformed escape pair", start);
@@ -247,14 +266,20 @@ impl Parser {
             if let Some(failure) = error {
                 return Err(failure);
             }
-            return fail("Illegal character in authority", if server_chars { q } else { qreg });
+            return fail(
+                "Illegal character in authority",
+                if server_chars { q } else { qreg },
+            );
         }
         Ok(n)
     }
 
     fn parse_server(&mut self, start: usize, n: usize, lenient: bool) -> Parsed<usize> {
         let mut p = start;
-        if let Some(q) = self.scan_until(p, n, "/?#", "@").filter(|&q| self.at(q, n, '@')) {
+        if let Some(q) = self
+            .scan_until(p, n, "/?#", "@")
+            .filter(|&q| self.at(q, n, '@'))
+        {
             self.check_chars(p, q, L_USERINFO, H_USERINFO, "user info")?;
             p = q + 1;
         }
@@ -262,13 +287,19 @@ impl Parser {
             p += 1;
             let q = self.scan_until(p, n, "/?#", "]");
             let Some(q) = q.filter(|&q| q > p && self.at(q, n, ']')) else {
-                return Err(UriError { reason: "Expected closing bracket for IPv6 address".to_owned(), index: q });
+                return Err(UriError {
+                    reason: "Expected closing bracket for IPv6 address".to_owned(),
+                    index: q,
+                });
             };
             let r = self.scan_to(p, q, "%");
             if r > p {
                 self.parse_ipv6(p, r)?;
                 if r + 1 == q {
-                    return Err(UriError { reason: "scope id expected".to_owned(), index: None });
+                    return Err(UriError {
+                        reason: "scope id expected".to_owned(),
+                        index: None,
+                    });
                 }
                 self.check_chars(r + 1, q, L_SCOPE_ID, H_SCOPE_ID, "scope id")?;
             } else {
@@ -287,7 +318,10 @@ impl Parser {
             let q = self.scan_to(p, n, "/");
             if q > p {
                 self.check_chars(p, q, L_DIGIT, 0, "port number")?;
-                if String::from_utf16_lossy(&self.input[p..q]).parse::<i32>().is_err() {
+                if String::from_utf16_lossy(&self.input[p..q])
+                    .parse::<i32>()
+                    .is_err()
+                {
                     return fail("Malformed port number", p);
                 }
                 p = q;
@@ -314,7 +348,12 @@ impl Parser {
         if significant < 3 {
             return Ok(q);
         }
-        if significant > 3 || String::from_utf16_lossy(&self.input[start..q]).parse::<i32>().unwrap_or(i32::MAX) > 255 {
+        if significant > 3
+            || String::from_utf16_lossy(&self.input[start..q])
+                .parse::<i32>()
+                .unwrap_or(i32::MAX)
+                > 255
+        {
             return Ok(start);
         }
         Ok(q)
@@ -328,7 +367,11 @@ impl Parser {
         let mut p = start;
         let mut q = start;
         for part in 0..7 {
-            q = if part % 2 == 0 { self.scan_byte(p, m)? } else { self.skip(p, m, '.') };
+            q = if part % 2 == 0 {
+                self.scan_byte(p, m)?
+            } else {
+                self.skip(p, m, '.')
+            };
             if q <= p {
                 break;
             }
@@ -494,7 +537,9 @@ pub fn untrusted_link_error(input: &str) -> Option<String> {
     match scheme(input) {
         Err(error) => Some(error.message(input)),
         Ok(None) => Some(format!("Missing protocol in URI: {input}: {input}")),
-        Ok(Some(scheme)) if !ALLOWED_UNTRUSTED_PROTOCOLS.contains(&scheme.to_ascii_lowercase().as_str()) => {
+        Ok(Some(scheme))
+            if !ALLOWED_UNTRUSTED_PROTOCOLS.contains(&scheme.to_ascii_lowercase().as_str()) =>
+        {
             Some(format!("Unsupported protocol in URI: {input}: {input}"))
         }
         Ok(Some(_)) => None,

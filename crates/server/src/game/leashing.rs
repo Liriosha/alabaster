@@ -20,8 +20,16 @@ impl Game {
         self.leashee_removed(level, unleashed.holder);
     }
 
-    pub(in crate::game) fn drop_leash(&mut self, level: usize, id: i32, packet: bool, lead: bool) -> bool {
-        let unleashed = self.entities[level].get_mut(id).and_then(|entity| leash::drop_leash(entity, packet, lead));
+    pub(in crate::game) fn drop_leash(
+        &mut self,
+        level: usize,
+        id: i32,
+        packet: bool,
+        lead: bool,
+    ) -> bool {
+        let unleashed = self.entities[level]
+            .get_mut(id)
+            .and_then(|entity| leash::drop_leash(entity, packet, lead));
         if let Some(unleashed) = unleashed {
             self.unleashed(level, id, unleashed);
         }
@@ -43,13 +51,25 @@ impl Game {
         self.stop_entity_riding(level, id);
     }
 
-    pub(in crate::game) fn leashed_to(&self, level: usize, holder: i32, center: [f64; 3]) -> Vec<i32> {
+    pub(in crate::game) fn leashed_to(
+        &self,
+        level: usize,
+        holder: i32,
+        center: [f64; 3],
+    ) -> Vec<i32> {
         let half = AREA / 2.0;
-        let area = Aabb::new(center.map(|axis| axis - half), center.map(|axis| axis + half));
+        let area = Aabb::new(
+            center.map(|axis| axis - half),
+            center.map(|axis| axis + half),
+        );
         self.entities[level]
             .search(&area)
             .into_iter()
-            .filter(|id| self.entities[level].get(*id).is_some_and(|entity| leash::leashed_to(entity, holder)))
+            .filter(|id| {
+                self.entities[level]
+                    .get(*id)
+                    .is_some_and(|entity| leash::leashed_to(entity, holder))
+            })
             .collect()
     }
 
@@ -57,7 +77,9 @@ impl Game {
         if let Some(entity) = self.entities[level].get(holder) {
             return Some(entity.bounding_box().center());
         }
-        let (_, player) = self.in_game().find(|(_, player)| player.level_index() == level && player.entity_id() == holder)?;
+        let (_, player) = self
+            .in_game()
+            .find(|(_, player)| player.level_index() == level && player.entity_id() == holder)?;
         Some(player.bounding_box(&self.shared).center())
     }
 
@@ -94,7 +116,10 @@ impl Game {
     }
 
     pub(in crate::game) fn knot_at(&self, level: usize, pos: [i32; 3]) -> Option<i32> {
-        let area = Aabb::new(pos.map(|axis| f64::from(axis) - 1.0), pos.map(|axis| f64::from(axis) + 1.0));
+        let area = Aabb::new(
+            pos.map(|axis| f64::from(axis) - 1.0),
+            pos.map(|axis| f64::from(axis) + 1.0),
+        );
         self.entities[level]
             .search(&area)
             .into_iter()
@@ -110,7 +135,11 @@ impl Game {
     }
 
     fn leashee_removed(&mut self, level: usize, holder: i32) {
-        let Some(center) = self.entities[level].get(holder).filter(|entity| knot_pos(entity).is_some()).map(|entity| entity.bounding_box().center()) else {
+        let Some(center) = self.entities[level]
+            .get(holder)
+            .filter(|entity| knot_pos(entity).is_some())
+            .map(|entity| entity.bounding_box().center())
+        else {
             return;
         };
         if self.leashed_to(level, holder, center).is_empty() {
@@ -122,7 +151,9 @@ impl Game {
         if let Some(id) = self.entities[level].entity_with_uuid(uuid) {
             return Some(id);
         }
-        self.in_game().find(|(_, player)| player.level_index() == level && player.uuid() == uuid).map(|(_, player)| player.entity_id())
+        self.in_game()
+            .find(|(_, player)| player.level_index() == level && player.uuid() == uuid)
+            .map(|(_, player)| player.entity_id())
     }
 
     fn anchor_of(&self, level: usize, holder: i32) -> Option<Anchor> {
@@ -132,6 +163,8 @@ impl Game {
         if let Some(entity) = self.entities[level].get(holder) {
             return Some(Anchor::Uuid(entity.uuid));
         }
-        self.in_game().find(|(_, player)| player.entity_id() == holder).map(|(_, player)| Anchor::Uuid(player.uuid()))
+        self.in_game()
+            .find(|(_, player)| player.entity_id() == holder)
+            .map(|(_, player)| Anchor::Uuid(player.uuid()))
     }
 }

@@ -1,6 +1,6 @@
 use crate::controls::Controlled;
-use crate::goals::raid::RaiderView;
 use crate::flags::Flags;
+use crate::goals::raid::RaiderView;
 use crate::mob::MobView;
 use crate::selector::Goal;
 
@@ -92,7 +92,6 @@ impl OpenDoorGoal {
             forget_time: 0,
         }
     }
-
 }
 
 impl<C: DoorOpenerView> Goal<C> for OpenDoorGoal {
@@ -132,7 +131,9 @@ pub struct RaiderOpenDoorGoal {
 
 impl Default for RaiderOpenDoorGoal {
     fn default() -> RaiderOpenDoorGoal {
-        RaiderOpenDoorGoal { open: OpenDoorGoal::new(false) }
+        RaiderOpenDoorGoal {
+            open: OpenDoorGoal::new(false),
+        }
     }
 }
 

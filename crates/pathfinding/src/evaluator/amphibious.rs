@@ -12,7 +12,11 @@ impl<W: PathWorld> Search<'_, W> {
             return self.walk_start();
         }
         let area = self.mob.body.bounding_box;
-        self.start_node([floor(area.min[0]), floor(area.min[1] + 0.5), floor(area.min[2])])
+        self.start_node([
+            floor(area.min[0]),
+            floor(area.min[1] + 0.5),
+            floor(area.min[2]),
+        ])
     }
 
     pub(super) fn amphibious_neighbors(&mut self, out: &mut [u32; 32], current: u32) -> usize {
@@ -20,7 +24,15 @@ impl<W: PathWorld> Search<'_, W> {
         let [x, y, z] = self.node(current).position();
         let (jump_size, current_type) = self.jump_size(x, y, z);
         let height = self.floor_level(x, y, z);
-        let up = self.find_accepted_node(x, y + 1, z, (jump_size - 1).max(0), height, VERTICAL, current_type);
+        let up = self.find_accepted_node(
+            x,
+            y + 1,
+            z,
+            (jump_size - 1).max(0),
+            height,
+            VERTICAL,
+            current_type,
+        );
         let down = self.find_accepted_node(x, y - 1, z, jump_size, height, VERTICAL, current_type);
         if self.is_vertical_valid(up, current) {
             out[count] = up.expect("a valid vertical neighbor exists");
@@ -30,7 +42,12 @@ impl<W: PathWorld> Search<'_, W> {
             out[count] = down.expect("a valid vertical neighbor exists");
             count += 1;
         }
-        let shallow = matches!(self.eval.kind, EvaluatorKind::Amphibious { prefers_shallow_swimming: true } | EvaluatorKind::Frog);
+        let shallow = matches!(
+            self.eval.kind,
+            EvaluatorKind::Amphibious {
+                prefers_shallow_swimming: true
+            } | EvaluatorKind::Frog
+        );
         let amphibious = &tuning().amphibious;
         let deep = self.world.sea_level() - amphibious.shallow_depth;
         for &id in &out[..count] {
@@ -43,6 +60,7 @@ impl<W: PathWorld> Search<'_, W> {
     }
 
     fn is_vertical_valid(&self, node: Option<u32>, current: u32) -> bool {
-        self.is_neighbor_valid(node, current) && node.is_some_and(|id| self.node(id).path_type == PathType::Water)
+        self.is_neighbor_valid(node, current)
+            && node.is_some_and(|id| self.node(id).path_type == PathType::Water)
     }
 }

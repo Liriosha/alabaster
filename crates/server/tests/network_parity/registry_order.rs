@@ -11,11 +11,16 @@ const HASHED_COMPONENT_MAP_SIZE: usize = 8;
 fn identity_keyed_maps_sorted(tag: Tag) -> Tag {
     match tag {
         Tag::Compound(compound) => {
-            let mut entries: Vec<(String, Tag)> = compound.iter().map(|(key, value)| (key.to_owned(), value.clone())).collect();
+            let mut entries: Vec<(String, Tag)> = compound
+                .iter()
+                .map(|(key, value)| (key.to_owned(), value.clone()))
+                .collect();
             let mut sorted = Compound::new();
             for (key, value) in entries.drain(..) {
                 let value = match value {
-                    Tag::Compound(map) if IDENTITY_KEYED_MAPS.contains(&key.as_str()) => Tag::Compound(sorted_keys(map)),
+                    Tag::Compound(map) if IDENTITY_KEYED_MAPS.contains(&key.as_str()) => {
+                        Tag::Compound(sorted_keys(map))
+                    }
                     other => identity_keyed_maps_sorted(other),
                 };
                 sorted.insert(key, value);
@@ -28,7 +33,10 @@ fn identity_keyed_maps_sorted(tag: Tag) -> Tag {
 }
 
 fn sorted_keys(map: Compound) -> Compound {
-    let mut entries: Vec<(String, Tag)> = map.iter().map(|(key, value)| (key.to_owned(), identity_keyed_maps_sorted(value.clone()))).collect();
+    let mut entries: Vec<(String, Tag)> = map
+        .iter()
+        .map(|(key, value)| (key.to_owned(), identity_keyed_maps_sorted(value.clone())))
+        .collect();
     entries.sort_by(|left, right| left.0.cmp(&right.0));
     let mut sorted = Compound::new();
     for (key, value) in entries {
@@ -55,7 +63,9 @@ pub fn registry_data_with_identity_maps_sorted(packet: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     let id = reader.varint().expect("registry data has an id");
     write_varint(&mut out, id);
-    let name = reader.utf(MAX_STRING).expect("registry data names its registry");
+    let name = reader
+        .utf(MAX_STRING)
+        .expect("registry data names its registry");
     write_utf(&mut out, &name, MAX_STRING).expect("short");
     let count = reader.varint().expect("registry data counts its entries");
     write_varint(&mut out, count);
@@ -66,9 +76,14 @@ pub fn registry_data_with_identity_maps_sorted(packet: &[u8]) -> Vec<u8> {
         out.push(u8::from(present));
         if present {
             let rest = reader.rest();
-            let (tag, used) = read_any_prefix(rest, &mut Accounter::new(u64::MAX)).expect("entry data is NBT");
+            let (tag, used) =
+                read_any_prefix(rest, &mut Accounter::new(u64::MAX)).expect("entry data is NBT");
             let tag = tag.map(identity_keyed_maps_sorted);
-            let tag = if name == ENCHANTMENT_REGISTRY { tag.map(hashed_effects_sorted) } else { tag };
+            let tag = if name == ENCHANTMENT_REGISTRY {
+                tag.map(hashed_effects_sorted)
+            } else {
+                tag
+            };
             write_any(tag.as_ref(), &mut out);
             reader = Reader::new(&rest[used..]);
         }

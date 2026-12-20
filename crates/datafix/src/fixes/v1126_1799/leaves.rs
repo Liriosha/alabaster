@@ -11,14 +11,24 @@ use crate::read::typed;
 use crate::tables::{LEAVES, LOGS};
 use crate::tag::{get, get_mut, number_byte, number_int, set, string, text};
 
-const DIRECTIONS: [[i32; 3]; 6] = [[-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]];
+const DIRECTIONS: [[i32; 3]; 6] = [
+    [-1, 0, 0],
+    [1, 0, 0],
+    [0, -1, 0],
+    [0, 1, 0],
+    [0, 0, -1],
+    [0, 0, 1],
+];
 
 fn index(x: i32, y: i32, z: i32) -> i32 {
     y << 8 | z << 4 | x
 }
 
 fn leaf_kind(name: &str) -> Option<i32> {
-    LEAVES.iter().find(|(leaf, _)| *leaf == name).map(|(_, kind)| *kind)
+    LEAVES
+        .iter()
+        .find(|(leaf, _)| *leaf == name)
+        .map(|(_, kind)| *kind)
 }
 
 fn state_id(name: &str, persistent: bool, distance: i32) -> i32 {
@@ -31,7 +41,10 @@ fn property<'a>(state: &'a Tag, key: &str) -> &'a str {
 
 fn leaf_tag(name: &str, persistent: bool, distance: i32) -> Tag {
     let mut properties = Compound::new();
-    properties.insert("persistent".to_owned(), string(if persistent { "true" } else { "false" }));
+    properties.insert(
+        "persistent".to_owned(),
+        string(if persistent { "true" } else { "false" }),
+    );
     properties.insert("distance".to_owned(), Tag::String(distance.to_string()));
     let mut tag = Compound::new();
     tag.insert("Properties".to_owned(), Tag::Compound(properties));
@@ -66,11 +79,22 @@ impl LeavesSection {
             }
             leaves.is_empty() && logs.is_empty()
         });
-        LeavesSection { section, leaves, logs, state_ids }
+        LeavesSection {
+            section,
+            leaves,
+            logs,
+            state_ids,
+        }
     }
 
     fn distance(&self, block: usize) -> i32 {
-        if self.logs.contains(&block) { 0 } else { property(&self.section.palette[block], "distance").parse().unwrap_or(0) }
+        if self.logs.contains(&block) {
+            0
+        } else {
+            property(&self.section.palette[block], "distance")
+                .parse()
+                .unwrap_or(0)
+        }
     }
 
     fn set_distance(&mut self, pos: usize, block: usize, distance: i32) {
@@ -84,11 +108,15 @@ impl LeavesSection {
                 let id = self.section.palette.len();
                 self.leaves.insert(id);
                 self.state_ids.insert(state, id);
-                self.section.palette.push(leaf_tag(&name, persistent, distance));
+                self.section
+                    .palette
+                    .push(leaf_tag(&name, persistent, distance));
                 id
             }
         };
-        let Some(storage) = self.section.storage.as_mut() else { return };
+        let Some(storage) = self.section.storage.as_mut() else {
+            return;
+        };
         if 1 << storage.bits() <= id {
             let mut grown = PackedBits::new(storage.bits() + 1, 4096);
             for i in 0..4096 {
@@ -102,13 +130,17 @@ impl LeavesSection {
 
 pub fn leaves(cx: &mut Cx) {
     cx.each(Ty::Chunk, |chunk| {
-        let Some(level) = get_mut(chunk, "Level") else { return };
+        let Some(level) = get_mut(chunk, "Level") else {
+            return;
+        };
         let sides = match get_mut(level, "Sections") {
             Some(Tag::List(sections)) => fix_sections(sections),
             _ => 0,
         };
         if sides != 0 {
-            let mut upgrade = get(level, "UpgradeData").cloned().unwrap_or_else(|| Tag::Compound(Compound::new()));
+            let mut upgrade = get(level, "UpgradeData")
+                .cloned()
+                .unwrap_or_else(|| Tag::Compound(Compound::new()));
             let old = number_byte(get(&upgrade, "Sides"), 0);
             set(&mut upgrade, "Sides", Tag::Byte(old | sides as i8));
             set(level, "UpgradeData", upgrade);
@@ -117,7 +149,8 @@ pub fn leaves(cx: &mut Cx) {
 }
 
 fn fix_sections(sections: &mut [Tag]) -> i32 {
-    let mut by_y: OpenHashMap<i32, LeavesSection> = OpenHashMap::with_expected(sections.len(), 0.75);
+    let mut by_y: OpenHashMap<i32, LeavesSection> =
+        OpenHashMap::with_expected(sections.len(), 0.75);
     by_y.try_capacity(sections.len());
     let mut read: Vec<LeavesSection> = sections.iter().map(LeavesSection::read).collect();
     read.sort_by_key(|section| section.section.y);
@@ -152,7 +185,12 @@ fn fix_sections(sections: &mut [Tag]) -> i32 {
                 if !(0..=15).contains(&nx) || !(0..=15).contains(&nz) || !(0..=255).contains(&ny) {
                     continue;
                 }
-                let Some(section) = by_y.get_mut(&(ny >> 4)).filter(|section| !section.section.skippable()) else { continue };
+                let Some(section) = by_y
+                    .get_mut(&(ny >> 4))
+                    .filter(|section| !section.section.skippable())
+                else {
+                    continue;
+                };
                 let at = index(nx, ny & 15, nz) as usize;
                 let block = section.section.block(at);
                 if section.leaves.contains(&block) && section.distance(block) > distance as i32 {
@@ -174,13 +212,25 @@ fn fix_sections(sections: &mut [Tag]) -> i32 {
 pub fn trapped_chests(cx: &mut Cx) {
     let input = cx.input();
     cx.each(Ty::Chunk, |chunk| {
-        let Some(level) = get_mut(chunk, "Level") else { return };
-        let Some(Tag::List(sections)) = get(level, "Sections") else { return };
+        let Some(level) = get_mut(chunk, "Level") else {
+            return;
+        };
+        let Some(Tag::List(sections)) = get(level, "Sections") else {
+            return;
+        };
         let mut chests: HashSet<i32> = HashSet::new();
         for tag in sections {
             let mut ids = HashSet::new();
             let section = PaletteSection::read(tag, |palette| {
-                ids.extend(palette.iter().enumerate().filter(|(_, state)| text(get(state, "Name")) == Some("minecraft:trapped_chest")).map(|(i, _)| i));
+                ids.extend(
+                    palette
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, state)| {
+                            text(get(state, "Name")) == Some("minecraft:trapped_chest")
+                        })
+                        .map(|(i, _)| i),
+                );
                 ids.is_empty()
             });
             if !section.skippable() {
@@ -193,8 +243,13 @@ pub fn trapped_chests(cx: &mut Cx) {
         }
         let chunk_x = number_int(get(level, "xPos"), 0);
         let chunk_z = number_int(get(level, "zPos"), 0);
-        let Some(Tag::List(block_entities)) = get_mut(level, "TileEntities") else { return };
-        for block_entity in block_entities.iter_mut().filter(|block_entity| typed(input, Ty::BlockEntity, block_entity)) {
+        let Some(Tag::List(block_entities)) = get_mut(level, "TileEntities") else {
+            return;
+        };
+        for block_entity in block_entities
+            .iter_mut()
+            .filter(|block_entity| typed(input, Ty::BlockEntity, block_entity))
+        {
             let x = number_int(get(block_entity, "x"), 0).wrapping_sub(chunk_x << 4);
             let y = number_int(get(block_entity, "y"), 0);
             let z = number_int(get(block_entity, "z"), 0).wrapping_sub(chunk_z << 4);

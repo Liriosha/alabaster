@@ -1,11 +1,17 @@
 use super::common::SOUND_EVENT;
 use super::enchantment_effects::VEC3;
 use super::float_providers::FLOAT_PROVIDER;
-use crate::schema::{DOUBLE, Dispatch, Kinds, Schema, case, float_range, list, optional, reference, required};
+use crate::schema::{
+    DOUBLE, Dispatch, Kinds, Schema, case, float_range, list, optional, reference, required,
+};
 
 const SPREAD: Schema = float_range(0.0, 128.0);
 const TRANSFORMER: Schema = reference("minecraft:block_transformer");
-const SOUND: Schema = Schema::Record(&[required("sound", &SOUND_EVENT), required("volume", &FLOAT_PROVIDER), required("pitch", &FLOAT_PROVIDER)]);
+const SOUND: Schema = Schema::Record(&[
+    required("sound", &SOUND_EVENT),
+    required("volume", &FLOAT_PROVIDER),
+    required("pitch", &FLOAT_PROVIDER),
+]);
 
 static BEHAVIOR: Schema = Schema::Dispatch(Dispatch {
     key: "type",
@@ -42,8 +48,14 @@ static BEHAVIOR: Schema = Schema::Dispatch(Dispatch {
         case("minecraft:spawn_golem_from_carved_pumpkin", &Schema::Unit),
         case("minecraft:spawn_mob", &Schema::Unit),
         case("minecraft:spawn_tnt", &Schema::Unit),
-        case("minecraft:spawn_wither_from_wither_skeleton_skull", &Schema::Unit),
-        case("minecraft:transform_block", &Schema::Record(&[required("transformer", &TRANSFORMER)])),
+        case(
+            "minecraft:spawn_wither_from_wither_skeleton_skull",
+            &Schema::Unit,
+        ),
+        case(
+            "minecraft:transform_block",
+            &Schema::Record(&[required("transformer", &TRANSFORMER)]),
+        ),
     ],
 });
 

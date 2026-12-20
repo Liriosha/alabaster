@@ -2,21 +2,30 @@ use calcite_data::{BlockState, Direction};
 use calcite_physics::SupportType;
 use calcite_random::RandomSource;
 
-use crate::feature::level::FeatureLevel;
 use crate::chunk::HeightmapKind;
 use crate::feature::blocks::{block, offset, tag, with};
 use crate::feature::defs::{PredicateDef, ProviderDef, StateId};
+use crate::feature::level::FeatureLevel;
 
 const UPDATE_ALL: u32 = 3;
 const UPDATE_CLIENTS: u32 = 2;
 const PILE_FLAGS: u32 = 260;
 
 fn bamboo(leaves: &str, stage: &str) -> BlockState {
-    let trunk = with(with(block("minecraft:bamboo").default_state(), "age", "1"), "leaves", leaves);
+    let trunk = with(
+        with(block("minecraft:bamboo").default_state(), "age", "1"),
+        "leaves",
+        leaves,
+    );
     with(trunk, "stage", stage)
 }
 
-pub fn place_bamboo<L: FeatureLevel>(probability: f32, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn place_bamboo<L: FeatureLevel>(
+    probability: f32,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     if !region.is_empty_block(origin) {
         return false;
     }
@@ -47,14 +56,29 @@ pub fn place_bamboo<L: FeatureLevel>(probability: f32, region: &mut L, random: &
         }
         if position[1] - origin[1] >= 3 {
             region.set_block(random, position, bamboo("large", "1"), UPDATE_CLIENTS);
-            region.set_block(random, offset(position, 0, -1, 0), bamboo("large", "0"), UPDATE_CLIENTS);
-            region.set_block(random, offset(position, 0, -2, 0), bamboo("small", "0"), UPDATE_CLIENTS);
+            region.set_block(
+                random,
+                offset(position, 0, -1, 0),
+                bamboo("large", "0"),
+                UPDATE_CLIENTS,
+            );
+            region.set_block(
+                random,
+                offset(position, 0, -2, 0),
+                bamboo("small", "0"),
+                UPDATE_CLIENTS,
+            );
         }
     }
     true
 }
 
-pub fn place_pile<L: FeatureLevel>(provider: &ProviderDef, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn place_pile<L: FeatureLevel>(
+    provider: &ProviderDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     if origin[1] < region.min_y() + 5 {
         return false;
     }
@@ -75,7 +99,12 @@ pub fn place_pile<L: FeatureLevel>(provider: &ProviderDef, region: &mut L, rando
     true
 }
 
-fn try_pile_block<L: FeatureLevel>(provider: &ProviderDef, region: &mut L, random: &mut L::Random, position: [i32; 3]) {
+fn try_pile_block<L: FeatureLevel>(
+    provider: &ProviderDef,
+    region: &mut L,
+    random: &mut L::Random,
+    position: [i32; 3],
+) {
     if !region.is_empty_block(position) {
         return;
     }
@@ -92,7 +121,13 @@ fn try_pile_block<L: FeatureLevel>(provider: &ProviderDef, region: &mut L, rando
     }
 }
 
-pub fn place_blob<L: FeatureLevel>(state: StateId, can_place_on: &PredicateDef, region: &mut L, random: &mut L::Random, mut origin: [i32; 3]) -> bool {
+pub fn place_blob<L: FeatureLevel>(
+    state: StateId,
+    can_place_on: &PredicateDef,
+    region: &mut L,
+    random: &mut L::Random,
+    mut origin: [i32; 3],
+) -> bool {
     while origin[1] > region.min_y() + 3 && !can_place_on.test(region, offset(origin, 0, -1, 0)) {
         origin = offset(origin, 0, -1, 0);
     }

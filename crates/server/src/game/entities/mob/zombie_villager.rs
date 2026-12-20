@@ -1,7 +1,10 @@
 use calcite_data::effect_ids::{NAUSEA, STRENGTH, WEAKNESS};
+use calcite_data::entity_data_ids::{
+    ZOMBIE_VILLAGER_DATA_CONVERTING_ID, ZOMBIE_VILLAGER_DATA_VILLAGER_DATA,
+    ZOMBIE_VILLAGER_DATA_VILLAGER_DATA_FINALIZED,
+};
 use calcite_data::entity_type_id;
 use calcite_items::EquipmentSlot;
-use calcite_data::entity_data_ids::{ZOMBIE_VILLAGER_DATA_CONVERTING_ID, ZOMBIE_VILLAGER_DATA_VILLAGER_DATA, ZOMBIE_VILLAGER_DATA_VILLAGER_DATA_FINALIZED};
 use calcite_items::{MerchantOffer, decode_offers, encode_offers};
 use calcite_nbt::{Compound, Tag};
 use calcite_protocol::play::{self, EntityValue};
@@ -56,7 +59,8 @@ pub struct ZombieVillager {
 
 fn random_data(random: &mut impl RandomSource) -> VillagerData {
     let mut data = VillagerData::default_data();
-    let count = calcite_data::registry(PROFESSIONS).map_or(0, |professions| professions.entries.len());
+    let count =
+        calcite_data::registry(PROFESSIONS).map_or(0, |professions| professions.entries.len());
     if count > 0 {
         data.profession = random.next_int_bounded(count as i32);
     }
@@ -88,14 +92,20 @@ impl ZombieVillager {
 
     pub fn save(&self, data: &SynchedData, put: &mut impl FnMut(&str, Tag)) {
         put("VillagerData", VillagerData::of(data, DATA).save());
-        put("VillagerDataFinalized", Tag::Byte(i8::from(data.boolean(FINALIZED))));
+        put(
+            "VillagerDataFinalized",
+            Tag::Byte(i8::from(data.boolean(FINALIZED))),
+        );
         if let Some(offers) = &self.offers {
             put("Offers", encode_offers(offers));
         }
         if let Some(gossips) = &self.gossips {
             put("Gossips", gossips.save());
         }
-        put("ConversionTime", Tag::Int(self.conversion.unwrap_or(NOT_CONVERTING)));
+        put(
+            "ConversionTime",
+            Tag::Int(self.conversion.unwrap_or(NOT_CONVERTING)),
+        );
         if let Some(starter) = self.starter {
             put("ConversionPlayer", Tag::from_uuid(starter));
         }
@@ -106,7 +116,9 @@ impl ZombieVillager {
         let villager = tag.get("VillagerData").and_then(VillagerData::load);
         if tag.boolean("VillagerDataFinalized").unwrap_or(false) || villager.is_some() {
             data.set(FINALIZED, EntityValue::Bool(true));
-            villager.unwrap_or_else(|| random_data(random)).store(data, DATA);
+            villager
+                .unwrap_or_else(|| random_data(random))
+                .store(data, DATA);
         }
         self.offers = tag.get("Offers").and_then(decode_offers);
         self.gossips = tag.list("Gossips").map(Gossips::load);
@@ -187,12 +199,20 @@ pub fn interact(entity: &mut Entity, player: &Interactor) -> Option<Interacted> 
         return None;
     }
     if !mob_mut(&mut entity.behavior).living.effects.has(WEAKNESS) {
-        return Some(Interacted { swing: Some(Swing::Silent), held: Held::Kept, effects: Vec::new() });
+        return Some(Interacted {
+            swing: Some(Swing::Silent),
+            held: Held::Kept,
+            effects: Vec::new(),
+        });
     }
     let time = entity.random.next_int_bounded(CONVERSION_WAIT_SPREAD) + CONVERSION_WAIT_MIN;
     let mut effects = Vec::new();
     start_converting(entity, player.uuid, time, &mut effects);
-    Some(Interacted { swing: Some(Swing::Server), held: Held::Consumed, effects })
+    Some(Interacted {
+        swing: Some(Swing::Server),
+        held: Held::Consumed,
+        effects,
+    })
 }
 
 fn conversion_progress(entity: &mut Entity, level: &Level) -> i32 {
@@ -232,7 +252,10 @@ pub fn tick_conversion(entity: &mut Entity, level: &Level, alive: bool) -> Optio
 }
 
 pub fn carry_finalized(zombie: &mut Entity, villager: &Entity) {
-    zombie.data.set(FINALIZED, EntityValue::Bool(villager.data.boolean(VILLAGER_FINALIZED)));
+    zombie.data.set(
+        FINALIZED,
+        EntityValue::Bool(villager.data.boolean(VILLAGER_FINALIZED)),
+    );
 }
 
 pub fn carry_villager(zombie: &mut Entity, villager: &Entity) {
@@ -253,7 +276,10 @@ pub fn cure_into(zombie: &Entity, villager: &mut Entity) {
         return;
     };
     let (gossips, offers, xp) = (source.gossips.clone(), source.offers.clone(), source.xp);
-    villager.data.set(VILLAGER_FINALIZED, EntityValue::Bool(zombie.data.boolean(FINALIZED)));
+    villager.data.set(
+        VILLAGER_FINALIZED,
+        EntityValue::Bool(zombie.data.boolean(FINALIZED)),
+    );
     VillagerData::of(&zombie.data, DATA).store(&mut villager.data, VILLAGER_DATA);
     let Some(target) = super::villager_of_mut(villager) else {
         return;
@@ -287,11 +313,18 @@ fn type_index(slot: EquipmentSlot) -> usize {
         EquipmentSlot::OffHand | EquipmentSlot::Legs => 1,
         EquipmentSlot::Chest => 2,
         EquipmentSlot::Head => 3,
-        EquipmentSlot::MainHand | EquipmentSlot::Feet | EquipmentSlot::Body | EquipmentSlot::Saddle => 0,
+        EquipmentSlot::MainHand
+        | EquipmentSlot::Feet
+        | EquipmentSlot::Body
+        | EquipmentSlot::Saddle => 0,
     }
 }
 
-pub fn drop_preserved_equipment(zombie: &mut Entity, villager: &mut Entity, effects: &mut Vec<Effect>) {
+pub fn drop_preserved_equipment(
+    zombie: &mut Entity,
+    villager: &mut Entity,
+    effects: &mut Vec<Effect>,
+) {
     let equipment = &mut mob_mut(&mut zombie.behavior).equipment;
     let mut kept = Vec::new();
     for slot in EquipmentSlot::VALUES {
@@ -316,16 +349,29 @@ pub fn drop_preserved_equipment(zombie: &mut Entity, villager: &mut Entity, effe
 
 pub fn reward_curer(villager: &mut Entity, curer: u128) {
     if let Some(target) = super::villager_of_mut(villager) {
-        target.gossips.add(curer, MAJOR_POSITIVE, CURED_MAJOR_POSITIVE);
-        target.gossips.add(curer, MINOR_POSITIVE, CURED_MINOR_POSITIVE);
+        target
+            .gossips
+            .add(curer, MAJOR_POSITIVE, CURED_MAJOR_POSITIVE);
+        target
+            .gossips
+            .add(curer, MINOR_POSITIVE, CURED_MINOR_POSITIVE);
     }
 }
 
 pub fn nauseate(villager: &mut Entity, effects: &mut Vec<Effect>) {
-    add_effect(villager, EffectInstance::new(NAUSEA, NAUSEA_TICKS, 0, false, true), effects);
+    add_effect(
+        villager,
+        EffectInstance::new(NAUSEA, NAUSEA_TICKS, 0, false, true),
+        effects,
+    );
 }
 
 pub fn remake_villager_brain(villager: &mut Entity) {
-    let Entity { random, behavior, data, .. } = villager;
+    let Entity {
+        random,
+        behavior,
+        data,
+        ..
+    } = villager;
     super::thinker::remake_brain(mob_mut(behavior), data, random);
 }

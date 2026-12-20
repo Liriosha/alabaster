@@ -21,7 +21,10 @@ pub struct HopperPanicGoal {
 
 impl HopperPanicGoal {
     pub fn new(speed_modifier: f64) -> HopperPanicGoal {
-        HopperPanicGoal { panic: PanicGoal::new(speed_modifier), speed_modifier }
+        HopperPanicGoal {
+            panic: PanicGoal::new(speed_modifier),
+            speed_modifier,
+        }
     }
 }
 
@@ -64,8 +67,20 @@ pub struct HopperAvoidGoal {
 }
 
 impl HopperAvoidGoal {
-    pub fn new(threats: Threats, max_dist: f32, walk_speed_modifier: f64, sprint_speed_modifier: f64) -> HopperAvoidGoal {
-        HopperAvoidGoal { avoid: AvoidEntityGoal::new(threats, max_dist, walk_speed_modifier, sprint_speed_modifier) }
+    pub fn new(
+        threats: Threats,
+        max_dist: f32,
+        walk_speed_modifier: f64,
+        sprint_speed_modifier: f64,
+    ) -> HopperAvoidGoal {
+        HopperAvoidGoal {
+            avoid: AvoidEntityGoal::new(
+                threats,
+                max_dist,
+                walk_speed_modifier,
+                sprint_speed_modifier,
+            ),
+        }
     }
 }
 
@@ -107,11 +122,20 @@ pub struct RaidGardenGoal {
 
 impl Default for RaidGardenGoal {
     fn default() -> RaidGardenGoal {
-        RaidGardenGoal { base: MoveToBlock::new(RAID_SPEED, RAID_RANGE, RAID_VERTICAL_SEARCH), wants_to_raid: false, can_raid: false }
+        RaidGardenGoal {
+            base: MoveToBlock::new(RAID_SPEED, RAID_RANGE, RAID_VERTICAL_SEARCH),
+            wants_to_raid: false,
+            can_raid: false,
+        }
     }
 }
 
-fn valid_target<C: HopperView>(mob: &C, block: [i32; 3], wants_to_raid: bool, can_raid: &mut bool) -> bool {
+fn valid_target<C: HopperView>(
+    mob: &C,
+    block: [i32; 3],
+    wants_to_raid: bool,
+    can_raid: &mut bool,
+) -> bool {
     if mob.supports_crops(block) && wants_to_raid && !*can_raid {
         let [x, y, z] = block;
         if mob.ripe_carrot([x, y + 1, z]) {
@@ -137,7 +161,9 @@ impl<C: HopperView> Goal<C> for RaidGardenGoal {
         }
         let wants_to_raid = self.wants_to_raid;
         let can_raid = &mut self.can_raid;
-        self.base.can_use(mob, |mob, block| valid_target(mob, block, wants_to_raid, can_raid))
+        self.base.can_use(mob, |mob, block| {
+            valid_target(mob, block, wants_to_raid, can_raid)
+        })
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
@@ -158,10 +184,17 @@ impl<C: HopperView> Goal<C> for RaidGardenGoal {
 
     fn tick(&mut self, mob: &mut C) {
         let [x, y, z] = self.base.block;
-        self.base.tick(mob, [x, y + 1, z], |ticks| ticks % RECALCULATE_TICKS == 0);
+        self.base
+            .tick(mob, [x, y + 1, z], |ticks| ticks % RECALCULATE_TICKS == 0);
         let max_x_rot = mob.body().max_head_x_rot() as f32;
-        let wanted = [f64::from(x) + CENTER, f64::from(y + 1), f64::from(z) + CENTER];
-        mob.controls().look.set_look_at_with(wanted, RAID_LOOK_SPEED, max_x_rot);
+        let wanted = [
+            f64::from(x) + CENTER,
+            f64::from(y + 1),
+            f64::from(z) + CENTER,
+        ];
+        mob.controls()
+            .look
+            .set_look_at_with(wanted, RAID_LOOK_SPEED, max_x_rot);
         if !self.base.reached_target {
             return;
         }

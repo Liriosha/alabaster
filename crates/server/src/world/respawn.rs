@@ -10,7 +10,16 @@ const FORCED_HEIGHT: f64 = 0.1;
 const LOOK_EPSILON: f32 = 1.0e-5;
 const BORDER_MARGIN: f32 = 1.0e-5;
 const QUARTER_TURN: f64 = 90.0;
-const ANCHOR_RING: [[i32; 2]; 8] = [[0, -1], [-1, 0], [0, 1], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]];
+const ANCHOR_RING: [[i32; 2]; 8] = [
+    [0, -1],
+    [-1, 0],
+    [0, 1],
+    [1, 0],
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+];
 
 pub struct RespawnConfig {
     pub dimension: String,
@@ -64,7 +73,11 @@ struct Settled<'a> {
 
 impl Footing for Settled<'_> {
     fn state(&mut self, position: [i32; 3]) -> BlockState {
-        if self.gone == Some(position) { BlockState::AIR } else { self.world.block_state(self.level, position) }
+        if self.gone == Some(position) {
+            BlockState::AIR
+        } else {
+            self.world.block_state(self.level, position)
+        }
     }
 
     fn clear(&self, area: Aabb) -> bool {
@@ -85,19 +98,32 @@ struct Ground<F> {
     size: Dimensions,
 }
 
-pub fn find_spawn_block(world: &mut World, level: usize, config: &RespawnConfig, consume: bool, size: Dimensions) -> Option<SpawnBlock> {
+pub fn find_spawn_block(
+    world: &mut World,
+    level: usize,
+    config: &RespawnConfig,
+    consume: bool,
+    size: Dimensions,
+) -> Option<SpawnBlock> {
     let dark = world.levels[level].is_dark_outside();
     let at = config.position;
-    let anchor_works = world.levels[level].block_flag(calcite_data::env_ids::RESPAWN_ANCHOR_WORKS, at);
+    let anchor_works =
+        world.levels[level].block_flag(calcite_data::env_ids::RESPAWN_ANCHOR_WORKS, at);
     let place = &world.levels[level];
-    let sets_spawn = [BedRule::Bed, BedRule::Straw].map(|rule| place.bed_behavior(rule, at).can_set_spawn.holds(dark));
+    let sets_spawn = [BedRule::Bed, BedRule::Straw]
+        .map(|rule| place.bed_behavior(rule, at).can_set_spawn.holds(dark));
     let bed_sets_spawn = |rule| sets_spawn[usize::from(rule == BedRule::Straw)];
-    let mut ground = Ground { footing: Loading { world, level }, level, size };
+    let mut ground = Ground {
+        footing: Loading { world, level },
+        level,
+        size,
+    };
     let state = ground.state(at);
     match state.respawn_role() {
         RespawnRole::Anchor if (config.forced || anchor_charges(state) > 0) && anchor_works => {
             let position = ground.anchor_stand_up(at)?;
-            let depleted = (!config.forced && consume).then(|| with_anchor_charges(state, anchor_charges(state) - 1));
+            let depleted = (!config.forced && consume)
+                .then(|| with_anchor_charges(state, anchor_charges(state) - 1));
             return Some(SpawnBlock {
                 arrival: facing_block(position, at),
                 depleted,
@@ -115,30 +141,74 @@ pub fn find_spawn_block(world: &mut World, level: usize, config: &RespawnConfig,
     }
     let [x, y, z] = at;
     let above = ground.state([x, y + 1, z]);
-    (config.forced && state.can_respawn_inside() && above.can_respawn_inside()).then(|| SpawnBlock {
-        arrival: Arrival {
-            position: [f64::from(x) + 0.5, f64::from(y) + FORCED_HEIGHT, f64::from(z) + 0.5],
-            yaw: config.yaw,
-            pitch: config.pitch,
-        },
-        depleted: None,
+    (config.forced && state.can_respawn_inside() && above.can_respawn_inside()).then(|| {
+        SpawnBlock {
+            arrival: Arrival {
+                position: [
+                    f64::from(x) + 0.5,
+                    f64::from(y) + FORCED_HEIGHT,
+                    f64::from(z) + 0.5,
+                ],
+                yaw: config.yaw,
+                pitch: config.pitch,
+            },
+            depleted: None,
+        }
     })
 }
 
-pub fn leave_bed(world: &mut World, level: usize, at: [i32; 3], forward: Direction, yaw: f32, size: Dimensions) -> Arrival {
-    stand_up(Ground { footing: Loading { world, level }, level, size }, at, forward, yaw)
+pub fn leave_bed(
+    world: &mut World,
+    level: usize,
+    at: [i32; 3],
+    forward: Direction,
+    yaw: f32,
+    size: Dimensions,
+) -> Arrival {
+    stand_up(
+        Ground {
+            footing: Loading { world, level },
+            level,
+            size,
+        },
+        at,
+        forward,
+        yaw,
+    )
 }
 
-pub fn rise_from_bed(world: &World, level: usize, (at, gone): ([i32; 3], bool), (forward, yaw): (Direction, f32), size: Dimensions) -> Arrival {
+pub fn rise_from_bed(
+    world: &World,
+    level: usize,
+    (at, gone): ([i32; 3], bool),
+    (forward, yaw): (Direction, f32),
+    size: Dimensions,
+) -> Arrival {
     let gone = gone.then_some(at);
-    stand_up(Ground { footing: Settled { world, level, gone }, level, size }, at, forward, yaw)
+    stand_up(
+        Ground {
+            footing: Settled { world, level, gone },
+            level,
+            size,
+        },
+        at,
+        forward,
+        yaw,
+    )
 }
 
-fn stand_up<F: Footing>(mut ground: Ground<F>, at: [i32; 3], forward: Direction, yaw: f32) -> Arrival {
+fn stand_up<F: Footing>(
+    mut ground: Ground<F>,
+    at: [i32; 3],
+    forward: Direction,
+    yaw: f32,
+) -> Arrival {
     let [x, y, z] = at;
-    let position = ground
-        .bed_stand_up(at, forward, yaw)
-        .unwrap_or([f64::from(x) + 0.5, f64::from(y + 1) + FORCED_HEIGHT, f64::from(z) + 0.5]);
+    let position = ground.bed_stand_up(at, forward, yaw).unwrap_or([
+        f64::from(x) + 0.5,
+        f64::from(y + 1) + FORCED_HEIGHT,
+        f64::from(z) + 0.5,
+    ]);
     facing_block(position, at)
 }
 
@@ -150,10 +220,22 @@ fn facing_block(position: [f64; 3], block: [i32; 3]) -> Arrival {
     let [x, y, z] = block;
     let target = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
     let direction: [f64; 3] = std::array::from_fn(|axis| target[axis] - position[axis]);
-    let length = direction.iter().map(|value| value * value).sum::<f64>().sqrt();
-    let [dx, _, dz] = if length < f64::from(LOOK_EPSILON) { [0.0; 3] } else { direction.map(|value| value / length) };
+    let length = direction
+        .iter()
+        .map(|value| value * value)
+        .sum::<f64>()
+        .sqrt();
+    let [dx, _, dz] = if length < f64::from(LOOK_EPSILON) {
+        [0.0; 3]
+    } else {
+        direction.map(|value| value / length)
+    };
     let yaw = mth::wrap_degrees_double(mth::rad_to_deg(mth::atan2(dz, dx)) - QUARTER_TURN) as f32;
-    Arrival { position, yaw, pitch: 0.0 }
+    Arrival {
+        position,
+        yaw,
+        pitch: 0.0,
+    }
 }
 
 fn facing_angle(direction: Direction, yaw: f32) -> bool {
@@ -192,23 +274,39 @@ impl<F: Footing> Ground<F> {
 
     fn anchor_stand_up(&mut self, at: [i32; 3]) -> Option<[f64; 3]> {
         let [x, y, z] = at;
-        let ring = |dy: i32| ANCHOR_RING.iter().map(move |&[dx, dz]| [x + dx, y + dy, z + dz]);
-        let offsets: Vec<[i32; 3]> = ring(0).chain(ring(-1)).chain(ring(1)).chain([[x, y + 1, z]]).collect();
-        [true, false]
-            .into_iter()
-            .find_map(|check| offsets.iter().find_map(|&position| self.safe_dismount(position, check)))
+        let ring = |dy: i32| {
+            ANCHOR_RING
+                .iter()
+                .map(move |&[dx, dz]| [x + dx, y + dy, z + dz])
+        };
+        let offsets: Vec<[i32; 3]> = ring(0)
+            .chain(ring(-1))
+            .chain(ring(1))
+            .chain([[x, y + 1, z]])
+            .collect();
+        [true, false].into_iter().find_map(|check| {
+            offsets
+                .iter()
+                .find_map(|&position| self.safe_dismount(position, check))
+        })
     }
 
     fn bed_stand_up(&mut self, at: [i32; 3], forward: Direction, yaw: f32) -> Option<[f64; 3]> {
         let right = forward.clockwise();
-        let side = if facing_angle(right, yaw) { right.opposite() } else { right };
+        let side = if facing_angle(right, yaw) {
+            right.opposite()
+        } else {
+            right
+        };
         let surround = bed_offsets(forward, side);
         let above = above_bed_offsets(forward);
         let [x, y, z] = at;
         let below = [x, y - 1, z];
         if !matches!(self.state(below).respawn_role(), RespawnRole::Bed(_)) {
             let all: Vec<[i32; 2]> = surround.iter().chain(&above).copied().collect();
-            return self.at_offsets(at, &all, true).or_else(|| self.at_offsets(at, &all, false));
+            return self
+                .at_offsets(at, &all, true)
+                .or_else(|| self.at_offsets(at, &all, false));
         }
         self.at_offsets(at, &surround, true)
             .or_else(|| self.at_offsets(below, &surround, true))
@@ -218,7 +316,12 @@ impl<F: Footing> Ground<F> {
             .or_else(|| self.at_offsets(at, &above, false))
     }
 
-    fn at_offsets(&mut self, [x, y, z]: [i32; 3], offsets: &[[i32; 2]], check_dangerous: bool) -> Option<[f64; 3]> {
+    fn at_offsets(
+        &mut self,
+        [x, y, z]: [i32; 3],
+        offsets: &[[i32; 2]],
+        check_dangerous: bool,
+    ) -> Option<[f64; 3]> {
         offsets
             .iter()
             .find_map(|&[dx, dz]| self.safe_dismount([x + dx, y, z + dz], check_dangerous))
@@ -252,7 +355,8 @@ impl<F: Footing> Ground<F> {
     fn inside_border(&self, area: &Aabb) -> bool {
         let border = &self.footing.world().levels[self.level].border;
         let margin = f64::from(BORDER_MARGIN);
-        within_bounds(border, area.min[0], area.min[2]) && within_bounds(border, area.max[0] - margin, area.max[2] - margin)
+        within_bounds(border, area.min[0], area.min[2])
+            && within_bounds(border, area.max[0] - margin, area.max[2] - margin)
     }
 }
 

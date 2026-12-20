@@ -5,9 +5,9 @@ use calcite_random::{LegacyRandom, RandomSource};
 use calcite_worldgen::feature::defs::TreeDef;
 use calcite_worldgen::feature::tree;
 
-use super::super::{Level, LightReader};
 use super::super::blocks::{Pos, UPDATE_CLIENTS};
 use super::super::interaction::is_true;
+use super::super::{Level, LightReader};
 use super::{AGE, number, with_number};
 use crate::world::tags::block_tag;
 
@@ -33,13 +33,25 @@ fn tree_def(feature: &str) -> &'static TreeDef {
             .iter()
             .flat_map(|grower| [grower.trees, grower.mega_trees, grower.flower_trees])
             .flatten()
-            .map(|&(feature, _)| (feature, tree::named(feature).unwrap_or_else(|| panic!("{feature} is a ported tree"))))
+            .map(|&(feature, _)| {
+                (
+                    feature,
+                    tree::named(feature).unwrap_or_else(|| panic!("{feature} is a ported tree")),
+                )
+            })
             .collect()
     });
-    TREES.iter().find(|(name, _)| *name == feature).map(|&(_, def)| def).expect("growers only grow their own trees")
+    TREES
+        .iter()
+        .find(|(name, _)| *name == feature)
+        .map(|&(_, def)| def)
+        .expect("growers only grow their own trees")
 }
 
-pub(super) fn pick(features: &'static [(&'static str, i32)], random: &mut LegacyRandom) -> Option<&'static str> {
+pub(super) fn pick(
+    features: &'static [(&'static str, i32)],
+    random: &mut LegacyRandom,
+) -> Option<&'static str> {
     let total: i32 = features.iter().map(|&(_, weight)| weight).sum();
     if total == 0 {
         return None;
@@ -69,7 +81,11 @@ impl Level {
                 self.advance_tree(state, pos);
             }
         } else if number(state, AGE) != MAX_PROPAGULE_AGE {
-            self.set_block(pos, with_number(state, AGE, number(state, AGE) + 1), UPDATE_CLIENTS);
+            self.set_block(
+                pos,
+                with_number(state, AGE, number(state, AGE) + 1),
+                UPDATE_CLIENTS,
+            );
         }
     }
 
@@ -81,7 +97,12 @@ impl Level {
         }
     }
 
-    pub(in crate::world) fn grow_tree(&mut self, grower: &TreeGrower, state: BlockState, pos: Pos) -> bool {
+    pub(in crate::world) fn grow_tree(
+        &mut self,
+        grower: &TreeGrower,
+        state: BlockState,
+        pos: Pos,
+    ) -> bool {
         if let Some(mega) = pick(grower.mega_trees, &mut self.random)
             && let Some(((dx, dz), saplings)) = self.two_by_two_saplings(state, pos)
         {
@@ -94,7 +115,11 @@ impl Level {
             self.reset_saplings(&saplings);
             return false;
         }
-        let features = if self.has_flowers(pos) && !grower.flower_trees.is_empty() { grower.flower_trees } else { grower.trees };
+        let features = if self.has_flowers(pos) && !grower.flower_trees.is_empty() {
+            grower.flower_trees
+        } else {
+            grower.trees
+        };
         let Some(feature) = pick(features, &mut self.random) else {
             return false;
         };
@@ -111,7 +136,11 @@ impl Level {
         self.grow_feature(|level, random| tree::place(def, level, random, origin))
     }
 
-    pub(super) fn two_by_two_saplings(&self, state: BlockState, pos: Pos) -> Option<((i32, i32), Saplings)> {
+    pub(super) fn two_by_two_saplings(
+        &self,
+        state: BlockState,
+        pos: Pos,
+    ) -> Option<((i32, i32), Saplings)> {
         for dx in [0, -1] {
             for dz in [0, -1] {
                 let saplings: Saplings = TWO_BY_TWO
@@ -121,7 +150,10 @@ impl Level {
                         (self.block(at), at)
                     })
                     .collect();
-                if saplings.iter().all(|(sapling, _)| sapling.block() == state.block()) {
+                if saplings
+                    .iter()
+                    .all(|(sapling, _)| sapling.block() == state.block())
+                {
                     return Some(((dx, dz), saplings));
                 }
             }
@@ -131,7 +163,10 @@ impl Level {
 
     pub(super) fn has_flowers(&self, [x, y, z]: Pos) -> bool {
         let flowers = block_tag(FLOWERS);
-        (x - 2..=x + 2).any(|x| (y - 1..=y + 1).any(|y| (z - 2..=z + 2).any(|z| flowers.contains(self.block([x, y, z])))))
+        (x - 2..=x + 2).any(|x| {
+            (y - 1..=y + 1)
+                .any(|y| (z - 2..=z + 2).any(|z| flowers.contains(self.block([x, y, z]))))
+        })
     }
 
     fn remove_sapling(&mut self, pos: Pos) {

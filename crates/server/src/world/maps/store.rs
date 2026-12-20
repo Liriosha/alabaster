@@ -6,10 +6,10 @@ use calcite_codec::DataResult;
 use calcite_nbt::{Compound, Tag};
 use calcite_world::write_named_saved_data;
 
-use super::data::MapData;
-use crate::crafting::MapScales;
-use super::save::{load_map, save_map};
 use super::super::saved_reads::{MINECRAFT, read_saved, report_invalid};
+use super::data::MapData;
+use super::save::{load_map, save_map};
+use crate::crafting::MapScales;
 use crate::log::{self, SERVER_THREAD};
 
 const LAST_ID: &str = "maps/last_id";
@@ -36,7 +36,9 @@ impl SharedMaps {
     }
 
     pub fn lock(&self) -> MutexGuard<'_, MapStore> {
-        self.0.lock().expect("no thread panics while it reads a map")
+        self.0
+            .lock()
+            .expect("no thread panics while it reads a map")
     }
 }
 
@@ -66,20 +68,30 @@ fn load(folder: &Path, name: &str) -> Option<MapData> {
 
 fn write(folder: &Path, name: &str, data: Compound) {
     if let Err(error) = write_named_saved_data(folder, MINECRAFT, name, data) {
-        log::error(&format!("Could not save data to {}.dat
-{error}", name.rsplit('/').next().unwrap_or(name)));
+        log::error(&format!(
+            "Could not save data to {}.dat
+{error}",
+            name.rsplit('/').next().unwrap_or(name)
+        ));
     }
 }
 
 impl MapStore {
     pub fn new(folder: &Path) -> MapStore {
-        MapStore { folder: folder.to_path_buf(), last_id: None, last_id_dirty: false, maps: HashMap::new() }
+        MapStore {
+            folder: folder.to_path_buf(),
+            last_id: None,
+            last_id_dirty: false,
+            maps: HashMap::new(),
+        }
     }
 
     pub fn next_id(&mut self) -> i32 {
         let last = match self.last_id {
             Some(last) => last,
-            None => read(&self.folder, LAST_ID).and_then(|data| data.int(LAST_ID_KEY)).unwrap_or(NO_MAP_ID),
+            None => read(&self.folder, LAST_ID)
+                .and_then(|data| data.int(LAST_ID_KEY))
+                .unwrap_or(NO_MAP_ID),
         };
         self.last_id = Some(last + 1);
         self.last_id_dirty = true;
@@ -88,7 +100,9 @@ impl MapStore {
 
     pub fn get(&mut self, id: i32) -> Option<&mut MapData> {
         let folder = &self.folder;
-        let stored = self.maps.entry(id).or_insert_with(|| Stored { map: load(folder, &map_name(id)) });
+        let stored = self.maps.entry(id).or_insert_with(|| Stored {
+            map: load(folder, &map_name(id)),
+        });
         stored.map.as_mut()
     }
 

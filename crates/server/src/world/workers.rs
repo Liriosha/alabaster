@@ -30,7 +30,12 @@ pub type Job = Box<dyn FnOnce() -> Generated + Send>;
 
 pub enum Returned {
     Draft(Box<Draft>),
-    Settled(Box<Proto>, LightEdits, Box<ChunkSkyLightSources>, LightBlocks),
+    Settled(
+        Box<Proto>,
+        LightEdits,
+        Box<ChunkSkyLightSources>,
+        LightBlocks,
+    ),
 }
 
 pub enum Output {
@@ -173,11 +178,19 @@ impl Dispatch {
     fn hire(&self) -> std::io::Result<()> {
         let index = self.0.crew.hired.fetch_add(1, Ordering::Relaxed);
         let dispatch = self.clone();
-        thread::Builder::new().name(format!("Worker-Main-{index}")).spawn(move || work_loop(&dispatch)).map(drop)
+        thread::Builder::new()
+            .name(format!("Worker-Main-{index}"))
+            .spawn(move || work_loop(&dispatch))
+            .map(drop)
     }
 
     fn next_work(&self) -> Option<Work> {
-        let waiting = self.0.crew.waiting.lock().expect("a worker thread panicked");
+        let waiting = self
+            .0
+            .crew
+            .waiting
+            .lock()
+            .expect("a worker thread panicked");
         if let Ok(work) = waiting.recv_timeout(IDLE_EXIT) {
             return Some(work);
         }
@@ -192,7 +205,9 @@ impl Dispatch {
 
 impl Dispatcher {
     fn queues(&self) -> MutexGuard<'_, Queues> {
-        self.queues.lock().expect("no thread panics while it hands out chunk work")
+        self.queues
+            .lock()
+            .expect("no thread panics while it hands out chunk work")
     }
 
     fn limit(&self, area: Area) -> usize {
@@ -235,15 +250,21 @@ pub struct Results {
 
 impl Results {
     fn receiver(&self) -> MutexGuard<'_, Receiver<Sent>> {
-        self.receiver.lock().expect("no thread panics while it waits for chunk results")
+        self.receiver
+            .lock()
+            .expect("no thread panics while it waits for chunk results")
     }
 
     fn stash(&self) -> MutexGuard<'_, VecDeque<Background>> {
-        self.stash.lock().expect("no thread panics while it keeps chunk results")
+        self.stash
+            .lock()
+            .expect("no thread panics while it keeps chunk results")
     }
 
     fn delayed(&self) -> MutexGuard<'_, Option<Box<dyn Any + Send>>> {
-        self.delayed.lock().expect("no thread panics while it keeps a worker's crash")
+        self.delayed
+            .lock()
+            .expect("no thread panics while it keeps a worker's crash")
     }
 
     fn keep(&self, sent: Sent) -> Option<Background> {
@@ -263,7 +284,11 @@ impl Results {
         }
     }
 
-    fn take(&self, crashes: Crashes, receive: impl FnOnce(&Receiver<Sent>) -> Option<Sent>) -> Option<Background> {
+    fn take(
+        &self,
+        crashes: Crashes,
+        receive: impl FnOnce(&Receiver<Sent>) -> Option<Sent>,
+    ) -> Option<Background> {
         if crashes == Crashes::Surface {
             self.throw_delayed();
         }
@@ -305,16 +330,42 @@ pub struct Workers {
 }
 
 impl Workers {
-    pub fn start(dimensions: Vec<Source>, seed: i64, threads: usize, wake: &Wake, performance: Arc<Performance>) -> std::io::Result<Workers> {
+    pub fn start(
+        dimensions: Vec<Source>,
+        seed: i64,
+        threads: usize,
+        wake: &Wake,
+        performance: Arc<Performance>,
+    ) -> std::io::Result<Workers> {
         let (work, waiting) = channel::<Work>();
         let (finished, results) = channel();
-        let crew = Crew { waiting: Mutex::new(waiting), finished, dimensions, seed, wake: wake.clone(), hired: AtomicUsize::new(0) };
-        let work = Dispatch(Arc::new(Dispatcher { work, queues: Mutex::default(), threads, performance, crew }));
+        let crew = Crew {
+            waiting: Mutex::new(waiting),
+            finished,
+            dimensions,
+            seed,
+            wake: wake.clone(),
+            hired: AtomicUsize::new(0),
+        };
+        let work = Dispatch(Arc::new(Dispatcher {
+            work,
+            queues: Mutex::default(),
+            threads,
+            performance,
+            crew,
+        }));
         for _ in 0..threads {
             work.hire()?;
             work.0.queues().live += 1;
         }
-        Ok(Workers { work, results: Arc::new(Results { receiver: Mutex::new(results), stash: Mutex::default(), delayed: Mutex::default() }) })
+        Ok(Workers {
+            work,
+            results: Arc::new(Results {
+                receiver: Mutex::new(results),
+                stash: Mutex::default(),
+                delayed: Mutex::default(),
+            }),
+        })
     }
 
     pub fn sender(&self) -> Dispatch {
@@ -326,11 +377,13 @@ impl Workers {
     }
 
     pub fn try_next(&self, crashes: Crashes) -> Option<Background> {
-        self.results.take(crashes, |receiver| receiver.try_recv().ok())
+        self.results
+            .take(crashes, |receiver| receiver.try_recv().ok())
     }
 
     pub fn wait(&self, timeout: Duration, crashes: Crashes) -> Option<Background> {
-        self.results.take(crashes, |receiver| receiver.recv_timeout(timeout).ok())
+        self.results
+            .take(crashes, |receiver| receiver.recv_timeout(timeout).ok())
     }
 }
 
@@ -358,7 +411,10 @@ fn work_loop(dispatch: &Dispatch) {
         if let Some(panic) = &crash {
             report_caught(panic.as_ref());
         }
-        let sent = result.map(Sent::Done).into_iter().chain(crash.map(Sent::Crashed));
+        let sent = result
+            .map(Sent::Done)
+            .into_iter()
+            .chain(crash.map(Sent::Crashed));
         for message in sent {
             if crew.finished.send(message).is_err() {
                 dispatch.0.queues().live -= 1;
@@ -374,5 +430,10 @@ fn report_caught(panic: &(dyn Any + Send)) {
     let current = thread::current();
     let name = current.name().unwrap_or_default();
     let trace = Crash::of(panic).trace();
-    log::error_from(name, &format!("Caught exception in thread Thread[#{JAVA_THREAD_ID},{name},{JAVA_PRIORITY},{JAVA_GROUP}]\n{trace}"));
+    log::error_from(
+        name,
+        &format!(
+            "Caught exception in thread Thread[#{JAVA_THREAD_ID},{name},{JAVA_PRIORITY},{JAVA_GROUP}]\n{trace}"
+        ),
+    );
 }

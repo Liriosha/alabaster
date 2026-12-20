@@ -36,7 +36,9 @@ impl World {
     }
 
     fn report_chunk_statuses(&mut self) {
-        let Some((level, (left, top), diameter)) = self.loading.as_mut().and_then(LoadingView::take_area) else {
+        let Some((level, (left, top), diameter)) =
+            self.loading.as_mut().and_then(LoadingView::take_area)
+        else {
             return;
         };
         let chunk_map = &self.levels[level].chunk_map;
@@ -44,7 +46,9 @@ impl World {
         for x in 0..diameter {
             for z in 0..diameter {
                 let status = chunk_map.latest_status((left + x, top + z));
-                statuses.push(status.map_or(UNLOADED, |status| char::from(FIRST_STATUS + status.index() as u8)));
+                statuses.push(status.map_or(UNLOADED, |status| {
+                    char::from(FIRST_STATUS + status.index() as u8)
+                }));
             }
         }
         if let Some(view) = &self.loading {

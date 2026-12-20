@@ -50,15 +50,31 @@ pub enum ItemEdit {
     CustomModelData(CustomModelEdit),
     RandomDyes(IntProvider),
     RandomPotion(Option<Box<[u32]>>),
-    BannerPatterns { patterns: Tag, append: bool },
-    Fireworks { explosions: Option<ListEdit<Tag>>, flight_duration: Option<i32> },
+    BannerPatterns {
+        patterns: Tag,
+        append: bool,
+    },
+    Fireworks {
+        explosions: Option<ListEdit<Tag>>,
+        flight_duration: Option<i32>,
+    },
     FireworkExplosion(ExplosionEdit),
     BookCover(BookCover),
     WritablePages(ListEdit<Tag>),
     WrittenPages(ListEdit<Tag>),
-    Lore { lines: ListEdit<Tag>, entity: Option<super::tables::EntityTarget>, text: Option<super::texts::SharedText> },
-    ContainerLootTable { table: Box<str>, seed: i64 },
-    Attributes { modifiers: Box<[AttributeEdit]>, replace: bool },
+    Lore {
+        lines: ListEdit<Tag>,
+        entity: Option<super::tables::EntityTarget>,
+        text: Option<super::texts::SharedText>,
+    },
+    ContainerLootTable {
+        table: Box<str>,
+        seed: i64,
+    },
+    Attributes {
+        modifiers: Box<[AttributeEdit]>,
+        replace: bool,
+    },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -67,7 +83,6 @@ pub enum ContextSource {
     BlockEntity,
     Tool,
 }
-
 
 pub enum NbtSource {
     Storage(Box<str>),

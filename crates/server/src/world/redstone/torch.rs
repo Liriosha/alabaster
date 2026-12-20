@@ -12,12 +12,18 @@ const RESTART_DELAY: i32 = 160;
 const BURNOUT_EVENT: i32 = 1502;
 
 fn attached_wall(state: BlockState) -> Option<Direction> {
-    if state.block().redstone_rule() == RedstoneRule::WallTorch { facing(state).map(Direction::opposite) } else { None }
+    if state.block().redstone_rule() == RedstoneRule::WallTorch {
+        facing(state).map(Direction::opposite)
+    } else {
+        None
+    }
 }
 
 impl Level {
     pub(super) fn torch_neighbor_changed(&mut self, state: BlockState, pos: Pos) {
-        if is_true(state, LIT) == self.torch_powered(state, pos) && !self.will_tick_this_tick(pos, state.block()) {
+        if is_true(state, LIT) == self.torch_powered(state, pos)
+            && !self.will_tick_this_tick(pos, state.block())
+        {
             self.schedule_tick(pos, state.block(), TOGGLE_DELAY);
         }
     }
@@ -26,7 +32,10 @@ impl Level {
         let powered = self.torch_powered(state, pos);
         let now = self.game_time();
         let toggles = &mut self.redstone.torch_toggles;
-        let expired = toggles.iter().take_while(|(_, when)| now - when > RECENT_TOGGLE_TIMER).count();
+        let expired = toggles
+            .iter()
+            .take_while(|(_, when)| now - when > RECENT_TOGGLE_TIMER)
+            .count();
         toggles.drain(..expired);
         if is_true(state, LIT) {
             if powered {
@@ -50,7 +59,11 @@ impl Level {
     pub(super) fn notify_torch_neighbors(&mut self, state: BlockState, pos: Pos) {
         let orientation = self.initial_orientation(attached_wall(state), Some(Direction::Up));
         for direction in Direction::ALL {
-            self.update_neighbors_oriented(direction.relative(pos), state.block(), with_front(orientation, direction));
+            self.update_neighbors_oriented(
+                direction.relative(pos),
+                state.block(),
+                with_front(orientation, direction),
+            );
         }
     }
 
@@ -60,6 +73,10 @@ impl Level {
         if add {
             toggles.push((pos, now));
         }
-        toggles.iter().filter(|(toggled, _)| *toggled == pos).count() >= MAX_RECENT_TOGGLES
+        toggles
+            .iter()
+            .filter(|(toggled, _)| *toggled == pos)
+            .count()
+            >= MAX_RECENT_TOGGLES
     }
 }

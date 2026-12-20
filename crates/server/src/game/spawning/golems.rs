@@ -29,11 +29,16 @@ const SHUNNED: [&str; 13] = [
 
 fn shunned(state: BlockState) -> bool {
     let name = state.block().name();
-    SHUNNED.contains(&name) || name.ends_with(STAINED_GLASS) || name.ends_with(STAINED_GLASS_PANE) || state.block().shape_rule() == ShapeRule::Leaves
+    SHUNNED.contains(&name)
+        || name.ends_with(STAINED_GLASS)
+        || name.ends_with(STAINED_GLASS_PANE)
+        || state.block().shape_rule() == ShapeRule::Leaves
 }
 
 pub(super) fn legacy_iron_golem_spot(state: BlockState, above: BlockState) -> bool {
-    !shunned(state) && (above.is_air() || above.is_liquid()) && (state.is_solid() || state.block().name() == POWDER_SNOW)
+    !shunned(state)
+        && (above.is_air() || above.is_liquid())
+        && (state.is_solid() || state.block().name() == POWDER_SNOW)
 }
 
 impl Spawning<'_> {

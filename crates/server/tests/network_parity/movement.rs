@@ -59,11 +59,19 @@ fn walk(session: &mut Session) {
     let far = [here[0] + TOO_FAR, y, z];
     session.step("too fast", &[at(far, true), play::client_tick_end()], STEP);
     session.step("wait", &[], RESEND_WAIT);
-    session.step("move while awaiting", &[at(here, true), play::client_tick_end()], STEP);
+    session.step(
+        "move while awaiting",
+        &[at(here, true), play::client_tick_end()],
+        STEP,
+    );
     let accepted = accept(session);
     session.step("accept", &[accepted, play::client_tick_end()], STEP);
     let inside = [here[0], y - 1.0, z];
-    session.step("into the ground", &[at(inside, true), play::client_tick_end()], STEP);
+    session.step(
+        "into the ground",
+        &[at(inside, true), play::client_tick_end()],
+        STEP,
+    );
     let accepted = accept(session);
     session.step("accept", &[accepted, play::client_tick_end()], STEP);
     session.step("two positions", &[at(here, true), at(here, true)], STEP);

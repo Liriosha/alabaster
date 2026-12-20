@@ -2,8 +2,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use calcite_data::{ChatParameter, chat_types};
 use calcite_nbt::Tag;
-use calcite_protocol::play::{BoundChatType, FilterMask};
 use calcite_protocol::plain_text;
+use calcite_protocol::play::{BoundChatType, FilterMask};
 
 use super::play::{PlayListener, SignatureBytes};
 use super::text::Text;
@@ -64,7 +64,10 @@ impl PlayerChatMessage {
     }
 
     pub fn filter(self, filter_mask: FilterMask) -> PlayerChatMessage {
-        PlayerChatMessage { filter_mask, ..self }
+        PlayerChatMessage {
+            filter_mask,
+            ..self
+        }
     }
 
     pub fn has_signature_from(&self, profile: u128) -> bool {
@@ -123,7 +126,10 @@ impl ChatTypeBinding {
             .iter()
             .map(|parameter| match parameter {
                 ChatParameter::Sender => self.name.clone(),
-                ChatParameter::Target => self.target.clone().unwrap_or_else(|| Text::empty().into_tag()),
+                ChatParameter::Target => self
+                    .target
+                    .clone()
+                    .unwrap_or_else(|| Text::empty().into_tag()),
                 ChatParameter::Content => content.clone(),
             })
             .collect();
@@ -146,7 +152,12 @@ impl ChatTypeBinding {
 }
 
 impl Game {
-    pub(super) fn broadcast_chat_message(&mut self, message: &PlayerChatMessage, binding: &ChatTypeBinding, sender: Option<ConnectionId>) {
+    pub(super) fn broadcast_chat_message(
+        &mut self,
+        message: &PlayerChatMessage,
+        binding: &ChatTypeBinding,
+        sender: Option<ConnectionId>,
+    ) {
         let decorated = plain_text(&binding.decorate(&message.decorated_content()));
         if message.trusted(epoch_millis()) {
             log::info(&decorated);
@@ -160,16 +171,30 @@ impl Game {
             fully_filtered |= filtered && message.filter_mask.is_fully_filtered();
         }
         if let Some(sender) = sender.filter(|_| fully_filtered) {
-            self.tell_player(sender, &Text::translatable(CHAT_FILTERED_FULL, Vec::new()).into_tag());
+            self.tell_player(
+                sender,
+                &Text::translatable(CHAT_FILTERED_FULL, Vec::new()).into_tag(),
+            );
         }
     }
 
-    pub(super) fn should_filter_message_to(&self, sender: Option<ConnectionId>, receiver: ConnectionId) -> bool {
-        let filtering = |id: ConnectionId| self.player(id).is_some_and(PlayListener::text_filtering);
+    pub(super) fn should_filter_message_to(
+        &self,
+        sender: Option<ConnectionId>,
+        receiver: ConnectionId,
+    ) -> bool {
+        let filtering =
+            |id: ConnectionId| self.player(id).is_some_and(PlayListener::text_filtering);
         sender != Some(receiver) && (sender.is_some_and(filtering) || filtering(receiver))
     }
 
-    pub(super) fn send_chat_message(&mut self, id: ConnectionId, message: &PlayerChatMessage, binding: &ChatTypeBinding, filtered: bool) {
+    pub(super) fn send_chat_message(
+        &mut self,
+        id: ConnectionId,
+        message: &PlayerChatMessage,
+        binding: &ChatTypeBinding,
+        filtered: bool,
+    ) {
         let Some(peer) = self.peers.get_mut(&id) else {
             return;
         };

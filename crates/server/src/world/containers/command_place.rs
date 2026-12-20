@@ -18,8 +18,15 @@ pub struct PastEnd {
 }
 
 impl Level {
-    pub fn command_place(&mut self, pos: Pos, slot: usize, stack: ItemStack) -> Result<bool, PastEnd> {
-        let kind = self.inventory_at(pos).map_or(Kind::Plain, |inventory| inventory.kind);
+    pub fn command_place(
+        &mut self,
+        pos: Pos,
+        slot: usize,
+        stack: ItemStack,
+    ) -> Result<bool, PastEnd> {
+        let kind = self
+            .inventory_at(pos)
+            .map_or(Kind::Plain, |inventory| inventory.kind);
         let length = self.command_container_items(pos).map_or(0, <[_]>::len);
         if !self.command_can_place(pos, kind, (slot, length), &stack)? {
             return Ok(false);
@@ -30,27 +37,40 @@ impl Level {
         }
         match kind {
             Kind::Jukebox | Kind::Pot => Ok(true),
-            _ => Err(PastEnd { index: slot, length }),
+            _ => Err(PastEnd {
+                index: slot,
+                length,
+            }),
         }
     }
 
     pub fn command_insert(&mut self, pos: Pos, mut stack: ItemStack) -> bool {
-        let kind = self.inventory_at(pos).map_or(Kind::Plain, |inventory| inventory.kind);
+        let kind = self
+            .inventory_at(pos)
+            .map_or(Kind::Plain, |inventory| inventory.kind);
         let length = self.command_container_items(pos).map_or(0, <[_]>::len);
         let mut changed = false;
         for slot in 0..length {
             if stack.is_empty() {
                 break;
             }
-            if !self.command_can_place(pos, kind, (slot, length), &stack).unwrap_or(false) {
+            if !self
+                .command_can_place(pos, kind, (slot, length), &stack)
+                .unwrap_or(false)
+            {
                 continue;
             }
-            let Some(current) = self.container_items_mut(pos).and_then(|items| items.get_mut(slot)) else {
+            let Some(current) = self
+                .container_items_mut(pos)
+                .and_then(|items| items.get_mut(slot))
+            else {
                 break;
             };
             match current {
                 Some(current) if !current.is_empty() => {
-                    if current.count <= current.max_stack_size() && current.same_item_same_components(&stack) {
+                    if current.count <= current.max_stack_size()
+                        && current.same_item_same_components(&stack)
+                    {
                         let moved = stack.count.min(stack.max_stack_size() - current.count);
                         stack.count -= moved;
                         current.count += moved;
@@ -66,22 +86,51 @@ impl Level {
         changed
     }
 
-    fn command_can_place(&self, pos: Pos, kind: Kind, (slot, length): (usize, usize), stack: &ItemStack) -> Result<bool, PastEnd> {
+    fn command_can_place(
+        &self,
+        pos: Pos,
+        kind: Kind,
+        (slot, length): (usize, usize),
+        stack: &ItemStack,
+    ) -> Result<bool, PastEnd> {
         let items = || self.command_container_items(pos).unwrap_or_default();
-        let past_end = Err(PastEnd { index: slot, length });
+        let past_end = Err(PastEnd {
+            index: slot,
+            length,
+        });
         let inside = slot < length;
         match kind {
             Kind::Furnace if inside => Ok(furnace_can_place(items(), slot, stack)),
             Kind::Brewing if inside => Ok(brewing_can_place(items(), slot, stack)),
             Kind::Brewing if is_potion_input(stack) => past_end,
             Kind::Brewing => Ok(false),
-            Kind::Crafter if inside => Ok(self.crafter(pos).is_some_and(|crafter| crafter.can_place(slot))),
-            Kind::Crafter if slot == CRAFTER_SLOT_STATES && self.crafter(pos).is_some_and(|crafter| crafter.is_triggered()) => Ok(false),
-            Kind::Crafter => Err(PastEnd { index: slot, length: CRAFTER_SLOT_STATES }),
-            Kind::Jukebox => Ok(stack.component(JUKEBOX_PLAYABLE).is_some() && (slot != 0 || self.jukebox_record(pos).is_none())),
-            Kind::Bookshelf if !item_tag(BOOKSHELF_BOOKS).is_some_and(|books| books.contains(&stack.item)) => Ok(false),
+            Kind::Crafter if inside => Ok(self
+                .crafter(pos)
+                .is_some_and(|crafter| crafter.can_place(slot))),
+            Kind::Crafter
+                if slot == CRAFTER_SLOT_STATES
+                    && self
+                        .crafter(pos)
+                        .is_some_and(|crafter| crafter.is_triggered()) =>
+            {
+                Ok(false)
+            }
+            Kind::Crafter => Err(PastEnd {
+                index: slot,
+                length: CRAFTER_SLOT_STATES,
+            }),
+            Kind::Jukebox => Ok(stack.component(JUKEBOX_PLAYABLE).is_some()
+                && (slot != 0 || self.jukebox_record(pos).is_none())),
+            Kind::Bookshelf
+                if !item_tag(BOOKSHELF_BOOKS).is_some_and(|books| books.contains(&stack.item)) =>
+            {
+                Ok(false)
+            }
             Kind::Bookshelf if inside => Ok(is_vacant(&items()[slot])),
-            Kind::Shelf if inside => Ok(items()[slot].as_ref().is_none_or(|current| current.is_empty() || current.count < SHELF_MAX_STACK_SIZE.min(stack.max_stack_size()))),
+            Kind::Shelf if inside => Ok(items()[slot].as_ref().is_none_or(|current| {
+                current.is_empty()
+                    || current.count < SHELF_MAX_STACK_SIZE.min(stack.max_stack_size())
+            })),
             Kind::Bookshelf | Kind::Shelf => past_end,
             _ => Ok(true),
         }

@@ -18,7 +18,10 @@ pub struct BlazeHover {
 
 impl Default for BlazeHover {
     fn default() -> BlazeHover {
-        BlazeHover { next_height_offset_change_tick: 0, allowed_height_offset: DEFAULT_HEIGHT_OFFSET }
+        BlazeHover {
+            next_height_offset_change_tick: 0,
+            allowed_height_offset: DEFAULT_HEIGHT_OFFSET,
+        }
     }
 }
 
@@ -27,13 +30,17 @@ impl BlazeHover {
         self.next_height_offset_change_tick -= 1;
         if self.next_height_offset_change_tick <= 0 {
             self.next_height_offset_change_tick = HEIGHT_OFFSET_INTERVAL;
-            self.allowed_height_offset = mob.random().triangle(HEIGHT_OFFSET_MEAN, HEIGHT_OFFSET_SPREAD) as f32;
+            self.allowed_height_offset =
+                mob.random()
+                    .triangle(HEIGHT_OFFSET_MEAN, HEIGHT_OFFSET_SPREAD) as f32;
         }
         let Some(target) = mob.target().and_then(|id| mob.combatant(id)) else {
             return false;
         };
         let body = mob.body();
-        if target.glimpse.eye_y > body.eye_y() + f64::from(self.allowed_height_offset) && can_attack(mob, &target) {
+        if target.glimpse.eye_y > body.eye_y() + f64::from(self.allowed_height_offset)
+            && can_attack(mob, &target)
+        {
             let rise = (RISE_SPEED - body.delta_movement()[1]) * RISE_RATE;
             mob.parts().0.push([0.0, rise, 0.0]);
             return true;

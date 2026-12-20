@@ -71,7 +71,11 @@ fn enchant(party: &mut Party<'_>) {
     for line in WATCHED_COMMANDS {
         command(party, OPERATOR, &[line]);
     }
-    party.step(OPERATOR, &format!("/{ANSWERED_ELSEWHERE}"), &[play::chat_command(ANSWERED_ELSEWHERE)]);
+    party.step(
+        OPERATOR,
+        &format!("/{ANSWERED_ELSEWHERE}"),
+        &[play::chat_command(ANSWERED_ELSEWHERE)],
+    );
     party.leave(MEDIC);
     for line in ALONE_COMMANDS {
         command(party, OPERATOR, &[line]);

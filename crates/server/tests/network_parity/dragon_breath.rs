@@ -9,16 +9,36 @@ use super::waits::STEP;
 const FLIGHT_TICKS: u64 = 10;
 const LINGER_TICKS: u64 = 30;
 const CLOUD: &str = "@e[type=area_effect_cloud,limit=1,sort=nearest]";
-const SAVED: &[&str] = &["Pos", "Radius", "RadiusPerTick", "Duration", "WaitTime", "custom_particle", "potion_contents", "potion_duration_scale", "Owner"];
+const SAVED: &[&str] = &[
+    "Pos",
+    "Radius",
+    "RadiusPerTick",
+    "Duration",
+    "WaitTime",
+    "custom_particle",
+    "potion_contents",
+    "potion_duration_scale",
+    "Owner",
+];
 
-const SETUP: &[&str] = &["gamerule random_tick_speed 0", "gamerule mob_drops false", "tp @s 0.5 -60 12.5 180 0", "tick freeze"];
+const SETUP: &[&str] = &[
+    "gamerule random_tick_speed 0",
+    "gamerule mob_drops false",
+    "tp @s 0.5 -60 12.5 180 0",
+    "tick freeze",
+];
 
 const TARGET: &str = r#"summon minecraft:pig 3.5 -60 4.5 {NoAI:1b,Silent:1b,Rotation:[0f,0f],Tags:["breathed"],attributes:[{id:"minecraft:max_health",base:100.0d},{id:"minecraft:knockback_resistance",base:1.0d}],Health:100.0f}"#;
 const AT_PIG: &str = "summon minecraft:dragon_fireball 2.5 -57.5 4.5 {Motion:[0.0d,-0.5d,0.0d],acceleration_power:0.1d}";
 const ALONE: &str = "summon minecraft:dragon_fireball -4.5 -57.5 4.5 {Silent:1b,Motion:[0.0d,-0.5d,0.0d],acceleration_power:0.1d}";
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "dragon_breath", &[(OPERATOR, breath)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "dragon_breath",
+        &[(OPERATOR, breath)],
+    )
 }
 
 fn run(session: &mut Session, command: &str) {
@@ -27,7 +47,10 @@ fn run(session: &mut Session, command: &str) {
 
 fn show(session: &mut Session, selector: &str, keys: &[&str]) {
     for key in keys {
-        run(session, &format!(r#"tellraw @s {{"nbt":"{key}","entity":"{selector}"}}"#));
+        run(
+            session,
+            &format!(r#"tellraw @s {{"nbt":"{key}","entity":"{selector}"}}"#),
+        );
     }
 }
 

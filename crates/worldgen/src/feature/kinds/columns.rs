@@ -1,8 +1,8 @@
 use calcite_random::RandomSource;
 
-use crate::feature::level::FeatureLevel;
 use crate::feature::blocks::{dist_manhattan, offset};
 use crate::feature::defs::ColumnsDef;
+use crate::feature::level::FeatureLevel;
 
 const UPDATE_ALL: u32 = 3;
 
@@ -14,7 +14,12 @@ fn can_place_at<L: FeatureLevel>(def: &ColumnsDef, region: &L, position: [i32; 3
     !below.is_air() && !def.cannot_place_on.contains(below)
 }
 
-pub fn columns<L: FeatureLevel>(def: &ColumnsDef, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn columns<L: FeatureLevel>(
+    def: &ColumnsDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     if !can_place_at(def, region, origin) {
         return false;
     }
@@ -37,7 +42,14 @@ pub fn columns<L: FeatureLevel>(def: &ColumnsDef, region: &mut L, random: &mut L
     placed
 }
 
-fn column<L: FeatureLevel>(def: &ColumnsDef, region: &mut L, random: &mut L::Random, origin: [i32; 3], height: i32, reach: i32) -> bool {
+fn column<L: FeatureLevel>(
+    def: &ColumnsDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+    height: i32,
+    reach: i32,
+) -> bool {
     let mut placed = false;
     for dz in -reach..=reach {
         for dx in -reach..=reach {
@@ -71,7 +83,12 @@ fn column<L: FeatureLevel>(def: &ColumnsDef, region: &mut L, random: &mut L::Ran
     placed
 }
 
-fn surface<L: FeatureLevel>(def: &ColumnsDef, region: &L, mut cursor: [i32; 3], mut limit: i32) -> Option<[i32; 3]> {
+fn surface<L: FeatureLevel>(
+    def: &ColumnsDef,
+    region: &L,
+    mut cursor: [i32; 3],
+    mut limit: i32,
+) -> Option<[i32; 3]> {
     while cursor[1] > region.min_y() + 1 && limit > 0 {
         limit -= 1;
         if can_place_at(def, region, cursor) {
@@ -82,7 +99,12 @@ fn surface<L: FeatureLevel>(def: &ColumnsDef, region: &L, mut cursor: [i32; 3], 
     None
 }
 
-fn air<L: FeatureLevel>(def: &ColumnsDef, region: &L, mut cursor: [i32; 3], mut limit: i32) -> Option<[i32; 3]> {
+fn air<L: FeatureLevel>(
+    def: &ColumnsDef,
+    region: &L,
+    mut cursor: [i32; 3],
+    mut limit: i32,
+) -> Option<[i32; 3]> {
     while cursor[1] <= region.max_y() && limit > 0 {
         limit -= 1;
         let state = region.block(cursor);

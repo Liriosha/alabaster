@@ -20,7 +20,12 @@ fn lerp(alpha: f64, from: f64, to: f64) -> f64 {
 }
 
 impl MoveControl {
-    pub(super) fn tick_guardian(&mut self, mob: &mut (impl Controlled + ?Sized), look: &mut LookControl, (phase, navigating): (i32, bool)) -> bool {
+    pub(super) fn tick_guardian(
+        &mut self,
+        mob: &mut (impl Controlled + ?Sized),
+        look: &mut LookControl,
+        (phase, navigating): (i32, bool),
+    ) -> bool {
         if self.operation != Operation::MoveTo || !navigating {
             mob.set_speed(0.0);
             return false;
@@ -39,9 +44,21 @@ impl MoveControl {
         let yaw = f64::from(mob.y_rot() * DEG_TO_RAD);
         let (cos, sin) = (calcite_math::cos(yaw), calcite_math::sin(yaw));
         let y_push = calcite_math::sin(f64::from(phase) * BOB_RATE) * SWAY;
-        mob.push([push * cos, y_push * (sin + cos) * BOB_SHARE + f64::from(speed) * yd * CLIMB, push * sin]);
-        let fresh = [x + xd * LOOK_AHEAD, mob.eye_y() + yd / length, z + zd * LOOK_AHEAD];
-        let old = if look.is_looking_at_target() { look.wanted() } else { fresh };
+        mob.push([
+            push * cos,
+            y_push * (sin + cos) * BOB_SHARE + f64::from(speed) * yd * CLIMB,
+            push * sin,
+        ]);
+        let fresh = [
+            x + xd * LOOK_AHEAD,
+            mob.eye_y() + yd / length,
+            z + zd * LOOK_AHEAD,
+        ];
+        let old = if look.is_looking_at_target() {
+            look.wanted()
+        } else {
+            fresh
+        };
         let eased = [0, 1, 2].map(|axis| lerp(LOOK_EASE, old[axis], fresh[axis]));
         look.set_look_at_with(eased, LOOK_TURN, LOOK_TILT);
         true

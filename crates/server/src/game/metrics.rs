@@ -1,5 +1,5 @@
-use std::time::Duration;
 use crate::clock::Moment;
+use std::time::Duration;
 
 use calcite_java::{double_to_string, hash_map_order_in, string_hash};
 
@@ -32,7 +32,14 @@ impl Metrics {
         if cpus.is_none() {
             log::warn("Failed to query cpu, no cpu stats will be recorded");
         }
-        Metrics { levels, tick_started: Moment::now(), previous_tick_time: None, tick_times: Vec::new(), cpus, cpu_loads: Vec::new() }
+        Metrics {
+            levels,
+            tick_started: Moment::now(),
+            previous_tick_time: None,
+            tick_times: Vec::new(),
+            cpus,
+            cpu_loads: Vec::new(),
+        }
     }
 
     pub fn start_tick(&mut self) {
@@ -45,18 +52,31 @@ impl Metrics {
         if let Some(cpus) = &mut self.cpus {
             self.cpu_loads.push((tick, cpus.loads()));
         }
-        let deviates = self.previous_tick_time.is_some_and(|previous| tick_time > previous && (tick_time - previous) / previous >= DEVIATION_RATIO);
+        let deviates = self.previous_tick_time.is_some_and(|previous| {
+            tick_time > previous && (tick_time - previous) / previous >= DEVIATION_RATIO
+        });
         self.previous_tick_time = Some(tick_time);
         deviates
     }
 
     pub fn files(&self) -> Vec<(String, String)> {
-        let mut files = vec![(TICKING.to_owned(), csv(&[TICK_TIME.to_owned()], self.tick_times.iter().map(|(tick, value)| (*tick, vec![*value]))))];
+        let mut files = vec![(
+            TICKING.to_owned(),
+            csv(
+                &[TICK_TIME.to_owned()],
+                self.tick_times
+                    .iter()
+                    .map(|(tick, value)| (*tick, vec![*value])),
+            ),
+        )];
         if let Some(count) = self.cpu_loads.first().map(|(_, loads)| loads.len()) {
             let names: Vec<String> = (0..count).map(|index| format!("cpu#{index}")).collect();
             let order = sampler_order(&names, self.levels);
             let columns: Vec<String> = order.iter().map(|&index| names[index].clone()).collect();
-            let rows = self.cpu_loads.iter().map(|(tick, loads)| (*tick, order.iter().map(|&index| loads[index]).collect()));
+            let rows = self
+                .cpu_loads
+                .iter()
+                .map(|(tick, loads)| (*tick, order.iter().map(|&index| loads[index]).collect()));
             files.push((CPU.to_owned(), csv(&columns, rows)));
         }
         files
@@ -65,7 +85,9 @@ impl Metrics {
 
 fn sampler_order(names: &[String], levels: usize) -> Vec<usize> {
     let samplers = names.len() + OTHER_SAMPLERS + levels;
-    let capacity = ((samplers as f32 / LOAD_FACTOR) as usize + 1).max(MIN_CAPACITY).next_power_of_two();
+    let capacity = ((samplers as f32 / LOAD_FACTOR) as usize + 1)
+        .max(MIN_CAPACITY)
+        .next_power_of_two();
     let hashes: Vec<i32> = names.iter().map(|name| string_hash(name)).collect();
     hash_map_order_in(&hashes, capacity)
 }
@@ -98,7 +120,11 @@ impl CpuStats {
     fn new() -> Option<CpuStats> {
         let previous = platform::cpu_ticks()?;
         let current = loads_between(&previous)?;
-        Some(CpuStats { previous, current, polled: None })
+        Some(CpuStats {
+            previous,
+            current,
+            polled: None,
+        })
     }
 
     fn loads(&mut self) -> Vec<f64> {
@@ -121,9 +147,17 @@ fn loads_between(old: &[Vec<u64>]) -> Option<Vec<f64>> {
         now.iter()
             .zip(old)
             .map(|(now, old)| {
-                let total: i64 = now.iter().zip(old).map(|(new, old)| *new as i64 - *old as i64).sum();
+                let total: i64 = now
+                    .iter()
+                    .zip(old)
+                    .map(|(new, old)| *new as i64 - *old as i64)
+                    .sum();
                 let idle = platform::idle(now) as i64 - platform::idle(old) as i64;
-                if total > 0 && idle >= 0 { (total - idle) as f64 / total as f64 } else { 0.0 }
+                if total > 0 && idle >= 0 {
+                    (total - idle) as f64 / total as f64
+                } else {
+                    0.0
+                }
             })
             .collect(),
     )
@@ -140,8 +174,17 @@ mod platform {
         let stat = std::fs::read_to_string(STAT).ok()?;
         let cpus: Vec<Vec<u64>> = stat
             .lines()
-            .filter(|line| line.strip_prefix("cpu").is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit())))
-            .map(|line| line.split_whitespace().skip(1).take(TICK_TYPES).filter_map(|value| value.parse().ok()).collect())
+            .filter(|line| {
+                line.strip_prefix("cpu")
+                    .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()))
+            })
+            .map(|line| {
+                line.split_whitespace()
+                    .skip(1)
+                    .take(TICK_TYPES)
+                    .filter_map(|value| value.parse().ok())
+                    .collect()
+            })
             .collect();
         (!cpus.is_empty()).then_some(cpus)
     }

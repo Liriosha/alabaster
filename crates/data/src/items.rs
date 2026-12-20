@@ -1,9 +1,9 @@
 use std::sync::OnceLock;
 
-use crate::generated::{ITEM_COMPONENT_BYTES, ITEM_COMPONENT_RANGES};
 use crate::enchantment_effects::{Disk, LocationEffect, ParticleSpawn};
-use crate::loot_kinds::FloatProvider;
 use crate::enchantment_values::{ValueEffect, ValueRequirement};
+use crate::generated::{ITEM_COMPONENT_BYTES, ITEM_COMPONENT_RANGES};
+use crate::loot_kinds::FloatProvider;
 use crate::tags::tags;
 
 pub enum LevelValue {
@@ -57,7 +57,10 @@ impl LevelValue {
                 Ok(level) if (1..=values.len()).contains(&level) => values[level - 1],
                 _ => fallback.calculate(level),
             },
-            LevelValue::Exponent { base, power } => calcite_math::pow(f64::from(base.calculate(level)), f64::from(power.calculate(level))) as f32,
+            LevelValue::Exponent { base, power } => calcite_math::pow(
+                f64::from(base.calculate(level)),
+                f64::from(power.calculate(level)),
+            ) as f32,
             LevelValue::Fraction {
                 numerator,
                 denominator,
@@ -112,19 +115,51 @@ pub enum HitSubject {
 
 pub enum HitRequirement {
     Thundering(bool),
-    EntityIs { subject: HitSubject, entity_type: u32 },
-    SeesSky { subject: HitSubject, sees: bool },
-    BlockIn { tag: &'static str, sees_sky: Option<bool> },
+    EntityIs {
+        subject: HitSubject,
+        entity_type: u32,
+    },
+    SeesSky {
+        subject: HitSubject,
+        sees: bool,
+    },
+    BlockIn {
+        tag: &'static str,
+        sees_sky: Option<bool>,
+    },
     Direct(bool),
     Chance(LevelValue),
-    Flying { subject: HitSubject, flying: bool },
-    FallDistanceAtLeast { subject: HitSubject, min: f64 },
-    FallFlying { subject: HitSubject, flying: bool },
-    InWater { subject: HitSubject, in_water: bool },
-    Riding { subject: HitSubject },
-    IsPlayer { subject: HitSubject },
-    GameModeIn { subject: HitSubject, modes: &'static [&'static str] },
-    FoodLevel { subject: HitSubject, min: Option<i32>, max: Option<i32> },
+    Flying {
+        subject: HitSubject,
+        flying: bool,
+    },
+    FallDistanceAtLeast {
+        subject: HitSubject,
+        min: f64,
+    },
+    FallFlying {
+        subject: HitSubject,
+        flying: bool,
+    },
+    InWater {
+        subject: HitSubject,
+        in_water: bool,
+    },
+    Riding {
+        subject: HitSubject,
+    },
+    IsPlayer {
+        subject: HitSubject,
+    },
+    GameModeIn {
+        subject: HitSubject,
+        modes: &'static [&'static str],
+    },
+    FoodLevel {
+        subject: HitSubject,
+        min: Option<i32>,
+        max: Option<i32>,
+    },
     Not(&'static [HitRequirement]),
     AnyOf(&'static [&'static [HitRequirement]]),
     Loot(&'static str),
@@ -175,21 +210,50 @@ pub struct BlockReplacement {
 }
 
 pub enum EntityEffect {
-    Summon { kinds: HolderSet, join_team: bool },
-    Sound { sounds: &'static [SoundHolder], volume: FloatProvider, pitch: FloatProvider },
+    Summon {
+        kinds: HolderSet,
+        join_team: bool,
+    },
+    Sound {
+        sounds: &'static [SoundHolder],
+        volume: FloatProvider,
+        pitch: FloatProvider,
+    },
     Particles(ParticleSpawn),
     Disk(Disk),
-    ReplaceDisk { radius: LevelValue, height: LevelValue, replacement: BlockReplacement },
+    ReplaceDisk {
+        radius: LevelValue,
+        height: LevelValue,
+        replacement: BlockReplacement,
+    },
     ReplaceBlock(BlockReplacement),
     Explode(Blasting),
     Ignite(LevelValue),
-    MobEffect { effects: HolderSet, min_duration: LevelValue, max_duration: LevelValue, min_amplifier: LevelValue, max_amplifier: LevelValue },
-    Damage { damage_type: &'static str, min: LevelValue, max: LevelValue },
+    MobEffect {
+        effects: HolderSet,
+        min_duration: LevelValue,
+        max_duration: LevelValue,
+        min_amplifier: LevelValue,
+        max_amplifier: LevelValue,
+    },
+    Damage {
+        damage_type: &'static str,
+        min: LevelValue,
+        max: LevelValue,
+    },
     ItemDamage(LevelValue),
     Exhaustion(LevelValue),
-    Impulse { direction: [f64; 3], scale: [f64; 3], magnitude: LevelValue },
+    Impulse {
+        direction: [f64; 3],
+        scale: [f64; 3],
+        magnitude: LevelValue,
+    },
     RunFunction(&'static str),
-    SetBlockProperties { properties: &'static [(&'static str, &'static str)], offset: [i32; 3], game_event: Option<&'static str> },
+    SetBlockProperties {
+        properties: &'static [(&'static str, &'static str)],
+        offset: [i32; 3],
+        game_event: Option<&'static str>,
+    },
 }
 
 pub struct ConditionalHit {
@@ -206,12 +270,18 @@ pub struct TargetedHit {
 static LOOT_REQUIREMENTS: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
 
 pub fn note_loot_requirement(json: &'static str) -> &'static str {
-    LOOT_REQUIREMENTS.lock().expect("the loot requirement lock is never poisoned").push(json);
+    LOOT_REQUIREMENTS
+        .lock()
+        .expect("the loot requirement lock is never poisoned")
+        .push(json);
     json
 }
 
 pub fn loot_requirements() -> Vec<&'static str> {
-    LOOT_REQUIREMENTS.lock().expect("the loot requirement lock is never poisoned").clone()
+    LOOT_REQUIREMENTS
+        .lock()
+        .expect("the loot requirement lock is never poisoned")
+        .clone()
 }
 
 pub struct ChargingSounds {
@@ -229,14 +299,18 @@ pub enum HolderSet {
 impl HolderSet {
     pub fn contains(&self, registry: &str, id: u32) -> bool {
         match self {
-            HolderSet::Tag(tag) => tags().get(registry, tag).is_some_and(|entries| entries.contains(&id)),
+            HolderSet::Tag(tag) => tags()
+                .get(registry, tag)
+                .is_some_and(|entries| entries.contains(&id)),
             HolderSet::Direct(entries) => entries.contains(&id),
         }
     }
 
     pub fn members(&self, registry: &str) -> Vec<u32> {
         match self {
-            HolderSet::Tag(tag) => tags().get(registry, tag).map_or(Vec::new(), <[u32]>::to_vec),
+            HolderSet::Tag(tag) => tags()
+                .get(registry, tag)
+                .map_or(Vec::new(), <[u32]>::to_vec),
             HolderSet::Direct(entries) => entries.to_vec(),
         }
     }
@@ -263,7 +337,9 @@ pub fn install_enchantments(enchantments: Vec<(EnchantmentRules, EnchantmentAttr
 }
 
 fn enchantment(id: u32) -> &'static (EnchantmentRules, EnchantmentAttributes) {
-    &ENCHANTMENTS.get().expect("the world registries are loaded before enchantments are read")[id as usize]
+    &ENCHANTMENTS
+        .get()
+        .expect("the world registries are loaded before enchantments are read")[id as usize]
 }
 
 pub fn enchantment_rules(enchantment_id: u32) -> &'static EnchantmentRules {

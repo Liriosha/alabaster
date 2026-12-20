@@ -1,6 +1,6 @@
 use crate::BlockState;
-use crate::tag_flags;
 use crate::generated::{BLOCK_FACTORS, STATE_PHYSICS};
+use crate::tag_flags;
 
 const FLUID: u16 = 1;
 const FULL_UP_FACE: u16 = 2;

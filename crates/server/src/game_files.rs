@@ -24,7 +24,10 @@ fn server_jar(files: &Files) -> Result<(std::fs::File, Vec<u8>), String> {
     match calcite_gamefiles::cached(&jar) {
         Some(cached) => Ok(cached),
         None => {
-            log::info_from(MAIN_THREAD, &files.game_download.replace("{version}", VERSION));
+            log::info_from(
+                MAIN_THREAD,
+                &files.game_download.replace("{version}", VERSION),
+            );
             calcite_gamefiles::download(&http::agent(CONNECT_TIMEOUT, DOWNLOAD_TIMEOUT), &jar)
         }
     }

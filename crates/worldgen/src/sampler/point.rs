@@ -1,9 +1,9 @@
 use crate::context::SamplerContext;
 use crate::mth::{floor_f32, lerp};
-use calcite_math::{java_clamp, java_max, java_min};
 use crate::sampler::islands::island_density;
 use crate::sampler::ops::distance;
 use crate::sampler::{Node, NodeId, Program};
+use calcite_math::{java_clamp, java_max, java_min};
 
 impl Program {
     pub fn sample(&self, ctx: &mut SamplerContext, id: NodeId, x: i32, y: i32, z: i32) -> f32 {
@@ -25,9 +25,11 @@ impl Program {
                 xz_scale,
                 y_scale,
             } => {
-                let noise_x = f64::from(x) * xz_scale + f64::from(self.sample(ctx, *shift_x, x, y, z));
+                let noise_x =
+                    f64::from(x) * xz_scale + f64::from(self.sample(ctx, *shift_x, x, y, z));
                 let noise_y = f64::from(y) * y_scale;
-                let noise_z = f64::from(z) * xz_scale + f64::from(self.sample(ctx, *shift_z, x, y, z));
+                let noise_z =
+                    f64::from(z) * xz_scale + f64::from(self.sample(ctx, *shift_z, x, y, z));
                 self.noises[*noise as usize].get(noise_x, noise_y, noise_z)
             }
             Node::ShiftedXyz {
@@ -36,18 +38,27 @@ impl Program {
                 xz_scale,
                 y_scale,
             } => {
-                let noise_x = f64::from(x) * xz_scale + f64::from(self.sample(ctx, shift[0], x, y, z));
-                let noise_y = f64::from(y) * y_scale + f64::from(self.sample(ctx, shift[1], x, y, z));
-                let noise_z = f64::from(z) * xz_scale + f64::from(self.sample(ctx, shift[2], x, y, z));
+                let noise_x =
+                    f64::from(x) * xz_scale + f64::from(self.sample(ctx, shift[0], x, y, z));
+                let noise_y =
+                    f64::from(y) * y_scale + f64::from(self.sample(ctx, shift[1], x, y, z));
+                let noise_z =
+                    f64::from(z) * xz_scale + f64::from(self.sample(ctx, shift[2], x, y, z));
                 self.noises[*noise as usize].get(noise_x, noise_y, noise_z)
             }
             Node::ShiftB(noise) => {
-                self.noises[*noise as usize].get(f64::from(z) * 0.25, f64::from(x) * 0.25, 0.0) * 4.0
+                self.noises[*noise as usize].get(f64::from(z) * 0.25, f64::from(x) * 0.25, 0.0)
+                    * 4.0
             }
             Node::EndIslands => island_density(self.islands(), x, z),
-            Node::Distance([px, py, pz], metric) => {
-                distance(*metric, [px.wrapping_sub(x) as f32, py.wrapping_sub(y) as f32, pz.wrapping_sub(z) as f32])
-            }
+            Node::Distance([px, py, pz], metric) => distance(
+                *metric,
+                [
+                    px.wrapping_sub(x) as f32,
+                    py.wrapping_sub(y) as f32,
+                    pz.wrapping_sub(z) as f32,
+                ],
+            ),
             Node::Gradient(gradient) => gradient.compute(gradient.axis.choose(x, y, z)),
             Node::Map(input, op) => op.apply(self.sample(ctx, *input, x, y, z)),
             Node::Zip(left, right, op) => {
@@ -67,7 +78,9 @@ impl Program {
                 let value = self.sample(ctx, *input, x, y, z);
                 value * value * value
             }
-            Node::LeakyRelu(input, factor) => leaky_relu(self.sample(ctx, *input, x, y, z), *factor),
+            Node::LeakyRelu(input, factor) => {
+                leaky_relu(self.sample(ctx, *input, x, y, z), *factor)
+            }
             Node::Negate(input) => -self.sample(ctx, *input, x, y, z),
             Node::Squeeze(input) => squeeze(self.sample(ctx, *input, x, y, z)),
             Node::Add(left, right) => {
@@ -114,7 +127,9 @@ impl Program {
                 }
             }
             Node::ConstMax(input, value) => java_max(self.sample(ctx, *input, x, y, z), *value),
-            Node::Clamp(input, low, high) => java_clamp(self.sample(ctx, *input, x, y, z), *low, *high),
+            Node::Clamp(input, low, high) => {
+                java_clamp(self.sample(ctx, *input, x, y, z), *low, *high)
+            }
             Node::Lerp(alpha, first, second) => {
                 let alpha = self.sample(ctx, *alpha, x, y, z);
                 if alpha == 0.0 {
@@ -211,17 +226,31 @@ impl Program {
                     None => value,
                 }
             }
-            Node::Upscale { input, upscaler } => self.sample_upscaled(ctx, *input, upscaler, [x, y, z]),
-            Node::UpscaleNearest { input, cells } => self.sample_nearest(ctx, *input, *cells, [x, y, z]),
-            Node::WarpConst { input, offset } => {
-                self.sample(ctx, *input, x.wrapping_add(offset[0]), y.wrapping_add(offset[1]), z.wrapping_add(offset[2]))
+            Node::Upscale { input, upscaler } => {
+                self.sample_upscaled(ctx, *input, upscaler, [x, y, z])
             }
-            Node::WarpXz { input, offset_x, offset_z } => self.sample_warped_xz(ctx, [*input, *offset_x, *offset_z], [x, y, z]),
+            Node::UpscaleNearest { input, cells } => {
+                self.sample_nearest(ctx, *input, *cells, [x, y, z])
+            }
+            Node::WarpConst { input, offset } => self.sample(
+                ctx,
+                *input,
+                x.wrapping_add(offset[0]),
+                y.wrapping_add(offset[1]),
+                z.wrapping_add(offset[2]),
+            ),
+            Node::WarpXz {
+                input,
+                offset_x,
+                offset_z,
+            } => self.sample_warped_xz(ctx, [*input, *offset_x, *offset_z], [x, y, z]),
             Node::Warp { input, offsets } => self.sample_warped(ctx, *input, *offsets, [x, y, z]),
             Node::SliceX(input, slice) => self.sample(ctx, *input, *slice, y, z),
             Node::SliceY(input, slice) => self.sample(ctx, *input, x, *slice, z),
             Node::SliceZ(input, slice) => self.sample(ctx, *input, x, y, *slice),
-            Node::SliceXz(input, slice_x, slice_z) => self.sample(ctx, *input, *slice_x, y, *slice_z),
+            Node::SliceXz(input, slice_x, slice_z) => {
+                self.sample(ctx, *input, *slice_x, y, *slice_z)
+            }
             Node::FindTopSurface {
                 density,
                 upper_bound,

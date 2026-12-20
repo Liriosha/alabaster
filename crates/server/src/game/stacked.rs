@@ -10,7 +10,9 @@ fn accepts(ingredient: &[u32], item: u32) -> bool {
 
 impl Stacked {
     pub fn new() -> Stacked {
-        Stacked { amounts: Vec::new() }
+        Stacked {
+            amounts: Vec::new(),
+        }
     }
 
     pub fn account(&mut self, item: u32, count: i32) {
@@ -18,7 +20,10 @@ impl Stacked {
     }
 
     fn amount(&self, item: u32) -> i32 {
-        self.amounts.iter().find(|(known, _)| *known == item).map_or(0, |(_, count)| *count)
+        self.amounts
+            .iter()
+            .find(|(known, _)| *known == item)
+            .map_or(0, |(_, count)| *count)
     }
 
     fn add(&mut self, item: u32, count: i32) {
@@ -28,15 +33,27 @@ impl Stacked {
         }
     }
 
-    pub fn try_pick(&mut self, ingredients: &[Ingredient], capacity: i32, output: Option<&mut Vec<u32>>) -> bool {
+    pub fn try_pick(
+        &mut self,
+        ingredients: &[Ingredient],
+        capacity: i32,
+        output: Option<&mut Vec<u32>>,
+    ) -> bool {
         let mut picker = Picker::new(self, ingredients);
         picker.try_pick(self, capacity, output)
     }
 
-    pub fn try_pick_all(&mut self, ingredients: &[Ingredient], max_size: i32, output: Option<&mut Vec<u32>>) -> i32 {
+    pub fn try_pick_all(
+        &mut self,
+        ingredients: &[Ingredient],
+        max_size: i32,
+        output: Option<&mut Vec<u32>>,
+    ) -> i32 {
         let mut picker = Picker::new(self, ingredients);
         let mut min = 0;
-        let mut max = max_size.min(self.result_upper_bound(ingredients)).saturating_add(1);
+        let mut max = max_size
+            .min(self.result_upper_bound(ingredients))
+            .saturating_add(1);
         loop {
             let mid = (min + max) / 2;
             if picker.try_pick(self, mid, None) {
@@ -91,7 +108,12 @@ impl<'a> Picker<'a> {
         let items: Vec<u32> = stacked
             .amounts
             .iter()
-            .filter(|&&(item, count)| count > 0 && ingredients.iter().any(|ingredient| accepts(ingredient, item)))
+            .filter(|&&(item, count)| {
+                count > 0
+                    && ingredients
+                        .iter()
+                        .any(|ingredient| accepts(ingredient, item))
+            })
             .map(|&(item, _)| item)
             .collect();
         let pairs = items.len() * ingredients.len();
@@ -119,7 +141,12 @@ impl<'a> Picker<'a> {
         item * self.ingredients.len() + ingredient
     }
 
-    fn try_pick(&mut self, stacked: &mut Stacked, capacity: i32, output: Option<&mut Vec<u32>>) -> bool {
+    fn try_pick(
+        &mut self,
+        stacked: &mut Stacked,
+        capacity: i32,
+        output: Option<&mut Vec<u32>>,
+    ) -> bool {
         if capacity <= 0 {
             return true;
         }
@@ -185,7 +212,9 @@ impl<'a> Picker<'a> {
             if (length - 1) % 2 == 0 {
                 let next = (0..self.ingredients.len()).find(|&ingredient| {
                     let index = self.pair(last, ingredient);
-                    !self.visited_ingredients[ingredient] && self.connected[index] && !self.assigned[index]
+                    !self.visited_ingredients[ingredient]
+                        && self.connected[index]
+                        && !self.assigned[index]
                 });
                 if let Some(ingredient) = next {
                     self.visited_ingredients[ingredient] = true;
@@ -195,8 +224,9 @@ impl<'a> Picker<'a> {
                 if !self.satisfied[last] {
                     return Some(path);
                 }
-                let next = (0..self.items.len())
-                    .find(|&item| !self.visited_items[item] && self.assigned[self.pair(item, last)]);
+                let next = (0..self.items.len()).find(|&item| {
+                    !self.visited_items[item] && self.assigned[self.pair(item, last)]
+                });
                 if let Some(item) = next {
                     self.visited_items[item] = true;
                     path.push(item);

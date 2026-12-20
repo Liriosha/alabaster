@@ -4,7 +4,10 @@ mod triggers;
 
 use crate::brain::Activity;
 use crate::brain::behavior::BrainView;
-use crate::brain::keys::{ATTACK_TARGET, DIG_COOLDOWN, DISTURBANCE_LOCATION, LOOK_TARGET, NEAREST_ATTACKABLE, NEAREST_LIVING_ENTITIES, SNIFF_COOLDOWN};
+use crate::brain::keys::{
+    ATTACK_TARGET, DIG_COOLDOWN, DISTURBANCE_LOCATION, LOOK_TARGET, NEAREST_ATTACKABLE,
+    NEAREST_LIVING_ENTITIES, SNIFF_COOLDOWN,
+};
 use crate::brain::kinds::MemoryKind;
 use crate::brain::memory::{EntityRef, Memories, PositionTracker};
 use crate::brain::sensor::Sensor;
@@ -12,8 +15,13 @@ use crate::brain::sensors::NearestLivingEntitySensor;
 use crate::brain::view::BrainMob;
 
 pub use acts::{Digging, Emerging, Roar, Sniffing};
-pub use sonic_boom::{DURATION as SONIC_BOOM_DURATION, SONIC_BOOM_COOLDOWN_TICKS, SonicBoom, SonicBoomShot, set_sonic_boom_cooldown};
-pub use triggers::{DigCooldownSetter, ForceUnmount, SetRoarTarget, SetWardenLookTarget, TryToSniff};
+pub use sonic_boom::{
+    DURATION as SONIC_BOOM_DURATION, SONIC_BOOM_COOLDOWN_TICKS, SonicBoom, SonicBoomShot,
+    set_sonic_boom_cooldown,
+};
+pub use triggers::{
+    DigCooldownSetter, ForceUnmount, SetRoarTarget, SetWardenLookTarget, TryToSniff,
+};
 
 pub const STANDING: i32 = 0;
 pub const ROARING: i32 = 11;
@@ -35,8 +43,15 @@ pub const INVESTIGATE_CLOSE_ENOUGH: i32 = 2;
 pub const IDLE_WAIT: (i32, i32) = (30, 60);
 pub const ON_ATTACK_TARGET_SONIC_BOOM_COOLDOWN: i32 = 200;
 const DISTURBANCE_LOCATION_EXPIRY: i64 = 100;
-const ACTIVITY_ORDER: [Activity; 7] =
-    [Activity::Emerge, Activity::Dig, Activity::Roar, Activity::Fight, Activity::Investigate, Activity::Sniff, Activity::Idle];
+const ACTIVITY_ORDER: [Activity; 7] = [
+    Activity::Emerge,
+    Activity::Dig,
+    Activity::Roar,
+    Activity::Fight,
+    Activity::Investigate,
+    Activity::Sniff,
+    Activity::Idle,
+];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WardenSound {
@@ -87,7 +102,8 @@ pub trait WardenView: BrainMob {
 }
 
 pub fn update_activity<C: BrainView>(mob: &mut C) {
-    mob.mind_mut().set_active_activity_to_first_valid(&ACTIVITY_ORDER);
+    mob.mind_mut()
+        .set_active_activity_to_first_valid(&ACTIVITY_ORDER);
 }
 
 pub fn set_dig_cooldown(memories: &mut Memories) {
@@ -102,7 +118,11 @@ pub fn set_disturbance_location(memories: &mut Memories, position: [i32; 3], all
     }
     set_dig_cooldown(memories);
     memories.set_with_expiry(SNIFF_COOLDOWN, (), DISTURBANCE_LOCATION_EXPIRY);
-    memories.set_with_expiry(LOOK_TARGET, PositionTracker::Block(position), DISTURBANCE_LOCATION_EXPIRY);
+    memories.set_with_expiry(
+        LOOK_TARGET,
+        PositionTracker::Block(position),
+        DISTURBANCE_LOCATION_EXPIRY,
+    );
     memories.set_with_expiry(DISTURBANCE_LOCATION, position, DISTURBANCE_LOCATION_EXPIRY);
     memories.erase(MemoryKind::WalkTarget);
 }
@@ -120,7 +140,9 @@ pub fn set_attack_target(memories: &mut Memories, target: i32) {
 }
 
 pub fn attack_target<C: BrainView>(mob: &C) -> Option<i32> {
-    mob.memories().get_copy(ATTACK_TARGET).map(|EntityRef(id)| id)
+    mob.memories()
+        .get_copy(ATTACK_TARGET)
+        .map(|EntityRef(id)| id)
 }
 
 pub fn is_attack_target<C: BrainView>(mob: &C, id: i32) -> bool {
@@ -149,11 +171,20 @@ impl<C: WardenView> Sensor<C> for WardenEntitySensor {
 
     fn sense(&mut self, mob: &mut C) {
         Sensor::<C>::sense(&mut NearestLivingEntitySensor, mob);
-        let nearby = mob.memories().get(NEAREST_LIVING_ENTITIES).map(|living| living.0.clone()).unwrap_or_default();
-        let targetable: Vec<(i32, bool)> =
-            nearby.into_iter().filter(|&id| mob.can_target(id)).map(|id| (id, mob.combatant(id).is_some_and(|target| target.player))).collect();
+        let nearby = mob
+            .memories()
+            .get(NEAREST_LIVING_ENTITIES)
+            .map(|living| living.0.clone())
+            .unwrap_or_default();
+        let targetable: Vec<(i32, bool)> = nearby
+            .into_iter()
+            .filter(|&id| mob.can_target(id))
+            .map(|id| (id, mob.combatant(id).is_some_and(|target| target.player)))
+            .collect();
         let player = targetable.iter().find(|(_, player)| *player);
-        let found = player.or_else(|| targetable.iter().find(|(_, player)| !*player)).map(|&(id, _)| EntityRef(id));
+        let found = player
+            .or_else(|| targetable.iter().find(|(_, player)| !*player))
+            .map(|&(id, _)| EntityRef(id));
         mob.memories_mut().set_or_erase(NEAREST_ATTACKABLE, found);
     }
 }

@@ -18,9 +18,13 @@ impl Display for Tag {
             Tag::Float(value) => write!(out, "{}f", float_to_string(unsigned_zero_f32(*value))),
             Tag::Double(value) => write!(out, "{}d", double_to_string(unsigned_zero(*value))),
             Tag::String(value) => out.write_str(&quote_and_escape(value)),
-            Tag::ByteArray(values) => array(out, "[B;", values.iter().map(|value| format!("{value}B"))),
+            Tag::ByteArray(values) => {
+                array(out, "[B;", values.iter().map(|value| format!("{value}B")))
+            }
             Tag::IntArray(values) => array(out, "[I;", values.iter().map(i32::to_string)),
-            Tag::LongArray(values) => array(out, "[L;", values.iter().map(|value| format!("{value}L"))),
+            Tag::LongArray(values) => {
+                array(out, "[L;", values.iter().map(|value| format!("{value}L")))
+            }
             Tag::List(values) => array(out, "[", values.iter().map(Tag::to_string)),
             Tag::Compound(compound) => compound.fmt(out),
         }
@@ -29,8 +33,10 @@ impl Display for Tag {
 
 impl Display for Compound {
     fn fmt(&self, out: &mut Formatter<'_>) -> fmt::Result {
-        let mut entries: Vec<(Vec<u16>, &str, &Tag)> =
-            self.iter().map(|(key, tag)| (key.encode_utf16().collect(), key, tag)).collect();
+        let mut entries: Vec<(Vec<u16>, &str, &Tag)> = self
+            .iter()
+            .map(|(key, tag)| (key.encode_utf16().collect(), key, tag))
+            .collect();
         entries.sort_by(|left, right| left.0.cmp(&right.0));
         out.write_char('{')?;
         for (index, (_, key, tag)) in entries.into_iter().enumerate() {

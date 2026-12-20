@@ -27,14 +27,31 @@ fn modifier(value: &Value) -> ModifierDef {
         0 => ModifierDef::Filter(predicate(body.at(0))),
         1 => ModifierDef::Rarity(body.at(0).int()),
         2 => ModifierDef::RandomChance(body.at(0).float()),
-        3 => ModifierDef::SurfaceRelative { heightmap: heightmap(body.at(0)), min: body.at(1).int(), max: body.at(2).int() },
+        3 => ModifierDef::SurfaceRelative {
+            heightmap: heightmap(body.at(0)),
+            min: body.at(1).int(),
+            max: body.at(2).int(),
+        },
         4 => ModifierDef::SurfaceWaterDepth(body.at(0).int()),
         5 => ModifierDef::Biome,
         6 => ModifierDef::Count(int_def(body.at(0))),
-        7 => ModifierDef::NoiseBasedCount { ratio: body.at(0).int(), factor: body.at(1).double(), offset: body.at(2).double() },
-        8 => ModifierDef::NoiseThresholdCount { level: body.at(0).double(), below: body.at(1).int(), above: body.at(2).int() },
+        7 => ModifierDef::NoiseBasedCount {
+            ratio: body.at(0).int(),
+            factor: body.at(1).double(),
+            offset: body.at(2).double(),
+        },
+        8 => ModifierDef::NoiseThresholdCount {
+            level: body.at(0).double(),
+            below: body.at(1).int(),
+            above: body.at(2).int(),
+        },
         9 => ModifierDef::CountOnEveryLayer(int_def(body.at(0))),
-        10 => ModifierDef::Cuboid { xz_size: int_def(body.at(0)), y_size: int_def(body.at(1)), edges: body.at(2).boolean(), interior: body.at(3).boolean() },
+        10 => ModifierDef::Cuboid {
+            xz_size: int_def(body.at(0)),
+            y_size: int_def(body.at(1)),
+            edges: body.at(2).boolean(),
+            interior: body.at(3).boolean(),
+        },
         11 => ModifierDef::EnvironmentScan {
             up: body.at(0).text() == "up",
             target: predicate(body.at(1)),
@@ -44,7 +61,11 @@ fn modifier(value: &Value) -> ModifierDef {
         12 => ModifierDef::Heightmap(heightmap(body.at(0))),
         13 => ModifierDef::HeightRange(height_def(body.at(0))),
         14 => ModifierDef::InSquare,
-        15 => ModifierDef::Offset([int_def(body.at(0)), int_def(body.at(1)), int_def(body.at(2))]),
+        15 => ModifierDef::Offset([
+            int_def(body.at(0)),
+            int_def(body.at(1)),
+            int_def(body.at(2)),
+        ]),
         16 => ModifierDef::RandomlySelected(placement(body.at(0))),
         _ => ModifierDef::Fixed(leak::slice(body.at(0).items().iter().map(offset).collect())),
     }

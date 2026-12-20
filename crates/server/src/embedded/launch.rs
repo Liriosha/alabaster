@@ -70,16 +70,38 @@ impl EmbeddedSettings {
         if self.variable.is_empty() || self.line_prefix.is_empty() {
             return Err("embedded variable and line-prefix must not be empty".to_owned());
         }
-        self.bind_address.parse::<IpAddr>().map_err(|error| format!("embedded bind-address {}: {error}", self.bind_address))?;
-        self.lan_group.parse::<Ipv4Addr>().map_err(|error| format!("embedded lan-group {}: {error}", self.lan_group))?;
-        if [self.operator_level, self.function_level, self.owner_level, self.guest_command_level].iter().any(|&level| level > MAX_LEVEL) {
-            return Err(format!("embedded permission levels must be at most {MAX_LEVEL}"));
+        self.bind_address
+            .parse::<IpAddr>()
+            .map_err(|error| format!("embedded bind-address {}: {error}", self.bind_address))?;
+        self.lan_group
+            .parse::<Ipv4Addr>()
+            .map_err(|error| format!("embedded lan-group {}: {error}", self.lan_group))?;
+        if [
+            self.operator_level,
+            self.function_level,
+            self.owner_level,
+            self.guest_command_level,
+        ]
+        .iter()
+        .any(|&level| level > MAX_LEVEL)
+        {
+            return Err(format!(
+                "embedded permission levels must be at most {MAX_LEVEL}"
+            ));
         }
-        if self.max_players <= 0 || self.min_distance < 0 || self.starting_view_distance < 0 || self.starting_simulation_distance < 0 {
-            return Err("embedded max-players must be above 0 and distances not negative".to_owned());
+        if self.max_players <= 0
+            || self.min_distance < 0
+            || self.starting_view_distance < 0
+            || self.starting_simulation_distance < 0
+        {
+            return Err(
+                "embedded max-players must be above 0 and distances not negative".to_owned(),
+            );
         }
         if self.lan_interval_millis == 0 || self.loading_report_millis == 0 {
-            return Err("embedded lan-interval-millis and loading-report-millis must be above 0".to_owned());
+            return Err(
+                "embedded lan-interval-millis and loading-report-millis must be above 0".to_owned(),
+            );
         }
         Ok(())
     }
@@ -87,8 +109,15 @@ impl EmbeddedSettings {
 
 impl ClientOptions {
     pub fn validate(&self) -> Result<(), String> {
-        if self.view_distance < 0 || self.simulation_distance < 0 || !self.entity_distance_scaling.is_finite() || self.entity_distance_scaling < 0.0 {
-            return Err("options need distances and an entity distance scaling that are not negative".to_owned());
+        if self.view_distance < 0
+            || self.simulation_distance < 0
+            || !self.entity_distance_scaling.is_finite()
+            || self.entity_distance_scaling < 0.0
+        {
+            return Err(
+                "options need distances and an entity distance scaling that are not negative"
+                    .to_owned(),
+            );
         }
         Ok(())
     }
@@ -107,18 +136,29 @@ impl Embedded {
             return Ok(None);
         };
         let variable = &settings.variable;
-        let value = value.into_string().map_err(|_| format!("{variable} is not Unicode"))?;
+        let value = value
+            .into_string()
+            .map_err(|_| format!("{variable} is not Unicode"))?;
         let text = if value.trim_start().starts_with('{') {
             value
         } else {
-            fs::read_to_string(&value).map_err(|error| format!("{variable} names {value}: {error}"))?
+            fs::read_to_string(&value)
+                .map_err(|error| format!("{variable} names {value}: {error}"))?
         };
-        let launch: Launch = serde_json::from_str(&text).map_err(|error| format!("{variable}: {error}"))?;
+        let launch: Launch =
+            serde_json::from_str(&text).map_err(|error| format!("{variable}: {error}"))?;
         if !valid_player_name(&launch.owner.name) {
-            return Err(format!("{variable}: invalid owner name {:?}", launch.owner.name));
+            return Err(format!(
+                "{variable}: invalid owner name {:?}",
+                launch.owner.name
+            ));
         }
-        let id = parse_uuid(&launch.owner.id).map_err(|error| format!("{variable}: owner id: {error}"))?;
-        launch.options.validate().map_err(|error| format!("{variable}: {error}"))?;
+        let id = parse_uuid(&launch.owner.id)
+            .map_err(|error| format!("{variable}: owner id: {error}"))?;
+        launch
+            .options
+            .validate()
+            .map_err(|error| format!("{variable}: {error}"))?;
         if launch.status_radius < 0 {
             return Err(format!("{variable}: negative status_radius"));
         }
@@ -126,10 +166,18 @@ impl Embedded {
             .owner
             .properties
             .into_iter()
-            .map(|property| Property { name: property.name, value: property.value, signature: property.signature })
+            .map(|property| Property {
+                name: property.name,
+                value: property.value,
+                signature: property.signature,
+            })
             .collect();
         Ok(Some(Embedded {
-            owner: Profile { id, name: launch.owner.name, properties },
+            owner: Profile {
+                id,
+                name: launch.owner.name,
+                properties,
+            },
             client_jar: launch.client_jar,
             options: launch.options,
             status_radius: launch.status_radius,

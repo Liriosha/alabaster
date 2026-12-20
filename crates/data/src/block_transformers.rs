@@ -38,5 +38,10 @@ pub fn install_block_transformers(transformers: Vec<&'static [TransformData]>) {
 }
 
 pub fn block_transformer(id: u32) -> &'static [TransformData] {
-    BLOCK_TRANSFORMERS.get().expect("the world registries are loaded before block transformers are read").get(id as usize).copied().unwrap_or(&[])
+    BLOCK_TRANSFORMERS
+        .get()
+        .expect("the world registries are loaded before block transformers are read")
+        .get(id as usize)
+        .copied()
+        .unwrap_or(&[])
 }

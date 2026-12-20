@@ -1,11 +1,11 @@
 use calcite_ai::{MoveControl, PlayerGlimpse};
-use calcite_data::{BlockState, FluidType};
 use calcite_data::attribute_ids::{FOLLOW_RANGE, STEP_HEIGHT};
-use calcite_physics::BlockEntityShape;
+use calcite_data::{BlockState, FluidType};
 use calcite_pathfinding::{
-    Aabb, MobBody as PathBody, NavigationKind, NavigationLevel, NavigationMob, PathNavigation, PathType, PathWorld,
-    Path, PathfinderMob, PathfindingMalus,
+    Aabb, MobBody as PathBody, NavigationKind, NavigationLevel, NavigationMob, Path,
+    PathNavigation, PathType, PathWorld, PathfinderMob, PathfindingMalus,
 };
+use calcite_physics::BlockEntityShape;
 use calcite_random::{LegacyRandom, RandomSource};
 
 use super::MobState;
@@ -32,7 +32,12 @@ pub struct Fall {
     pub difficulty: u8,
 }
 
-pub fn stop_in_place(path: &mut PathNavigation, living: &mut Living, delta: &mut [f64; 3], leash: Option<&mut Leash>) {
+pub fn stop_in_place(
+    path: &mut PathNavigation,
+    living: &mut Living,
+    delta: &mut [f64; 3],
+    leash: Option<&mut Leash>,
+) {
     path.stop();
     living.xxa = 0.0;
     living.yya = 0.0;
@@ -45,9 +50,19 @@ pub fn stop_in_place(path: &mut PathNavigation, living: &mut Living, delta: &mut
 }
 
 pub fn stop_entity_in_place(entity: &mut Entity) {
-    let Entity { behavior, body, leash, .. } = entity;
+    let Entity {
+        behavior,
+        body,
+        leash,
+        ..
+    } = entity;
     let mob = super::mob_mut(behavior);
-    stop_in_place(&mut mob.navigation.path, &mut mob.living, &mut body.delta, leash.as_mut());
+    stop_in_place(
+        &mut mob.navigation.path,
+        &mut mob.living,
+        &mut body.delta,
+        leash.as_mut(),
+    );
 }
 
 fn comfortable_fall_distance(allowed_damage: f32) -> i32 {
@@ -61,7 +76,8 @@ pub fn max_fall_distance(fall: &Fall) -> i32 {
     if calcite_data::entity_types()[fall.kind].name == CREEPER {
         return comfortable_fall_distance(fall.health - 1.0);
     }
-    let sacrifice = (fall.health - fall.max_health * SACRIFICED_HEALTH) as i32 - (HARD - i32::from(fall.difficulty)) * SACRIFICE_PER_DIFFICULTY;
+    let sacrifice = (fall.health - fall.max_health * SACRIFICED_HEALTH) as i32
+        - (HARD - i32::from(fall.difficulty)) * SACRIFICE_PER_DIFFICULTY;
     comfortable_fall_distance(sacrifice.max(0) as f32)
 }
 
@@ -81,7 +97,10 @@ pub struct WaterHooks {
 }
 
 pub fn water_hooks(restored: Option<f32>, on_fire: bool, soaking: &Soaking) -> Option<WaterHooks> {
-    restored.map(|restored| WaterHooks { lifted: on_fire || soaking.in_water, restored })
+    restored.map(|restored| WaterHooks {
+        lifted: on_fire || soaking.in_water,
+        restored,
+    })
 }
 
 impl Navigation {
@@ -121,7 +140,12 @@ pub struct Footing {
     pub max_fall_distance: i32,
 }
 
-pub fn footing(entity: &Entity, mob: &MobState, around: (&Entities, &[PlayerGlimpse]), difficulty: u8) -> Footing {
+pub fn footing(
+    entity: &Entity,
+    mob: &MobState,
+    around: (&Entities, &[PlayerGlimpse]),
+    difficulty: u8,
+) -> Footing {
     let fall = Fall {
         kind: entity.kind,
         targeting: super::hostility::checked_target(entity, around, difficulty).is_some(),
@@ -140,7 +164,11 @@ pub fn footing(entity: &Entity, mob: &MobState, around: (&Entities, &[PlayerGlim
 }
 
 fn follow_range(living: &Living) -> f64 {
-    if living.attributes.has_attribute(FOLLOW_RANGE) { living.attributes.base(FOLLOW_RANGE) } else { 0.0 }
+    if living.attributes.has_attribute(FOLLOW_RANGE) {
+        living.attributes.base(FOLLOW_RANGE)
+    } else {
+        0.0
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -151,13 +179,19 @@ pub struct LevelView<'a> {
 
 impl LevelView<'_> {
     fn loaded(&self, chunk_x: i32, chunk_z: i32) -> bool {
-        matches!(self.world.chunk(self.level, chunk_x, chunk_z), ChunkState::Loaded(_))
+        matches!(
+            self.world.chunk(self.level, chunk_x, chunk_z),
+            ChunkState::Loaded(_)
+        )
     }
 }
 
 impl PathWorld for LevelView<'_> {
     fn block_state(&self, x: i32, y: i32, z: i32) -> BlockState {
-        let rewound = self.world.levels[self.level].rewound.as_ref().and_then(|rewound| rewound.block([x, y, z]));
+        let rewound = self.world.levels[self.level]
+            .rewound
+            .as_ref()
+            .and_then(|rewound| rewound.block([x, y, z]));
         rewound.unwrap_or_else(|| self.world.block_state(self.level, [x, y, z]))
     }
 
@@ -171,7 +205,10 @@ impl PathWorld for LevelView<'_> {
 
     fn block_entity_shape(&self, pos: [i32; 3]) -> Option<BlockEntityShape> {
         let level = &self.world.levels[self.level];
-        let rewound = level.rewound.as_ref().and_then(|rewound| rewound.block_entity_shape(pos));
+        let rewound = level
+            .rewound
+            .as_ref()
+            .and_then(|rewound| rewound.block_entity_shape(pos));
         rewound.unwrap_or_else(|| level.block_entity_collision(pos))
     }
 
@@ -208,8 +245,13 @@ impl PathWorld for Region<'_> {
 
     fn block_entity_shape(&self, pos: [i32; 3]) -> Option<BlockEntityShape> {
         let (chunk_x, chunk_z) = (pos[0] >> 4, pos[2] >> 4);
-        let inside = (self.min_chunk[0]..=self.max_chunk[0]).contains(&chunk_x) && (self.min_chunk[1]..=self.max_chunk[1]).contains(&chunk_z);
-        if inside { PathWorld::block_entity_shape(&self.view, pos) } else { None }
+        let inside = (self.min_chunk[0]..=self.max_chunk[0]).contains(&chunk_x)
+            && (self.min_chunk[1]..=self.max_chunk[1]).contains(&chunk_z);
+        if inside {
+            PathWorld::block_entity_shape(&self.view, pos)
+        } else {
+            None
+        }
     }
 
     fn capture_path_debug(&self) -> bool {
@@ -250,7 +292,10 @@ impl NavigationLevel for LevelView<'_> {
 
     fn game_time(&self) -> i64 {
         let level = &self.world.levels[self.level];
-        level.rewound.as_ref().map_or_else(|| level.game_time(), |rewound| rewound.game_time)
+        level
+            .rewound
+            .as_ref()
+            .map_or_else(|| level.game_time(), |rewound| rewound.game_time)
     }
 
     fn has_chunk(&self, chunk_x: i32, chunk_z: i32) -> bool {

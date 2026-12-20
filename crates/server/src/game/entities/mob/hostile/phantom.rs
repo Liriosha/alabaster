@@ -1,5 +1,6 @@
 use calcite_ai::{
-    LookStyle, MoveStyle, PHANTOM_START_SPEED, PhantomAttackPlayerTargetGoal, PhantomAttackStrategyGoal, PhantomCircleAroundAnchorGoal, PhantomPhase, PhantomSweepAttackGoal,
+    LookStyle, MoveStyle, PHANTOM_START_SPEED, PhantomAttackPlayerTargetGoal,
+    PhantomAttackStrategyGoal, PhantomCircleAroundAnchorGoal, PhantomPhase, PhantomSweepAttackGoal,
 };
 use calcite_data::attribute_ids::ATTACK_DAMAGE;
 use calcite_data::entity_data_ids::PHANTOM_ID_SIZE;
@@ -78,18 +79,25 @@ pub fn dimensions(adult: Dimensions, data: &SynchedData) -> Dimensions {
 }
 
 pub fn register_goals(mob: &mut MobState) {
-    mob.controls.movement.style = MoveStyle::Phantom { speed: PHANTOM_START_SPEED };
+    mob.controls.movement.style = MoveStyle::Phantom {
+        speed: PHANTOM_START_SPEED,
+    };
     mob.controls.look.style = LookStyle::Still;
     mob.controls.body.rigid = true;
     let goals = &mut mob.selectors.goals;
     goals.add_goal(1, Box::new(PhantomAttackStrategyGoal::default()));
     goals.add_goal(2, Box::new(PhantomSweepAttackGoal::default()));
     goals.add_goal(3, Box::new(PhantomCircleAroundAnchorGoal::default()));
-    mob.selectors.targets.add_goal(1, Box::new(PhantomAttackPlayerTargetGoal::default()));
+    mob.selectors
+        .targets
+        .add_goal(1, Box::new(PhantomAttackPlayerTargetGoal::default()));
 }
 
 pub fn is_phantom(entity: &Entity) -> bool {
-    matches!(state(entity).map(|mob| &mob.kind), Some(MobKind::Hostile(Hostile::Phantom(_))))
+    matches!(
+        state(entity).map(|mob| &mob.kind),
+        Some(MobKind::Hostile(Hostile::Phantom(_)))
+    )
 }
 
 pub fn flapping(entity: &Entity) -> bool {

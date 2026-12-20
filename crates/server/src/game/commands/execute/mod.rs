@@ -21,15 +21,22 @@ pub fn executors() -> Vec<(String, Executor)> {
 
 pub fn suggesters() -> Vec<(String, Suggester)> {
     let mut list: Vec<(String, Suggester)> = vec![
-        ("execute store result score targets".to_owned(), suggest_holders),
-        ("execute store success score targets".to_owned(), suggest_holders),
+        (
+            "execute store result score targets".to_owned(),
+            suggest_holders,
+        ),
+        (
+            "execute store success score targets".to_owned(),
+            suggest_holders,
+        ),
         ("execute store result bossbar id".to_owned(), suggest_bars),
         ("execute store success bossbar id".to_owned(), suggest_bars),
     ];
     for condition in CONDITIONS {
         list.push((format!("execute {condition} score target"), suggest_holders));
         for comparison in COMPARISONS {
-            let path = format!("execute {condition} score target targetObjective {comparison} source");
+            let path =
+                format!("execute {condition} score target targetObjective {comparison} source");
             list.push((path, suggest_holders));
         }
     }
@@ -44,6 +51,9 @@ pub fn modifiers() -> Vec<(String, Modifier)> {
     let mut list = modifiers::modifiers();
     list.extend(conditions::conditions().modifiers);
     list.extend(store::modifiers());
-    list.push(("execute summon entity".to_owned(), super::summon::summon_and_redirect));
+    list.push((
+        "execute summon entity".to_owned(),
+        super::summon::summon_and_redirect,
+    ));
     list
 }

@@ -19,7 +19,9 @@ pub fn structure_sets() -> &'static [StructureSetDef] {
 }
 
 pub fn structure_index(name: &str) -> Option<usize> {
-    structures().iter().position(|structure| structure.name == name)
+    structures()
+        .iter()
+        .position(|structure| structure.name == name)
 }
 
 pub fn set_index(name: &str) -> Option<usize> {
@@ -28,7 +30,10 @@ pub fn set_index(name: &str) -> Option<usize> {
 
 pub fn pool(id: PoolId) -> Option<&'static PoolDef> {
     let tables = &tables().structures;
-    tables.pool_index.get(&id).map(|&index| &tables.pools[index])
+    tables
+        .pool_index
+        .get(&id)
+        .map(|&index| &tables.pools[index])
 }
 
 pub fn pools() -> &'static [PoolDef] {
@@ -44,17 +49,29 @@ pub fn empty_pool() -> PoolId {
 }
 
 pub fn biome_tag(name: &str) -> Vec<Biome> {
-    calcite_data::tags().get(BIOME_REGISTRY, name).unwrap_or(&[]).iter().map(|&id| id as Biome).collect()
+    calcite_data::tags()
+        .get(BIOME_REGISTRY, name)
+        .unwrap_or(&[])
+        .iter()
+        .map(|&id| id as Biome)
+        .collect()
 }
 
 pub fn structure_tag(name: &str) -> Option<Vec<u16>> {
-    calcite_data::tags().get(STRUCTURE_REGISTRY, name).map(|members| members.iter().map(|&id| id as u16).collect())
+    calcite_data::tags()
+        .get(STRUCTURE_REGISTRY, name)
+        .map(|members| members.iter().map(|&id| id as u16).collect())
 }
 
 pub fn structure_set_tag(name: &str) -> Option<Vec<usize>> {
-    calcite_data::tags().get(STRUCTURE_SET_REGISTRY, name).map(|members| members.iter().map(|&id| id as usize).collect())
+    calcite_data::tags()
+        .get(STRUCTURE_SET_REGISTRY, name)
+        .map(|members| members.iter().map(|&id| id as usize).collect())
 }
 
 pub fn structure_tag_names() -> Vec<String> {
-    calcite_data::tags().names(STRUCTURE_REGISTRY).map(str::to_owned).collect()
+    calcite_data::tags()
+        .names(STRUCTURE_REGISTRY)
+        .map(str::to_owned)
+        .collect()
 }

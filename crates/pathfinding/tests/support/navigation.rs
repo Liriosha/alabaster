@@ -1,5 +1,8 @@
 use calcite_data::{Block, BlockState};
-use calcite_pathfinding::{MobBody, NavigationKind, NavigationLevel, NavigationMob, PathNavigation, PathType, PathfinderMob};
+use calcite_pathfinding::{
+    MobBody, NavigationKind, NavigationLevel, NavigationMob, PathNavigation, PathType,
+    PathfinderMob,
+};
 
 use super::level::{Layout, Region};
 use super::mob::TestMob;
@@ -72,7 +75,9 @@ impl NavigationLevel for NavLevel<'_> {
 
     fn block_state(&self, x: i32, y: i32, z: i32) -> BlockState {
         if y < self.layout.min_y || y >= self.layout.min_y + self.layout.height {
-            return Block::from_name("minecraft:void_air").expect("void air is a block").default_state();
+            return Block::from_name("minecraft:void_air")
+                .expect("void air is a block")
+                .default_state();
         }
         self.layout.layout(x, y, z)
     }
@@ -102,8 +107,12 @@ pub fn kind(name: &str) -> NavigationKind {
     match name {
         "ground" => NavigationKind::Ground,
         "climber" => NavigationKind::WallClimber,
-        "water" => NavigationKind::WaterBound { allow_breaching: false },
-        "dolphin" => NavigationKind::WaterBound { allow_breaching: true },
+        "water" => NavigationKind::WaterBound {
+            allow_breaching: false,
+        },
+        "dolphin" => NavigationKind::WaterBound {
+            allow_breaching: true,
+        },
         "flying" => NavigationKind::Flying,
         "amphibious" => NavigationKind::Amphibious,
         "strider" => NavigationKind::Strider,

@@ -162,88 +162,197 @@ impl Preset {
     }
 }
 
-pub const INT: Schema = Schema::Int(IntRange { min: i32::MIN, max: i32::MAX, message: None });
-pub const NON_NEGATIVE_INT: Schema = Schema::Int(IntRange { min: 0, max: i32::MAX, message: Some(RangeMessage::NonNegative) });
-pub const POSITIVE_INT: Schema = Schema::Int(IntRange { min: 1, max: i32::MAX, message: Some(RangeMessage::Positive) });
-pub const FLOAT: Schema = Schema::Float(FloatRange { min: f32::NEG_INFINITY, max: f32::INFINITY, min_exclusive: false, message: None });
-pub const NON_NEGATIVE_FLOAT: Schema = Schema::Float(FloatRange { min: 0.0, max: f32::MAX, min_exclusive: false, message: Some(RangeMessage::NonNegative) });
-pub const POSITIVE_FLOAT: Schema = Schema::Float(FloatRange { min: 0.0, max: f32::MAX, min_exclusive: true, message: Some(RangeMessage::Positive) });
-pub const DOUBLE: Schema = Schema::Double(DoubleRange { min: f64::NEG_INFINITY, max: f64::INFINITY, message: None });
+pub const INT: Schema = Schema::Int(IntRange {
+    min: i32::MIN,
+    max: i32::MAX,
+    message: None,
+});
+pub const NON_NEGATIVE_INT: Schema = Schema::Int(IntRange {
+    min: 0,
+    max: i32::MAX,
+    message: Some(RangeMessage::NonNegative),
+});
+pub const POSITIVE_INT: Schema = Schema::Int(IntRange {
+    min: 1,
+    max: i32::MAX,
+    message: Some(RangeMessage::Positive),
+});
+pub const FLOAT: Schema = Schema::Float(FloatRange {
+    min: f32::NEG_INFINITY,
+    max: f32::INFINITY,
+    min_exclusive: false,
+    message: None,
+});
+pub const NON_NEGATIVE_FLOAT: Schema = Schema::Float(FloatRange {
+    min: 0.0,
+    max: f32::MAX,
+    min_exclusive: false,
+    message: Some(RangeMessage::NonNegative),
+});
+pub const POSITIVE_FLOAT: Schema = Schema::Float(FloatRange {
+    min: 0.0,
+    max: f32::MAX,
+    min_exclusive: true,
+    message: Some(RangeMessage::Positive),
+});
+pub const DOUBLE: Schema = Schema::Double(DoubleRange {
+    min: f64::NEG_INFINITY,
+    max: f64::INFINITY,
+    message: None,
+});
 
 pub const fn int_range(min: i32, max: i32) -> Schema {
-    Schema::Int(IntRange { min, max, message: Some(RangeMessage::Within) })
+    Schema::Int(IntRange {
+        min,
+        max,
+        message: Some(RangeMessage::Within),
+    })
 }
 
 pub const fn codec_int_range(min: i32, max: i32) -> Schema {
-    Schema::Int(IntRange { min, max, message: Some(RangeMessage::Outside) })
+    Schema::Int(IntRange {
+        min,
+        max,
+        message: Some(RangeMessage::Outside),
+    })
 }
 
 pub const fn float_range(min: f32, max: f32) -> Schema {
-    Schema::Float(FloatRange { min, max, min_exclusive: false, message: Some(RangeMessage::Within) })
+    Schema::Float(FloatRange {
+        min,
+        max,
+        min_exclusive: false,
+        message: Some(RangeMessage::Within),
+    })
 }
 
 pub const fn codec_float_range(min: f32, max: f32) -> Schema {
-    Schema::Float(FloatRange { min, max, min_exclusive: false, message: Some(RangeMessage::Outside) })
+    Schema::Float(FloatRange {
+        min,
+        max,
+        min_exclusive: false,
+        message: Some(RangeMessage::Outside),
+    })
 }
 
 pub const fn codec_double_range(min: f64, max: f64) -> Schema {
-    Schema::Double(DoubleRange { min, max, message: Some(RangeMessage::Outside) })
+    Schema::Double(DoubleRange {
+        min,
+        max,
+        message: Some(RangeMessage::Outside),
+    })
 }
 
 pub const fn list(element: &'static Schema) -> Schema {
-    Schema::List(ListShape { element, min: 0, max: usize::MAX })
+    Schema::List(ListShape {
+        element,
+        min: 0,
+        max: usize::MAX,
+    })
 }
 
 pub const fn non_empty_list(element: &'static Schema) -> Schema {
-    Schema::List(ListShape { element, min: 1, max: usize::MAX })
+    Schema::List(ListShape {
+        element,
+        min: 1,
+        max: usize::MAX,
+    })
 }
 
 pub const fn reference(registry: &'static str) -> Schema {
-    Schema::Reference(Reference { registry, inline: None, kind: ReferenceKind::File })
+    Schema::Reference(Reference {
+        registry,
+        inline: None,
+        kind: ReferenceKind::File,
+    })
 }
 
 pub const fn fixed_reference(registry: &'static str) -> Schema {
-    Schema::Reference(Reference { registry, inline: None, kind: ReferenceKind::Fixed })
+    Schema::Reference(Reference {
+        registry,
+        inline: None,
+        kind: ReferenceKind::Fixed,
+    })
 }
 
 pub const fn by_name(registry: &'static str) -> Schema {
-    Schema::Reference(Reference { registry, inline: None, kind: ReferenceKind::ByName })
+    Schema::Reference(Reference {
+        registry,
+        inline: None,
+        kind: ReferenceKind::ByName,
+    })
 }
 
 pub const fn holder(registry: &'static str, inline: &'static Schema) -> Schema {
-    Schema::Reference(Reference { registry, inline: Some(inline), kind: ReferenceKind::File })
+    Schema::Reference(Reference {
+        registry,
+        inline: Some(inline),
+        kind: ReferenceKind::File,
+    })
 }
 
 pub const fn required(name: &'static str, schema: &'static Schema) -> Field {
-    Field { name, schema, presence: Presence::Required }
+    Field {
+        name,
+        schema,
+        presence: Presence::Required,
+    }
 }
 
 pub const fn optional(name: &'static str, schema: &'static Schema) -> Field {
-    Field { name, schema, presence: Presence::Optional }
+    Field {
+        name,
+        schema,
+        presence: Presence::Optional,
+    }
 }
 
 pub const fn defaulted(name: &'static str, schema: &'static Schema, preset: Preset) -> Field {
-    Field { name, schema, presence: Presence::Default(preset) }
+    Field {
+        name,
+        schema,
+        presence: Presence::Default(preset),
+    }
 }
 
 pub const fn filtered(name: &'static str, schema: &'static Schema, preset: Preset) -> Field {
-    Field { name, schema, presence: Presence::Filtered(preset) }
+    Field {
+        name,
+        schema,
+        presence: Presence::Filtered(preset),
+    }
 }
 
 pub const fn always(name: &'static str, schema: &'static Schema, preset: Preset) -> Field {
-    Field { name, schema, presence: Presence::Always(preset) }
+    Field {
+        name,
+        schema,
+        presence: Presence::Always(preset),
+    }
 }
 
 pub const fn lenient(name: &'static str, schema: &'static Schema, preset: Preset) -> Field {
-    Field { name, schema, presence: Presence::Lenient(preset) }
+    Field {
+        name,
+        schema,
+        presence: Presence::Lenient(preset),
+    }
 }
 
 pub const fn lenient_optional(name: &'static str, schema: &'static Schema) -> Field {
-    Field { name, schema, presence: Presence::LenientOptional }
+    Field {
+        name,
+        schema,
+        presence: Presence::LenientOptional,
+    }
 }
 
 pub const fn inline(schema: &'static Schema) -> Field {
-    Field { name: "", schema, presence: Presence::Inline }
+    Field {
+        name: "",
+        schema,
+        presence: Presence::Inline,
+    }
 }
 
 pub const fn case(name: &'static str, body: &'static Schema) -> Case {

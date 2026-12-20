@@ -15,14 +15,27 @@ const WATER_REACH: i32 = 4;
 
 impl Level {
     pub(in crate::world) fn farmland_random_tick(&mut self, state: BlockState, [x, y, z]: Pos) {
-        let moisture: usize = value(state, MOISTURE).and_then(|moisture| moisture.parse().ok()).unwrap_or(0);
+        let moisture: usize = value(state, MOISTURE)
+            .and_then(|moisture| moisture.parse().ok())
+            .unwrap_or(0);
         if self.near_water([x, y, z]) || self.is_raining_at([x, y + 1, z]) {
             if moisture < WET {
-                self.set_block([x, y, z], with(state, MOISTURE, &WET.to_string()), UPDATE_CLIENTS);
+                self.set_block(
+                    [x, y, z],
+                    with(state, MOISTURE, &WET.to_string()),
+                    UPDATE_CLIENTS,
+                );
             }
         } else if moisture > 0 {
-            self.set_block([x, y, z], with(state, MOISTURE, &(moisture - 1).to_string()), UPDATE_CLIENTS);
-        } else if !known().maintains_farmland.contains(self.block([x, y + 1, z])) {
+            self.set_block(
+                [x, y, z],
+                with(state, MOISTURE, &(moisture - 1).to_string()),
+                UPDATE_CLIENTS,
+            );
+        } else if !known()
+            .maintains_farmland
+            .contains(self.block([x, y + 1, z]))
+        {
             self.turn_to_base_block(state, [x, y, z]);
         }
     }
@@ -46,14 +59,20 @@ impl Level {
     fn turn_into(&mut self, state: BlockState, pos: Pos, base: Block) {
         self.push_entities_up(state, base.default_state(), pos);
         self.set_block(pos, base.default_state(), UPDATE_ALL);
-        self.block_game_event(BLOCK_CHANGE, pos, Context::of(None, Some(base.default_state())));
+        self.block_game_event(
+            BLOCK_CHANGE,
+            pos,
+            Context::of(None, Some(base.default_state())),
+        );
     }
 
     fn near_water(&self, [x, y, z]: Pos) -> bool {
         let water = &known().water;
         (y..=y + 1).any(|ty| {
-            (z - WATER_REACH..=z + WATER_REACH)
-                .any(|tz| (x - WATER_REACH..=x + WATER_REACH).any(|tx| water.contains_fluid(self.block([tx, ty, tz]))))
+            (z - WATER_REACH..=z + WATER_REACH).any(|tz| {
+                (x - WATER_REACH..=x + WATER_REACH)
+                    .any(|tx| water.contains_fluid(self.block([tx, ty, tz])))
+            })
         })
     }
 

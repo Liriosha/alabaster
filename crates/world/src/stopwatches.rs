@@ -19,7 +19,8 @@ struct Stopwatch {
 
 impl Stopwatch {
     fn elapsed_milliseconds(self, now: i64) -> i64 {
-        self.accumulated_elapsed_time.wrapping_add(now.wrapping_sub(self.creation_time))
+        self.accumulated_elapsed_time
+            .wrapping_add(now.wrapping_sub(self.creation_time))
     }
 }
 
@@ -30,17 +31,37 @@ pub struct Stopwatches {
 
 impl Stopwatches {
     pub fn load(saved: Option<&Compound>, now: i64) -> Parsed<Stopwatches> {
-        let fresh = || Stopwatches { stopwatches: BTreeMap::new(), dirty: true };
+        let fresh = || Stopwatches {
+            stopwatches: BTreeMap::new(),
+            dirty: true,
+        };
         let Some(saved) = saved else {
-            return Parsed { value: fresh(), problem: None };
+            return Parsed {
+                value: fresh(),
+                problem: None,
+            };
         };
         let stopwatch = |key: &str, tag: &Tag| {
             let id = identifier_key(key)?;
             let elapsed = long(tag).into_result()?;
-            Ok((id, Stopwatch { creation_time: now, accumulated_elapsed_time: elapsed }))
+            Ok((
+                id,
+                Stopwatch {
+                    creation_time: now,
+                    accumulated_elapsed_time: elapsed,
+                },
+            ))
         };
-        let decoded = field(saved, "stopwatches", |tag| map(tag).flat_map(|stopwatches| map_result(decode_map(stopwatches, stopwatch))));
-        Parsed::of(decoded.map(|stopwatches| Stopwatches { stopwatches: stopwatches.into_iter().collect(), dirty: false }), fresh)
+        let decoded = field(saved, "stopwatches", |tag| {
+            map(tag).flat_map(|stopwatches| map_result(decode_map(stopwatches, stopwatch)))
+        });
+        Parsed::of(
+            decoded.map(|stopwatches| Stopwatches {
+                stopwatches: stopwatches.into_iter().collect(),
+                dirty: false,
+            }),
+            fresh,
+        )
     }
 
     pub fn ids(&self) -> impl Iterator<Item = &str> {

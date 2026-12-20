@@ -5,10 +5,10 @@ use calcite_java::mth::floor;
 use super::super::arguments::{anchor, axes, dimension, entity, heightmap, position};
 use super::super::message::{CommandError, failure};
 use super::super::source::{Anchor, CommandSource, Sources};
-use super::super::{Ctx, Modifier};
-use crate::game::Game;
 use super::super::target::View;
+use super::super::{Ctx, Modifier};
 use super::relations::RELATIONS;
+use crate::game::Game;
 use crate::game::play::look_rotation;
 use crate::world::ChunkState;
 
@@ -28,10 +28,16 @@ pub fn modifiers() -> Vec<(String, Modifier)> {
         ("execute at targets".to_owned(), at_entities),
         ("execute positioned pos".to_owned(), positioned),
         ("execute positioned as targets".to_owned(), positioned_as),
-        ("execute positioned over heightmap".to_owned(), positioned_over),
+        (
+            "execute positioned over heightmap".to_owned(),
+            positioned_over,
+        ),
         ("execute rotated rot".to_owned(), rotated),
         ("execute rotated as targets".to_owned(), rotated_as),
-        ("execute facing entity targets anchor".to_owned(), facing_entities),
+        (
+            "execute facing entity targets anchor".to_owned(),
+            facing_entities,
+        ),
         ("execute facing pos".to_owned(), facing_position),
         ("execute align axes".to_owned(), align),
         ("execute anchored anchor".to_owned(), anchored),
@@ -66,18 +72,19 @@ fn as_entities(game: &mut Game, context: &Ctx) -> Result<Sources, CommandError> 
     let targets = game.find_entities(entity(context, TARGETS), source)?;
     Ok(targets
         .into_iter()
-        .filter_map(|target| game.view(target).map(|view| source.with_entity(target, view, &game.shared)))
+        .filter_map(|target| {
+            game.view(target)
+                .map(|view| source.with_entity(target, view, &game.shared))
+        })
         .collect())
 }
 
 fn at_entities(game: &mut Game, context: &Ctx) -> Result<Sources, CommandError> {
-    each_target(game, context, |source, view| {
-        CommandSource {
-            level: view.level(),
-            position: view.position(),
-            rotation: view.rotation(),
-            ..source.clone()
-        }
+    each_target(game, context, |source, view| CommandSource {
+        level: view.level(),
+        position: view.position(),
+        rotation: view.rotation(),
+        ..source.clone()
     })
 }
 
@@ -91,7 +98,9 @@ fn positioned(_: &mut Game, context: &Ctx) -> Result<Sources, CommandError> {
 }
 
 fn positioned_as(game: &mut Game, context: &Ctx) -> Result<Sources, CommandError> {
-    each_target(game, context, |source, view| source.with_position(view.position()))
+    each_target(game, context, |source, view| {
+        source.with_position(view.position())
+    })
 }
 
 fn positioned_over(game: &mut Game, context: &Ctx) -> Result<Sources, CommandError> {
@@ -101,11 +110,16 @@ fn positioned_over(game: &mut Game, context: &Ctx) -> Result<Sources, CommandErr
     let world = &game.shared.world;
     let level = &world.levels[source.level];
     let (chunk_x, chunk_z) = (block_x >> 4, block_z >> 4);
-    let (true, ChunkState::Loaded(chunk)) = (level.has_chunk(chunk_x, chunk_z), world.chunk(source.level, chunk_x, chunk_z)) else {
+    let (true, ChunkState::Loaded(chunk)) = (
+        level.has_chunk(chunk_x, chunk_z),
+        world.chunk(source.level, chunk_x, chunk_z),
+    ) else {
         return Err(failure(NOT_LOADED, Vec::new()));
     };
     let kind = heightmap(context, HEIGHTMAP);
-    let height = if (-WORLD_LIMIT..WORLD_LIMIT).contains(&block_x) && (-WORLD_LIMIT..WORLD_LIMIT).contains(&block_z) {
+    let height = if (-WORLD_LIMIT..WORLD_LIMIT).contains(&block_x)
+        && (-WORLD_LIMIT..WORLD_LIMIT).contains(&block_z)
+    {
         chunk.height(kind, (block_x & 15) as usize, (block_z & 15) as usize) + 1
     } else {
         level.sea_level + 1
@@ -119,13 +133,18 @@ fn rotated(_: &mut Game, context: &Ctx) -> Result<Sources, CommandError> {
 }
 
 fn rotated_as(game: &mut Game, context: &Ctx) -> Result<Sources, CommandError> {
-    each_target(game, context, |source, view| source.with_rotation(view.rotation()))
+    each_target(game, context, |source, view| {
+        source.with_rotation(view.rotation())
+    })
 }
 
 fn facing_entities(game: &mut Game, context: &Ctx) -> Result<Sources, CommandError> {
     let anchor = anchor(context, ANCHOR);
     each_target(game, context, |source, view| {
-        facing(source, view.anchor_position(&game.shared, anchor == Anchor::Eyes))
+        facing(
+            source,
+            view.anchor_position(&game.shared, anchor == Anchor::Eyes),
+        )
     })
 }
 
@@ -138,14 +157,16 @@ fn facing(source: &CommandSource, target: [f64; 3]) -> CommandSource {
     source.with_rotation(look_rotation(source.anchored_position(), target))
 }
 
-
-
 fn align(_: &mut Game, context: &Ctx) -> Result<Sources, CommandError> {
     let source = &context.source;
     let axes = axes(context, AXES);
     let position = std::array::from_fn(|axis| {
         let value = source.position[axis];
-        if axes[axis] { f64::from(floor(value)) } else { value }
+        if axes[axis] {
+            f64::from(floor(value))
+        } else {
+            value
+        }
     });
     single(source.with_position(position))
 }

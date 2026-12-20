@@ -32,7 +32,8 @@ pub struct Skull {
 
 impl Banner {
     pub fn load(tag: &Compound) -> Banner {
-        let patterns = read_component(tag, PATTERNS, PATTERNS_COMPONENT).filter(|patterns| !is_empty_list(patterns));
+        let patterns = read_component(tag, PATTERNS, PATTERNS_COMPONENT)
+            .filter(|patterns| !is_empty_list(patterns));
         Banner {
             name: custom_name(tag, BANNER_NAME),
             patterns,
@@ -49,12 +50,18 @@ impl Banner {
     }
 
     pub fn apply_implicit(&mut self, view: &mut ItemView) {
-        self.patterns = view.get(PATTERNS_COMPONENT).filter(|patterns| !is_empty_list(patterns)).cloned();
+        self.patterns = view
+            .get(PATTERNS_COMPONENT)
+            .filter(|patterns| !is_empty_list(patterns))
+            .cloned();
         self.name = implicit_name(view);
     }
 
     pub fn collect_implicit(&self, out: &mut Collected) {
-        out.set(PATTERNS_COMPONENT, Some(self.patterns.clone().unwrap_or(Value::List(Vec::new()))));
+        out.set(
+            PATTERNS_COMPONENT,
+            Some(self.patterns.clone().unwrap_or(Value::List(Vec::new()))),
+        );
         out.set(CUSTOM_NAME_COMPONENT, self.name.as_deref().map(name_value));
     }
 }
@@ -105,7 +112,8 @@ impl Skull {
 }
 
 pub fn name_value(name: &Component) -> Value {
-    read(CUSTOM_NAME_COMPONENT, &component::encode(name)).expect("an encoded name decodes as a custom name")
+    read(CUSTOM_NAME_COMPONENT, &component::encode(name))
+        .expect("an encoded name decodes as a custom name")
 }
 
 fn read_component(tag: &Compound, key: &str, component: &str) -> Option<Value> {

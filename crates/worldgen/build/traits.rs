@@ -202,7 +202,14 @@ pub fn generate(manifest_dir: &Path, vanilla: &Vanilla, out_dir: &Path) {
                 if !SURVIVE_CLASSES.contains(&class) {
                     unmapped.insert(format!("canSurvive from {class}"));
                 }
-                let shape: Vec<String> = if shape == "-" { Vec::new() } else { shape.split(',').map(|class| shape_class(class, &mut unmapped)).collect() };
+                let shape: Vec<String> = if shape == "-" {
+                    Vec::new()
+                } else {
+                    shape
+                        .split(',')
+                        .map(|class| shape_class(class, &mut unmapped))
+                        .collect()
+                };
                 survive.push(format!(
                     "SurviveRule {{ survive: SurviveClass::{class}, place_on: {place_on:?}, support: {tag:?}, double_plant: {double_plant}, shape: &[{}] }}",
                     shape.join(",")
@@ -210,26 +217,62 @@ pub fn generate(manifest_dir: &Path, vanilla: &Vanilla, out_dir: &Path) {
             }
             ["fire", ignite, burn, lava] => {
                 let odds = |text: &str| text.parse::<u8>().expect("fire odds are a byte");
-                fire.push(format!("({}, {}, {})", odds(ignite), odds(burn), lava == "1"));
+                fire.push(format!(
+                    "({}, {}, {})",
+                    odds(ignite),
+                    odds(burn),
+                    lava == "1"
+                ));
             }
             ["state", flags, fluid, amount] => {
                 let flags: u32 = flags.parse().expect("flags are a number");
                 let fluid: u32 = fluid.parse().expect("the fluid is a number");
                 let amount: u32 = amount.parse().expect("the amount is a number");
-                assert!(fluid < 3 && amount <= 8 && flags & 0xFF0 == 0, "an extracted state is out of range");
+                assert!(
+                    fluid < 3 && amount <= 8 && flags & 0xFF0 == 0,
+                    "an extracted state is out of range"
+                );
                 states.push(flags | fluid << 4 | amount << 8);
             }
             _ => panic!("{EXTRACTOR} wrote the unexpected line {line}"),
         }
     }
     let unmapped: Vec<String> = unmapped.into_iter().collect();
-    assert!(unmapped.is_empty(), "these hooks come from classes no rule maps, so their behaviour is not ported:
-{}", unmapped.join("
-"));
-    writeln!(out, "pub static STATE_TRAITS: [u32; {}] = {:?};", states.len(), states).unwrap();
-    writeln!(out, "pub static BLOCK_SURVIVE: [SurviveRule; {}] = [{}];", survive.len(), survive.join(",")).unwrap();
-    assert_eq!(fire.len(), survive.len(), "{EXTRACTOR} writes fire odds for every block");
-    writeln!(out, "pub static BLOCK_FIRE: [(u8, u8, bool); {}] = [{}];", fire.len(), fire.join(",")).unwrap();
+    assert!(
+        unmapped.is_empty(),
+        "these hooks come from classes no rule maps, so their behaviour is not ported:
+{}",
+        unmapped.join(
+            "
+"
+        )
+    );
+    writeln!(
+        out,
+        "pub static STATE_TRAITS: [u32; {}] = {:?};",
+        states.len(),
+        states
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "pub static BLOCK_SURVIVE: [SurviveRule; {}] = [{}];",
+        survive.len(),
+        survive.join(",")
+    )
+    .unwrap();
+    assert_eq!(
+        fire.len(),
+        survive.len(),
+        "{EXTRACTOR} writes fire odds for every block"
+    );
+    writeln!(
+        out,
+        "pub static BLOCK_FIRE: [(u8, u8, bool); {}] = [{}];",
+        fire.len(),
+        fire.join(",")
+    )
+    .unwrap();
     fs::write(out_dir.join("traits.rs"), out).expect("cannot write traits.rs");
 }
 

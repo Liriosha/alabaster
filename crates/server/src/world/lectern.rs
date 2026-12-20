@@ -2,7 +2,9 @@ use calcite_data::{BlockState, Direction, registry};
 use calcite_items::{ItemStack, Value};
 
 use super::Level;
-use super::block_entities::{Data, Lectern, clamp_page, page_count, resolve_book, unresolved_written};
+use super::block_entities::{
+    Data, Lectern, clamp_page, page_count, resolve_book, unresolved_written,
+};
 use super::blocks::{Pos, UPDATE_ALL};
 use super::game_events::{BLOCK_CHANGE, Context, Source};
 use super::interaction::{facing, is_true, with_bool};
@@ -37,19 +39,32 @@ impl Level {
     }
 
     pub(in crate::world) fn lectern_loaded(&mut self, pos: Pos) {
-        if self.lectern(pos).and_then(|lectern| lectern.book.as_ref()).is_some_and(unresolved_written) {
+        if self
+            .lectern(pos)
+            .and_then(|lectern| lectern.book.as_ref())
+            .is_some_and(unresolved_written)
+        {
             self.unresolved_lecterns.push(pos);
             self.follow_ups.note_block_text();
         }
     }
 
     pub fn set_lectern_book_content(&mut self, pos: Pos, component: &str, content: Value) {
-        if let Some(book) = self.lectern_mut(pos).and_then(|lectern| lectern.book.as_mut()) {
+        if let Some(book) = self
+            .lectern_mut(pos)
+            .and_then(|lectern| lectern.book.as_mut())
+        {
             book.set_component(component, content);
         }
     }
 
-    pub fn place_book(&mut self, pos: Pos, state: BlockState, mut book: ItemStack, source: Option<Source>) {
+    pub fn place_book(
+        &mut self,
+        pos: Pos,
+        state: BlockState,
+        mut book: ItemStack,
+        source: Option<Source>,
+    ) {
         resolve_book(&mut book);
         let Some(lectern) = self.lectern_mut(pos) else {
             return;
@@ -122,7 +137,13 @@ impl Level {
         self.drop_item(position, book);
     }
 
-    fn reset_book_state(&mut self, pos: Pos, state: BlockState, has_book: bool, source: Option<Source>) {
+    fn reset_book_state(
+        &mut self,
+        pos: Pos,
+        state: BlockState,
+        has_book: bool,
+        source: Option<Source>,
+    ) {
         let changed = with_bool(with_bool(state, POWERED, false), HAS_BOOK, has_book);
         self.set_block(pos, changed, UPDATE_ALL);
         self.block_game_event(BLOCK_CHANGE, pos, Context::of(source, Some(changed)));
@@ -135,7 +156,8 @@ impl Level {
     }
 
     fn update_below(&mut self, pos: Pos, state: BlockState) {
-        let orientation = self.initial_orientation(facing(state).map(Direction::opposite), Some(Direction::Up));
+        let orientation =
+            self.initial_orientation(facing(state).map(Direction::opposite), Some(Direction::Up));
         self.update_neighbors_oriented(Direction::Down.relative(pos), state.block(), orientation);
     }
 }

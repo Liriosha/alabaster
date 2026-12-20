@@ -68,7 +68,10 @@ impl BrewingStand {
             total_brew_time: int_or(tag, "total_brew_time", LOADED_TOTAL_BREW_TIME),
             fuel: int_or(tag, "Fuel", 0),
             total_fuel: int_or(tag, "total_fuel", LOADED_TOTAL_FUEL),
-            speed_multiplier: tag.get("speed_multiplier").and_then(Tag::float_value).unwrap_or(DEFAULT_SPEED_MULTIPLIER),
+            speed_multiplier: tag
+                .get("speed_multiplier")
+                .and_then(Tag::float_value)
+                .unwrap_or(DEFAULT_SPEED_MULTIPLIER),
             ingredient: self.ingredient,
             bottles: self.bottles,
             last_recipe: self.last_recipe.clone(),
@@ -76,7 +79,11 @@ impl BrewingStand {
         };
         load_items(tag, &mut stand.items);
         if stand.brew_time > 0 {
-            stand.ingredient = Some(stand.items[INGREDIENT_SLOT].as_ref().map_or(item_id(AIR), |stack| stack.item));
+            stand.ingredient = Some(
+                stand.items[INGREDIENT_SLOT]
+                    .as_ref()
+                    .map_or(item_id(AIR), |stack| stack.item),
+            );
         }
         stand
     }
@@ -99,10 +106,18 @@ impl BrewingStand {
         save_items(tag, &self.items, true);
         tag.insert("Fuel".to_owned(), Tag::Int(self.fuel));
         tag.insert("total_fuel".to_owned(), Tag::Int(self.total_fuel));
-        tag.insert("speed_multiplier".to_owned(), Tag::Float(self.speed_multiplier));
+        tag.insert(
+            "speed_multiplier".to_owned(),
+            Tag::Float(self.speed_multiplier),
+        );
     }
 
     pub fn data(&self) -> [i32; 4] {
-        [self.brew_time, self.fuel, self.total_brew_time, self.total_fuel]
+        [
+            self.brew_time,
+            self.fuel,
+            self.total_brew_time,
+            self.total_fuel,
+        ]
     }
 }

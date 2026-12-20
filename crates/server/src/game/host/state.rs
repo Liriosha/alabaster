@@ -22,7 +22,10 @@ impl Game {
         let owner = host.owner.id;
         let state = Reported {
             world_game_mode: self.shared.settings.default_game_mode,
-            personal_game_mode: self.in_game().find(|(_, player)| player.profile.id == owner).map(|(_, player)| player.game_mode),
+            personal_game_mode: self
+                .in_game()
+                .find(|(_, player)| player.profile.id == owner)
+                .map(|(_, player)| player.game_mode),
             allow_commands: self.shared.world.data.allow_commands,
             guest_command_access: host.guest_command_access,
             force_game_mode: host.force_game_mode,

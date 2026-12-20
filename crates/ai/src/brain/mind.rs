@@ -44,15 +44,28 @@ impl Default for Mind {
 }
 
 impl Mind {
-    pub(super) fn require(&mut self, activity: Activity, conditions: Vec<(MemoryKind, MemoryStatus)>, erased_on_stop: Vec<MemoryKind>) {
-        match self.requirements.iter_mut().find(|(owner, _)| *owner == activity) {
+    pub(super) fn require(
+        &mut self,
+        activity: Activity,
+        conditions: Vec<(MemoryKind, MemoryStatus)>,
+        erased_on_stop: Vec<MemoryKind>,
+    ) {
+        match self
+            .requirements
+            .iter_mut()
+            .find(|(owner, _)| *owner == activity)
+        {
             Some(entry) => entry.1 = conditions,
             None => self.requirements.push((activity, conditions)),
         }
         if erased_on_stop.is_empty() {
             return;
         }
-        match self.erased_on_stop.iter_mut().find(|(owner, _)| *owner == activity) {
+        match self
+            .erased_on_stop
+            .iter_mut()
+            .find(|(owner, _)| *owner == activity)
+        {
             Some(entry) => entry.1 = erased_on_stop,
             None => self.erased_on_stop.push((activity, erased_on_stop)),
         }
@@ -85,7 +98,9 @@ impl Mind {
     }
 
     pub fn active_non_core_activity(&self) -> Option<Activity> {
-        self.active_activities().into_iter().find(|activity| !self.core.contains(activity))
+        self.active_activities()
+            .into_iter()
+            .find(|activity| !self.core.contains(activity))
     }
 
     pub fn use_default_activity(&mut self) {
@@ -101,12 +116,19 @@ impl Mind {
     }
 
     pub fn set_active_activity_to_first_valid(&mut self, activities: &[Activity]) {
-        if let Some(&activity) = activities.iter().find(|&&activity| self.requirements_met(activity)) {
+        if let Some(&activity) = activities
+            .iter()
+            .find(|&&activity| self.requirements_met(activity))
+        {
             self.set_active_activity(activity);
         }
     }
 
-    pub fn update_activity_from_schedule(&mut self, game_time: i64, scheduled: impl FnOnce(Schedule) -> Activity) {
+    pub fn update_activity_from_schedule(
+        &mut self,
+        game_time: i64,
+        scheduled: impl FnOnce(Schedule) -> Activity,
+    ) {
         if game_time - self.last_schedule_update <= SCHEDULE_UPDATE_DELAY {
             return;
         }

@@ -118,15 +118,31 @@ impl Clocks {
         let mut states = vec![ClockState::default(); names.len()];
         let (entries, problem) = decode_entries(saved, |key, tag| {
             let id = identifier_key(key).and_then(|name| {
-                names.iter().position(|known| *known == name).ok_or_else(|| format!("Failed to get element {name} from registry {REGISTRY}"))
+                names
+                    .iter()
+                    .position(|known| *known == name)
+                    .ok_or_else(|| format!("Failed to get element {name} from registry {REGISTRY}"))
             });
             map_entry(id, ClockState::decode(tag))
         });
         for (id, state) in entries {
             states[id] = state;
         }
-        let ticks = ClockTicks(states.iter().map(|state| AtomicI64::new(state.total_ticks)).collect());
-        Parsed { value: Clocks { names, states, ticks, dirty }, problem }
+        let ticks = ClockTicks(
+            states
+                .iter()
+                .map(|state| AtomicI64::new(state.total_ticks))
+                .collect(),
+        );
+        Parsed {
+            value: Clocks {
+                names,
+                states,
+                ticks,
+                dirty,
+            },
+            problem,
+        }
     }
 
     pub fn name(&self, id: usize) -> &'static str {

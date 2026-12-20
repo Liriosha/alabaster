@@ -16,8 +16,14 @@ pub struct Bounds {
 const DOUBLE_RANGE: Schema = Schema::Record(&[optional("min", &DOUBLE), optional("max", &DOUBLE)]);
 const INT_RANGE: Schema = Schema::Record(&[optional("min", &INT), optional("max", &INT)]);
 
-pub const DOUBLE_BOUNDS: Schema = Schema::Custom(&Bounds { number: &DOUBLE, range: &DOUBLE_RANGE });
-pub const INT_BOUNDS: Schema = Schema::Custom(&Bounds { number: &INT, range: &INT_RANGE });
+pub const DOUBLE_BOUNDS: Schema = Schema::Custom(&Bounds {
+    number: &DOUBLE,
+    range: &DOUBLE_RANGE,
+});
+pub const INT_BOUNDS: Schema = Schema::Custom(&Bounds {
+    number: &INT,
+    range: &INT_RANGE,
+});
 
 fn shown(value: Option<&Value>) -> String {
     match value {
@@ -45,7 +51,9 @@ impl Custom for Bounds {
             };
             if swapped(bounds.field(0), bounds.field(1)) {
                 let (min, max) = (shown(bounds.field(0)), shown(bounds.field(1)));
-                return DataResult::error(move || format!("Swapped bounds in range: {min} is higher than {max}"));
+                return DataResult::error(move || {
+                    format!("Swapped bounds in range: {min} is higher than {max}")
+                });
             }
             DataResult::Success(bounds)
         })

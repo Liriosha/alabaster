@@ -5,17 +5,22 @@ mod ride;
 mod sensor;
 
 pub use admire::{
-    RememberIfHoglinWasKilled, StartAdmiringItemIfSeen, StartHuntingHoglin, StopAdmiringIfItemTooFarAway, StopAdmiringIfTiredOfTryingToReachItem,
+    RememberIfHoglinWasKilled, StartAdmiringItemIfSeen, StartHuntingHoglin,
+    StopAdmiringIfItemTooFarAway, StopAdmiringIfTiredOfTryingToReachItem,
     StopHoldingItemIfNoLongerAdmiring,
 };
-pub use anger::{angered_by_player, broadcast_anger_target, dont_kill_any_more_hoglins_for_a_while, set_anger_target, was_hurt_by};
+pub use anger::{
+    angered_by_player, broadcast_anger_target, dont_kill_any_more_hoglins_for_a_while,
+    set_anger_target, was_hurt_by,
+};
 pub use brute::{
-    PiglinBruteSpecificSensor, brute_update_activity, brute_was_hurt_by, find_nearest_valid_brute_target, is_nearest_valid_brute_target,
-    maybe_play_activity_sound,
+    PiglinBruteSpecificSensor, brute_update_activity, brute_was_hurt_by,
+    find_nearest_valid_brute_target, is_nearest_valid_brute_target, maybe_play_activity_sound,
 };
 pub use ride::{
-    BabySometimesRideBabyHoglin, MAX_WALK_DISTANCE_TO_RIDE_TARGET, MOUNT_SPEED, RIDE_DURATION, RIDE_ERASED, RIDE_LOOK_DISTANCE, RIDE_REQUIREMENTS,
-    RIDE_START_INTERVAL, Ridden, is_baby_riding_baby, wants_to_stop_riding,
+    BabySometimesRideBabyHoglin, MAX_WALK_DISTANCE_TO_RIDE_TARGET, MOUNT_SPEED, RIDE_DURATION,
+    RIDE_ERASED, RIDE_LOOK_DISTANCE, RIDE_REQUIREMENTS, RIDE_START_INTERVAL, Ridden,
+    is_baby_riding_baby, wants_to_stop_riding,
 };
 pub use sensor::PiglinSpecificSensor;
 
@@ -67,31 +72,52 @@ pub const CELEBRATE_IDLE_DURATION: (i32, i32) = (10, 20);
 pub const CELEBRATE_STROLL: (i32, i32) = (2, 1);
 pub const LOOK_WALK_CLOSE_ENOUGH: i32 = 3;
 pub const INTERACT_STOP_DISTANCE: i32 = 2;
-pub const ACTIVITIES: [Activity; 6] = [Activity::AdmireItem, Activity::Fight, Activity::Avoid, Activity::Celebrate, Activity::Ride, Activity::Idle];
-pub const FIGHT_REQUIREMENTS: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::AttackTarget, MemoryStatus::ValuePresent)];
+pub const ACTIVITIES: [Activity; 6] = [
+    Activity::AdmireItem,
+    Activity::Fight,
+    Activity::Avoid,
+    Activity::Celebrate,
+    Activity::Ride,
+    Activity::Idle,
+];
+pub const FIGHT_REQUIREMENTS: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::AttackTarget, MemoryStatus::ValuePresent)];
 pub const FIGHT_ERASED: [MemoryKind; 1] = [MemoryKind::AttackTarget];
-pub const AVOID_REQUIREMENTS: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::AvoidTarget, MemoryStatus::ValuePresent)];
+pub const AVOID_REQUIREMENTS: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::AvoidTarget, MemoryStatus::ValuePresent)];
 pub const AVOID_ERASED: [MemoryKind; 1] = [MemoryKind::AvoidTarget];
-pub const ADMIRE_REQUIREMENTS: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::AdmiringItem, MemoryStatus::ValuePresent)];
+pub const ADMIRE_REQUIREMENTS: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::AdmiringItem, MemoryStatus::ValuePresent)];
 pub const ADMIRE_ERASED: [MemoryKind; 1] = [MemoryKind::AdmiringItem];
-pub const CELEBRATE_REQUIREMENTS: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::CelebrateLocation, MemoryStatus::ValuePresent)];
+pub const CELEBRATE_REQUIREMENTS: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::CelebrateLocation, MemoryStatus::ValuePresent)];
 pub const CELEBRATE_ERASED: [MemoryKind; 1] = [MemoryKind::CelebrateLocation];
 pub const ADMIRING_ITEM: Memory<bool> = Memory::of(MemoryKind::AdmiringItem);
 pub const ADMIRING_DISABLED: Memory<bool> = Memory::of(MemoryKind::AdmiringDisabled);
-pub const TIME_TRYING_TO_REACH_ADMIRE_ITEM: Memory<i32> = Memory::of(MemoryKind::TimeTryingToReachAdmireItem);
-pub const DISABLE_WALK_TO_ADMIRE_ITEM: Memory<bool> = Memory::of(MemoryKind::DisableWalkToAdmireItem);
+pub const TIME_TRYING_TO_REACH_ADMIRE_ITEM: Memory<i32> =
+    Memory::of(MemoryKind::TimeTryingToReachAdmireItem);
+pub const DISABLE_WALK_TO_ADMIRE_ITEM: Memory<bool> =
+    Memory::of(MemoryKind::DisableWalkToAdmireItem);
 pub const HUNTED_RECENTLY: Memory<bool> = Memory::of(MemoryKind::HuntedRecently);
 pub const CELEBRATE_LOCATION: Memory<[i32; 3]> = Memory::of(MemoryKind::CelebrateLocation);
 pub const DANCING: Memory<bool> = Memory::of(MemoryKind::Dancing);
 pub const ATE_RECENTLY: Memory<bool> = Memory::of(MemoryKind::AteRecently);
-pub const NEAREST_VISIBLE_NEMESIS: Memory<EntityRef> = Memory::of(MemoryKind::NearestVisibleNemesis);
-pub const NEAREST_VISIBLE_ZOMBIFIED: Memory<EntityRef> = Memory::of(MemoryKind::NearestVisibleZombified);
-pub const NEAREST_VISIBLE_HUNTABLE_HOGLIN: Memory<EntityRef> = Memory::of(MemoryKind::NearestVisibleHuntableHoglin);
-pub const NEAREST_VISIBLE_BABY_HOGLIN: Memory<EntityRef> = Memory::of(MemoryKind::NearestVisibleBabyHoglin);
-pub const NEAREST_TARGETABLE_PLAYER_NOT_WEARING_GOLD: Memory<EntityRef> = Memory::of(MemoryKind::NearestTargetablePlayerNotWearingGold);
-pub const NEAREST_PLAYER_HOLDING_WANTED_ITEM: Memory<EntityRef> = Memory::of(MemoryKind::NearestPlayerHoldingWantedItem);
-pub const NEARBY_ADULT_PIGLINS: Memory<crate::brain::memory::Entities> = Memory::of(MemoryKind::NearbyAdultPiglins);
-pub const NEAREST_VISIBLE_ADULT_PIGLINS: Memory<crate::brain::memory::Entities> = Memory::of(MemoryKind::NearestVisibleAdultPiglins);
+pub const NEAREST_VISIBLE_NEMESIS: Memory<EntityRef> =
+    Memory::of(MemoryKind::NearestVisibleNemesis);
+pub const NEAREST_VISIBLE_ZOMBIFIED: Memory<EntityRef> =
+    Memory::of(MemoryKind::NearestVisibleZombified);
+pub const NEAREST_VISIBLE_HUNTABLE_HOGLIN: Memory<EntityRef> =
+    Memory::of(MemoryKind::NearestVisibleHuntableHoglin);
+pub const NEAREST_VISIBLE_BABY_HOGLIN: Memory<EntityRef> =
+    Memory::of(MemoryKind::NearestVisibleBabyHoglin);
+pub const NEAREST_TARGETABLE_PLAYER_NOT_WEARING_GOLD: Memory<EntityRef> =
+    Memory::of(MemoryKind::NearestTargetablePlayerNotWearingGold);
+pub const NEAREST_PLAYER_HOLDING_WANTED_ITEM: Memory<EntityRef> =
+    Memory::of(MemoryKind::NearestPlayerHoldingWantedItem);
+pub const NEARBY_ADULT_PIGLINS: Memory<crate::brain::memory::Entities> =
+    Memory::of(MemoryKind::NearbyAdultPiglins);
+pub const NEAREST_VISIBLE_ADULT_PIGLINS: Memory<crate::brain::memory::Entities> =
+    Memory::of(MemoryKind::NearestVisibleAdultPiglins);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OffHand {
@@ -150,7 +176,8 @@ pub fn sample(random: &mut LegacyRandom, (min, max): (i32, i32)) -> i32 {
 
 pub fn update_activity<C: PiglinView>(mob: &mut C) {
     let old = mob.mind().active_non_core_activity();
-    mob.mind_mut().set_active_activity_to_first_valid(&ACTIVITIES);
+    mob.mind_mut()
+        .set_active_activity_to_first_valid(&ACTIVITIES);
     let new = mob.mind().active_non_core_activity();
     if old != new
         && let Some(sound) = sound_for_current_activity(mob)
@@ -179,7 +206,10 @@ pub fn sound_for_current_activity<C: PiglinView>(mob: &C) -> Option<PiglinSound>
         PiglinSound::Admiring
     } else if activity == Activity::Celebrate {
         PiglinSound::Celebrate
-    } else if mob.memories().has(MemoryKind::NearestPlayerHoldingWantedItem) {
+    } else if mob
+        .memories()
+        .has(MemoryKind::NearestPlayerHoldingWantedItem)
+    {
         PiglinSound::Jealous
     } else if mob.memories().has(MemoryKind::NearestRepellent) {
         PiglinSound::Retreat
@@ -192,7 +222,9 @@ fn near_avoid_target<C: PiglinView>(mob: &C) -> bool {
     let Some(EntityRef(avoided)) = mob.memories().get_copy(AVOID_TARGET) else {
         return false;
     };
-    position_of(mob, avoided).is_some_and(|position| crate::brain::behaviors::closer_than(position, mob.position(), f64::from(AVOIDING_DISTANCE)))
+    position_of(mob, avoided).is_some_and(|position| {
+        crate::brain::behaviors::closer_than(position, mob.position(), f64::from(AVOIDING_DISTANCE))
+    })
 }
 
 pub fn is_idle<C: BrainView>(mob: &C) -> bool {
@@ -203,7 +235,9 @@ pub fn is_near_zombified<C: PiglinView>(mob: &C) -> bool {
     let Some(EntityRef(zombified)) = mob.memories().get_copy(NEAREST_VISIBLE_ZOMBIFIED) else {
         return false;
     };
-    position_of(mob, zombified).is_some_and(|position| crate::brain::behaviors::closer_than(position, mob.position(), ZOMBIFIED_DISTANCE))
+    position_of(mob, zombified).is_some_and(|position| {
+        crate::brain::behaviors::closer_than(position, mob.position(), ZOMBIFIED_DISTANCE)
+    })
 }
 
 pub fn is_zombified(kin: Kin) -> bool {
@@ -232,7 +266,9 @@ pub fn find_nearest_valid_attack_target<C: PiglinView>(mob: &mut C) -> Option<i3
     if let Some(EntityRef(nemesis)) = mob.memories().get_copy(NEAREST_VISIBLE_NEMESIS) {
         return Some(nemesis);
     }
-    let EntityRef(player) = mob.memories().get_copy(NEAREST_TARGETABLE_PLAYER_NOT_WEARING_GOLD)?;
+    let EntityRef(player) = mob
+        .memories()
+        .get_copy(NEAREST_TARGETABLE_PLAYER_NOT_WEARING_GOLD)?;
     let combatant = mob.combatant(player)?;
     attackable(mob, &combatant).then_some(player)
 }
@@ -249,17 +285,28 @@ pub fn wants_to_stop_fleeing<C: PiglinView>(mob: &C) -> bool {
     if kin == Kin::Hoglin {
         return !hoglins_outnumber_piglins(mob);
     }
-    is_zombified(kin) && !mob.memories().is_value(NEAREST_VISIBLE_ZOMBIFIED, &EntityRef(avoided))
+    is_zombified(kin)
+        && !mob
+            .memories()
+            .is_value(NEAREST_VISIBLE_ZOMBIFIED, &EntityRef(avoided))
 }
 
 pub fn hoglins_outnumber_piglins<C: BrainView>(mob: &C) -> bool {
-    let piglins = mob.memories().get_copy(crate::brain::keys::VISIBLE_ADULT_PIGLIN_COUNT).unwrap_or(0) + 1;
-    let hoglins = mob.memories().get_copy(crate::brain::keys::VISIBLE_ADULT_HOGLIN_COUNT).unwrap_or(0);
+    let piglins = mob
+        .memories()
+        .get_copy(crate::brain::keys::VISIBLE_ADULT_PIGLIN_COUNT)
+        .unwrap_or(0)
+        + 1;
+    let hoglins = mob
+        .memories()
+        .get_copy(crate::brain::keys::VISIBLE_ADULT_HOGLIN_COUNT)
+        .unwrap_or(0);
     hoglins > piglins
 }
 
 pub fn sees_player_holding_loved_item<C: BrainView>(mob: &C) -> bool {
-    mob.memories().has(MemoryKind::NearestPlayerHoldingWantedItem)
+    mob.memories()
+        .has(MemoryKind::NearestPlayerHoldingWantedItem)
 }
 
 pub fn not_holding_loved_item_in_off_hand<C: PiglinView>(mob: &C) -> bool {

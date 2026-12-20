@@ -19,19 +19,49 @@ const SCENE: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "burning", &[(OPERATOR, burn)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "burning",
+        &[(OPERATOR, burn)],
+    )
 }
 
 fn burn(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     for command in SCENE {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
-    let stand = MovePlayer { position: Some(STAND), rotation: None, on_ground: true, horizontal_collision: false };
-    session.step("stands still", &[play::move_player(&stand), play::client_tick_end()], SETTLE);
+    let stand = MovePlayer {
+        position: Some(STAND),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    };
+    session.step(
+        "stands still",
+        &[play::move_player(&stand), play::client_tick_end()],
+        SETTLE,
+    );
     let arrow = r#"summon arrow 3.5 -59.5 0.5 {Motion:[1.0d,0.0d,0.0d],Fire:100s}"#;
-    session.step("a burning arrow hits the pig", &[play::chat_command(arrow)], BURN);
+    session.step(
+        "a burning arrow hits the pig",
+        &[play::chat_command(arrow)],
+        BURN,
+    );
     let second = r#"summon arrow 3.5 -59.5 3.5 {Motion:[1.0d,0.0d,0.0d],Fire:100s}"#;
-    session.step("a burning arrow hits the weakened pig, which burns to death", &[play::chat_command(second)], BURN);
-    session.step("kills the rest", &[play::chat_command("kill @e[type=!player]")], SETTLE);
+    session.step(
+        "a burning arrow hits the weakened pig, which burns to death",
+        &[play::chat_command(second)],
+        BURN,
+    );
+    session.step(
+        "kills the rest",
+        &[play::chat_command("kill @e[type=!player]")],
+        SETTLE,
+    );
 }

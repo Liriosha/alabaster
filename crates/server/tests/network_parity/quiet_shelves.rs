@@ -40,14 +40,24 @@ const LOOKS: &[&str] = &[
     "data get block 1 -60 3 Items",
     "data get entity @s Inventory",
 ];
-const DONE: &[&str] = &["clear", "gamemode creative", "fill -1 -61 3 1 -61 3 grass_block", "fill -1 -60 3 4 -60 4 air"];
+const DONE: &[&str] = &[
+    "clear",
+    "gamemode creative",
+    "fill -1 -61 3 1 -61 3 grass_block",
+    "fill -1 -60 3 4 -60 4 air",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, shelve)])
 }
 
 fn hold(session: &mut Session, item: &str) {
-    run(session, &[&format!("item replace entity @s weapon.mainhand with {item}")]);
+    run(
+        session,
+        &[&format!(
+            "item replace entity @s weapon.mainhand with {item}"
+        )],
+    );
 }
 
 fn shelve(session: &mut Session) {
@@ -55,29 +65,50 @@ fn shelve(session: &mut Session) {
     run(session, SETUP);
     let hand = Sequence::default();
     let [west, middle, _] = SHELVES;
-    let click = |shelf: [i32; 3], cursor: [f32; 3]| hand.click(MAIN_HAND, shelf, Direction::North, cursor);
+    let click =
+        |shelf: [i32; 3], cursor: [f32; 3]| hand.click(MAIN_HAND, shelf, Direction::North, cursor);
     hold(session, "book 3");
     session.step("shelves three books", &[click(middle, LEFT)], QUIET);
     hold(session, r#"apple[use_effects={interact_vibrations:false}]"#);
     session.step("shelves a quiet apple", &[click(middle, MIDDLE)], QUIET);
     hold(session, "stick");
-    session.step("swaps a stick for the quiet apple", &[click(middle, MIDDLE)], QUIET);
-    session.step("swaps the quiet apple back for the stick", &[click(middle, MIDDLE)], QUIET);
+    session.step(
+        "swaps a stick for the quiet apple",
+        &[click(middle, MIDDLE)],
+        QUIET,
+    );
+    session.step(
+        "swaps the quiet apple back for the stick",
+        &[click(middle, MIDDLE)],
+        QUIET,
+    );
     hold(session, "air");
     session.step("takes the books", &[click(middle, LEFT)], QUIET);
     session.step("reaches an empty slot", &[click(middle, RIGHT)], QUIET);
     hold(session, "emerald");
-    session.step("shelves an emerald on the west shelf", &[click(west, RIGHT)], QUIET);
+    session.step(
+        "shelves an emerald on the west shelf",
+        &[click(west, RIGHT)],
+        QUIET,
+    );
     session.step("clicks the shelf edge", &[click(west, EDGE)], QUIET);
     run(session, LOOKS);
     run(session, &[POWER]);
     run(session, HOTBAR);
-    session.step("swaps the hotbar with the powered row", &[click(middle, MIDDLE)], QUIET);
+    session.step(
+        "swaps the hotbar with the powered row",
+        &[click(middle, MIDDLE)],
+        QUIET,
+    );
     run(session, LOOKS);
     session.step("swaps it back", &[click(west, LEFT)], QUIET);
     run(session, LOOKS);
     run(session, &[UNPOWER]);
-    session.step("swaps one slot on the unpowered row", &[click(middle, RIGHT)], QUIET);
+    session.step(
+        "swaps one slot on the unpowered row",
+        &[click(middle, RIGHT)],
+        QUIET,
+    );
     run(session, LOOKS);
     run(session, DONE);
 }

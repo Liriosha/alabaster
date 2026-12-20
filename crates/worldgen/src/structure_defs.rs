@@ -20,7 +20,12 @@ const BIOME_REGISTRY: &str = "minecraft:worldgen/biome";
 impl BiomeSetDef {
     pub fn biomes(&self) -> Vec<Biome> {
         match self {
-            BiomeSetDef::Tag(tag) => calcite_data::tags().get(BIOME_REGISTRY, tag).unwrap_or(&[]).iter().map(|&id| id as Biome).collect(),
+            BiomeSetDef::Tag(tag) => calcite_data::tags()
+                .get(BIOME_REGISTRY, tag)
+                .unwrap_or(&[])
+                .iter()
+                .map(|&id| id as Biome)
+                .collect(),
             BiomeSetDef::List(biomes) => biomes.to_vec(),
         }
     }
@@ -60,8 +65,17 @@ pub struct ExclusionDef {
 }
 
 pub enum PlacementKind {
-    RandomSpread { spacing: i32, separation: i32, triangular: bool },
-    ConcentricRings { distance: i32, spread: i32, count: i32, preferred_biomes: BiomeSetDef },
+    RandomSpread {
+        spacing: i32,
+        separation: i32,
+        triangular: bool,
+    },
+    ConcentricRings {
+        distance: i32,
+        spread: i32,
+        count: i32,
+        preferred_biomes: BiomeSetDef,
+    },
     DimensionOrigin,
 }
 
@@ -101,11 +115,23 @@ pub enum StructureKind {
     OceanMonument,
     Stronghold,
     SwampHut,
-    Mineshaft { mesa: bool },
-    NetherFossil { height: HeightDef },
-    OceanRuin { warm: bool, large_probability: f32, cluster_probability: f32 },
-    RuinedPortal { setups: &'static [PortalSetupDef] },
-    Shipwreck { beached: bool },
+    Mineshaft {
+        mesa: bool,
+    },
+    NetherFossil {
+        height: HeightDef,
+    },
+    OceanRuin {
+        warm: bool,
+        large_probability: f32,
+        cluster_probability: f32,
+    },
+    RuinedPortal {
+        setups: &'static [PortalSetupDef],
+    },
+    Shipwreck {
+        beached: bool,
+    },
 }
 
 impl StructureKind {
@@ -145,9 +171,17 @@ pub struct JigsawStructureDef {
 }
 
 pub enum AliasDef {
-    Direct { alias: PoolId, target: PoolId },
-    Random { alias: PoolId, targets: &'static [(PoolId, i32)] },
-    RandomGroup { groups: &'static [(&'static [AliasDef], i32)] },
+    Direct {
+        alias: PoolId,
+        target: PoolId,
+    },
+    Random {
+        alias: PoolId,
+        targets: &'static [(PoolId, i32)],
+    },
+    RandomGroup {
+        groups: &'static [(&'static [AliasDef], i32)],
+    },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -217,15 +251,32 @@ pub enum ElementDef {
         override_waterlogging: Option<bool>,
         corner_constraint: Option<&'static CornerConstraint>,
     },
-    Feature { feature: PlacedId, feature_tag: &'static Tag, projection: Projection, corner_constraint: Option<&'static CornerConstraint> },
-    List { elements: &'static [ElementDef], projection: Projection, corner_constraint: Option<&'static CornerConstraint> },
+    Feature {
+        feature: PlacedId,
+        feature_tag: &'static Tag,
+        projection: Projection,
+        corner_constraint: Option<&'static CornerConstraint>,
+    },
+    List {
+        elements: &'static [ElementDef],
+        projection: Projection,
+        corner_constraint: Option<&'static CornerConstraint>,
+    },
 }
 
 impl ElementDef {
     pub fn corner_constraint(&self) -> Option<&'static CornerConstraint> {
         match self {
             ElementDef::Empty => None,
-            ElementDef::Single { corner_constraint, .. } | ElementDef::Feature { corner_constraint, .. } | ElementDef::List { corner_constraint, .. } => *corner_constraint,
+            ElementDef::Single {
+                corner_constraint, ..
+            }
+            | ElementDef::Feature {
+                corner_constraint, ..
+            }
+            | ElementDef::List {
+                corner_constraint, ..
+            } => *corner_constraint,
         }
     }
 }

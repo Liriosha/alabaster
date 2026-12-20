@@ -50,7 +50,11 @@ pub struct LongDistancePatrolGoal {
 
 impl LongDistancePatrolGoal {
     pub fn new(speed: f64, leader_speed: f64) -> LongDistancePatrolGoal {
-        LongDistancePatrolGoal { speed, leader_speed, cooldown_until: -1 }
+        LongDistancePatrolGoal {
+            speed,
+            leader_speed,
+            cooldown_until: -1,
+        }
     }
 
     fn step_target<C: PatrollerView>(mob: &C, patrol_target: [i32; 3]) -> [i32; 3] {
@@ -58,10 +62,16 @@ impl LongDistancePatrolGoal {
         let target = [f64::from(x) + CENTER, f64::from(y), f64::from(z) + CENTER];
         let position = mob.body().position();
         let [dx, dy, dz] = subtract(position, target);
-        let (cos, sin) = (f64::from(mth::cos(f64::from(SWING))), f64::from(mth::sin(f64::from(SWING))));
+        let (cos, sin) = (
+            f64::from(mth::cos(f64::from(SWING))),
+            f64::from(mth::sin(f64::from(SWING))),
+        );
         let swung = [dx * cos + dz * sin, dy, dz * cos - dx * sin];
         let target = add(scale(swung, SWING_SHARE), target);
-        let stride = add(scale(normalize(subtract(target, position)), STRIDE), position);
+        let stride = add(
+            scale(normalize(subtract(target, position)), STRIDE),
+            position,
+        );
         mob.motion_blocking_top(block_of(stride))
     }
 
@@ -76,7 +86,11 @@ impl LongDistancePatrolGoal {
 }
 
 fn closer_to_center([x, y, z]: [i32; 3], position: [f64; 3], distance: f64) -> bool {
-    let center = [f64::from(x) + CENTER, f64::from(y) + CENTER, f64::from(z) + CENTER];
+    let center = [
+        f64::from(x) + CENTER,
+        f64::from(y) + CENTER,
+        f64::from(z) + CENTER,
+    ];
     crate::brain::vec::length_sqr(subtract(center, position)) < distance * distance
 }
 
@@ -87,7 +101,11 @@ impl<C: PatrollerView> Goal<C> for LongDistancePatrolGoal {
 
     fn can_use(&mut self, mob: &mut C) -> bool {
         let on_cooldown = mob.game_time() < self.cooldown_until;
-        mob.patrolling() && mob.target().is_none() && !mob.has_controlling_passenger() && mob.patrol_target().is_some() && !on_cooldown
+        mob.patrolling()
+            && mob.target().is_none()
+            && !mob.has_controlling_passenger()
+            && mob.patrol_target().is_some()
+            && !on_cooldown
     }
 
     fn tick(&mut self, mob: &mut C) {
@@ -108,7 +126,11 @@ impl<C: PatrollerView> Goal<C> for LongDistancePatrolGoal {
             return;
         }
         let [x, y, z] = LongDistancePatrolGoal::step_target(mob, patrol_target);
-        let speed = if leader { self.leader_speed } else { self.speed };
+        let speed = if leader {
+            self.leader_speed
+        } else {
+            self.speed
+        };
         if !mob.move_to([f64::from(x), f64::from(y), f64::from(z)], speed) {
             self.move_randomly(mob);
             self.cooldown_until = mob.game_time() + NAVIGATION_FAILED_COOLDOWN;

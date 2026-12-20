@@ -1,7 +1,9 @@
 use calcite_nbt::Tag;
 
 use super::super::text::compound;
-use super::{Argument, ClickEvent, Component, Contents, DataSource, HoverEvent, ScoreName, Style, TextColor};
+use super::{
+    Argument, ClickEvent, Component, Contents, DataSource, HoverEvent, ScoreName, Style, TextColor,
+};
 
 const DEFAULT_ATLAS: &str = "minecraft:blocks";
 
@@ -11,7 +13,10 @@ pub fn encode(component: &Component) -> Tag {
     }
     let mut fields = contents(&component.contents);
     if !component.siblings.is_empty() {
-        fields.push(("extra", Tag::List(component.siblings.iter().map(encode).collect())));
+        fields.push((
+            "extra",
+            Tag::List(component.siblings.iter().map(encode).collect()),
+        ));
     }
     style(&component.style, &mut fields);
     compound(fields)
@@ -26,7 +31,11 @@ pub fn encode_style(style: &Style) -> Tag {
 fn contents(contents: &Contents) -> Vec<(&'static str, Tag)> {
     match contents {
         Contents::Text(text) => vec![("text", string(text))],
-        Contents::Translatable { key, fallback, args } => {
+        Contents::Translatable {
+            key,
+            fallback,
+            args,
+        } => {
             let mut fields = vec![("translate", string(key))];
             if let Some(fallback) = fallback {
                 fields.push(("fallback", string(fallback)));
@@ -42,7 +51,10 @@ fn contents(contents: &Contents) -> Vec<(&'static str, Tag)> {
                 ScoreName::Selector(pattern) => &pattern.source,
                 ScoreName::Name(name) => name,
             };
-            let score = compound(vec![("name", string(name)), ("objective", string(objective))]);
+            let score = compound(vec![
+                ("name", string(name)),
+                ("objective", string(objective)),
+            ]);
             vec![("score", score)]
         }
         Contents::Selector { pattern, separator } => {
@@ -91,7 +103,11 @@ fn contents(contents: &Contents) -> Vec<(&'static str, Tag)> {
             }
             fields
         }
-        Contents::PlayerHead { profile, hat, fallback } => {
+        Contents::PlayerHead {
+            profile,
+            hat,
+            fallback,
+        } => {
             let mut fields = vec![("player", Tag::Compound(profile.clone()))];
             if !hat {
                 fields.push(("hat", Tag::Byte(0)));
@@ -155,7 +171,9 @@ fn click_event(event: &ClickEvent) -> Tag {
     let (action, mut fields) = match event {
         ClickEvent::OpenUrl(url) => ("open_url", vec![("url", string(url))]),
         ClickEvent::RunCommand(command) => ("run_command", vec![("command", string(command))]),
-        ClickEvent::SuggestCommand(command) => ("suggest_command", vec![("command", string(command))]),
+        ClickEvent::SuggestCommand(command) => {
+            ("suggest_command", vec![("command", string(command))])
+        }
         ClickEvent::ChangePage(page) => ("change_page", vec![("page", Tag::Int(*page))]),
         ClickEvent::CopyToClipboard(value) => ("copy_to_clipboard", vec![("value", string(value))]),
         ClickEvent::Custom { id, payload } => {

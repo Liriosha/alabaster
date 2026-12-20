@@ -50,16 +50,30 @@ pub struct ProtectorRemoval {
 impl CreakingHeart {
     pub fn load(&self, tag: &Compound) -> CreakingHeart {
         let creaking = match tag.get(CREAKING) {
-            Some(Tag::IntArray(parts)) if parts.len() == 4 => Some(parts.iter().fold(0u128, |uuid, part| uuid << 32 | u128::from(*part as u32))),
+            Some(Tag::IntArray(parts)) if parts.len() == 4 => Some(
+                parts
+                    .iter()
+                    .fold(0u128, |uuid, part| uuid << 32 | u128::from(*part as u32)),
+            ),
             _ => None,
         };
-        let ticks_existed = if creaking.is_some() { 0 } else { self.ticks_existed };
-        CreakingHeart { creaking, protector: None, ticks_existed, ..self.clone() }
+        let ticks_existed = if creaking.is_some() {
+            0
+        } else {
+            self.ticks_existed
+        };
+        CreakingHeart {
+            creaking,
+            protector: None,
+            ticks_existed,
+            ..self.clone()
+        }
     }
 
     pub fn save(&self, tag: &mut Compound) {
         if let Some(creaking) = self.creaking {
-            let parts = [creaking >> 96, creaking >> 64, creaking >> 32, creaking].map(|part| part as u32 as i32);
+            let parts = [creaking >> 96, creaking >> 64, creaking >> 32, creaking]
+                .map(|part| part as u32 as i32);
             tag.insert(CREAKING.to_owned(), Tag::IntArray(parts.to_vec()));
         }
     }
@@ -80,7 +94,11 @@ impl CreakingHeart {
     }
 
     fn take(&mut self, by: Remover) -> Option<ProtectorRemoval> {
-        let removal = ProtectorRemoval { creaking: self.creaking?, protector: self.protector, by };
+        let removal = ProtectorRemoval {
+            creaking: self.creaking?,
+            protector: self.protector,
+            by,
+        };
         self.clear();
         Some(removal)
     }
@@ -125,25 +143,44 @@ impl Level {
     }
 
     pub fn creaking_heart_protects(&self, pos: Pos, uuid: u128) -> bool {
-        self.creaking_heart(pos).is_some_and(|heart| heart.creaking == Some(uuid))
+        self.creaking_heart(pos)
+            .is_some_and(|heart| heart.creaking == Some(uuid))
     }
 
     pub fn creaking_heart_output(&self, state: BlockState, pos: Pos) -> i32 {
         if is_uprooted(state) {
             return 0;
         }
-        self.creaking_heart(pos).map_or(0, |heart| heart.output_signal)
+        self.creaking_heart(pos)
+            .map_or(0, |heart| heart.output_signal)
     }
 
     fn creaking_heart_wakefulness(&self, state: BlockState, pos: Pos) -> BlockState {
-        with(state, STATE, if self.block_flag(calcite_data::env_ids::CREAKING_ACTIVE, pos) { AWAKE } else { DORMANT })
+        with(
+            state,
+            STATE,
+            if self.block_flag(calcite_data::env_ids::CREAKING_ACTIVE, pos) {
+                AWAKE
+            } else {
+                DORMANT
+            },
+        )
     }
 
     pub fn creaking_heart_state(&self, state: BlockState, pos: Pos) -> BlockState {
-        if has_required_logs(self, state, pos) && is_uprooted(state) { self.creaking_heart_wakefulness(state, pos) } else { state }
+        if has_required_logs(self, state, pos) && is_uprooted(state) {
+            self.creaking_heart_wakefulness(state, pos)
+        } else {
+            state
+        }
     }
 
-    pub fn updated_creaking_heart_state(&self, state: BlockState, pos: Pos, unresolved: bool) -> BlockState {
+    pub fn updated_creaking_heart_state(
+        &self,
+        state: BlockState,
+        pos: Pos,
+        unresolved: bool,
+    ) -> BlockState {
         if !has_required_logs(self, state, pos) && unresolved {
             return with(state, STATE, UPROOTED);
         }
@@ -158,7 +195,10 @@ impl Level {
     }
 
     fn remove_creaking_protector(&mut self, pos: Pos, by: Remover) {
-        if let Some(removal) = self.creaking_heart_mut(pos).and_then(|heart| heart.take(by)) {
+        if let Some(removal) = self
+            .creaking_heart_mut(pos)
+            .and_then(|heart| heart.take(by))
+        {
             self.queue_effect(Effect::Protector(removal));
         }
     }
@@ -167,7 +207,14 @@ impl Level {
         self.remove_creaking_protector(pos, Remover::Torn);
     }
 
-    pub fn creaking_heart_will_destroy(&mut self, state: BlockState, pos: Pos, player: Option<u128>, prevents_drops: bool, block_drops: bool) {
+    pub fn creaking_heart_will_destroy(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        player: Option<u128>,
+        prevents_drops: bool,
+        block_drops: bool,
+    ) {
         if let Some(player) = player {
             self.remove_creaking_protector(pos, Remover::Player(player));
         }
@@ -177,13 +224,26 @@ impl Level {
         if let Some(count) = self.roll_creaking_heart_experience(state)
             && block_drops
         {
-            self.queue_effect(Effect::Experience(Experience { position: block_center(pos), count, experience: 1.0 }));
+            self.queue_effect(Effect::Experience(Experience {
+                position: block_center(pos),
+                count,
+                experience: 1.0,
+            }));
         }
     }
 
-    pub(in crate::world) fn creaking_heart_blasted(&mut self, state: BlockState, pos: Pos, player_gathers: bool) -> Option<i32> {
+    pub(in crate::world) fn creaking_heart_blasted(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        player_gathers: bool,
+    ) -> Option<i32> {
         self.remove_creaking_protector(pos, Remover::Blast);
-        if player_gathers { self.roll_creaking_heart_experience(state) } else { None }
+        if player_gathers {
+            self.roll_creaking_heart_experience(state)
+        } else {
+            None
+        }
     }
 
     fn roll_creaking_heart_experience(&mut self, state: BlockState) -> Option<i32> {

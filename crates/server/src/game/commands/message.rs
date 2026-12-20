@@ -30,15 +30,24 @@ impl PartialEq for Message {
 
 impl Message {
     pub fn plain(text: Tag) -> Message {
-        Message { body: Body::Text(text), exception: None }
+        Message {
+            body: Body::Text(text),
+            exception: None,
+        }
     }
 
     pub fn translatable(key: &str, args: Vec<Tag>) -> Message {
-        Message { body: Body::Translatable(Cow::Owned(key.to_owned()), args), exception: None }
+        Message {
+            body: Body::Translatable(Cow::Owned(key.to_owned()), args),
+            exception: None,
+        }
     }
 
     pub fn translatable_static(key: &'static str, args: Vec<Tag>) -> Message {
-        Message { body: Body::Translatable(Cow::Borrowed(key), args), exception: None }
+        Message {
+            body: Body::Translatable(Cow::Borrowed(key), args),
+            exception: None,
+        }
     }
 
     pub fn text(&self) -> Tag {
@@ -76,7 +85,9 @@ pub fn runtime_exception(class: &'static str, message: String) -> CommandError {
 
 fn failed_with(message: &str) -> Tag {
     let hover = Text::literal(message).into_tag();
-    Text::translatable(COMMAND_FAILED, Vec::new()).hover_text(hover).into_tag()
+    Text::translatable(COMMAND_FAILED, Vec::new())
+        .hover_text(hover)
+        .into_tag()
 }
 
 pub type CommandError = SyntaxError<Message>;
@@ -86,7 +97,10 @@ pub fn failure(key: &'static str, args: Vec<Tag>) -> CommandError {
 }
 
 pub fn failure_owned(key: String, args: Vec<Tag>) -> CommandError {
-    SyntaxError::new(Message { body: Body::Translatable(Cow::Owned(key), args), exception: None })
+    SyntaxError::new(Message {
+        body: Body::Translatable(Cow::Owned(key), args),
+        exception: None,
+    })
 }
 
 pub fn unported() -> CommandError {
@@ -117,10 +131,14 @@ impl From<calcite_snbt::Problem> for Message {
                 expected: calcite_snbt::Problem::expected(chars),
             }),
             calcite_snbt::Problem::Plain(key) => Message::translatable(key, Vec::new()),
-            calcite_snbt::Problem::With(key, argument) => Message::translatable(key, vec![Tag::String(argument)]),
-            calcite_snbt::Problem::TooDeep | calcite_snbt::Problem::Unrecognized => Message::from(BuiltIn::ParseException {
-                message: format!("{problem:?}"),
-            }),
+            calcite_snbt::Problem::With(key, argument) => {
+                Message::translatable(key, vec![Tag::String(argument)])
+            }
+            calcite_snbt::Problem::TooDeep | calcite_snbt::Problem::Unrecognized => {
+                Message::from(BuiltIn::ParseException {
+                    message: format!("{problem:?}"),
+                })
+            }
         }
     }
 }
@@ -128,18 +146,42 @@ impl From<calcite_snbt::Problem> for Message {
 impl From<BuiltIn> for Message {
     fn from(error: BuiltIn) -> Message {
         let (key, args) = match error {
-            BuiltIn::DoubleTooLow { found, min } => ("argument.double.low", vec![Tag::Double(min), Tag::Double(found)]),
-            BuiltIn::DoubleTooHigh { found, max } => ("argument.double.big", vec![Tag::Double(max), Tag::Double(found)]),
-            BuiltIn::FloatTooLow { found, min } => ("argument.float.low", vec![Tag::Float(min), Tag::Float(found)]),
-            BuiltIn::FloatTooHigh { found, max } => ("argument.float.big", vec![Tag::Float(max), Tag::Float(found)]),
-            BuiltIn::IntegerTooLow { found, min } => ("argument.integer.low", vec![Tag::Int(min), Tag::Int(found)]),
-            BuiltIn::IntegerTooHigh { found, max } => ("argument.integer.big", vec![Tag::Int(max), Tag::Int(found)]),
-            BuiltIn::LongTooLow { found, min } => ("argument.long.low", vec![Tag::Long(min), Tag::Long(found)]),
-            BuiltIn::LongTooHigh { found, max } => ("argument.long.big", vec![Tag::Long(max), Tag::Long(found)]),
-            BuiltIn::LiteralIncorrect { expected } => ("argument.literal.incorrect", vec![string(&expected)]),
+            BuiltIn::DoubleTooLow { found, min } => (
+                "argument.double.low",
+                vec![Tag::Double(min), Tag::Double(found)],
+            ),
+            BuiltIn::DoubleTooHigh { found, max } => (
+                "argument.double.big",
+                vec![Tag::Double(max), Tag::Double(found)],
+            ),
+            BuiltIn::FloatTooLow { found, min } => (
+                "argument.float.low",
+                vec![Tag::Float(min), Tag::Float(found)],
+            ),
+            BuiltIn::FloatTooHigh { found, max } => (
+                "argument.float.big",
+                vec![Tag::Float(max), Tag::Float(found)],
+            ),
+            BuiltIn::IntegerTooLow { found, min } => {
+                ("argument.integer.low", vec![Tag::Int(min), Tag::Int(found)])
+            }
+            BuiltIn::IntegerTooHigh { found, max } => {
+                ("argument.integer.big", vec![Tag::Int(max), Tag::Int(found)])
+            }
+            BuiltIn::LongTooLow { found, min } => {
+                ("argument.long.low", vec![Tag::Long(min), Tag::Long(found)])
+            }
+            BuiltIn::LongTooHigh { found, max } => {
+                ("argument.long.big", vec![Tag::Long(max), Tag::Long(found)])
+            }
+            BuiltIn::LiteralIncorrect { expected } => {
+                ("argument.literal.incorrect", vec![string(&expected)])
+            }
             BuiltIn::ExpectedStartOfQuote => ("parsing.quote.expected.start", Vec::new()),
             BuiltIn::ExpectedEndOfQuote => ("parsing.quote.expected.end", Vec::new()),
-            BuiltIn::InvalidEscape { character } => ("parsing.quote.escape", vec![string(&character)]),
+            BuiltIn::InvalidEscape { character } => {
+                ("parsing.quote.escape", vec![string(&character)])
+            }
             BuiltIn::InvalidBool { value } => ("parsing.bool.invalid", vec![string(&value)]),
             BuiltIn::InvalidInt { value } => ("parsing.int.invalid", vec![string(&value)]),
             BuiltIn::ExpectedInt => ("parsing.int.expected", Vec::new()),

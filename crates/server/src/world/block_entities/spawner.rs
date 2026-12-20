@@ -52,13 +52,21 @@ impl Default for Spawner {
 
 impl Spawner {
     pub fn load(&self, tag: &Compound) -> Spawner {
-        let next_spawn_data = tag.compound(SPAWN_DATA).and_then(spawn_data).or_else(|| self.next_spawn_data.clone());
+        let next_spawn_data = tag
+            .compound(SPAWN_DATA)
+            .and_then(spawn_data)
+            .or_else(|| self.next_spawn_data.clone());
         let spawn_potentials = match tag.get(SPAWN_POTENTIALS) {
             Some(potentials @ Tag::List(_)) => potentials.clone(),
-            _ => Tag::List(vec![weighted(next_spawn_data.clone().unwrap_or_else(new_spawn_data))]),
+            _ => Tag::List(vec![weighted(
+                next_spawn_data.clone().unwrap_or_else(new_spawn_data),
+            )]),
         };
         Spawner {
-            delay: tag.get(DELAY).and_then(Tag::int_value).map_or(20, |delay| i32::from(delay as i16)),
+            delay: tag
+                .get(DELAY)
+                .and_then(Tag::int_value)
+                .map_or(20, |delay| i32::from(delay as i16)),
             min_spawn_delay: int_or(tag, MIN_SPAWN_DELAY, 200),
             max_spawn_delay: int_or(tag, MAX_SPAWN_DELAY, 800),
             spawn_count: int_or(tag, SPAWN_COUNT, 4),
@@ -78,7 +86,10 @@ impl Spawner {
             }
             data
         });
-        Spawner { next_spawn_data, ..Spawner::default() }
+        Spawner {
+            next_spawn_data,
+            ..Spawner::default()
+        }
     }
 
     pub fn save(&self, tag: &mut Compound) {
@@ -119,7 +130,10 @@ pub fn spawn_data(saved: &Compound) -> Option<Compound> {
     }
     let mut data = Compound::new();
     data.insert(ENTITY.to_owned(), Tag::Compound(entity));
-    if let Some(limits) = saved.get(CUSTOM_SPAWN_RULES).and_then(|rules| LightLimits::decode(rules).0) {
+    if let Some(limits) = saved
+        .get(CUSTOM_SPAWN_RULES)
+        .and_then(|rules| LightLimits::decode(rules).0)
+    {
         data.insert(CUSTOM_SPAWN_RULES.to_owned(), Tag::Compound(limits.write()));
     }
     if let Some(equipment) = saved.compound(EQUIPMENT).and_then(EquipmentTable::read) {

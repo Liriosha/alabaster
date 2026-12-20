@@ -86,19 +86,38 @@ fn crack(session: &mut Session) {
     }
     stand(session, "steps back onto stone", STAND);
     commands(session, &["tick step 30"]);
-    session.step("checks the player's block", &[play::chat_command("execute if block 2 -61 0 brittle_ice[age=3]")], SETTLE);
+    session.step(
+        "checks the player's block",
+        &[play::chat_command(
+            "execute if block 2 -61 0 brittle_ice[age=3]",
+        )],
+        SETTLE,
+    );
     commands(session, PISTON);
     commands(session, WATERFALL);
     commands(session, CLEANUP);
 }
 
 fn stand(session: &mut Session, label: &str, position: [f64; 3]) {
-    let at = MovePlayer { position: Some(position), rotation: None, on_ground: true, horizontal_collision: false };
-    session.step(label, &[play::move_player(&at), play::client_tick_end()], SETTLE);
+    let at = MovePlayer {
+        position: Some(position),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    };
+    session.step(
+        label,
+        &[play::move_player(&at), play::client_tick_end()],
+        SETTLE,
+    );
 }
 
 fn commands(session: &mut Session, commands: &[&str]) {
     for command in commands {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
 }

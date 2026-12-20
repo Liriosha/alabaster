@@ -65,7 +65,12 @@ const BROKEN_FILES: [&str; 47] = [
     "broken/data/broken/advancement/missing_tag.json",
 ];
 
-const SETUP: &[&str] = &["gamerule random_tick_speed 0", "clear", "recipe take @s *", "advancement revoke @s everything"];
+const SETUP: &[&str] = &[
+    "gamerule random_tick_speed 0",
+    "clear",
+    "recipe take @s *",
+    "advancement revoke @s everything",
+];
 
 const EARNING: &[&str] = &[
     "give @s diamond",
@@ -96,7 +101,11 @@ const MAGIC: &str = "damage @e[type=pig,limit=1] 20 minecraft:magic";
 const ATTACK: &str = "damage @e[type=pig,limit=1] 20 minecraft:player_attack by @s";
 const KILL: &str = "kill @e[type=pig]";
 const BLOOMING: Duration = Duration::from_secs(3);
-const CLEARED: &[&str] = &["setblock ~ ~ ~3 air", "kill @e[type=experience_orb]", "gamerule mob_drops true"];
+const CLEARED: &[&str] = &[
+    "setblock ~ ~ ~3 air",
+    "kill @e[type=experience_orb]",
+    "gamerule mob_drops true",
+];
 const FAR_CHUNK: &[&str] = &["forceload add 404 412"];
 
 const CATALYST: &[&str] = &[
@@ -106,17 +115,31 @@ const CATALYST: &[&str] = &[
     "damage @e[type=pig,tag=marked,limit=1] 20 minecraft:player_attack by @s",
 ];
 
-const CATALYST_CLEANUP: &[&str] = &["setblock 404 -60 412 air", "forceload remove 404 412", "gamerule mob_drops true"];
+const CATALYST_CLEANUP: &[&str] = &[
+    "setblock 404 -60 412 air",
+    "forceload remove 404 412",
+    "gamerule mob_drops true",
+];
 
 const UNLOADING_ANSWERS: usize = 5;
 const ANSWERED: &[&str] = &["list"];
 const GRANTING: &[&str] = &["advancement grant @s through custom:root"];
 
-const EFFECTS: &[&str] = &["effect give @s minecraft:speed 10 1", "effect give @s minecraft:levitation 1"];
+const EFFECTS: &[&str] = &[
+    "effect give @s minecraft:speed 10 1",
+    "effect give @s minecraft:levitation 1",
+];
 
-const SUGGESTIONS: &[&str] = &["/advancement grant @s only custom:", "/advancement grant @s only custom:diamonds "];
+const SUGGESTIONS: &[&str] = &[
+    "/advancement grant @s only custom:",
+    "/advancement grant @s only custom:diamonds ",
+];
 
-const BROKEN_COMMANDS: &[&str] = &["reload", "advancement grant @s only custom:root", "advancement grant @s only broken:unknown"];
+const BROKEN_COMMANDS: &[&str] = &[
+    "reload",
+    "advancement grant @s only custom:root",
+    "advancement grant @s only broken:unknown",
+];
 
 const FIXED_COMMANDS: &[&str] = &[
     "reload",
@@ -133,17 +156,32 @@ pub fn compare(pair: &mut Pair) -> Vec<String> {
     let (vanilla, ours) = pair.addresses();
     let dirs = [pair.vanilla.dir.clone(), pair.ours.dir.clone()];
     let servers: [&Path; 2] = [dirs[0].as_path(), dirs[1].as_path()];
-    let mut failures = compare_scenarios((vanilla, None), (ours, None), "custom advancements", &[(OPERATOR, started)]);
+    let mut failures = compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "custom advancements",
+        &[(OPERATOR, started)],
+    );
     for _ in 0..UNLOADING_ANSWERS {
         pair.run_console_answered(ANSWERED);
     }
     add_later(GROUP, "broken", servers);
     add_later(GROUP, "orphan", servers);
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "broken advancements", &[(OPERATOR, broken)]));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "broken advancements",
+        &[(OPERATOR, broken)],
+    ));
     for file in BROKEN_FILES {
         remove_file(servers, file);
     }
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "fixed advancements", &[(OPERATOR, fixed)]));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "fixed advancements",
+        &[(OPERATOR, fixed)],
+    ));
     failures
 }
 
@@ -154,19 +192,35 @@ fn started(session: &mut Session) {
     run(session, FAR_CHUNK);
     session.step("waits for the far chunk to load", &[], LOADING);
     run(session, CATALYST);
-    session.listen("a marked pig the operator kills near a catalyst earns only the matching advancement", SPREADING);
+    session.listen(
+        "a marked pig the operator kills near a catalyst earns only the matching advancement",
+        SPREADING,
+    );
     run(session, CATALYST_CLEANUP);
     run(session, EFFECTS);
-    session.step("levitates until the effect ends", &[play::client_tick_end()], LEVITATING);
+    session.step(
+        "levitates until the effect ends",
+        &[play::client_tick_end()],
+        LEVITATING,
+    );
     run(session, &["effect clear @s"]);
     run(session, LISTED);
     run(session, NEAR_CATALYST);
     run(session, &[FLOATING_PIG, KILL]);
-    session.listen("a pig nobody hurt earns nothing near the catalyst", BLOOMING);
+    session.listen(
+        "a pig nobody hurt earns nothing near the catalyst",
+        BLOOMING,
+    );
     run(session, &[FLOATING_PIG, PUNCH, MAGIC]);
-    session.listen("a punched pig that magic kills counts the punch as its killing blow", BLOOMING);
+    session.listen(
+        "a punched pig that magic kills counts the punch as its killing blow",
+        BLOOMING,
+    );
     run(session, &[FLOATING_PIG, ATTACK]);
-    session.listen("a pig killed by its first hit has no earlier blow, so a player attack stands in", BLOOMING);
+    session.listen(
+        "a pig killed by its first hit has no earlier blow, so a player attack stands in",
+        BLOOMING,
+    );
     run(session, CLEARED);
     session.listen("the catalyst is gone", BLOOMING);
     run(session, GRANTING);
@@ -180,5 +234,9 @@ fn broken(session: &mut Session) {
 
 fn fixed(session: &mut Session) {
     run_reloading(session, FIXED_COMMANDS);
-    session.step("waits for a location check", &[play::client_tick_end()], LOCATION_CHECK);
+    session.step(
+        "waits for a location check",
+        &[play::client_tick_end()],
+        LOCATION_CHECK,
+    );
 }

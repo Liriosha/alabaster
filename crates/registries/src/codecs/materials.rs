@@ -1,13 +1,17 @@
 use super::block_states::BLOCK_STATE;
 use super::density_function::DENSITY_FUNCTION;
 use super::positions::VERTICAL_ANCHOR;
-use crate::schema::{DOUBLE, Dispatch, INT, Kinds, Preset, Schema, case, codec_float_range, codec_int_range, defaulted, holder, list, required};
+use crate::schema::{
+    DOUBLE, Dispatch, INT, Kinds, Preset, Schema, case, codec_float_range, codec_int_range,
+    defaulted, holder, list, required,
+};
 
 pub const MATERIAL_RULE_REGISTRY: &str = "minecraft:worldgen/material_rule";
 pub const MATERIAL_CONDITION_REGISTRY: &str = "minecraft:worldgen/material_condition";
 
 pub static MATERIAL_RULE: Schema = holder(MATERIAL_RULE_REGISTRY, &MATERIAL_RULE_DIRECT);
-pub static MATERIAL_CONDITION: Schema = holder(MATERIAL_CONDITION_REGISTRY, &MATERIAL_CONDITION_DIRECT);
+pub static MATERIAL_CONDITION: Schema =
+    holder(MATERIAL_CONDITION_REGISTRY, &MATERIAL_CONDITION_DIRECT);
 
 const DEPTH_MULTIPLIER: Schema = codec_int_range(-20, 20);
 const CAVE_SURFACE: Schema = Schema::Enum(&["ceiling", "floor"]);
@@ -17,10 +21,22 @@ pub static MATERIAL_RULE_DIRECT: Schema = Schema::Dispatch(Dispatch {
     key: "type",
     kinds: Kinds::Registry("minecraft:worldgen/material_rule_type"),
     cases: &[
-        case("minecraft:block", &Schema::Record(&[required("result_state", &BLOCK_STATE)])),
+        case(
+            "minecraft:block",
+            &Schema::Record(&[required("result_state", &BLOCK_STATE)]),
+        ),
         case("minecraft:bandlands", &Schema::Unit),
-        case("minecraft:sequence", &Schema::Record(&[required("sequence", &RULES)])),
-        case("minecraft:condition", &Schema::Record(&[required("if_true", &MATERIAL_CONDITION), required("then_run", &MATERIAL_RULE)])),
+        case(
+            "minecraft:sequence",
+            &Schema::Record(&[required("sequence", &RULES)]),
+        ),
+        case(
+            "minecraft:condition",
+            &Schema::Record(&[
+                required("if_true", &MATERIAL_CONDITION),
+                required("then_run", &MATERIAL_RULE),
+            ]),
+        ),
         case(
             "minecraft:ore_vein",
             &Schema::Record(&[
@@ -40,7 +56,13 @@ pub static MATERIAL_CONDITION_DIRECT: Schema = Schema::Dispatch(Dispatch {
     key: "type",
     kinds: Kinds::Registry("minecraft:worldgen/material_condition_type"),
     cases: &[
-        case("minecraft:biome", &Schema::Record(&[required("biome_is", &Schema::HolderSet("minecraft:worldgen/biome"))])),
+        case(
+            "minecraft:biome",
+            &Schema::Record(&[required(
+                "biome_is",
+                &Schema::HolderSet("minecraft:worldgen/biome"),
+            )]),
+        ),
         case(
             "minecraft:noise_threshold",
             &Schema::Record(&[
@@ -60,15 +82,26 @@ pub static MATERIAL_CONDITION_DIRECT: Schema = Schema::Dispatch(Dispatch {
         ),
         case(
             "minecraft:y_above",
-            &Schema::Record(&[required("anchor", &VERTICAL_ANCHOR), required("surface_depth_multiplier", &DEPTH_MULTIPLIER), required("add_stone_depth", &Schema::Bool)]),
+            &Schema::Record(&[
+                required("anchor", &VERTICAL_ANCHOR),
+                required("surface_depth_multiplier", &DEPTH_MULTIPLIER),
+                required("add_stone_depth", &Schema::Bool),
+            ]),
         ),
         case(
             "minecraft:water",
-            &Schema::Record(&[required("offset", &INT), required("surface_depth_multiplier", &DEPTH_MULTIPLIER), required("add_stone_depth", &Schema::Bool)]),
+            &Schema::Record(&[
+                required("offset", &INT),
+                required("surface_depth_multiplier", &DEPTH_MULTIPLIER),
+                required("add_stone_depth", &Schema::Bool),
+            ]),
         ),
         case("minecraft:temperature", &Schema::Unit),
         case("minecraft:steep", &Schema::Unit),
-        case("minecraft:not", &Schema::Record(&[required("invert", &MATERIAL_CONDITION)])),
+        case(
+            "minecraft:not",
+            &Schema::Record(&[required("invert", &MATERIAL_CONDITION)]),
+        ),
         case("minecraft:hole", &Schema::Unit),
         case("minecraft:above_preliminary_surface", &Schema::Unit),
         case(

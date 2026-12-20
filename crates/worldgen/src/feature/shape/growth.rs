@@ -24,7 +24,8 @@ pub(super) fn update_shape<L: ShapeLevel + ?Sized>(
                 return Some(BlockState::AIR);
             }
             let bamboo = block("minecraft:bamboo");
-            (direction == Direction::Up && neighbor.block() == bamboo).then(|| bamboo.default_state())
+            (direction == Direction::Up && neighbor.block() == bamboo)
+                .then(|| bamboo.default_state())
         }
         ShapeClass::PlantHead => plant_head(update, level, state),
         ShapeClass::PlantBody => plant_body(update, level, state),
@@ -35,7 +36,8 @@ pub(super) fn update_shape<L: ShapeLevel + ?Sized>(
             }
             let connects = neighbor.block() == state.block()
                 || neighbor.block() == block("minecraft:chorus_flower")
-                || direction == Direction::Down && tag("minecraft:supports_chorus_plant").contains(neighbor.block());
+                || direction == Direction::Down
+                    && tag("minecraft:supports_chorus_plant").contains(neighbor.block());
             Some(with_flag(state, direction.name(), connects))
         }
         ShapeClass::ChorusFlower => {
@@ -51,20 +53,31 @@ pub(super) fn update_shape<L: ShapeLevel + ?Sized>(
             }
             update.waterlogged_tick(level, state);
             let stem = block("minecraft:big_dripleaf_stem");
-            (direction == Direction::Up && neighbor.block() == state.block()).then(|| stem.with_properties_of(state))
+            (direction == Direction::Up && neighbor.block() == state.block())
+                .then(|| stem.with_properties_of(state))
         }
         ShapeClass::PitcherCrop => {
-            let age = property(state, "age").and_then(|age| age.parse::<u32>().ok()).expect("a pitcher crop has an age");
+            let age = property(state, "age")
+                .and_then(|age| age.parse::<u32>().ok())
+                .expect("a pitcher crop has an age");
             if age >= PITCHER_DOUBLE_AGE {
                 return None;
             }
-            Some(if update.survives(level, state) { state } else { BlockState::AIR })
+            Some(if update.survives(level, state) {
+                state
+            } else {
+                BlockState::AIR
+            })
         }
         other => unreachable!("{other:?} isn't a growing plant's shape class"),
     }
 }
 
-fn attached_stem(state: BlockState, direction: Direction, neighbor: BlockState) -> Option<BlockState> {
+fn attached_stem(
+    state: BlockState,
+    direction: Direction,
+    neighbor: BlockState,
+) -> Option<BlockState> {
     let block = state.block();
     let fruit = block.stem_fruit().expect("an attached stem has a fruit");
     let facing = property(state, "facing").and_then(Direction::from_name);
@@ -75,9 +88,15 @@ fn attached_stem(state: BlockState, direction: Direction, neighbor: BlockState) 
     Some(with(stem.default_state(), "age", "7"))
 }
 
-fn plant_head<L: ShapeLevel + ?Sized>(update: &Update, level: &mut L, state: BlockState) -> Option<BlockState> {
+fn plant_head<L: ShapeLevel + ?Sized>(
+    update: &Update,
+    level: &mut L,
+    state: BlockState,
+) -> Option<BlockState> {
     let block = state.block();
-    let growth = block.growth_direction().expect("a growing plant grows in a direction");
+    let growth = block
+        .growth_direction()
+        .expect("a growing plant grows in a direction");
     let (_, body) = block.plant_parts();
     if update.direction == growth.opposite() {
         if !update.survives(level, state) {
@@ -99,9 +118,15 @@ fn plant_head<L: ShapeLevel + ?Sized>(update: &Update, level: &mut L, state: Blo
     None
 }
 
-fn plant_body<L: ShapeLevel + ?Sized>(update: &Update, level: &mut L, state: BlockState) -> Option<BlockState> {
+fn plant_body<L: ShapeLevel + ?Sized>(
+    update: &Update,
+    level: &mut L,
+    state: BlockState,
+) -> Option<BlockState> {
     let block = state.block();
-    let growth = block.growth_direction().expect("a growing plant grows in a direction");
+    let growth = block
+        .growth_direction()
+        .expect("a growing plant grows in a direction");
     if update.direction == growth.opposite() && !update.survives(level, state) {
         level.schedule_block_tick(update.position, block, 1);
     }
@@ -109,7 +134,10 @@ fn plant_body<L: ShapeLevel + ?Sized>(update: &Update, level: &mut L, state: Blo
     let neighbor = update.neighbor.block();
     if update.direction == growth && neighbor != block && neighbor != head {
         let age = level.next_int(HEAD_AGES);
-        return Some(copy_berries(state, with(head.default_state(), "age", &age.to_string())));
+        return Some(copy_berries(
+            state,
+            with(head.default_state(), "age", &age.to_string()),
+        ));
     }
     if block.grows_into_water() {
         level.schedule_fluid_tick(update.position, FluidKind::Water);

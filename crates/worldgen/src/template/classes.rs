@@ -29,7 +29,8 @@ fn classes() -> &'static Classes {
             liquid: vec![LiquidContainer::None; usize::from(u16::MAX)],
             randomizable: Vec::new(),
         };
-        let block = |name: &str| Block::from_name(name).unwrap_or_else(|| panic!("{name} is not a block"));
+        let block =
+            |name: &str| Block::from_name(name).unwrap_or_else(|| panic!("{name} is not a block"));
         for line in BLOCK_CLASSES.lines() {
             let parts: Vec<&'static str> = line.split(' ').collect();
             match parts.as_slice() {
@@ -60,8 +61,11 @@ pub fn liquid_container(block: Block) -> LiquidContainer {
 }
 
 fn block_entity_type(name: &str) -> u16 {
-    let registry = calcite_data::registry("minecraft:block_entity_type").expect("block entity types are a registry");
-    registry.id_of(name).unwrap_or_else(|| panic!("{name} is not a block entity type")) as u16
+    let registry = calcite_data::registry("minecraft:block_entity_type")
+        .expect("block entity types are a registry");
+    registry
+        .id_of(name)
+        .unwrap_or_else(|| panic!("{name} is not a block entity type")) as u16
 }
 
 pub fn is_randomizable_container(block_entity_type: u16) -> bool {

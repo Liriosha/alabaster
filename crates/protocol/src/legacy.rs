@@ -29,7 +29,10 @@ pub fn detect(first_read: &[u8]) -> Option<LegacyPing> {
     if payload.is_empty() {
         return Some(LegacyPing::Since1_4(None));
     }
-    ping_host(payload).ok().flatten().map(|host| LegacyPing::Since1_4(Some(host)))
+    ping_host(payload)
+        .ok()
+        .flatten()
+        .map(|host| LegacyPing::Since1_4(Some(host)))
 }
 
 fn ping_host(payload: &[u8]) -> Result<Option<String>, DecodeError> {

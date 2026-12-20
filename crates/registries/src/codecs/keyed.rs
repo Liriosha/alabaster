@@ -19,22 +19,45 @@ impl Keyed {
     fn case<'a>(&self, key: &str) -> DataResult<'a, &'static Case> {
         let registry = self.registry;
         let cases = self.cases;
-        identifier(&JsonElement::String(key.to_owned())).detach().flat_map(move |id| match cases.iter().find(|case| case.name == id) {
-            Some(case) => DataResult::Success(case),
-            None if calcite_data::registry(registry).and_then(|known| known.id_of(&id)).is_some() => unported(registry, &id),
-            None => DataResult::error(move || format!("Unknown registry key in ResourceKey[{ROOT} / {registry}]: {id}")),
-        })
+        identifier(&JsonElement::String(key.to_owned()))
+            .detach()
+            .flat_map(move |id| match cases.iter().find(|case| case.name == id) {
+                Some(case) => DataResult::Success(case),
+                None if calcite_data::registry(registry)
+                    .and_then(|known| known.id_of(&id))
+                    .is_some() =>
+                {
+                    unported(registry, &id)
+                }
+                None => DataResult::error(move || {
+                    format!("Unknown registry key in ResourceKey[{ROOT} / {registry}]: {id}")
+                }),
+            })
     }
 
     fn named(&self, name: &str) -> &'static Case {
-        self.cases.iter().find(|case| case.name == name).expect("decoded keys name a case")
+        self.cases
+            .iter()
+            .find(|case| case.name == name)
+            .expect("decoded keys name a case")
     }
 }
 
 impl Custom for Keyed {
     fn decode<'a>(&self, decoding: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
-        json::dispatched_map(input, |key| self.case(key), |case, element| decode(decoding, case.body, element))
-            .map(|entries| Value::Map(entries.into_iter().map(|(case, value)| (Value::String(case.name.to_owned()), value)).collect()))
+        json::dispatched_map(
+            input,
+            |key| self.case(key),
+            |case, element| decode(decoding, case.body, element),
+        )
+        .map(|entries| {
+            Value::Map(
+                entries
+                    .into_iter()
+                    .map(|(case, value)| (Value::String(case.name.to_owned()), value))
+                    .collect(),
+            )
+        })
     }
 
     fn encode(&self, value: &Value) -> Tag {
@@ -43,7 +66,10 @@ impl Custom for Keyed {
         };
         let mut compound = Compound::new();
         for (name, part) in entries {
-            compound.insert(name.text().to_owned(), encode(self.named(name.text()).body, part));
+            compound.insert(
+                name.text().to_owned(),
+                encode(self.named(name.text()).body, part),
+            );
         }
         Tag::Compound(compound)
     }

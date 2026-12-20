@@ -84,14 +84,25 @@ pub struct NearestHealableRaiderTargetGoal {
 }
 
 impl NearestHealableRaiderTargetGoal {
-    pub fn new(prey: Prey, must_see: bool, selector: Option<Selector>) -> NearestHealableRaiderTargetGoal {
+    pub fn new(
+        prey: Prey,
+        must_see: bool,
+        selector: Option<Selector>,
+    ) -> NearestHealableRaiderTargetGoal {
         NearestHealableRaiderTargetGoal {
-            nearest: NearestAttackableTargetGoal::with(prey, HEAL_RANDOM_INTERVAL, must_see, selector),
+            nearest: NearestAttackableTargetGoal::with(
+                prey,
+                HEAL_RANDOM_INTERVAL,
+                must_see,
+                selector,
+            ),
         }
     }
 
     pub fn sparing(self, class: &'static str) -> NearestHealableRaiderTargetGoal {
-        NearestHealableRaiderTargetGoal { nearest: self.nearest.sparing(class) }
+        NearestHealableRaiderTargetGoal {
+            nearest: self.nearest.sparing(class),
+        }
     }
 }
 
@@ -127,7 +138,12 @@ pub struct NearestAttackableWitchTargetGoal {
 }
 
 impl NearestAttackableWitchTargetGoal {
-    pub fn new(prey: Prey, random_interval: i32, must_see: bool, selector: Option<Selector>) -> NearestAttackableWitchTargetGoal {
+    pub fn new(
+        prey: Prey,
+        random_interval: i32,
+        must_see: bool,
+        selector: Option<Selector>,
+    ) -> NearestAttackableWitchTargetGoal {
         NearestAttackableWitchTargetGoal {
             nearest: NearestAttackableTargetGoal::with(prey, random_interval, must_see, selector),
         }
@@ -173,7 +189,9 @@ impl<C: RaiderView> Goal<C> for PathfindToRaidGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        mob.target().is_none() && !mob.has_controlling_passenger() && PathfindToRaidGoal::raid_ongoing(mob)
+        mob.target().is_none()
+            && !mob.has_controlling_passenger()
+            && PathfindToRaidGoal::raid_ongoing(mob)
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
@@ -195,7 +213,8 @@ impl<C: RaiderView> Goal<C> for PathfindToRaidGoal {
             return;
         };
         let towards = [f64::from(x) + CENTER, f64::from(y), f64::from(z) + CENTER];
-        if let Some(wanted) = pos_towards(mob, RAID_HORIZONTAL, RAID_VERTICAL, towards, RAID_SPREAD) {
+        if let Some(wanted) = pos_towards(mob, RAID_HORIZONTAL, RAID_VERTICAL, towards, RAID_SPREAD)
+        {
             mob.move_to(wanted, RAID_SPEED);
         }
     }
@@ -219,7 +238,11 @@ impl<C: RaiderView> Goal<C> for ObtainRaidLeaderBannerGoal {
         let now = mob.game_time();
         let mut kept = Vec::new();
         for banner in mob.raid_banners() {
-            let until = self.unreachable.iter().find(|(id, _)| *id == banner).map_or(i64::MIN, |(_, until)| *until);
+            let until = self
+                .unreachable
+                .iter()
+                .find(|(id, _)| *id == banner)
+                .map_or(i64::MIN, |(_, until)| *until);
             if now < until {
                 kept.push((banner, until));
                 continue;
@@ -268,12 +291,22 @@ pub struct RaiderMoveThroughVillageGoal {
 
 impl RaiderMoveThroughVillageGoal {
     pub fn new(speed_modifier: f64, distance_to_poi: i32) -> RaiderMoveThroughVillageGoal {
-        RaiderMoveThroughVillageGoal { speed_modifier, distance_to_poi, poi: [0; 3], visited: Vec::new(), stuck: false }
+        RaiderMoveThroughVillageGoal {
+            speed_modifier,
+            distance_to_poi,
+            poi: [0; 3],
+            visited: Vec::new(),
+            stuck: false,
+        }
     }
 
     fn poi_within<C: RaiderView>(&self, mob: &C, distance: f64) -> bool {
         let [x, y, z] = self.poi;
-        mob.distance_to_sqr([f64::from(x) + CENTER, f64::from(y) + CENTER, f64::from(z) + CENTER]) < distance * distance
+        mob.distance_to_sqr([
+            f64::from(x) + CENTER,
+            f64::from(y) + CENTER,
+            f64::from(z) + CENTER,
+        ]) < distance * distance
     }
 }
 
@@ -297,7 +330,13 @@ impl<C: RaiderView> Goal<C> for RaiderMoveThroughVillageGoal {
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
-        !mob.navigation_done() && mob.target().is_none() && !self.poi_within(mob, f64::from(mob.bb_width()) + f64::from(self.distance_to_poi)) && !self.stuck
+        !mob.navigation_done()
+            && mob.target().is_none()
+            && !self.poi_within(
+                mob,
+                f64::from(mob.bb_width()) + f64::from(self.distance_to_poi),
+            )
+            && !self.stuck
     }
 
     fn stop(&mut self, mob: &mut C) {
@@ -318,8 +357,14 @@ impl<C: RaiderView> Goal<C> for RaiderMoveThroughVillageGoal {
         }
         let [x, y, z] = self.poi;
         let towards = [f64::from(x) + CENTER, f64::from(y), f64::from(z) + CENTER];
-        let next = pos_towards(mob, NEAR_HORIZONTAL, TOWARDS_VERTICAL, towards, NARROW_SPREAD)
-            .or_else(|| pos_towards(mob, FAR_HORIZONTAL, TOWARDS_VERTICAL, towards, RAID_SPREAD));
+        let next = pos_towards(
+            mob,
+            NEAR_HORIZONTAL,
+            TOWARDS_VERTICAL,
+            towards,
+            NARROW_SPREAD,
+        )
+        .or_else(|| pos_towards(mob, FAR_HORIZONTAL, TOWARDS_VERTICAL, towards, RAID_SPREAD));
         match next {
             Some(next) => {
                 mob.move_to(next, self.speed_modifier);
@@ -354,10 +399,20 @@ impl<C: RaiderView> Goal<C> for RaiderCelebrationGoal {
     }
 
     fn tick(&mut self, mob: &mut C) {
-        if !mob.muted() && mob.random().next_int_bounded(reduced_tick_delay(CELEBRATE_SOUND_CHANCE)) == 0 {
+        if !mob.muted()
+            && mob
+                .random()
+                .next_int_bounded(reduced_tick_delay(CELEBRATE_SOUND_CHANCE))
+                == 0
+        {
             mob.play_celebrate_sound();
         }
-        if !mob.riding_vehicle() && mob.random().next_int_bounded(reduced_tick_delay(CELEBRATE_JUMP_CHANCE)) == 0 {
+        if !mob.riding_vehicle()
+            && mob
+                .random()
+                .next_int_bounded(reduced_tick_delay(CELEBRATE_JUMP_CHANCE))
+                == 0
+        {
             mob.controls().jump.jump();
         }
     }

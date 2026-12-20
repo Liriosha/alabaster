@@ -8,7 +8,10 @@ use super::placements::{CHANCE, HEIGHTMAP};
 use super::rule_tests::{POS_RULE_TEST, RULE_TEST};
 use crate::decode::{Decoding, decode};
 use crate::encode::encode;
-use crate::schema::{Custom, Dispatch, FLOAT, INT, Kinds, Preset, Schema, case, defaulted, holder, lenient, list, optional, required};
+use crate::schema::{
+    Custom, Dispatch, FLOAT, INT, Kinds, Preset, Schema, case, defaulted, holder, lenient, list,
+    optional, required,
+};
 use crate::text::dynamic;
 use crate::value::Value;
 
@@ -38,8 +41,14 @@ static BLOCK_ENTITY_MODIFIER: Schema = Schema::Dispatch(Dispatch {
     cases: &[
         case("minecraft:clear", &Schema::Unit),
         case("minecraft:passthrough", &Schema::Unit),
-        case("minecraft:append_static", &Schema::Record(&[required("data", &Schema::Custom(&CompoundNbt))])),
-        case("minecraft:append_loot", &Schema::Record(&[required("loot_table", &Schema::Identifier)])),
+        case(
+            "minecraft:append_static",
+            &Schema::Record(&[required("data", &Schema::Custom(&CompoundNbt))]),
+        ),
+        case(
+            "minecraft:append_loot",
+            &Schema::Record(&[required("loot_table", &Schema::Identifier)]),
+        ),
     ],
 });
 
@@ -56,19 +65,46 @@ pub static PROCESSOR: Schema = Schema::Dispatch(Dispatch {
     kinds: Kinds::Registry("minecraft:worldgen/structure_processor"),
     cases: &[
         case("minecraft:blackstone_replace", &Schema::Unit),
-        case("minecraft:block_age", &Schema::Record(&[required("mossiness", &FLOAT)])),
-        case("minecraft:block_ignore", &Schema::Record(&[required("blocks", &list(&BLOCK_STATE))])),
-        case("minecraft:block_rot", &Schema::Record(&[optional("rottable_blocks", &BLOCKS), required("integrity", &CHANCE)])),
-        case("minecraft:capped", &Schema::Record(&[required("delegate", &PROCESSOR), required("limit", &POSITIVE_INT_PROVIDER)])),
+        case(
+            "minecraft:block_age",
+            &Schema::Record(&[required("mossiness", &FLOAT)]),
+        ),
+        case(
+            "minecraft:block_ignore",
+            &Schema::Record(&[required("blocks", &list(&BLOCK_STATE))]),
+        ),
+        case(
+            "minecraft:block_rot",
+            &Schema::Record(&[
+                optional("rottable_blocks", &BLOCKS),
+                required("integrity", &CHANCE),
+            ]),
+        ),
+        case(
+            "minecraft:capped",
+            &Schema::Record(&[
+                required("delegate", &PROCESSOR),
+                required("limit", &POSITIVE_INT_PROVIDER),
+            ]),
+        ),
         case(
             "minecraft:gravity",
-            &Schema::Record(&[defaulted("heightmap", &HEIGHTMAP, Preset::Str("WORLD_SURFACE_WG")), defaulted("offset", &INT, Preset::Int(0))]),
+            &Schema::Record(&[
+                defaulted("heightmap", &HEIGHTMAP, Preset::Str("WORLD_SURFACE_WG")),
+                defaulted("offset", &INT, Preset::Int(0)),
+            ]),
         ),
         case("minecraft:jigsaw_replacement", &Schema::Unit),
         case("minecraft:lava_submerged_block", &Schema::Unit),
         case("minecraft:nop", &Schema::Unit),
-        case("minecraft:protected_blocks", &Schema::Record(&[required("value", &BLOCKS)])),
-        case("minecraft:rule", &Schema::Record(&[required("rules", &list(&RULE))])),
+        case(
+            "minecraft:protected_blocks",
+            &Schema::Record(&[required("value", &BLOCKS)]),
+        ),
+        case(
+            "minecraft:rule",
+            &Schema::Record(&[required("rules", &list(&RULE))]),
+        ),
     ],
 });
 
@@ -83,7 +119,8 @@ pub static PROCESSOR_LIST: Schema = holder(PROCESSOR_LIST_REGISTRY, &PROCESSOR_L
 impl Custom for ProcessorList {
     fn decode<'a>(&self, decoding: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
         let wrapped = decode(decoding, &WRAPPED, input).map(|record| record.at(0).clone());
-        calcite_codec::either(wrapped, || decode(decoding, &PROCESSORS, input)).map(calcite_codec::Either::unwrap)
+        calcite_codec::either(wrapped, || decode(decoding, &PROCESSORS, input))
+            .map(calcite_codec::Either::unwrap)
     }
 
     fn encode(&self, value: &Value) -> Tag {

@@ -6,7 +6,10 @@ use super::attributes::{ATTRIBUTES, NETWORK_ATTRIBUTES};
 use super::int_providers::LIGHT_LEVEL_PROVIDER;
 use crate::decode::{Decoding, decode};
 use crate::encode::encode;
-use crate::schema::{Custom, FLOAT, Field, Preset, Schema, codec_double_range, codec_int_range, defaulted, fixed_reference, inline, optional, required};
+use crate::schema::{
+    Custom, FLOAT, Field, Preset, Schema, codec_double_range, codec_int_range, defaulted,
+    fixed_reference, inline, optional, required,
+};
 use crate::value::Value;
 
 const MAX_Y: i32 = 2031;
@@ -18,7 +21,10 @@ const MIN_Y_RANGE: Schema = codec_int_range(MIN_Y, MAX_Y);
 const HEIGHT: Schema = codec_int_range(16, Y_SIZE);
 const LOGICAL_HEIGHT: Schema = codec_int_range(0, Y_SIZE);
 const BLOCK_LIGHT_LIMIT: Schema = codec_int_range(0, 15);
-const MONSTER_SETTINGS: Schema = Schema::Record(&[required("monster_spawn_light_level", &LIGHT_LEVEL_PROVIDER), required("monster_spawn_block_light_limit", &BLOCK_LIGHT_LIMIT)]);
+const MONSTER_SETTINGS: Schema = Schema::Record(&[
+    required("monster_spawn_light_level", &LIGHT_LEVEL_PROVIDER),
+    required("monster_spawn_block_light_limit", &BLOCK_LIGHT_LIMIT),
+]);
 const SKYBOXES: Schema = Schema::Enum(&["none", "overworld", "end"]);
 const CARDINAL_LIGHTS: Schema = Schema::Enum(&["default", "nether"]);
 const CLOCK: Schema = fixed_reference("minecraft:world_clock");
@@ -41,7 +47,11 @@ const fn fields(attributes: &'static Schema) -> [Field; 16] {
         defaulted("skybox", &SKYBOXES, Preset::Str("overworld")),
         defaulted("cardinal_light", &CARDINAL_LIGHTS, Preset::Str("default")),
         defaulted("attributes", attributes, EMPTY_MAP),
-        defaulted("timelines", &Schema::HolderSet("minecraft:timeline"), EMPTY_SET),
+        defaulted(
+            "timelines",
+            &Schema::HolderSet("minecraft:timeline"),
+            EMPTY_SET,
+        ),
         optional("default_clock", &CLOCK),
     ]
 }
@@ -57,16 +67,27 @@ pub struct DimensionType {
     fields: &'static Schema,
 }
 
-pub const DIMENSION_TYPE: Schema = Schema::Custom(&DimensionType { fields: &DIRECT_FIELDS });
-pub const DIMENSION_TYPE_NETWORK: Schema = Schema::Custom(&DimensionType { fields: &NETWORK_FIELDS });
+pub const DIMENSION_TYPE: Schema = Schema::Custom(&DimensionType {
+    fields: &DIRECT_FIELDS,
+});
+pub const DIMENSION_TYPE_NETWORK: Schema = Schema::Custom(&DimensionType {
+    fields: &NETWORK_FIELDS,
+});
 
 fn constructor_problem(value: &Value) -> Option<String> {
-    let (min_y, height, logical_height) = (value.at(MIN_Y_FIELD).int(), value.at(HEIGHT_FIELD).int(), value.at(LOGICAL_HEIGHT_FIELD).int());
+    let (min_y, height, logical_height) = (
+        value.at(MIN_Y_FIELD).int(),
+        value.at(HEIGHT_FIELD).int(),
+        value.at(LOGICAL_HEIGHT_FIELD).int(),
+    );
     if height < 16 {
         return Some("height has to be at least 16".to_owned());
     }
     if min_y + height > MAX_Y + 1 {
-        return Some(format!("min_y + height cannot be higher than: {}", MAX_Y + 1));
+        return Some(format!(
+            "min_y + height cannot be higher than: {}",
+            MAX_Y + 1
+        ));
     }
     if logical_height > height {
         return Some("logical_height cannot be higher than height".to_owned());
@@ -82,9 +103,13 @@ fn constructor_problem(value: &Value) -> Option<String> {
 
 impl Custom for DimensionType {
     fn decode<'a>(&self, decoding: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
-        decode(decoding, self.fields, input).flat_map(move |value| match constructor_problem(&value) {
-            Some(problem) => DataResult::error(move || format!("Caught exception decoding {input}: {problem}")),
-            None => DataResult::Success(value),
+        decode(decoding, self.fields, input).flat_map(move |value| {
+            match constructor_problem(&value) {
+                Some(problem) => DataResult::error(move || {
+                    format!("Caught exception decoding {input}: {problem}")
+                }),
+                None => DataResult::Success(value),
+            }
         })
     }
 

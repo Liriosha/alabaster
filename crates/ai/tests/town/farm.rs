@@ -35,7 +35,13 @@ pub struct Farm {
 
 impl Default for Farm {
     fn default() -> Farm {
-        Farm { blocks: HashMap::new(), inventory: [(AIR, 0); SLOTS], tick_count: 0, griefing: true, restocks: false }
+        Farm {
+            blocks: HashMap::new(),
+            inventory: [(AIR, 0); SLOTS],
+            tick_count: 0,
+            griefing: true,
+            restocks: false,
+        }
     }
 }
 
@@ -64,7 +70,9 @@ impl WorkerView for Town {
             Block::Crop(_) => FarmBlock::GrowingCrop,
             Block::Air => {
                 let [x, y, z] = pos;
-                FarmBlock::Air { farmland_below: self.farm.block([x, y - 1, z]) == Block::Farmland }
+                FarmBlock::Air {
+                    farmland_below: self.farm.block([x, y - 1, z]) == Block::Farmland,
+                }
             }
             Block::Farmland | Block::Stone => FarmBlock::Other,
         }
@@ -73,21 +81,35 @@ impl WorkerView for Town {
     fn destroy_block(&mut self, pos: [i32; 3]) {
         self.farm.blocks.insert(pos, Block::Air);
         let [x, y, z] = pos;
-        self.body.log.push(format!("destroyBlock {x} {y} {z} true {}", self.body.id));
+        self.body
+            .log
+            .push(format!("destroyBlock {x} {y} {z} true {}", self.body.id));
     }
 
     fn has_farm_seeds(&self) -> bool {
-        self.farm.inventory.iter().any(|&(item, count)| count > 0 && (item == WHEAT_SEEDS || item == CARROT))
+        self.farm
+            .inventory
+            .iter()
+            .any(|&(item, count)| count > 0 && (item == WHEAT_SEEDS || item == CARROT))
     }
 
     fn plant_seed(&mut self, pos: [i32; 3]) {
-        let Some(slot) = self.farm.inventory.iter().position(|&stack| !empty(stack) && (stack.0 == WHEAT_SEEDS || stack.0 == CARROT)) else {
+        let Some(slot) = self
+            .farm
+            .inventory
+            .iter()
+            .position(|&stack| !empty(stack) && (stack.0 == WHEAT_SEEDS || stack.0 == CARROT))
+        else {
             return;
         };
         self.farm.blocks.insert(pos, Block::Crop(0));
         let [x, y, z] = pos;
-        self.body.log.push(format!("setBlock {x} {y} {z} {PLANT_FLAGS}"));
-        self.body.log.push(format!("sound {}", PLANTED_PITCH_BITS as i32));
+        self.body
+            .log
+            .push(format!("setBlock {x} {y} {z} {PLANT_FLAGS}"));
+        self.body
+            .log
+            .push(format!("sound {}", PLANTED_PITCH_BITS as i32));
         self.farm.inventory[slot].1 -= 1;
         if self.farm.inventory[slot].1 <= 0 {
             self.farm.inventory[slot] = (AIR, 0);
@@ -95,15 +117,28 @@ impl WorkerView for Town {
     }
 
     fn bone_meal_count(&self) -> i32 {
-        self.farm.inventory.iter().filter(|&&(item, _)| item == BONE_MEAL).map(|&(_, count)| count).sum()
+        self.farm
+            .inventory
+            .iter()
+            .filter(|&&(item, _)| item == BONE_MEAL)
+            .map(|&(_, count)| count)
+            .sum()
     }
 
     fn hold_bone_meal(&mut self, holding: bool) {
-        self.body.log.push(format!("hold mainhand {}", if holding { "bone_meal" } else { "air" }));
+        self.body.log.push(format!(
+            "hold mainhand {}",
+            if holding { "bone_meal" } else { "air" }
+        ));
     }
 
     fn bone_meal_crop(&mut self, pos: [i32; 3]) -> bool {
-        let Some(slot) = self.farm.inventory.iter().position(|&(item, count)| item == BONE_MEAL && count > 0) else {
+        let Some(slot) = self
+            .farm
+            .inventory
+            .iter()
+            .position(|&(item, count)| item == BONE_MEAL && count > 0)
+        else {
             return false;
         };
         let Block::Crop(age) = self.farm.block(pos) else {
@@ -115,13 +150,17 @@ impl WorkerView for Town {
         let grown = (age + 2 + self.level_random.next_int_bounded(4)).min(MAX_AGE);
         self.farm.blocks.insert(pos, Block::Crop(grown));
         let [x, y, z] = pos;
-        self.body.log.push(format!("setBlock {x} {y} {z} {GROW_FLAGS}"));
+        self.body
+            .log
+            .push(format!("setBlock {x} {y} {z} {GROW_FLAGS}"));
         self.farm.inventory[slot].1 -= 1;
         true
     }
 
     fn level_event(&mut self, event: i32, [x, y, z]: [i32; 3], _data: i32) {
-        self.body.log.push(format!("levelEvent {event} {x} {y} {z}"));
+        self.body
+            .log
+            .push(format!("levelEvent {event} {x} {y} {z}"));
     }
 
     fn play_work_sound(&mut self) {

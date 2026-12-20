@@ -7,7 +7,11 @@ use super::party::{Party, compare_parties};
 const SETTLE: Duration = Duration::from_millis(1500);
 const DYING: Duration = Duration::from_millis(3500);
 const SUNBURN: Duration = Duration::from_millis(10000);
-const NIGHT: &[&str] = &["difficulty normal", "gamerule advance_time false", "time set midnight"];
+const NIGHT: &[&str] = &[
+    "difficulty normal",
+    "gamerule advance_time false",
+    "time set midnight",
+];
 const DAY: &[&str] = &["time set noon"];
 const SAVED: &[&str] = &[
     "summon zombie ~3 ~ ~ {NoAI:1b,Silent:1b}",
@@ -22,7 +26,12 @@ const SUNLIGHT: &[&str] = &[
     "setblock ~-5 ~2 ~-5 minecraft:stone",
     r#"summon zombie ~-5 ~ ~-5 {NoAI:1b,Silent:1b,Health:0.5f,DeathLootTable:"minecraft:empty"}"#,
 ];
-const CLEANUP: &[&str] = &["gamerule mob_drops false", "kill @e[type=husk]", "kill @e[type=zombie]", "gamerule mob_drops true"];
+const CLEANUP: &[&str] = &[
+    "gamerule mob_drops false",
+    "kill @e[type=husk]",
+    "kill @e[type=zombie]",
+    "gamerule mob_drops true",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_parties((vanilla, None), (ours, None), "undead", rise)

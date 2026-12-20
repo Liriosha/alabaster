@@ -5,8 +5,8 @@ use super::super::spawn::{Circumstances, SpawnReason, finalize_mob};
 use super::super::{MobKind, mob_mut};
 use super::RaiderClass;
 use super::gear::{gear, ominous_banner};
-use calcite_items::EquipmentSlot;
 use crate::game::entities::entity::Entity;
+use calcite_items::EquipmentSlot;
 
 const LEADER_CHANCE: f32 = 0.06;
 const PATROL_DESPAWN_DISTANCE_SQR: f64 = 16384.0;
@@ -59,13 +59,17 @@ pub fn lead_patrol(entity: &mut Entity) {
 }
 
 pub fn finalize(entity: &mut Entity, spawn: &Circumstances, random: &mut impl RandomSource) {
-    let Some(class) = super::super::state(entity).and_then(super::raider).map(|raider| match raider.class {
-        RaiderClass::Witch(_) => Order::Plain,
-        RaiderClass::Pillager(_) => Order::GearFirst,
-        RaiderClass::Vindicator(_) => Order::GearLast,
-        RaiderClass::Evoker(_) | RaiderClass::Ravager(_) => Order::Plain,
-        RaiderClass::Illusioner(_) => Order::Bow,
-    }) else {
+    let Some(class) =
+        super::super::state(entity)
+            .and_then(super::raider)
+            .map(|raider| match raider.class {
+                RaiderClass::Witch(_) => Order::Plain,
+                RaiderClass::Pillager(_) => Order::GearFirst,
+                RaiderClass::Vindicator(_) => Order::GearLast,
+                RaiderClass::Evoker(_) | RaiderClass::Ravager(_) => Order::Plain,
+                RaiderClass::Illusioner(_) => Order::Bow,
+            })
+    else {
         return;
     };
     if class == Order::Bow {
@@ -77,7 +81,10 @@ pub fn finalize(entity: &mut Entity, spawn: &Circumstances, random: &mut impl Ra
     finalize_patroller(entity, spawn, random);
     finalize_mob(entity, random);
     if class == Order::GearLast {
-        mob_mut(&mut entity.behavior).navigation.path.set_can_open_doors(true);
+        mob_mut(&mut entity.behavior)
+            .navigation
+            .path
+            .set_can_open_doors(true);
         super::illager::equip(entity, random, &spawn.hazard);
     }
 }
@@ -97,7 +104,10 @@ fn finalize_patroller(entity: &mut Entity, spawn: &Circumstances, random: &mut i
     };
     let witch = matches!(raider.class, RaiderClass::Witch(_));
     raider.can_join_raid = !witch || spawn.reason != SpawnReason::Natural;
-    let draws = !matches!(spawn.reason, SpawnReason::Patrol | SpawnReason::Event | SpawnReason::Structure);
+    let draws = !matches!(
+        spawn.reason,
+        SpawnReason::Patrol | SpawnReason::Event | SpawnReason::Structure
+    );
     if draws && random.next_float() < LEADER_CHANCE && raider.can_be_leader() {
         raider.patrol.leader = true;
     }
@@ -107,6 +117,7 @@ fn finalize_patroller(entity: &mut Entity, spawn: &Circumstances, random: &mut i
     }
     if leader {
         mob.equipment.set(EquipmentSlot::Head, ominous_banner());
-        mob.equipment.set_drop_chance(EquipmentSlot::Head, gear().captain_drop_chance);
+        mob.equipment
+            .set_drop_chance(EquipmentSlot::Head, gear().captain_drop_chance);
     }
 }

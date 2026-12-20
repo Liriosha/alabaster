@@ -20,7 +20,12 @@ const RETURNING: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "entity_reload", &[(OPERATOR, leave), (OPERATOR, come_back)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "entity_reload",
+        &[(OPERATOR, leave), (OPERATOR, come_back)],
+    )
 }
 
 fn leave(session: &mut Session) {

@@ -50,7 +50,8 @@ impl NodeSet {
 
     pub fn iter(&self) -> impl Iterator<Item = i64> + '_ {
         let zero = self.contains_zero.then_some(0);
-        zero.into_iter().chain(self.keys.iter().rev().copied().filter(|&key| key != 0))
+        zero.into_iter()
+            .chain(self.keys.iter().rev().copied().filter(|&key| key != 0))
     }
 
     pub fn clear(&mut self) {
@@ -91,7 +92,9 @@ fn mix(key: i64) -> usize {
 }
 
 fn array_size(expected: usize) -> usize {
-    ((expected as f32 / LOAD_FACTOR).ceil() as usize).next_power_of_two().max(2)
+    ((expected as f32 / LOAD_FACTOR).ceil() as usize)
+        .next_power_of_two()
+        .max(2)
 }
 
 fn max_fill(table: usize) -> usize {

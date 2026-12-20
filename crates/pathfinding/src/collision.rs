@@ -1,5 +1,7 @@
 use calcite_data::BlockState;
-use calcite_physics::{Aabb, BlockEntityShape, BlockGetter, CollisionContext, CollisionGetter, no_block_collision};
+use calcite_physics::{
+    Aabb, BlockEntityShape, BlockGetter, CollisionContext, CollisionGetter, no_block_collision,
+};
 
 use crate::world::PathWorld;
 
@@ -31,6 +33,10 @@ impl<W: PathWorld> CollisionGetter for PathView<'_, W> {
     }
 }
 
-pub fn has_block_collision(world: &impl PathWorld, context: &CollisionContext, area: &Aabb) -> bool {
+pub fn has_block_collision(
+    world: &impl PathWorld,
+    context: &CollisionContext,
+    area: &Aabb,
+) -> bool {
     !no_block_collision(PathView(world), context, *area)
 }

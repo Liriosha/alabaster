@@ -8,7 +8,6 @@ mod tick_time;
 use crate::outbox::Outbox;
 use calcite_protocol::play;
 
-
 use super::Game;
 use super::entities::mob;
 use crate::messages::{Command, ConnectionId};
@@ -75,7 +74,14 @@ impl LevelValues {
         self.pois.send_initial(level, uuid, chunk, commands);
     }
 
-    fn follow<I: IntoIterator<Item = (i32, i32)>>(&mut self, level: &Level, viewer: (ConnectionId, u128), wanted: &[i32], tracked: impl FnOnce() -> I, commands: &Outbox) {
+    fn follow<I: IntoIterator<Item = (i32, i32)>>(
+        &mut self,
+        level: &Level,
+        viewer: (ConnectionId, u128),
+        wanted: &[i32],
+        tracked: impl FnOnce() -> I,
+        commands: &Outbox,
+    ) {
         let (id, uuid) = viewer;
         let fresh = [
             self.structures.subscribers.follow(uuid, wanted),
@@ -102,7 +108,8 @@ impl LevelValues {
             if fresh[2] {
                 self.hives.send_initial(uuid, chunk, commands);
             }
-            self.pois.send_chunk(level, chunk, commands, fresh[3], fresh[4]);
+            self.pois
+                .send_chunk(level, chunk, commands, fresh[3], fresh[4]);
         }
     }
 
@@ -125,12 +132,16 @@ pub(super) struct Debug {
 }
 
 fn subscription(name: &str) -> i32 {
-    calcite_data::registry(SUBSCRIPTIONS).and_then(|registry| registry.id_of(name)).map_or(-1, |id| id as i32)
+    calcite_data::registry(SUBSCRIPTIONS)
+        .and_then(|registry| registry.id_of(name))
+        .map_or(-1, |id| id as i32)
 }
 
 impl Debug {
     fn level_enabled(&self, level: usize, subscription: i32) -> bool {
-        self.levels.get(level).is_some_and(|values| values.enabled.contains(&subscription))
+        self.levels
+            .get(level)
+            .is_some_and(|values| values.enabled.contains(&subscription))
     }
 
     fn level(&mut self, level: usize) -> &mut LevelValues {
@@ -143,18 +154,32 @@ impl Debug {
                 hives: BlockValues::new(subscription(BEE_HIVES)),
                 pois: PoiValues::new(subscription(POIS), subscription(VILLAGE_SECTIONS)),
                 entities: vec![
-                    EntityValues::new(subscription(GOAL_SELECTORS), entity_values::is_mob, entity_values::goals),
+                    EntityValues::new(
+                        subscription(GOAL_SELECTORS),
+                        entity_values::is_mob,
+                        entity_values::goals,
+                    ),
                     EntityValues::new(subscription(BEES), mob::is_bee, entity_values::bee),
                     EntityValues::new(subscription(BREEZES), mob::is_breeze, entity_values::breeze),
                     EntityValues::new(subscription(BRAINS), brains::has_brain, brains::brain),
-                    EntityValues::new(subscription(ENTITY_PATHS), entity_values::is_mob, entity_values::path).keyed(entity_values::path_key),
+                    EntityValues::new(
+                        subscription(ENTITY_PATHS),
+                        entity_values::is_mob,
+                        entity_values::path,
+                    )
+                    .keyed(entity_values::path_key),
                 ],
             });
         }
         &mut self.levels[level]
     }
 
-    pub(super) fn chunks_ready(&mut self, level: usize, chunks: &[(i32, i32)], has_starts: &dyn Fn((i32, i32)) -> bool) {
+    pub(super) fn chunks_ready(
+        &mut self,
+        level: usize,
+        chunks: &[(i32, i32)],
+        has_starts: &dyn Fn((i32, i32)) -> bool,
+    ) {
         let values = self.level(level);
         if values.sleeping {
             return;
@@ -171,7 +196,14 @@ impl Debug {
         }
     }
 
-    pub(super) fn chunk_sent(&mut self, world_level: &Level, level: usize, uuid: u128, chunk: (i32, i32), commands: &Outbox) {
+    pub(super) fn chunk_sent(
+        &mut self,
+        world_level: &Level,
+        level: usize,
+        uuid: u128,
+        chunk: (i32, i32),
+        commands: &Outbox,
+    ) {
         let values = self.level(level);
         if !values.sleeping {
             values.send_initial(world_level, uuid, chunk, commands);
@@ -202,7 +234,10 @@ impl Game {
         };
         let tick_time = subscription(TICK_TIME);
         for (id, player) in self.in_game() {
-            if player.debug_subscriptions(&self.shared).contains(&tick_time) {
+            if player
+                .debug_subscriptions(&self.shared)
+                .contains(&tick_time)
+            {
                 let _ = self.peers[&id].commands.send(Command::Send(packet.clone()));
             }
         }
@@ -210,7 +245,11 @@ impl Game {
 
     pub(super) fn update_tick_time_logging(&mut self) {
         let tick_time = subscription(TICK_TIME);
-        let enabled = self.in_game().any(|(_, player)| player.debug_subscriptions(&self.shared).contains(&tick_time));
+        let enabled = self.in_game().any(|(_, player)| {
+            player
+                .debug_subscriptions(&self.shared)
+                .contains(&tick_time)
+        });
         self.debug.tick_time.set_enabled(enabled);
     }
 
@@ -243,23 +282,55 @@ impl Game {
             world_level.watch_pois(false);
             return;
         }
-        let players: Vec<_> = self.in_game().filter(|(_, player)| player.level_index() == level).collect();
+        let players: Vec<_> = self
+            .in_game()
+            .filter(|(_, player)| player.level_index() == level)
+            .collect();
         for (id, player) in &players {
-            let (uuid, wanted, commands) = (player.uuid(), player.debug_subscriptions(&self.shared), &self.peers[id].commands);
-            values.follow(world_level, (*id, uuid), wanted, || player.tracked_chunks(), commands);
+            let (uuid, wanted, commands) = (
+                player.uuid(),
+                player.debug_subscriptions(&self.shared),
+                &self.peers[id].commands,
+            );
+            values.follow(
+                world_level,
+                (*id, uuid),
+                wanted,
+                || player.tracked_chunks(),
+                commands,
+            );
         }
         let present: Vec<u128> = players.iter().map(|(_, player)| player.uuid()).collect();
         values.keep_present(&present);
-        let tracks: Vec<Box<dyn Fn((i32, i32)) -> bool + '_>> =
-            players.iter().map(|(_, player)| Box::new(move |chunk| player.tracks_chunk(chunk)) as Box<dyn Fn((i32, i32)) -> bool + '_>).collect();
+        let tracks: Vec<Box<dyn Fn((i32, i32)) -> bool + '_>> = players
+            .iter()
+            .map(|(_, player)| {
+                Box::new(move |chunk| player.tracks_chunk(chunk))
+                    as Box<dyn Fn((i32, i32)) -> bool + '_>
+            })
+            .collect();
         let trackers: Vec<Tracker<'_>> = players
             .iter()
             .zip(&tracks)
-            .map(|((id, player), tracks)| Tracker { uuid: player.uuid(), commands: &self.peers[id].commands, tracks: tracks.as_ref() })
+            .map(|((id, player), tracks)| Tracker {
+                uuid: player.uuid(),
+                commands: &self.peers[id].commands,
+                tracks: tracks.as_ref(),
+            })
             .collect();
-        values.structures.poll(&trackers, &|ChunkKey(chunk)| Some(play::debug_structures(&world_level.structure_debug_boxes(chunk))));
-        values.raids.poll(&trackers, &|ChunkKey(chunk)| Some(play::debug_positions(&world_level.raids.centers_in_chunk(chunk))));
-        values.pois.send_events(world_level, &world_level.take_poi_events(), &trackers);
+        values.structures.poll(&trackers, &|ChunkKey(chunk)| {
+            Some(play::debug_structures(
+                &world_level.structure_debug_boxes(chunk),
+            ))
+        });
+        values.raids.poll(&trackers, &|ChunkKey(chunk)| {
+            Some(play::debug_positions(
+                &world_level.raids.centers_in_chunk(chunk),
+            ))
+        });
+        values
+            .pois
+            .send_events(world_level, &world_level.take_poi_events(), &trackers);
         world_level.watch_pois(values.pois.watched());
         if values.hives.subscribers.has_any() {
             for ChunkKey(chunk) in values.raids.keys() {
@@ -277,7 +348,12 @@ impl Game {
         }
         values.hives.poll(&trackers, &|BlockKey(pos)| {
             let hive = world_level.hive_at(pos)?;
-            Some(play::debug_hive(i32::from(hive.block), hive.occupants as i32, hive.honey, hive.sedated))
+            Some(play::debug_hive(
+                i32::from(hive.block),
+                hive.occupants as i32,
+                hive.honey,
+                hive.sedated,
+            ))
         });
         for entity_values in &mut values.entities {
             self.sync_entity_values(entity_values, level);
@@ -286,6 +362,9 @@ impl Game {
 
     fn ready_chunks(&self, level: usize) -> Vec<(i32, i32)> {
         let map = &self.shared.world.levels[level].chunk_map;
-        map.full_level_chunks().into_iter().filter(|&chunk| map.is_ticking(chunk)).collect()
+        map.full_level_chunks()
+            .into_iter()
+            .filter(|&chunk| map.is_ticking(chunk))
+            .collect()
     }
 }

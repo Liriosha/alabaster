@@ -2,8 +2,8 @@ use calcite_brigadier::StringReader;
 use calcite_data::registry;
 
 use super::super::arguments::{GAME_MODES, parse_compound, read_identifier};
-use super::super::message::{CommandError, failure_at};
 use super::super::bounds::{Bounds, doubles, float_degrees, ints};
+use super::super::message::{CommandError, failure_at};
 use super::parser::SelectorParser;
 use super::suggestions::Suggest;
 use super::{ENTITY_TYPES, Expectation, Filter, Order, PLAYER_TYPE};
@@ -63,7 +63,11 @@ impl SelectorOption {
 }
 
 impl SelectorParser<'_, '_> {
-    pub(super) fn option(&mut self, key: &str, start: usize) -> Result<SelectorOption, CommandError> {
+    pub(super) fn option(
+        &mut self,
+        key: &str,
+        start: usize,
+    ) -> Result<SelectorOption, CommandError> {
         let Some(option) = SelectorOption::named(key) else {
             return Err(self.rollback(start, "argument.entity.options.unknown", key));
         };
@@ -99,7 +103,11 @@ impl SelectorParser<'_, '_> {
                 let inverted = self.should_invert();
                 let name: String = self.reader.read_string()?;
                 if !self.name_option.can_parse_element(inverted) {
-                    return Err(self.rollback(start, "argument.entity.options.inapplicable", "name"));
+                    return Err(self.rollback(
+                        start,
+                        "argument.entity.options.inapplicable",
+                        "name",
+                    ));
                 }
                 self.name_option.mark_parsed_element(inverted);
                 self.filters.push(Filter::Name { name, inverted });
@@ -108,7 +116,11 @@ impl SelectorParser<'_, '_> {
                 let distance = doubles(self.reader)?;
                 if distance.is_negative() {
                     self.reader.set_cursor(start);
-                    return Err(failure_at("argument.entity.options.distance.negative", Vec::new(), self.reader));
+                    return Err(failure_at(
+                        "argument.entity.options.distance.negative",
+                        Vec::new(),
+                        self.reader,
+                    ));
                 }
                 self.distance = Some(distance);
                 self.world_limited = true;
@@ -117,7 +129,11 @@ impl SelectorParser<'_, '_> {
                 let level = ints(self.reader)?;
                 if level.is_negative() {
                     self.reader.set_cursor(start);
-                    return Err(failure_at("argument.entity.options.level.negative", Vec::new(), self.reader));
+                    return Err(failure_at(
+                        "argument.entity.options.level.negative",
+                        Vec::new(),
+                        self.reader,
+                    ));
                 }
                 self.level = Some(level);
                 self.includes_entities = false;
@@ -130,12 +146,18 @@ impl SelectorParser<'_, '_> {
                 self.world_limited = true;
                 self.delta[axis] = Some(self.reader.read_double()?);
             }
-            SelectorOption::Rotation(axis) => self.rotation[axis] = Some(float_degrees(self.reader)?),
+            SelectorOption::Rotation(axis) => {
+                self.rotation[axis] = Some(float_degrees(self.reader)?)
+            }
             SelectorOption::Limit => {
                 let count: i32 = self.reader.read_int()?;
                 if count < 1 {
                     self.reader.set_cursor(start);
-                    return Err(failure_at("argument.entity.options.limit.toosmall", Vec::new(), self.reader));
+                    return Err(failure_at(
+                        "argument.entity.options.limit.toosmall",
+                        Vec::new(),
+                        self.reader,
+                    ));
                 }
                 self.max_results = count;
                 self.limited = true;
@@ -148,7 +170,13 @@ impl SelectorParser<'_, '_> {
                     "furthest" => Order::Furthest,
                     "random" => Order::Random,
                     "arbitrary" => Order::Arbitrary,
-                    _ => return Err(self.rollback(start, "argument.entity.options.sort.irreversible", name)),
+                    _ => {
+                        return Err(self.rollback(
+                            start,
+                            "argument.entity.options.sort.irreversible",
+                            name,
+                        ));
+                    }
                 };
                 self.sorted = true;
             }
@@ -157,7 +185,11 @@ impl SelectorParser<'_, '_> {
                 let inverted = self.should_invert();
                 let name = self.reader.read_unquoted_string().to_owned();
                 if !self.team_option.can_parse_element(inverted) {
-                    return Err(self.rollback(start, "argument.entity.options.inapplicable", "team"));
+                    return Err(self.rollback(
+                        start,
+                        "argument.entity.options.inapplicable",
+                        "team",
+                    ));
                 }
                 self.filters.push(Filter::Team { name, inverted });
                 self.team_option.mark_parsed_element(inverted);
@@ -176,7 +208,12 @@ impl SelectorParser<'_, '_> {
             SelectorOption::Scores => {
                 let expected = scores(self.reader)?;
                 if !expected.is_empty() {
-                    self.filters.push(Filter::Scores(expected.into_iter().map(|(name, range)| (HashedName::new(name), range)).collect()));
+                    self.filters.push(Filter::Scores(
+                        expected
+                            .into_iter()
+                            .map(|(name, range)| (HashedName::new(name), range))
+                            .collect(),
+                    ));
                 }
                 self.scores = true;
             }
@@ -238,7 +275,10 @@ impl SelectorParser<'_, '_> {
             return Err(self.rollback(start, "argument.entity.options.inapplicable", "type"));
         }
         let id = read_identifier(self.reader)?;
-        if registry(ENTITY_TYPES).and_then(|types| types.id_of(&id)).is_none() {
+        if registry(ENTITY_TYPES)
+            .and_then(|types| types.id_of(&id))
+            .is_none()
+        {
             return Err(self.rollback(start, "argument.entity.options.type.invalid", &id));
         }
         if id == PLAYER_TYPE && !inverted {

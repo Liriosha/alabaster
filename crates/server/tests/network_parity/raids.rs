@@ -27,14 +27,22 @@ const ARENA: &[&str] = &[
     "tp @s 0.5 41 0.5 -90 0",
 ];
 const VILLAGER: &str = "minecraft:villager";
-const SETTLER: &[&str] = &[r#"summon villager 5.5 41 0.5 {Silent:1b,UUID:[I;7,7,6,2],Tags:["settler"]}"#];
+const SETTLER: &[&str] =
+    &[r#"summon villager 5.5 41 0.5 {Silent:1b,UUID:[I;7,7,6,2],Tags:["settler"]}"#];
 const HEAD: &str = "setblock 4 41 0 minecraft:red_bed[part=head,facing=east]";
 const SETTLED: &[&str] = &[
     "data merge entity @e[tag=settler,limit=1] {NoAI:1b}",
     r#"execute if entity @e[tag=settler,nbt={Brain:{memories:{"minecraft:home":{}}}}]"#,
 ];
-const BAD_OMEN: &[&str] = &["effect give @s minecraft:raid_omen 100 0", "effect give @s minecraft:bad_omen 30 0"];
-const SHORT_OMEN: &[&str] = &["data get entity @s raid_omen_position", "effect clear @s minecraft:raid_omen", "effect give @s minecraft:raid_omen 1 0"];
+const BAD_OMEN: &[&str] = &[
+    "effect give @s minecraft:raid_omen 100 0",
+    "effect give @s minecraft:bad_omen 30 0",
+];
+const SHORT_OMEN: &[&str] = &[
+    "data get entity @s raid_omen_position",
+    "effect clear @s minecraft:raid_omen",
+    "effect give @s minecraft:raid_omen 1 0",
+];
 const FREEZE: &[&str] = &["tick freeze"];
 const FIRST_TICKS: u64 = 3;
 const RULE_OFF: &[&str] = &["gamerule raids false"];
@@ -82,11 +90,18 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 
 fn settle(session: &mut Session) {
     session.transcript.confirm_teleports = true;
-    session.transcript.hidden_mover_kinds.push(type_id(VILLAGER));
+    session
+        .transcript
+        .hidden_mover_kinds
+        .push(type_id(VILLAGER));
     run(session, ARENA);
     run(session, SETTLER);
     wait(session, "lets the villager settle", SETTLE);
-    session.step("finishes the bed for the villager to claim", &[play::chat_command(HEAD)], CLAIM);
+    session.step(
+        "finishes the bed for the villager to claim",
+        &[play::chat_command(HEAD)],
+        CLAIM,
+    );
     run(session, SETTLED);
 }
 

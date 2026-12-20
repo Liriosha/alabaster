@@ -15,10 +15,15 @@ static PARTICLES: OnceLock<Mutex<Known>> = OnceLock::new();
 fn encoded(json: &'static str) -> Vec<u8> {
     let mut bytes = Vec::new();
     let tag = parse_strict(json).ok().map(|element| convert(&element));
-    match tag.as_ref().map(|tag| decode_typed_particle(&Stored, tag).into_result()) {
+    match tag
+        .as_ref()
+        .map(|tag| decode_typed_particle(&Stored, tag).into_result())
+    {
         Some(Ok((kind, value))) => write_particle(kind, &value, &mut bytes),
         Some(Err(message)) => {
-            log::warn(&format!("An enchantment particle falls back to the first particle type: {message}"));
+            log::warn(&format!(
+                "An enchantment particle falls back to the first particle type: {message}"
+            ));
             write_varint(&mut bytes, 0);
         }
         None => write_varint(&mut bytes, 0),
@@ -27,6 +32,11 @@ fn encoded(json: &'static str) -> Vec<u8> {
 }
 
 pub fn particle_bytes(json: &'static str) -> &'static [u8] {
-    let mut known = PARTICLES.get_or_init(Mutex::default).lock().expect("encoding a particle never panics");
-    known.entry(json.as_ptr() as usize).or_insert_with(|| Box::leak(encoded(json).into_boxed_slice()))
+    let mut known = PARTICLES
+        .get_or_init(Mutex::default)
+        .lock()
+        .expect("encoding a particle never panics");
+    known
+        .entry(json.as_ptr() as usize)
+        .or_insert_with(|| Box::leak(encoded(json).into_boxed_slice()))
 }

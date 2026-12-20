@@ -81,9 +81,18 @@ impl Jigsaw {
         tag.insert(NAME.to_owned(), Tag::String(self.name.clone()));
         tag.insert(TARGET.to_owned(), Tag::String(self.target.clone()));
         tag.insert(POOL.to_owned(), Tag::String(self.pool.clone()));
-        tag.insert(FINAL_STATE.to_owned(), Tag::String(self.final_state.clone()));
+        tag.insert(
+            FINAL_STATE.to_owned(),
+            Tag::String(self.final_state.clone()),
+        );
         tag.insert(JOINT.to_owned(), Tag::String(self.joint.to_owned()));
-        tag.insert(PLACEMENT_PRIORITY.to_owned(), Tag::Int(self.placement_priority));
-        tag.insert(SELECTION_PRIORITY.to_owned(), Tag::Int(self.selection_priority));
+        tag.insert(
+            PLACEMENT_PRIORITY.to_owned(),
+            Tag::Int(self.placement_priority),
+        );
+        tag.insert(
+            SELECTION_PRIORITY.to_owned(),
+            Tag::Int(self.selection_priority),
+        );
     }
 }

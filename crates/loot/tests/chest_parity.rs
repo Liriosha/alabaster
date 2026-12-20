@@ -1,15 +1,26 @@
 use std::fmt::Write;
 
 use calcite_data::BlockState;
-use calcite_loot::loot_tables;
 use calcite_items::{ItemStack, Value};
+use calcite_loot::loot_tables;
 use std::cell::Cell;
 
 use calcite_loot::{BlockSource, EntityParams, ExplorationRequest, FoundMap, LootParams, fill};
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
 
-const FOLDERS: [&str; 10] = ["chests/", "barrels/", "dispensers/", "pots/", "spawners/", "archaeology/", "equipment/", "gameplay/", "charged_creeper/", "brush/"];
+const FOLDERS: [&str; 10] = [
+    "chests/",
+    "barrels/",
+    "dispensers/",
+    "pots/",
+    "spawners/",
+    "archaeology/",
+    "equipment/",
+    "gameplay/",
+    "charged_creeper/",
+    "brush/",
+];
 const SEEDS: [i64; 5] = [1, 42, -7, 123_456_789, -8_935_476_845_738_935];
 const LUCKS: [f32; 2] = [0.0, 1.5];
 const SIZES: [usize; 2] = [27, 9];
@@ -60,12 +71,17 @@ impl BlockSource for Shell {
     fn exploration_map(&self, request: &ExplorationRequest) -> Option<FoundMap> {
         let [x, _, z] = request.origin.map(|axis| axis.floor() as i32);
         let radius = request.search_radius;
-        if !self.explore || (x + request.destination.len() as i32 + radius).rem_euclid(MISSING_EVERY) == 0 {
+        if !self.explore
+            || (x + request.destination.len() as i32 + radius).rem_euclid(MISSING_EVERY) == 0
+        {
             return None;
         }
         let map_id = self.next_id.replace(self.next_id.get() + 1);
         let offset = if request.skip_existing_chunks { 7 } else { 3 };
-        Some(FoundMap { map_id, target: [x + radius * CHUNK + offset, 0, z - radius * CHUNK / 2] })
+        Some(FoundMap {
+            map_id,
+            target: [x + radius * CHUNK + offset, 0, z - radius * CHUNK / 2],
+        })
     }
 }
 
@@ -106,7 +122,14 @@ fn ours() -> Vec<String> {
     let all = loot_tables();
     let mut tables: Vec<_> = all
         .iter()
-        .filter(|table| FOLDERS.iter().any(|folder| table.name.trim_start_matches("minecraft:").starts_with(folder)))
+        .filter(|table| {
+            FOLDERS.iter().any(|folder| {
+                table
+                    .name
+                    .trim_start_matches("minecraft:")
+                    .starts_with(folder)
+            })
+        })
         .collect();
     tables.sort_by_key(|table| &table.name);
     let shell = Shell::default();
@@ -116,8 +139,13 @@ fn ours() -> Vec<String> {
             for (l, &luck) in LUCKS.iter().enumerate() {
                 for c in 0..SIZES.len() * 2 {
                     let size = SIZES[c / 2];
-                    let empty: Vec<usize> = (0..size).filter(|slot| c % 2 == 0 || !FILLED.contains(slot)).collect();
-                    let entity = EntityParams { luck, ..EntityParams::default() };
+                    let empty: Vec<usize> = (0..size)
+                        .filter(|slot| c % 2 == 0 || !FILLED.contains(slot))
+                        .collect();
+                    let entity = EntityParams {
+                        luck,
+                        ..EntityParams::default()
+                    };
                     let params = LootParams {
                         state: None,
                         origin: [0.5, 64.5, 0.5],
@@ -133,11 +161,18 @@ fn ours() -> Vec<String> {
                         enchantment: None,
                     };
                     let mut random = LegacyRandom::new(seed);
-                    let filled: Vec<String> = fill(table, &params, &mut random, empty).expect("no chest table throws").stacks
+                    let filled: Vec<String> = fill(table, &params, &mut random, empty)
+                        .expect("no chest table throws")
+                        .stacks
                         .iter()
                         .map(|(slot, stack)| format!("{slot}:{}", hex(stack)))
                         .collect();
-                    lines.push(format!("{}/{s}/{l}/{c}={}|{}", table.name, filled.join(","), random.next_int_bounded(NEXT_BOUND)));
+                    lines.push(format!(
+                        "{}/{s}/{l}/{c}={}|{}",
+                        table.name,
+                        filled.join(","),
+                        random.next_int_bounded(NEXT_BOUND)
+                    ));
                 }
             }
         }
@@ -151,13 +186,21 @@ fn explored() -> Vec<String> {
     let mut lines = Vec::new();
     for name in EXPLORED {
         let all = loot_tables();
-        let table = all.iter().find(|table| &*table.name == name).expect("vanilla has the explorer map tables");
+        let table = all
+            .iter()
+            .find(|table| &*table.name == name)
+            .expect("vanilla has the explorer map tables");
         for (s, &seed) in SEEDS.iter().enumerate() {
             for (o, &origin) in ORIGINS.iter().enumerate() {
                 for c in 0..SIZES.len() * 2 {
                     let size = SIZES[c / 2];
-                    let empty: Vec<usize> = (0..size).filter(|slot| c % 2 == 0 || !FILLED.contains(slot)).collect();
-                    let shell = Shell { explore: true, next_id: Cell::new(0) };
+                    let empty: Vec<usize> = (0..size)
+                        .filter(|slot| c % 2 == 0 || !FILLED.contains(slot))
+                        .collect();
+                    let shell = Shell {
+                        explore: true,
+                        next_id: Cell::new(0),
+                    };
                     let params = LootParams {
                         state: None,
                         origin,
@@ -173,11 +216,17 @@ fn explored() -> Vec<String> {
                         enchantment: None,
                     };
                     let mut random = LegacyRandom::new(seed);
-                    let filled: Vec<String> = fill(table, &params, &mut random, empty).expect("no chest table throws").stacks
+                    let filled: Vec<String> = fill(table, &params, &mut random, empty)
+                        .expect("no chest table throws")
+                        .stacks
                         .iter()
                         .map(|(slot, stack)| format!("{slot}:{}", hex(stack)))
                         .collect();
-                    lines.push(format!("explore/{name}/{s}/{o}/{c}={}|{}", filled.join(","), random.next_int_bounded(NEXT_BOUND)));
+                    lines.push(format!(
+                        "explore/{name}/{s}/{o}/{c}={}|{}",
+                        filled.join(","),
+                        random.next_int_bounded(NEXT_BOUND)
+                    ));
                 }
             }
         }
@@ -188,9 +237,18 @@ fn explored() -> Vec<String> {
 #[test]
 fn chests_fill_like_vanilla() {
     calcite_parity::install_reference();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/ChestParity.java", &[], &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/ChestParity.java",
+        &[],
+        &[],
+    );
     let ours = ours();
-    assert!(vanilla.len() > 1_000, "vanilla printed only {} fills", vanilla.len());
+    assert!(
+        vanilla.len() > 1_000,
+        "vanilla printed only {} fills",
+        vanilla.len()
+    );
     println!("{} fills", ours.len());
     compare_lines(&vanilla, &ours);
 }

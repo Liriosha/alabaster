@@ -2,12 +2,12 @@ use calcite_data::Direction;
 use calcite_random::RandomSource;
 
 use crate::definition::TemplateId;
-use calcite_worldgen::template::{template, template_name};
 use crate::geometry::{BoundingBox, Mirror, Rotation, template_box};
 use crate::jigsaw::JigsawPiece;
 use crate::kind::PieceKind;
 use crate::legacy::LegacyData;
 use crate::legacy::mineshaft::Shaft;
+use calcite_worldgen::template::{template, template_name};
 
 pub struct Piece {
     pub kind: PieceKind,
@@ -35,7 +35,13 @@ pub struct TemplatePiece {
 }
 
 impl TemplatePiece {
-    pub fn new(template: TemplateId, position: [i32; 3], rotation: Rotation, mirror: Mirror, pivot: [i32; 3]) -> TemplatePiece {
+    pub fn new(
+        template: TemplateId,
+        position: [i32; 3],
+        rotation: Rotation,
+        mirror: Mirror,
+        pivot: [i32; 3],
+    ) -> TemplatePiece {
         TemplatePiece {
             template,
             position,
@@ -68,7 +74,13 @@ impl Piece {
         }
     }
 
-    pub fn oriented(kind: PieceKind, gen_depth: i32, bb: BoundingBox, orientation: Direction, data: LegacyData) -> Piece {
+    pub fn oriented(
+        kind: PieceKind,
+        gen_depth: i32,
+        bb: BoundingBox,
+        orientation: Direction,
+        data: LegacyData,
+    ) -> Piece {
         Piece {
             kind,
             bb,
@@ -93,7 +105,10 @@ impl Piece {
         let position = match &mut self.data {
             PieceData::Jigsaw(jigsaw) => &mut jigsaw.position,
             PieceData::Template(template) => &mut template.position,
-            PieceData::Legacy(LegacyData::Mineshaft { shaft: Shaft::Room { entrances }, .. }) => {
+            PieceData::Legacy(LegacyData::Mineshaft {
+                shaft: Shaft::Room { entrances },
+                ..
+            }) => {
                 for entrance in entrances {
                     entrance.move_by(dx, dy, dz);
                 }
@@ -118,7 +133,8 @@ pub fn find_collision<'a>(pieces: &'a [Piece], bb: &BoundingBox) -> Option<&'a P
 }
 
 pub fn bounding_box(pieces: &[Piece]) -> BoundingBox {
-    BoundingBox::encapsulating(pieces.iter().map(|piece| &piece.bb)).expect("Unable to calculate boundingbox without pieces")
+    BoundingBox::encapsulating(pieces.iter().map(|piece| &piece.bb))
+        .expect("Unable to calculate boundingbox without pieces")
 }
 
 pub fn offset_vertically(pieces: &mut [Piece], dy: i32) {
@@ -127,7 +143,13 @@ pub fn offset_vertically(pieces: &mut [Piece], dy: i32) {
     }
 }
 
-pub fn move_below_sea_level(pieces: &mut [Piece], sea_level: i32, min_y: i32, random: &mut impl RandomSource, offset: i32) -> i32 {
+pub fn move_below_sea_level(
+    pieces: &mut [Piece],
+    sea_level: i32,
+    min_y: i32,
+    random: &mut impl RandomSource,
+    offset: i32,
+) -> i32 {
     let max_y = sea_level - offset;
     let bb = bounding_box(pieces);
     let mut top = bb.y_span() + min_y + 1;
@@ -139,9 +161,18 @@ pub fn move_below_sea_level(pieces: &mut [Piece], sea_level: i32, min_y: i32, ra
     dy
 }
 
-pub fn move_inside_heights(pieces: &mut [Piece], random: &mut impl RandomSource, lowest: i32, highest: i32) {
+pub fn move_inside_heights(
+    pieces: &mut [Piece],
+    random: &mut impl RandomSource,
+    lowest: i32,
+    highest: i32,
+) {
     let bb = bounding_box(pieces);
     let span = highest - lowest + 1 - bb.y_span();
-    let bottom = if span > 1 { lowest + random.next_int_bounded(span) } else { lowest };
+    let bottom = if span > 1 {
+        lowest + random.next_int_bounded(span)
+    } else {
+        lowest
+    };
     offset_vertically(pieces, bottom - bb.min_y);
 }

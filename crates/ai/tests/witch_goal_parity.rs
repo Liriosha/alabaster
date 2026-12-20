@@ -3,8 +3,9 @@ use crate::support;
 use std::collections::{HashMap, HashSet};
 
 use calcite_ai::{
-    BodyRotationControl, CombatView, Controlled, Controls, Goal, Hops, LookAtPlayerGoal, NearestAttackableWitchTargetGoal, NearestHealableRaiderTargetGoal,
-    PathfindToRaidGoal, Prey, RandomLookAroundGoal, RandomStrollGoal, Selectors, Sensing, server_ai_step,
+    BodyRotationControl, CombatView, Controlled, Controls, Goal, Hops, LookAtPlayerGoal,
+    NearestAttackableWitchTargetGoal, NearestHealableRaiderTargetGoal, PathfindToRaidGoal, Prey,
+    RandomLookAroundGoal, RandomStrollGoal, Selectors, Sensing, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -67,7 +68,12 @@ fn setup(seed: i64) -> World {
     body.y_body_rot = angle(&mut script);
     let x = offset(&mut script, 60.0).floor() as i32;
     let z = offset(&mut script, 60.0).floor() as i32;
-    let coven = support::witch::Coven { joined: true, active: true, center: [x, 0, z], ..Default::default() };
+    let coven = support::witch::Coven {
+        joined: true,
+        active: true,
+        center: [x, 0, z],
+        ..Default::default()
+    };
     let monsters: Vec<Monster> = (0..RAIDERS)
         .map(|index| {
             let x = offset(&mut script, 20.0);
@@ -120,7 +126,13 @@ fn setup(seed: i64) -> World {
         placed: HashMap::new(),
         lava: false,
         in_lava: false,
-        hunt: Hunt { follow_range: Some(FOLLOW_RANGE), monsters, coven, hunt_navigation: true, ..Hunt::default() },
+        hunt: Hunt {
+            follow_range: Some(FOLLOW_RANGE),
+            monsters,
+            coven,
+            hunt_navigation: true,
+            ..Hunt::default()
+        },
         thinking: Default::default(),
     }
 }
@@ -132,14 +144,33 @@ fn selectors() -> Selectors<dyn Goal<World>> {
     goals.add_goal(5, Box::new(RandomStrollGoal::water_avoiding(1.0)));
     goals.add_goal(6, Box::new(LookAtPlayerGoal::new(8.0)));
     goals.add_goal(6, Box::new(RandomLookAroundGoal::default()));
-    selectors.targets.add_goal(2, Box::new(NearestHealableRaiderTargetGoal::new(Prey::Class(RAIDER), true, None)));
-    selectors.targets.add_goal(3, Box::new(NearestAttackableWitchTargetGoal::new(Prey::Players, 10, true, None)));
+    selectors.targets.add_goal(
+        2,
+        Box::new(NearestHealableRaiderTargetGoal::new(
+            Prey::Class(RAIDER),
+            true,
+            None,
+        )),
+    );
+    selectors.targets.add_goal(
+        3,
+        Box::new(NearestAttackableWitchTargetGoal::new(
+            Prey::Players,
+            10,
+            true,
+            None,
+        )),
+    );
     selectors
 }
 
 fn running(selectors: &Selectors<dyn Goal<World>>) -> Vec<&'static str> {
-    let goals = (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| GOALS[index]);
-    let targets = (0..selectors.targets.len()).filter(|&index| selectors.targets.is_running(index)).map(|index| TARGETS[index]);
+    let goals = (0..selectors.goals.len())
+        .filter(|&index| selectors.goals.is_running(index))
+        .map(|index| GOALS[index]);
+    let targets = (0..selectors.targets.len())
+        .filter(|&index| selectors.targets.is_running(index))
+        .map(|index| TARGETS[index]);
     goals.chain(targets).collect()
 }
 
@@ -187,7 +218,12 @@ fn witch_and_raid_goals_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/WitchGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/WitchGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

@@ -1,9 +1,16 @@
 use super::Game;
 use super::entities::Effect;
-use super::entities::mob::{happy_ghast_passengers_changed, happy_ghast_player_above, is_happy_ghast};
+use super::entities::mob::{
+    happy_ghast_passengers_changed, happy_ghast_player_above, is_happy_ghast,
+};
 
 impl Game {
-    pub(in crate::game) fn ghast_riders_changed(&mut self, level: usize, vehicle: i32, boarder: Option<i32>) {
+    pub(in crate::game) fn ghast_riders_changed(
+        &mut self,
+        level: usize,
+        vehicle: i32,
+        boarder: Option<i32>,
+    ) {
         self.tell_ghast(level, vehicle, boarder, true);
     }
 
@@ -12,10 +19,17 @@ impl Game {
     }
 
     fn tell_ghast(&mut self, level: usize, vehicle: i32, boarder: Option<i32>, sounds: bool) {
-        let Some(carrier) = self.entities[level].get(vehicle).filter(|carrier| is_happy_ghast(carrier)) else {
+        let Some(carrier) = self.entities[level]
+            .get(vehicle)
+            .filter(|carrier| is_happy_ghast(carrier))
+        else {
             return;
         };
-        let glimpses: Vec<_> = self.player_glimpses(level).into_iter().filter(|player| Some(player.glimpse.id) != boarder).collect();
+        let glimpses: Vec<_> = self
+            .player_glimpses(level)
+            .into_iter()
+            .filter(|player| Some(player.glimpse.id) != boarder)
+            .collect();
         let above = happy_ghast_player_above(carrier, &self.entities[level], &glimpses);
         let Some(carrier) = self.entities[level].get_mut(vehicle) else {
             return;

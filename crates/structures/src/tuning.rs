@@ -221,5 +221,8 @@ pub struct Legacy {
 
 pub fn legacy() -> &'static Legacy {
     static LOADED: OnceLock<Legacy> = OnceLock::new();
-    LOADED.get_or_init(|| toml::from_str(LEGACY).unwrap_or_else(|error| panic!("data/legacy.toml is invalid: {error}")))
+    LOADED.get_or_init(|| {
+        toml::from_str(LEGACY)
+            .unwrap_or_else(|error| panic!("data/legacy.toml is invalid: {error}"))
+    })
 }

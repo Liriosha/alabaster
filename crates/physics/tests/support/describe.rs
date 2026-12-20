@@ -27,7 +27,11 @@ pub fn describe(shape: &VoxelShape) -> String {
     for x in 0..shape.size(0) {
         for y in 0..shape.size(1) {
             for z in 0..shape.size(2) {
-                text.push(if shape.is_full_wide([x, y, z]) { '1' } else { '0' });
+                text.push(if shape.is_full_wide([x, y, z]) {
+                    '1'
+                } else {
+                    '0'
+                });
             }
         }
     }

@@ -18,7 +18,11 @@ pub fn read_locator_icon(kept: &Compound, default_style: &str) -> LocatorIcon {
         return LocatorIcon::default();
     };
     let style = saved.string(STYLE).map(|style| {
-        if style.contains(':') { style.to_owned() } else { format!("{NAMESPACE}{style}") }
+        if style.contains(':') {
+            style.to_owned()
+        } else {
+            format!("{NAMESPACE}{style}")
+        }
     });
     LocatorIcon {
         style: style.filter(|style| style != default_style),

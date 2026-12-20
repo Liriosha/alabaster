@@ -45,9 +45,9 @@ pub fn key_payload(profile_id: u128, session: &ChatSession) -> Vec<u8> {
 
 pub fn last_seen_checksum<'a>(last_seen: impl Iterator<Item = &'a [u8; SIGNATURE_BYTES]>) -> i8 {
     let sum = last_seen.fold(1i32, |sum, signature| {
-        let hash = signature
-            .iter()
-            .fold(1i32, |hash, &byte| hash.wrapping_mul(31).wrapping_add(i32::from(byte as i8)));
+        let hash = signature.iter().fold(1i32, |hash, &byte| {
+            hash.wrapping_mul(31).wrapping_add(i32::from(byte as i8))
+        });
         sum.wrapping_mul(31).wrapping_add(hash)
     });
     match sum as i8 {

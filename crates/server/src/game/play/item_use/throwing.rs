@@ -13,7 +13,11 @@ const PITCH_SPREAD: f32 = 0.4;
 const PITCH_BASE: f32 = 0.8;
 
 impl PlayListener {
-    pub(super) fn throw_projectile(&mut self, stack: &mut ItemStack, origin: &mut UseOrigin) -> UseResult {
+    pub(super) fn throw_projectile(
+        &mut self,
+        stack: &mut ItemStack,
+        origin: &mut UseOrigin,
+    ) -> UseResult {
         let Some(throw) = throw_of(stack.item) else {
             return UseResult::Pass;
         };
@@ -24,7 +28,11 @@ impl PlayListener {
         self.finish_throw(stack, origin)
     }
 
-    pub(super) fn throw_wind_charge(&mut self, stack: &mut ItemStack, origin: &mut UseOrigin) -> UseResult {
+    pub(super) fn throw_wind_charge(
+        &mut self,
+        stack: &mut ItemStack,
+        origin: &mut UseOrigin,
+    ) -> UseResult {
         let Some(throw) = throw_of(stack.item) else {
             return UseResult::Pass;
         };
@@ -38,10 +46,22 @@ impl PlayListener {
     fn play_throw_sound(&mut self, throw: &Throw, origin: &mut UseOrigin) {
         let roll = origin.shared.world.levels[self.level].random.next_float();
         let pitch = PITCH / (roll * PITCH_SPREAD + PITCH_BASE);
-        self.sound_for_all(registered(throw.sound), throw.source, throw.volume, pitch, &mut origin.context());
+        self.sound_for_all(
+            registered(throw.sound),
+            throw.source,
+            throw.volume,
+            pitch,
+            &mut origin.context(),
+        );
     }
 
-    fn launch(&mut self, throw: &Throw, stack: &ItemStack, origin: &mut UseOrigin, drop: f64) -> bool {
+    fn launch(
+        &mut self,
+        throw: &Throw,
+        stack: &ItemStack,
+        origin: &mut UseOrigin,
+        drop: f64,
+    ) -> bool {
         let Some(mut entity) = create_entity(throw.entity, origin.shared.next_entity_id()) else {
             return false;
         };
@@ -53,8 +73,17 @@ impl PlayListener {
             projectile.owner_id = Some(self.entity_id);
         }
         let [y_rot, x_rot] = self.movement.body.rotation;
-        shoot(&mut entity, aim(x_rot, y_rot, throw.pitch_offset), throw.power, throw.uncertainty);
-        entity.body.delta = with_source_movement(entity.body.delta, self.movement.known_movement(), self.movement.body.on_ground);
+        shoot(
+            &mut entity,
+            aim(x_rot, y_rot, throw.pitch_offset),
+            throw.power,
+            throw.uncertainty,
+        );
+        entity.body.delta = with_source_movement(
+            entity.body.delta,
+            self.movement.known_movement(),
+            self.movement.body.on_ground,
+        );
         self.spawn_launched(entity, stack, origin.commands);
         true
     }

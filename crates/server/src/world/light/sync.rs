@@ -5,7 +5,12 @@ use calcite_lighting::{ColumnLight, DataLayer, LAYER_BYTES, LightLayer};
 use crate::world::{Level, Slot};
 
 impl Level {
-    pub(super) fn sync_column_from(&mut self, pos: (i32, i32), column: &ColumnLight, light_correct: bool) -> bool {
+    pub(super) fn sync_column_from(
+        &mut self,
+        pos: (i32, i32),
+        column: &ColumnLight,
+        light_correct: bool,
+    ) -> bool {
         let chunk = match (self.chunks.get_mut(&pos), self.protos.get_mut(&pos)) {
             (Some(Slot::Loaded { chunk, packet, .. }), _) => {
                 *packet = None;
@@ -31,7 +36,9 @@ impl Level {
 }
 
 fn store(slot: &mut Option<Arc<[u8; LAYER_BYTES]>>, layer: Option<&DataLayer>) {
-    *slot = layer.filter(|layer| !layer.is_empty()).map(DataLayer::shared);
+    *slot = layer
+        .filter(|layer| !layer.is_empty())
+        .map(DataLayer::shared);
 }
 
 #[test]

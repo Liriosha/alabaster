@@ -21,13 +21,23 @@ pub struct Weather {
 impl Weather {
     pub fn load(saved: Option<&Compound>) -> Parsed<Weather> {
         match saved {
-            None => Parsed { value: Weather::fresh(), problem: None },
+            None => Parsed {
+                value: Weather::fresh(),
+                problem: None,
+            },
             Some(saved) => Parsed::of(Weather::decode(saved), Weather::fresh),
         }
     }
 
     fn fresh() -> Weather {
-        Weather { clear_weather_time: 0, rain_time: 0, thunder_time: 0, raining: false, thundering: false, dirty: true }
+        Weather {
+            clear_weather_time: 0,
+            rain_time: 0,
+            thunder_time: 0,
+            raining: false,
+            thundering: false,
+            dirty: true,
+        }
     }
 
     fn decode(saved: &Compound) -> DataResult<'_, Weather> {
@@ -69,7 +79,14 @@ impl Weather {
         self.thundering
     }
 
-    pub fn set(&mut self, clear_weather_time: i32, rain_time: i32, thunder_time: i32, raining: bool, thundering: bool) {
+    pub fn set(
+        &mut self,
+        clear_weather_time: i32,
+        rain_time: i32,
+        thunder_time: i32,
+        raining: bool,
+        thundering: bool,
+    ) {
         self.clear_weather_time = clear_weather_time;
         self.rain_time = rain_time;
         self.thunder_time = thunder_time;
@@ -84,11 +101,17 @@ impl Weather {
         }
         self.dirty = false;
         let mut data = Compound::new();
-        data.insert("clear_weather_time".to_owned(), Tag::Int(self.clear_weather_time));
+        data.insert(
+            "clear_weather_time".to_owned(),
+            Tag::Int(self.clear_weather_time),
+        );
         data.insert("rain_time".to_owned(), Tag::Int(self.rain_time));
         data.insert("thunder_time".to_owned(), Tag::Int(self.thunder_time));
         data.insert("raining".to_owned(), Tag::Byte(i8::from(self.raining)));
-        data.insert("thundering".to_owned(), Tag::Byte(i8::from(self.thundering)));
+        data.insert(
+            "thundering".to_owned(),
+            Tag::Byte(i8::from(self.thundering)),
+        );
         write_saved_data(folder, WEATHER_FILE, data)
     }
 }

@@ -23,7 +23,13 @@ const SETUP: &[&str] = &[
     "item replace entity @s hotbar.3 with pufferfish",
     "item replace entity @s hotbar.4 with spider_eye",
 ];
-const FOODS: &[(i16, &str, usize)] = &[(0, "rotten flesh", BITES), (1, "raw chicken", BITES), (2, "a poisonous potato", BITES), (3, "a pufferfish", 1), (4, "a spider eye", 1)];
+const FOODS: &[(i16, &str, usize)] = &[
+    (0, "rotten flesh", BITES),
+    (1, "raw chicken", BITES),
+    (2, "a poisonous potato", BITES),
+    (3, "a pufferfish", 1),
+    (4, "a spider eye", 1),
+];
 const DONE: &[&str] = &["clear @s", "gamemode survival"];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
@@ -31,7 +37,11 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn command(session: &mut Session, command: &str) {
-    session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+    session.step(
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+        SETTLE,
+    );
 }
 
 fn feast(session: &mut Session) {
@@ -43,7 +53,12 @@ fn feast(session: &mut Session) {
     for &(slot, food, bites) in FOODS {
         session.step(&format!("takes {food}"), &[select(slot)], SETTLE);
         for _ in 0..bites {
-            session.awaiting(&format!("eats {food}"), &[mouth.use_item(MAIN_HAND, FACING)], finishes, SETTLE);
+            session.awaiting(
+                &format!("eats {food}"),
+                &[mouth.use_item(MAIN_HAND, FACING)],
+                finishes,
+                SETTLE,
+            );
             command(session, "effect clear @s");
         }
     }

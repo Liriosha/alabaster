@@ -4,14 +4,15 @@ mod sting;
 mod view;
 
 pub use hive::{BeeEntering, Leaving, leave_hive, provoke_released, without_ignored_tags};
-pub use view::attracts_bees;
 pub use life::{Moment, after_think, ai_step, custom_server_ai_step, is_bee, mind, nectar_drips};
 pub use sting::{StingBackup, feed_flower, sting_missed, stung, tentative_sting};
+pub use view::attracts_bees;
 
 use calcite_ai::{
-    BeeAttackGoal, BeeBecomeAngryTargetGoal, BeeEnterHiveGoal, BeeGoToHiveGoal, BeeGoToKnownFlowerGoal, BeeGrowCropGoal, BeeHurtByOtherGoal, BeeLocateHiveGoal, BeeMind,
-    BeePollinateGoal, BeeWanderGoal, BreedGoal, FloatGoal, FollowParentGoal, LookStyle, MoveStyle, ResetUniversalAngerTargetGoal, TemptGoal, ValidateFlowerGoal,
-    ValidateHiveGoal,
+    BeeAttackGoal, BeeBecomeAngryTargetGoal, BeeEnterHiveGoal, BeeGoToHiveGoal,
+    BeeGoToKnownFlowerGoal, BeeGrowCropGoal, BeeHurtByOtherGoal, BeeLocateHiveGoal, BeeMind,
+    BeePollinateGoal, BeeWanderGoal, BreedGoal, FloatGoal, FollowParentGoal, LookStyle, MoveStyle,
+    ResetUniversalAngerTargetGoal, TemptGoal, ValidateFlowerGoal, ValidateHiveGoal,
 };
 use calcite_data::attribute_ids::FOLLOW_RANGE;
 use calcite_data::entity_data_ids::{BEE_DATA_ANGER_END_TIME, BEE_DATA_FLAGS_ID};
@@ -76,10 +77,23 @@ pub fn register_goals(mob: &mut MobState) {
     mob.navigation = Navigation::of(NavigationKind::Bee, &mob.living);
     mob.navigation.path.set_can_open_doors(false);
     mob.navigation.path.set_can_float(false);
-    mob.navigation.path.set_required_path_length_for(REQUIRED_PATH_LENGTH, follow_range);
-    mob.controls.movement.style = MoveStyle::Flying { max_turn: FLYING_MAX_TURN, hovers_in_place: true };
-    mob.controls.look.style = LookStyle::Bee { angry: false, pollinating: false };
-    for path_type in [PathType::Fire, PathType::Water, PathType::AvoidInAir, PathType::Fence] {
+    mob.navigation
+        .path
+        .set_required_path_length_for(REQUIRED_PATH_LENGTH, follow_range);
+    mob.controls.movement.style = MoveStyle::Flying {
+        max_turn: FLYING_MAX_TURN,
+        hovers_in_place: true,
+    };
+    mob.controls.look.style = LookStyle::Bee {
+        angry: false,
+        pollinating: false,
+    };
+    for path_type in [
+        PathType::Fire,
+        PathType::Water,
+        PathType::AvoidInAir,
+        PathType::Fence,
+    ] {
         mob.navigation.malus.set(path_type, -1.0);
     }
     mob.navigation.malus.set(PathType::WaterBorder, 16.0);
@@ -87,7 +101,10 @@ pub fn register_goals(mob: &mut MobState) {
     goals.add_goal(0, Box::new(BeeAttackGoal::default()));
     goals.add_goal(1, Box::new(BeeEnterHiveGoal));
     goals.add_goal(2, Box::new(BreedGoal::new(BREED_SPEED)));
-    goals.add_goal(3, Box::new(TemptGoal::new(TEMPT_SPEED, Box::new(is_food), false)));
+    goals.add_goal(
+        3,
+        Box::new(TemptGoal::new(TEMPT_SPEED, Box::new(is_food), false)),
+    );
     goals.add_goal(3, Box::new(ValidateHiveGoal::default()));
     goals.add_goal(3, Box::new(ValidateFlowerGoal::default()));
     goals.add_goal(4, Box::new(BeePollinateGoal::default()));
@@ -115,7 +132,10 @@ pub fn flagged(flags: u8, flag: u8, on: bool) -> u8 {
 
 pub fn set_flag(data: &mut SynchedData, flag: u8, on: bool) {
     let flags = data.byte(BEE_DATA_FLAGS_ID);
-    data.set(BEE_DATA_FLAGS_ID, EntityValue::Byte(flagged(flags, flag, on)));
+    data.set(
+        BEE_DATA_FLAGS_ID,
+        EntityValue::Byte(flagged(flags, flag, on)),
+    );
 }
 
 pub fn voice(voice: Voice) -> Option<u32> {
@@ -131,7 +151,11 @@ pub fn flapping(tick_count: i32) -> bool {
 }
 
 pub fn walk_target_value(level: &dyn crate::game::spawning::SpawnView, block: [i32; 3]) -> f32 {
-    if level.block(block).is_air() { AIR_WALK_TARGET } else { 0.0 }
+    if level.block(block).is_air() {
+        AIR_WALK_TARGET
+    } else {
+        0.0
+    }
 }
 
 impl Bee {
@@ -148,18 +172,36 @@ impl Bee {
         }
         put(HAS_NECTAR, Tag::Byte(i8::from(flag(data, FLAG_HAS_NECTAR))));
         put(HAS_STUNG, Tag::Byte(i8::from(flag(data, FLAG_HAS_STUNG))));
-        put(TICKS_SINCE_POLLINATION, Tag::Int(self.mind.ticks_without_nectar));
-        put(CANNOT_ENTER_HIVE_TICKS, Tag::Int(self.mind.stay_out_of_hive_countdown));
-        put(CROPS_GROWN_SINCE_POLLINATION, Tag::Int(self.mind.crops_grown_since_pollination));
+        put(
+            TICKS_SINCE_POLLINATION,
+            Tag::Int(self.mind.ticks_without_nectar),
+        );
+        put(
+            CANNOT_ENTER_HIVE_TICKS,
+            Tag::Int(self.mind.stay_out_of_hive_countdown),
+        );
+        put(
+            CROPS_GROWN_SINCE_POLLINATION,
+            Tag::Int(self.mind.crops_grown_since_pollination),
+        );
         self.anger.save(data, ANGER_SLOT, put);
     }
 
     pub fn load(&mut self, tag: &Compound, data: &mut SynchedData) {
-        set_flag(data, FLAG_HAS_NECTAR, tag.boolean(HAS_NECTAR).unwrap_or(false));
-        set_flag(data, FLAG_HAS_STUNG, tag.boolean(HAS_STUNG).unwrap_or(false));
+        set_flag(
+            data,
+            FLAG_HAS_NECTAR,
+            tag.boolean(HAS_NECTAR).unwrap_or(false),
+        );
+        set_flag(
+            data,
+            FLAG_HAS_STUNG,
+            tag.boolean(HAS_STUNG).unwrap_or(false),
+        );
         self.mind.ticks_without_nectar = tag.int(TICKS_SINCE_POLLINATION).unwrap_or(0);
         self.mind.stay_out_of_hive_countdown = tag.int(CANNOT_ENTER_HIVE_TICKS).unwrap_or(0);
-        self.mind.crops_grown_since_pollination = tag.int(CROPS_GROWN_SINCE_POLLINATION).unwrap_or(0);
+        self.mind.crops_grown_since_pollination =
+            tag.int(CROPS_GROWN_SINCE_POLLINATION).unwrap_or(0);
         self.mind.hive_pos = block_pos(tag, HIVE_POS);
         self.mind.saved_flower_pos = block_pos(tag, FLOWER_POS);
         self.anger.load(tag, data, ANGER_SLOT);
@@ -167,5 +209,6 @@ impl Bee {
 }
 
 fn block_pos(tag: &Compound, key: &str) -> Option<[i32; 3]> {
-    tag.get(key).and_then(|pos| load_codecs::block_pos(pos).result_or_partial())
+    tag.get(key)
+        .and_then(|pos| load_codecs::block_pos(pos).result_or_partial())
 }

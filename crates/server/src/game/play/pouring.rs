@@ -7,7 +7,13 @@ use super::block_item::Used;
 use crate::game::Shared;
 
 impl PlayListener {
-    pub(super) fn pour_bottle(&mut self, stack: &mut ItemStack, hit: BlockHit, commands: &Outbox, shared: &mut Shared) -> Used {
+    pub(super) fn pour_bottle(
+        &mut self,
+        stack: &mut ItemStack,
+        hit: BlockHit,
+        commands: &Outbox,
+        shared: &mut Shared,
+    ) -> Used {
         let level = &mut shared.world.levels[self.level];
         if !level.pour_water_bottle(hit.pos, hit.direction, stack) {
             return Used::Pass;

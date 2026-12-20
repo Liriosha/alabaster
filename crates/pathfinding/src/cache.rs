@@ -29,10 +29,19 @@ impl Default for PathTypeCache {
 
 impl PathTypeCache {
     pub fn recorder() -> PathTypeCache {
-        PathTypeCache { log: Some(Vec::new()), ..PathTypeCache::default() }
+        PathTypeCache {
+            log: Some(Vec::new()),
+            ..PathTypeCache::default()
+        }
     }
 
-    pub fn get_or_compute(&mut self, x: i32, y: i32, z: i32, compute: impl FnOnce() -> PathType) -> PathType {
+    pub fn get_or_compute(
+        &mut self,
+        x: i32,
+        y: i32,
+        z: i32,
+        compute: impl FnOnce() -> PathType,
+    ) -> PathType {
         let mixed = mix(as_long(x, y, z)) as u64;
         let index = (mixed & self.mask) as usize;
         let slot = self.slots[index];

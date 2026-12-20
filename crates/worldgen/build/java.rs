@@ -5,7 +5,8 @@ use std::process::Command;
 use calcite_vanilla::Vanilla;
 
 pub fn run(manifest_dir: &Path, vanilla: &Vanilla, source: &str, out_dir: &Path, args: &[&Path]) {
-    let classpath = env::join_paths(vanilla.classpath()).expect("classpath entries contain a separator");
+    let classpath =
+        env::join_paths(vanilla.classpath()).expect("classpath entries contain a separator");
     let status = Command::new(vanilla.java())
         .arg("-cp")
         .arg(classpath)
@@ -15,5 +16,8 @@ pub fn run(manifest_dir: &Path, vanilla: &Vanilla, source: &str, out_dir: &Path,
         .status()
         .unwrap_or_else(|error| panic!("cannot start java for {source}: {error}"));
     assert!(status.success(), "{source} failed with {status}");
-    println!("cargo::rerun-if-changed={}", manifest_dir.join(source).display());
+    println!(
+        "cargo::rerun-if-changed={}",
+        manifest_dir.join(source).display()
+    );
 }

@@ -23,7 +23,11 @@ impl Level {
         if piston.progress_o < DONE {
             self.store_moving_piston(pos, piston.clone());
             let new_progress = piston.progress + PROGRESS_STEP;
-            return Some(PistonStep { pos, piston, new_progress });
+            return Some(PistonStep {
+                pos,
+                piston,
+                new_progress,
+            });
         }
         self.settle_moving_piston(pos, &piston);
         None
@@ -38,17 +42,20 @@ impl Level {
 
     pub fn block_entity_collision(&self, pos: Pos) -> Option<BlockEntityShape> {
         self.chunk_reads.volatile();
-        let Some(Data::MovingPiston(piston)) = self.block_entity(pos).map(|entity| &entity.data) else {
+        let Some(Data::MovingPiston(piston)) = self.block_entity(pos).map(|entity| &entity.data)
+        else {
             return self.shulker_collision(pos);
         };
-        Some(BlockEntityShape::MovingPiston(calcite_physics::MovingPiston {
-            moved_state: piston.moved,
-            direction: piston.direction,
-            extending: piston.extending,
-            source: piston.source,
-            progress: piston.progress,
-            no_clip: self.piston_no_clip.get(),
-        }))
+        Some(BlockEntityShape::MovingPiston(
+            calcite_physics::MovingPiston {
+                moved_state: piston.moved,
+                direction: piston.direction,
+                extending: piston.extending,
+                source: piston.source,
+                progress: piston.progress,
+                no_clip: self.piston_no_clip.get(),
+            },
+        ))
     }
 
     fn settle_moving_piston(&mut self, pos: Pos, piston: &MovingPiston) {
@@ -61,7 +68,11 @@ impl Level {
             self.set_block(pos, piston.moved, DESTROYED_SETTLE_FLAGS);
             self.update_or_destroy(piston.moved, shaped, pos, UPDATE_ALL, SHAPE_LIMIT);
         } else {
-            let settled = if is_true(shaped, WATERLOGGED) { with_bool(shaped, WATERLOGGED, false) } else { shaped };
+            let settled = if is_true(shaped, WATERLOGGED) {
+                with_bool(shaped, WATERLOGGED, false)
+            } else {
+                shaped
+            };
             self.set_block(pos, settled, SETTLE_FLAGS);
             let orientation = self.initial_orientation(Some(piston.movement()), None);
             self.neighbor_changed_at(pos, settled.block(), orientation);

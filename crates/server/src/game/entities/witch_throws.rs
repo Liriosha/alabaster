@@ -17,7 +17,9 @@ impl Game {
             return;
         };
         self.mob_lob(level, witch, &lob);
-        let position = self.entities[level].get(witch).map_or([0.0; 3], |entity| entity.body.position);
+        let position = self.entities[level]
+            .get(witch)
+            .map_or([0.0; 3], |entity| entity.body.position);
         self.apply_entity_effects(level, witch, position, after);
     }
 

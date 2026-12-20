@@ -50,7 +50,10 @@ pub fn compare(vanilla: &Path, ours: &Path) -> Vec<String> {
                 .cloned()
                 .collect()
         };
-        failures.extend(compare_records(&pick(&vanilla_records), &pick(&our_records)));
+        failures.extend(compare_records(
+            &pick(&vanilla_records),
+            &pick(&our_records),
+        ));
     }
     failures
 }
@@ -103,7 +106,10 @@ fn same(vanilla: &str, ours: &str) -> bool {
     if vanilla == ours {
         return true;
     }
-    match (vanilla.split_once(LOST_CONNECTION), ours.split_once(LOST_CONNECTION)) {
+    match (
+        vanilla.split_once(LOST_CONNECTION),
+        ours.split_once(LOST_CONNECTION),
+    ) {
         (Some((who, reason)), Some((our_who, _))) => who == our_who && reason == CLOSED,
         _ => false,
     }
@@ -144,7 +150,9 @@ fn records(dir: &Path) -> Vec<String> {
 const LEVEL_SAVE: &str = "Saving chunks for level";
 
 fn sorted_level_saves(mut records: Vec<String>) -> Vec<String> {
-    for run in records.chunk_by_mut(|left, right| left.contains(LEVEL_SAVE) && right.contains(LEVEL_SAVE)) {
+    for run in
+        records.chunk_by_mut(|left, right| left.contains(LEVEL_SAVE) && right.contains(LEVEL_SAVE))
+    {
         run.sort_unstable();
     }
     records
@@ -218,7 +226,11 @@ fn normalize(record: &str) -> String {
     }
     masked.push_str(rest);
     let timed = super::profiling::masked_profiling(&masked);
-    sorted_context_keys(&sorted_rule_choices(&super::debug_trace::masked_trace_name(&masked_game_time(&masked_worker(&masked_identity(&masked_repository(&timed)))))))
+    sorted_context_keys(&sorted_rule_choices(
+        &super::debug_trace::masked_trace_name(&masked_game_time(&masked_worker(
+            &masked_identity(&masked_repository(&timed)),
+        ))),
+    ))
 }
 
 fn sorted_context_keys(record: &str) -> String {
@@ -243,7 +255,9 @@ fn masked_repository(record: &str) -> String {
     let mut masked = String::with_capacity(record.len());
     let mut rest = record;
     while let Some(folder) = rest.find(HARNESS_FOLDER) {
-        let root = rest[..folder].rfind(|character: char| character.is_whitespace() || character == '>').map_or(0, |end| end + 1);
+        let root = rest[..folder]
+            .rfind(|character: char| character.is_whitespace() || character == '>')
+            .map_or(0, |end| end + 1);
         masked.push_str(&rest[..root]);
         masked.push_str(REPOSITORY);
         masked.push_str(HARNESS_FOLDER);
@@ -254,7 +268,11 @@ fn masked_repository(record: &str) -> String {
 }
 
 fn masked_identity(record: &str) -> String {
-    IDENTITY_HASHED.iter().fold(record.to_owned(), |record, marker| masked_hash(&record, marker))
+    IDENTITY_HASHED
+        .iter()
+        .fold(record.to_owned(), |record, marker| {
+            masked_hash(&record, marker)
+        })
 }
 
 fn masked_hash(record: &str, marker: &str) -> String {
@@ -264,7 +282,9 @@ fn masked_hash(record: &str, marker: &str) -> String {
         let after = start + marker.len();
         masked.push_str(&rest[..after]);
         masked.push_str("hash");
-        let digits = rest[after..].find(|character: char| !character.is_ascii_hexdigit()).map_or(rest.len(), |end| after + end);
+        let digits = rest[after..]
+            .find(|character: char| !character.is_ascii_hexdigit())
+            .map_or(rest.len(), |end| after + end);
         rest = &rest[digits..];
     }
     masked.push_str(rest);
@@ -272,9 +292,14 @@ fn masked_hash(record: &str, marker: &str) -> String {
 }
 
 fn masked_worker(record: &str) -> String {
-    let Some((prefix, rest)) = POOLED_THREADS.iter().find_map(|prefix| record.strip_prefix(prefix).map(|rest| (prefix, rest))) else {
+    let Some((prefix, rest)) = POOLED_THREADS
+        .iter()
+        .find_map(|prefix| record.strip_prefix(prefix).map(|rest| (prefix, rest)))
+    else {
         return record.to_owned();
     };
-    let digits = rest.find(|character: char| !character.is_ascii_digit()).unwrap_or(rest.len());
+    let digits = rest
+        .find(|character: char| !character.is_ascii_digit())
+        .unwrap_or(rest.len());
     format!("{prefix}N{}", &rest[digits..])
 }

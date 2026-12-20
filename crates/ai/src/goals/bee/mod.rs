@@ -73,8 +73,10 @@ impl BeeMind {
     }
 
     pub fn constructed(&mut self, random: &mut impl RandomSource) {
-        self.validate_hive_cooldown = random.next_int_between_inclusive(MIN_VALIDATE_COOLDOWN, MAX_VALIDATE_COOLDOWN);
-        self.validate_flower_cooldown = random.next_int_between_inclusive(MIN_VALIDATE_COOLDOWN, MAX_VALIDATE_COOLDOWN);
+        self.validate_hive_cooldown =
+            random.next_int_between_inclusive(MIN_VALIDATE_COOLDOWN, MAX_VALIDATE_COOLDOWN);
+        self.validate_flower_cooldown =
+            random.next_int_between_inclusive(MIN_VALIDATE_COOLDOWN, MAX_VALIDATE_COOLDOWN);
         self.flower_cooldown = flower_retry(random);
     }
 
@@ -89,7 +91,11 @@ impl BeeMind {
     }
 
     pub fn count_down(&mut self) {
-        for counter in [&mut self.stay_out_of_hive_countdown, &mut self.hive_cooldown, &mut self.flower_cooldown] {
+        for counter in [
+            &mut self.stay_out_of_hive_countdown,
+            &mut self.hive_cooldown,
+            &mut self.flower_cooldown,
+        ] {
             if *counter > 0 {
                 *counter -= 1;
             }
@@ -165,7 +171,11 @@ pub fn too_far<C: MobView>(mob: &C, block: [i32; 3]) -> bool {
 
 pub fn beehive<C: BeeView>(mob: &C) -> Option<Hive> {
     let hive = mob.bee().hive_pos?;
-    if too_far(mob, hive) { None } else { mob.hive_at(hive) }
+    if too_far(mob, hive) {
+        None
+    } else {
+        mob.hive_at(hive)
+    }
 }
 
 pub fn hive_valid<C: BeeView>(mob: &C) -> bool {
@@ -174,7 +184,11 @@ pub fn hive_valid<C: BeeView>(mob: &C) -> bool {
 
 pub fn wants_to_enter_hive<C: BeeView>(mob: &C) -> bool {
     let bee = mob.bee();
-    if bee.stay_out_of_hive_countdown > 0 || bee.pollinating || mob.has_stung() || mob.target().is_some() {
+    if bee.stay_out_of_hive_countdown > 0
+        || bee.pollinating
+        || mob.has_stung()
+        || mob.target().is_some()
+    {
         return false;
     }
     let wants = mob.has_nectar() || bee.tired_of_looking_for_nectar() || mob.bees_stay_in_hive();
@@ -196,8 +210,14 @@ pub fn pathfind_randomly_towards<C: BeeView>(mob: &mut C, block: [i32; 3]) {
     } else {
         0
     };
-    let distance = (0..3).map(|axis| (here[axis] - block[axis]).abs()).sum::<i32>();
-    let (xz, y) = if distance < NEAR_TARGET { (distance / 2, distance / 2) } else { (FAR_XZ, FAR_Y) };
+    let distance = (0..3)
+        .map(|axis| (here[axis] - block[axis]).abs())
+        .sum::<i32>();
+    let (xz, y) = if distance < NEAR_TARGET {
+        (distance / 2, distance / 2)
+    } else {
+        (FAR_XZ, FAR_Y)
+    };
     if let Some(next) = air_pos_towards(mob, [xz, y], y_adjust, target, NARROW_SPREAD) {
         mob.set_max_visited_nodes_multiplier(RANDOM_PATH_NODES);
         mob.move_to(next, RANDOM_PATH_SPEED);

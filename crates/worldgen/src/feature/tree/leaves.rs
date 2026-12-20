@@ -37,7 +37,12 @@ pub fn update_leaves<L: FeatureLevel>(
             }
             let state = level.block(neighbor);
             if leaf_distance(state).is_some_and(|existing| existing >= neighbor_distance as i32) {
-                level.set_block(random, neighbor, with(state, "distance", DISTANCES[neighbor_distance]), 19);
+                level.set_block(
+                    random,
+                    neighbor,
+                    with(state, "distance", DISTANCES[neighbor_distance]),
+                    19,
+                );
                 shape.fill(bounds.local(neighbor));
                 if neighbor_distance + 1 < MAX_DISTANCE {
                     next.push(neighbor);

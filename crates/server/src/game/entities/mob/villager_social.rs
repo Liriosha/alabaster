@@ -1,6 +1,8 @@
 use std::sync::LazyLock;
 
-use calcite_ai::brain::mobs::villager::{HeldSeen, OfferFace, Pantry, SocialKinds, SocialView, Stack};
+use calcite_ai::brain::mobs::villager::{
+    HeldSeen, OfferFace, Pantry, SocialKinds, SocialView, Stack,
+};
 use calcite_ai::land_random_pos;
 use calcite_data::{professions, registry};
 use calcite_items::ItemStack;
@@ -22,7 +24,9 @@ const GOSSIP_INTERVAL: i64 = 1200;
 const GOSSIP_TRANSFERS: i32 = 10;
 
 fn item_named(name: &str) -> u32 {
-    registry(ITEMS).and_then(|items| items.id_of(name)).expect("vanilla has the item") as u32
+    registry(ITEMS)
+        .and_then(|items| items.id_of(name))
+        .expect("vanilla has the item") as u32
 }
 
 fn type_id(name: &str) -> u32 {
@@ -33,13 +37,30 @@ static WHEAT: LazyLock<u32> = LazyLock::new(|| item_named("minecraft:wheat"));
 
 fn stack_of(stack: &ItemStack) -> Stack {
     let nutrition = super::villager::nutrition(stack);
-    Stack { item: stack.item, count: stack.count, max_stack: stack.max_stack_size(), nutrition }
+    Stack {
+        item: stack.item,
+        count: stack.count,
+        max_stack: stack.max_stack_size(),
+        nutrition,
+    }
 }
 
-pub fn thrown_from(position: [f64; 3], eye_height: f64, stack: ItemStack, target: [f64; 3], thrower: u128) -> Thrown {
+pub fn thrown_from(
+    position: [f64; 3],
+    eye_height: f64,
+    stack: ItemStack,
+    target: [f64; 3],
+    thrower: u128,
+) -> Thrown {
     let [x, y, z] = position;
     let delta = calcite_ai::brain::behaviors::throw_delta(position, target);
-    Thrown { stack, position: [x, y + eye_height - f64::from(HAND_BELOW_EYE), z], delta, pickup_delay: THROWN_PICKUP_DELAY, thrower }
+    Thrown {
+        stack,
+        position: [x, y + eye_height - f64::from(HAND_BELOW_EYE), z],
+        delta,
+        pickup_delay: THROWN_PICKUP_DELAY,
+        thrower,
+    }
 }
 
 pub struct VillagerBirth {
@@ -52,7 +73,11 @@ impl SocialView for MobCtx<'_> {
     type Shown = ItemStack;
 
     fn social_kinds(&self) -> SocialKinds {
-        SocialKinds { villager: type_id(super::villager::VILLAGER), player: type_id("minecraft:player"), cat: type_id("minecraft:cat") }
+        SocialKinds {
+            villager: type_id(super::villager::VILLAGER),
+            player: type_id("minecraft:player"),
+            cat: type_id("minecraft:cat"),
+        }
     }
 
     fn entity_random(&mut self) -> &mut LegacyRandom {
@@ -70,7 +95,11 @@ impl SocialView for MobCtx<'_> {
                 food_level: i32::from(own.food_level),
                 age: own.ageable.age,
                 sleeping: self.sleeping_pos().is_some(),
-                stacks: own.inventory.stacks().map(|stack| stack.map(stack_of)).collect(),
+                stacks: own
+                    .inventory
+                    .stacks()
+                    .map(|stack| stack.map(stack_of))
+                    .collect(),
             });
         }
         let entity = self.store.get(villager)?;
@@ -81,7 +110,11 @@ impl SocialView for MobCtx<'_> {
             food_level: i32::from(other.food_level),
             age: other.ageable.age,
             sleeping: super::villager::sleeping_pos_of(&entity.data).is_some(),
-            stacks: other.inventory.stacks().map(|stack| stack.map(stack_of)).collect(),
+            stacks: other
+                .inventory
+                .stacks()
+                .map(|stack| stack.map(stack_of))
+                .collect(),
         })
     }
 
@@ -102,7 +135,8 @@ impl SocialView for MobCtx<'_> {
             }
             return;
         }
-        self.effects.push(Effect::VillagerItemsEaten(villager, slot, count));
+        self.effects
+            .push(Effect::VillagerItemsEaten(villager, slot, count));
     }
 
     fn requested_items(&self, profession: u32) -> Vec<u32> {
@@ -114,45 +148,76 @@ impl SocialView for MobCtx<'_> {
     }
 
     fn throw_from_slot(&mut self, slot: usize, count: i32, target: [f64; 3]) {
-        let Some(stack) = self.villager.as_deref_mut().and_then(|own| own.inventory.remove(slot, count)) else {
+        let Some(stack) = self
+            .villager
+            .as_deref_mut()
+            .and_then(|own| own.inventory.remove(slot, count))
+        else {
             return;
         };
-        let thrown = thrown_from(self.me.body.position, f64::from(self.me.size.eye_height), stack, target, self.uuid);
+        let thrown = thrown_from(
+            self.me.body.position,
+            f64::from(self.me.size.eye_height),
+            stack,
+            target,
+            self.uuid,
+        );
         self.effects.push(Effect::Throw(Box::new(thrown)));
     }
 
     fn gossip_with(&mut self, other: i32, time: i64) {
         let ready = |last: i64| time < last || time >= last + GOSSIP_INTERVAL;
         let store = self.store;
-        let (Some(theirs), Some(mine)) = (store.get(other).and_then(super::villager_of), self.villager.as_deref_mut()) else {
+        let (Some(theirs), Some(mine)) = (
+            store.get(other).and_then(super::villager_of),
+            self.villager.as_deref_mut(),
+        ) else {
             return;
         };
         if !ready(mine.last_gossip_time) || !ready(theirs.last_gossip_time) {
             return;
         }
-        let learned = mine.gossips.transfer_from(&theirs.gossips, self.random, GOSSIP_TRANSFERS);
+        let learned = mine
+            .gossips
+            .transfer_from(&theirs.gossips, self.random, GOSSIP_TRANSFERS);
         mine.last_gossip_time = time;
         self.strike(Effect::Gossip(other, time, learned > 0));
     }
 
     fn breed(&mut self, partner: i32, bed: [i32; 3]) -> bool {
-        let Some(partner_data) = self.store.get(partner).map(|entity| VillagerData::of(&entity.data, calcite_data::entity_data_ids::VILLAGER_DATA_VILLAGER_DATA)) else {
+        let Some(partner_data) = self.store.get(partner).map(|entity| {
+            VillagerData::of(
+                &entity.data,
+                calcite_data::entity_data_ids::VILLAGER_DATA_VILLAGER_DATA,
+            )
+        }) else {
             return false;
         };
         let roll = self.random.next_double();
         let kind = if roll < BIOME_TYPE_ROLL {
-            super::villager::type_of_biome(self.me.world.biome(self.me.level, self.me.body.block_position()))
+            super::villager::type_of_biome(
+                self.me
+                    .world
+                    .biome(self.me.level, self.me.body.block_position()),
+            )
         } else if roll < OWN_TYPE_ROLL {
             self.villager_data().kind
         } else {
             partner_data.kind
         };
-        self.effects.push(Effect::VillagerBirth(Box::new(VillagerBirth { partner, kind, bed })));
+        self.effects
+            .push(Effect::VillagerBirth(Box::new(VillagerBirth {
+                partner,
+                kind,
+                bed,
+            })));
         true
     }
 
     fn path_reaches(&mut self, target: [i32; 3], accuracy: i32) -> bool {
-        let created = self.navigate(|path, view, cache, walker| path.create_path_to(view, Some(cache), walker, target, accuracy));
+        let created = self.navigate(|path, view, cache, walker| {
+            path.create_path_to(view, Some(cache), walker, target, accuracy)
+        });
         created.is_some_and(|path| path.can_reach())
     }
 
@@ -181,7 +246,11 @@ impl SocialView for MobCtx<'_> {
             return HeldSeen::default();
         };
         let item = |item: u32| (item != 0).then_some(item);
-        HeldSeen { main: item(seen.hands[0]), off: item(seen.hands[1]), selected: seen.selected }
+        HeldSeen {
+            main: item(seen.hands[0]),
+            off: item(seen.hands[1]),
+            selected: seen.selected,
+        }
     }
 
     fn offers(&mut self) -> Option<Vec<OfferFace<ItemStack>>> {
@@ -189,26 +258,42 @@ impl SocialView for MobCtx<'_> {
         let offers = self.villager.as_ref().and_then(|own| own.offers.as_ref())?;
         let faces = offers
             .iter()
-            .map(|offer| OfferFace { cost_a: offer.cost_a.item, cost_b: offer.cost_b.as_ref().map(|cost| cost.item), out_of_stock: offer.out_of_stock(), result: offer.result.clone() })
+            .map(|offer| OfferFace {
+                cost_a: offer.cost_a.item,
+                cost_b: offer.cost_b.as_ref().map(|cost| cost.item),
+                out_of_stock: offer.out_of_stock(),
+                result: offer.result.clone(),
+            })
             .collect();
         Some(faces)
     }
 
     fn hold_in_main_hand(&mut self, shown: Option<&ItemStack>, drop_chance: f32) {
-        self.effects.push(Effect::Wield(calcite_items::EquipmentSlot::MainHand, shown.cloned()));
-        self.effects.push(Effect::DropChance(calcite_items::EquipmentSlot::MainHand, drop_chance));
+        self.effects.push(Effect::Wield(
+            calcite_items::EquipmentSlot::MainHand,
+            shown.cloned(),
+        ));
+        self.effects.push(Effect::DropChance(
+            calcite_items::EquipmentSlot::MainHand,
+            drop_chance,
+        ));
     }
 
     fn hero(&self, player: i32) -> bool {
-        self.players.iter().any(|seen| seen.glimpse.id == player && seen.hero)
+        self.players
+            .iter()
+            .any(|seen| seen.glimpse.id == player && seen.hero)
     }
 
     fn profession_key(&self, profession: u32) -> Option<String> {
-        professions().get(profession as usize).map(|data| data.name.to_owned())
+        professions()
+            .get(profession as usize)
+            .map(|data| data.name.to_owned())
     }
 
     fn throw_gift(&mut self, table: &str, target: [f64; 3]) {
-        self.effects.push(Effect::ThrowGift(table.to_owned(), target));
+        self.effects
+            .push(Effect::ThrowGift(table.to_owned(), target));
     }
 
     fn bell_at(&self, pos: [i32; 3]) -> bool {
@@ -220,6 +305,9 @@ impl SocialView for MobCtx<'_> {
     }
 
     fn raid_at(&self, block: [i32; 3]) -> bool {
-        self.me.world.levels[self.me.level].raids.raid_at(block).is_some()
+        self.me.world.levels[self.me.level]
+            .raids
+            .raid_at(block)
+            .is_some()
     }
 }

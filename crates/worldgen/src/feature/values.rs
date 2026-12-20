@@ -5,7 +5,11 @@ use crate::feature::defs::{FloatDef, HeightDef, Weighted};
 use crate::providers::Generation;
 
 fn next_int(random: &mut impl RandomSource, min: i32, max: i32) -> i32 {
-    if min >= max { min } else { random.next_int_bounded(max - min + 1) + min }
+    if min >= max {
+        min
+    } else {
+        random.next_int_bounded(max - min + 1) + min
+    }
 }
 
 fn normal(random: &mut impl RandomSource, mean: f32, deviation: f32) -> f32 {
@@ -23,7 +27,12 @@ impl FloatDef {
         match *self {
             FloatDef::Constant(value) => value,
             FloatDef::Uniform { min, max } => random.next_float() * (max - min) + min,
-            FloatDef::ClampedNormal { mean, deviation, min, max } => normal(random, mean, deviation).java_clamp(min, max),
+            FloatDef::ClampedNormal {
+                mean,
+                deviation,
+                min,
+                max,
+            } => normal(random, mean, deviation).java_clamp(min, max),
             FloatDef::Trapezoid { min, max, plateau } => {
                 let range = max - min;
                 let plateau_start = (range - plateau) / 2.0;
@@ -40,7 +49,11 @@ impl HeightDef {
             HeightDef::Constant(anchor) => generation.resolve(anchor),
             HeightDef::Uniform { min, max } => {
                 let (min, max) = (generation.resolve(min), generation.resolve(max));
-                if min > max { min } else { random.next_int_between_inclusive(min, max) }
+                if min > max {
+                    min
+                } else {
+                    random.next_int_between_inclusive(min, max)
+                }
             }
             HeightDef::Trapezoid { min, max, plateau } => {
                 let (min, max) = (generation.resolve(min), generation.resolve(max));
@@ -53,7 +66,8 @@ impl HeightDef {
                 }
                 let plateau_start = (range - plateau) / 2;
                 let plateau_end = range - plateau_start;
-                min + random.next_int_between_inclusive(0, plateau_end) + random.next_int_between_inclusive(0, plateau_start)
+                min + random.next_int_between_inclusive(0, plateau_end)
+                    + random.next_int_between_inclusive(0, plateau_start)
             }
             HeightDef::BiasedToBottom { min, max, inner } => {
                 let (min, max) = (generation.resolve(min), generation.resolve(max));

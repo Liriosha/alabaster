@@ -1,5 +1,7 @@
 use calcite_ai::{PandaGene, PandaView};
-use calcite_data::entity_data_ids::{PANDA_DATA_ID_FLAGS, PANDA_EAT_COUNTER, PANDA_UNHAPPY_COUNTER};
+use calcite_data::entity_data_ids::{
+    PANDA_DATA_ID_FLAGS, PANDA_EAT_COUNTER, PANDA_UNHAPPY_COUNTER,
+};
 use calcite_items::EquipmentSlot;
 use calcite_protocol::play::EntityValue;
 
@@ -27,7 +29,10 @@ impl MobCtx<'_> {
     }
 
     pub fn aggressive_panda(&self, other: i32) -> bool {
-        self.store.get(other).is_some_and(|entity| super::panda_life::is_panda(entity) && panda::variant(&entity.data) == PandaGene::Aggressive)
+        self.store.get(other).is_some_and(|entity| {
+            super::panda_life::is_panda(entity)
+                && panda::variant(&entity.data) == PandaGene::Aggressive
+        })
     }
 
     pub(in crate::game::entities::mob) fn pending_int(&self, slot: u8) -> i32 {
@@ -73,7 +78,11 @@ impl PandaView for MobCtx<'_> {
 
     fn holding_item(&self) -> bool {
         let dropped = self.panda.as_deref().is_some_and(|mind| mind.drops_held);
-        !dropped && self.equipment.get(EquipmentSlot::MainHand).is_some_and(|stack| !stack.is_empty())
+        !dropped
+            && self
+                .equipment
+                .get(EquipmentSlot::MainHand)
+                .is_some_and(|stack| !stack.is_empty())
     }
 
     fn edible_items(&self, inflate: f64) -> Vec<i32> {
@@ -82,10 +91,17 @@ impl PandaView for MobCtx<'_> {
             .search(&area)
             .into_iter()
             .filter(|&id| {
-                self.store.get(id).is_some_and(|entity| match &entity.behavior {
-                    Behavior::Item(item) => !entity.removed && item.pickup_delay == 0 && in_item_tag(item.stack.item, EATS_FROM_GROUND) && entity.bounding_box().intersects(&area),
-                    _ => false,
-                })
+                self.store
+                    .get(id)
+                    .is_some_and(|entity| match &entity.behavior {
+                        Behavior::Item(item) => {
+                            !entity.removed
+                                && item.pickup_delay == 0
+                                && in_item_tag(item.stack.item, EATS_FROM_GROUND)
+                                && entity.bounding_box().intersects(&area)
+                        }
+                        _ => false,
+                    })
             })
             .collect()
     }
@@ -97,7 +113,11 @@ impl PandaView for MobCtx<'_> {
     }
 
     fn is_bamboo(&self, block: [i32; 3]) -> bool {
-        self.me.world.levels[self.me.level].block(block).block().name() == BAMBOO
+        self.me.world.levels[self.me.level]
+            .block(block)
+            .block()
+            .name()
+            == BAMBOO
     }
 
     fn is_air(&self, block: [i32; 3]) -> bool {
@@ -115,6 +135,8 @@ impl PandaView for MobCtx<'_> {
     }
 
     fn got_bamboo_or_bit(&self) -> bool {
-        self.panda.as_deref().is_some_and(|mind| mind.got_bamboo || mind.did_bite)
+        self.panda
+            .as_deref()
+            .is_some_and(|mind| mind.got_bamboo || mind.did_bite)
     }
 }

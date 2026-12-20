@@ -34,15 +34,28 @@ const CHECKS: &[&str] = &[
     r#"tellraw @s [{"nbt":"Delay","entity":"@e[type=spawner_minecart]"},{"nbt":"SpawnData","entity":"@e[type=spawner_minecart]"},{"nbt":"SpawnPotentials","entity":"@e[type=spawner_minecart]"},{"nbt":"SpawnCount","entity":"@e[type=spawner_minecart]"}]"#,
     r#"tellraw @s {"nbt":"Pos","entity":"@e[type=!player]"}"#,
 ];
-const CLEANUP: &[&str] = &["fill -8 -60 4 4 -60 6 air", "gamerule entity_drops false", "kill @e[type=!player]", "gamerule entity_drops true"];
+const CLEANUP: &[&str] = &[
+    "fill -8 -60 4 4 -60 6 air",
+    "gamerule entity_drops false",
+    "kill @e[type=!player]",
+    "gamerule entity_drops true",
+];
 const DYING: u64 = 21;
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, spawn_from_spawners)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, spawn_from_spawners)],
+    )
 }
 
 fn spawn_from_spawners(session: &mut Session) {
-    session.transcript.hidden_mover_kinds.push(type_id("minecraft:spawner_minecart"));
+    session
+        .transcript
+        .hidden_mover_kinds
+        .push(type_id("minecraft:spawner_minecart"));
     run(session, SETUP);
     run(session, SPAWNERS);
     step_ticks_at_once(session, 1);

@@ -32,19 +32,32 @@ pub fn collide<G: CollisionGetter>(mover: &Mover<G>, movement: [f64; 3]) -> [f64
     let step = if length_squared(movement) == 0.0 {
         movement
     } else {
-        collide_with_shapes(movement, &area, &colliders(mover, &area.expand_towards(movement)))
+        collide_with_shapes(
+            movement,
+            &area,
+            &colliders(mover, &area.expand_towards(movement)),
+        )
     };
     let collided = [X, Y, Z].map(|axis| movement[axis] != step[axis]);
     let landed = collided[Y] && movement[Y] < 0.0;
     if mover.max_up_step > 0.0 && (landed || mover.on_ground) && (collided[X] || collided[Z]) {
-        let grounded = if landed { area.moved([0.0, step[Y], 0.0]) } else { area };
-        let mut reach = grounded.expand_towards([movement[X], f64::from(mover.max_up_step), movement[Z]]);
+        let grounded = if landed {
+            area.moved([0.0, step[Y], 0.0])
+        } else {
+            area
+        };
+        let mut reach =
+            grounded.expand_towards([movement[X], f64::from(mover.max_up_step), movement[Z]]);
         if !landed {
             reach = reach.expand_towards([0.0, -f64::from(STEP_DOWN_PROBE), 0.0]);
         }
         let colliders = colliders(mover, &reach);
         for height in step_heights(&grounded, &colliders, mover.max_up_step, step[Y] as f32) {
-            let stepped = collide_with_shapes([movement[X], f64::from(height), movement[Z]], &grounded, &colliders);
+            let stepped = collide_with_shapes(
+                [movement[X], f64::from(height), movement[Z]],
+                &grounded,
+                &colliders,
+            );
             if horizontal_squared(stepped) > horizontal_squared(step) {
                 let to_ground = area.min[Y] - grounded.min[Y];
                 return [stepped[X], stepped[Y] - to_ground, stepped[Z]];
@@ -68,7 +81,10 @@ fn held_by_support<G: CollisionGetter>(mover: &Mover<G>, movement: [f64; 3]) -> 
     if collision_always_empty(state) {
         return false;
     }
-    let shape = mover.context.collision_shape(state, &mover.getter, pos).moved_to_block(pos);
+    let shape = mover
+        .context
+        .collision_shape(state, &mover.getter, pos)
+        .moved_to_block(pos);
     shape.collide(Y, &mover.area, movement[Y]) == 0.0
 }
 
@@ -77,7 +93,8 @@ fn colliders<G: CollisionGetter>(mover: &Mover<G>, area: &Aabb) -> Vec<VoxelShap
     if let Some(border) = mover.border.and_then(|border| border(area)) {
         colliders.push(border);
     }
-    colliders.extend(BlockCollisions::new(mover.getter, mover.context, *area).map(|(_, shape)| shape));
+    colliders
+        .extend(BlockCollisions::new(mover.getter, mover.context, *area).map(|(_, shape)| shape));
     colliders
 }
 
@@ -92,7 +109,10 @@ fn step_heights(area: &Aabb, colliders: &[VoxelShape], max_step: f32, skipped: f
             if relative > max_step {
                 break;
             }
-            if !heights.iter().any(|known| known.to_bits() == relative.to_bits()) {
+            if !heights
+                .iter()
+                .any(|known| known.to_bits() == relative.to_bits())
+            {
                 heights.push(relative);
             }
         }
@@ -105,7 +125,11 @@ pub fn collide_with_shapes(movement: [f64; 3], area: &Aabb, shapes: &[VoxelShape
     if shapes.is_empty() {
         return movement;
     }
-    let order = if movement[X].abs() < movement[Z].abs() { [Y, Z, X] } else { [Y, X, Z] };
+    let order = if movement[X].abs() < movement[Z].abs() {
+        [Y, Z, X]
+    } else {
+        [Y, X, Z]
+    };
     let mut resolved = [0.0; 3];
     for axis in order {
         if movement[axis] != 0.0 {

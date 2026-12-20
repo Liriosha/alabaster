@@ -30,6 +30,9 @@ impl Shelf {
 
     pub fn save(&self, tag: &mut Compound) {
         self.items.save(tag);
-        tag.insert(ALIGN_ITEMS_TO_BOTTOM.to_owned(), Tag::Byte(i8::from(self.align_items_to_bottom)));
+        tag.insert(
+            ALIGN_ITEMS_TO_BOTTOM.to_owned(),
+            Tag::Byte(i8::from(self.align_items_to_bottom)),
+        );
     }
 }

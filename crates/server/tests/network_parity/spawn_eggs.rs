@@ -1,7 +1,10 @@
 use std::net::SocketAddr;
 
 use calcite_data::Direction;
-use calcite_data::entity_data_ids::{CHICKEN_DATA_SOUND_VARIANT_ID, COW_DATA_SOUND_VARIANT_ID, MOB_DATA_MOB_FLAGS_ID, PIG_DATA_SOUND_VARIANT_ID};
+use calcite_data::entity_data_ids::{
+    CHICKEN_DATA_SOUND_VARIANT_ID, COW_DATA_SOUND_VARIANT_ID, MOB_DATA_MOB_FLAGS_ID,
+    PIG_DATA_SOUND_VARIANT_ID,
+};
 use calcite_data::packets::play::clientbound as play_out;
 use calcite_protocol::Reader;
 use calcite_protocol::play::{self, UseItemRequest};
@@ -9,8 +12,8 @@ use calcite_protocol::play::{self, UseItemRequest};
 use super::combat::{PARTICLES_SERIALIZER, particle_list};
 use super::commands::run;
 use super::interaction::{MAIN_HAND, Sequence};
-use super::normalize::hex;
 use super::join::Session;
+use super::normalize::hex;
 use super::players::OPERATOR;
 use super::scenario::compare_scenarios;
 use super::waits::STEP;
@@ -63,16 +66,41 @@ fn dispensing(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     for command in DISPENSING {
         match command.ends_with(POWER) {
-            true => session.awaiting(&format!("/{command}"), &[play::chat_command(command)], hatches, STEP),
+            true => session.awaiting(
+                &format!("/{command}"),
+                &[play::chat_command(command)],
+                hatches,
+                STEP,
+            ),
             false => run(session, &[command]),
         }
     }
     run(session, SPAWNER);
     let hand = Sequence::default();
-    session.step("sets the spawner to pigs", &[hand.click(MAIN_HAND, [4, -61, 4], Direction::Up, TOP)], STEP);
-    run(session, &["data get block 4 -61 4 SpawnData", "gamerule spawner_blocks_work false"]);
-    session.step("can't set a disabled spawner", &[hand.click(MAIN_HAND, [4, -61, 4], Direction::Up, TOP)], STEP);
-    run(session, &["gamerule spawner_blocks_work true", "setblock 4 -61 4 grass_block"]);
+    session.step(
+        "sets the spawner to pigs",
+        &[hand.click(MAIN_HAND, [4, -61, 4], Direction::Up, TOP)],
+        STEP,
+    );
+    run(
+        session,
+        &[
+            "data get block 4 -61 4 SpawnData",
+            "gamerule spawner_blocks_work false",
+        ],
+    );
+    session.step(
+        "can't set a disabled spawner",
+        &[hand.click(MAIN_HAND, [4, -61, 4], Direction::Up, TOP)],
+        STEP,
+    );
+    run(
+        session,
+        &[
+            "gamerule spawner_blocks_work true",
+            "setblock 4 -61 4 grass_block",
+        ],
+    );
     session.step("waits for the cow to vanish", &[], VANISH);
 }
 
@@ -112,16 +140,35 @@ const TRIAL_REFERENCED: &[&str] = &[
 fn trial_spawners(session: &mut Session) {
     let hand = Sequence::default();
     run(session, TRIAL_SETUP);
-    session.step("sets the trial spawner to pigs", &[hand.click(MAIN_HAND, TRIAL, Direction::Up, TOP)], STEP);
+    session.step(
+        "sets the trial spawner to pigs",
+        &[hand.click(MAIN_HAND, TRIAL, Direction::Up, TOP)],
+        STEP,
+    );
     run(session, &[TRIAL_DATA]);
     run(session, TRIAL_ACTIVE);
-    session.step("resets an active trial spawner", &[hand.click(MAIN_HAND, TRIAL, Direction::Up, TOP)], STEP);
+    session.step(
+        "resets an active trial spawner",
+        &[hand.click(MAIN_HAND, TRIAL, Direction::Up, TOP)],
+        STEP,
+    );
     run(session, &[TRIAL_DATA]);
     run(session, TRIAL_ENTITY_DATA);
-    session.step("sets entity data on a trial spawner", &[hand.click(MAIN_HAND, TRIAL, Direction::Up, TOP)], STEP);
+    session.step(
+        "sets entity data on a trial spawner",
+        &[hand.click(MAIN_HAND, TRIAL, Direction::Up, TOP)],
+        STEP,
+    );
     run(session, TRIAL_REFERENCED);
-    session.step("overrides a trial chamber config", &[hand.click(MAIN_HAND, TRIAL, Direction::Up, TOP)], STEP);
-    run(session, &[TRIAL_DATA, "setblock 4 -61 4 air", "tick unfreeze"]);
+    session.step(
+        "overrides a trial chamber config",
+        &[hand.click(MAIN_HAND, TRIAL, Direction::Up, TOP)],
+        STEP,
+    );
+    run(
+        session,
+        &[TRIAL_DATA, "setblock 4 -61 4 air", "tick unfreeze"],
+    );
 }
 
 const VANISH: std::time::Duration = std::time::Duration::from_millis(1500);
@@ -150,7 +197,11 @@ const SETUP: &[&str] = &[
 ];
 
 fn select(session: &mut Session, slot: i16) {
-    session.step(&format!("select slot {slot}"), &[play::set_carried_item(slot)], STEP);
+    session.step(
+        &format!("select slot {slot}"),
+        &[play::set_carried_item(slot)],
+        STEP,
+    );
 }
 
 fn hatching(session: &mut Session) {
@@ -158,33 +209,104 @@ fn hatching(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     session.transcript.mask_hatched = true;
     run(session, SETUP);
-    session.step("pig on stone", &[hand.click(MAIN_HAND, STONE, Direction::Up, TOP)], STEP);
-    session.step("pig into the grass", &[hand.click(MAIN_HAND, GRASS, Direction::Up, TOP)], STEP);
-    session.step("pig against the stone's side", &[hand.click(MAIN_HAND, STONE, Direction::West, [0.0, 0.5, 0.5])], STEP);
-    session.step("pig on a slab", &[hand.click(MAIN_HAND, SLAB, Direction::Up, [0.5, 0.5, 0.5])], STEP);
-    let into_water = play::use_item(&UseItemRequest { hand: 0, sequence: hand.next(), yaw: 0.0, pitch: WATER_PITCH });
+    session.step(
+        "pig on stone",
+        &[hand.click(MAIN_HAND, STONE, Direction::Up, TOP)],
+        STEP,
+    );
+    session.step(
+        "pig into the grass",
+        &[hand.click(MAIN_HAND, GRASS, Direction::Up, TOP)],
+        STEP,
+    );
+    session.step(
+        "pig against the stone's side",
+        &[hand.click(MAIN_HAND, STONE, Direction::West, [0.0, 0.5, 0.5])],
+        STEP,
+    );
+    session.step(
+        "pig on a slab",
+        &[hand.click(MAIN_HAND, SLAB, Direction::Up, [0.5, 0.5, 0.5])],
+        STEP,
+    );
+    let into_water = play::use_item(&UseItemRequest {
+        hand: 0,
+        sequence: hand.next(),
+        yaw: 0.0,
+        pitch: WATER_PITCH,
+    });
     session.step("pig into water", &[into_water], STEP);
     select(session, 1);
-    session.step("cow on stone", &[hand.click(MAIN_HAND, STONE, Direction::Up, TOP)], STEP);
+    session.step(
+        "cow on stone",
+        &[hand.click(MAIN_HAND, STONE, Direction::Up, TOP)],
+        STEP,
+    );
     let cow = calcite_data::entity_type_id("minecraft:cow").expect("vanilla has cows") as i32;
-    let parent = session.transcript.spawned.iter().rev().find(|(_, kind)| *kind == cow).map(|(id, _)| *id).expect("the cow hatched");
-    run(session, &["item replace entity @s hotbar.6 with cow_spawn_egg 2"]);
+    let parent = session
+        .transcript
+        .spawned
+        .iter()
+        .rev()
+        .find(|(_, kind)| *kind == cow)
+        .map(|(id, _)| *id)
+        .expect("the cow hatched");
+    run(
+        session,
+        &["item replace entity @s hotbar.6 with cow_spawn_egg 2"],
+    );
     select(session, 6);
-    let calf = play::interact(&play::InteractRequest { entity: parent, hand: 0, location: [0.0, 0.5, 0.0], secondary: false });
+    let calf = play::interact(&play::InteractRequest {
+        entity: parent,
+        hand: 0,
+        location: [0.0, 0.5, 0.0],
+        secondary: false,
+    });
     session.step("hatches a calf from the cow", &[calf], STEP);
     select(session, 4);
-    session.step("named pig", &[hand.click(MAIN_HAND, STONE, Direction::Up, TOP)], STEP);
+    session.step(
+        "named pig",
+        &[hand.click(MAIN_HAND, STONE, Direction::Up, TOP)],
+        STEP,
+    );
     select(session, 2);
-    session.step("cold pig", &[hand.click(MAIN_HAND, STONE, Direction::Up, TOP)], STEP);
+    session.step(
+        "cold pig",
+        &[hand.click(MAIN_HAND, STONE, Direction::Up, TOP)],
+        STEP,
+    );
     select(session, 3);
-    session.step("lime sheep", &[hand.click(MAIN_HAND, STONE, Direction::Up, TOP)], STEP);
+    session.step(
+        "lime sheep",
+        &[hand.click(MAIN_HAND, STONE, Direction::Up, TOP)],
+        STEP,
+    );
     select(session, 5);
-    session.step("cow with entity data", &[hand.click(MAIN_HAND, STONE, Direction::Up, TOP)], STEP);
+    session.step(
+        "cow with entity data",
+        &[hand.click(MAIN_HAND, STONE, Direction::Up, TOP)],
+        STEP,
+    );
     select(session, 7);
-    session.step("desert villager", &[hand.click(MAIN_HAND, STONE, Direction::Up, TOP)], STEP);
+    session.step(
+        "desert villager",
+        &[hand.click(MAIN_HAND, STONE, Direction::Up, TOP)],
+        STEP,
+    );
     variants(session, &hand);
     run(session, DETAILS);
-    run(session, &[POSITIONS, NAME, "kill @e[type=cow,nbt={Age:-24000}]", "gamerule send_command_feedback false", "execute as @e[type=!player] run data merge entity @s {Silent:1b}", "gamerule send_command_feedback true", "kill @e[type=!player,type=!mannequin]"]);
+    run(
+        session,
+        &[
+            POSITIONS,
+            NAME,
+            "kill @e[type=cow,nbt={Age:-24000}]",
+            "gamerule send_command_feedback false",
+            "execute as @e[type=!player] run data merge entity @s {Silent:1b}",
+            "gamerule send_command_feedback true",
+            "kill @e[type=!player,type=!mannequin]",
+        ],
+    );
 }
 
 const VARIANT_EGGS: &[(&str, &str)] = &[
@@ -222,23 +344,55 @@ fn variants(session: &mut Session, hand: &Sequence) {
     select(session, VARIANT_SLOT);
     for (label, egg) in VARIANT_EGGS {
         run(session, &[egg]);
-        session.step(label, &[hand.click(MAIN_HAND, STONE, Direction::Up, TOP)], STEP);
+        session.step(
+            label,
+            &[hand.click(MAIN_HAND, STONE, Direction::Up, TOP)],
+            STEP,
+        );
     }
     run(session, VARIANT_CHECKS);
 }
 
 const PARENT_AT: &str = "2.5 -60 0.5";
 const PARENTS: &[(&str, &str, &str)] = &[
-    ("villager", r#"{NoAI:1b,Silent:1b,VillagerData:{type:"minecraft:plains",profession:"minecraft:none",level:1}}"#, "villager_spawn_egg"),
-    ("zombie", "{NoAI:1b,Silent:1b,IsBaby:0b}", "zombie_spawn_egg"),
+    (
+        "villager",
+        r#"{NoAI:1b,Silent:1b,VillagerData:{type:"minecraft:plains",profession:"minecraft:none",level:1}}"#,
+        "villager_spawn_egg",
+    ),
+    (
+        "zombie",
+        "{NoAI:1b,Silent:1b,IsBaby:0b}",
+        "zombie_spawn_egg",
+    ),
     ("husk", "{NoAI:1b,Silent:1b,IsBaby:0b}", "husk_spawn_egg"),
     ("squid", "{NoAI:1b,Silent:1b}", "squid_spawn_egg"),
     ("dolphin", "{NoAI:1b,Silent:1b}", "dolphin_spawn_egg"),
-    ("piglin", "{NoAI:1b,Silent:1b,IsImmuneToZombification:1b,IsBaby:0b}", "piglin_spawn_egg"),
-    ("zoglin", "{NoAI:1b,Silent:1b,IsBaby:0b}", "zoglin_spawn_egg"),
-    ("sulfur_cube", "{NoAI:1b,Silent:1b,Size:0}", "sulfur_cube_spawn_egg"),
-    ("wandering_trader", "{NoAI:1b,Silent:1b}", "wandering_trader_spawn_egg"),
-    ("piglin_brute", "{NoAI:1b,Silent:1b,IsImmuneToZombification:1b}", "piglin_brute_spawn_egg"),
+    (
+        "piglin",
+        "{NoAI:1b,Silent:1b,IsImmuneToZombification:1b,IsBaby:0b}",
+        "piglin_spawn_egg",
+    ),
+    (
+        "zoglin",
+        "{NoAI:1b,Silent:1b,IsBaby:0b}",
+        "zoglin_spawn_egg",
+    ),
+    (
+        "sulfur_cube",
+        "{NoAI:1b,Silent:1b,Size:0}",
+        "sulfur_cube_spawn_egg",
+    ),
+    (
+        "wandering_trader",
+        "{NoAI:1b,Silent:1b}",
+        "wandering_trader_spawn_egg",
+    ),
+    (
+        "piglin_brute",
+        "{NoAI:1b,Silent:1b,IsImmuneToZombification:1b}",
+        "piglin_brute_spawn_egg",
+    ),
 ];
 const BABY_CHECKS: &[&str] = &[
     r#"tellraw @s {"nbt":"Age","entity":"@e[type=!player]"}"#,
@@ -251,21 +405,65 @@ const BABY_CHECKS: &[&str] = &[
 fn babies(session: &mut Session) {
     session.transcript.mask_hatched = true;
     session.transcript.mask_equipment = true;
-    run(session, &["tick freeze", "gamerule mob_drops false", "tp @s 0.5 -60 0.5 -90 0", "clear"]);
+    run(
+        session,
+        &[
+            "tick freeze",
+            "gamerule mob_drops false",
+            "tp @s 0.5 -60 0.5 -90 0",
+            "clear",
+        ],
+    );
     select(session, 0);
     for (name, data, egg) in PARENTS {
-        run(session, &[&format!("summon {name} {PARENT_AT} {data}"), &format!("item replace entity @s hotbar.0 with {egg} 2")]);
-        let kind = calcite_data::entity_type_id(&format!("minecraft:{name}")).expect("vanilla has the parent") as i32;
-        let parent = session.transcript.spawned.iter().rev().find(|(_, spawned)| *spawned == kind).map(|(id, _)| *id).expect("the parent was summoned");
-        let used = play::interact(&play::InteractRequest { entity: parent, hand: 0, location: [0.0, 0.5, 0.0], secondary: false });
+        run(
+            session,
+            &[
+                &format!("summon {name} {PARENT_AT} {data}"),
+                &format!("item replace entity @s hotbar.0 with {egg} 2"),
+            ],
+        );
+        let kind = calcite_data::entity_type_id(&format!("minecraft:{name}"))
+            .expect("vanilla has the parent") as i32;
+        let parent = session
+            .transcript
+            .spawned
+            .iter()
+            .rev()
+            .find(|(_, spawned)| *spawned == kind)
+            .map(|(id, _)| *id)
+            .expect("the parent was summoned");
+        let used = play::interact(&play::InteractRequest {
+            entity: parent,
+            hand: 0,
+            location: [0.0, 0.5, 0.0],
+            secondary: false,
+        });
         session.step(&format!("egg on a {name}"), &[used], STEP);
     }
     run(session, BABY_CHECKS);
-    run(session, &["execute in minecraft:the_nether run tp @e[type=!player] 0.5 128 0.5", "clear", "tick unfreeze"]);
+    run(
+        session,
+        &[
+            "execute in minecraft:the_nether run tp @e[type=!player] 0.5 128 0.5",
+            "clear",
+            "tick unfreeze",
+        ],
+    );
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, babies), (OPERATOR, dispensing), (OPERATOR, trial_spawners), (OPERATOR, hatching)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[
+            (OPERATOR, babies),
+            (OPERATOR, dispensing),
+            (OPERATOR, trial_spawners),
+            (OPERATOR, hatching),
+        ],
+    )
 }
 
 const DATA_END: u8 = 0xff;
@@ -277,7 +475,11 @@ const VILLAGER: i32 = calcite_data::data_serializers::VILLAGER_DATA as i32;
 const OPTIONAL_BLOCK_POS: i32 = calcite_data::data_serializers::OPTIONAL_BLOCK_POS as i32;
 const LEFT_HANDED: u8 = 2;
 const UNFLAGGED: &str = "00";
-const SOUND_VARIANTS: [u8; 3] = [PIG_DATA_SOUND_VARIANT_ID, COW_DATA_SOUND_VARIANT_ID, CHICKEN_DATA_SOUND_VARIANT_ID];
+const SOUND_VARIANTS: [u8; 3] = [
+    PIG_DATA_SOUND_VARIANT_ID,
+    COW_DATA_SOUND_VARIANT_ID,
+    CHICKEN_DATA_SOUND_VARIANT_ID,
+];
 
 fn optional_block_pos(reader: &mut Reader) -> Option<String> {
     if !reader.bool().ok()? {
@@ -287,7 +489,11 @@ fn optional_block_pos(reader: &mut Reader) -> Option<String> {
 }
 
 fn villager_data(reader: &mut Reader) -> Option<String> {
-    let [kind, profession, level] = [reader.varint().ok()?, reader.varint().ok()?, reader.varint().ok()?];
+    let [kind, profession, level] = [
+        reader.varint().ok()?,
+        reader.varint().ok()?,
+        reader.varint().ok()?,
+    ];
     Some(format!("{kind}/{profession}/{level}"))
 }
 
@@ -302,7 +508,17 @@ pub fn masked_hatched_data(rest: &[u8]) -> String {
             return entries.join(" ");
         }
         let value = match reader.varint() {
-            Ok(BYTE | BOOLEAN) => reader.u8().ok().map(|value| if index == MOB_DATA_MOB_FLAGS_ID { value & !LEFT_HANDED } else { value }).map(|value| format!("{value:02x}")),
+            Ok(BYTE | BOOLEAN) => reader
+                .u8()
+                .ok()
+                .map(|value| {
+                    if index == MOB_DATA_MOB_FLAGS_ID {
+                        value & !LEFT_HANDED
+                    } else {
+                        value
+                    }
+                })
+                .map(|value| format!("{value:02x}")),
             Ok(FLOAT) => reader.f32().ok().map(|value| format!("{value}")),
             Ok(VILLAGER) => villager_data(&mut reader),
             Ok(OPTIONAL_BLOCK_POS) => optional_block_pos(&mut reader),

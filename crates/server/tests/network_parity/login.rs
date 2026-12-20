@@ -11,13 +11,13 @@ use calcite_protocol::handshake::Intent;
 use calcite_protocol::{Compressor, Reader, login, write_utf, write_varint};
 
 use super::clock;
-use super::tape::on_vanilla;
 use super::intention;
 use super::normalize::brand_unnamed;
 use super::online::{self, Key};
 use super::players::{BAN_EXPIRED, BAN_IN_GMT, BAN_ROLLED_OVER, BANNED, BANNED_FOREVER, OPERATOR};
 use super::registry_order::registry_data_with_identity_maps_sorted;
 use super::services::MockServices;
+use super::tape::on_vanilla;
 use super::waits::KICK;
 
 pub const WHITELISTED: &str = "Parity";
@@ -125,7 +125,10 @@ fn scenarios() -> Vec<Scenario> {
         Scenario::new("player banned forever", vec![hello(BANNED_FOREVER)]),
         Scenario::new("player whose ban expired", vec![hello(BAN_EXPIRED)]),
         Scenario::new("player whose expired ban is gone", vec![hello(BAN_EXPIRED)]),
-        Scenario::new("ban expiring on a rolled over date", vec![hello(BAN_ROLLED_OVER)]),
+        Scenario::new(
+            "ban expiring on a rolled over date",
+            vec![hello(BAN_ROLLED_OVER)],
+        ),
         Scenario::new("ban expiring in a GMT zone", vec![hello(BAN_IN_GMT)]),
         Scenario::new("empty name", vec![hello("")]),
         Scenario::new("space in name", vec![hello("Bad Name")]),
@@ -231,7 +234,10 @@ fn converse((address, services): Target, scenario: &Scenario) -> Vec<String> {
     }
     let mut state = State::Login;
     loop {
-        let packet = match client.next(clock::scaled(address, KICK)).expect("socket works") {
+        let packet = match client
+            .next(clock::scaled(address, KICK))
+            .expect("socket works")
+        {
             Event::Packet(packet) => packet,
             other => {
                 transcript.push(format!("{other:?}").chars().take(SHOWN_HEX).collect());
@@ -273,7 +279,9 @@ fn converse((address, services): Target, scenario: &Scenario) -> Vec<String> {
                 }
                 hex(&packet)
             }
-            (State::Configuration, configuration_out::REGISTRY_DATA) => hex(&registry_data_with_identity_maps_sorted(&packet)),
+            (State::Configuration, configuration_out::REGISTRY_DATA) => {
+                hex(&registry_data_with_identity_maps_sorted(&packet))
+            }
             (State::Configuration, configuration_out::UPDATE_TAGS) => {
                 transcript.push(format!("{TAGS_PREFIX}{}", hex(&sorted_tags(&packet))));
                 return transcript;
@@ -332,7 +340,11 @@ pub fn compare_scenarios(scenarios: &[Scenario], vanilla: Target, ours: Target) 
     let mut failures = Vec::new();
     for scenario in scenarios {
         let (vanilla_transcript, our_transcript) = thread::scope(|scope| {
-            let vanilla = scope.spawn(|| on_vanilla(vanilla.0, &format!("login {}", scenario.name), || converse(vanilla, scenario)));
+            let vanilla = scope.spawn(|| {
+                on_vanilla(vanilla.0, &format!("login {}", scenario.name), || {
+                    converse(vanilla, scenario)
+                })
+            });
             let ours = converse(ours, scenario);
             (vanilla.join().expect("vanilla conversation"), ours)
         });
@@ -368,8 +380,12 @@ pub fn compare_scenarios(scenarios: &[Scenario], vanilla: Target, ours: Target) 
         };
         if let Ok(dir) = env::var("PARITY_DUMP") {
             let name = scenario.name.replace(' ', "-");
-            for (side, transcript) in [("vanilla", &vanilla_transcript), ("ours", &our_transcript)] {
-                let _ = std::fs::write(format!("{dir}/login-{name}.{position}.{side}"), transcript.join("\n"));
+            for (side, transcript) in [("vanilla", &vanilla_transcript), ("ours", &our_transcript)]
+            {
+                let _ = std::fs::write(
+                    format!("{dir}/login-{name}.{position}.{side}"),
+                    transcript.join("\n"),
+                );
             }
         }
         failures.push(format!(

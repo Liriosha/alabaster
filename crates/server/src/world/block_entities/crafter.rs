@@ -45,15 +45,25 @@ impl Crafter {
     }
 
     pub fn save(&self, tag: &mut Compound) {
-        tag.insert("crafting_ticks_remaining".to_owned(), Tag::Int(self.crafting_ticks));
+        tag.insert(
+            "crafting_ticks_remaining".to_owned(),
+            Tag::Int(self.crafting_ticks),
+        );
         self.container.save(tag);
-        let disabled: Vec<i32> = (0..CRAFTER_SIZE).filter(|&slot| self.disabled[slot]).map(|slot| slot as i32).collect();
+        let disabled: Vec<i32> = (0..CRAFTER_SIZE)
+            .filter(|&slot| self.disabled[slot])
+            .map(|slot| slot as i32)
+            .collect();
         tag.insert("disabled_slots".to_owned(), Tag::IntArray(disabled));
         tag.insert("triggered".to_owned(), Tag::Int(self.triggered));
     }
 
     pub fn data(&self) -> Vec<i32> {
-        let mut data: Vec<i32> = self.disabled.iter().map(|&disabled| i32::from(disabled)).collect();
+        let mut data: Vec<i32> = self
+            .disabled
+            .iter()
+            .map(|&disabled| i32::from(disabled))
+            .collect();
         data.push(self.triggered);
         data
     }
@@ -74,13 +84,15 @@ impl Crafter {
         }
         !(slot + 1..CRAFTER_SIZE).any(|other| {
             !self.disabled[other]
-                && self.container.items[other]
-                    .as_ref()
-                    .is_none_or(|item| item.count < current.count && item.same_item_same_components(current))
+                && self.container.items[other].as_ref().is_none_or(|item| {
+                    item.count < current.count && item.same_item_same_components(current)
+                })
         })
     }
 
     pub fn redstone_signal(&self) -> i32 {
-        (0..CRAFTER_SIZE).filter(|&slot| self.container.items[slot].is_some() || self.disabled[slot]).count() as i32
+        (0..CRAFTER_SIZE)
+            .filter(|&slot| self.container.items[slot].is_some() || self.disabled[slot])
+            .count() as i32
     }
 }

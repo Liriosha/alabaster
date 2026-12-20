@@ -9,7 +9,8 @@ use super::super::interaction::{facing, value, with_bool};
 use super::{Opening, center};
 use crate::physics::Aabb;
 
-pub(in crate::world) static TRAPPED_CHEST: LazyLock<Block> = LazyLock::new(|| named("minecraft:trapped_chest"));
+pub(in crate::world) static TRAPPED_CHEST: LazyLock<Block> =
+    LazyLock::new(|| named("minecraft:trapped_chest"));
 
 const RECHECK_DELAY: i32 = 5;
 const MAX_SIGNAL: i32 = 15;
@@ -93,7 +94,10 @@ impl Level {
     }
 
     pub(in crate::world) fn recheck_openers(&mut self, pos: Pos) {
-        if !matches!(self.opening(pos), Some(Opening::Chest | Opening::Barrel | Opening::EnderChest)) {
+        if !matches!(
+            self.opening(pos),
+            Some(Opening::Chest | Opening::Barrel | Opening::EnderChest)
+        ) {
             return;
         }
         let users = self.container_user_ranges(pos);
@@ -119,7 +123,12 @@ impl Level {
     }
 
     pub fn container_user_search(&self, pos: Pos) -> Aabb {
-        let range = self.containers.openers.get(&pos).map_or(0.0, |counter| counter.max_range) + SEARCH_BUFFER;
+        let range = self
+            .containers
+            .openers
+            .get(&pos)
+            .map_or(0.0, |counter| counter.max_range)
+            + SEARCH_BUFFER;
         let [x, y, z] = pos.map(f64::from);
         Aabb::new([x, y, z], [x + 1.0, y + 1.0, z + 1.0]).inflate([range; 3])
     }
@@ -154,7 +163,10 @@ impl Level {
     }
 
     fn opener_count_changed(&mut self, pos: Pos, previous: i32, current: i32) {
-        if matches!(self.opening(pos), Some(Opening::Chest | Opening::EnderChest)) {
+        if matches!(
+            self.opening(pos),
+            Some(Opening::Chest | Opening::EnderChest)
+        ) {
             let block = self.block(pos).block();
             self.block_event(pos, block, OPEN_COUNT_EVENT as u8, current as u8);
             if block == *TRAPPED_CHEST && previous != current {
@@ -167,10 +179,16 @@ impl Level {
     }
 
     pub(in crate::world) fn trapped_chest_signal(&self, pos: Pos) -> i32 {
-        self.containers.openers.get(&pos).map_or(0, |counter| counter.count.clamp(0, MAX_SIGNAL))
+        self.containers
+            .openers
+            .get(&pos)
+            .map_or(0, |counter| counter.count.clamp(0, MAX_SIGNAL))
     }
 
     pub fn open_count(&self, pos: Pos) -> i32 {
-        self.containers.openers.get(&pos).map_or(0, |counter| counter.count)
+        self.containers
+            .openers
+            .get(&pos)
+            .map_or(0, |counter| counter.count)
     }
 }

@@ -9,7 +9,10 @@ pub struct Bounds {
 
 impl Bounds {
     pub fn empty() -> Bounds {
-        Bounds { min: [i32::MAX; 3], max: [i32::MIN; 3] }
+        Bounds {
+            min: [i32::MAX; 3],
+            max: [i32::MIN; 3],
+        }
     }
 
     pub fn include(&mut self, position: [i32; 3]) {
@@ -42,7 +45,10 @@ pub struct VoxelShape {
 impl VoxelShape {
     pub fn new(size: [i32; 3]) -> VoxelShape {
         let count = size.iter().map(|&length| length as usize).product();
-        VoxelShape { size, bits: vec![false; count] }
+        VoxelShape {
+            size,
+            bits: vec![false; count],
+        }
     }
 
     fn index(&self, [x, y, z]: [i32; 3]) -> usize {
@@ -70,9 +76,24 @@ pub fn update_shape_at_edge<L: FeatureLevel>(
 ) {
     let [x_size, y_size, z_size] = shape.size;
     let passes: [(Direction, Direction, [i32; 3], Map); 3] = [
-        (Direction::North, Direction::South, [x_size, y_size, z_size], |a, b, c| [a, b, c]),
-        (Direction::Down, Direction::Up, [z_size, x_size, y_size], |a, b, c| [b, c, a]),
-        (Direction::West, Direction::East, [y_size, z_size, x_size], |a, b, c| [c, a, b]),
+        (
+            Direction::North,
+            Direction::South,
+            [x_size, y_size, z_size],
+            |a, b, c| [a, b, c],
+        ),
+        (
+            Direction::Down,
+            Direction::Up,
+            [z_size, x_size, y_size],
+            |a, b, c| [b, c, a],
+        ),
+        (
+            Direction::West,
+            Direction::East,
+            [y_size, z_size, x_size],
+            |a, b, c| [c, a, b],
+        ),
     ];
     for (negative, positive, [a_size, b_size, c_size], map) in passes {
         for a in 0..a_size {
@@ -109,7 +130,13 @@ fn update_face<L: FeatureLevel>(
     if updated != state {
         level.set_block(random, position, updated, flags & !1);
     }
-    let updated_neighbor = level.update_shape(random, neighbor, neighbor_position, direction.opposite(), updated);
+    let updated_neighbor = level.update_shape(
+        random,
+        neighbor,
+        neighbor_position,
+        direction.opposite(),
+        updated,
+    );
     if updated_neighbor != neighbor {
         level.set_block(random, neighbor_position, updated_neighbor, flags & !1);
     }

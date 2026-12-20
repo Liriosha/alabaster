@@ -1,5 +1,8 @@
 use calcite_advancements::{KillCriterion, Trigger};
-use calcite_loot::{EntityFacts, EntityParams, LootCondition, LootParams, Place, conditions_hold, damage_source_matches};
+use calcite_loot::{
+    EntityFacts, EntityParams, LootCondition, LootParams, Place, conditions_hold,
+    damage_source_matches,
+};
 
 use super::{PlayerAdvancements, Rewards};
 use crate::world::Level;
@@ -19,15 +22,37 @@ pub struct Killing<'a> {
 }
 
 fn kill_matches(criterion: &KillCriterion, killing: &Killing) -> bool {
-    let blow = (killing.blow.kind, killing.blow.source.as_ref(), killing.blow.direct.as_ref());
-    if criterion.killing_blow.as_ref().is_some_and(|predicate| !damage_source_matches(predicate, blow, &Place { origin: killing.origin, level: killing.level })) {
+    let blow = (
+        killing.blow.kind,
+        killing.blow.source.as_ref(),
+        killing.blow.direct.as_ref(),
+    );
+    if criterion.killing_blow.as_ref().is_some_and(|predicate| {
+        !damage_source_matches(
+            predicate,
+            blow,
+            &Place {
+                origin: killing.origin,
+                level: killing.level,
+            },
+        )
+    }) {
         return false;
     }
-    entity_conditions_hold(&criterion.entity, (&killing.entity, killing.origin, killing.level))
+    entity_conditions_hold(
+        &criterion.entity,
+        (&killing.entity, killing.origin, killing.level),
+    )
 }
 
-pub(super) fn entity_conditions_hold(conditions: &[LootCondition], (entity, origin, level): (&EntityFacts, [f64; 3], &Level)) -> bool {
-    let entity = EntityParams { this: entity.clone(), ..EntityParams::default() };
+pub(super) fn entity_conditions_hold(
+    conditions: &[LootCondition],
+    (entity, origin, level): (&EntityFacts, [f64; 3], &Level),
+) -> bool {
+    let entity = EntityParams {
+        this: entity.clone(),
+        ..EntityParams::default()
+    };
     let params = LootParams {
         state: None,
         origin,
@@ -42,7 +67,11 @@ pub(super) fn entity_conditions_hold(conditions: &[LootCondition], (entity, orig
         additional_cost: false,
         enchantment: None,
     };
-    crate::uncaught::uncaught(level.random.draw_shared(|random| conditions_hold(conditions, &params, random)))
+    crate::uncaught::uncaught(
+        level
+            .random
+            .draw_shared(|random| conditions_hold(conditions, &params, random)),
+    )
 }
 
 impl PlayerAdvancements {

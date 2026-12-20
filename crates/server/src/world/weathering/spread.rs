@@ -3,9 +3,9 @@ use calcite_lighting::light_dampening_into;
 use calcite_lighting::pos::Direction;
 use calcite_random::RandomSource;
 
-use super::super::{Level, LightReader};
 use super::super::blocks::{Pos, UPDATE_ALL};
 use super::super::interaction::{value, with_bool};
+use super::super::{Level, LightReader};
 use super::known;
 
 const SNOWY: &str = "snowy";
@@ -61,6 +61,7 @@ impl Level {
     }
 
     fn can_propagate(&self, state: BlockState, [x, y, z]: Pos) -> bool {
-        self.can_stay_alive(state, [x, y, z]) && !known().water.contains_fluid(self.block([x, y + 1, z]))
+        self.can_stay_alive(state, [x, y, z])
+            && !known().water.contains_fluid(self.block([x, y + 1, z]))
     }
 }

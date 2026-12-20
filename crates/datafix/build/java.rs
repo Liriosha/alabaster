@@ -38,7 +38,8 @@ impl Token {
 
 pub fn read_tokens(path: &Path) -> Vec<Token> {
     println!("cargo:rerun-if-changed={}", path.display());
-    let text = fs::read_to_string(path).unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
+    let text = fs::read_to_string(path)
+        .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
     tokenize(&text)
 }
 
@@ -68,10 +69,16 @@ fn tokenize(text: &str) -> Vec<Token> {
             let (_, end) = string_literal(&chars, i + 1, '\'');
             tokens.push(Token::Punct('\''));
             i = end;
-        } else if c.is_ascii_digit() || (c == '-' && chars.get(i + 1).is_some_and(char::is_ascii_digit) && number_may_start(&tokens)) {
+        } else if c.is_ascii_digit()
+            || (c == '-'
+                && chars.get(i + 1).is_some_and(char::is_ascii_digit)
+                && number_may_start(&tokens))
+        {
             let start = i;
             i += 1;
-            while i < chars.len() && (chars[i].is_ascii_alphanumeric() || chars[i] == '.' || chars[i] == '_') {
+            while i < chars.len()
+                && (chars[i].is_ascii_alphanumeric() || chars[i] == '.' || chars[i] == '_')
+            {
                 i += 1;
             }
             let literal: String = chars[start..i].iter().filter(|c| **c != '_').collect();
@@ -82,7 +89,15 @@ fn tokenize(text: &str) -> Vec<Token> {
             }
         } else if c.is_alphabetic() || c == '_' || c == '$' {
             let start = i;
-            while i < chars.len() && (chars[i].is_alphanumeric() || chars[i] == '_' || chars[i] == '$' || (chars[i] == '.' && chars.get(i + 1).is_some_and(|next| next.is_alphabetic() || *next == '_'))) {
+            while i < chars.len()
+                && (chars[i].is_alphanumeric()
+                    || chars[i] == '_'
+                    || chars[i] == '$'
+                    || (chars[i] == '.'
+                        && chars
+                            .get(i + 1)
+                            .is_some_and(|next| next.is_alphabetic() || *next == '_')))
+            {
                 i += 1;
             }
             tokens.push(Token::Ident(chars[start..i].iter().collect()));
@@ -95,7 +110,10 @@ fn tokenize(text: &str) -> Vec<Token> {
 }
 
 fn number_may_start(tokens: &[Token]) -> bool {
-    matches!(tokens.last(), Some(Token::Punct('(' | ',' | '=' | '{' | '[')))
+    matches!(
+        tokens.last(),
+        Some(Token::Punct('(' | ',' | '=' | '{' | '['))
+    )
 }
 
 fn string_literal(chars: &[char], mut i: usize, quote: char) -> (String, usize) {

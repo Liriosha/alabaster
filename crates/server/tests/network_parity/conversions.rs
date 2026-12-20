@@ -24,10 +24,8 @@ const FIELD: &[&str] = &[
 ];
 const POST: &str = r#"summon cow 20.5 -60 4.5 {UUID:[I;7,7,13,1],NoAI:1b,Silent:1b,Tags:["post"]}"#;
 const TIED: &str = r#"summon tadpole 20.5 -61 0.5 {UUID:[I;7,7,13,2],NoAI:1b,Silent:1b,Age:23995,Rotation:[0f,0f],Tags:["tied"],leash:{UUID:[I;7,7,13,1]}}"#;
-const CARRIER: &str =
-    r#"summon mooshroom 0.5 -60 3.0 {UUID:[I;7,7,13,3],NoAI:1b,Silent:1b,Tags:["carrier"],Passengers:[{id:"minecraft:chicken",UUID:[I;7,7,13,4],NoAI:1b,Silent:1b,Tags:["jockey"]}]}"#;
-const RIDER: &str =
-    r#"summon pig -2.0 -60 0.5 {UUID:[I;7,7,13,5],NoAI:1b,Silent:1b,Tags:["steed"],Passengers:[{id:"minecraft:mooshroom",UUID:[I;7,7,13,6],NoAI:1b,Silent:1b,Tags:["rider"]}]}"#;
+const CARRIER: &str = r#"summon mooshroom 0.5 -60 3.0 {UUID:[I;7,7,13,3],NoAI:1b,Silent:1b,Tags:["carrier"],Passengers:[{id:"minecraft:chicken",UUID:[I;7,7,13,4],NoAI:1b,Silent:1b,Tags:["jockey"]}]}"#;
+const RIDER: &str = r#"summon pig -2.0 -60 0.5 {UUID:[I;7,7,13,5],NoAI:1b,Silent:1b,Tags:["steed"],Passengers:[{id:"minecraft:mooshroom",UUID:[I;7,7,13,6],NoAI:1b,Silent:1b,Tags:["rider"]}]}"#;
 const TIE_TICKS: u64 = 3;
 const SHORN_TICKS: u64 = 4;
 const GROW_TICKS: u64 = 3;
@@ -41,7 +39,12 @@ const KEPT: &[&str] = &[
     "execute as @e[type=cow,tag=rider] on vehicle run say carries",
     "data get entity @e[type=frog,tag=tied,limit=1] leash",
 ];
-const GONE: &[&str] = &["kill @e[type=frog]", "kill @e[type=chicken]", "kill @e[type=cow]", "kill @e[type=pig]"];
+const GONE: &[&str] = &[
+    "kill @e[type=frog]",
+    "kill @e[type=chicken]",
+    "kill @e[type=cow]",
+    "kill @e[type=pig]",
+];
 const DYING_TICKS: u64 = 25;
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
@@ -64,7 +67,12 @@ fn bonds(session: &mut Session) {
     let carrier = last_spawned(session, MOOSHROOM);
     command_in_phase(session, summoned, RIDER, SETTLE);
     let rider = last_spawned(session, MOOSHROOM);
-    shear(session, summoned, "shears a mooshroom carrying a chicken", carrier);
+    shear(
+        session,
+        summoned,
+        "shears a mooshroom carrying a chicken",
+        carrier,
+    );
     shear(session, summoned, "shears a mooshroom riding a pig", rider);
     command_in_phase(session, summoned, TIED, SETTLE);
     step_ticks_in_phase(session, summoned, TIE_TICKS);

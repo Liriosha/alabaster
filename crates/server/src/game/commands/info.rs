@@ -16,7 +16,13 @@ fn seed(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let seed = game.shared.world.seed;
     game.send_success(
         &context.source,
-        || Text::translatable("commands.seed.success", vec![copy_on_click(&seed.to_string())]).into_tag(),
+        || {
+            Text::translatable(
+                "commands.seed.success",
+                vec![copy_on_click(&seed.to_string())],
+            )
+            .into_tag()
+        },
         false,
     );
     Ok(seed as i32)
@@ -36,12 +42,31 @@ fn version(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         line("commands.version.series", vec![string(VERSION_SERIES)]),
         line(
             "commands.version.protocol",
-            vec![Tag::Int(PROTOCOL_VERSION), string(&format!("0x{PROTOCOL_VERSION:x}"))],
+            vec![
+                Tag::Int(PROTOCOL_VERSION),
+                string(&format!("0x{PROTOCOL_VERSION:x}")),
+            ],
         ),
-        line("commands.version.build_time", vec![Text::literal(&build_time).into_tag()]),
-        line("commands.version.pack.resource", vec![string(RESOURCE_PACK_VERSION)]),
-        line("commands.version.pack.data", vec![string(DATA_PACK_VERSION)]),
-        line(if STABLE { "commands.version.stable.yes" } else { "commands.version.stable.no" }, Vec::new()),
+        line(
+            "commands.version.build_time",
+            vec![Text::literal(&build_time).into_tag()],
+        ),
+        line(
+            "commands.version.pack.resource",
+            vec![string(RESOURCE_PACK_VERSION)],
+        ),
+        line(
+            "commands.version.pack.data",
+            vec![string(DATA_PACK_VERSION)],
+        ),
+        line(
+            if STABLE {
+                "commands.version.stable.yes"
+            } else {
+                "commands.version.stable.no"
+            },
+            Vec::new(),
+        ),
     ];
     for message in &lines {
         game.send_source_message(&context.source, message);

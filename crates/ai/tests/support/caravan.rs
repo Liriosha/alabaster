@@ -16,15 +16,34 @@ pub struct Llama {
 
 impl Llama {
     pub fn new(id: i32, position: [f64; 3]) -> Llama {
-        Llama { id, position, leashed: false, alive: true, head: None, tail: None }
+        Llama {
+            id,
+            position,
+            leashed: false,
+            alive: true,
+            head: None,
+            tail: None,
+        }
     }
 
     fn glimpse(&self) -> Glimpse {
-        Glimpse { id: self.id, position: self.position, eye_y: self.position[1] + LLAMA_EYE, rotation: [0.0; 2], alive: self.alive, size: LLAMA_SIZE }
+        Glimpse {
+            id: self.id,
+            position: self.position,
+            eye_y: self.position[1] + LLAMA_EYE,
+            rotation: [0.0; 2],
+            alive: self.alive,
+            size: LLAMA_SIZE,
+        }
     }
 
     fn caravaner(&self) -> Caravaner {
-        Caravaner { glimpse: self.glimpse(), head: self.head, has_tail: self.tail.is_some(), leashed: self.leashed }
+        Caravaner {
+            glimpse: self.glimpse(),
+            head: self.head,
+            has_tail: self.tail.is_some(),
+            leashed: self.leashed,
+        }
     }
 }
 
@@ -69,15 +88,36 @@ impl Herd {
 impl CaravanView for World {
     fn llamas_nearby(&self, inflate: [f64; 3]) -> Vec<Caravaner> {
         let [low, high] = body_box(self.body.position, LLAMA_SIZE);
-        let area = [[0, 1, 2].map(|axis| low[axis] - inflate[axis]), [0, 1, 2].map(|axis| high[axis] + inflate[axis])];
-        self.hunt.herd.llamas.iter().filter(|llama| boxes_intersect(area, body_box(llama.position, LLAMA_SIZE))).map(Llama::caravaner).collect()
+        let area = [
+            [0, 1, 2].map(|axis| low[axis] - inflate[axis]),
+            [0, 1, 2].map(|axis| high[axis] + inflate[axis]),
+        ];
+        self.hunt
+            .herd
+            .llamas
+            .iter()
+            .filter(|llama| boxes_intersect(area, body_box(llama.position, LLAMA_SIZE)))
+            .map(Llama::caravaner)
+            .collect()
     }
 
     fn caravaner(&self, id: i32) -> Option<Caravaner> {
         if id == self.id {
-            let glimpse = Glimpse { id, position: self.body.position, eye_y: self.body.position[1] + LLAMA_EYE, rotation: [0.0; 2], alive: true, size: LLAMA_SIZE };
+            let glimpse = Glimpse {
+                id,
+                position: self.body.position,
+                eye_y: self.body.position[1] + LLAMA_EYE,
+                rotation: [0.0; 2],
+                alive: true,
+                size: LLAMA_SIZE,
+            };
             let herd = &self.hunt.herd;
-            return Some(Caravaner { glimpse, head: herd.head, has_tail: herd.tail.is_some(), leashed: self.hunt.den.leashed });
+            return Some(Caravaner {
+                glimpse,
+                head: herd.head,
+                has_tail: herd.tail.is_some(),
+                leashed: self.hunt.den.leashed,
+            });
         }
         self.hunt.herd.llama(id).map(Llama::caravaner)
     }

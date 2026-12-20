@@ -1,17 +1,20 @@
 use std::path::Path;
 
 use calcite_data::Direction;
-use calcite_protocol::play::{self, ClickInput::{Pickup, QuickMove}};
+use calcite_protocol::play::{
+    self,
+    ClickInput::{Pickup, QuickMove},
+};
 
 use super::clicks::{Click, click, clicks, container_clicks};
-use super::interaction::{MAIN_HAND, Sequence};
-use super::waits::STEP;
 use super::commands::{run, suggest};
 use super::datapacks::{add_later, remove_file, run_reloading};
+use super::interaction::{MAIN_HAND, Sequence};
 use super::join::Session;
 use super::pair::Pair;
 use super::players::OPERATOR;
 use super::scenario::compare_scenarios;
+use super::waits::STEP;
 
 const GROUP: &str = "custom-recipes";
 const LOADING: std::time::Duration = std::time::Duration::from_secs(1);
@@ -84,12 +87,23 @@ const SMITHING: &[Click] = &[
     click("shifts the paper in", 24, 0, QuickMove, &[], ""),
     click("shifts the chestplate in", 25, 0, QuickMove, &[], ""),
     click("shifts gold in", 26, 0, QuickMove, &[], ""),
-    click("shifts the striped chestplate out", 3, 0, QuickMove, &[], ""),
+    click(
+        "shifts the striped chestplate out",
+        3,
+        0,
+        QuickMove,
+        &[],
+        "",
+    ),
 ];
 
 const SUGGESTIONS: &[&str] = &["/recipe give @s custom:", "/recipe take @s minecraft:sti"];
 
-const BROKEN_COMMANDS: &[&str] = &["reload", "recipe give @s custom:wand", "datapack list enabled"];
+const BROKEN_COMMANDS: &[&str] = &[
+    "reload",
+    "recipe give @s custom:wand",
+    "datapack list enabled",
+];
 
 const FIXED_COMMANDS: &[&str] = &[
     "reload",
@@ -110,19 +124,39 @@ const CUTTER: &[&str] = &[
 ];
 const STONECUTTER: [i32; 3] = [2, -60, 2];
 const DROPPED: &[&str] = &["datapack disable \"file/custom\""];
-const RESTORED: &[&str] = &["datapack enable \"file/custom\"", "recipe give @s custom:cut", "data get entity @s Inventory", "setblock 2 -60 2 air"];
+const RESTORED: &[&str] = &[
+    "datapack enable \"file/custom\"",
+    "recipe give @s custom:cut",
+    "data get entity @s Inventory",
+    "setblock 2 -60 2 air",
+];
 
 pub fn compare(pair: &mut Pair) -> Vec<String> {
     let (vanilla, ours) = pair.addresses();
     let dirs = [pair.vanilla.dir.clone(), pair.ours.dir.clone()];
     let servers: [&Path; 2] = [dirs[0].as_path(), dirs[1].as_path()];
-    let mut failures = compare_scenarios((vanilla, None), (ours, None), "custom recipes", &[(OPERATOR, started)]);
+    let mut failures = compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "custom recipes",
+        &[(OPERATOR, started)],
+    );
     add_later(GROUP, BROKEN, servers);
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "broken recipes", &[(OPERATOR, broken)]));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "broken recipes",
+        &[(OPERATOR, broken)],
+    ));
     for file in BROKEN_FILES {
         remove_file(servers, file);
     }
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "fixed recipes", &[(OPERATOR, fixed)]));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "fixed recipes",
+        &[(OPERATOR, fixed)],
+    ));
     failures
 }
 
@@ -160,10 +194,18 @@ fn craft(session: &mut Session) {
 fn smithy(session: &mut Session) {
     run(session, SMITHY);
     let hand = Sequence::default();
-    session.step("opens the smithing table", &[hand.click(MAIN_HAND, SMITHING_TABLE, Direction::Up, SIDE)], STEP);
+    session.step(
+        "opens the smithing table",
+        &[hand.click(MAIN_HAND, SMITHING_TABLE, Direction::Up, SIDE)],
+        STEP,
+    );
     container_clicks(session, SMITHING);
     let container = session.transcript.container;
-    session.step("closes the smithing table", &[play::container_close(container)], STEP);
+    session.step(
+        "closes the smithing table",
+        &[play::container_close(container)],
+        STEP,
+    );
     run(session, &["data get entity @s Inventory[{Slot:9b}]"]);
 }
 
@@ -189,13 +231,44 @@ fn fixed(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, CUTTER);
     let hand = Sequence::default();
-    session.step("opens the stonecutter", &[hand.click(MAIN_HAND, STONECUTTER, Direction::Up, SIDE)], STEP);
-    container_clicks(session, &[click("shifts dirt in", 7, 0, QuickMove, &[], "")]);
+    session.step(
+        "opens the stonecutter",
+        &[hand.click(MAIN_HAND, STONECUTTER, Direction::Up, SIDE)],
+        STEP,
+    );
+    container_clicks(
+        session,
+        &[click("shifts dirt in", 7, 0, QuickMove, &[], "")],
+    );
     let container = session.transcript.container;
-    session.step("picks the pack's cut", &[play::container_button_click(container, 0)], STEP);
+    session.step(
+        "picks the pack's cut",
+        &[play::container_button_click(container, 0)],
+        STEP,
+    );
     run_reloading(session, DROPPED);
-    container_clicks(session, &[click("takes a cut whose recipe the reload dropped", 1, 0, Pickup, &[], ""), click("puts it away", 20, 0, Pickup, &[], "")]);
-    container_clicks(session, &[click("shifts the next cut out", 1, 0, QuickMove, &[], "")]);
-    session.step("closes the stonecutter", &[play::container_close(container)], STEP);
+    container_clicks(
+        session,
+        &[
+            click(
+                "takes a cut whose recipe the reload dropped",
+                1,
+                0,
+                Pickup,
+                &[],
+                "",
+            ),
+            click("puts it away", 20, 0, Pickup, &[], ""),
+        ],
+    );
+    container_clicks(
+        session,
+        &[click("shifts the next cut out", 1, 0, QuickMove, &[], "")],
+    );
+    session.step(
+        "closes the stonecutter",
+        &[play::container_close(container)],
+        STEP,
+    );
     run_reloading(session, RESTORED);
 }

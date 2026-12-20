@@ -1,14 +1,16 @@
 use calcite_nbt::{Compound, Tag};
 
 use crate::fix::{Cx, FixFn};
-use crate::fixes::shared::{fix_component, remove_feature_flags, rename_advancements, rename_blocks, rename_items, renamer};
+use crate::fixes::shared::{
+    fix_component, remove_feature_flags, rename_advancements, rename_blocks, rename_items, renamer,
+};
 use crate::layout::Ty;
 use crate::raw::restore;
 use crate::read::reread;
 use crate::tables::{GAME_RULE_RENAMES, RuleValue, STONECUTTER_ADVANCEMENTS, STONECUTTER_RECIPES};
 use crate::tag::{
-    as_string, boolean, compound, get, get_mut, list_of, number_bool, number_float, number_int, number_long, remove, rename_and_fix, rename_field, set, string, text,
-    update,
+    as_string, boolean, compound, get, get_mut, list_of, number_bool, number_float, number_int,
+    number_long, remove, rename_and_fix, rename_field, set, string, text, update,
 };
 
 pub fn register(out: &mut Vec<(u32, FixFn)>) {
@@ -20,7 +22,9 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             }
         });
     }));
-    out.push((44240, |cx| remove_feature_flags(cx, &["minecraft:locator_bar"])));
+    out.push((44240, |cx| {
+        remove_feature_flags(cx, &["minecraft:locator_bar"])
+    }));
     out.push((44240, |cx| cx.each(Ty::Player, locator_bar_style)));
     out.push((44240, |cx| cx.each(Ty::Entity, locator_bar_style)));
     out.push((45350, |cx| {
@@ -46,8 +50,12 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             }
         });
     }));
-    out.push((45410, |cx| rename_blocks(cx, renamer(&[("minecraft:chain", "minecraft:iron_chain")]))));
-    out.push((45410, |cx| rename_items(cx, renamer(&[("minecraft:chain", "minecraft:iron_chain")]))));
+    out.push((45410, |cx| {
+        rename_blocks(cx, renamer(&[("minecraft:chain", "minecraft:iron_chain")]))
+    }));
+    out.push((45410, |cx| {
+        rename_items(cx, renamer(&[("minecraft:chain", "minecraft:iron_chain")]))
+    }));
     out.push((45440, |cx| cx.each(Ty::Level, world_border)));
     out.push((45480, |cx| cx.each(Ty::Level, world_spawn)));
     out.push((45480, |cx| {
@@ -63,23 +71,46 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
         });
     }));
     out.push((46490, |cx| {
-        fix_component(cx, "minecraft:consumable", "minecraft:consumable", |mut consumable| {
-            update(&mut consumable, "animation", |animation| if text(Some(&animation)) == Some("spear") { string("trident") } else { animation });
-            Some(consumable)
-        });
+        fix_component(
+            cx,
+            "minecraft:consumable",
+            "minecraft:consumable",
+            |mut consumable| {
+                update(&mut consumable, "animation", |animation| {
+                    if text(Some(&animation)) == Some("spear") {
+                        string("trident")
+                    } else {
+                        animation
+                    }
+                });
+                Some(consumable)
+            },
+        );
     }));
     out.push((46570, |cx| {
         cx.each(Ty::SavedWorldBorder, |border| {
             if let Some(data) = get_mut(border, "data") {
-                update(data, "warning_time", |time| Tag::Int(number_int(Some(&time), 15).wrapping_mul(20)));
+                update(data, "warning_time", |time| {
+                    Tag::Int(number_int(Some(&time), 15).wrapping_mul(20))
+                });
             }
         });
     }));
     out.push((46580, |cx| {
-        cx.each(Ty::Level, |level| rename_and_fix(level, "GameRules", "game_rules", game_rules));
+        cx.each(Ty::Level, |level| {
+            rename_and_fix(level, "GameRules", "game_rules", game_rules)
+        });
     }));
-    out.push((47630, |cx| cx.entity("minecraft:villager", |villager| set(villager, "VillagerDataFinalized", boolean(true)))));
-    out.push((47630, |cx| cx.entity("minecraft:zombie_villager", |villager| set(villager, "VillagerDataFinalized", boolean(true)))));
+    out.push((47630, |cx| {
+        cx.entity("minecraft:villager", |villager| {
+            set(villager, "VillagerDataFinalized", boolean(true))
+        })
+    }));
+    out.push((47630, |cx| {
+        cx.entity("minecraft:zombie_villager", |villager| {
+            set(villager, "VillagerDataFinalized", boolean(true))
+        })
+    }));
     out.push((47660, |cx| cx.each(Ty::Level, day_time_to_clock)));
     out.push((47690, |cx| {
         let rename = renamer(STONECUTTER_RECIPES);
@@ -91,8 +122,12 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             }
         });
     }));
-    out.push((47690, |cx| rename_advancements(cx, renamer(STONECUTTER_ADVANCEMENTS))));
-    out.push((47710, |cx| cx.each(Ty::LightweightLevel, difficulty_settings)));
+    out.push((47690, |cx| {
+        rename_advancements(cx, renamer(STONECUTTER_ADVANCEMENTS))
+    }));
+    out.push((47710, |cx| {
+        cx.each(Ty::LightweightLevel, difficulty_settings)
+    }));
     out.push((47710, level_to_saved_data_preparation));
 }
 
@@ -103,17 +138,32 @@ fn locator_bar_style(entity: &mut Tag) {
 }
 
 fn world_border(level: &mut Tag) {
-    let double = |key: &str, default: f64| Tag::Double(get(level, key).and_then(Tag::double_value).unwrap_or(default));
+    let double = |key: &str, default: f64| {
+        Tag::Double(
+            get(level, key)
+                .and_then(Tag::double_value)
+                .unwrap_or(default),
+        )
+    };
     let border = compound([
         ("center_x", double("BorderCenterX", 0.0)),
         ("center_z", double("BorderCenterZ", 0.0)),
         ("size", double("BorderSize", f64::from(5.999997e7_f32))),
-        ("lerp_time", Tag::Long(number_long(get(level, "BorderSizeLerpTime"), 0))),
+        (
+            "lerp_time",
+            Tag::Long(number_long(get(level, "BorderSizeLerpTime"), 0)),
+        ),
         ("lerp_target", double("BorderSizeLerpTarget", 0.0)),
         ("safe_zone", double("BorderSafeZone", 5.0)),
         ("damage_per_block", double("BorderDamagePerBlock", 0.2)),
-        ("warning_blocks", Tag::Int(number_int(get(level, "BorderWarningBlocks"), 5))),
-        ("warning_time", Tag::Int(number_int(get(level, "BorderWarningTime"), 15))),
+        (
+            "warning_blocks",
+            Tag::Int(number_int(get(level, "BorderWarningBlocks"), 5)),
+        ),
+        (
+            "warning_time",
+            Tag::Int(number_int(get(level, "BorderWarningTime"), 15)),
+        ),
     ]);
     for key in [
         "BorderCenterX",
@@ -136,7 +186,10 @@ fn world_spawn(level: &mut Tag) {
     let spawn = compound([
         ("dimension", string("minecraft:overworld")),
         ("pos", Tag::IntArray(position.to_vec())),
-        ("yaw", Tag::Float(number_float(get(level, "SpawnAngle"), 0.0))),
+        (
+            "yaw",
+            Tag::Float(number_float(get(level, "SpawnAngle"), 0.0)),
+        ),
         ("pitch", Tag::Float(0.0)),
     ]);
     for key in ["SpawnX", "SpawnY", "SpawnZ", "SpawnAngle"] {
@@ -146,7 +199,9 @@ fn world_spawn(level: &mut Tag) {
 }
 
 fn game_rules(mut rules: Tag) -> Tag {
-    let flag = |rules: &Tag, key: &str, default: &str| as_string(get(rules, key), default).eq_ignore_ascii_case("true");
+    let flag = |rules: &Tag, key: &str, default: &str| {
+        as_string(get(rules, key), default).eq_ignore_ascii_case("true")
+    };
     let fire_spread = if !flag(&rules, "doFireTick", "true") {
         0
     } else if !flag(&rules, "allowFireTicksAwayFromPlayer", "false") {
@@ -155,9 +210,19 @@ fn game_rules(mut rules: Tag) -> Tag {
         -1
     };
     if fire_spread != 128 {
-        set(&mut rules, "minecraft:fire_spread_radius_around_player", Tag::Int(fire_spread));
+        set(
+            &mut rules,
+            "minecraft:fire_spread_radius_around_player",
+            Tag::Int(fire_spread),
+        );
     }
-    for key in ["spawnChunkRadius", "entitiesWithPassengersCanUsePortals", "gameLoopFunction", "doFireTick", "allowFireTicksAwayFromPlayer"] {
+    for key in [
+        "spawnChunkRadius",
+        "entitiesWithPassengersCanUsePortals",
+        "gameLoopFunction",
+        "doFireTick",
+        "allowFireTicksAwayFromPlayer",
+    ] {
         remove(&mut rules, key);
     }
     for (old, new, value) in GAME_RULE_RENAMES {
@@ -180,8 +245,15 @@ fn day_time_to_clock(level: &mut Tag) {
     let game_time = number_long(get(level, "Time"), 0);
     let day_time = number_long(get(level, "DayTime"), game_time);
     remove(level, "DayTime");
-    let clock = compound([("total_ticks", Tag::Long(day_time)), ("paused", boolean(false))]);
-    set(level, "world_clocks", compound([("minecraft:overworld", clock)]));
+    let clock = compound([
+        ("total_ticks", Tag::Long(day_time)),
+        ("paused", boolean(false)),
+    ]);
+    set(
+        level,
+        "world_clocks",
+        compound([("minecraft:overworld", clock)]),
+    );
 }
 
 fn difficulty_settings(level: &mut Tag) {
@@ -193,8 +265,14 @@ fn difficulty_settings(level: &mut Tag) {
     };
     let settings = compound([
         ("difficulty", string(difficulty)),
-        ("hardcore", boolean(number_bool(get(level, "hardcore"), false))),
-        ("locked", boolean(number_bool(get(level, "DifficultyLocked"), false))),
+        (
+            "hardcore",
+            boolean(number_bool(get(level, "hardcore"), false)),
+        ),
+        (
+            "locked",
+            boolean(number_bool(get(level, "DifficultyLocked"), false)),
+        ),
     ]);
     set(level, "difficulty_settings", settings);
     for key in ["Difficulty", "hardcore", "DifficultyLocked"] {
@@ -224,21 +302,49 @@ fn level_to_saved_data_preparation(cx: &mut Cx) {
             fight
         });
         let trader = compound([
-            ("spawn_delay", Tag::Int(number_int(get(level, "WanderingTraderSpawnDelay"), 24000))),
-            ("spawn_chance", Tag::Int(number_int(get(level, "WanderingTraderSpawnChance"), 25))),
+            (
+                "spawn_delay",
+                Tag::Int(number_int(get(level, "WanderingTraderSpawnDelay"), 24000)),
+            ),
+            (
+                "spawn_chance",
+                Tag::Int(number_int(get(level, "WanderingTraderSpawnChance"), 25)),
+            ),
         ]);
         set(level, "wandering_trader_migration_data", trader);
-        for key in ["WanderingTraderSpawnDelay", "WanderingTraderSpawnChance", "WanderingTraderId"] {
+        for key in [
+            "WanderingTraderSpawnDelay",
+            "WanderingTraderSpawnChance",
+            "WanderingTraderId",
+        ] {
             remove(level, key);
         }
         let weather = compound([
-            ("clear_weather_time", Tag::Int(number_int(get(level, "clearWeatherTime"), 0))),
+            (
+                "clear_weather_time",
+                Tag::Int(number_int(get(level, "clearWeatherTime"), 0)),
+            ),
             ("rain_time", Tag::Int(number_int(get(level, "rainTime"), 0))),
-            ("thunder_time", Tag::Int(number_int(get(level, "thunderTime"), 0))),
-            ("raining", boolean(number_bool(get(level, "raining"), false))),
-            ("thundering", boolean(number_bool(get(level, "thundering"), false))),
+            (
+                "thunder_time",
+                Tag::Int(number_int(get(level, "thunderTime"), 0)),
+            ),
+            (
+                "raining",
+                boolean(number_bool(get(level, "raining"), false)),
+            ),
+            (
+                "thundering",
+                boolean(number_bool(get(level, "thundering"), false)),
+            ),
         ]);
-        for key in ["clearWeatherTime", "rainTime", "thunderTime", "raining", "thundering"] {
+        for key in [
+            "clearWeatherTime",
+            "rainTime",
+            "thunderTime",
+            "raining",
+            "thundering",
+        ] {
             remove(level, key);
         }
         set(level, "weather_data", weather);
@@ -259,10 +365,15 @@ fn level_to_saved_data_preparation(cx: &mut Cx) {
         let mut scheduled = Compound::new();
         scheduled.insert("events".to_owned(), Tag::List(events));
         set(level, "scheduled_events", Tag::Compound(scheduled));
-        rename_and_fix(level, "WorldGenSettings", "world_gen_settings", |mut settings| {
-            rename_field(&mut settings, "generate_features", "generate_structures");
-            settings
-        });
+        rename_and_fix(
+            level,
+            "WorldGenSettings",
+            "world_gen_settings",
+            |mut settings| {
+                rename_field(&mut settings, "generate_features", "generate_structures");
+                settings
+            },
+        );
         reread(output, Ty::Level, level);
     });
 }

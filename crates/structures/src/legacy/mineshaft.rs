@@ -7,7 +7,9 @@ use crate::generate::Stub;
 use crate::geometry::BoundingBox;
 use crate::kind::PieceKind;
 use crate::legacy::LegacyData;
-use crate::piece::{Piece, PieceData, bounding_box, find_collision, move_below_sea_level, offset_vertically};
+use crate::piece::{
+    Piece, PieceData, bounding_box, find_collision, move_below_sea_level, offset_vertically,
+};
 use crate::random::random_between_inclusive;
 
 const START_Y: i32 = 50;
@@ -17,9 +19,19 @@ const SECTION_LENGTH: i32 = 5;
 const BELOW_SEA_LEVEL: i32 = 10;
 
 pub enum Shaft {
-    Room { entrances: Vec<BoundingBox> },
-    Corridor { has_rails: bool, spider_corridor: bool, has_placed_spider: bool, sections: i32 },
-    Crossing { direction: Direction, two_floored: bool },
+    Room {
+        entrances: Vec<BoundingBox>,
+    },
+    Corridor {
+        has_rails: bool,
+        spider_corridor: bool,
+        has_placed_spider: bool,
+        sections: i32,
+    },
+    Crossing {
+        direction: Direction,
+        two_floored: bool,
+    },
     Stairs,
 }
 
@@ -65,7 +77,11 @@ impl Builder<'_> {
     }
 
     fn crossing_box(&mut self, [x, y, z]: [i32; 3], direction: Direction) -> Option<BoundingBox> {
-        let top = if self.random.next_int_bounded(4) == 0 { 6 } else { 2 };
+        let top = if self.random.next_int_bounded(4) == 0 {
+            6
+        } else {
+            2
+        };
         let bb = match direction {
             Direction::South => BoundingBox::new(-1, 0, 0, 3, top, 4),
             Direction::West => BoundingBox::new(-4, 0, -1, 0, top, 3),
@@ -87,11 +103,19 @@ impl Builder<'_> {
         (!self.collides(&bb)).then_some(bb)
     }
 
-    fn random_piece(&mut self, foot: [i32; 3], direction: Direction, gen_depth: i32) -> Option<Piece> {
+    fn random_piece(
+        &mut self,
+        foot: [i32; 3],
+        direction: Direction,
+        gen_depth: i32,
+    ) -> Option<Piece> {
         let selection = self.random.next_int_bounded(100);
         if selection >= 80 {
             let bb = self.crossing_box(foot, direction)?;
-            let crossing = Shaft::Crossing { direction, two_floored: bb.y_span() > 3 };
+            let crossing = Shaft::Crossing {
+                direction,
+                two_floored: bb.y_span() > 3,
+            };
             let mut piece = Piece::new(PieceKind::MineShaftCrossing, gen_depth, bb);
             piece.data = data(self.mesa, crossing);
             Some(piece)
@@ -105,8 +129,17 @@ impl Builder<'_> {
             let bb = self.corridor_box(foot, direction)?;
             let has_rails = self.random.next_int_bounded(3) == 0;
             let spider_corridor = !has_rails && self.random.next_int_bounded(23) == 0;
-            let sections = if direction.axis() == 2 { bb.z_span() } else { bb.x_span() } / SECTION_LENGTH;
-            let corridor = Shaft::Corridor { has_rails, spider_corridor, has_placed_spider: false, sections };
+            let sections = if direction.axis() == 2 {
+                bb.z_span()
+            } else {
+                bb.x_span()
+            } / SECTION_LENGTH;
+            let corridor = Shaft::Corridor {
+                has_rails,
+                spider_corridor,
+                has_placed_spider: false,
+                sections,
+            };
             let mut piece = Piece::new(PieceKind::MineShaftCorridor, gen_depth, bb);
             piece.orientation = Some(direction);
             piece.data = data(self.mesa, corridor);
@@ -119,7 +152,9 @@ impl Builder<'_> {
             return None;
         }
         let start = self.pieces[0].bb;
-        if (foot[0] - start.min_x).abs() > MAX_DISTANCE || (foot[2] - start.min_z).abs() > MAX_DISTANCE {
+        if (foot[0] - start.min_x).abs() > MAX_DISTANCE
+            || (foot[2] - start.min_z).abs() > MAX_DISTANCE
+        {
             return None;
         }
         let piece = self.random_piece(foot, direction, depth + 1)?;
@@ -133,7 +168,10 @@ impl Builder<'_> {
         match shaft(&self.pieces[index]) {
             Shaft::Room { .. } => self.room_children(index),
             Shaft::Corridor { .. } => self.corridor_children(index),
-            Shaft::Crossing { direction, two_floored } => {
+            Shaft::Crossing {
+                direction,
+                two_floored,
+            } => {
                 let (direction, two_floored) = (*direction, *two_floored);
                 self.crossing_children(index, direction, two_floored);
             }
@@ -168,12 +206,44 @@ impl Builder<'_> {
                 if let Some(child) = self.generate(foot, direction, depth) {
                     let child = self.pieces[child].bb;
                     let entrance = match direction {
-                        Direction::North => BoundingBox::new(child.min_x, child.min_y, bb.min_z, child.max_x, child.max_y, bb.min_z + 1),
-                        Direction::South => BoundingBox::new(child.min_x, child.min_y, bb.max_z - 1, child.max_x, child.max_y, bb.max_z),
-                        Direction::West => BoundingBox::new(bb.min_x, child.min_y, child.min_z, bb.min_x + 1, child.max_y, child.max_z),
-                        _ => BoundingBox::new(bb.max_x - 1, child.min_y, child.min_z, bb.max_x, child.max_y, child.max_z),
+                        Direction::North => BoundingBox::new(
+                            child.min_x,
+                            child.min_y,
+                            bb.min_z,
+                            child.max_x,
+                            child.max_y,
+                            bb.min_z + 1,
+                        ),
+                        Direction::South => BoundingBox::new(
+                            child.min_x,
+                            child.min_y,
+                            bb.max_z - 1,
+                            child.max_x,
+                            child.max_y,
+                            bb.max_z,
+                        ),
+                        Direction::West => BoundingBox::new(
+                            bb.min_x,
+                            child.min_y,
+                            child.min_z,
+                            bb.min_x + 1,
+                            child.max_y,
+                            child.max_z,
+                        ),
+                        _ => BoundingBox::new(
+                            bb.max_x - 1,
+                            child.min_y,
+                            child.min_z,
+                            bb.max_x,
+                            child.max_y,
+                            child.max_z,
+                        ),
                     };
-                    if let PieceData::Legacy(LegacyData::Mineshaft { shaft: Shaft::Room { entrances }, .. }) = &mut self.pieces[index].data {
+                    if let PieceData::Legacy(LegacyData::Mineshaft {
+                        shaft: Shaft::Room { entrances },
+                        ..
+                    }) = &mut self.pieces[index].data
+                    {
                         entrances.push(entrance);
                     }
                 }
@@ -302,14 +372,25 @@ pub fn mineshaft<'g>(ctx: &mut Context, mesa: bool) -> Option<Stub<'g>> {
         north + 7 + ctx.random.next_int_bounded(6),
     );
     let mut room = Piece::new(PieceKind::MineShaftRoom, 0, bb);
-    room.data = data(mesa, Shaft::Room { entrances: Vec::new() });
-    let mut builder = Builder { pieces: vec![room], random: &mut ctx.random, mesa };
+    room.data = data(
+        mesa,
+        Shaft::Room {
+            entrances: Vec::new(),
+        },
+    );
+    let mut builder = Builder {
+        pieces: vec![room],
+        random: &mut ctx.random,
+        mesa,
+    };
     builder.add_children(0);
     let mut pieces = builder.pieces;
     let sea_level = ctx.dimension.sea_level();
     let dy = if mesa {
         let [x, y, z] = bounding_box(&pieces).center();
-        let surface = ctx.dimension.base_height(x, z, HeightmapKind::WorldSurfaceWg);
+        let surface = ctx
+            .dimension
+            .base_height(x, z, HeightmapKind::WorldSurfaceWg);
         let target = if surface <= sea_level {
             sea_level
         } else {
@@ -318,7 +399,13 @@ pub fn mineshaft<'g>(ctx: &mut Context, mesa: bool) -> Option<Stub<'g>> {
         offset_vertically(&mut pieces, target - y);
         target - y
     } else {
-        move_below_sea_level(&mut pieces, sea_level, ctx.dimension.generator_min_y(), &mut ctx.random, BELOW_SEA_LEVEL)
+        move_below_sea_level(
+            &mut pieces,
+            sea_level,
+            ctx.dimension.generator_min_y(),
+            &mut ctx.random,
+            BELOW_SEA_LEVEL,
+        )
     };
     Some(Stub::built([start[0], start[1] + dy, start[2]], pieces))
 }

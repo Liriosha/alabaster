@@ -1,7 +1,10 @@
 use crate::brain::Activity;
 use crate::brain::behavior::{BrainView, Conditions, Task};
 use crate::brain::behaviors::direction_from_rotation;
-use crate::brain::keys::{SNIFF_COOLDOWN, SNIFFER_DIGGING, SNIFFER_EXPLORED_POSITIONS, SNIFFER_HAPPY, SNIFFER_SNIFFING_TARGET, WALK_TARGET};
+use crate::brain::keys::{
+    SNIFF_COOLDOWN, SNIFFER_DIGGING, SNIFFER_EXPLORED_POSITIONS, SNIFFER_HAPPY,
+    SNIFFER_SNIFFING_TARGET, WALK_TARGET,
+};
 use crate::brain::kinds::MemoryKind;
 use crate::brain::memory::{GlobalPos, MemoryStatus, PositionTracker, Positions, WalkTarget};
 use crate::brain::view::{BrainMob, tracker_block};
@@ -38,7 +41,10 @@ const DIG_ACCURACY: i32 = 1;
 const EXPLORED_KEPT: usize = 20;
 pub const SNIFF_REQUIREMENTS: [(MemoryKind, MemoryStatus); 3] = [
     (MemoryKind::IsPanicking, MemoryStatus::ValueAbsent),
-    (MemoryKind::SnifferSniffingTarget, MemoryStatus::ValuePresent),
+    (
+        MemoryKind::SnifferSniffingTarget,
+        MemoryStatus::ValuePresent,
+    ),
     (MemoryKind::WalkTarget, MemoryStatus::ValuePresent),
 ];
 pub const DIG_REQUIREMENTS: [(MemoryKind, MemoryStatus); 3] = [
@@ -46,7 +52,8 @@ pub const DIG_REQUIREMENTS: [(MemoryKind, MemoryStatus); 3] = [
     (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent),
     (MemoryKind::SnifferDigging, MemoryStatus::ValuePresent),
 ];
-pub const IDLE_REQUIREMENTS: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::SnifferDigging, MemoryStatus::ValueAbsent)];
+pub const IDLE_REQUIREMENTS: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::SnifferDigging, MemoryStatus::ValueAbsent)];
 const DIGGING_CONDITIONS: [(MemoryKind, MemoryStatus); 4] = [
     (MemoryKind::IsPanicking, MemoryStatus::ValueAbsent),
     (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent),
@@ -59,7 +66,8 @@ const FINISHED_CONDITIONS: [(MemoryKind, MemoryStatus); 4] = [
     (MemoryKind::SnifferDigging, MemoryStatus::ValuePresent),
     (MemoryKind::SniffCooldown, MemoryStatus::ValuePresent),
 ];
-const HAPPY_CONDITIONS: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::SnifferHappy, MemoryStatus::ValuePresent)];
+const HAPPY_CONDITIONS: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::SnifferHappy, MemoryStatus::ValuePresent)];
 const SCENTING_CONDITIONS: [(MemoryKind, MemoryStatus); 5] = [
     (MemoryKind::IsPanicking, MemoryStatus::ValueAbsent),
     (MemoryKind::SnifferDigging, MemoryStatus::ValueAbsent),
@@ -70,7 +78,10 @@ const SCENTING_CONDITIONS: [(MemoryKind, MemoryStatus); 5] = [
 const SEARCHING_CONDITIONS: [(MemoryKind, MemoryStatus); 3] = [
     (MemoryKind::WalkTarget, MemoryStatus::ValuePresent),
     (MemoryKind::IsPanicking, MemoryStatus::ValueAbsent),
-    (MemoryKind::SnifferSniffingTarget, MemoryStatus::ValuePresent),
+    (
+        MemoryKind::SnifferSniffingTarget,
+        MemoryStatus::ValuePresent,
+    ),
 ];
 const SNIFFING_CONDITIONS: [(MemoryKind, MemoryStatus); 3] = [
     (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent),
@@ -101,12 +112,22 @@ fn panicking<C: BrainView>(mob: &C) -> bool {
 }
 
 pub fn can_sniff<C: SnifferView>(mob: &C) -> bool {
-    !tempted(mob) && !panicking(mob) && !MobView::in_water(mob) && !mob.in_love() && mob.body().on_ground() && !mob.passenger() && !mob.leashed()
+    !tempted(mob)
+        && !panicking(mob)
+        && !MobView::in_water(mob)
+        && !mob.in_love()
+        && mob.body().on_ground()
+        && !mob.passenger()
+        && !mob.leashed()
 }
 
 pub fn head_block_of([x, y, z]: [f64; 3], x_rot: f32, y_rot: f32) -> [i32; 3] {
     let [fx, _, fz] = direction_from_rotation(x_rot, y_rot);
-    let head = [x + fx * HEAD_REACH, y + f64::from(HEAD_LIFT), z + fz * HEAD_REACH];
+    let head = [
+        x + fx * HEAD_REACH,
+        y + f64::from(HEAD_LIFT),
+        z + fz * HEAD_REACH,
+    ];
     head.map(|axis| axis.floor() as i32)
 }
 
@@ -117,22 +138,37 @@ fn head_block<C: SnifferView>(mob: &C) -> [i32; 3] {
 
 fn explored<C: SnifferView>(mob: &C, block: [i32; 3]) -> bool {
     let dimension = mob.dimension();
-    mob.memories().get(SNIFFER_EXPLORED_POSITIONS).is_some_and(|Positions(known)| known.iter().any(|pos| pos.dimension == dimension && pos.pos == block))
+    mob.memories()
+        .get(SNIFFER_EXPLORED_POSITIONS)
+        .is_some_and(|Positions(known)| {
+            known
+                .iter()
+                .any(|pos| pos.dimension == dimension && pos.pos == block)
+        })
 }
 
 fn can_dig_at<C: SnifferView>(mob: &mut C, block: [i32; 3]) -> bool {
-    mob.diggable(block) && !explored(mob, block) && mob.path_to_block(block, DIG_ACCURACY) == Some(true)
+    mob.diggable(block)
+        && !explored(mob, block)
+        && mob.path_to_block(block, DIG_ACCURACY) == Some(true)
 }
 
 pub fn can_dig<C: SnifferView>(mob: &mut C) -> bool {
     let [x, y, z] = head_block(mob);
-    let ready = !panicking(mob) && !tempted(mob) && !mob.baby() && !MobView::in_water(mob) && mob.body().on_ground() && !mob.passenger();
+    let ready = !panicking(mob)
+        && !tempted(mob)
+        && !mob.baby()
+        && !MobView::in_water(mob)
+        && mob.body().on_ground()
+        && !mob.passenger();
     ready && can_dig_at(mob, [x, y - 1, z])
 }
 
 pub fn calculate_dig_position<C: SnifferView>(mob: &mut C) -> Option<[i32; 3]> {
     for attempt in 0..DIG_ATTEMPTS {
-        let Some(position) = land_random_pos(mob, DIG_RANGE + DIG_RANGE_STEP * attempt, DIG_VERTICAL) else {
+        let Some(position) =
+            land_random_pos(mob, DIG_RANGE + DIG_RANGE_STEP * attempt, DIG_VERTICAL)
+        else {
             continue;
         };
         let [x, y, z] = position.map(|axis| axis.floor() as i32);
@@ -148,9 +184,21 @@ pub fn calculate_dig_position<C: SnifferView>(mob: &mut C) -> Option<[i32; 3]> {
 }
 
 fn store_explored_position<C: SnifferView>(mob: &mut C, block: [i32; 3]) {
-    let mut known: Vec<GlobalPos> = mob.memories().get(SNIFFER_EXPLORED_POSITIONS).map_or_else(Vec::new, |Positions(known)| known.iter().take(EXPLORED_KEPT).cloned().collect());
-    known.insert(0, GlobalPos { dimension: mob.dimension(), pos: block });
-    mob.memories_mut().set(SNIFFER_EXPLORED_POSITIONS, Positions(known));
+    let mut known: Vec<GlobalPos> = mob
+        .memories()
+        .get(SNIFFER_EXPLORED_POSITIONS)
+        .map_or_else(Vec::new, |Positions(known)| {
+            known.iter().take(EXPLORED_KEPT).cloned().collect()
+        });
+    known.insert(
+        0,
+        GlobalPos {
+            dimension: mob.dimension(),
+            pos: block,
+        },
+    );
+    mob.memories_mut()
+        .set(SNIFFER_EXPLORED_POSITIONS, Positions(known));
 }
 
 pub fn reset_sniffing<C: SnifferView>(mob: &mut C) {
@@ -160,7 +208,11 @@ pub fn reset_sniffing<C: SnifferView>(mob: &mut C) {
 }
 
 pub fn update_activity<C: BrainView>(mob: &mut C) {
-    mob.mind_mut().set_active_activity_to_first_valid(&[Activity::Dig, Activity::Sniff, Activity::Idle]);
+    mob.mind_mut().set_active_activity_to_first_valid(&[
+        Activity::Dig,
+        Activity::Sniff,
+        Activity::Idle,
+    ]);
 }
 
 pub fn tempted_close_enough<C: BrainMob>(mob: &C) -> f64 {
@@ -188,7 +240,8 @@ impl<C: SnifferView> Task<C> for Digging {
 
     fn stop_timed_out(&mut self, mob: &mut C, _time: i64, timed_out: bool) {
         if timed_out {
-            mob.memories_mut().set_with_expiry(SNIFF_COOLDOWN, (), SNIFFING_COOLDOWN_TICKS);
+            mob.memories_mut()
+                .set_with_expiry(SNIFF_COOLDOWN, (), SNIFFING_COOLDOWN_TICKS);
         } else {
             reset_sniffing(mob);
         }
@@ -282,7 +335,10 @@ impl<C: SnifferView> Task<C> for Searching {
             mob.transition_to(IDLING);
             return false;
         }
-        let walk = mob.memories().get_copy(WALK_TARGET).and_then(|walk| tracker_block(mob, walk.target));
+        let walk = mob
+            .memories()
+            .get_copy(WALK_TARGET)
+            .and_then(|walk| tracker_block(mob, walk.target));
         let target = mob.memories().get_copy(SNIFFER_SNIFFING_TARGET);
         walk.is_some() && target.is_some() && walk == target
     }
@@ -326,7 +382,14 @@ impl<C: SnifferView> Task<C> for Sniffing {
         }
         if let Some(target) = calculate_dig_position(mob) {
             mob.memories_mut().set(SNIFFER_SNIFFING_TARGET, target);
-            mob.memories_mut().set(WALK_TARGET, WalkTarget { target: PositionTracker::Block(target), speed: SNIFFING_SPEED, close_enough: 0 });
+            mob.memories_mut().set(
+                WALK_TARGET,
+                WalkTarget {
+                    target: PositionTracker::Block(target),
+                    speed: SNIFFING_SPEED,
+                    close_enough: 0,
+                },
+            );
         }
     }
 }

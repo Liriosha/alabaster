@@ -17,10 +17,22 @@ pub const EXECUTORS: &[(&str, Executor)] = &[
     ("swing targets", swing_targets::<MAIN_HAND>),
     ("swing targets mainhand", swing_targets::<MAIN_HAND>),
     ("swing targets offhand", swing_targets::<OFF_HAND>),
-    ("swing targets mainhand animation", swing_animated::<MAIN_HAND, false>),
-    ("swing targets offhand animation", swing_animated::<OFF_HAND, false>),
-    ("swing targets mainhand animation duration", swing_animated::<MAIN_HAND, true>),
-    ("swing targets offhand animation duration", swing_animated::<OFF_HAND, true>),
+    (
+        "swing targets mainhand animation",
+        swing_animated::<MAIN_HAND, false>,
+    ),
+    (
+        "swing targets offhand animation",
+        swing_animated::<OFF_HAND, false>,
+    ),
+    (
+        "swing targets mainhand animation duration",
+        swing_animated::<MAIN_HAND, true>,
+    ),
+    (
+        "swing targets offhand animation duration",
+        swing_animated::<OFF_HAND, true>,
+    ),
 ];
 
 fn swing_self(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -33,11 +45,18 @@ fn swing_targets<const HAND: i32>(game: &mut Game, context: &Ctx) -> Result<i32,
     swing(game, context, &targets, HAND, SwingAnimation::DEFAULT)
 }
 
-fn swing_animated<const HAND: i32, const TIMED: bool>(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
+fn swing_animated<const HAND: i32, const TIMED: bool>(
+    game: &mut Game,
+    context: &Ctx,
+) -> Result<i32, CommandError> {
     let targets = game.get_entities(entity(context, TARGETS), &context.source)?;
     let animation = SwingAnimation {
         kind: swing_animation(context, ANIMATION),
-        duration: if TIMED { integer(context, DURATION) } else { SwingAnimation::DEFAULT.duration },
+        duration: if TIMED {
+            integer(context, DURATION)
+        } else {
+            SwingAnimation::DEFAULT.duration
+        },
     };
     swing(game, context, &targets, HAND, animation)
 }

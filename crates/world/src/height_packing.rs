@@ -10,7 +10,9 @@ pub struct HeightPacking {
 
 impl HeightPacking {
     pub fn for_sections(sections: usize) -> HeightPacking {
-        HeightPacking { bits: usize::from(ceil_log2(sections * SECTION_HEIGHT + 1)) }
+        HeightPacking {
+            bits: usize::from(ceil_log2(sections * SECTION_HEIGHT + 1)),
+        }
     }
 
     pub fn longs(self) -> usize {
@@ -19,7 +21,9 @@ impl HeightPacking {
 
     pub fn get(self, longs: &[u64], column: usize) -> u64 {
         let per_long = 64 / self.bits;
-        longs.get(column / per_long).map_or(0, |long| long >> ((column % per_long) * self.bits) & self.mask())
+        longs.get(column / per_long).map_or(0, |long| {
+            long >> ((column % per_long) * self.bits) & self.mask()
+        })
     }
 
     pub fn set(self, longs: &mut [u64], column: usize, value: u64) {

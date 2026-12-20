@@ -49,11 +49,17 @@ impl MoveToBlock {
     }
 
     pub fn accepting(self, accepted_distance: f64) -> MoveToBlock {
-        MoveToBlock { accepted_distance, ..self }
+        MoveToBlock {
+            accepted_distance,
+            ..self
+        }
     }
 
     pub fn starting_vertically_at(self, vertical_search_start: i32) -> MoveToBlock {
-        MoveToBlock { vertical_search_start, ..self }
+        MoveToBlock {
+            vertical_search_start,
+            ..self
+        }
     }
 
     pub fn try_ticks(&self) -> i32 {
@@ -64,7 +70,11 @@ impl MoveToBlock {
         reduced_tick_delay(INTERVAL_TICKS + mob.random().next_int_bounded(INTERVAL_TICKS))
     }
 
-    pub fn can_use<C: MobView>(&mut self, mob: &mut C, valid: impl FnMut(&C, [i32; 3]) -> bool) -> bool {
+    pub fn can_use<C: MobView>(
+        &mut self,
+        mob: &mut C,
+        valid: impl FnMut(&C, [i32; 3]) -> bool,
+    ) -> bool {
         if self.next_start_tick > 0 {
             self.next_start_tick -= 1;
             return false;
@@ -85,10 +95,19 @@ impl MoveToBlock {
         self.max_stay_ticks = mob.random().next_int_bounded(bound) + STAY_TICKS;
     }
 
-    pub fn tick<C: MobView>(&mut self, mob: &mut C, target: [i32; 3], recalculate: impl Fn(i32) -> bool) {
+    pub fn tick<C: MobView>(
+        &mut self,
+        mob: &mut C,
+        target: [i32; 3],
+        recalculate: impl Fn(i32) -> bool,
+    ) {
         let position = mob.body().position();
         let [x, y, z] = target.map(f64::from);
-        let (dx, dy, dz) = (x + CENTER - position[0], y + CENTER - position[1], z + CENTER - position[2]);
+        let (dx, dy, dz) = (
+            x + CENTER - position[0],
+            y + CENTER - position[1],
+            z + CENTER - position[2],
+        );
         if dx * dx + dy * dy + dz * dz >= self.accepted_distance * self.accepted_distance {
             self.reached_target = false;
             self.try_ticks += 1;
@@ -101,7 +120,11 @@ impl MoveToBlock {
         }
     }
 
-    pub fn find_nearest_block<C: MobView>(&mut self, mob: &C, mut valid: impl FnMut(&C, [i32; 3]) -> bool) -> bool {
+    pub fn find_nearest_block<C: MobView>(
+        &mut self,
+        mob: &C,
+        mut valid: impl FnMut(&C, [i32; 3]) -> bool,
+    ) -> bool {
         let [mx, my, mz] = mob.body().block_position();
         let mut y = self.vertical_search_start;
         while y <= self.vertical_search_range {
@@ -161,6 +184,7 @@ impl<C: LavaSeekerView> Goal<C> for StriderGoToLavaGoal {
 
     fn tick(&mut self, mob: &mut C) {
         let target = self.seek.block;
-        self.seek.tick(mob, target, |ticks| ticks % STRIDER_RECALCULATE_TICKS == 0);
+        self.seek
+            .tick(mob, target, |ticks| ticks % STRIDER_RECALCULATE_TICKS == 0);
     }
 }

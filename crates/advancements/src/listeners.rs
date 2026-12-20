@@ -83,12 +83,21 @@ impl Listeners {
             }
         };
         if !matches!(trigger, Trigger::Impossible | Trigger::Unfired(_)) {
-            self.by_kind.entry(discriminant(trigger)).or_default().push(key);
+            self.by_kind
+                .entry(discriminant(trigger))
+                .or_default()
+                .push(key);
         }
         let list = match trigger {
-            Trigger::RecipeUnlocked(recipes) => return by_recipe(&mut self.recipe_unlocked, recipes),
-            Trigger::RecipeCrafted { recipes, .. } => return by_recipe(&mut self.recipe_crafted, recipes),
-            Trigger::CrafterRecipeCrafted { recipes, .. } => return by_recipe(&mut self.crafter_recipe_crafted, recipes),
+            Trigger::RecipeUnlocked(recipes) => {
+                return by_recipe(&mut self.recipe_unlocked, recipes);
+            }
+            Trigger::RecipeCrafted { recipes, .. } => {
+                return by_recipe(&mut self.recipe_crafted, recipes);
+            }
+            Trigger::CrafterRecipeCrafted { recipes, .. } => {
+                return by_recipe(&mut self.crafter_recipe_crafted, recipes);
+            }
             Trigger::Impossible | Trigger::Unfired(_) => return,
             Trigger::Tick => &mut self.tick,
             Trigger::InventoryChanged(_) => &mut self.inventory_changed,

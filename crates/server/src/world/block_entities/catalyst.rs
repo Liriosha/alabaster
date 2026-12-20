@@ -31,7 +31,10 @@ impl SculkCatalyst {
     }
 
     pub fn save(&self, tag: &mut Compound) {
-        tag.insert(CURSORS.to_owned(), Tag::List(self.spreader.cursors.iter().map(save_cursor).collect()));
+        tag.insert(
+            CURSORS.to_owned(),
+            Tag::List(self.spreader.cursors.iter().map(save_cursor).collect()),
+        );
     }
 }
 
@@ -53,9 +56,15 @@ fn load_cursor(tag: &Tag) -> DataResult<'_, SculkCursor> {
     codec::map(tag).flat_map(|map| {
         let mut fields = Fields::new();
         let position = fields.take(codec::field(map, POS, block_pos));
-        let charge = fields.take(codec::optional_field(map, CHARGE, |value| int_range(value, MAX_CHARGE)));
-        let decay_delay = fields.take(codec::optional_field(map, DECAY_DELAY, |value| int_range(value, MAX_DECAY_DELAY)));
-        let update_delay = fields.take(codec::optional_field(map, UPDATE_DELAY, |value| int_range(value, i32::MAX)));
+        let charge = fields.take(codec::optional_field(map, CHARGE, |value| {
+            int_range(value, MAX_CHARGE)
+        }));
+        let decay_delay = fields.take(codec::optional_field(map, DECAY_DELAY, |value| {
+            int_range(value, MAX_DECAY_DELAY)
+        }));
+        let update_delay = fields.take(codec::optional_field(map, UPDATE_DELAY, |value| {
+            int_range(value, i32::MAX)
+        }));
         let facings = fields.take(codec::lenient_optional_field(map, FACINGS, load_facings));
         fields.finish(|| {
             Some(SculkCursor {
@@ -81,12 +90,21 @@ fn int_range(tag: &Tag, max: i32) -> DataResult<'_, i32> {
 
 fn load_facings(tag: &Tag) -> DataResult<'_, u8> {
     codec::list(tag, |name| {
-        codec::string(name).flat_map(|name| match Direction::ALL.iter().position(|direction| direction.name() == name) {
-            Some(index) => DataResult::Success(index),
-            None => DataResult::error(move || format!("Unknown element name: {name}")),
+        codec::string(name).flat_map(|name| {
+            match Direction::ALL
+                .iter()
+                .position(|direction| direction.name() == name)
+            {
+                Some(index) => DataResult::Success(index),
+                None => DataResult::error(move || format!("Unknown element name: {name}")),
+            }
         })
     })
-    .map(|indices| indices.into_iter().fold(0u8, |faces, index| faces | 1 << index))
+    .map(|indices| {
+        indices
+            .into_iter()
+            .fold(0u8, |faces, index| faces | 1 << index)
+    })
 }
 
 fn save_cursor(cursor: &SculkCursor) -> Tag {

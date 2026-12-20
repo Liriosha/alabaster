@@ -2,8 +2,8 @@ use calcite_nbt::Tag;
 use calcite_world::Spawn;
 
 use super::super::play::{self, spawn_position};
-use super::super::{Game, Listener};
 use super::super::text::Text;
+use super::super::{Game, Listener};
 use super::arguments::{entity, position};
 use super::coordinates::{block_containing, in_spawnable_bounds};
 use super::message::{CommandError, failure, string};
@@ -44,19 +44,37 @@ fn set_world_spawn_facing(game: &mut Game, context: &Ctx) -> Result<i32, Command
 fn set_own_spawn_point(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let target = game.player_or_error(&context.source)?;
     let block = block_containing(context.source.position);
-    Ok(set_spawn_points(game, context, &[target], block, NO_ROTATION))
+    Ok(set_spawn_points(
+        game,
+        context,
+        &[target],
+        block,
+        NO_ROTATION,
+    ))
 }
 
 fn set_spawn_points_here(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let targets = game.get_players(entity(context, TARGETS), &context.source)?;
     let block = block_containing(context.source.position);
-    Ok(set_spawn_points(game, context, &targets, block, NO_ROTATION))
+    Ok(set_spawn_points(
+        game,
+        context,
+        &targets,
+        block,
+        NO_ROTATION,
+    ))
 }
 
 fn set_spawn_points_at(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let targets = game.get_players(entity(context, TARGETS), &context.source)?;
     let block = spawnable(context)?;
-    Ok(set_spawn_points(game, context, &targets, block, NO_ROTATION))
+    Ok(set_spawn_points(
+        game,
+        context,
+        &targets,
+        block,
+        NO_ROTATION,
+    ))
 }
 
 fn set_spawn_points_facing(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -75,7 +93,11 @@ fn spawnable(context: &Ctx) -> Result<[i32; 3], CommandError> {
 }
 
 fn respawn_data(game: &Game, context: &Ctx, block: [i32; 3], rotation: [f32; 2]) -> Spawn {
-    play::respawn_data(game.shared.world.levels[context.source.level].name.clone(), block, rotation)
+    play::respawn_data(
+        game.shared.world.levels[context.source.level].name.clone(),
+        block,
+        rotation,
+    )
 }
 
 fn spawn_arguments(spawn: &Spawn) -> Vec<Tag> {
@@ -104,10 +126,18 @@ impl Game {
     }
 }
 
-fn set_spawn_points(game: &mut Game, context: &Ctx, targets: &[ConnectionId], block: [i32; 3], rotation: [f32; 2]) -> i32 {
+fn set_spawn_points(
+    game: &mut Game,
+    context: &Ctx,
+    targets: &[ConnectionId],
+    block: [i32; 3],
+    rotation: [f32; 2],
+) -> i32 {
     let spawn = respawn_data(game, context, block, rotation);
     for &target in targets {
-        if let Some(Listener::Play(player)) = game.peers.get_mut(&target).map(|peer| &mut peer.listener) {
+        if let Some(Listener::Play(player)) =
+            game.peers.get_mut(&target).map(|peer| &mut peer.listener)
+        {
             player.set_respawn(&spawn, true);
         }
     }

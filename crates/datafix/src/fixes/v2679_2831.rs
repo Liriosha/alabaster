@@ -5,16 +5,40 @@ use crate::fixes::shared::{rename_blocks, rename_items, typed_value};
 use crate::id::namespaced;
 use crate::layout::{Schema, Shape, Ty};
 use crate::tables::{COPPER_RENAMES, GRIMSTONE_RENAMES, WAXED_COPPER_RENAMES};
-use crate::tag::{as_string, boolean, compound, fix_string_field, get, get_mut, number_bool, number_int, remove, set, stream, string, text, update};
+use crate::tag::{
+    as_string, boolean, compound, fix_string_field, get, get_mut, number_bool, number_int, remove,
+    set, stream, string, text, update,
+};
 
-const PIECE_TYPES: &[&str] = &["minecraft:jigsaw", "minecraft:nvi", "minecraft:pcp", "minecraft:bastionremnant", "minecraft:runtime"];
-const FEATURES: &[&str] = &["minecraft:tree", "minecraft:flower", "minecraft:block_pile", "minecraft:random_patch"];
+const PIECE_TYPES: &[&str] = &[
+    "minecraft:jigsaw",
+    "minecraft:nvi",
+    "minecraft:pcp",
+    "minecraft:bastionremnant",
+    "minecraft:runtime",
+];
+const FEATURES: &[&str] = &[
+    "minecraft:tree",
+    "minecraft:flower",
+    "minecraft:block_pile",
+    "minecraft:random_patch",
+];
 const INCREASED_HEIGHT: &str = "has_increased_height_already";
 
 pub fn register(out: &mut Vec<(u32, FixFn)>) {
     out.push((26790, |cx| cx.each(Ty::BlockState, cauldron)));
-    out.push((26800, |cx| rename_items(cx, renames(&[("minecraft:grass_path", "minecraft:dirt_path")]))));
-    out.push((26800, |cx| rename_blocks(cx, renames(&[("minecraft:grass_path", "minecraft:dirt_path")]))));
+    out.push((26800, |cx| {
+        rename_items(
+            cx,
+            renames(&[("minecraft:grass_path", "minecraft:dirt_path")]),
+        )
+    }));
+    out.push((26800, |cx| {
+        rename_blocks(
+            cx,
+            renames(&[("minecraft:grass_path", "minecraft:dirt_path")]),
+        )
+    }));
     out.push((26900, |cx| rename_items(cx, renames(COPPER_RENAMES))));
     out.push((26900, |cx| rename_blocks(cx, renames(COPPER_RENAMES))));
     out.push((26910, |cx| rename_items(cx, renames(WAXED_COPPER_RENAMES))));
@@ -23,18 +47,50 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     out.push((26960, |cx| rename_items(cx, renames(GRIMSTONE_RENAMES))));
     out.push((26960, |cx| rename_blocks(cx, renames(GRIMSTONE_RENAMES))));
     out.push((27000, |cx| {
-        rename_blocks(cx, renames(&[("minecraft:cave_vines_head", "minecraft:cave_vines"), ("minecraft:cave_vines_body", "minecraft:cave_vines_plant")]));
+        rename_blocks(
+            cx,
+            renames(&[
+                ("minecraft:cave_vines_head", "minecraft:cave_vines"),
+                ("minecraft:cave_vines_body", "minecraft:cave_vines_plant"),
+            ]),
+        );
     }));
-    out.push((27010, |cx| cx.each(Ty::StructureFeature, |feature| update(feature, "Children", fix_children))));
+    out.push((27010, |cx| {
+        cx.each(Ty::StructureFeature, |feature| {
+            update(feature, "Children", fix_children)
+        })
+    }));
     out.push((27020, |cx| {
-        for id in ["minecraft:arrow", "minecraft:spectral_arrow", "minecraft:trident"] {
+        for id in [
+            "minecraft:arrow",
+            "minecraft:spectral_arrow",
+            "minecraft:trident",
+        ] {
             cx.entity(id, arrow_pickup);
         }
     }));
     out.push((27070, |cx| add_flag(cx, INCREASED_HEIGHT, true)));
-    out.push((27100, |cx| rename_stats(cx, &[("minecraft:play_one_minute", "minecraft:play_time")])));
-    out.push((27170, |cx| rename_items(cx, renames(&[("minecraft:azalea_leaves_flowers", "minecraft:flowering_azalea_leaves")]))));
-    out.push((27170, |cx| rename_blocks(cx, renames(&[("minecraft:azalea_leaves_flowers", "minecraft:flowering_azalea_leaves")]))));
+    out.push((27100, |cx| {
+        rename_stats(cx, &[("minecraft:play_one_minute", "minecraft:play_time")])
+    }));
+    out.push((27170, |cx| {
+        rename_items(
+            cx,
+            renames(&[(
+                "minecraft:azalea_leaves_flowers",
+                "minecraft:flowering_azalea_leaves",
+            )]),
+        )
+    }));
+    out.push((27170, |cx| {
+        rename_blocks(
+            cx,
+            renames(&[(
+                "minecraft:azalea_leaves_flowers",
+                "minecraft:flowering_azalea_leaves",
+            )]),
+        )
+    }));
     out.push((28250, |cx| add_flag(cx, INCREASED_HEIGHT, false)));
     out.push((28310, |cx| {
         let input = cx.input();
@@ -45,7 +101,10 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
 pub fn renames(pairs: &'static [(&'static str, &'static str)]) -> impl Fn(&str) -> Option<String> {
     move |id| {
         let key = namespaced(id);
-        pairs.iter().find(|(old, _)| *old == key).map(|(_, new)| (*new).to_owned())
+        pairs
+            .iter()
+            .find(|(old, _)| *old == key)
+            .map(|(_, new)| (*new).to_owned())
     }
 }
 
@@ -97,7 +156,11 @@ fn fix_child(mut child: Tag) -> Tag {
 fn at<'a>(value: &'a Tag, path: &[&str]) -> &'a str {
     let mut current = get(value, path[0]);
     for element in &path[1..] {
-        current = match element.strip_prefix('[').and_then(|rest| rest.strip_suffix(']')).and_then(|index| index.parse::<usize>().ok()) {
+        current = match element
+            .strip_prefix('[')
+            .and_then(|rest| rest.strip_suffix(']'))
+            .and_then(|index| index.parse::<usize>().ok())
+        {
             Some(index) => match current {
                 Some(Tag::List(items)) => items.get(index),
                 _ => None,
@@ -113,7 +176,10 @@ fn replacement(value: &Tag) -> Option<&'static str> {
     let name = at(value, &["name"]);
     let provider = at(value, &["config", "state_provider", "type"]);
     let state = at(value, &["config", "state_provider", "state", "Name"]);
-    let first_weighted = at(value, &["config", "state_provider", "entries", "[0]", "data", "Name"]);
+    let first_weighted = at(
+        value,
+        &["config", "state_provider", "entries", "[0]", "data", "Name"],
+    );
     let foliage = at(value, &["config", "foliage_placer", "type"]);
     let leaves = at(value, &["config", "leaves_provider", "state", "Name"]);
     let feature = if !kind.is_empty() {
@@ -135,7 +201,11 @@ fn replacement(value: &Tag) -> Option<&'static str> {
                 "minecraft:cactus" => Some("minecraft:patch_cactus"),
                 _ => None,
             },
-            "minecraft:weighted_state_provider" if matches!(first_weighted, "minecraft:grass" | "minecraft:fern") => Some("minecraft:patch_taiga_grass"),
+            "minecraft:weighted_state_provider"
+                if matches!(first_weighted, "minecraft:grass" | "minecraft:fern") =>
+            {
+                Some("minecraft:patch_taiga_grass")
+            }
             _ => None,
         },
         "minecraft:block_pile" => match provider {
@@ -155,7 +225,9 @@ fn replacement(value: &Tag) -> Option<&'static str> {
         "minecraft:flower" => Some("minecraft:flower_plain"),
         _ => match foliage {
             "minecraft:acacia_foliage_placer" => Some("minecraft:acacia"),
-            "minecraft:blob_foliage_placer" if leaves == "minecraft:oak_leaves" => Some("minecraft:oak"),
+            "minecraft:blob_foliage_placer" if leaves == "minecraft:oak_leaves" => {
+                Some("minecraft:oak")
+            }
             "minecraft:pine_foliage_placer" => Some("minecraft:pine"),
             "minecraft:spruce_foliage_placer" => Some("minecraft:spruce"),
             _ => None,
@@ -173,11 +245,21 @@ fn arrow_pickup(arrow: &mut Tag) {
 }
 
 fn rename_stats(cx: &mut Cx, pairs: &'static [(&'static str, &'static str)]) {
-    let rename = |id: &str| pairs.iter().find(|(old, _)| *old == id).map_or_else(|| id.to_owned(), |(_, new)| (*new).to_owned());
+    let rename = |id: &str| {
+        pairs
+            .iter()
+            .find(|(old, _)| *old == id)
+            .map_or_else(|| id.to_owned(), |(_, new)| (*new).to_owned())
+    };
     cx.each(Ty::Stats, |stats| {
-        if let Some(Tag::Compound(custom)) = get_mut(stats, "stats").and_then(|stats| get_mut(stats, "minecraft:custom")) {
+        if let Some(Tag::Compound(custom)) =
+            get_mut(stats, "stats").and_then(|stats| get_mut(stats, "minecraft:custom"))
+        {
             let old = std::mem::take(custom);
-            *custom = old.into_iter().map(|(id, value)| (rename(&id), value)).collect();
+            *custom = old
+                .into_iter()
+                .map(|(id, value)| (rename(&id), value))
+                .collect();
         }
     });
     cx.each(Ty::Objective, |objective| {
@@ -199,7 +281,11 @@ fn spawner_data(input: &Schema, spawner: &mut Tag) {
     if typed_value(input, &shape, spawner, "SpawnPotentials").is_some()
         && let Some(potentials) = remove(spawner, "SpawnPotentials")
     {
-        let entries = stream(&potentials).unwrap_or_default().into_iter().map(weighted_entry).collect();
+        let entries = stream(&potentials)
+            .unwrap_or_default()
+            .into_iter()
+            .map(weighted_entry)
+            .collect();
         set(spawner, "SpawnPotentials", Tag::List(entries));
     }
 }

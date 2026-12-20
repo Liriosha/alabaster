@@ -21,7 +21,8 @@ pub fn is_shrieker(block: Block) -> bool {
 
 impl Level {
     pub(super) fn shrieker_can_receive(&self, pos: Pos, context: &Context) -> bool {
-        !is_true(self.block(pos), SHRIEKING) && context.source.is_some_and(|source| source.player.is_some())
+        !is_true(self.block(pos), SHRIEKING)
+            && context.source.is_some_and(|source| source.player.is_some())
     }
 
     pub(super) fn shrieker_received(&mut self, pos: Pos, source: Option<Source>) {
@@ -31,13 +32,17 @@ impl Level {
     }
 
     pub fn reset_shrieker_warning(&mut self, pos: Pos) {
-        if let Some(Data::SculkShrieker(shrieker)) = self.block_entity_mut(pos).map(|entity| &mut entity.data) {
+        if let Some(Data::SculkShrieker(shrieker)) =
+            self.block_entity_mut(pos).map(|entity| &mut entity.data)
+        {
             shrieker.warning_level = 0;
         }
     }
 
     pub fn set_shrieker_warning(&mut self, pos: Pos, warning: i32) {
-        if let Some(Data::SculkShrieker(shrieker)) = self.block_entity_mut(pos).map(|entity| &mut entity.data) {
+        if let Some(Data::SculkShrieker(shrieker)) =
+            self.block_entity_mut(pos).map(|entity| &mut entity.data)
+        {
             shrieker.warning_level = warning;
         }
     }
@@ -60,7 +65,10 @@ impl Level {
         if is_true(state, SHRIEKING) {
             let quiet = with_bool(state, SHRIEKING, false);
             self.set_block(pos, quiet, UPDATE_ALL);
-            if self.block_entity(pos).is_some_and(|entity| matches!(entity.data, Data::SculkShrieker(_))) {
+            if self
+                .block_entity(pos)
+                .is_some_and(|entity| matches!(entity.data, Data::SculkShrieker(_)))
+            {
                 let warning = self.shrieker_warning(pos);
                 self.queue_effect(Effect::Respond(pos, quiet, warning));
             }

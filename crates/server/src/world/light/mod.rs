@@ -11,15 +11,17 @@ use std::cell::Cell;
 use std::sync::Arc;
 
 use calcite_data::{BlockState, DimensionType};
-use calcite_lighting::{ChunkSkyLightSources, ColumnLight, DataLayer, LightLayer, has_different_light_properties};
+use calcite_lighting::{
+    ChunkSkyLightSources, ColumnLight, DataLayer, LightLayer, has_different_light_properties,
+};
 
 use super::blocks::Pos;
 use super::chunk_map::ChunkMap;
 use super::{Level, Slot, World};
 use crate::world::pos_hash::{PosMap, PosSet};
 use changes::LightChanges;
-use view::ChunkView;
 use tasks::BATCH;
+use view::ChunkView;
 use worker::{Event, LightCmd, LightDone, LightThread};
 
 pub use generated::{LightEdits, light_edits};
@@ -108,7 +110,8 @@ impl LevelLight {
 
     fn worker(&mut self) -> &LightThread {
         let (min_y, height, has_sky_light) = (self.min_y, self.height, self.has_sky_light);
-        self.worker.get_or_insert_with(|| LightThread::start(min_y, height, has_sky_light))
+        self.worker
+            .get_or_insert_with(|| LightThread::start(min_y, height, has_sky_light))
     }
 
     fn light_correct(&self, chunk: (i32, i32)) -> bool {
@@ -120,18 +123,29 @@ impl LevelLight {
     }
 
     fn is_initialized(&self, chunk: (i32, i32)) -> bool {
-        !matches!(self.status.get(&chunk), None | Some(Status::Initializing(_)))
+        !matches!(
+            self.status.get(&chunk),
+            None | Some(Status::Initializing(_))
+        )
     }
 
     fn has_light_work(&self) -> bool {
         self.has_work || self.queued > 0 || !self.edits.checks.is_empty()
     }
 
-    fn is_ticking(&self, slots: &PosMap<(i32, i32), Slot>, chunk_map: &ChunkMap, (x, z): (i32, i32)) -> bool {
+    fn is_ticking(
+        &self,
+        slots: &PosMap<(i32, i32), Slot>,
+        chunk_map: &ChunkMap,
+        (x, z): (i32, i32),
+    ) -> bool {
         chunk_map.is_ticking((x, z))
             && neighborhood(x, z).all(|chunk| {
                 matches!(slots.get(&chunk), Some(Slot::Loaded { .. }))
-                    && matches!(self.status.get(&chunk), Some(Status::Initialized(_) | Status::Lit))
+                    && matches!(
+                        self.status.get(&chunk),
+                        Some(Status::Initialized(_) | Status::Lit)
+                    )
             })
     }
 }
@@ -174,19 +188,46 @@ impl Level {
             }
             let section_y = min_section + index as i32;
             if let Some(bytes) = block {
-                saved.push((LightLayer::Block, section_y, DataLayer::from_shared(Arc::clone(bytes))));
+                saved.push((
+                    LightLayer::Block,
+                    section_y,
+                    DataLayer::from_shared(Arc::clone(bytes)),
+                ));
             }
             if let Some(bytes) = sky {
-                saved.push((LightLayer::Sky, section_y, DataLayer::from_shared(Arc::clone(bytes))));
+                saved.push((
+                    LightLayer::Sky,
+                    section_y,
+                    DataLayer::from_shared(Arc::clone(bytes)),
+                ));
             }
         }
         let lighted = chunk.kept.light_correct;
         let tasks = if saved.is_empty() { 2 } else { saved.len() + 3 };
-        self.light.status.insert((x, z), Status::Initializing(lighted));
-        self.send_light(LightCmd::Load { pos: (x, z), blocks, sources, saved, lighted, held }, tasks, true);
+        self.light
+            .status
+            .insert((x, z), Status::Initializing(lighted));
+        self.send_light(
+            LightCmd::Load {
+                pos: (x, z),
+                blocks,
+                sources,
+                saved,
+                lighted,
+                held,
+            },
+            tasks,
+            true,
+        );
     }
 
-    pub(super) fn light_block_changed(&mut self, [x, y, z]: Pos, old: BlockState, new: BlockState, emptiness_changed: bool) {
+    pub(super) fn light_block_changed(
+        &mut self,
+        [x, y, z]: Pos,
+        old: BlockState,
+        new: BlockState,
+        emptiness_changed: bool,
+    ) {
         let light_changed = has_different_light_properties(old, new);
         if !emptiness_changed && !light_changed {
             return;
@@ -201,9 +242,14 @@ impl Level {
             None => None,
         };
         let edits = &mut self.light.edits;
-        edits.sections.insert((chunk_pos.0, section_idx, chunk_pos.1), section_blocks);
+        edits
+            .sections
+            .insert((chunk_pos.0, section_idx, chunk_pos.1), section_blocks);
         if emptiness_changed {
-            edits.checks.push(worker::Check::Section([x >> 4, y >> 4, z >> 4], new.is_air()));
+            edits.checks.push(worker::Check::Section(
+                [x >> 4, y >> 4, z >> 4],
+                new.is_air(),
+            ));
         }
         if light_changed {
             edits.checks.push(worker::Check::Block([x, y, z]));
@@ -261,16 +307,23 @@ impl Level {
             self.light.pending_sync.insert(pos);
         }
         self.retry_light_sync();
-        let (min_section, max_section) = (self.light.min_light_section, self.light.max_light_section);
+        let (min_section, max_section) =
+            (self.light.min_light_section, self.light.max_light_section);
         for event in done.events {
             match event {
                 Event::Section(layer, [x, y, z], ready) => {
                     if ready
                         && (min_section..=max_section).contains(&y)
                         && self.chunk_map.is_ticking((x, z))
-                        && neighborhood(x, z).all(|chunk| matches!(self.chunks.get(&chunk), Some(Slot::Loaded { .. })))
+                        && neighborhood(x, z).all(|chunk| {
+                            matches!(self.chunks.get(&chunk), Some(Slot::Loaded { .. }))
+                        })
                     {
-                        self.light.changes.section_changed(layer, (x, z), (y - min_section) as usize);
+                        self.light.changes.section_changed(
+                            layer,
+                            (x, z),
+                            (y - min_section) as usize,
+                        );
                     }
                 }
                 Event::Unsaved(pos) => self.mark_unsaved(pos),
@@ -343,7 +396,9 @@ impl Level {
                 }
             }
         };
-        light.last_brightness.set((pos, sky_dampen, light.version, value));
+        light
+            .last_brightness
+            .set((pos, sky_dampen, light.version, value));
         value
     }
 

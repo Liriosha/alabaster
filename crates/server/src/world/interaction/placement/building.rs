@@ -3,7 +3,10 @@ use calcite_worldgen::feature::LevelReader;
 
 use super::super::super::Level;
 use super::super::super::blocks::Pos;
-use super::super::{NotPorted, PlaceContext, can_be_replaced, has_neighbor_signal, value, with, with_bool, within_border};
+use super::super::{
+    NotPorted, PlaceContext, can_be_replaced, has_neighbor_signal, value, with, with_bool,
+    within_border,
+};
 use super::{FACING, HALF, WATERLOGGED};
 
 const OPEN: &str = "open";
@@ -23,11 +26,23 @@ pub(super) fn slab(level: &Level, block: Block, context: &PlaceContext) -> Block
         return with_bool(with(replaced, "type", "double"), WATERLOGGED, false);
     }
     let water = replaced.fluid().is_water_source();
-    let half = if bottom_half(context) { "bottom" } else { "top" };
-    with_bool(with(block.default_state(), "type", half), WATERLOGGED, water)
+    let half = if bottom_half(context) {
+        "bottom"
+    } else {
+        "top"
+    };
+    with_bool(
+        with(block.default_state(), "type", half),
+        WATERLOGGED,
+        water,
+    )
 }
 
-pub(super) fn door(level: &Level, default: BlockState, context: &PlaceContext) -> Result<Option<BlockState>, NotPorted> {
+pub(super) fn door(
+    level: &Level,
+    default: BlockState,
+    context: &PlaceContext,
+) -> Result<Option<BlockState>, NotPorted> {
     let pos = context.pos();
     let above = Direction::Up.relative(pos);
     if pos[1] >= level.max_y() || !can_be_replaced(level, level.block(above), context)? {
@@ -75,11 +90,27 @@ fn hinge(level: &Level, context: &PlaceContext, direction: Direction) -> &'stati
 pub(super) fn trapdoor(level: &Level, default: BlockState, context: &PlaceContext) -> BlockState {
     let face = context.face();
     let state = if !context.replacing_clicked() && face.is_horizontal() {
-        let half = if context.clicked_above_half() { "top" } else { "bottom" };
+        let half = if context.clicked_above_half() {
+            "top"
+        } else {
+            "bottom"
+        };
         with(with(default, FACING, face.name()), HALF, half)
     } else {
-        let half = if face == Direction::Up { "bottom" } else { "top" };
-        with(with(default, FACING, context.horizontal_direction().opposite().name()), HALF, half)
+        let half = if face == Direction::Up {
+            "bottom"
+        } else {
+            "top"
+        };
+        with(
+            with(
+                default,
+                FACING,
+                context.horizontal_direction().opposite().name(),
+            ),
+            HALF,
+            half,
+        )
     };
     if has_neighbor_signal(level, context.pos()) {
         return with_bool(with_bool(state, OPEN, true), POWERED, true);
@@ -97,7 +128,11 @@ pub(super) fn fence_gate(level: &Level, default: BlockState, context: &PlaceCont
     } else {
         wall(Direction::North) || wall(Direction::South)
     };
-    let state = with_bool(with_bool(with(default, FACING, direction.name()), OPEN, open), POWERED, open);
+    let state = with_bool(
+        with_bool(with(default, FACING, direction.name()), OPEN, open),
+        POWERED,
+        open,
+    );
     with_bool(state, "in_wall", in_wall)
 }
 
@@ -106,13 +141,20 @@ pub(super) fn snow_layer(level: &Level, block: Block, context: &PlaceContext) ->
     if state.block() != block {
         return block.default_state();
     }
-    let layers: u32 = value(state, LAYERS).and_then(|layers| layers.parse().ok()).unwrap_or(1);
+    let layers: u32 = value(state, LAYERS)
+        .and_then(|layers| layers.parse().ok())
+        .unwrap_or(1);
     with(state, LAYERS, &(layers + 1).min(MAX_LAYERS).to_string())
 }
 
-pub(super) fn bed(level: &Level, default: BlockState, context: &PlaceContext) -> Result<Option<BlockState>, NotPorted> {
+pub(super) fn bed(
+    level: &Level,
+    default: BlockState,
+    context: &PlaceContext,
+) -> Result<Option<BlockState>, NotPorted> {
     let facing = context.horizontal_direction();
     let head = facing.relative(context.pos());
-    let fits = can_be_replaced(level, level.block(head), context)? && within_border(&level.border, head);
+    let fits =
+        can_be_replaced(level, level.block(head), context)? && within_border(&level.border, head);
     Ok(fits.then(|| with(default, FACING, facing.name())))
 }

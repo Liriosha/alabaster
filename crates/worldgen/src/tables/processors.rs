@@ -19,21 +19,37 @@ pub struct Processors<'r> {
 impl<'r> Processors<'r> {
     pub fn new(registry: &'r LoadedRegistry) -> Processors<'r> {
         Processors {
-            ids: registry.entries.iter().enumerate().map(|(index, entry)| (entry.id.as_str(), index as u16)).collect(),
-            lists: registry.entries.iter().map(|entry| list(&entry.value)).collect(),
+            ids: registry
+                .entries
+                .iter()
+                .enumerate()
+                .map(|(index, entry)| (entry.id.as_str(), index as u16))
+                .collect(),
+            lists: registry
+                .entries
+                .iter()
+                .map(|entry| list(&entry.value))
+                .collect(),
         }
     }
 
     pub fn installed(taken: usize) -> Processors<'static> {
         Processors {
-            ids: calcite_registries::elements(PROCESSOR_LISTS).iter().enumerate().map(|(index, (id, _))| (id.as_str(), index as u16)).collect(),
+            ids: calcite_registries::elements(PROCESSOR_LISTS)
+                .iter()
+                .enumerate()
+                .map(|(index, (id, _))| (id.as_str(), index as u16))
+                .collect(),
             lists: (0..taken).map(|_| Vec::new()).collect(),
         }
     }
 
     pub fn list(&mut self, value: &Value) -> u16 {
         match value {
-            Value::Reference(id) => *self.ids.get(id.as_str()).unwrap_or_else(|| panic!("the processor list {id} is bound")),
+            Value::Reference(id) => *self
+                .ids
+                .get(id.as_str())
+                .unwrap_or_else(|| panic!("the processor list {id} is bound")),
             Value::Inline(direct) => {
                 self.lists.push(list(direct));
                 (self.lists.len() - 1) as u16
@@ -51,11 +67,28 @@ fn processor(value: &Value) -> Processor {
     let (kind, body) = value.case();
     match kind {
         0 => Processor::Blackstone,
-        1 => Processor::BlockAge { mossiness: body.at(0).float() },
-        2 => Processor::Ignore(body.at(0).items().iter().map(|item| state(item).block()).collect()),
-        3 => Processor::BlockRot { rottable: body.field(0).map(block_set), integrity: body.at(1).float() },
-        4 => Processor::Capped { delegate: Box::new(processor(body.at(0))), limit: int_def(body.at(1)) },
-        5 => Processor::Gravity { heightmap: heightmap(body.at(0)), offset: body.at(1).int() },
+        1 => Processor::BlockAge {
+            mossiness: body.at(0).float(),
+        },
+        2 => Processor::Ignore(
+            body.at(0)
+                .items()
+                .iter()
+                .map(|item| state(item).block())
+                .collect(),
+        ),
+        3 => Processor::BlockRot {
+            rottable: body.field(0).map(block_set),
+            integrity: body.at(1).float(),
+        },
+        4 => Processor::Capped {
+            delegate: Box::new(processor(body.at(0))),
+            limit: int_def(body.at(1)),
+        },
+        5 => Processor::Gravity {
+            heightmap: heightmap(body.at(0)),
+            offset: body.at(1).int(),
+        },
         6 => Processor::JigsawReplacement,
         7 => Processor::LavaSubmerged,
         8 => Processor::Nop,
@@ -78,17 +111,33 @@ fn position_test(value: &Value) -> PosTest {
     let (kind, body) = value.case();
     let (min_chance, max_chance, min_dist, max_dist) = match kind {
         0 => return PosTest::Always,
-        _ => (body.at(0).float(), body.at(1).float(), body.at(2).int(), body.at(3).int()),
+        _ => (
+            body.at(0).float(),
+            body.at(1).float(),
+            body.at(2).int(),
+            body.at(3).int(),
+        ),
     };
     match kind {
-        1 => PosTest::Linear { min_chance, max_chance, min_dist, max_dist },
+        1 => PosTest::Linear {
+            min_chance,
+            max_chance,
+            min_dist,
+            max_dist,
+        },
         _ => {
             let axis = match body.at(4).text() {
                 "x" => 0,
                 "y" => 1,
                 _ => 2,
             };
-            PosTest::AxisAligned { min_chance, max_chance, min_dist, max_dist, axis }
+            PosTest::AxisAligned {
+                min_chance,
+                max_chance,
+                min_dist,
+                max_dist,
+                axis,
+            }
         }
     }
 }

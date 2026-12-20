@@ -9,7 +9,10 @@ pub struct LootTrap {
 }
 
 impl Game {
-    pub(in crate::game) fn trapping_loot<T>(&mut self, act: impl FnOnce(&mut Game) -> T) -> Result<T, Escaped> {
+    pub(in crate::game) fn trapping_loot<T>(
+        &mut self,
+        act: impl FnOnce(&mut Game) -> T,
+    ) -> Result<T, Escaped> {
         let outer = std::mem::replace(&mut self.loot_trap.armed, true);
         let result = act(self);
         self.loot_trap.armed = outer;

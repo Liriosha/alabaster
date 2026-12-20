@@ -44,7 +44,12 @@ const CHECKS: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "tnt-priming", &[(OPERATOR, prime)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "tnt-priming",
+        &[(OPERATOR, prime)],
+    )
 }
 
 fn prime(session: &mut Session) {

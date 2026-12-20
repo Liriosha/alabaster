@@ -26,7 +26,10 @@ const FIELD: &[&str] = &[
 const BYSTANDER: &str = r#"summon pig -1.5 -60 0.5 {UUID:[I;7,7,14,2],NoAI:1b,Silent:1b,PersistenceRequired:1b,Tags:["bystander"]}"#;
 const SMASHER: &str = r#"summon zombie 0.5 -59.5 1.6 {UUID:[I;7,7,14,1],NoGravity:1b,Silent:1b,PersistenceRequired:1b,Rotation:[180f,0f],Tags:["smasher"],fall_distance:2.0d,attributes:[{id:"minecraft:movement_speed",base:0.0d},{id:"minecraft:attack_damage",base:1.0d},{id:"minecraft:knockback_resistance",base:1.0d}],equipment:{mainhand:{id:"minecraft:mace",count:1,components:{"minecraft:attribute_modifiers":[]}}}}"#;
 const WARM_UP: u64 = 41;
-const PROVOKE: &[&str] = &["gamemode survival", "damage @e[tag=smasher,limit=1] 1 minecraft:player_attack by @s"];
+const PROVOKE: &[&str] = &[
+    "gamemode survival",
+    "damage @e[tag=smasher,limit=1] 1 minecraft:player_attack by @s",
+];
 const FIRST_BLOW_TICKS: u64 = 30;
 const NEXT_BLOW_TICKS: u64 = 20;
 const SMASHED: &[&str] = &[
@@ -36,14 +39,20 @@ const SMASHED: &[&str] = &[
     "data get entity @e[tag=smasher,limit=1] Pos",
     "data get entity @e[tag=smasher,limit=1] Motion",
 ];
-const HEAVIER: &[&str] = &["effect give @s minecraft:instant_health 1 5 true", "data merge entity @e[tag=smasher,limit=1] {fall_distance:5.5d}"];
+const HEAVIER: &[&str] = &[
+    "effect give @s minecraft:instant_health 1 5 true",
+    "data merge entity @e[tag=smasher,limit=1] {fall_distance:5.5d}",
+];
 const HEALED: &[&str] = &["effect give @s minecraft:instant_health 1 5 true"];
 const SEAT: &str = r#"summon pig 0.5 -60 0.5 {UUID:[I;7,7,14,3],NoAI:1b,Silent:1b,PersistenceRequired:1b,Tags:["seat"]}"#;
 const SEATED: &[&str] = &["ride @s mount @e[tag=seat,limit=1]"];
 const CALM: &[&str] = &["gamemode creative", "ride @s dismount"];
 const DROPPED: &[&str] = &["data merge entity @e[tag=smasher,limit=1] {NoGravity:0b}"];
 const LAND_TICKS: u64 = 20;
-const LANDED: &[&str] = &["data get entity @e[tag=smasher,limit=1] Health", "data get entity @e[tag=smasher,limit=1] fall_distance"];
+const LANDED: &[&str] = &[
+    "data get entity @e[tag=smasher,limit=1] Health",
+    "data get entity @e[tag=smasher,limit=1] fall_distance",
+];
 const GONE: &[&str] = &["kill @e[type=zombie]", "kill @e[type=pig]"];
 const DYING_TICKS: u64 = 25;
 const THAW: &[&str] = &["tick unfreeze"];

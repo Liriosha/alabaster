@@ -4,9 +4,9 @@ use calcite_nbt::{Compound, Tag};
 use calcite_random::{LegacyRandom, RandomSource};
 
 use crate::chunk::ChunkEntity;
-use crate::feature::level::{FeatureLevel, LevelReader};
 use crate::feature::blocks::{HORIZONTAL, block, offset, shuffle, tag, try_with, with_flag};
 use crate::feature::defs::SpikeDef;
+use crate::feature::level::{FeatureLevel, LevelReader};
 
 const UPDATE_ALL: u32 = 3;
 
@@ -61,7 +61,11 @@ pub fn platform<L: FeatureLevel>(region: &mut L, random: &mut L::Random, origin:
     true
 }
 
-pub fn void_start_platform<L: FeatureLevel>(region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn void_start_platform<L: FeatureLevel>(
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     let [chunk_x, chunk_z] = [origin[0] >> 4, origin[2] >> 4];
     if chunk_x.abs().max(chunk_z.abs()) > 1 {
         return true;
@@ -71,15 +75,30 @@ pub fn void_start_platform<L: FeatureLevel>(region: &mut L, random: &mut L::Rand
         for x in chunk_x << 4..=(chunk_x << 4) + 15 {
             if (center[0] - x).abs().max((center[2] - z).abs()) <= 16 {
                 let position = [x, center[1], z];
-                let name = if position == center { "minecraft:cobblestone" } else { "minecraft:stone" };
-                region.set_block(random, position, block(name).default_state(), UPDATE_CLIENTS);
+                let name = if position == center {
+                    "minecraft:cobblestone"
+                } else {
+                    "minecraft:stone"
+                };
+                region.set_block(
+                    random,
+                    position,
+                    block(name).default_state(),
+                    UPDATE_CLIENTS,
+                );
             }
         }
     }
     true
 }
 
-pub fn gateway<L: FeatureLevel>(region: &mut L, random: &mut L::Random, origin: [i32; 3], exit: Option<[i32; 3]>, exact: bool) -> bool {
+pub fn gateway<L: FeatureLevel>(
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+    exit: Option<[i32; 3]>,
+    exact: bool,
+) -> bool {
     let bedrock = block("minecraft:bedrock").default_state();
     for z in -1..=1 {
         for y in -2..=2 {
@@ -87,7 +106,12 @@ pub fn gateway<L: FeatureLevel>(region: &mut L, random: &mut L::Random, origin: 
                 let position = offset(origin, x, y, z);
                 let (same_x, same_y, same_z, end) = (x == 0, y == 0, z == 0, y.abs() == 2);
                 if same_x && same_y && same_z {
-                    region.set_block(random, position, block("minecraft:end_gateway").default_state(), UPDATE_ALL);
+                    region.set_block(
+                        random,
+                        position,
+                        block("minecraft:end_gateway").default_state(),
+                        UPDATE_ALL,
+                    );
                     if let Some(target) = exit {
                         region.set_gateway_exit(position, target, exact);
                     }
@@ -114,21 +138,41 @@ pub fn chorus_connected<L: LevelReader + ?Sized>(region: &L, position: [i32; 3])
         "down",
         joins(down) || tag("minecraft:supports_chorus_plant").contains(down.block()),
     );
-    for direction in [Direction::Up, Direction::North, Direction::East, Direction::South, Direction::West] {
-        state = with_flag(state, direction.name(), joins(region.block(direction.relative(position))));
+    for direction in [
+        Direction::Up,
+        Direction::North,
+        Direction::East,
+        Direction::South,
+        Direction::West,
+    ] {
+        state = with_flag(
+            state,
+            direction.name(),
+            joins(region.block(direction.relative(position))),
+        );
     }
     state
 }
 
-fn neighbors_empty<L: FeatureLevel>(region: &L, position: [i32; 3], ignore: Option<Direction>) -> bool {
-    HORIZONTAL
-        .iter()
-        .all(|&direction| Some(direction) == ignore || region.is_empty_block(direction.relative(position)))
+fn neighbors_empty<L: FeatureLevel>(
+    region: &L,
+    position: [i32; 3],
+    ignore: Option<Direction>,
+) -> bool {
+    HORIZONTAL.iter().all(|&direction| {
+        Some(direction) == ignore || region.is_empty_block(direction.relative(position))
+    })
 }
 
-pub fn chorus_plant<L: FeatureLevel>(region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn chorus_plant<L: FeatureLevel>(
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     let below = region.block(Direction::Down.relative(origin));
-    if !region.is_empty_block(origin) || !tag("minecraft:supports_chorus_plant").contains(below.block()) {
+    if !region.is_empty_block(origin)
+        || !tag("minecraft:supports_chorus_plant").contains(below.block())
+    {
         return false;
     }
     let state = chorus_connected(region, origin);
@@ -137,7 +181,13 @@ pub fn chorus_plant<L: FeatureLevel>(region: &mut L, random: &mut L::Random, ori
     true
 }
 
-fn grow<L: FeatureLevel>(region: &mut L, current: [i32; 3], random: &mut L::Random, start: [i32; 3], depth: i32) {
+fn grow<L: FeatureLevel>(
+    region: &mut L,
+    current: [i32; 3],
+    random: &mut L::Random,
+    start: [i32; 3],
+    depth: i32,
+) {
     let mut height = random.next_int_bounded(4) + 1;
     if depth == 0 {
         height += 1;
@@ -180,7 +230,12 @@ fn grow<L: FeatureLevel>(region: &mut L, current: [i32; 3], random: &mut L::Rand
     }
     if !placed_stem {
         let flower = try_with(block("minecraft:chorus_flower").default_state(), "age", "5");
-        region.set_block(random, offset(current, 0, height, 0), flower, UPDATE_CLIENTS);
+        region.set_block(
+            random,
+            offset(current, 0, height, 0),
+            flower,
+            UPDATE_CLIENTS,
+        );
     }
 }
 
@@ -190,7 +245,8 @@ pub fn spikes_for(seed: i64) -> Vec<SpikeDef> {
     shuffle(&mut sizes, &mut LegacyRandom::new(key));
     (0..SPIKES)
         .map(|index| {
-            let angle = 2.0 * (-std::f64::consts::PI + std::f64::consts::PI / 10.0 * f64::from(index));
+            let angle =
+                2.0 * (-std::f64::consts::PI + std::f64::consts::PI / 10.0 * f64::from(index));
             let size = sizes[index as usize];
             SpikeDef {
                 x: floor(42.0 * calcite_math::cos(angle)),
@@ -203,7 +259,13 @@ pub fn spikes_for(seed: i64) -> Vec<SpikeDef> {
         .collect()
 }
 
-pub fn spikes<L: FeatureLevel>(listed: &[SpikeDef], crystal: Crystal, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn spikes<L: FeatureLevel>(
+    listed: &[SpikeDef],
+    crystal: Crystal,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     let generated;
     let spikes = if listed.is_empty() {
         generated = spikes_for(region.seed());
@@ -219,7 +281,12 @@ pub fn spikes<L: FeatureLevel>(listed: &[SpikeDef], crystal: Crystal, region: &m
     true
 }
 
-fn place_spike<L: FeatureLevel>(region: &mut L, random: &mut L::Random, spike: &SpikeDef, crystal: Crystal) {
+fn place_spike<L: FeatureLevel>(
+    region: &mut L,
+    random: &mut L::Random,
+    spike: &SpikeDef,
+    crystal: Crystal,
+) {
     let obsidian = block("minecraft:obsidian").default_state();
     let radius = spike.radius;
     for z in spike.z - radius..=spike.z + radius {
@@ -238,11 +305,30 @@ fn place_spike<L: FeatureLevel>(region: &mut L, random: &mut L::Random, spike: &
         cage(region, random, spike);
     }
     let yaw = random.next_float() * 360.0;
-    let position = [f64::from(spike.x) + 0.5, f64::from(spike.height + 1), f64::from(spike.z) + 0.5];
-    region.add_entity(ChunkEntity { kind: "minecraft:end_crystal", position, rotation: [yaw, 0.0], data: crystal_data(crystal) });
+    let position = [
+        f64::from(spike.x) + 0.5,
+        f64::from(spike.height + 1),
+        f64::from(spike.z) + 0.5,
+    ];
+    region.add_entity(ChunkEntity {
+        kind: "minecraft:end_crystal",
+        position,
+        rotation: [yaw, 0.0],
+        data: crystal_data(crystal),
+    });
     let crystal = [spike.x, spike.height + 1, spike.z];
-    region.set_block(random, offset(crystal, 0, -1, 0), block("minecraft:bedrock").default_state(), UPDATE_ALL);
-    region.set_block(random, crystal, block("minecraft:fire").default_state(), UPDATE_ALL);
+    region.set_block(
+        random,
+        offset(crystal, 0, -1, 0),
+        block("minecraft:bedrock").default_state(),
+        UPDATE_ALL,
+    );
+    region.set_block(
+        random,
+        crystal,
+        block("minecraft:fire").default_state(),
+        UPDATE_ALL,
+    );
 }
 
 fn cage<L: FeatureLevel>(region: &mut L, random: &mut L::Random, spike: &SpikeDef) {
@@ -260,7 +346,12 @@ fn cage<L: FeatureLevel>(region: &mut L, random: &mut L::Random, spike: &SpikeDe
                 let state = with_flag(state, "south", x_edge && dz != 2);
                 let state = with_flag(state, "west", z_edge && dx != -2);
                 let state = with_flag(state, "east", z_edge && dx != 2);
-                region.set_block(random, [spike.x + dx, spike.height + dy, spike.z + dz], state, UPDATE_ALL);
+                region.set_block(
+                    random,
+                    [spike.x + dx, spike.height + dy, spike.z + dz],
+                    state,
+                    UPDATE_ALL,
+                );
             }
         }
     }

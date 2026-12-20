@@ -5,7 +5,8 @@ use calcite_registries::codecs::density_function::DENSITY_FUNCTION_DIRECT;
 use calcite_registries::value::Value;
 
 use crate::definition::{
-    Axis, Binary, Def, DefId, DensityFunctionDef, GradientCoordinate, Metric, NoiseDef, Rounding, SplineDef, SplinePoint, Tiling, Unary, UpscaleAxis, UpscaleMode,
+    Axis, Binary, Def, DefId, DensityFunctionDef, GradientCoordinate, Metric, NoiseDef, Rounding,
+    SplineDef, SplinePoint, Tiling, Unary, UpscaleAxis, UpscaleMode,
 };
 use crate::tables::leak;
 use crate::tables::materials::anchor;
@@ -21,24 +22,45 @@ pub struct Density<'r> {
 
 impl<'r> Density<'r> {
     pub fn new(noises: &'r LoadedRegistry, functions: &'r LoadedRegistry) -> Density<'r> {
-        let ids = |registry: &'r LoadedRegistry| registry.entries.iter().enumerate().map(|(index, entry)| (entry.id.as_str(), index as u16)).collect();
+        let ids = |registry: &'r LoadedRegistry| {
+            registry
+                .entries
+                .iter()
+                .enumerate()
+                .map(|(index, entry)| (entry.id.as_str(), index as u16))
+                .collect()
+        };
         Density {
             noise_ids: ids(noises),
             function_ids: ids(functions),
-            noises: noises.entries.iter().map(|entry| noise_def(leak::text(&entry.id), &entry.value)).collect(),
+            noises: noises
+                .entries
+                .iter()
+                .map(|entry| noise_def(leak::text(&entry.id), &entry.value))
+                .collect(),
             defs: Vec::new(),
             interned: HashMap::new(),
         }
     }
 
     pub fn registry(&mut self, functions: &LoadedRegistry) -> Vec<DensityFunctionDef> {
-        functions.entries.iter().map(|entry| DensityFunctionDef { name: leak::text(&entry.id), def: self.direct(&entry.value) }).collect()
+        functions
+            .entries
+            .iter()
+            .map(|entry| DensityFunctionDef {
+                name: leak::text(&entry.id),
+                def: self.direct(&entry.value),
+            })
+            .collect()
     }
 
     pub fn function(&mut self, value: &Value) -> DefId {
         match value {
             Value::Reference(id) => {
-                let index = *self.function_ids.get(id.as_str()).unwrap_or_else(|| panic!("the density function {id} is bound"));
+                let index = *self
+                    .function_ids
+                    .get(id.as_str())
+                    .unwrap_or_else(|| panic!("the density function {id} is bound"));
                 self.intern(Def::Reference(index))
             }
             Value::Inline(direct) => self.direct(direct),
@@ -48,7 +70,10 @@ impl<'r> Density<'r> {
 
     pub fn noise(&mut self, value: &Value) -> u16 {
         match value {
-            Value::Reference(id) => *self.noise_ids.get(id.as_str()).unwrap_or_else(|| panic!("the noise {id} is bound")),
+            Value::Reference(id) => *self
+                .noise_ids
+                .get(id.as_str())
+                .unwrap_or_else(|| panic!("the noise {id} is bound")),
             Value::Inline(parameters) => {
                 self.noises.push(noise_def("", parameters));
                 (self.noises.len() - 1) as u16
@@ -86,7 +111,11 @@ impl<'r> Density<'r> {
             return Def::Unary(unary, self.function(body.at(0)));
         }
         if let Some(rounding) = rounding(kind) {
-            return Def::Round { rounding, input: self.function(body.at(0)), multiple: self.function(body.at(1)) };
+            return Def::Round {
+                rounding,
+                input: self.function(body.at(0)),
+                multiple: self.function(body.at(1)),
+            };
         }
         if let Some(binary) = binary(kind) {
             return Def::Binary(binary, self.function(body.at(0)), self.function(body.at(1)));
@@ -106,20 +135,32 @@ impl<'r> Density<'r> {
             "shift_a" => Def::ShiftA(self.noise(body.at(0))),
             "shift_b" => Def::ShiftB(self.noise(body.at(0))),
             "shift" => Def::Shift(self.noise(body.at(0))),
-            "distance_to_point" => Def::DistanceToPoint { point: ints(body.at(0)), metric: metric(body.at(1)) },
-            "pow" => Def::Pow { base: self.function(body.at(0)), exponent: self.function(body.at(1)) },
-            "gradient" => {
-                Def::Gradient {
-                    axis: axis(body.at(0)),
-                    tiling: tiling(body.at(1)),
-                    from: gradient_coordinate(body.at(2)),
-                    to: gradient_coordinate(body.at(3)),
-                    from_value: body.at(4).float(),
-                    to_value: body.at(5).float(),
-                }
-            }
-            "clamp" => Def::Clamp { input: self.function(body.at(0)), min: body.at(1).float(), max: body.at(2).float() },
-            "lerp" => Def::Lerp { alpha: self.function(body.at(0)), first: self.function(body.at(1)), second: self.function(body.at(2)) },
+            "distance_to_point" => Def::DistanceToPoint {
+                point: ints(body.at(0)),
+                metric: metric(body.at(1)),
+            },
+            "pow" => Def::Pow {
+                base: self.function(body.at(0)),
+                exponent: self.function(body.at(1)),
+            },
+            "gradient" => Def::Gradient {
+                axis: axis(body.at(0)),
+                tiling: tiling(body.at(1)),
+                from: gradient_coordinate(body.at(2)),
+                to: gradient_coordinate(body.at(3)),
+                from_value: body.at(4).float(),
+                to_value: body.at(5).float(),
+            },
+            "clamp" => Def::Clamp {
+                input: self.function(body.at(0)),
+                min: body.at(1).float(),
+                max: body.at(2).float(),
+            },
+            "lerp" => Def::Lerp {
+                alpha: self.function(body.at(0)),
+                first: self.function(body.at(1)),
+                second: self.function(body.at(2)),
+            },
             "range_choice" => Def::RangeChoice {
                 input: self.function(body.at(0)),
                 min: body.at(1).float(),
@@ -130,13 +171,29 @@ impl<'r> Density<'r> {
             "interval_select" => Def::IntervalSelect {
                 input: self.function(body.at(0)),
                 thresholds: leak::slice(body.at(1).items().iter().map(Value::float).collect()),
-                functions: leak::slice(body.at(2).items().iter().map(|function| self.function(function)).collect()),
+                functions: leak::slice(
+                    body.at(2)
+                        .items()
+                        .iter()
+                        .map(|function| self.function(function))
+                        .collect(),
+                ),
             },
             "cache" => Def::Cache(self.function(body.at(0))),
             "blend_density" => Def::BlendDensity(self.function(body.at(0))),
-            "upscale" => Def::Upscale { input: self.function(body.at(0)), axes: [1, 2, 3].map(|field| upscale_axis(body.at(field))) },
-            "domain_warp" => Def::DomainWarp { input: self.function(body.at(0)), offsets: [1, 2, 3].map(|field| self.function(body.at(field))) },
-            "slice" => Def::Slice { axis: axis(body.at(0)), coordinate: body.at(1).int(), input: self.function(body.at(2)) },
+            "upscale" => Def::Upscale {
+                input: self.function(body.at(0)),
+                axes: [1, 2, 3].map(|field| upscale_axis(body.at(field))),
+            },
+            "domain_warp" => Def::DomainWarp {
+                input: self.function(body.at(0)),
+                offsets: [1, 2, 3].map(|field| self.function(body.at(field))),
+            },
+            "slice" => Def::Slice {
+                axis: axis(body.at(0)),
+                coordinate: body.at(1).int(),
+                input: self.function(body.at(2)),
+            },
             "find_top_surface" => Def::FindTopSurface {
                 density: self.function(body.at(0)),
                 upper_bound: self.function(body.at(1)),
@@ -164,7 +221,11 @@ impl<'r> Density<'r> {
                         .at(1)
                         .items()
                         .iter()
-                        .map(|point| SplinePoint { location: point.at(0).float(), value: self.spline(point.at(1)), derivative: point.at(2).float() })
+                        .map(|point| SplinePoint {
+                            location: point.at(0).float(),
+                            value: self.spline(point.at(1)),
+                            derivative: point.at(2).float(),
+                        })
                         .collect(),
                 ),
             },
@@ -245,7 +306,10 @@ fn upscale_axis(value: &Value) -> UpscaleAxis {
         "interpolate_cubic" => UpscaleMode::InterpolateCubic,
         _ => UpscaleMode::BSplineCubic,
     };
-    UpscaleAxis { mode, cell_size: value.at(1).int() }
+    UpscaleAxis {
+        mode,
+        cell_size: value.at(1).int(),
+    }
 }
 
 fn axis(value: &Value) -> Axis {

@@ -48,7 +48,10 @@ fn decimal(sign: &str, scientific: &str) -> String {
     }
     let point = exponent + 1;
     if point <= 0 {
-        return format!("{sign}0.{}{digits}", "0".repeat(point.unsigned_abs() as usize));
+        return format!(
+            "{sign}0.{}{digits}",
+            "0".repeat(point.unsigned_abs() as usize)
+        );
     }
     let point = point as usize;
     if point >= digits.len() {
@@ -68,7 +71,11 @@ pub fn format_fixed(value: f64, precision: usize) -> String {
         .split_once('e')
         .expect("scientific formatting has an exponent");
     let exponent: i32 = exponent.parse().expect("the exponent is a number");
-    let mut digits: Vec<u8> = mantissa.bytes().filter(|&byte| byte != b'.').map(|byte| byte - b'0').collect();
+    let mut digits: Vec<u8> = mantissa
+        .bytes()
+        .filter(|&byte| byte != b'.')
+        .map(|byte| byte - b'0')
+        .collect();
     let mut point = exponent + 1;
     if point <= 0 {
         let mut padded = vec![0; point.unsigned_abs() as usize + 1];
@@ -85,7 +92,10 @@ pub fn format_fixed(value: f64, precision: usize) -> String {
         digits.insert(0, 1);
         whole += 1;
     }
-    let text: String = digits.iter().map(|&digit| char::from(b'0' + digit)).collect();
+    let text: String = digits
+        .iter()
+        .map(|&digit| char::from(b'0' + digit))
+        .collect();
     if precision == 0 {
         format!("{sign}{text}")
     } else {
@@ -106,13 +116,21 @@ fn increment(digits: &mut [u8]) -> bool {
 
 pub fn round_float(value: f32) -> i32 {
     let floor = value.floor();
-    let rounded = if value - floor >= 0.5 { floor + 1.0 } else { floor };
+    let rounded = if value - floor >= 0.5 {
+        floor + 1.0
+    } else {
+        floor
+    };
     rounded as i32
 }
 
 pub fn round_double(value: f64) -> i64 {
     let floor = value.floor();
-    let rounded = if value - floor >= 0.5 { floor + 1.0 } else { floor };
+    let rounded = if value - floor >= 0.5 {
+        floor + 1.0
+    } else {
+        floor
+    };
     rounded as i64
 }
 

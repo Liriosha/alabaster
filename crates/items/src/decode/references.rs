@@ -18,21 +18,27 @@ pub fn identifier(tag: &Tag) -> DataResult<'_, String> {
 fn read<'a>(text: String) -> DataResult<'a, String> {
     match identifiers::read(&text) {
         Ok(id) => DataResult::Success(id),
-        Err(reason) => DataResult::error(move || format!("Not a valid resource location: {text} {reason}")),
+        Err(reason) => {
+            DataResult::error(move || format!("Not a valid resource location: {text} {reason}"))
+        }
     }
 }
 
 pub fn lookup_built_in<'a>(registry: &'static str, name: String) -> DataResult<'a, u32> {
     match registries::id_of(registry, &name) {
         Some(id) => DataResult::Success(id),
-        None => DataResult::error(move || format!("Unknown registry key in ResourceKey[minecraft:root / {registry}]: {name}")),
+        None => DataResult::error(move || {
+            format!("Unknown registry key in ResourceKey[minecraft:root / {registry}]: {name}")
+        }),
     }
 }
 
 fn lookup_element<'a>(registry: &'static str, name: String) -> DataResult<'a, u32> {
     match registries::id_of(registry, &name) {
         Some(id) => DataResult::Success(id),
-        None => DataResult::error(move || format!("Failed to get element {name} from registry {registry}")),
+        None => DataResult::error(move || {
+            format!("Failed to get element {name} from registry {registry}")
+        }),
     }
 }
 
@@ -62,20 +68,29 @@ pub fn reference<'a>(registry: &'static str, tag: &'a Tag) -> DataResult<'a, Val
         .map(Value::Reference)
 }
 
-pub fn holder<'a>(context: &dyn Context, registry: &'static str, inline: &Schema, tag: &'a Tag) -> DataResult<'a, Value> {
+pub fn holder<'a>(
+    context: &dyn Context,
+    registry: &'static str,
+    inline: &Schema,
+    tag: &'a Tag,
+) -> DataResult<'a, Value> {
     match identifier(tag) {
         DataResult::Success(name) => lookup_element(registry, name).map(Value::Reference),
-        DataResult::Error(..) => decode(context, inline, tag).map(|value| Value::Inline(Box::new(value))),
+        DataResult::Error(..) => {
+            decode(context, inline, tag).map(|value| Value::Inline(Box::new(value)))
+        }
     }
 }
 
 pub fn holder_set<'a>(registry: &'static str, tag: &'a Tag) -> DataResult<'a, Value> {
     let direct = || {
-        either(codec::list(tag, |tag| set_element(registry, tag)), || set_element(registry, tag))
-            .map(|entries| match entries {
-                Either::Left(entries) => Value::List(entries),
-                Either::Right(entry) => Value::List(vec![entry]),
-            })
+        either(codec::list(tag, |tag| set_element(registry, tag)), || {
+            set_element(registry, tag)
+        })
+        .map(|entries| match entries {
+            Either::Left(entries) => Value::List(entries),
+            Either::Right(entry) => Value::List(vec![entry]),
+        })
     };
     either(tag_name(tag), direct).flat_map(move |set| match set {
         Either::Left(name) => {

@@ -75,7 +75,10 @@ impl IntegerLiteral<'_> {
     }
 
     pub fn value(&self, width: Width) -> Result<i64, Problem> {
-        let signed = self.suffix.signed.unwrap_or(matches!(self.base, Base::Decimal));
+        let signed = self
+            .suffix
+            .signed
+            .unwrap_or(matches!(self.base, Base::Decimal));
         if !signed && self.negative {
             return Err(Problem::Plain(EXPECTED_NON_NEGATIVE_NUMBER));
         }
@@ -85,21 +88,26 @@ impl IntegerLiteral<'_> {
             Base::Decimal => 10,
             Base::Hex => 16,
         };
-        let parsed = if signed {
-            match width {
-                Width::Byte => java_small(&text, radix, i8::MIN.into(), i8::MAX.into()),
-                Width::Short => java_small(&text, radix, i16::MIN.into(), i16::MAX.into()),
-                Width::Int => java_int(&text, radix).map(i64::from),
-                Width::Long => java_long(&text, radix),
-            }
-        } else {
-            match width {
-                Width::Byte => unsigned_small(&text, radix, u8::BITS).map(|value| i64::from(value as u8 as i8)),
-                Width::Short => unsigned_small(&text, radix, u16::BITS).map(|value| i64::from(value as u16 as i16)),
-                Width::Int => unsigned(&text, radix, u32::MAX.into(), "int").map(|value| i64::from(value as u32 as i32)),
-                Width::Long => unsigned(&text, radix, u64::MAX.into(), "long").map(|value| value as u64 as i64),
-            }
-        };
+        let parsed =
+            if signed {
+                match width {
+                    Width::Byte => java_small(&text, radix, i8::MIN.into(), i8::MAX.into()),
+                    Width::Short => java_small(&text, radix, i16::MIN.into(), i16::MAX.into()),
+                    Width::Int => java_int(&text, radix).map(i64::from),
+                    Width::Long => java_long(&text, radix),
+                }
+            } else {
+                match width {
+                    Width::Byte => unsigned_small(&text, radix, u8::BITS)
+                        .map(|value| i64::from(value as u8 as i8)),
+                    Width::Short => unsigned_small(&text, radix, u16::BITS)
+                        .map(|value| i64::from(value as u16 as i16)),
+                    Width::Int => unsigned(&text, radix, u32::MAX.into(), "int")
+                        .map(|value| i64::from(value as u32 as i32)),
+                    Width::Long => unsigned(&text, radix, u64::MAX.into(), "long")
+                        .map(|value| value as u64 as i64),
+                }
+            };
         parsed.map_err(|message| Problem::With(NUMBER_PARSE_FAILURE, message))
     }
 
@@ -149,7 +157,9 @@ fn java_long(text: &str, radix: u32) -> Result<i64, String> {
 fn java_small(text: &str, radix: u32, min: i64, max: i64) -> Result<i64, String> {
     let value = i64::from(java_int(text, radix)?);
     if value < min || value > max {
-        return Err(format!("Value out of range. Value:\"{text}\" Radix:{radix}"));
+        return Err(format!(
+            "Value out of range. Value:\"{text}\" Radix:{radix}"
+        ));
     }
     Ok(value)
 }
@@ -178,7 +188,11 @@ pub fn sign(state: &mut State) -> Option<bool> {
     None
 }
 
-fn numeral<'a>(state: &mut State<'a>, accepted: fn(char) -> bool, missing: &'static str) -> Option<&'a str> {
+fn numeral<'a>(
+    state: &mut State<'a>,
+    accepted: fn(char) -> bool,
+    missing: &'static str,
+) -> Option<&'a str> {
     let mark = state.cursor;
     state.skip_whitespace();
     let start = state.cursor;
@@ -199,15 +213,27 @@ fn numeral<'a>(state: &mut State<'a>, accepted: fn(char) -> bool, missing: &'sta
 }
 
 pub fn decimal<'a>(state: &mut State<'a>) -> Option<&'a str> {
-    numeral(state, |c| c.is_ascii_digit() || c == UNDERSCORE, EXPECTED_DECIMAL_NUMERAL)
+    numeral(
+        state,
+        |c| c.is_ascii_digit() || c == UNDERSCORE,
+        EXPECTED_DECIMAL_NUMERAL,
+    )
 }
 
 fn hex<'a>(state: &mut State<'a>) -> Option<&'a str> {
-    numeral(state, |c| c.is_ascii_hexdigit() || c == UNDERSCORE, EXPECTED_HEX_NUMERAL)
+    numeral(
+        state,
+        |c| c.is_ascii_hexdigit() || c == UNDERSCORE,
+        EXPECTED_HEX_NUMERAL,
+    )
 }
 
 fn binary<'a>(state: &mut State<'a>) -> Option<&'a str> {
-    numeral(state, |c| matches!(c, '0' | '1' | UNDERSCORE), EXPECTED_BINARY_NUMERAL)
+    numeral(
+        state,
+        |c| matches!(c, '0' | '1' | UNDERSCORE),
+        EXPECTED_BINARY_NUMERAL,
+    )
 }
 
 fn width(state: &mut State) -> Option<Width> {
@@ -407,7 +433,9 @@ fn create_float(negative: bool, parts: &FloatParts) -> Result<Tag, Problem> {
     let failure = || Problem::With(NUMBER_PARSE_FAILURE, for_input_string(&text, 10));
     let tag = match parts.kind {
         Some(FloatKind::Float) => Tag::from_float(text.parse::<f32>().map_err(|_| failure())?),
-        Some(FloatKind::Double) | None => Tag::from_double(text.parse::<f64>().map_err(|_| failure())?),
+        Some(FloatKind::Double) | None => {
+            Tag::from_double(text.parse::<f64>().map_err(|_| failure())?)
+        }
     };
     let finite = match tag {
         Tag::Float(value) => value.is_finite(),

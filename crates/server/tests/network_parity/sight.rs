@@ -32,21 +32,62 @@ fn meet(party: &mut Party<'_>) {
     party.join(STRIDER);
     party.step(STRIDER, "shortens view", &[short_view()]);
     party.step(STRIDER, "turns", &moving(None, Some(TURN), true));
-    party.step(STRIDER, "stops flying", &[play::player_abilities_request(false)]);
-    party.step(STRIDER, "hops", &moving(Some([START_X, GROUND + HOP, LANE_Z]), None, false));
-    party.step(STRIDER, "lands", &moving(Some([START_X, GROUND, LANE_Z]), None, true));
-    party.step(STRIDER, "sneaks", &[play::player_input(true), play::client_tick_end()]);
+    party.step(
+        STRIDER,
+        "stops flying",
+        &[play::player_abilities_request(false)],
+    );
+    party.step(
+        STRIDER,
+        "hops",
+        &moving(Some([START_X, GROUND + HOP, LANE_Z]), None, false),
+    );
+    party.step(
+        STRIDER,
+        "lands",
+        &moving(Some([START_X, GROUND, LANE_Z]), None, true),
+    );
+    party.step(
+        STRIDER,
+        "sneaks",
+        &[play::player_input(true), play::client_tick_end()],
+    );
     let crept = START_X + CREEP;
-    party.step(STRIDER, "creeps", &moving(Some([crept, GROUND, LANE_Z]), None, true));
+    party.step(
+        STRIDER,
+        "creeps",
+        &moving(Some([crept, GROUND, LANE_Z]), None, true),
+    );
     party.step(STRIDER, "punches", &[punch()]);
-    party.step(STRIDER, "draws a sword", &[play::set_carried_item(SWORD_SLOT)]);
-    party.step(STRIDER, "stands up", &[play::player_input(false), play::client_tick_end()]);
-    party.step(STRIDER, "takes off", &[play::player_abilities_request(true)]);
+    party.step(
+        STRIDER,
+        "draws a sword",
+        &[play::set_carried_item(SWORD_SLOT)],
+    );
+    party.step(
+        STRIDER,
+        "stands up",
+        &[play::player_input(false), play::client_tick_end()],
+    );
+    party.step(
+        STRIDER,
+        "takes off",
+        &[play::player_abilities_request(true)],
+    );
     for stride in (1..=STRIDES).chain((0..STRIDES).rev()) {
         let x = crept + STRIDE * f64::from(stride);
-        party.step(STRIDER, &format!("flies to {x}"), &moving(Some([x, GROUND, LANE_Z]), None, true));
+        party.step(
+            STRIDER,
+            &format!("flies to {x}"),
+            &moving(Some([x, GROUND, LANE_Z]), None, true),
+        );
         if stride == STRIDES {
-            party.step_for(STRIDER, "hovers while the world generates", &[play::client_tick_end()], GENERATION);
+            party.step_for(
+                STRIDER,
+                "hovers while the world generates",
+                &[play::client_tick_end()],
+                GENERATION,
+            );
         }
     }
     party.step(WATCHER, "punches", &[punch()]);
@@ -61,7 +102,11 @@ pub fn short_view() -> Vec<u8> {
     packet
 }
 
-pub(super) fn moving(position: Option<[f64; 3]>, rotation: Option<[f32; 2]>, on_ground: bool) -> [Vec<u8>; 2] {
+pub(super) fn moving(
+    position: Option<[f64; 3]>,
+    rotation: Option<[f32; 2]>,
+    on_ground: bool,
+) -> [Vec<u8>; 2] {
     let movement = MovePlayer {
         position,
         rotation,

@@ -1,4 +1,7 @@
-use super::{Hit, MobAttack, MobKind, aquatic, axolotl, chicken, fauna, frog, hostile, mob_mut, rabbit, sheep, state};
+use super::{
+    Hit, MobAttack, MobKind, aquatic, axolotl, chicken, fauna, frog, hostile, mob_mut, rabbit,
+    sheep, state,
+};
 use crate::game::entities::data::SynchedData;
 use crate::game::entities::entity::{Behavior, Entity};
 use crate::game::entities::game_event;
@@ -8,11 +11,21 @@ const ENTITY_PLACE: &str = "minecraft:entity_place";
 const EAT: &str = "minecraft:eat";
 
 pub fn pushed_by_fluid(entity: &Entity) -> bool {
-    aquatic::pushed_by_fluid(entity) && super::drowned::pushed_by_fluid(entity) && !fauna::is_turtle(entity) && !frog::is_frog(entity) && !axolotl::is_axolotl(entity) && !super::nautilus::is_nautilus(entity)
+    aquatic::pushed_by_fluid(entity)
+        && super::drowned::pushed_by_fluid(entity)
+        && !fauna::is_turtle(entity)
+        && !frog::is_frog(entity)
+        && !axolotl::is_axolotl(entity)
+        && !super::nautilus::is_nautilus(entity)
 }
 
 pub fn hatched(entity: &mut Entity, baby: bool, home: Option<[i32; 3]>, persistent: bool) {
-    let Entity { behavior, data, kind, .. } = entity;
+    let Entity {
+        behavior,
+        data,
+        kind,
+        ..
+    } = entity;
     let Behavior::Mob(mob) = behavior else {
         return;
     };
@@ -29,14 +42,23 @@ pub fn make_baby(entity: &mut Entity) {
     if hostile::is_cube(entity) {
         hostile::set_cube_size(entity, 1, true, &mut Vec::new());
     }
-    let Entity { behavior, data, kind, .. } = entity;
+    let Entity {
+        behavior,
+        data,
+        kind,
+        ..
+    } = entity;
     let Behavior::Mob(mob) = behavior else {
         return;
     };
     match &mut mob.kind {
         MobKind::Zombie(zombie) => zombie.set_baby(data, &mut mob.living, true),
-        MobKind::Nether(super::nether::Nether::Piglin(piglin)) => piglin.set_baby(true, data, &mut mob.living.attributes),
-        MobKind::Nether(super::nether::Nether::Zoglin(zoglin)) => zoglin.set_baby(true, data, &mut mob.living.attributes),
+        MobKind::Nether(super::nether::Nether::Piglin(piglin)) => {
+            piglin.set_baby(true, data, &mut mob.living.attributes)
+        }
+        MobKind::Nether(super::nether::Nether::Zoglin(zoglin)) => {
+            zoglin.set_baby(true, data, &mut mob.living.attributes)
+        }
         other => {
             if let Some(ageable) = other.ageable_mut() {
                 ageable.set_age(data, super::ageable::baby_start_age(*kind));
@@ -55,7 +77,9 @@ pub fn set_frog_variant(data: &mut SynchedData, id: u32) {
 
 pub fn grew_up(entity: &Entity, was_baby: bool) -> Vec<crate::game::entities::tick::Effect> {
     let mut effects = Vec::new();
-    let Some(mob) = state(entity).filter(|mob| was_baby && !mob.baby() && mob.kind.ageable().is_some()) else {
+    let Some(mob) =
+        state(entity).filter(|mob| was_baby && !mob.baby() && mob.kind.ageable().is_some())
+    else {
         return effects;
     };
     let keeps_seat = matches!(mob.kind, MobKind::Goat(_)) || super::nether::is_hoglin(entity);
@@ -63,7 +87,9 @@ pub fn grew_up(entity: &Entity, was_baby: bool) -> Vec<crate::game::entities::ti
         effects.push(crate::game::entities::tick::Effect::Outgrew);
     }
     if fauna::is_turtle(entity) {
-        effects.push(crate::game::entities::tick::Effect::Gift(fauna::TURTLE_GROW_TABLE));
+        effects.push(crate::game::entities::tick::Effect::Gift(
+            fauna::TURTLE_GROW_TABLE,
+        ));
     }
     effects
 }
@@ -76,14 +102,28 @@ pub fn attack_sound(entity: &mut Entity) -> Option<(Footstep, i32)> {
         .or_else(|| super::hostile::creaking_attack_sound(entity))
 }
 
-pub fn on_hit(entity: &mut Entity, (difficulty, world_difficulty): (f32, u8), attack: &MobAttack) -> Hit {
+pub fn on_hit(
+    entity: &mut Entity,
+    (difficulty, world_difficulty): (f32, u8),
+    attack: &MobAttack,
+) -> Hit {
     if let Some(sound) = attack_sound(entity) {
-        return Hit { sound: Some(sound), ..Hit::default() };
+        return Hit {
+            sound: Some(sound),
+            ..Hit::default()
+        };
     }
-    let Entity { random, behavior, .. } = entity;
+    let Entity {
+        random, behavior, ..
+    } = entity;
     match &mob_mut(behavior).kind {
-        MobKind::Zombie(zombie) => zombie.on_hit(random, difficulty, attack.empty_hand, attack.on_fire),
-        MobKind::Hostile(hostile) => Hit { inflicted: hostile.hit_effect(world_difficulty), ..Hit::default() },
+        MobKind::Zombie(zombie) => {
+            zombie.on_hit(random, difficulty, attack.empty_hand, attack.on_fire)
+        }
+        MobKind::Hostile(hostile) => Hit {
+            inflicted: hostile.hit_effect(world_difficulty),
+            ..Hit::default()
+        },
         _ => Hit::default(),
     }
 }
@@ -111,14 +151,22 @@ pub fn mark_sheared(entity: &mut Entity) {
 
 pub fn laid(entity: &mut Entity, laid: bool) -> Vec<crate::game::entities::tick::Effect> {
     let placed = laid.then(|| game_event(entity, ENTITY_PLACE));
-    let Entity { data, random, behavior, body, .. } = entity;
+    let Entity {
+        data,
+        random,
+        behavior,
+        body,
+        ..
+    } = entity;
     let Behavior::Mob(mob) = behavior else {
         return Vec::new();
     };
     let MobKind::Chicken(chicken) = &mut mob.kind else {
         return Vec::new();
     };
-    let sound = laid.then(|| chicken::egg_sound(data, random, body.position)).flatten();
+    let sound = laid
+        .then(|| chicken::egg_sound(data, random, body.position))
+        .flatten();
     chicken.egg_time = chicken::next_egg_time(random);
     sound.into_iter().chain(placed).collect()
 }

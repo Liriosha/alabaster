@@ -35,7 +35,10 @@ impl Chain {
                 }
             })
             .collect();
-        let node = links.executable.command.expect("flattened chains end in a command");
+        let node = links
+            .executable
+            .command
+            .expect("flattened chains end in a command");
         Chain {
             stages,
             custom_executor: COMMANDS.custom_executor(node),

@@ -14,7 +14,11 @@ const COOKIE: i16 = 0;
 const SEEDS: i16 = 1;
 const EMPTY: i16 = 8;
 
-const SETUP: &[&str] = &["give @s minecraft:cookie", "give @s minecraft:wheat_seeds", "gamerule mob_drops false"];
+const SETUP: &[&str] = &[
+    "give @s minecraft:cookie",
+    "give @s minecraft:wheat_seeds",
+    "gamerule mob_drops false",
+];
 
 fn aviary() -> Vec<String> {
     let owner = uuid_array(OPERATOR);
@@ -29,7 +33,10 @@ fn aviary() -> Vec<String> {
     ]
 }
 
-const BLOWS: &[&str] = &["damage @e[tag=hit,limit=1] 1 minecraft:generic", "damage Percher 1 minecraft:generic"];
+const BLOWS: &[&str] = &[
+    "damage @e[tag=hit,limit=1] 1 minecraft:generic",
+    "damage Percher 1 minecraft:generic",
+];
 const LOOKS: &[&str] = &[
     "data get entity @e[tag=perched,limit=1] Sitting",
     "data get entity @e[tag=flying,limit=1] Sitting",
@@ -61,11 +68,36 @@ fn aviary_scene(party: &mut Party<'_>) {
     let aviary = aviary();
     let aviary: Vec<&str> = aviary.iter().map(String::as_str).collect();
     let parrots = commands(party, &aviary, SETTLE);
-    party.step_for(OPERATOR, "orders a perched parrot to sit", &[select(EMPTY), use_on(parrots[0])], SETTLE);
-    party.step_for(OPERATOR, "taps a flying parrot", &[use_on(parrots[1])], SETTLE);
-    party.step_for(OPERATOR, "taps a stranger's parrot", &[use_on(parrots[2])], SETTLE);
-    party.step_for(OPERATOR, "offers seeds to a tame parrot", &[select(SEEDS), use_on(parrots[5])], SETTLE);
-    party.step_for(OPERATOR, "feeds a parrot a cookie", &[select(COOKIE), use_on(parrots[3])], DYING);
+    party.step_for(
+        OPERATOR,
+        "orders a perched parrot to sit",
+        &[select(EMPTY), use_on(parrots[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "taps a flying parrot",
+        &[use_on(parrots[1])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "taps a stranger's parrot",
+        &[use_on(parrots[2])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "offers seeds to a tame parrot",
+        &[select(SEEDS), use_on(parrots[5])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "feeds a parrot a cookie",
+        &[select(COOKIE), use_on(parrots[3])],
+        DYING,
+    );
     commands(party, BLOWS, SETTLE);
     commands(party, LOOKS, SETTLE);
 }

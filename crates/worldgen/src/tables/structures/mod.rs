@@ -45,21 +45,36 @@ pub struct Structures<'r, 'b, 'f> {
 }
 
 fn ids(registry: &LoadedRegistry) -> HashMap<&str, u16> {
-    registry.entries.iter().enumerate().map(|(index, entry)| (entry.id.as_str(), index as u16)).collect()
+    registry
+        .entries
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| (entry.id.as_str(), index as u16))
+        .collect()
 }
 
 fn collect_corner_functions(element: &ElementDef, functions: &mut Vec<DefId>) {
     if let ElementDef::List { elements, .. } = element {
-        elements.iter().for_each(|inner| collect_corner_functions(inner, functions));
+        elements
+            .iter()
+            .for_each(|inner| collect_corner_functions(inner, functions));
     }
-    for predicate in element.corner_constraint().and_then(|constraint| constraint.predicates).unwrap_or_default() {
+    for predicate in element
+        .corner_constraint()
+        .and_then(|constraint| constraint.predicates)
+        .unwrap_or_default()
+    {
         if !functions.contains(&predicate.function) {
             functions.push(predicate.function);
         }
     }
 }
 
-pub fn structure_tables<'r>(sources: StructureSources<'r>, features: &mut Features<'r, '_>, density: &mut Density<'r>) -> StructureTables {
+pub fn structure_tables<'r>(
+    sources: StructureSources<'r>,
+    features: &mut Features<'r, '_>,
+    density: &mut Density<'r>,
+) -> StructureTables {
     let mut builder = Structures {
         features,
         density,
@@ -80,13 +95,30 @@ pub fn structure_tables<'r>(sources: StructureSources<'r>, features: &mut Featur
         let structure = builder.structure(&entry.id, &entry.value);
         builder.structures.push(structure);
     }
-    let sets = sources.sets.entries.iter().map(|entry| builder.set(&entry.id, &entry.value)).collect();
-    let pool_names = sources.pools.entries.iter().map(|entry| intern(&entry.id)).collect();
+    let sets = sources
+        .sets
+        .entries
+        .iter()
+        .map(|entry| builder.set(&entry.id, &entry.value))
+        .collect();
+    let pool_names = sources
+        .pools
+        .entries
+        .iter()
+        .map(|entry| intern(&entry.id))
+        .collect();
     let mut corner_functions = Vec::new();
     for element in builder.pools.iter().flat_map(|pool| pool.elements) {
         collect_corner_functions(element, &mut corner_functions);
     }
-    StructureTables { structures: builder.structures, sets, pools: builder.pools, pool_index: builder.pool_index, pool_names, corner_functions }
+    StructureTables {
+        structures: builder.structures,
+        sets,
+        pools: builder.pools,
+        pool_index: builder.pool_index,
+        pool_names,
+        corner_functions,
+    }
 }
 
 impl Structures<'_, '_, '_> {
@@ -94,7 +126,16 @@ impl Structures<'_, '_, '_> {
         match value {
             Value::TagSet(tag) => BiomeSetDef::Tag(leak::text(tag)),
             listed => BiomeSetDef::List(leak::slice(
-                listed.items().iter().map(|item| *self.biome_ids.get(item.text()).unwrap_or_else(|| panic!("the biome {} is bound", item.text()))).collect(),
+                listed
+                    .items()
+                    .iter()
+                    .map(|item| {
+                        *self
+                            .biome_ids
+                            .get(item.text())
+                            .unwrap_or_else(|| panic!("the biome {} is bound", item.text()))
+                    })
+                    .collect(),
             )),
         }
     }

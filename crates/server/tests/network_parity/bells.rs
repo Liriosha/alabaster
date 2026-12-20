@@ -50,7 +50,8 @@ const HEADS: &[&str] = &[
     "setblock 83 -60 96 redstone_block",
 ];
 
-const GLOWING: &str = "execute if entity @e[type=pillager,nbt={active_effects:[{id:\"minecraft:glowing\"}]}]";
+const GLOWING: &str =
+    "execute if entity @e[type=pillager,nbt={active_effects:[{id:\"minecraft:glowing\"}]}]";
 
 const RESONATING: &[&str] = &[
     "tick freeze",

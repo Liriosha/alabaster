@@ -2,10 +2,10 @@ use std::sync::OnceLock;
 
 use calcite_data::{Block, BlockState};
 
-use crate::feature::level::FeatureLevel;
 use crate::biome::Biome;
 use crate::chunk::HeightmapKind;
 use crate::feature::defs::biome_features;
+use crate::feature::level::FeatureLevel;
 use crate::feature::survive::can_survive;
 use crate::feature::traits::FluidKind;
 use crate::temperature::warm_enough_to_rain;
@@ -20,7 +20,11 @@ struct Known {
 fn known() -> &'static Known {
     static KNOWN: OnceLock<Known> = OnceLock::new();
     KNOWN.get_or_init(|| {
-        let state = |name: &str| Block::from_name(name).unwrap_or_else(|| panic!("{name} is a block")).default_state();
+        let state = |name: &str| {
+            Block::from_name(name)
+                .unwrap_or_else(|| panic!("{name} is a block"))
+                .default_state()
+        };
         Known {
             ice: state("minecraft:ice"),
             snow: state("minecraft:snow"),
@@ -28,7 +32,11 @@ fn known() -> &'static Known {
     })
 }
 
-pub fn place<L: FeatureLevel>(region: &mut L, random: &mut L::Random, [origin_x, _, origin_z]: [i32; 3]) -> bool {
+pub fn place<L: FeatureLevel>(
+    region: &mut L,
+    random: &mut L::Random,
+    [origin_x, _, origin_z]: [i32; 3],
+) -> bool {
     let known = known();
     for dx in 0..16 {
         for dz in 0..16 {
@@ -54,7 +62,9 @@ pub fn place<L: FeatureLevel>(region: &mut L, random: &mut L::Random, [origin_x,
 }
 
 pub fn should_freeze<L: FeatureLevel>(region: &L, biome: Biome, position: [i32; 3]) -> bool {
-    if warm_enough_to_rain(biome, position, region.sea_level()) || region.is_outside_build_height(position[1]) {
+    if warm_enough_to_rain(biome, position, region.sea_level())
+        || region.is_outside_build_height(position[1])
+    {
         return false;
     }
     if region.block_light(position) >= MAX_FREEZE_LIGHT {
@@ -65,13 +75,18 @@ pub fn should_freeze<L: FeatureLevel>(region: &L, biome: Biome, position: [i32; 
 }
 
 fn should_snow<L: FeatureLevel>(region: &L, biome: Biome, position: [i32; 3]) -> bool {
-    if !biome_features(biome).precipitation || warm_enough_to_rain(biome, position, region.sea_level()) {
+    if !biome_features(biome).precipitation
+        || warm_enough_to_rain(biome, position, region.sea_level())
+    {
         return false;
     }
-    if region.is_outside_build_height(position[1]) || region.block_light(position) >= MAX_FREEZE_LIGHT {
+    if region.is_outside_build_height(position[1])
+        || region.block_light(position) >= MAX_FREEZE_LIGHT
+    {
         return false;
     }
     let known = known();
     let state = region.block(position);
-    (state.is_air() || state.block() == known.snow.block()) && can_survive(known.snow, region, position)
+    (state.is_air() || state.block() == known.snow.block())
+        && can_survive(known.snow, region, position)
 }

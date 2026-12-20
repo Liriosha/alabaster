@@ -7,15 +7,17 @@ mod precipitation;
 
 use std::sync::LazyLock;
 
-use calcite_data::game_rule_ids::{MAX_SNOW_ACCUMULATION_HEIGHT, RANDOM_TICK_SPEED, SPAWN_MOBS, SPAWN_MONSTERS, SPREAD_VINES};
+use calcite_data::game_rule_ids::{
+    MAX_SNOW_ACCUMULATION_HEIGHT, RANDOM_TICK_SPEED, SPAWN_MOBS, SPAWN_MONSTERS, SPREAD_VINES,
+};
 use calcite_data::{Block, BlockState, RandomTickRule};
 use calcite_random::RandomSource;
 use calcite_world::GameRules;
 
 use super::blocks::Pos;
 
-pub use climate::Precipitation;
 use super::{Level, Slot};
+pub use climate::Precipitation;
 
 const POSITION_MULTIPLIER: i32 = 3;
 const POSITION_INCREMENT: i32 = 1_013_904_223;
@@ -31,7 +33,11 @@ struct Known {
 
 fn known() -> &'static Known {
     static KNOWN: LazyLock<Known> = LazyLock::new(|| {
-        let state = |name: &str| Block::from_name(name).unwrap_or_else(|| panic!("{name} is a vanilla block")).default_state();
+        let state = |name: &str| {
+            Block::from_name(name)
+                .unwrap_or_else(|| panic!("{name} is a vanilla block"))
+                .default_state()
+        };
         Known {
             ice: state("minecraft:ice"),
             snow: state("minecraft:snow"),
@@ -43,9 +49,15 @@ fn known() -> &'static Known {
 }
 
 fn advance(rand_value: &mut i32) -> [i32; 3] {
-    *rand_value = rand_value.wrapping_mul(POSITION_MULTIPLIER).wrapping_add(POSITION_INCREMENT);
+    *rand_value = rand_value
+        .wrapping_mul(POSITION_MULTIPLIER)
+        .wrapping_add(POSITION_INCREMENT);
     let value = *rand_value >> 2;
-    [value & SECTION_MASK, value >> 16 & SECTION_MASK, value >> 8 & SECTION_MASK]
+    [
+        value & SECTION_MASK,
+        value >> 16 & SECTION_MASK,
+        value >> 8 & SECTION_MASK,
+    ]
 }
 
 struct SectionWalk {
@@ -58,7 +70,12 @@ struct SectionWalk {
 }
 
 impl SectionWalk {
-    fn next_ticking(&mut self, chunk: &calcite_world::Chunk, rand_value: &mut i32, speed: i32) -> Option<(BlockState, Pos)> {
+    fn next_ticking(
+        &mut self,
+        chunk: &calcite_world::Chunk,
+        rand_value: &mut i32,
+        speed: i32,
+    ) -> Option<(BlockState, Pos)> {
         while self.index < self.sections {
             let Some(section) = chunk.sections.get(self.index) else {
                 self.index += 1;
@@ -78,7 +95,13 @@ impl SectionWalk {
             while *remaining > 0 {
                 *remaining -= 1;
                 let [dx, dy, dz] = advance(rand_value);
-                let state = BlockState::from_id(section.blocks.get(((dy as usize) << 8) | ((dz as usize) << 4) | (dx as usize)) as u16).unwrap_or(BlockState::AIR);
+                let state = BlockState::from_id(
+                    section
+                        .blocks
+                        .get(((dy as usize) << 8) | ((dz as usize) << 4) | (dx as usize))
+                        as u16,
+                )
+                .unwrap_or(BlockState::AIR);
                 if state.is_randomly_ticking() {
                     return Some((state, [self.min_x + dx, y + dy, self.min_z + dz]));
                 }
@@ -120,9 +143,17 @@ impl Level {
         if rules.speed <= 0 {
             return;
         }
-        let mut walk = SectionWalk { index: 0, remaining: None, sections: self.dimension_type.section_count(), min_section: self.min_y() >> 4, min_x, min_z };
+        let mut walk = SectionWalk {
+            index: 0,
+            remaining: None,
+            sections: self.dimension_type.section_count(),
+            min_section: self.min_y() >> 4,
+            min_x,
+            min_z,
+        };
         while let Some(Slot::Loaded { chunk, .. }) = self.chunks.get(&(chunk_x, chunk_z)) {
-            let Some((state, pos)) = walk.next_ticking(chunk, &mut self.rand_value, rules.speed) else {
+            let Some((state, pos)) = walk.next_ticking(chunk, &mut self.rand_value, rules.speed)
+            else {
                 return;
             };
             self.random_tick(state, pos, rules);
@@ -174,7 +205,9 @@ impl Level {
             RandomTickRule::FlowerPot => self.potted_eyeblossom_random_tick(state, pos),
             RandomTickRule::TurtleEgg => self.turtle_egg_random_tick(state, pos),
             RandomTickRule::DriedGhast => self.dried_ghast_random_tick(state, pos),
-            RandomTickRule::NetherPortal => self.nether_portal_random_tick(pos, rules.spawning_monsters),
+            RandomTickRule::NetherPortal => {
+                self.nether_portal_random_tick(pos, rules.spawning_monsters)
+            }
             RandomTickRule::None => {}
         }
     }

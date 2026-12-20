@@ -1,5 +1,5 @@
-use calcite_data::{BlockState, Direction};
 use crate::crash_report::{TICKING_BLOCK_ENTITY, TICKING_WORLD, crash};
+use calcite_data::{BlockState, Direction};
 use calcite_items::{ItemStack, Patch};
 
 use super::super::Level;
@@ -35,17 +35,26 @@ pub(super) fn gives(state: BlockState, stack: &ItemStack, face: Direction) -> bo
 
 pub(super) fn thrown_title(from: Option<Inventory>) -> &'static str {
     match from {
-        Some(Inventory { kind: Kind::Hopper, .. }) => TICKING_BLOCK_ENTITY,
+        Some(Inventory {
+            kind: Kind::Hopper, ..
+        }) => TICKING_BLOCK_ENTITY,
         _ => TICKING_WORLD,
     }
 }
 
 impl Level {
-    pub(super) fn composter_slot_changed(&mut self, state: BlockState, pos: Pos, stack: Option<&ItemStack>, thrown_title: &'static str) {
+    pub(super) fn composter_slot_changed(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        stack: Option<&ItemStack>,
+        thrown_title: &'static str,
+    ) {
         if fill_level(state) == READY {
             self.empty_composter(state, pos, None);
         } else if let Some(stack) = stack.filter(|stack| accepts(state, stack)) {
-            self.compost_one(state, pos, stack, None, None).unwrap_or_else(|thrown| crash(thrown_title, thrown.line()));
+            self.compost_one(state, pos, stack, None, None)
+                .unwrap_or_else(|thrown| crash(thrown_title, thrown.line()));
         }
     }
 }

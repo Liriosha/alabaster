@@ -1,6 +1,8 @@
 use std::sync::LazyLock;
 
-use calcite_data::{BlockState, CauldronCleaning, CauldronKind, Direction, item_interaction, registry};
+use calcite_data::{
+    BlockState, CauldronCleaning, CauldronKind, Direction, item_interaction, registry,
+};
 use calcite_items::{ItemStack, Patch, Value};
 
 use super::super::Level;
@@ -72,26 +74,40 @@ fn sound(name: &'static str) -> u32 {
 
 pub fn water_bottle() -> ItemStack {
     let mut stack = ItemStack::new(ITEMS.potion, 1, Patch::default());
-    let contents = Value::Record(vec![Value::Reference(*WATER), Value::Absent, Value::List(Vec::new()), Value::Absent]);
+    let contents = Value::Record(vec![
+        Value::Reference(*WATER),
+        Value::Absent,
+        Value::List(Vec::new()),
+        Value::Absent,
+    ]);
     stack.set_component(POTION_CONTENTS, contents);
     stack
 }
 
 pub fn is_water_potion(stack: &ItemStack) -> bool {
     stack.component(POTION_CONTENTS).is_some_and(|contents| {
-        matches!(contents.field(0), Value::Reference(potion) if *potion == *WATER) && matches!(contents.field(2), Value::List(effects) if effects.is_empty())
+        matches!(contents.field(0), Value::Reference(potion) if *potion == *WATER)
+            && matches!(contents.field(2), Value::List(effects) if effects.is_empty())
     })
 }
 
 fn fill_level(state: BlockState) -> i32 {
-    value(state, LEVEL).and_then(|level| level.parse().ok()).unwrap_or(0)
+    value(state, LEVEL)
+        .and_then(|level| level.parse().ok())
+        .unwrap_or(0)
 }
 
 fn with_level(state: BlockState, level: i32) -> BlockState {
     with(state, LEVEL, &level.to_string())
 }
 
-pub fn use_cauldron(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, effects: &mut Vec<Effect>) -> BlockUse {
+pub fn use_cauldron(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    hand: &Hand,
+    effects: &mut Vec<Effect>,
+) -> BlockUse {
     let Some(stack) = hand.held else {
         return BlockUse::TryEmptyHand;
     };
@@ -104,23 +120,56 @@ pub fn use_cauldron(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand,
     used
 }
 
-fn match_item(level: &mut Level, state: BlockState, pos: Pos, stack: &ItemStack, kind: CauldronKind) -> BlockUse {
+fn match_item(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    stack: &ItemStack,
+    kind: CauldronKind,
+) -> BlockUse {
     let item = stack.item;
     let items = &*ITEMS;
     if item == items.water_bucket {
-        return empty_bucket(level, pos, stack, with_level(CAULDRONS.water, FULL), "minecraft:item.bucket.empty");
+        return empty_bucket(
+            level,
+            pos,
+            stack,
+            with_level(CAULDRONS.water, FULL),
+            "minecraft:item.bucket.empty",
+        );
     }
     if item == items.lava_bucket {
-        return under_water_or(level, pos, |level| empty_bucket(level, pos, stack, CAULDRONS.lava, "minecraft:item.bucket.empty_lava"));
+        return under_water_or(level, pos, |level| {
+            empty_bucket(
+                level,
+                pos,
+                stack,
+                CAULDRONS.lava,
+                "minecraft:item.bucket.empty_lava",
+            )
+        });
     }
     if item == items.powder_snow_bucket {
         return under_water_or(level, pos, |level| {
-            empty_bucket(level, pos, stack, with_level(CAULDRONS.powder_snow, FULL), "minecraft:item.bucket.empty_powder_snow")
+            empty_bucket(
+                level,
+                pos,
+                stack,
+                with_level(CAULDRONS.powder_snow, FULL),
+                "minecraft:item.bucket.empty_powder_snow",
+            )
         });
     }
     match kind {
         CauldronKind::Empty if item == items.potion => pour_into_empty(level, pos, stack),
-        CauldronKind::Water if item == items.bucket => fill_bucket(level, state, pos, stack, items.water_bucket, "minecraft:item.bucket.fill"),
+        CauldronKind::Water if item == items.bucket => fill_bucket(
+            level,
+            state,
+            pos,
+            stack,
+            items.water_bucket,
+            "minecraft:item.bucket.fill",
+        ),
         CauldronKind::Water if item == items.glass_bottle => fill_bottle(level, state, pos, stack),
         CauldronKind::Water if item == items.potion => pour_into_water(level, state, pos, stack),
         CauldronKind::Water => match item_interaction(item).cleaning {
@@ -128,30 +177,57 @@ fn match_item(level: &mut Level, state: BlockState, pos: Pos, stack: &ItemStack,
             CauldronCleaning::ShulkerBox => wash_shulker_box(level, state, pos, stack),
             CauldronCleaning::None => BlockUse::TryEmptyHand,
         },
-        CauldronKind::Lava if item == items.bucket => {
-            fill_bucket(level, state, pos, stack, items.lava_bucket, "minecraft:item.bucket.fill_lava")
-        }
-        CauldronKind::PowderSnow if item == items.bucket => {
-            fill_bucket(level, state, pos, stack, items.powder_snow_bucket, "minecraft:item.bucket.fill_powder_snow")
-        }
+        CauldronKind::Lava if item == items.bucket => fill_bucket(
+            level,
+            state,
+            pos,
+            stack,
+            items.lava_bucket,
+            "minecraft:item.bucket.fill_lava",
+        ),
+        CauldronKind::PowderSnow if item == items.bucket => fill_bucket(
+            level,
+            state,
+            pos,
+            stack,
+            items.powder_snow_bucket,
+            "minecraft:item.bucket.fill_powder_snow",
+        ),
         _ => BlockUse::TryEmptyHand,
     }
 }
 
-fn under_water_or(level: &mut Level, pos: Pos, empty: impl FnOnce(&mut Level) -> BlockUse) -> BlockUse {
-    if level.block(Direction::Up.relative(pos)).fluid().is_water() { BlockUse::Consumed } else { empty(level) }
+fn under_water_or(
+    level: &mut Level,
+    pos: Pos,
+    empty: impl FnOnce(&mut Level) -> BlockUse,
+) -> BlockUse {
+    if level.block(Direction::Up.relative(pos)).fluid().is_water() {
+        BlockUse::Consumed
+    } else {
+        empty(level)
+    }
 }
 
 fn filled(stack: &ItemStack, stat: &'static str, filled: ItemStack) -> Outcome {
     Outcome {
         stat: Some(stat),
         item_used: Some(stack.item),
-        fills: Some(Fill { filled, rule: FillRule::Limited }),
+        fills: Some(Fill {
+            filled,
+            rule: FillRule::Limited,
+        }),
         ..Outcome::default()
     }
 }
 
-fn empty_bucket(level: &mut Level, pos: Pos, stack: &ItemStack, placed: BlockState, event: &'static str) -> BlockUse {
+fn empty_bucket(
+    level: &mut Level,
+    pos: Pos,
+    stack: &ItemStack,
+    placed: BlockState,
+    event: &'static str,
+) -> BlockUse {
     let bucket = ItemStack::new(ITEMS.bucket, 1, Patch::default());
     level.set_block(pos, placed, UPDATE_ALL);
     level.play_sound(sound(event), pos, 1.0, 1.0);
@@ -159,14 +235,25 @@ fn empty_bucket(level: &mut Level, pos: Pos, stack: &ItemStack, placed: BlockSta
     BlockUse::Used(filled(stack, FILL_CAULDRON, bucket))
 }
 
-fn fill_bucket(level: &mut Level, state: BlockState, pos: Pos, stack: &ItemStack, bucket: u32, event: &'static str) -> BlockUse {
+fn fill_bucket(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    stack: &ItemStack,
+    bucket: u32,
+    event: &'static str,
+) -> BlockUse {
     if state.block().cauldron() != CauldronKind::Lava && fill_level(state) != FULL {
         return BlockUse::TryEmptyHand;
     }
     level.set_block(pos, CAULDRONS.empty, UPDATE_ALL);
     level.play_sound(sound(event), pos, 1.0, 1.0);
     level.block_game_event(FLUID_PICKUP, pos, Context::default());
-    BlockUse::Used(filled(stack, USE_CAULDRON, ItemStack::new(bucket, 1, Patch::default())))
+    BlockUse::Used(filled(
+        stack,
+        USE_CAULDRON,
+        ItemStack::new(bucket, 1, Patch::default()),
+    ))
 }
 
 fn pour_into_empty(level: &mut Level, pos: Pos, stack: &ItemStack) -> BlockUse {
@@ -176,7 +263,11 @@ fn pour_into_empty(level: &mut Level, pos: Pos, stack: &ItemStack) -> BlockUse {
     level.set_block(pos, CAULDRONS.water, UPDATE_ALL);
     level.play_sound(sound("minecraft:item.bottle.empty"), pos, 1.0, 1.0);
     level.block_game_event(FLUID_PLACE, pos, Context::default());
-    BlockUse::Used(filled(stack, USE_CAULDRON, ItemStack::new(ITEMS.glass_bottle, 1, Patch::default())))
+    BlockUse::Used(filled(
+        stack,
+        USE_CAULDRON,
+        ItemStack::new(ITEMS.glass_bottle, 1, Patch::default()),
+    ))
 }
 
 fn pour_into_water(level: &mut Level, state: BlockState, pos: Pos, stack: &ItemStack) -> BlockUse {
@@ -188,7 +279,11 @@ fn pour_into_water(level: &mut Level, state: BlockState, pos: Pos, stack: &ItemS
     level.block_game_event(FLUID_PLACE, pos, Context::default());
     BlockUse::Used(Outcome {
         used_after_fill: true,
-        ..filled(stack, USE_CAULDRON, ItemStack::new(ITEMS.glass_bottle, 1, Patch::default()))
+        ..filled(
+            stack,
+            USE_CAULDRON,
+            ItemStack::new(ITEMS.glass_bottle, 1, Patch::default()),
+        )
     })
 }
 
@@ -222,11 +317,17 @@ fn wash_banner(level: &mut Level, state: BlockState, pos: Pos, stack: &ItemStack
         return BlockUse::TryEmptyHand;
     }
     let mut cleaned = stack.transmute_copy(stack.item, 1);
-    cleaned.set_component(BANNER_PATTERNS, Value::List(layers[..layers.len() - 1].to_vec()));
+    cleaned.set_component(
+        BANNER_PATTERNS,
+        Value::List(layers[..layers.len() - 1].to_vec()),
+    );
     level.lower_fill_level(state, pos);
     BlockUse::Used(Outcome {
         stat: Some(CLEAN_BANNER),
-        fills: Some(Fill { filled: cleaned, rule: FillRule::Unlimited }),
+        fills: Some(Fill {
+            filled: cleaned,
+            rule: FillRule::Unlimited,
+        }),
         ..Outcome::default()
     })
 }
@@ -236,20 +337,31 @@ fn wash_shulker_box(level: &mut Level, state: BlockState, pos: Pos, stack: &Item
     level.lower_fill_level(state, pos);
     BlockUse::Used(Outcome {
         stat: Some(CLEAN_SHULKER_BOX),
-        fills: Some(Fill { filled: cleaned, rule: FillRule::Unlimited }),
+        fills: Some(Fill {
+            filled: cleaned,
+            rule: FillRule::Unlimited,
+        }),
         ..Outcome::default()
     })
 }
 
 impl Level {
     pub fn douse_burning_entity(&mut self, state: BlockState, pos: Pos) {
-        let watered = if state.block() == CAULDRONS.powder_snow.block() { with_level(CAULDRONS.water, fill_level(state)) } else { state };
+        let watered = if state.block() == CAULDRONS.powder_snow.block() {
+            with_level(CAULDRONS.water, fill_level(state))
+        } else {
+            state
+        };
         self.lower_fill_level(watered, pos);
     }
 
     fn lower_fill_level(&mut self, state: BlockState, pos: Pos) {
         let lowered = fill_level(state) - 1;
-        let placed = if lowered == 0 { CAULDRONS.empty } else { with_level(state, lowered) };
+        let placed = if lowered == 0 {
+            CAULDRONS.empty
+        } else {
+            with_level(state, lowered)
+        };
         self.set_block(pos, placed, UPDATE_ALL);
         self.block_game_event(BLOCK_CHANGE, pos, Context::of(None, Some(placed)));
     }

@@ -25,7 +25,9 @@ impl GameEvent {
     }
 
     pub fn name(self) -> &'static str {
-        registry(GAME_EVENT_REGISTRY).and_then(|events| events.name_of(usize::from(self.0))).unwrap_or("minecraft:block_activate")
+        registry(GAME_EVENT_REGISTRY)
+            .and_then(|events| events.name_of(usize::from(self.0)))
+            .unwrap_or("minecraft:block_activate")
     }
 
     pub fn notification_radius(self) -> i32 {

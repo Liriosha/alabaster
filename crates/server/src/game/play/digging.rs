@@ -2,7 +2,6 @@ use crate::outbox::Outbox;
 use calcite_data::{BlockState, Direction};
 use calcite_protocol::play::{self, ActionRequest, ItemAction, unpack_block_position};
 
-
 use super::PlayListener;
 use super::chatting::Followup;
 use super::scores::Scores;
@@ -69,7 +68,9 @@ impl PlayListener {
         let pos = unpack_block_position(request.position);
         let direction = Direction::ALL[usize::from(request.direction) % Direction::ALL.len()];
         if !self.within_block_reach(shared, pos, REACH_BUFFER) {
-            if self.interaction.digging.destroying && request.action == ItemAction::AbortDestroyBlock {
+            if self.interaction.digging.destroying
+                && request.action == ItemAction::AbortDestroyBlock
+            {
                 self.abort_destroying(pos);
             }
             return false;
@@ -80,7 +81,17 @@ impl PlayListener {
             return false;
         }
         match request.action {
-            ItemAction::StartDestroyBlock => return self.start_destroying(pos, direction, request.sequence, commands, shared, scores, followups),
+            ItemAction::StartDestroyBlock => {
+                return self.start_destroying(
+                    pos,
+                    direction,
+                    request.sequence,
+                    commands,
+                    shared,
+                    scores,
+                    followups,
+                );
+            }
             ItemAction::ChangeDestroyDirection => self.interaction.digging.direction = direction,
             ItemAction::StopDestroyBlock => self.stop_destroying(pos, commands, shared, scores),
             ItemAction::AbortDestroyBlock => self.abort_destroying(pos),
@@ -120,21 +131,44 @@ impl PlayListener {
         self.interaction.digging.progress_start = self.interaction.digging.game_ticks;
         let state = level.block(pos);
         if !state.is_air() {
-            followups.push(Followup::DigStart(DigStart { pos, direction, state, sequence }));
+            followups.push(Followup::DigStart(DigStart {
+                pos,
+                direction,
+                state,
+                sequence,
+            }));
             return true;
         }
         self.dig_from(pos, direction, state, commands, shared, scores);
         false
     }
 
-    pub fn resume_destroying(&mut self, dig: &DigStart, commands: &Outbox, shared: &mut Shared, scores: &mut Scores) {
+    pub fn resume_destroying(
+        &mut self,
+        dig: &DigStart,
+        commands: &Outbox,
+        shared: &mut Shared,
+        scores: &mut Scores,
+    ) {
         self.attack_block(dig.state, dig.pos, commands, shared, scores);
         self.dig_from(dig.pos, dig.direction, dig.state, commands, shared, scores);
         self.ack_action(dig.sequence);
     }
 
-    fn dig_from(&mut self, pos: Pos, direction: Direction, state: BlockState, commands: &Outbox, shared: &mut Shared, scores: &mut Scores) {
-        let progress = if state.is_air() { 1.0 } else { self.destroy_progress(state) };
+    fn dig_from(
+        &mut self,
+        pos: Pos,
+        direction: Direction,
+        state: BlockState,
+        commands: &Outbox,
+        shared: &mut Shared,
+        scores: &mut Scores,
+    ) {
+        let progress = if state.is_air() {
+            1.0
+        } else {
+            self.destroy_progress(state)
+        };
         if !state.is_air() && progress >= 1.0 {
             self.destroy_and_ack(pos, commands, shared, scores);
             return;
@@ -152,7 +186,14 @@ impl PlayListener {
         self.destroy_block_progress(pos, stage);
     }
 
-    fn attack_block(&mut self, state: BlockState, pos: Pos, commands: &Outbox, shared: &mut Shared, scores: &mut Scores) {
+    fn attack_block(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        commands: &Outbox,
+        shared: &mut Shared,
+        scores: &mut Scores,
+    ) {
         let mut effects = Vec::new();
         let level = &mut shared.world.levels[self.level];
         let Ok(stat) = attack(level, state, pos, self.vibration_source(), &mut effects) else {
@@ -228,7 +269,12 @@ impl PlayListener {
         }
     }
 
-    pub fn tick_game_mode(&mut self, commands: &Outbox, shared: &mut Shared, scores: &mut Scores) -> bool {
+    pub fn tick_game_mode(
+        &mut self,
+        commands: &Outbox,
+        shared: &mut Shared,
+        scores: &mut Scores,
+    ) -> bool {
         self.interaction.digging.game_ticks += 1;
         if let Some((pos, start)) = self.interaction.digging.delayed {
             let state = shared.world.levels[self.level].block(pos);
@@ -256,7 +302,11 @@ impl PlayListener {
         }
         let digging = &self.interaction.digging;
         let ticks = digging.game_ticks - digging.progress_start;
-        let event = if ticks % FAST_EVENT_PERIOD == 0 { FAST_EVENT } else { SLOW_EVENT };
+        let event = if ticks % FAST_EVENT_PERIOD == 0 {
+            FAST_EVENT
+        } else {
+            SLOW_EVENT
+        };
         let direction = digging.direction as i32;
         let progress = self.increment_destroy_progress(shared, pos, ticks);
         if (0.0..=1.0).contains(&progress) {

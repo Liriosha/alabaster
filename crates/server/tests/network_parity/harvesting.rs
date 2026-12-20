@@ -43,14 +43,32 @@ fn harvest(party: &mut Party<'_>) {
     party.step(GARDENER, "walls the spot in on three sides", &walls);
     party.step(HARVESTER, "takes a hoe", &[select(HOE)]);
     for (block, block_slot, how, next_tool) in HARVESTS {
-        party.step(GARDENER, &format!("places {block}"), &[select(block_slot), gardener.place_on_top(ground(1, 0))]);
-        party.step_awaiting(HARVESTER, &format!("breaks {block} {how}"), &[harvester.start(TARGET), select(next_tool)], picks_up);
+        party.step(
+            GARDENER,
+            &format!("places {block}"),
+            &[select(block_slot), gardener.place_on_top(ground(1, 0))],
+        );
+        party.step_awaiting(
+            HARVESTER,
+            &format!("breaks {block} {how}"),
+            &[harvester.start(TARGET), select(next_tool)],
+            picks_up,
+        );
     }
-    party.step(GARDENER, "piles two snow layers", &[
-        select(SNOW),
-        gardener.place_on_top(ground(1, 0)),
-        gardener.place_on_top(TARGET),
-    ]);
-    party.step_awaiting(HARVESTER, "shovels the snow", &[harvester.start(TARGET)], picks_up);
+    party.step(
+        GARDENER,
+        "piles two snow layers",
+        &[
+            select(SNOW),
+            gardener.place_on_top(ground(1, 0)),
+            gardener.place_on_top(TARGET),
+        ],
+    );
+    party.step_awaiting(
+        HARVESTER,
+        "shovels the snow",
+        &[harvester.start(TARGET)],
+        picks_up,
+    );
     party.leave(HARVESTER);
 }

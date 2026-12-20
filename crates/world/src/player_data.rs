@@ -4,9 +4,9 @@ use calcite_data::attribute_id;
 use calcite_items::{EquipmentSlot, ItemStack};
 use calcite_nbt::{Accounter, Compound, Tag};
 
-use calcite_data::identifier;
 use crate::load_problems;
 use crate::nbt_file::{FileError, read_nbt_file};
+use calcite_data::identifier;
 
 pub struct SavedPlayer {
     pub dimension: Option<String>,
@@ -133,8 +133,9 @@ pub(crate) const RECIPE_BOOK_SETTINGS: [&str; 8] = [
 
 impl SavedPlayer {
     pub fn load(path: &Path) -> Result<Option<SavedPlayer>, FileError> {
-        Ok(read_nbt_file(path, Accounter::unlimited())?
-            .map(|data| SavedPlayer::parse(&calcite_datafix::upgrade_player(data).into_java_order())))
+        Ok(read_nbt_file(path, Accounter::unlimited())?.map(|data| {
+            SavedPlayer::parse(&calcite_datafix::upgrade_player(data).into_java_order())
+        }))
     }
 
     fn parse(data: &Compound) -> SavedPlayer {
@@ -192,7 +193,9 @@ impl SavedPlayer {
             exhaustion: data.float("foodExhaustionLevel"),
             seen_credits: data.boolean("seenCredits"),
             spawn_extra_particles_on_fall: data.boolean("spawn_extra_particles_on_fall"),
-            warden: data.compound("warden_spawn_tracker").and_then(SavedWardenTracker::parse),
+            warden: data
+                .compound("warden_spawn_tracker")
+                .and_then(SavedWardenTracker::parse),
             tags: entity_tags(data),
             kept: kept(data),
             attached: attached(data),

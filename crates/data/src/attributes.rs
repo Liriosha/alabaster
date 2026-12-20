@@ -1,5 +1,5 @@
-use calcite_math::JavaFloat;
 use crate::generated::{ATTRIBUTE_SUPPLIERS, ATTRIBUTES};
+use calcite_math::JavaFloat;
 
 pub struct AttributeDefinition {
     pub name: &'static str,
@@ -27,8 +27,16 @@ pub fn attribute_id(name: &str) -> Option<usize> {
     crate::memo::remembered(
         crate::memo::ATTRIBUTE_NAMES,
         name,
-        |guess| ATTRIBUTES.get(guess).is_some_and(|attribute| attribute.name == name),
-        || ATTRIBUTES.iter().position(|attribute| attribute.name == name),
+        |guess| {
+            ATTRIBUTES
+                .get(guess)
+                .is_some_and(|attribute| attribute.name == name)
+        },
+        || {
+            ATTRIBUTES
+                .iter()
+                .position(|attribute| attribute.name == name)
+        },
     )
 }
 

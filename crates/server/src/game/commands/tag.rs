@@ -26,7 +26,11 @@ pub const SUGGESTERS: &[(&str, Suggester)] = &[("tag targets remove name", sugge
 fn suggest_tags(game: &Game, context: &Ctx, mut builder: Builder) -> Suggestions<Message> {
     if let Ok(targets) = game.suggested_entities(entity(context, TARGETS), &context.source) {
         let mut tags: Vec<&str> = Vec::new();
-        for tag in targets.iter().filter_map(|&target| game.view(target)).flat_map(View::tags) {
+        for tag in targets
+            .iter()
+            .filter_map(|&target| game.view(target))
+            .flat_map(View::tags)
+        {
             if !tags.contains(&tag) {
                 tags.push(tag);
             }
@@ -41,14 +45,37 @@ fn message(key: &str, args: Vec<Tag>) -> Tag {
 }
 
 fn add(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
-    change(game, context, ["commands.tag.add.failed", "commands.tag.add.success.single", "commands.tag.add.success.multiple"], true)
+    change(
+        game,
+        context,
+        [
+            "commands.tag.add.failed",
+            "commands.tag.add.success.single",
+            "commands.tag.add.success.multiple",
+        ],
+        true,
+    )
 }
 
 fn remove(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
-    change(game, context, ["commands.tag.remove.failed", "commands.tag.remove.success.single", "commands.tag.remove.success.multiple"], false)
+    change(
+        game,
+        context,
+        [
+            "commands.tag.remove.failed",
+            "commands.tag.remove.success.single",
+            "commands.tag.remove.success.multiple",
+        ],
+        false,
+    )
 }
 
-fn change(game: &mut Game, context: &Ctx, [failed, single, multiple]: [&'static str; 3], adding: bool) -> Result<i32, CommandError> {
+fn change(
+    game: &mut Game,
+    context: &Ctx,
+    [failed, single, multiple]: [&'static str; 3],
+    adding: bool,
+) -> Result<i32, CommandError> {
     let selector = entity(context, TARGETS);
     let (current, found);
     let targets: &[Target] = match game.find_current(selector, &context.source) {
@@ -69,11 +96,21 @@ fn change(game: &mut Game, context: &Ctx, [failed, single, multiple]: [&'static 
     for &target in targets {
         let changed = match target {
             Target::Player(id) => game.player_mut(id).map(|player| {
-                if adding { player.add_tag(name) } else { player.remove_tag(name) }
+                if adding {
+                    player.add_tag(name)
+                } else {
+                    player.remove_tag(name)
+                }
             }),
-            Target::Entity(level, id) => game.entities[level].member_or_limb_mut(id).map(|entity| {
-                if adding { entity.add_tag(name) } else { entity.remove_tag(name) }
-            }),
+            Target::Entity(level, id) => {
+                game.entities[level].member_or_limb_mut(id).map(|entity| {
+                    if adding {
+                        entity.add_tag(name)
+                    } else {
+                        entity.remove_tag(name)
+                    }
+                })
+            }
         };
         if adding && changed == Some(true) {
             let id = match target {
@@ -101,7 +138,12 @@ fn change(game: &mut Game, context: &Ctx, [failed, single, multiple]: [&'static 
         context,
         false,
         |entity, _| message(single, vec![Tag::String(name.to_owned()), entity]),
-        |count, _| message(multiple, vec![Tag::String(name.to_owned()), Tag::Int(count)]),
+        |count, _| {
+            message(
+                multiple,
+                vec![Tag::String(name.to_owned()), Tag::Int(count)],
+            )
+        },
     ))
 }
 
@@ -135,8 +177,18 @@ fn list(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
             context,
             false,
             false,
-            |entity, _| message("commands.tag.list.single.success", vec![entity, Tag::Int(size), names.clone()]),
-            |count, _| message("commands.tag.list.multiple.success", vec![Tag::Int(count), Tag::Int(size), names.clone()]),
+            |entity, _| {
+                message(
+                    "commands.tag.list.single.success",
+                    vec![entity, Tag::Int(size), names.clone()],
+                )
+            },
+            |count, _| {
+                message(
+                    "commands.tag.list.multiple.success",
+                    vec![Tag::Int(count), Tag::Int(size), names.clone()],
+                )
+            },
         );
     }
     Ok(size)

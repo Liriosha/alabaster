@@ -3,7 +3,14 @@ use calcite_java::mth::{atan2, rad_to_deg};
 const NEAR: f32 = 1.0e-5;
 const PI: f32 = std::f32::consts::PI;
 const HALF_PI: f32 = std::f32::consts::FRAC_PI_2;
-const UNITS: [[f32; 3]; 6] = [[0.0, -1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, -1.0], [0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
+const UNITS: [[f32; 3]; 6] = [
+    [0.0, -1.0, 0.0],
+    [0.0, 1.0, 0.0],
+    [0.0, 0.0, -1.0],
+    [0.0, 0.0, 1.0],
+    [-1.0, 0.0, 0.0],
+    [1.0, 0.0, 0.0],
+];
 
 fn half_turn(angle: f32) -> (f32, f32) {
     let half = angle * 0.5;
@@ -21,7 +28,12 @@ fn rotation_xyz(angle_x: f32, angle_y: f32, angle_z: f32) -> [f32; 4] {
     let (sy, cy) = half_turn(angle_y);
     let (sz, cz) = half_turn(angle_z);
     let (cycz, sysz, sycz, cysz) = (cy * cz, sy * sz, sy * cz, cy * sz);
-    [sx * cycz + cx * sysz, cx * sycz - sx * cysz, cx * cysz + sx * sycz, cx * cycz - sx * sysz]
+    [
+        sx * cycz + cx * sysz,
+        cx * sycz - sx * cysz,
+        cx * cysz + sx * sycz,
+        cx * cycz - sx * sysz,
+    ]
 }
 
 fn rotation(direction: u8) -> [f32; 4] {
@@ -40,7 +52,11 @@ fn forward(direction: u8) -> [f32; 3] {
     let (xx, yy, zz, ww) = (x * x, y * y, z * z, w * w);
     let (xz, yz, xw, yw) = (x * z, y * z, x * w, y * w);
     let k = 1.0 / (xx + yy + zz + ww);
-    [2.0 * (xz + yw) * k, 2.0 * (yz - xw) * k, (zz - xx - yy + ww) * k]
+    [
+        2.0 * (xz + yw) * k,
+        2.0 * (yz - xw) * k,
+        (zz - xx - yy + ww) * k,
+    ]
 }
 
 fn cross([x, y, z]: [f32; 3], [vx, vy, vz]: [f32; 3]) -> [f32; 3] {
@@ -80,7 +96,8 @@ mod tests {
     #[test]
     fn a_wall_shulker_turns_in_the_wall_plane() {
         let up = y_rot_d(5, [0.0, 1.0, 0.0]).expect("up is in the plane of an east-facing shulker");
-        let down = y_rot_d(5, [0.0, -1.0, 0.0]).expect("down is in the plane of an east-facing shulker");
+        let down =
+            y_rot_d(5, [0.0, -1.0, 0.0]).expect("down is in the plane of an east-facing shulker");
         assert!((up - down).abs() > 179.0);
         assert_eq!(y_rot_d(5, [2.0, 0.0, 0.0]), None);
     }

@@ -1,4 +1,3 @@
-
 use calcite_data::BlockState;
 use calcite_lighting::ChunkBlocks;
 use calcite_world::{Chunk, Container, Palette, Section};
@@ -51,7 +50,9 @@ impl ChunkBlocks for LightBlocks {
         }
         match &self.sections[index as usize] {
             None => BlockState::AIR,
-            Some(blocks) => state(blocks.get(((((y & 15) << 4 | local_z) << 4) | local_x) as usize)),
+            Some(blocks) => {
+                state(blocks.get(((((y & 15) << 4 | local_z) << 4) | local_x) as usize))
+            }
         }
     }
 
@@ -176,7 +177,10 @@ pub(super) struct ChunkView<'a> {
 
 impl<'a> ChunkView<'a> {
     pub(super) fn of(chunk: &'a Chunk) -> ChunkView<'a> {
-        ChunkView { min_y: chunk.min_y, sections: &chunk.sections }
+        ChunkView {
+            min_y: chunk.min_y,
+            sections: &chunk.sections,
+        }
     }
 }
 
@@ -202,7 +206,11 @@ impl ChunkBlocks for ChunkView<'_> {
         match index.and_then(|index| self.sections.get(index)) {
             None => BlockState::AIR,
             Some(section) if section.has_only_air() => BlockState::AIR,
-            Some(section) => state(section.blocks.get(((((y & 15) << 4 | local_z) << 4) | local_x) as usize)),
+            Some(section) => state(
+                section
+                    .blocks
+                    .get(((((y & 15) << 4 | local_z) << 4) | local_x) as usize),
+            ),
         }
     }
 
@@ -233,7 +241,10 @@ impl ChunkBlocks for ChunkView<'_> {
 }
 
 fn state(id: u32) -> BlockState {
-    u16::try_from(id).ok().and_then(BlockState::from_id).unwrap_or(BlockState::AIR)
+    u16::try_from(id)
+        .ok()
+        .and_then(BlockState::from_id)
+        .unwrap_or(BlockState::AIR)
 }
 
 fn emits_light(id: u32) -> bool {

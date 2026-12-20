@@ -1,7 +1,7 @@
-use jiff::Timestamp;
 use calcite_java::date::JavaInstant;
 use calcite_java::json::JsonElement;
 use calcite_java::{hash_map_order, is_inet_address, string_hash, uuid_hash};
+use jiff::Timestamp;
 
 use super::{Answer, Call, name_and_id};
 use crate::game::{Game, translatable};
@@ -39,11 +39,16 @@ fn hash_set<T: PartialEq>(items: Vec<T>, hash: impl Fn(&T) -> i32) -> Vec<T> {
     }
     let hashes: Vec<i32> = unique.iter().map(&hash).collect();
     let mut slots: Vec<Option<T>> = unique.into_iter().map(Some).collect();
-    hash_map_order(&hashes).into_iter().filter_map(|index| slots[index].take()).collect()
+    hash_map_order(&hashes)
+        .into_iter()
+        .filter_map(|index| slots[index].take())
+        .collect()
 }
 
 fn user_hash(user: &Profile) -> i32 {
-    uuid_hash(user.id).wrapping_mul(31).wrapping_add(string_hash(&user.name))
+    uuid_hash(user.id)
+        .wrapping_mul(31)
+        .wrapping_add(string_hash(&user.name))
 }
 
 fn instant_hash(time: Option<JavaInstant>) -> i32 {
@@ -52,15 +57,27 @@ fn instant_hash(time: Option<JavaInstant>) -> i32 {
 
 fn tail_hash(head: i32, reason: Option<&str>, source: &str, expires: Option<JavaInstant>) -> i32 {
     let reason = reason.map_or(0, string_hash);
-    [reason, string_hash(source), instant_hash(expires)].into_iter().fold(head, |hash, part| hash.wrapping_mul(31).wrapping_add(part))
+    [reason, string_hash(source), instant_hash(expires)]
+        .into_iter()
+        .fold(head, |hash, part| hash.wrapping_mul(31).wrapping_add(part))
 }
 
 fn ban_hash(ban: &Ban) -> i32 {
-    tail_hash(user_hash(&ban.user), ban.reason.as_deref(), &ban.source, ban.expires)
+    tail_hash(
+        user_hash(&ban.user),
+        ban.reason.as_deref(),
+        &ban.source,
+        ban.expires,
+    )
 }
 
 fn ip_ban_hash(ban: &IpBan) -> i32 {
-    tail_hash(string_hash(&ban.ip), ban.reason.as_deref(), &ban.source, ban.expires)
+    tail_hash(
+        string_hash(&ban.ip),
+        ban.reason.as_deref(),
+        &ban.source,
+        ban.expires,
+    )
 }
 
 fn valid_ip(ip: &str) -> bool {
@@ -106,7 +123,12 @@ impl Game {
 
     fn allowlist_json(&self) -> JsonElement {
         let users = self.shared.players.whitelist_entries();
-        JsonElement::Array(users.iter().map(|user| dto::player(user.id, &user.name)).collect())
+        JsonElement::Array(
+            users
+                .iter()
+                .map(|user| dto::player(user.id, &user.name))
+                .collect(),
+        )
     }
 
     fn allow(&mut self, call: &Call, user: &Profile) {
@@ -115,7 +137,10 @@ impl Game {
     }
 
     fn disallow(&mut self, call: &Call, user: &Profile) {
-        call.log(&format!("Remove player '{}' from allowlist", name_and_id(user)));
+        call.log(&format!(
+            "Remove player '{}' from allowlist",
+            name_and_id(user)
+        ));
         self.shared.players.remove_from_whitelist(user);
     }
 
@@ -171,13 +196,33 @@ impl Game {
 
     fn bans_json(&self) -> JsonElement {
         let bans = self.current_bans();
-        JsonElement::Array(bans.iter().map(|ban| dto::user_ban(ban.user.id, &ban.user.name, &dto_ban(ban.reason.as_deref(), &ban.source, ban.expires))).collect())
+        JsonElement::Array(
+            bans.iter()
+                .map(|ban| {
+                    dto::user_ban(
+                        ban.user.id,
+                        &ban.user.name,
+                        &dto_ban(ban.reason.as_deref(), &ban.source, ban.expires),
+                    )
+                })
+                .collect(),
+        )
     }
 
     fn add_ban(&mut self, call: &Call, ban: Ban) {
-        let reason = ban.reason.clone().unwrap_or_else(|| "Banned by an operator.".to_owned());
-        call.log(&format!("Add player 'literal{{{}}}' to banlist. Reason: '{reason}'", ban.user.name));
-        let details = BanDetails::timed(ban.source.clone(), ban.reason.clone(), ban.expires.map(JavaInstant::date));
+        let reason = ban
+            .reason
+            .clone()
+            .unwrap_or_else(|| "Banned by an operator.".to_owned());
+        call.log(&format!(
+            "Add player 'literal{{{}}}' to banlist. Reason: '{reason}'",
+            ban.user.name
+        ));
+        let details = BanDetails::timed(
+            ban.source.clone(),
+            ban.reason.clone(),
+            ban.expires.map(JavaInstant::date),
+        );
         self.shared.players.ban(&ban.user, details);
         if let Some(connection) = self.connection_of(ban.user.id) {
             self.disconnect(connection, translatable(BANNED));
@@ -190,7 +235,12 @@ impl Game {
             .into_iter()
             .filter_map(|request| {
                 let user = self.lookup_user(&request.player)?;
-                Some(Ban { user, reason: request.reason, source: request.source.unwrap_or_else(|| BAN_SOURCE.to_owned()), expires: request.expires.map(JavaInstant::of) })
+                Some(Ban {
+                    user,
+                    reason: request.reason,
+                    source: request.source.unwrap_or_else(|| BAN_SOURCE.to_owned()),
+                    expires: request.expires.map(JavaInstant::of),
+                })
             })
             .collect())
     }
@@ -205,7 +255,10 @@ impl Game {
     fn bans_remove(&mut self, call: &Call) -> Answer {
         let players = call.param(decode::players)?;
         for user in self.lookup_users(&players) {
-            call.log(&format!("Remove player '{}' from banlist", name_and_id(&user)));
+            call.log(&format!(
+                "Remove player '{}' from banlist",
+                name_and_id(&user)
+            ));
             self.shared.players.pardon(&user);
         }
         Ok(self.bans_json())
@@ -215,7 +268,10 @@ impl Game {
         let wanted = hash_set(self.requested_bans(call)?, ban_hash);
         let current = hash_set(self.current_bans(), ban_hash);
         for ban in current.iter().filter(|ban| !wanted.contains(ban)) {
-            call.log(&format!("Remove player '{}' from banlist", name_and_id(&ban.user)));
+            call.log(&format!(
+                "Remove player '{}' from banlist",
+                name_and_id(&ban.user)
+            ));
             self.shared.players.pardon(&ban.user);
         }
         for ban in wanted.iter().filter(|ban| !current.contains(ban)) {
@@ -229,18 +285,36 @@ impl Game {
             .players
             .ip_ban_entries()
             .into_iter()
-            .map(|(ip, details)| IpBan { ip: ip.to_owned(), reason: details.reason.clone(), source: details.source.clone(), expires: details.expires.map(JavaInstant::of_date) })
+            .map(|(ip, details)| IpBan {
+                ip: ip.to_owned(),
+                reason: details.reason.clone(),
+                source: details.source.clone(),
+                expires: details.expires.map(JavaInstant::of_date),
+            })
             .collect()
     }
 
     fn ip_bans_json(&self) -> JsonElement {
         let bans = self.current_ip_bans();
-        JsonElement::Array(bans.iter().map(|ban| dto::ip_ban(&ban.ip, &dto_ban(ban.reason.as_deref(), &ban.source, ban.expires))).collect())
+        JsonElement::Array(
+            bans.iter()
+                .map(|ban| {
+                    dto::ip_ban(
+                        &ban.ip,
+                        &dto_ban(ban.reason.as_deref(), &ban.source, ban.expires),
+                    )
+                })
+                .collect(),
+        )
     }
 
     fn add_ip_ban(&mut self, call: &Call, ban: &IpBan) {
         call.log(&format!("Add ip '{}' to ban list", ban.ip));
-        let details = BanDetails::timed(ban.source.clone(), ban.reason.clone(), ban.expires.map(JavaInstant::date));
+        let details = BanDetails::timed(
+            ban.source.clone(),
+            ban.reason.clone(),
+            ban.expires.map(JavaInstant::date),
+        );
         self.shared.players.ban_ip(&ban.ip, details);
     }
 
@@ -256,15 +330,25 @@ impl Game {
     }
 
     fn ip_bans_add(&mut self, call: &Call) -> Answer {
-        let requests = call.param(|input| calcite_codec::json::list(input, decode::incoming_ip_ban))?;
+        let requests =
+            call.param(|input| calcite_codec::json::list(input, decode::incoming_ip_ban))?;
         for request in requests {
             let source = request.source.unwrap_or_else(|| BAN_SOURCE.to_owned());
             let ip = match request.ip.filter(|ip| valid_ip(ip)) {
                 Some(ip) => Some(ip),
-                None => request.player.as_ref().and_then(|player| self.online_player(player)).map(|id| crate::log::host_address(self.peers[&id].address.ip())),
+                None => request
+                    .player
+                    .as_ref()
+                    .and_then(|player| self.online_player(player))
+                    .map(|id| crate::log::host_address(self.peers[&id].address.ip())),
             };
             if let Some(ip) = ip {
-                let ban = IpBan { ip, reason: request.reason, source, expires: millis(request.expires) };
+                let ban = IpBan {
+                    ip,
+                    reason: request.reason,
+                    source,
+                    expires: millis(request.expires),
+                };
                 self.add_ip_ban(call, &ban);
                 self.kick_address(&ban.ip);
             }
@@ -282,11 +366,17 @@ impl Game {
     }
 
     fn ip_bans_set(&mut self, call: &Call) -> Answer {
-        let requests: Vec<IpBanRequest> = call.param(|input| calcite_codec::json::list(input, decode::ip_ban))?;
+        let requests: Vec<IpBanRequest> =
+            call.param(|input| calcite_codec::json::list(input, decode::ip_ban))?;
         let wanted: Vec<IpBan> = requests
             .into_iter()
             .filter(|request| valid_ip(&request.ip))
-            .map(|request| IpBan { ip: request.ip, reason: request.reason, source: request.source.unwrap_or_else(|| BAN_SOURCE.to_owned()), expires: request.expires.map(JavaInstant::of) })
+            .map(|request| IpBan {
+                ip: request.ip,
+                reason: request.reason,
+                source: request.source.unwrap_or_else(|| BAN_SOURCE.to_owned()),
+                expires: request.expires.map(JavaInstant::of),
+            })
             .collect();
         let wanted = hash_set(wanted, ip_ban_hash);
         let current = hash_set(self.current_ip_bans(), ip_ban_hash);
@@ -305,6 +395,14 @@ impl Game {
     }
 }
 
-fn dto_ban<'a>(reason: Option<&'a str>, source: &'a str, expires: Option<JavaInstant>) -> dto::Ban<'a> {
-    dto::Ban { reason, source, expires }
+fn dto_ban<'a>(
+    reason: Option<&'a str>,
+    source: &'a str,
+    expires: Option<JavaInstant>,
+) -> dto::Ban<'a> {
+    dto::Ban {
+        reason,
+        source,
+        expires,
+    }
 }

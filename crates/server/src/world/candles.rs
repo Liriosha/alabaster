@@ -11,7 +11,8 @@ const LIT: &str = "lit";
 const CANDLES: &str = "minecraft:candles";
 const CANDLE_CAKES: &str = "minecraft:candle_cakes";
 
-static EXTINGUISH: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.candle.extinguish"));
+static EXTINGUISH: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.candle.extinguish"));
 
 pub fn is_lit_candle(state: BlockState) -> bool {
     is_true(state, LIT) && (has_tag(state, CANDLES) || has_tag(state, CANDLE_CAKES))

@@ -185,9 +185,18 @@ impl Container {
         })
     }
 
-    pub fn from_ids(kind: Kind, palette: Palette, bits: u8, id: impl Fn(usize) -> u32) -> Container {
+    pub fn from_ids(
+        kind: Kind,
+        palette: Palette,
+        bits: u8,
+        id: impl Fn(usize) -> u32,
+    ) -> Container {
         if bits == 0 {
-            return Container { palette, bits, data: Arc::clone(&EMPTY_DATA) };
+            return Container {
+                palette,
+                bits,
+                data: Arc::clone(&EMPTY_DATA),
+            };
         }
         let entries = kind.entry_count();
         let width = usize::from(bits);
@@ -206,11 +215,19 @@ impl Container {
             }
             data.push(word);
         }
-        Container { palette, bits, data: Arc::new(data) }
+        Container {
+            palette,
+            bits,
+            data: Arc::new(data),
+        }
     }
 
     pub fn unpack_ids_into(&self, out: &mut [u8]) {
-        assert!(self.bits <= 8, "palette indices of {} bits don't fit a byte", self.bits);
+        assert!(
+            self.bits <= 8,
+            "palette indices of {} bits don't fit a byte",
+            self.bits
+        );
         if self.bits == 0 {
             return out.fill(0);
         }
@@ -224,7 +241,11 @@ impl Container {
     }
 
     pub fn id_at(&self, index: usize) -> u32 {
-        if self.bits == 0 { 0 } else { read(&self.data, self.bits, index) }
+        if self.bits == 0 {
+            0
+        } else {
+            read(&self.data, self.bits, index)
+        }
     }
 
     pub fn get_and_set(&mut self, kind: Kind, global_bits: u8, index: usize, value: u32) -> u32 {
@@ -233,13 +254,24 @@ impl Container {
             0
         } else {
             let old = read(&self.data, self.bits, index);
-            write(Arc::make_mut(&mut self.data).as_mut_slice(), self.bits, index, id);
+            write(
+                Arc::make_mut(&mut self.data).as_mut_slice(),
+                self.bits,
+                index,
+                id,
+            );
             old
         };
         self.value_for(old)
     }
 
-    pub fn fill(&mut self, kind: Kind, global_bits: u8, indices: std::ops::Range<usize>, value: u32) {
+    pub fn fill(
+        &mut self,
+        kind: Kind,
+        global_bits: u8,
+        indices: std::ops::Range<usize>,
+        value: u32,
+    ) {
         let id = self.id_for(kind, global_bits, value);
         if self.bits == 0 {
             return;
@@ -280,7 +312,11 @@ impl Container {
     fn resize(&mut self, kind: Kind, global_bits: u8, bits: u8, added: u32) -> u32 {
         let (memory_bits, global) = kind.resized_bits(bits, global_bits);
         let mut resized = Container {
-            palette: if global { Palette::Global } else { Palette::Indirect(Vec::new()) },
+            palette: if global {
+                Palette::Global
+            } else {
+                Palette::Indirect(Vec::new())
+            },
             bits: memory_bits,
             data: Arc::new(vec![0; long_count(memory_bits, kind.entry_count())]),
         };
@@ -301,7 +337,12 @@ impl Container {
                         new_id = resized.id_for(kind, global_bits, self.value_for(old));
                         last_old = Some(old);
                     }
-                    write(Arc::make_mut(&mut resized.data).as_mut_slice(), memory_bits, index, new_id);
+                    write(
+                        Arc::make_mut(&mut resized.data).as_mut_slice(),
+                        memory_bits,
+                        index,
+                        new_id,
+                    );
                 }
             }
         }

@@ -94,7 +94,10 @@ fn read_hashed(reader: &mut Reader) -> Result<Option<HashedItem>, DecodeError> {
     for _ in 0..reader.length(MAX_HASHED_COMPONENTS)? {
         let component = registry_id(reader, COMPONENT_TYPES)?;
         let hash = reader.i32()?;
-        match added.iter_mut().find(|(existing, _)| *existing == component) {
+        match added
+            .iter_mut()
+            .find(|(existing, _)| *existing == component)
+        {
             Some(entry) => entry.1 = hash,
             None => added.push((component, hash)),
         }
@@ -189,7 +192,11 @@ pub(super) fn read_creative_slot(reader: &mut Reader) -> Result<Serverbound, Dec
 }
 
 pub(super) fn read_optional_id(reader: &mut Reader) -> Result<Option<i32>, DecodeError> {
-    Ok(if reader.bool()? { Some(reader.varint()?) } else { None })
+    Ok(if reader.bool()? {
+        Some(reader.varint()?)
+    } else {
+        None
+    })
 }
 
 pub(super) fn read_place_recipe(reader: &mut Reader) -> Result<Serverbound, DecodeError> {
@@ -202,7 +209,10 @@ pub(super) fn read_place_recipe(reader: &mut Reader) -> Result<Serverbound, Deco
 
 pub fn container_click(click: &ContainerClick) -> Vec<u8> {
     let mut packet = PacketWriter::new(serverbound::CONTAINER_CLICK);
-    let input = CLICK_INPUTS.iter().position(|input| *input == click.input).unwrap_or(0);
+    let input = CLICK_INPUTS
+        .iter()
+        .position(|input| *input == click.input)
+        .unwrap_or(0);
     packet
         .varint(click.container)
         .varint(click.state_id)
@@ -219,11 +229,16 @@ pub fn container_click(click: &ContainerClick) -> Vec<u8> {
 }
 
 pub fn container_close(container: i32) -> Vec<u8> {
-    PacketWriter::new(serverbound::CONTAINER_CLOSE).varint(container).finish()
+    PacketWriter::new(serverbound::CONTAINER_CLOSE)
+        .varint(container)
+        .finish()
 }
 
 pub fn container_button_click(container: i32, button: i32) -> Vec<u8> {
-    PacketWriter::new(serverbound::CONTAINER_BUTTON_CLICK).varint(container).varint(button).finish()
+    PacketWriter::new(serverbound::CONTAINER_BUTTON_CLICK)
+        .varint(container)
+        .varint(button)
+        .finish()
 }
 
 pub fn rename_item(name: &str) -> Vec<u8> {
@@ -233,7 +248,9 @@ pub fn rename_item(name: &str) -> Vec<u8> {
 }
 
 pub fn select_trade(index: i32) -> Vec<u8> {
-    PacketWriter::new(serverbound::SELECT_TRADE).varint(index).finish()
+    PacketWriter::new(serverbound::SELECT_TRADE)
+        .varint(index)
+        .finish()
 }
 
 pub fn set_beacon(primary: Option<i32>, secondary: Option<i32>) -> Vec<u8> {
@@ -250,11 +267,18 @@ pub fn set_beacon(primary: Option<i32>, secondary: Option<i32>) -> Vec<u8> {
 const NO_BUNDLE_SELECTION: i32 = -1;
 
 pub fn container_slot_state_changed(slot: i32, container: i32, enabled: bool) -> Vec<u8> {
-    PacketWriter::new(serverbound::CONTAINER_SLOT_STATE_CHANGED).varint(slot).varint(container).bool(enabled).finish()
+    PacketWriter::new(serverbound::CONTAINER_SLOT_STATE_CHANGED)
+        .varint(slot)
+        .varint(container)
+        .bool(enabled)
+        .finish()
 }
 
 pub fn set_creative_mode_slot(slot: i16, item: &[u8]) -> Vec<u8> {
-    PacketWriter::new(serverbound::SET_CREATIVE_MODE_SLOT).i16(slot).bytes(item).finish()
+    PacketWriter::new(serverbound::SET_CREATIVE_MODE_SLOT)
+        .i16(slot)
+        .bytes(item)
+        .finish()
 }
 
 pub fn place_recipe(container: i32, display: i32, use_max_items: bool) -> Vec<u8> {
@@ -266,7 +290,10 @@ pub fn place_recipe(container: i32, display: i32, use_max_items: bool) -> Vec<u8
 }
 
 pub fn player_action(request: &ActionRequest) -> Vec<u8> {
-    let action = ITEM_ACTIONS.iter().position(|action| *action == request.action).unwrap_or(0);
+    let action = ITEM_ACTIONS
+        .iter()
+        .position(|action| *action == request.action)
+        .unwrap_or(0);
     PacketWriter::new(serverbound::PLAYER_ACTION)
         .varint(action as i32)
         .i64(request.position)
@@ -276,11 +303,17 @@ pub fn player_action(request: &ActionRequest) -> Vec<u8> {
 }
 
 pub fn set_player_inventory(slot: i32, item: &[u8]) -> Vec<u8> {
-    PacketWriter::new(clientbound::SET_PLAYER_INVENTORY).varint(slot).bytes(item).finish()
+    PacketWriter::new(clientbound::SET_PLAYER_INVENTORY)
+        .varint(slot)
+        .bytes(item)
+        .finish()
 }
 
 pub fn place_ghost_recipe(container: i32, display: &[u8]) -> Vec<u8> {
-    PacketWriter::new(clientbound::PLACE_GHOST_RECIPE).varint(container).bytes(display).finish()
+    PacketWriter::new(clientbound::PLACE_GHOST_RECIPE)
+        .varint(container)
+        .bytes(display)
+        .finish()
 }
 
 pub(super) fn read_bundle_item_selected(reader: &mut Reader) -> Result<Serverbound, DecodeError> {
@@ -293,5 +326,8 @@ pub(super) fn read_bundle_item_selected(reader: &mut Reader) -> Result<Serverbou
 }
 
 pub fn bundle_item_selected(slot: i32, selected: i32) -> Vec<u8> {
-    PacketWriter::new(serverbound::BUNDLE_ITEM_SELECTED).varint(slot).varint(selected).finish()
+    PacketWriter::new(serverbound::BUNDLE_ITEM_SELECTED)
+        .varint(slot)
+        .varint(selected)
+        .finish()
 }

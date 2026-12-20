@@ -33,7 +33,13 @@ fn chime(party: &mut Party<'_>) {
     party.join(MEDIC);
     party.confirm_teleports(MEDIC);
     commands(party, SCENE, SETTLE);
-    let strides = (1..=STRIDES).flat_map(|stride| moving(Some([START_X + STRIDE * f64::from(stride), GROUND, LANE_Z]), None, true));
+    let strides = (1..=STRIDES).flat_map(|stride| {
+        moving(
+            Some([START_X + STRIDE * f64::from(stride), GROUND, LANE_Z]),
+            None,
+            true,
+        )
+    });
     let walked: Vec<Vec<u8>> = strides.collect();
     party.step_for(OPERATOR, "walks along the amethyst", &walked, SETTLE);
     commands(party, DONE, SETTLE);

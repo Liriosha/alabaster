@@ -27,7 +27,13 @@ pub struct MapData {
 }
 
 impl MapData {
-    pub(super) fn new(center: [i32; 2], scale: i8, tracking: [bool; 2], locked: bool, dimension: &str) -> MapData {
+    pub(super) fn new(
+        center: [i32; 2],
+        scale: i8,
+        tracking: [bool; 2],
+        locked: bool,
+        dimension: &str,
+    ) -> MapData {
         MapData {
             center_x: center[0],
             center_z: center[1],
@@ -45,13 +51,26 @@ impl MapData {
         }
     }
 
-    pub fn create_fresh(origin_x: f64, origin_z: f64, scale: i8, tracking_position: bool, unlimited_tracking: bool, dimension: &str) -> MapData {
+    pub fn create_fresh(
+        origin_x: f64,
+        origin_z: f64,
+        scale: i8,
+        tracking_position: bool,
+        unlimited_tracking: bool,
+        dimension: &str,
+    ) -> MapData {
         let size = MAP_SIZE * (1 << scale);
         let area_x = ((origin_x + f64::from(HALF_MAP_SIZE)) / f64::from(size)).floor() as i32;
         let area_z = ((origin_z + f64::from(HALF_MAP_SIZE)) / f64::from(size)).floor() as i32;
         let x = area_x * size + size / 2 - HALF_MAP_SIZE;
         let z = area_z * size + size / 2 - HALF_MAP_SIZE;
-        MapData::new([x, z], scale, [tracking_position, unlimited_tracking], false, dimension)
+        MapData::new(
+            [x, z],
+            scale,
+            [tracking_position, unlimited_tracking],
+            false,
+            dimension,
+        )
     }
 
     pub fn locked_copy(&self) -> MapData {

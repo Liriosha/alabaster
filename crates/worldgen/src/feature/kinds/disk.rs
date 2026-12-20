@@ -1,7 +1,12 @@
-use crate::feature::level::FeatureLevel;
 use crate::feature::defs::DiskDef;
+use crate::feature::level::FeatureLevel;
 
-pub fn place<L: FeatureLevel>(def: &DiskDef, region: &mut L, random: &mut L::Random, [x, y, z]: [i32; 3]) -> bool {
+pub fn place<L: FeatureLevel>(
+    def: &DiskDef,
+    region: &mut L,
+    random: &mut L::Random,
+    [x, y, z]: [i32; 3],
+) -> bool {
     let top = y + def.half_height;
     let bottom = y - def.half_height - 1;
     let radius = def.radius.sample(random);

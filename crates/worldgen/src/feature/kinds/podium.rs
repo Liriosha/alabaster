@@ -15,7 +15,13 @@ fn closer_than([x, y, z]: [i32; 3], [ox, oy, oz]: [i32; 3], distance: f64) -> bo
     dx * dx + dy * dy + dz * dz < distance * distance
 }
 
-fn replace<L: FeatureLevel>(level: &mut L, random: &mut L::Random, position: [i32; 3], wanted: Block, active: bool) {
+fn replace<L: FeatureLevel>(
+    level: &mut L,
+    random: &mut L::Random,
+    position: [i32; 3],
+    wanted: Block,
+    active: bool,
+) {
     if !active {
         level.set_block(random, position, wanted.default_state(), UPDATE_ALL);
         return;
@@ -26,7 +32,12 @@ fn replace<L: FeatureLevel>(level: &mut L, random: &mut L::Random, position: [i3
     }
 }
 
-pub fn place<L: FeatureLevel>(level: &mut L, random: &mut L::Random, origin: [i32; 3], active: bool) -> bool {
+pub fn place<L: FeatureLevel>(
+    level: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+    active: bool,
+) -> bool {
     let bedrock = block("minecraft:bedrock");
     for dz in -RADIUS..=RADIUS {
         for dy in -1..=HEIGHT {
@@ -40,7 +51,13 @@ pub fn place<L: FeatureLevel>(level: &mut L, random: &mut L::Random, origin: [i3
                     if inside_rim {
                         level.set_block(random, position, bedrock.default_state(), UPDATE_ALL);
                     } else {
-                        replace(level, random, position, block("minecraft:end_stone"), active);
+                        replace(
+                            level,
+                            random,
+                            position,
+                            block("minecraft:end_stone"),
+                            active,
+                        );
                     }
                 } else if dy > 0 {
                     replace(level, random, position, block("minecraft:air"), active);
@@ -49,18 +66,33 @@ pub fn place<L: FeatureLevel>(level: &mut L, random: &mut L::Random, origin: [i3
                 } else if active {
                     replace(level, random, position, block("minecraft:end_portal"), true);
                 } else {
-                    level.set_block(random, position, block("minecraft:air").default_state(), UPDATE_ALL);
+                    level.set_block(
+                        random,
+                        position,
+                        block("minecraft:air").default_state(),
+                        UPDATE_ALL,
+                    );
                 }
             }
         }
     }
     for y in 0..PILLAR {
-        level.set_block(random, offset(origin, 0, y, 0), bedrock.default_state(), UPDATE_ALL);
+        level.set_block(
+            random,
+            offset(origin, 0, y, 0),
+            bedrock.default_state(),
+            UPDATE_ALL,
+        );
     }
     let torch = block("minecraft:wall_torch").default_state();
     for face in HORIZONTAL {
         let [x, y, z] = face.relative(offset(origin, 0, 2, 0));
-        level.set_block(random, [x, y, z], with(torch, "facing", face.name()), UPDATE_ALL);
+        level.set_block(
+            random,
+            [x, y, z],
+            with(torch, "facing", face.name()),
+            UPDATE_ALL,
+        );
     }
     true
 }

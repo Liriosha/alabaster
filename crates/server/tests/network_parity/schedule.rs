@@ -34,7 +34,9 @@ impl Kind {
     }
 
     fn named(name: &str) -> Option<Kind> {
-        [Kind::Replayed, Kind::Slowed, Kind::Live].into_iter().find(|kind| kind.name() == name)
+        [Kind::Replayed, Kind::Slowed, Kind::Live]
+            .into_iter()
+            .find(|kind| kind.name() == name)
     }
 }
 
@@ -90,9 +92,15 @@ pub fn remember(measured: &[Timed], known: &[&str]) {
     let mut durations = Remembered::load().0;
     durations.retain(|(name, _), _| known.contains(&name.as_str()));
     for timed in measured.iter().filter(|timed| timed.passed) {
-        durations.insert((timed.group.to_owned(), timed.kind), timed.duration.as_millis());
+        durations.insert(
+            (timed.group.to_owned(), timed.kind),
+            timed.duration.as_millis(),
+        );
     }
-    let text: String = durations.iter().map(|((name, kind), millis)| format!("{name}\t{}\t{millis}\n", kind.name())).collect();
+    let text: String = durations
+        .iter()
+        .map(|((name, kind), millis)| format!("{name}\t{}\t{millis}\n", kind.name()))
+        .collect();
     let partial = durations_file().with_extension(format!("{}", process::id()));
     fs::write(&partial, text).expect("the temp folder is writable");
     fs::rename(&partial, durations_file()).expect("the temp folder is writable");
@@ -104,6 +112,11 @@ pub fn report_slowest(measured: &[Timed]) {
     eprintln!("slowest groups:");
     for timed in slowest.into_iter().take(SLOWEST_SHOWN) {
         let outcome = if timed.passed { "" } else { ", failed" };
-        eprintln!("  {:>8.1} s  {} ({}{outcome})", timed.duration.as_secs_f64(), timed.group, timed.kind.name());
+        eprintln!(
+            "  {:>8.1} s  {} ({}{outcome})",
+            timed.duration.as_secs_f64(),
+            timed.group,
+            timed.kind.name()
+        );
     }
 }

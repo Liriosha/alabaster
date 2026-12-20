@@ -3,8 +3,9 @@ use crate::support;
 use std::collections::HashSet;
 
 use calcite_ai::{
-    AvoidEntityGoal, BodyRotationControl, CombatView, Combatant, Controlled, Controls, FleeSunGoal, Goal, HurtByTargetGoal, LookAtPlayerGoal,
-    MeleeAttackGoal, NearestAttackableTargetGoal, Prey, RandomLookAroundGoal, RandomStrollGoal, RangedBowAttackGoal, RestrictSunGoal, Selectors,
+    AvoidEntityGoal, BodyRotationControl, CombatView, Combatant, Controlled, Controls, FleeSunGoal,
+    Goal, HurtByTargetGoal, LookAtPlayerGoal, MeleeAttackGoal, NearestAttackableTargetGoal, Prey,
+    RandomLookAroundGoal, RandomStrollGoal, RangedBowAttackGoal, RestrictSunGoal, Selectors,
     Sensing, Threats, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
@@ -31,19 +32,50 @@ impl Skeleton {
         let goals = &mut selectors.goals;
         goals.add_goal(2, Box::new(RestrictSunGoal));
         goals.add_goal(3, Box::new(FleeSunGoal::new(1.0)));
-        goals.add_goal(3, Box::new(AvoidEntityGoal::new(Threats::Wolves, 6.0, 1.0, 1.2)));
+        goals.add_goal(
+            3,
+            Box::new(AvoidEntityGoal::new(Threats::Wolves, 6.0, 1.0, 1.2)),
+        );
         goals.add_goal(5, Box::new(RandomStrollGoal::water_avoiding(1.0)));
         goals.add_goal(6, Box::new(LookAtPlayerGoal::new(8.0)));
         goals.add_goal(6, Box::new(RandomLookAroundGoal::default()));
-        goals.add_goal(WEAPON_PRIORITY, Box::new(MeleeAttackGoal::new(1.2, false).as_weapon()));
+        goals.add_goal(
+            WEAPON_PRIORITY,
+            Box::new(MeleeAttackGoal::new(1.2, false).as_weapon()),
+        );
         let targets = &mut selectors.targets;
         targets.add_goal(1, Box::new(HurtByTargetGoal::new()));
-        targets.add_goal(2, Box::new(NearestAttackableTargetGoal::new(Prey::Players, true)));
-        targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(NO_KINDS), true)));
-        targets.add_goal(3, Box::new(NearestAttackableTargetGoal::with(Prey::Kinds(NO_KINDS), 10, true, Some(never))));
+        targets.add_goal(
+            2,
+            Box::new(NearestAttackableTargetGoal::new(Prey::Players, true)),
+        );
+        targets.add_goal(
+            3,
+            Box::new(NearestAttackableTargetGoal::new(
+                Prey::Kinds(NO_KINDS),
+                true,
+            )),
+        );
+        targets.add_goal(
+            3,
+            Box::new(NearestAttackableTargetGoal::with(
+                Prey::Kinds(NO_KINDS),
+                10,
+                true,
+                Some(never),
+            )),
+        );
         let mut skeleton = Skeleton {
             selectors,
-            labels: vec!["restrictSun", "fleeSun", "avoid", "stroll", "lookAtPlayer", "lookAround", "melee"],
+            labels: vec![
+                "restrictSun",
+                "fleeSun",
+                "avoid",
+                "stroll",
+                "lookAtPlayer",
+                "lookAround",
+                "melee",
+            ],
             spare: Some((Box::new(RangedBowAttackGoal::new(1.0, 15.0)), "bow")),
             bow_in_selector: false,
         };
@@ -56,13 +88,24 @@ impl Skeleton {
         if bow {
             world.hunt.bow_interval = world.bow_interval_now();
         }
-        let index = self.labels.iter().position(|label| matches!(*label, "bow" | "melee")).expect("a weapon goal");
+        let index = self
+            .labels
+            .iter()
+            .position(|label| matches!(*label, "bow" | "melee"))
+            .expect("a weapon goal");
         let label = self.labels.remove(index);
-        let current = self.selectors.goals.take_stopped(|goal| goal.weapon_goal(), world).expect("a weapon goal");
+        let current = self
+            .selectors
+            .goals
+            .take_stopped(|goal| goal.weapon_goal(), world)
+            .expect("a weapon goal");
         let (chosen, label) = if bow == self.bow_in_selector {
             (current, label)
         } else {
-            let other = self.spare.replace((current, label)).expect("a spare weapon goal");
+            let other = self
+                .spare
+                .replace((current, label))
+                .expect("a spare weapon goal");
             self.bow_in_selector = bow;
             other
         };
@@ -71,8 +114,12 @@ impl Skeleton {
     }
 
     fn running(&self) -> Vec<&'static str> {
-        let goals = (0..self.selectors.goals.len()).filter(|&index| self.selectors.goals.is_running(index)).map(|index| self.labels[index]);
-        let targets = (0..self.selectors.targets.len()).filter(|&index| self.selectors.targets.is_running(index)).map(|index| TARGETS[index]);
+        let goals = (0..self.selectors.goals.len())
+            .filter(|&index| self.selectors.goals.is_running(index))
+            .map(|index| self.labels[index]);
+        let targets = (0..self.selectors.targets.len())
+            .filter(|&index| self.selectors.targets.is_running(index))
+            .map(|index| TARGETS[index]);
         goals.chain(targets).collect()
     }
 }
@@ -168,7 +215,12 @@ fn setup(seed: i64) -> World {
         placed: Default::default(),
         lava: false,
         in_lava: false,
-        hunt: Hunt { walk_shift: 5.0, bow_interval: 20, hunt_navigation: true, ..Hunt::default() },
+        hunt: Hunt {
+            walk_shift: 5.0,
+            bow_interval: 20,
+            hunt_navigation: true,
+            ..Hunt::default()
+        },
         thinking: Default::default(),
     };
     world.body.set_y_rot(angle(&mut script));
@@ -249,7 +301,12 @@ fn skeleton_goals_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/SkeletonGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/SkeletonGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

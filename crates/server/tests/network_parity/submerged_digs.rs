@@ -28,7 +28,10 @@ const SCENE: &[&str] = &[
     "setblock 2 -60 0 dirt",
     "setblock -1 -60 0 dirt",
 ];
-const DUG: &[&str] = &["execute if block 2 -60 0 dirt", "execute if block -1 -60 0 dirt"];
+const DUG: &[&str] = &[
+    "execute if block 2 -60 0 dirt",
+    "execute if block -1 -60 0 dirt",
+];
 const CLEARED: &[&str] = &[
     "setblock 1 -59 0 air",
     "setblock 2 -60 0 air",
@@ -43,20 +46,47 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn walk(position: [f64; 3]) -> Vec<u8> {
-    play::move_player(&MovePlayer { position: Some(position), rotation: None, on_ground: true, horizontal_collision: false })
+    play::move_player(&MovePlayer {
+        position: Some(position),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    })
 }
 
 fn digs(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     session.transcript.attributes_last = true;
     commands::run(session, SCENE);
-    session.step("stands beside the water", &[walk(DRY), play::client_tick_end()], SETTLE);
+    session.step(
+        "stands beside the water",
+        &[walk(DRY), play::client_tick_end()],
+        SETTLE,
+    );
     let hand = Sequence::default();
-    let under = [walk(WET), hand.start(BESIDE_WET), hand.abort(BESIDE_WET), play::client_tick_end()];
-    session.step("steps under the water, digs at once and lets go", &under, SETTLE);
+    let under = [
+        walk(WET),
+        hand.start(BESIDE_WET),
+        hand.abort(BESIDE_WET),
+        play::client_tick_end(),
+    ];
+    session.step(
+        "steps under the water, digs at once and lets go",
+        &under,
+        SETTLE,
+    );
     commands::run(session, DUG);
-    let out = [walk(DRY), hand.start(BESIDE_DRY), hand.abort(BESIDE_DRY), play::client_tick_end()];
-    session.step("steps out of the water, digs at once and lets go", &out, SETTLE);
+    let out = [
+        walk(DRY),
+        hand.start(BESIDE_DRY),
+        hand.abort(BESIDE_DRY),
+        play::client_tick_end(),
+    ];
+    session.step(
+        "steps out of the water, digs at once and lets go",
+        &out,
+        SETTLE,
+    );
     commands::run(session, DUG);
     commands::run(session, CLEARED);
     commands::resave_chunks(session, &["1 -59 0"]);

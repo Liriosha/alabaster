@@ -1,7 +1,7 @@
 use super::{Behavior, Entities, Entity, mob};
-use crate::game::play::PlayListener;
 use crate::game::Game;
 use crate::game::play::Culprit;
+use crate::game::play::PlayListener;
 use crate::messages::ConnectionId;
 
 pub(super) enum Owner {
@@ -39,16 +39,26 @@ impl Game {
         if unresolved.iter().all(Option::is_none) {
             return;
         }
-        mob.combat.resolve_memories(unresolved.map(|uuid| uuid.and_then(|uuid| self.culprit_in_any_level(level, uuid))));
+        mob.combat.resolve_memories(
+            unresolved.map(|uuid| uuid.and_then(|uuid| self.culprit_in_any_level(level, uuid))),
+        );
     }
 
     pub(in crate::game) fn rebind_kill_credits(&mut self, uuid: u128) {
         let found = self
             .in_game()
             .find(|(_, player)| player.uuid() == uuid && !player.is_removed())
-            .map(|(_, player)| player.culprit(&self.scoreboard).aimed(player.aim(&self.shared)));
+            .map(|(_, player)| {
+                player
+                    .culprit(&self.scoreboard)
+                    .aimed(player.aim(&self.shared))
+            });
         for store in &mut self.entities {
-            let remembering: Vec<i32> = store.all().filter(|entity| mob::state(entity).is_some_and(|mob| mob.combat.remembers(uuid))).map(|entity| entity.id).collect();
+            let remembering: Vec<i32> = store
+                .all()
+                .filter(|entity| mob::state(entity).is_some_and(|mob| mob.combat.remembers(uuid)))
+                .map(|entity| entity.id)
+                .collect();
             for id in remembering {
                 if let Some(mob) = store.get_mut(id).and_then(mob::state_mut) {
                     mob.combat.rebind(uuid, found.as_ref());
@@ -58,15 +68,24 @@ impl Game {
     }
 
     pub(super) fn culprit_in_any_level(&self, level: usize, uuid: u128) -> Option<Culprit> {
-        if let Some((_, player)) = self.in_game().find(|(_, player)| player.uuid() == uuid && !player.is_removed()) {
+        if let Some((_, player)) = self
+            .in_game()
+            .find(|(_, player)| player.uuid() == uuid && !player.is_removed())
+        {
             return self.culprit_of(player.level_index(), uuid);
         }
         let others = (0..self.entities.len()).filter(|other| *other != level);
-        std::iter::once(level).chain(others).find_map(|other| self.culprit_of(other, uuid))
+        std::iter::once(level)
+            .chain(others)
+            .find_map(|other| self.culprit_of(other, uuid))
     }
 }
 
-pub fn shot_owner_id<'a>(entities: &[Entities], mut players: impl Iterator<Item = &'a PlayListener>, shot: &Entity) -> Option<i32> {
+pub fn shot_owner_id<'a>(
+    entities: &[Entities],
+    mut players: impl Iterator<Item = &'a PlayListener>,
+    shot: &Entity,
+) -> Option<i32> {
     let owner = match &shot.behavior {
         Behavior::Projectile(projectile) => projectile.owner,
         Behavior::Arrow(arrow) => arrow.owner,
@@ -75,8 +94,18 @@ pub fn shot_owner_id<'a>(entities: &[Entities], mut players: impl Iterator<Item 
     let Some(uuid) = owner else {
         return Some(0);
     };
-    let player = players.find(|player| player.uuid() == uuid && !player.is_removed()).map(|player| player.entity_id());
-    Some(player.or_else(|| entities.iter().find_map(|store| store.entity_with_uuid(uuid))).unwrap_or(0))
+    let player = players
+        .find(|player| player.uuid() == uuid && !player.is_removed())
+        .map(|player| player.entity_id());
+    Some(
+        player
+            .or_else(|| {
+                entities
+                    .iter()
+                    .find_map(|store| store.entity_with_uuid(uuid))
+            })
+            .unwrap_or(0),
+    )
 }
 
 pub fn ownable_owner(entity: &Entity) -> Option<u128> {

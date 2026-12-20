@@ -2,23 +2,23 @@ use std::mem;
 use std::sync::LazyLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use getrandom::SysRng;
-use rsa::PrivateKey;
-use sha1::Sha1;
-use sha2::{Digest, Sha256};
 use calcite_java::uuid::name_uuid_from_bytes;
 use calcite_protocol::play::{
     self, ChatMessage, ChatSession, LastSeenUpdate, MessageLink, SignedCommand, key_payload,
     last_seen_checksum, message_payload,
 };
+use getrandom::SysRng;
+use rsa::PrivateKey;
+use sha1::Sha1;
+use sha2::{Digest, Sha256};
 
 use super::join::Session;
 use super::login::Target;
 use super::normalize::MessageSignature;
 use super::party::{Party, compare_parties};
 use super::scenario::{Script, compare_scenarios};
-use super::waits::{KICK as KICK_WAIT, STEP};
 use super::services::{MOJANG_KEY, profile_id};
+use super::waits::{KICK as KICK_WAIT, STEP};
 
 pub const SIGNER: &str = "Signer";
 pub const ANONYMOUS: &str = "Anonymous";
@@ -39,9 +39,8 @@ const LAPSED_EXPIRY: i64 = 1_000_000_000_000;
 const STALE_MILLIS: i64 = 10 * 60 * 1000;
 const BACKDATE_MILLIS: i64 = 60 * 1000;
 
-static PLAYER_KEY: LazyLock<PrivateKey> = LazyLock::new(|| {
-    PrivateKey::new(&mut SysRng, PLAYER_KEY_BITS).expect("key generation works")
-});
+static PLAYER_KEY: LazyLock<PrivateKey> =
+    LazyLock::new(|| PrivateKey::new(&mut SysRng, PLAYER_KEY_BITS).expect("key generation works"));
 
 pub fn compare(vanilla: Target, ours: Target) -> Vec<String> {
     let scenarios: [(&str, Script); 9] = [
@@ -163,7 +162,14 @@ impl Chatter {
         }
     }
 
-    fn sign(&mut self, text: &str, timestamp: i64, salt: i64, seen: &[MessageSignature], seal: Seal) -> MessageSignature {
+    fn sign(
+        &mut self,
+        text: &str,
+        timestamp: i64,
+        salt: i64,
+        seen: &[MessageSignature],
+        seal: Seal,
+    ) -> MessageSignature {
         let link = MessageLink {
             index: self.index,
             sender: self.sender,
@@ -182,7 +188,14 @@ impl Chatter {
         signature
     }
 
-    fn signed(&mut self, session: &mut Session, text: &str, salt: i64, age: i64, seal: Seal) -> Vec<u8> {
+    fn signed(
+        &mut self,
+        session: &mut Session,
+        text: &str,
+        salt: i64,
+        age: i64,
+        seal: Seal,
+    ) -> Vec<u8> {
         self.absorb(session);
         let (last_seen, seen) = self.tracker.update();
         let timestamp = now_millis() - age;
@@ -196,7 +209,13 @@ impl Chatter {
         })
     }
 
-    fn command(&mut self, session: &mut Session, command: &str, arguments: &[(&str, &str)], seal: Seal) -> Vec<u8> {
+    fn command(
+        &mut self,
+        session: &mut Session,
+        command: &str,
+        arguments: &[(&str, &str)],
+        seal: Seal,
+    ) -> Vec<u8> {
         self.absorb(session);
         let (last_seen, seen) = self.tracker.update();
         let timestamp = now_millis();
@@ -242,10 +261,18 @@ pub fn compare_pair(vanilla: Target, ours: Target) -> Vec<String> {
 fn chat_pair(party: &mut Party) {
     party.join(OPENER);
     let mut opener = Chatter::new(OPENER);
-    party.step(OPENER, "starts a session", &[opener.start(0, EXPIRES_AT, Signer::Mojang)]);
+    party.step(
+        OPENER,
+        "starts a session",
+        &[opener.start(0, EXPIRES_AT, Signer::Mojang)],
+    );
     party.join(LATECOMER);
     let mut latecomer = Chatter::new(LATECOMER);
-    party.step(LATECOMER, "starts a session", &[latecomer.start(0, EXPIRES_AT, Signer::Mojang)]);
+    party.step(
+        LATECOMER,
+        "starts a session",
+        &[latecomer.start(0, EXPIRES_AT, Signer::Mojang)],
+    );
     let hello = opener.signed(party.session(OPENER), "Hello, latecomer", 1, 0, Seal::Valid);
     party.step(OPENER, "signs a message both see", &[hello]);
     let reply = latecomer.signed(party.session(LATECOMER), "Hello, opener", 2, 0, Seal::Valid);
@@ -264,8 +291,16 @@ fn now_millis() -> i64 {
 
 fn sign(session: &mut Session) {
     let mut chatter = Chatter::new(SIGNER);
-    session.step("start session", &[chatter.start(0, EXPIRES_AT, Signer::Mojang)], STEP);
-    session.step("same session again", &[chatter.start(0, EXPIRES_AT, Signer::Mojang)], STEP);
+    session.step(
+        "start session",
+        &[chatter.start(0, EXPIRES_AT, Signer::Mojang)],
+        STEP,
+    );
+    session.step(
+        "same session again",
+        &[chatter.start(0, EXPIRES_AT, Signer::Mojang)],
+        STEP,
+    );
     let hello = chatter.signed(session, "Hello, signed world!", 1, 0, Seal::Valid);
     session.step("signed hello", &[hello], STEP);
     let reply = chatter.signed(session, "Seen it", 2, 0, Seal::Valid);
@@ -296,14 +331,22 @@ fn forge(session: &mut Session) {
 
 fn roll_back(session: &mut Session) {
     let mut chatter = Chatter::new(ROLLBACK);
-    session.step("start session", &[chatter.start(0, EXPIRES_AT, Signer::Mojang)], STEP);
+    session.step(
+        "start session",
+        &[chatter.start(0, EXPIRES_AT, Signer::Mojang)],
+        STEP,
+    );
     let older = chatter.start(1, EXPIRES_AT - DAY_MILLIS, Signer::Mojang);
     session.step("older session", &[older], KICK_WAIT);
 }
 
 fn tamper(session: &mut Session) {
     let mut chatter = Chatter::new(TAMPERER);
-    session.step("start session", &[chatter.start(0, EXPIRES_AT, Signer::Mojang)], STEP);
+    session.step(
+        "start session",
+        &[chatter.start(0, EXPIRES_AT, Signer::Mojang)],
+        STEP,
+    );
     let tampered = chatter.signed(session, "Trust me", 1, 0, Seal::Tampered);
     session.step("tampered message", &[tampered], STEP);
     let honest = chatter.signed(session, "Honest now", 2, 0, Seal::Valid);
@@ -312,7 +355,11 @@ fn tamper(session: &mut Session) {
 
 fn backdate(session: &mut Session) {
     let mut chatter = Chatter::new(BACKDATER);
-    session.step("start session", &[chatter.start(0, EXPIRES_AT, Signer::Mojang)], STEP);
+    session.step(
+        "start session",
+        &[chatter.start(0, EXPIRES_AT, Signer::Mojang)],
+        STEP,
+    );
     let first = chatter.signed(session, "Now", 1, 0, Seal::Valid);
     session.step("current message", &[first], STEP);
     let earlier = chatter.signed(session, "Before", 2, BACKDATE_MILLIS, Seal::Valid);
@@ -321,7 +368,11 @@ fn backdate(session: &mut Session) {
 
 fn stale(session: &mut Session) {
     let mut chatter = Chatter::new(STALE);
-    session.step("start session", &[chatter.start(0, EXPIRES_AT, Signer::Mojang)], STEP);
+    session.step(
+        "start session",
+        &[chatter.start(0, EXPIRES_AT, Signer::Mojang)],
+        STEP,
+    );
     let old = chatter.signed(session, "From long ago", 1, STALE_MILLIS, Seal::Valid);
     session.step("expired message", &[old], STEP);
 }
@@ -336,20 +387,48 @@ fn lapsed(session: &mut Session) {
 
 fn speak(session: &mut Session) {
     let mut chatter = Chatter::new(SPEAKER);
-    session.step("unsigned emote on a secure server", &[play::chat_command("me waves")], STEP);
-    session.step("start session", &[chatter.start(0, EXPIRES_AT, Signer::Mojang)], STEP);
+    session.step(
+        "unsigned emote on a secure server",
+        &[play::chat_command("me waves")],
+        STEP,
+    );
+    session.step(
+        "start session",
+        &[chatter.start(0, EXPIRES_AT, Signer::Mojang)],
+        STEP,
+    );
     let emote = chatter.command(session, "me waves", &[("action", "waves")], Seal::Valid);
     session.step("signed emote", &[emote], STEP);
-    let whisper = chatter.command(session, "msg Speaker psst", &[("message", "psst")], Seal::Valid);
+    let whisper = chatter.command(
+        session,
+        "msg Speaker psst",
+        &[("message", "psst")],
+        Seal::Valid,
+    );
     session.step("signed whisper to itself", &[whisper], STEP);
-    let tell = chatter.command(session, "tell Speaker again", &[("message", "again")], Seal::Valid);
+    let tell = chatter.command(
+        session,
+        "tell Speaker again",
+        &[("message", "again")],
+        Seal::Valid,
+    );
     session.step("signed whisper through an alias", &[tell], STEP);
     let unsigned = chatter.command(session, "me forgot to sign", &[], Seal::Valid);
     session.step("command without signatures", &[unsigned], STEP);
     let help = chatter.command(session, "help me", &[], Seal::Valid);
     session.step("command without signable arguments", &[help], STEP);
-    let wrong = chatter.command(session, "me guesses", &[("message", "guesses")], Seal::Valid);
+    let wrong = chatter.command(
+        session,
+        "me guesses",
+        &[("message", "guesses")],
+        Seal::Valid,
+    );
     session.step("signature for an argument that isn't there", &[wrong], STEP);
-    let after = chatter.command(session, "me tries again", &[("action", "tries again")], Seal::Valid);
+    let after = chatter.command(
+        session,
+        "me tries again",
+        &[("action", "tries again")],
+        Seal::Valid,
+    );
     session.step("signed command after a broken chain", &[after], STEP);
 }

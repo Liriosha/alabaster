@@ -3,9 +3,9 @@ use std::sync::OnceLock;
 use calcite_data::{Block, BlockState};
 use calcite_random::RandomSource;
 
-use crate::feature::level::FeatureLevel;
 use crate::feature::defs::LakeDef;
 use crate::feature::kinds::freeze::should_freeze;
+use crate::feature::level::FeatureLevel;
 use crate::feature::traits::{fluid, is_liquid, is_solid};
 
 struct Known {
@@ -16,7 +16,11 @@ struct Known {
 fn known() -> &'static Known {
     static KNOWN: OnceLock<Known> = OnceLock::new();
     KNOWN.get_or_init(|| {
-        let state = |name: &str| Block::from_name(name).unwrap_or_else(|| panic!("{name} is a block")).default_state();
+        let state = |name: &str| {
+            Block::from_name(name)
+                .unwrap_or_else(|| panic!("{name} is a block"))
+                .default_state()
+        };
         Known {
             cave_air: state("minecraft:cave_air"),
             ice: state("minecraft:ice"),
@@ -38,7 +42,12 @@ fn is_edge(grid: &[bool; 2048], x: i32, z: i32, y: i32) -> bool {
             || y > 0 && grid[cell(x, z, y - 1)])
 }
 
-pub fn place<L: FeatureLevel>(def: &LakeDef, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn place<L: FeatureLevel>(
+    def: &LakeDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     if origin[1] <= region.min_y() + 4 {
         return false;
     }
@@ -94,7 +103,12 @@ pub fn place<L: FeatureLevel>(def: &LakeDef, region: &mut L, random: &mut L::Ran
                 let position = at(x, y, z);
                 if grid[cell(x, z, y)] && def.can_replace.test(region, position) {
                     let air = y >= 4;
-                    region.set_block(random, position, if air { known.cave_air } else { liquid }, 2);
+                    region.set_block(
+                        random,
+                        position,
+                        if air { known.cave_air } else { liquid },
+                        2,
+                    );
                     if air {
                         region.schedule_tick(position, known.cave_air.block(), 0);
                         region.mark_above_for_post_processing(position);
@@ -110,7 +124,9 @@ pub fn place<L: FeatureLevel>(def: &LakeDef, region: &mut L, random: &mut L::Ran
                 for y in 0..8 {
                     if is_edge(&grid, x, z, y) && (y < 4 || random.next_int_bounded(2) != 0) {
                         let position = at(x, y, z);
-                        if is_solid(region.block(position)) && def.can_replace_with_barrier.test(region, position) {
+                        if is_solid(region.block(position))
+                            && def.can_replace_with_barrier.test(region, position)
+                        {
                             region.set_block(random, position, barrier, 2);
                             region.mark_above_for_post_processing(position);
                         }
@@ -123,7 +139,9 @@ pub fn place<L: FeatureLevel>(def: &LakeDef, region: &mut L, random: &mut L::Ran
         for x in 0..16 {
             for z in 0..16 {
                 let position = at(x, 4, z);
-                if should_freeze(region, region.biome(position), position) && def.can_replace.test(region, position) {
+                if should_freeze(region, region.biome(position), position)
+                    && def.can_replace.test(region, position)
+                {
                     region.set_block(random, position, known.ice, 2);
                 }
             }

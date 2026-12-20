@@ -45,11 +45,19 @@ const STORMY: &[(&str, &str)] = &[
         r#"summon trident 9.5 -57.5 -2.5 {Motion:[0.0d,-1.0d,0.0d],item:{id:"minecraft:trident",count:1,components:{"minecraft:enchantments":{"minecraft:channeling":1}}}}"#,
     ),
     ("clears the tridents away again", "kill @e[type=trident]"),
-    ("a plain trident hits the lightning rod", r#"summon trident 9.5 -57.5 -2.5 {Motion:[0.0d,-1.0d,0.0d]}"#),
+    (
+        "a plain trident hits the lightning rod",
+        r#"summon trident 9.5 -57.5 -2.5 {Motion:[0.0d,-1.0d,0.0d]}"#,
+    ),
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "channeling", &[(OPERATOR, channel)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "channeling",
+        &[(OPERATOR, channel)],
+    )
 }
 
 fn desert_rows() -> Vec<String> {
@@ -57,25 +65,60 @@ fn desert_rows() -> Vec<String> {
         .map(|row| {
             let from = DESERT_EDGE + row * DESERT_ROW;
             let to = from + DESERT_ROW - 1;
-            format!("fillbiome {DESERT_EDGE} -60 {from} {} -57 {to} minecraft:desert", DESERT_EDGE + DESERT_ROWS * DESERT_ROW - 1)
+            format!(
+                "fillbiome {DESERT_EDGE} -60 {from} {} -57 {to} minecraft:desert",
+                DESERT_EDGE + DESERT_ROWS * DESERT_ROW - 1
+            )
         })
         .collect()
 }
 
 fn channel(session: &mut Session) {
     session.transcript.confirm_teleports = true;
-    for command in desert_rows().iter().map(String::as_str).chain(SCENE.iter().copied()) {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+    for command in desert_rows()
+        .iter()
+        .map(String::as_str)
+        .chain(SCENE.iter().copied())
+    {
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
-    let stand = MovePlayer { position: Some(STAND), rotation: None, on_ground: true, horizontal_collision: false };
-    session.step("stands still", &[play::move_player(&stand), play::client_tick_end()], SETTLE);
+    let stand = MovePlayer {
+        position: Some(STAND),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    };
+    session.step(
+        "stands still",
+        &[play::move_player(&stand), play::client_tick_end()],
+        SETTLE,
+    );
     for (label, command) in CALM {
         session.step(label, &[play::chat_command(command)], STRIKE);
     }
-    session.step("clears the trident away", &[play::chat_command("kill @e[type=trident]")], SETTLE);
-    session.step("brings a storm", &[play::chat_command("weather thunder")], STORM);
+    session.step(
+        "clears the trident away",
+        &[play::chat_command("kill @e[type=trident]")],
+        SETTLE,
+    );
+    session.step(
+        "brings a storm",
+        &[play::chat_command("weather thunder")],
+        STORM,
+    );
     for (label, command) in STORMY {
         session.step(label, &[play::chat_command(command)], STRIKE);
     }
-    session.step("clears the sky and the tridents", &[play::chat_command("weather clear"), play::chat_command("kill @e[type=!player]")], SETTLE);
+    session.step(
+        "clears the sky and the tridents",
+        &[
+            play::chat_command("weather clear"),
+            play::chat_command("kill @e[type=!player]"),
+        ],
+        SETTLE,
+    );
 }

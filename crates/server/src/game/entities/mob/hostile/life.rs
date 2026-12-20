@@ -4,14 +4,16 @@ use calcite_random::RandomSource;
 
 use calcite_data::entity_type_id;
 
-use super::super::spawn::{Circumstances, Jockey, SpawnGroup, SpawnHost, finalize_spawn_in};
-use super::super::spawn_gear::{enchant_spawned_equipment, populate_default_armor, wear_halloween_head};
-use crate::game::entities::default_stack;
 use super::super::conversion::Conversion;
 use super::super::living::{health, no_ai};
+use super::super::spawn::{Circumstances, Jockey, SpawnGroup, SpawnHost, finalize_spawn_in};
+use super::super::spawn_gear::{
+    enchant_spawned_equipment, populate_default_armor, wear_halloween_head,
+};
 use super::super::{MobKind, mob_mut};
 use super::{Hostile, creeper_life, skeleton, spider};
 use crate::game::entities::data::{SILENT, SynchedData};
+use crate::game::entities::default_stack;
 use crate::game::entities::entity::{Behavior, Entity};
 use crate::game::entities::tick::Effect;
 use crate::game::play::{EffectInstance, INFINITE};
@@ -56,22 +58,51 @@ fn freeze(entity: &mut Entity, effects: &mut Vec<Effect>) -> bool {
     if !freezing.tick(data, afflicted) {
         return false;
     }
-    let after = if silent { Vec::new() } else { vec![Effect::LevelEvent(skeleton::STRAY_CONVERSION_EVENT, block, 0)] };
-    effects.push(Effect::Convert(Box::new(Conversion { kind: skeleton::STRAY, keep: true, after, grown_from: None, finalized: false })));
+    let after = if silent {
+        Vec::new()
+    } else {
+        vec![Effect::LevelEvent(
+            skeleton::STRAY_CONVERSION_EVENT,
+            block,
+            0,
+        )]
+    };
+    effects.push(Effect::Convert(Box::new(Conversion {
+        kind: skeleton::STRAY,
+        keep: true,
+        after,
+        grown_from: None,
+        finalized: false,
+    })));
     true
 }
 
-fn ride_skeleton(entity: &Entity, spawn: &Circumstances, random: &mut impl RandomSource, host: &mut dyn SpawnHost) {
-    let Some(mut rider) = entity_type_id(skeleton::SKELETON).and_then(|kind| host.create(kind)) else {
+fn ride_skeleton(
+    entity: &Entity,
+    spawn: &Circumstances,
+    random: &mut impl RandomSource,
+    host: &mut dyn SpawnHost,
+) {
+    let Some(mut rider) = entity_type_id(skeleton::SKELETON).and_then(|kind| host.create(kind))
+    else {
         return;
     };
     rider.body.rotation = [entity.body.rotation[0], 0.0];
     rider.snap_to(entity.body.position);
     finalize_spawn_in(&mut rider, spawn, random, &mut None, host);
-    host.mount(Jockey::Rider { rider: Box::new(rider), left: None });
+    host.mount(Jockey::Rider {
+        rider: Box::new(rider),
+        left: None,
+    });
 }
 
-pub fn finalize_spider(entity: &mut Entity, spawn: &Circumstances, random: &mut impl RandomSource, group: &mut Option<SpawnGroup>, host: &mut dyn SpawnHost) {
+pub fn finalize_spider(
+    entity: &mut Entity,
+    spawn: &Circumstances,
+    random: &mut impl RandomSource,
+    group: &mut Option<SpawnGroup>,
+    host: &mut dyn SpawnHost,
+) {
     let MobKind::Hostile(hostile) = &mob_mut(&mut entity.behavior).kind else {
         return;
     };
@@ -92,7 +123,11 @@ pub fn finalize_spider(entity: &mut Entity, spawn: &Circumstances, random: &mut 
         Some(_) => None,
     };
     if let Some(effect) = effect {
-        super::super::add_effect(entity, EffectInstance::new(effect, INFINITE, 0, false, true), &mut Vec::new());
+        super::super::add_effect(
+            entity,
+            EffectInstance::new(effect, INFINITE, 0, false, true),
+            &mut Vec::new(),
+        );
     }
 }
 
@@ -122,22 +157,30 @@ pub fn ai_step(entity: &mut Entity, effects: &mut Vec<Effect>) {
     }
 }
 
-pub fn finalize_skeleton(entity: &mut Entity, spawn: &Circumstances, random: &mut impl RandomSource) {
+pub fn finalize_skeleton(
+    entity: &mut Entity,
+    spawn: &Circumstances,
+    random: &mut impl RandomSource,
+) {
     super::super::spawn::finalize_mob(entity, random);
     let hazard = spawn.hazard;
     let mob = mob_mut(&mut entity.behavior);
     let wither = matches!(&mob.kind, MobKind::Hostile(Hostile::Skeleton(skeleton)) if skeleton.breed == skeleton::Breed::Wither);
     if wither {
-        mob.equipment.set(EquipmentSlot::MainHand, default_stack(STONE_SWORD));
+        mob.equipment
+            .set(EquipmentSlot::MainHand, default_stack(STONE_SWORD));
     } else {
         populate_default_armor(mob, random, &hazard);
-        mob.equipment.set(EquipmentSlot::MainHand, default_stack(skeleton::BOW));
+        mob.equipment
+            .set(EquipmentSlot::MainHand, default_stack(skeleton::BOW));
         enchant_spawned_equipment(mob, random, &hazard);
     }
     mob.can_pick_up_loot = random.next_float() < PICK_UP_LOOT_CHANCE * hazard.special();
     wear_halloween_head(mob, random);
     if wither {
-        mob.living.attributes.set_base(ATTACK_DAMAGE, WITHER_ATTACK_DAMAGE);
+        mob.living
+            .attributes
+            .set_base(ATTACK_DAMAGE, WITHER_ATTACK_DAMAGE);
     }
     super::reassess_weapon_goal(mob);
 }

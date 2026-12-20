@@ -1,10 +1,11 @@
 use crate::outbox::Outbox;
-use calcite_data::game_rule_ids::{PLAYERS_NETHER_PORTAL_CREATIVE_DELAY, PLAYERS_NETHER_PORTAL_DEFAULT_DELAY};
 use calcite_data::BlockState;
+use calcite_data::game_rule_ids::{
+    PLAYERS_NETHER_PORTAL_CREATIVE_DELAY, PLAYERS_NETHER_PORTAL_DEFAULT_DELAY,
+};
 use calcite_world::GameRules;
 
 use calcite_protocol::play;
-
 
 use super::PlayListener;
 use super::chat::{compound, text};
@@ -27,7 +28,11 @@ pub struct Portaling {
 fn transition_time(kind: PortalKind, rules: &GameRules, invulnerable: bool) -> i32 {
     match kind {
         PortalKind::Nether => {
-            let rule = if invulnerable { PLAYERS_NETHER_PORTAL_CREATIVE_DELAY } else { PLAYERS_NETHER_PORTAL_DEFAULT_DELAY };
+            let rule = if invulnerable {
+                PLAYERS_NETHER_PORTAL_CREATIVE_DELAY
+            } else {
+                PLAYERS_NETHER_PORTAL_DEFAULT_DELAY
+            };
             rules.int(rule).max(0)
         }
         PortalKind::End | PortalKind::Gateway => 0,
@@ -57,13 +62,18 @@ impl PlayListener {
         }
         let allowed = self.can_use_portal();
         let invulnerable = self.abilities.invulnerable();
-        let used = advance(&mut self.portaling.process, allowed, |kind| transition_time(kind, &shared.world.rules, invulnerable))?;
+        let used = advance(&mut self.portaling.process, allowed, |kind| {
+            transition_time(kind, &shared.world.rules, invulnerable)
+        })?;
         self.set_portal_cooldown();
         Some(used)
     }
 
     pub fn send_cannot_teleport(&self, commands: &Outbox) {
-        let message = compound(vec![("translate", text(CANNOT_TELEPORT)), ("color", text("red"))]);
+        let message = compound(vec![
+            ("translate", text(CANNOT_TELEPORT)),
+            ("color", text("red")),
+        ]);
         send(commands, play::system_chat(&message, true));
     }
 
@@ -71,14 +81,21 @@ impl PlayListener {
         std::mem::take(&mut self.portaling.credits_due)
     }
 
-    pub(super) fn portal_inside(&mut self, (pos, cursor): (Pos, Pos), state: BlockState, shared: &Shared) {
+    pub(super) fn portal_inside(
+        &mut self,
+        (pos, cursor): (Pos, Pos),
+        state: BlockState,
+        shared: &Shared,
+    ) {
         if !self.can_use_portal() {
             return;
         }
         let level = &shared.world.levels[self.level];
         match portal_kind(state) {
             Some(kind @ PortalKind::Nether) => self.set_as_inside_portal(kind, pos),
-            Some(PortalKind::End) if level.name == END && !self.carried.seen_credits() => self.show_end_credits(),
+            Some(PortalKind::End) if level.name == END && !self.carried.seen_credits() => {
+                self.show_end_credits()
+            }
             Some(kind @ PortalKind::End) => self.set_as_inside_portal(kind, pos),
             Some(kind @ PortalKind::Gateway) if level.gateway_open(pos) => {
                 self.set_as_inside_portal(kind, pos);

@@ -5,8 +5,8 @@ pub(super) mod stored;
 
 use calcite_brigadier::{BuiltIn, StringReader, SyntaxError};
 use calcite_java::character::utf16_len;
-use calcite_nbt::{Compound, Tag};
 pub(in crate::game) use calcite_nbt::compounds_match;
+use calcite_nbt::{Compound, Tag};
 
 use super::arguments::parse_compound;
 use super::message::{CommandError, Message, failure, failure_at, runtime_exception, string};
@@ -65,7 +65,9 @@ impl NbtPath {
     pub fn parse(reader: &mut StringReader) -> Result<NbtPath, CommandError> {
         NbtPath::read(reader).map_err(|failure| match failure {
             Failure::Syntax(error) => error,
-            Failure::Thrown(message) => SyntaxError::at(Message::from(BuiltIn::ParseException { message }), reader),
+            Failure::Thrown(message) => {
+                SyntaxError::at(Message::from(BuiltIn::ParseException { message }), reader)
+            }
         })
     }
 
@@ -76,7 +78,10 @@ impl NbtPath {
         while reader.peek().is_some_and(|c| c != ' ') {
             nodes.push(parse_node(reader, nodes.is_empty())?);
             ends.push(reader.cursor() - start);
-            if reader.peek().is_some_and(|next| !matches!(next, ' ' | '[' | '{')) {
+            if reader
+                .peek()
+                .is_some_and(|next| !matches!(next, ' ' | '[' | '{'))
+            {
                 reader.expect::<Message>(SEPARATOR)?;
             }
         }
@@ -115,7 +120,10 @@ impl NbtPath {
     }
 
     fn not_found(&self, node: usize) -> CommandError {
-        failure(NOTHING_FOUND, vec![string(&self.original[..self.ends[node]])])
+        failure(
+            NOTHING_FOUND,
+            vec![string(&self.original[..self.ends[node]])],
+        )
     }
 
     fn last_node(&self) -> Result<&Node, CommandError> {
@@ -158,7 +166,9 @@ fn parse_node(reader: &mut StringReader, first: bool) -> Result<Node, Failure> {
             match reader.peek() {
                 None => {
                     let length = utf16_len(reader.string());
-                    Err(Failure::Thrown(format!("Index {length} out of bounds for length {length}")))
+                    Err(Failure::Thrown(format!(
+                        "Index {length} out of bounds for length {length}"
+                    )))
                 }
                 Some('{') => {
                     let pattern = parse_compound(reader)?;
@@ -212,4 +222,3 @@ fn matches(pattern: &Compound, actual: &Tag) -> bool {
         _ => false,
     }
 }
-

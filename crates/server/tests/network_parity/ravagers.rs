@@ -45,7 +45,12 @@ const ROARED: &[&str] = &[
 const CLEAR: &[&str] = &["kill @e[type=!player]"];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "ravagers", &[(OPERATOR, roar)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "ravagers",
+        &[(OPERATOR, roar)],
+    )
 }
 
 fn roar(session: &mut Session) {

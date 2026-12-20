@@ -16,7 +16,10 @@ const SETUP: &[&str] = &[
     "setblock 9 -60 6 sculk_sensor",
     "setblock 10 -60 6 redstone_lamp",
 ];
-const COBBLESTONE: &[&str] = &["setblock 6 -60 4 cobblestone", "setblock 6 -60 4 air destroy"];
+const COBBLESTONE: &[&str] = &[
+    "setblock 6 -60 4 cobblestone",
+    "setblock 6 -60 4 air destroy",
+];
 const DIRT: &[&str] = &["setblock 6 -60 4 dirt", "setblock 6 -60 4 air destroy"];
 const STONE_WALL: &[&str] = &["fill 7 -60 0 7 -55 12 stone"];
 const NO_WALL: &[&str] = &["fill 7 -60 0 7 -55 12 air"];
@@ -31,15 +34,24 @@ fn listen(session: &mut Session) {
     run(session, SETUP);
     session.listen("the sensor settles", SETTLING);
     run(session, COBBLESTONE);
-    session.listen("the sensor hears cobblestone break, clicks and cools down", SETTLING);
+    session.listen(
+        "the sensor hears cobblestone break, clicks and cools down",
+        SETTLING,
+    );
     run(session, DIRT);
     session.listen("dirt, which the pack dampens, breaks unheard", SETTLING);
     run(session, STONE_WALL);
     session.listen("the wall settles", SETTLING);
     run(session, COBBLESTONE);
-    session.listen("stone, which the pack makes occlude, hides the break", SETTLING);
+    session.listen(
+        "stone, which the pack makes occlude, hides the break",
+        SETTLING,
+    );
     run(session, NO_WALL);
     run_reloading(session, QUIET);
     run(session, COBBLESTONE);
-    session.listen("a reloaded vibrations tag without block_destroy hears no break", SETTLING);
+    session.listen(
+        "a reloaded vibrations tag without block_destroy hears no break",
+        SETTLING,
+    );
 }

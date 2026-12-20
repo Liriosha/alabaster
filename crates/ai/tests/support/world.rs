@@ -1,8 +1,8 @@
 use std::collections::{HashMap, HashSet};
 
 use calcite_ai::{
-    AnimalGlimpse, AnimalView, Controlled, Controls, Fluid, Glimpse, Home, Hops, LavaSeekerView, MobView, PlayerGlimpse,
-    Sensing,
+    AnimalGlimpse, AnimalView, Controlled, Controls, Fluid, Glimpse, Home, Hops, LavaSeekerView,
+    MobView, PlayerGlimpse, Sensing,
 };
 use calcite_random::{LegacyRandom, RandomSource};
 
@@ -182,11 +182,17 @@ pub enum Placed {
 }
 
 pub fn grass_column(x: i32, z: i32) -> bool {
-    x.wrapping_mul(5).wrapping_add(z.wrapping_mul(3)).rem_euclid(4) != 0
+    x.wrapping_mul(5)
+        .wrapping_add(z.wrapping_mul(3))
+        .rem_euclid(4)
+        != 0
 }
 
 fn lava_column(x: i32, z: i32) -> bool {
-    x.wrapping_mul(3).wrapping_add(z.wrapping_mul(7)).rem_euclid(5) == 0
+    x.wrapping_mul(3)
+        .wrapping_add(z.wrapping_mul(7))
+        .rem_euclid(5)
+        == 0
 }
 
 impl World {
@@ -219,7 +225,10 @@ fn pig_glimpse(pig: &Pig) -> Glimpse {
 
 pub fn pig_box(position: [f64; 3]) -> ([f64; 3], [f64; 3]) {
     let [x, y, z] = position;
-    ([x - PIG_HALF_WIDTH, y, z - PIG_HALF_WIDTH], [x + PIG_HALF_WIDTH, y + PIG_HEIGHT, z + PIG_HALF_WIDTH])
+    (
+        [x - PIG_HALF_WIDTH, y, z - PIG_HALF_WIDTH],
+        [x + PIG_HALF_WIDTH, y + PIG_HEIGHT, z + PIG_HALF_WIDTH],
+    )
 }
 
 impl World {
@@ -230,7 +239,12 @@ impl World {
     pub fn stone(&self, block: [i32; 3]) -> bool {
         match block[1] {
             _ if self.hunt.reef.rocks.contains(&block) => true,
-            _ if self.lava_block(block) || self.gardened(block) || self.thinking.pond.covers(block) => false,
+            _ if self.lava_block(block)
+                || self.gardened(block)
+                || self.thinking.pond.covers(block) =>
+            {
+                false
+            }
             y if y <= -1 => y >= MIN_Y,
             0 => obstacle(block[0], block[2]) == 0,
             _ => false,
@@ -249,7 +263,10 @@ impl World {
     fn follow_entity(&mut self, target: i32, position: [f64; 3], speed: f64) -> bool {
         let found = self.follow(position, speed);
         let reach = if self.hunt.hunt_navigation { "1 " } else { "" };
-        self.events.push(format!("moveToEntity {target} {reach}{} {found}", bits64(speed)));
+        self.events.push(format!(
+            "moveToEntity {target} {reach}{} {found}",
+            bits64(speed)
+        ));
         found
     }
 
@@ -361,7 +378,12 @@ impl MobView for World {
     }
 
     fn line_of_sight(&self, target: &Glimpse) -> bool {
-        (target.id.wrapping_mul(7).wrapping_add(target.position[0].floor() as i32)).rem_euclid(3) != 0
+        (target
+            .id
+            .wrapping_mul(7)
+            .wrapping_add(target.position[0].floor() as i32))
+        .rem_euclid(3)
+            != 0
     }
 
     fn navigation_done(&self) -> bool {
@@ -376,7 +398,13 @@ impl MobView for World {
     fn move_to(&mut self, target: [f64; 3], speed: f64) -> bool {
         let found = self.follow(target, speed);
         let [x, y, z] = target;
-        self.events.push(format!("moveTo {} {} {} {} {found}", bits64(x), bits64(y), bits64(z), bits64(speed)));
+        self.events.push(format!(
+            "moveTo {} {} {} {} {found}",
+            bits64(x),
+            bits64(y),
+            bits64(z),
+            bits64(speed)
+        ));
         if found {
             self.hunt.town.target_block = Some(target.map(|axis| axis.floor() as i32));
         }
@@ -384,7 +412,9 @@ impl MobView for World {
     }
 
     fn move_to_entity(&mut self, target: i32, speed: f64) -> bool {
-        let position = self.glimpse(target).map_or([0.0; 3], |glimpse| glimpse.position);
+        let position = self
+            .glimpse(target)
+            .map_or([0.0; 3], |glimpse| glimpse.position);
         self.follow_entity(target, position, speed)
     }
 
@@ -399,7 +429,9 @@ impl MobView for World {
         if self.script.next_int_bounded(10) == 0 {
             self.navigating = false;
         } else {
-            self.controls.movement.set_wanted_position(self.target, self.speed);
+            self.controls
+                .movement
+                .set_wanted_position(self.target, self.speed);
         }
     }
 
@@ -494,11 +526,16 @@ impl MobView for World {
     }
 
     fn walk_target_value(&self, [x, y, z]: [i32; 3]) -> f32 {
-        (x.wrapping_mul(7).wrapping_add(z.wrapping_mul(13)).wrapping_add(y.wrapping_mul(3))).rem_euclid(11) as f32 - self.hunt.walk_shift
+        (x.wrapping_mul(7)
+            .wrapping_add(z.wrapping_mul(13))
+            .wrapping_add(y.wrapping_mul(3)))
+        .rem_euclid(11) as f32
+            - self.hunt.walk_shift
     }
 
     fn is_water(&self, [x, y, z]: [i32; 3]) -> bool {
-        self.thinking.pond.water([x, y, z]) || self.hunt.flooded && (0..SEA_TOP).contains(&y) && !self.stone([x, y, z])
+        self.thinking.pond.water([x, y, z])
+            || self.hunt.flooded && (0..SEA_TOP).contains(&y) && !self.stone([x, y, z])
     }
 
     fn is_solid(&self, block: [i32; 3]) -> bool {
@@ -559,7 +596,9 @@ impl AnimalView for World {
     }
 
     fn can_mate(&self, partner: i32) -> bool {
-        partner != self.id && self.in_love && self.animal(partner).is_some_and(|partner| partner.in_love)
+        partner != self.id
+            && self.in_love
+            && self.animal(partner).is_some_and(|partner| partner.in_love)
     }
 
     fn breed(&mut self, partner: i32) {

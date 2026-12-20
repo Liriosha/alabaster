@@ -71,7 +71,9 @@ pub fn stat_types() -> &'static Registry {
 }
 
 pub fn stat_value_registry(kind: usize) -> &'static str {
-    let name = stat_types().name_of(kind).expect("stat type ids come from the registry");
+    let name = stat_types()
+        .name_of(kind)
+        .expect("stat type ids come from the registry");
     let (_, values) = STAT_VALUE_REGISTRIES
         .iter()
         .find(|(stat_type, _)| *stat_type == name)
@@ -107,7 +109,8 @@ pub fn load_stats(path: &Path) -> Result<StatsFile, StatsFileError> {
         Err(error) => return Err(StatsFileError::Read(path.to_owned(), error)),
     };
     let text = calcite_datafix::upgrade_stats_text(&text).unwrap_or(text);
-    let root = parse_strict(&text).map_err(|error| StatsFileError::Parse(path.to_owned(), error))?;
+    let root =
+        parse_strict(&text).map_err(|error| StatsFileError::Parse(path.to_owned(), error))?;
     let Some(groups) = root.get("stats") else {
         return Ok(file);
     };
@@ -119,31 +122,47 @@ pub fn load_stats(path: &Path) -> Result<StatsFile, StatsFileError> {
         }
     };
     for (kind, counts) in groups {
-        file.stats.extend(counts.into_iter().map(|(value, count)| (StatKey { kind, value }, count)));
+        file.stats.extend(
+            counts
+                .into_iter()
+                .map(|(value, count)| (StatKey { kind, value }, count)),
+        );
     }
     Ok(file)
 }
 
 fn grouped_stats(input: &JsonElement) -> DataResult<'_, Vec<(usize, Vec<(usize, i32)>)>> {
-    read_map(input, |name, values| match registry_key(stat_types(), name) {
-        Err(message) => (Some(format!("{message}{MESSAGE_SEPARATOR}{message}")), None),
-        Ok(kind) => match typed_stats(stat_values(kind), values) {
-            DataResult::Success(counts) => (None, Some((kind, counts))),
-            DataResult::Error(message, partial) => (Some(message.render()), partial.map(|counts| (kind, counts))),
-        },
+    read_map(input, |name, values| {
+        match registry_key(stat_types(), name) {
+            Err(message) => (Some(format!("{message}{MESSAGE_SEPARATOR}{message}")), None),
+            Ok(kind) => match typed_stats(stat_values(kind), values) {
+                DataResult::Success(counts) => (None, Some((kind, counts))),
+                DataResult::Error(message, partial) => {
+                    (Some(message.render()), partial.map(|counts| (kind, counts)))
+                }
+            },
+        }
     })
 }
 
-fn typed_stats<'a>(values: &'static Registry, input: &'a JsonElement) -> DataResult<'a, Vec<(usize, i32)>> {
-    read_map(input, |name, count| match (registry_key(values, name), json::int(count).into_result()) {
-        (Ok(value), Ok(count)) => (None, Some((value, count))),
-        (Err(key), Ok(_)) => (Some(key), None),
-        (Ok(_), Err(count)) => (Some(count), None),
-        (Err(key), Err(count)) => (Some(format!("{count}{MESSAGE_SEPARATOR}{key}")), None),
+fn typed_stats<'a>(
+    values: &'static Registry,
+    input: &'a JsonElement,
+) -> DataResult<'a, Vec<(usize, i32)>> {
+    read_map(input, |name, count| {
+        match (registry_key(values, name), json::int(count).into_result()) {
+            (Ok(value), Ok(count)) => (None, Some((value, count))),
+            (Err(key), Ok(_)) => (Some(key), None),
+            (Ok(_), Err(count)) => (Some(count), None),
+            (Err(key), Err(count)) => (Some(format!("{count}{MESSAGE_SEPARATOR}{key}")), None),
+        }
     })
 }
 
-fn read_map<'a, V>(input: &'a JsonElement, mut entry: impl FnMut(&'a str, &'a JsonElement) -> Entry<usize, V>) -> DataResult<'a, Vec<(usize, V)>> {
+fn read_map<'a, V>(
+    input: &'a JsonElement,
+    mut entry: impl FnMut(&'a str, &'a JsonElement) -> Entry<usize, V>,
+) -> DataResult<'a, Vec<(usize, V)>> {
     json::map(input).flat_map(|members| {
         let mut read: Vec<(usize, V)> = Vec::new();
         let mut messages = Vec::new();
@@ -151,7 +170,9 @@ fn read_map<'a, V>(input: &'a JsonElement, mut entry: impl FnMut(&'a str, &'a Js
         for (name, value) in members {
             let (message, found) = entry(name, value);
             let message = match found {
-                Some((key, _)) if read.iter().any(|(known, _)| *known == key) => Some(format!("Duplicate entry for key: '{name}'")),
+                Some((key, _)) if read.iter().any(|(known, _)| *known == key) => {
+                    Some(format!("Duplicate entry for key: '{name}'"))
+                }
                 Some(pair) => {
                     read.push(pair);
                     message
@@ -167,16 +188,24 @@ fn read_map<'a, V>(input: &'a JsonElement, mut entry: impl FnMut(&'a str, &'a Js
             return DataResult::Success(read);
         }
         messages.reverse();
-        let text = format!("{} missed input: {}", messages.join(MESSAGE_SEPARATOR), JsonElement::Object(failed));
+        let text = format!(
+            "{} missed input: {}",
+            messages.join(MESSAGE_SEPARATOR),
+            JsonElement::Object(failed)
+        );
         DataResult::Error(Message::new(move || text), Some(read))
     })
 }
 
 fn registry_key(registry: &Registry, name: &str) -> Result<usize, String> {
-    let id = identifier::read(name).map_err(|reason| format!("Not a valid resource location: {name} {reason}"))?;
-    registry
-        .id_of(&id)
-        .ok_or_else(|| format!("Unknown registry key in ResourceKey[minecraft:root / {}]: {id}", registry.name))
+    let id = identifier::read(name)
+        .map_err(|reason| format!("Not a valid resource location: {name} {reason}"))?;
+    registry.id_of(&id).ok_or_else(|| {
+        format!(
+            "Unknown registry key in ResourceKey[minecraft:root / {}]: {id}",
+            registry.name
+        )
+    })
 }
 
 pub fn save_stats(path: &Path, stats: &[(StatKey, i32)]) -> io::Result<()> {

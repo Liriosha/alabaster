@@ -1,5 +1,5 @@
-use calcite_codec::json::{self, Members};
 use calcite_codec::DataResult;
+use calcite_codec::json::{self, Members};
 use calcite_java::json::JsonElement;
 use calcite_nbt::Tag;
 
@@ -13,8 +13,8 @@ use super::state_providers::BLOCK_STATE_PROVIDER;
 use crate::decode::{Decoding, decode, record};
 use crate::encode::encode;
 use crate::schema::{
-    Custom, DOUBLE, Dispatch, FLOAT, Field, Kinds, ListShape, NON_NEGATIVE_INT, POSITIVE_FLOAT, Preset, Schema, by_name, case, defaulted, inline, list, optional,
-    reference, required,
+    Custom, DOUBLE, Dispatch, FLOAT, Field, Kinds, ListShape, NON_NEGATIVE_INT, POSITIVE_FLOAT,
+    Preset, Schema, by_name, case, defaulted, inline, list, optional, reference, required,
 };
 use crate::value::Value;
 
@@ -27,7 +27,10 @@ impl Custom for Vec3 {
     fn decode<'a>(&self, decoding: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
         decode(decoding, &DOUBLES, input).flat_map(|value| match value.items().len() {
             3 => DataResult::Success(value),
-            size if size > 3 => DataResult::Error(calcite_codec::Message::new(|| "Input is not a list of 3 elements".to_owned()), Some(Value::List(value.items()[..3].to_vec()))),
+            size if size > 3 => DataResult::Error(
+                calcite_codec::Message::new(|| "Input is not a list of 3 elements".to_owned()),
+                Some(Value::List(value.items()[..3].to_vec())),
+            ),
             _ => DataResult::fixed("Input is not a list of 3 elements"),
         })
     }
@@ -38,7 +41,11 @@ impl Custom for Vec3 {
 }
 
 const VEC3_ZERO: Preset = Preset::Built(|| Value::List(vec![Value::Double(0.0); 3]));
-static EMPTY_SOUND_LIST: Schema = Schema::List(ListShape { element: &SOUND_EVENT, min: 0, max: 255 });
+static EMPTY_SOUND_LIST: Schema = Schema::List(ListShape {
+    element: &SOUND_EVENT,
+    min: 0,
+    max: 255,
+});
 static SOUNDS: Schema = Schema::Custom(&CompactSounds);
 static VOLUME: Schema = Schema::Custom(&FloatProvider::within(1.0E-5, 10.0));
 static PITCH: Schema = Schema::Custom(&FloatProvider::within(1.0E-5, 2.0));
@@ -49,7 +56,10 @@ static PARTICLE_INFO: Schema = Schema::Record(&[
     defaulted("scaling", &FLOAT, Preset::Float(1.0)),
     defaulted("speed", &FLOAT, Preset::Float(1.0)),
 ]);
-static WEIGHTED_PARTICLE: Schema = Schema::Record(&[inline(&PARTICLE_INFO), required("weight", &NON_NEGATIVE_INT)]);
+static WEIGHTED_PARTICLE: Schema = Schema::Record(&[
+    inline(&PARTICLE_INFO),
+    required("weight", &NON_NEGATIVE_INT),
+]);
 static BLOCK_PARTICLES: Schema = list(&WEIGHTED_PARTICLE);
 static POSITION_TYPES: Schema = Schema::Enum(&["entity_position", "in_bounding_box"]);
 static POSITION_FIELDS: [Field; 3] = [
@@ -58,8 +68,12 @@ static POSITION_FIELDS: [Field; 3] = [
     defaulted("scale", &POSITIVE_FLOAT, Preset::Float(1.0)),
 ];
 static POSITION_SOURCE: Schema = Schema::Custom(&PositionSource);
-const ZERO_PROVIDER: Preset = Preset::Built(|| Value::Case(0, Box::new(Value::Record(vec![Some(Value::Float(0.0))]))));
-static VELOCITY_SOURCE: Schema = Schema::Record(&[defaulted("movement_scale", &FLOAT, Preset::Float(0.0)), defaulted("base", &FLOAT_PROVIDER, ZERO_PROVIDER)]);
+const ZERO_PROVIDER: Preset =
+    Preset::Built(|| Value::Case(0, Box::new(Value::Record(vec![Some(Value::Float(0.0))]))));
+static VELOCITY_SOURCE: Schema = Schema::Record(&[
+    defaulted("movement_scale", &FLOAT, Preset::Float(0.0)),
+    defaulted("base", &FLOAT_PROVIDER, ZERO_PROVIDER),
+]);
 static PROPERTIES: Schema = Schema::Map(&Schema::String, &Schema::String);
 
 pub struct CompactSounds;
@@ -67,13 +81,21 @@ pub struct CompactSounds;
 impl Custom for CompactSounds {
     fn decode<'a>(&self, decoding: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
         let listed = decode(decoding, &EMPTY_SOUND_LIST, input);
-        calcite_codec::either(listed, || decode(decoding, &SOUND_EVENT, input).map(|sound| Value::List(vec![sound]))).map(calcite_codec::Either::unwrap)
+        calcite_codec::either(listed, || {
+            decode(decoding, &SOUND_EVENT, input).map(|sound| Value::List(vec![sound]))
+        })
+        .map(calcite_codec::Either::unwrap)
     }
 
     fn encode(&self, value: &Value) -> Tag {
         match value.items() {
             [single] => encode(&SOUND_EVENT, single),
-            items => crate::encode::list(items.iter().map(|item| encode(&SOUND_EVENT, item)).collect()),
+            items => crate::encode::list(
+                items
+                    .iter()
+                    .map(|item| encode(&SOUND_EVENT, item))
+                    .collect(),
+            ),
         }
     }
 }
@@ -85,7 +107,11 @@ impl Custom for PositionSource {
         json::map(input).flat_map(|members| self.decode_members(decoding, members))
     }
 
-    fn decode_members<'a>(&self, decoding: &Decoding, members: &'a Members) -> DataResult<'a, Value> {
+    fn decode_members<'a>(
+        &self,
+        decoding: &Decoding,
+        members: &'a Members,
+    ) -> DataResult<'a, Value> {
         record(decoding, &POSITION_FIELDS, members).flat_map(|value| {
             if value.at(0).text() == "entity_position" && value.at(2).float() != 1.0 {
                 return DataResult::fixed("Cannot scale an entity position coordinate source");
@@ -135,7 +161,11 @@ static IMPULSE: Schema = Schema::Record(&[
     required("coordinate_scale", &VEC3),
     required("magnitude", &LEVEL_BASED_VALUE),
 ]);
-static PLAY_SOUND: Schema = Schema::Record(&[required("sound", &SOUNDS), required("volume", &VOLUME), required("pitch", &PITCH)]);
+static PLAY_SOUND: Schema = Schema::Record(&[
+    required("sound", &SOUNDS),
+    required("volume", &VOLUME),
+    required("pitch", &PITCH),
+]);
 static REPLACE_BLOCK: Schema = Schema::Record(&[
     defaulted("offset", &VEC3I, ZERO),
     optional("predicate", &BLOCK_PREDICATE),
@@ -168,7 +198,8 @@ static SUMMON: Schema = Schema::Record(&[
     required("entity", &Schema::HolderSet("minecraft:entity_type")),
     defaulted("join_team", &Schema::Bool, Preset::Bool(false)),
 ]);
-pub static OPERATIONS: Schema = Schema::Enum(&["add_value", "add_multiplied_base", "add_multiplied_total"]);
+pub static OPERATIONS: Schema =
+    Schema::Enum(&["add_value", "add_multiplied_base", "add_multiplied_total"]);
 pub static ATTRIBUTE: Schema = Schema::Record(&[
     required("id", &Schema::Identifier),
     required("attribute", &by_name("minecraft:attribute")),
@@ -180,7 +211,10 @@ pub static ENTITY_EFFECT: Schema = Schema::Dispatch(Dispatch {
     key: "type",
     kinds: Kinds::Registry("minecraft:enchantment_entity_effect_type"),
     cases: &[
-        case("minecraft:all_of", &Schema::Record(&[required("effects", &ENTITY_EFFECTS)])),
+        case(
+            "minecraft:all_of",
+            &Schema::Record(&[required("effects", &ENTITY_EFFECTS)]),
+        ),
         case("minecraft:apply_mob_effect", &MOB_EFFECT),
         case("minecraft:change_item_damage", &AMOUNT),
         case("minecraft:damage_entity", &DAMAGE),
@@ -202,7 +236,10 @@ pub static LOCATION_EFFECT: Schema = Schema::Dispatch(Dispatch {
     key: "type",
     kinds: Kinds::Registry("minecraft:enchantment_location_based_effect_type"),
     cases: &[
-        case("minecraft:all_of", &Schema::Record(&[required("effects", &LOCATION_EFFECTS)])),
+        case(
+            "minecraft:all_of",
+            &Schema::Record(&[required("effects", &LOCATION_EFFECTS)]),
+        ),
         case("minecraft:apply_mob_effect", &MOB_EFFECT),
         case("minecraft:attribute", &ATTRIBUTE),
         case("minecraft:change_item_damage", &AMOUNT),

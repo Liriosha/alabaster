@@ -31,7 +31,9 @@ pub(super) fn contents<'a>(decoding: &Decoding, map: &'a Compound) -> DataResult
     }));
     let interpret = fields.take(flag(map, "interpret"));
     let plain = fields.take(flag(map, "plain"));
-    let separator = fields.take(lenient_optional_field(map, "separator", |tag| decode(decoding, tag)));
+    let separator = fields.take(lenient_optional_field(map, "separator", |tag| {
+        decode(decoding, tag)
+    }));
     let source = fields.take(legacy_matcher(map, SOURCE_FIELD, &SOURCE_KINDS, |kind| {
         data_source(kind, map)
     }));
@@ -70,7 +72,9 @@ fn compile_path<'a>(decoding: &Decoding, source: String) -> DataResult<'a, NbtPa
 }
 
 fn block_coordinates<'a>(source: String) -> DataResult<'a, DataSource> {
-    match compile(&source, |reader| coordinates::parse(reader, CoordinateType::BlockPos)) {
+    match compile(&source, |reader| {
+        coordinates::parse(reader, CoordinateType::BlockPos)
+    }) {
         Ok(coordinates) => DataResult::Success(DataSource::Block(source, coordinates)),
         Err(error) => {
             let text = exception_text(&error);
@@ -82,7 +86,9 @@ fn block_coordinates<'a>(source: String) -> DataResult<'a, DataSource> {
 fn data_source<'a>(kind: SourceKind, map: &'a Compound) -> DataResult<'a, DataSource> {
     match kind {
         SourceKind::Entity => field(map, "entity", pattern).map(DataSource::Entity),
-        SourceKind::Block => field(map, "block", |tag| codec::string(tag).flat_map(block_coordinates)),
+        SourceKind::Block => field(map, "block", |tag| {
+            codec::string(tag).flat_map(block_coordinates)
+        }),
         SourceKind::Storage => field(map, "storage", identifier).map(DataSource::Storage),
     }
 }

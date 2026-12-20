@@ -4,11 +4,11 @@ use calcite_java::mth::floor;
 use calcite_nbt::Tag;
 use calcite_random::{LegacyRandom, RandomSource, unique_seed};
 
+use super::super::entities::{Arriving, Crossing};
 use super::super::text::Text;
 use super::super::{Game, Listener};
 use super::arguments::{boolean, entity, float, integer, position};
 use super::message::{CommandError, failure, failure_owned, string};
-use super::super::entities::{Arriving, Crossing};
 use super::{Ctx, Executor, Target};
 use crate::game::play::Relatives;
 use crate::world::World;
@@ -26,13 +26,17 @@ const TELEPORTABLE: &str = "minecraft:entities_can_teleport_to";
 const BLOCK_CENTER: f64 = 0.5;
 
 pub const EXECUTORS: &[(&str, Executor)] = &[
-    ("spreadplayers center spreadDistance maxRange respectTeams targets", |game, context| {
-        let dimension = game.shared.world.levels[context.source.level].dimension_type;
-        spread(game, context, dimension.min_y + dimension.height)
-    }),
-    ("spreadplayers center spreadDistance maxRange under maxHeight respectTeams targets", |game, context| {
-        spread(game, context, integer(context, MAX_HEIGHT))
-    }),
+    (
+        "spreadplayers center spreadDistance maxRange respectTeams targets",
+        |game, context| {
+            let dimension = game.shared.world.levels[context.source.level].dimension_type;
+            spread(game, context, dimension.min_y + dimension.height)
+        },
+    ),
+    (
+        "spreadplayers center spreadDistance maxRange under maxHeight respectTeams targets",
+        |game, context| spread(game, context, integer(context, MAX_HEIGHT)),
+    ),
 ];
 
 #[derive(Clone, Copy, Default)]
@@ -106,7 +110,11 @@ impl Spot {
 }
 
 fn next_double(random: &mut LegacyRandom, min: f64, max: f64) -> f64 {
-    if min >= max { min } else { random.next_double() * (max - min) + min }
+    if min >= max {
+        min
+    } else {
+        random.next_double() * (max - min) + min
+    }
 }
 
 fn spread(game: &mut Game, context: &Ctx, max_height: i32) -> Result<i32, CommandError> {
@@ -120,14 +128,27 @@ fn spread(game: &mut Game, context: &Ctx, max_height: i32) -> Result<i32, Comman
     let level = source.level;
     let min_y = game.shared.world.levels[level].dimension_type.min_y;
     if max_height < min_y {
-        return Err(failure("commands.spreadplayers.failed.invalid.height", vec![Tag::Int(max_height), Tag::Int(min_y)]));
+        return Err(failure(
+            "commands.spreadplayers.failed.invalid.height",
+            vec![Tag::Int(max_height), Tag::Int(min_y)],
+        ));
     }
     let mut random = LegacyRandom::new(unique_seed());
     let area = Area {
-        min: [f64::from(center[0] - max_range), f64::from(center[1] - max_range)],
-        max: [f64::from(center[0] + max_range), f64::from(center[1] + max_range)],
+        min: [
+            f64::from(center[0] - max_range),
+            f64::from(center[1] - max_range),
+        ],
+        max: [
+            f64::from(center[0] + max_range),
+            f64::from(center[1] + max_range),
+        ],
     };
-    let groups = if respect_teams { team_count(game, &targets) } else { targets.len() };
+    let groups = if respect_teams {
+        team_count(game, &targets)
+    } else {
+        targets.len()
+    };
     let mut spots: Vec<Spot> = (0..groups)
         .map(|_| {
             let mut spot = Spot::default();
@@ -136,20 +157,21 @@ fn spread(game: &mut Game, context: &Ctx, max_height: i32) -> Result<i32, Comman
         })
         .collect();
     let world = &mut game.shared.world;
-    spread_spots(&mut spots, spread_distance, &mut random, &area, |spot| spot.is_safe(world, level, max_height)).map_err(
-        |min_distance| {
-            let form = if respect_teams { "teams" } else { "entities" };
-            failure_owned(
-                format!("commands.spreadplayers.failed.{form}"),
-                vec![
-                    Tag::Int(spots.len() as i32),
-                    Tag::Float(center[0]),
-                    Tag::Float(center[1]),
-                    string(&format_fixed(min_distance, DECIMALS)),
-                ],
-            )
-        },
-    )?;
+    spread_spots(&mut spots, spread_distance, &mut random, &area, |spot| {
+        spot.is_safe(world, level, max_height)
+    })
+    .map_err(|min_distance| {
+        let form = if respect_teams { "teams" } else { "entities" };
+        failure_owned(
+            format!("commands.spreadplayers.failed.{form}"),
+            vec![
+                Tag::Int(spots.len() as i32),
+                Tag::Float(center[0]),
+                Tag::Float(center[1]),
+                string(&format_fixed(min_distance, DECIMALS)),
+            ],
+        )
+    })?;
     let distance = place(game, level, &targets, &spots, (max_height, respect_teams));
     let form = if respect_teams { "teams" } else { "entities" };
     let arguments = vec![
@@ -160,7 +182,10 @@ fn spread(game: &mut Game, context: &Ctx, max_height: i32) -> Result<i32, Comman
     ];
     game.send_success(
         source,
-        || Text::translatable(&format!("commands.spreadplayers.success.{form}"), arguments).into_tag(),
+        || {
+            Text::translatable(&format!("commands.spreadplayers.success.{form}"), arguments)
+                .into_tag()
+        },
         true,
     );
     Ok(spots.len() as i32)
@@ -168,7 +193,9 @@ fn spread(game: &mut Game, context: &Ctx, max_height: i32) -> Result<i32, Comman
 
 fn team_of(game: &Game, target: Target) -> Option<String> {
     let player = game.player(target.player()?)?;
-    game.scoreboard.team_of(&player.profile.name).map(|team| team.name.clone())
+    game.scoreboard
+        .team_of(&player.profile.name)
+        .map(|team| team.name.clone())
 }
 
 fn team_count(game: &Game, targets: &[Target]) -> usize {
@@ -242,10 +269,20 @@ fn spread_spots(
     if min_distance == f64::from(f32::MAX) {
         min_distance = 0.0;
     }
-    if iteration >= MAX_ITERATIONS { Err(min_distance) } else { Ok(()) }
+    if iteration >= MAX_ITERATIONS {
+        Err(min_distance)
+    } else {
+        Ok(())
+    }
 }
 
-fn place(game: &mut Game, level: usize, targets: &[Target], spots: &[Spot], (max_height, respect_teams): (i32, bool)) -> f64 {
+fn place(
+    game: &mut Game,
+    level: usize,
+    targets: &[Target],
+    spots: &[Spot],
+    (max_height, respect_teams): (i32, bool),
+) -> f64 {
     let mut total = 0.0;
     let mut next = 0;
     let mut teams: Vec<(Option<String>, usize)> = Vec::new();
@@ -265,11 +302,18 @@ fn place(game: &mut Game, level: usize, targets: &[Target], spots: &[Spot], (max
             next - 1
         };
         let spot = spots[index];
-        let Some((from, rotation)) = game.view(target).map(|view| (view.level(), view.rotation())) else {
+        let Some((from, rotation)) = game
+            .view(target)
+            .map(|view| (view.level(), view.rotation()))
+        else {
             continue;
         };
         let y = spot.spawn_y(&mut game.shared.world, level, max_height);
-        let destination = [f64::from(floor(spot.x)) + BLOCK_CENTER, f64::from(y), f64::from(floor(spot.z)) + BLOCK_CENTER];
+        let destination = [
+            f64::from(floor(spot.x)) + BLOCK_CENTER,
+            f64::from(y),
+            f64::from(floor(spot.z)) + BLOCK_CENTER,
+        ];
         if let Target::Player(id) = target {
             if game.player(id).is_some_and(|player| player.is_sleeping()) {
                 game.wake_up(id, true);
@@ -282,7 +326,13 @@ fn place(game: &mut Game, level: usize, targets: &[Target], spots: &[Spot], (max
                 game.teleport_player_across(id, level, (destination, rotation, Relatives::NONE));
             }
             Target::Entity(_, id) if from != level => {
-                let crossing = Crossing { level, position: destination, rotation, relatives: Relatives::NONE, arriving: Arriving::Command };
+                let crossing = Crossing {
+                    level,
+                    position: destination,
+                    rotation,
+                    relatives: Relatives::NONE,
+                    arriving: Arriving::Command,
+                };
                 game.move_entity_across(from, id, &crossing);
             }
             Target::Player(id) => {
@@ -297,14 +347,22 @@ fn place(game: &mut Game, level: usize, targets: &[Target], spots: &[Spot], (max
                 }
                 game.flush_signals(id);
             }
-            Target::Entity(_, id) => game.teleport_entity(level, id, destination, rotation, Relatives::NONE),
+            Target::Entity(_, id) => {
+                game.teleport_entity(level, id, destination, rotation, Relatives::NONE)
+            }
         }
         let closest = spots
             .iter()
             .enumerate()
             .filter(|&(other, _)| other != index)
-            .fold(f64::MAX, |closest, (_, other)| spot.dist(*other).min(closest));
+            .fold(f64::MAX, |closest, (_, other)| {
+                spot.dist(*other).min(closest)
+            });
         total += closest;
     }
-    if targets.len() < 2 { 0.0 } else { total / targets.len() as f64 }
+    if targets.len() < 2 {
+        0.0
+    } else {
+        total / targets.len() as f64
+    }
 }

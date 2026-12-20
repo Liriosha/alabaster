@@ -14,7 +14,12 @@ pub struct Captured {
 }
 
 impl Level {
-    pub fn capture_template_blocks(&self, position: Pos, size: [i32; 3], ignored: &[Block]) -> Option<Captured> {
+    pub fn capture_template_blocks(
+        &self,
+        position: Pos,
+        size: [i32; 3],
+        ignored: &[Block],
+    ) -> Option<Captured> {
         if size.iter().any(|&extent| extent < 1) {
             return None;
         }
@@ -31,13 +36,24 @@ impl Level {
                     }
                     let nbt = self.block_entity([x, y, z]).map(|entity| {
                         let mut tag = entity.save_without_metadata();
-                        tag.insert("id".to_owned(), Tag::String(type_name(entity.kind).to_owned()));
+                        tag.insert(
+                            "id".to_owned(),
+                            Tag::String(type_name(entity.kind).to_owned()),
+                        );
                         tag.into_java_order()
                     });
-                    blocks.push(TemplateBlock { pos: [x - min[0], y - min[1], z - min[2]], state, nbt });
+                    blocks.push(TemplateBlock {
+                        pos: [x - min[0], y - min[1], z - min[2]],
+                        state,
+                        nbt,
+                    });
                 }
             }
         }
-        Some(Captured { min, max, blocks: ordered(blocks) })
+        Some(Captured {
+            min,
+            max,
+            blocks: ordered(blocks),
+        })
     }
 }

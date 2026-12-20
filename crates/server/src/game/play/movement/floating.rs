@@ -18,7 +18,8 @@ impl Movement {
         self.body.snap_to(self.first_good, rotation);
         self.tick_count += 1;
         self.known_move_packets = self.received_move_packets;
-        if !self.client_is_floating || situation.sleeping || situation.passenger || situation.dying {
+        if !self.client_is_floating || situation.sleeping || situation.passenger || situation.dying
+        {
             self.client_is_floating = false;
             self.above_ground_ticks = 0;
             return None;
@@ -26,7 +27,10 @@ impl Movement {
         self.above_ground_ticks += 1;
         let gravity = self.body.gravity(&situation.physique);
         if self.above_ground_ticks > maximum_flying_ticks(gravity) {
-            situation.journal.warn(format!("{} was kicked for floating too long!", situation.name));
+            situation.journal.warn(format!(
+                "{} was kicked for floating too long!",
+                situation.name
+            ));
             return Some(translatable("multiplayer.disconnect.flying"));
         }
         None
@@ -36,7 +40,12 @@ impl Movement {
         self.above_ground_ticks = 0;
     }
 
-    pub(super) fn floats(&self, situation: &Situation, rise: f64, stands_on_something: bool) -> bool {
+    pub(super) fn floats(
+        &self,
+        situation: &Situation,
+        rise: f64,
+        stands_on_something: bool,
+    ) -> bool {
         let place = &situation.place;
         rise >= FLOATING_DROP
             && !stands_on_something

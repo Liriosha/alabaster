@@ -14,12 +14,18 @@ fn kind_of(entity: &Entity) -> Option<FishKind> {
     }
 }
 
-pub fn finalize_fish(entity: &mut Entity, random: &mut impl RandomSource, group: &mut Option<SpawnGroup>) -> bool {
+pub fn finalize_fish(
+    entity: &mut Entity,
+    random: &mut impl RandomSource,
+    group: &mut Option<SpawnGroup>,
+) -> bool {
     let Some(kind) = kind_of(entity) else {
         return false;
     };
     if kind == FishKind::Salmon {
-        let Entity { data, random: own, .. } = entity;
+        let Entity {
+            data, random: own, ..
+        } = entity;
         draw_salmon_size(data, own);
     }
     finalize_mob(entity, random);
@@ -37,7 +43,12 @@ pub fn finalize_fish(entity: &mut Entity, random: &mut impl RandomSource, group:
     };
     match grouped {
         Some((_, leader)) => fish.leader = Some(leader),
-        None => *group = Some(SpawnGroup::School { variant: None, leader: id }),
+        None => {
+            *group = Some(SpawnGroup::School {
+                variant: None,
+                leader: id,
+            })
+        }
     }
     if kind != FishKind::TropicalFish {
         return true;
@@ -45,7 +56,10 @@ pub fn finalize_fish(entity: &mut Entity, random: &mut impl RandomSource, group:
     let known = grouped.and_then(|(variant, _)| variant);
     let drawn = draw_tropical_variant(fish, data, known, random);
     if let (None, Some(variant)) = (known, drawn) {
-        *group = Some(SpawnGroup::School { variant: Some(variant), leader: id });
+        *group = Some(SpawnGroup::School {
+            variant: Some(variant),
+            leader: id,
+        });
     }
     true
 }

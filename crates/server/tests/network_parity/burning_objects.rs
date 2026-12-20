@@ -9,7 +9,12 @@ use super::scenario::compare_scattered_scenarios;
 pub const GROUP: &str = "burning-objects";
 const SETTLE: Duration = Duration::from_millis(1500);
 
-const FIELD: &[&str] = &["gamerule random_tick_speed 0", "tp @s 0.5 -60 0.5 0 0", "gamemode creative", "tick freeze"];
+const FIELD: &[&str] = &[
+    "gamerule random_tick_speed 0",
+    "tp @s 0.5 -60 0.5 0 0",
+    "gamemode creative",
+    "tick freeze",
+];
 const STICK: &str = r#"summon item 6.5 -60 0.5 {Item:{id:"minecraft:stick"},PickupDelay:32767,Fire:100s,Tags:["burning"]}"#;
 const BOAT: &str = r#"summon oak_boat 6.5 -60 6.5 {Fire:100s,Tags:["burning"]}"#;
 const ORB: &str = r#"summon experience_orb 14.5 -60 14.5 {Value:3,Fire:100s,Tags:["burning"]}"#;

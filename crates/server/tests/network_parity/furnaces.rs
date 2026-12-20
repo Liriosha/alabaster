@@ -93,7 +93,14 @@ const SPONGE: &[Click] = &[
 const BLASTING: &[Click] = &[
     click("shifts raw gold in", 9, 0, QuickMove, &[], ""),
     click("shifts the lava bucket in", 7, 0, QuickMove, &[], ""),
-    click("shifts sticks in behind the lava", 11, 0, QuickMove, &[], ""),
+    click(
+        "shifts sticks in behind the lava",
+        11,
+        0,
+        QuickMove,
+        &[],
+        "",
+    ),
 ];
 
 const SMOKING: &[Click] = &[
@@ -102,7 +109,11 @@ const SMOKING: &[Click] = &[
 ];
 
 fn open(session: &mut Session, hand: &Sequence, label: &str, pos: [i32; 3]) {
-    session.step(label, &[hand.click(MAIN_HAND, pos, Direction::West, SIDE)], STEP);
+    session.step(
+        label,
+        &[hand.click(MAIN_HAND, pos, Direction::West, SIDE)],
+        STEP,
+    );
 }
 
 fn close(session: &mut Session, label: &str) {
@@ -118,20 +129,55 @@ fn display(name: &str) -> i32 {
 
 fn place(session: &mut Session, label: &str, recipe: &str, all: bool) {
     let container = session.transcript.container;
-    session.step(label, &[play::place_recipe(container, display(recipe), all)], STEP);
+    session.step(
+        label,
+        &[play::place_recipe(container, display(recipe), all)],
+        STEP,
+    );
 }
 
 fn furnace(session: &mut Session, hand: &Sequence) {
     open(session, hand, "opens the furnace", FURNACE);
     container_clicks(session, LOADING);
     run(session, &["tick step 4"]);
-    run(session, &["data merge block 2 -60 0 {cooking_time_spent:199}", "tick step 1"]);
+    run(
+        session,
+        &[
+            "data merge block 2 -60 0 {cooking_time_spent:199}",
+            "tick step 1",
+        ],
+    );
     container_clicks(session, TAKING);
-    run(session, &["data merge block 2 -60 0 {cooking_time_spent:199}", "tick step 1"]);
-    container_clicks(session, &[click("shifts the ingot out", 2, 0, QuickMove, &[], "")]);
+    run(
+        session,
+        &[
+            "data merge block 2 -60 0 {cooking_time_spent:199}",
+            "tick step 1",
+        ],
+    );
+    container_clicks(
+        session,
+        &[click("shifts the ingot out", 2, 0, QuickMove, &[], "")],
+    );
     container_clicks(session, SPONGE);
-    run(session, &["data merge block 2 -60 0 {cooking_time_spent:199}", "tick step 1"]);
-    container_clicks(session, &[click("shifts the water bucket out", 1, 0, QuickMove, &[], "")]);
+    run(
+        session,
+        &[
+            "data merge block 2 -60 0 {cooking_time_spent:199}",
+            "tick step 1",
+        ],
+    );
+    container_clicks(
+        session,
+        &[click(
+            "shifts the water bucket out",
+            1,
+            0,
+            QuickMove,
+            &[],
+            "",
+        )],
+    );
     run(session, &[COOLING, "tick step 4"]);
     close(session, "closes the furnace");
 }
@@ -139,12 +185,37 @@ fn furnace(session: &mut Session, hand: &Sequence) {
 fn recipes(session: &mut Session, hand: &Sequence) {
     run(session, &["recipe give @s *"]);
     open(session, hand, "opens the furnace for the book", FURNACE);
-    place(session, "places raw gold", "minecraft:gold_ingot_from_smelting_raw_gold", false);
-    place(session, "places raw gold again", "minecraft:gold_ingot_from_smelting_raw_gold", false);
-    place(session, "places all raw gold", "minecraft:gold_ingot_from_smelting_raw_gold", true);
-    place(session, "places beef without any", "minecraft:cooked_beef", false);
+    place(
+        session,
+        "places raw gold",
+        "minecraft:gold_ingot_from_smelting_raw_gold",
+        false,
+    );
+    place(
+        session,
+        "places raw gold again",
+        "minecraft:gold_ingot_from_smelting_raw_gold",
+        false,
+    );
+    place(
+        session,
+        "places all raw gold",
+        "minecraft:gold_ingot_from_smelting_raw_gold",
+        true,
+    );
+    place(
+        session,
+        "places beef without any",
+        "minecraft:cooked_beef",
+        false,
+    );
     place(session, "places torches", "minecraft:torch", false);
-    place(session, "places planks without logs", "minecraft:oak_planks", false);
+    place(
+        session,
+        "places planks without logs",
+        "minecraft:oak_planks",
+        false,
+    );
     close(session, "closes the furnace");
 }
 
@@ -152,8 +223,17 @@ fn blast_furnace(session: &mut Session, hand: &Sequence) {
     open(session, hand, "opens the blast furnace", BLAST_FURNACE);
     container_clicks(session, BLASTING);
     run(session, &["tick step 2"]);
-    run(session, &["data merge block 2 -60 2 {cooking_time_spent:99}", "tick step 1"]);
-    container_clicks(session, &[click("shifts the ingot out", 2, 0, QuickMove, &[], "")]);
+    run(
+        session,
+        &[
+            "data merge block 2 -60 2 {cooking_time_spent:99}",
+            "tick step 1",
+        ],
+    );
+    container_clicks(
+        session,
+        &[click("shifts the ingot out", 2, 0, QuickMove, &[], "")],
+    );
     close(session, "closes the blast furnace");
 }
 
@@ -162,7 +242,13 @@ fn smoker(session: &mut Session, hand: &Sequence) {
     container_clicks(session, SMOKING);
     run(session, &["tick step 3"]);
     close(session, "closes the smoker");
-    run(session, &["tick step 2", r#"data merge block 2 -60 -2 {CustomName:"Smoked"}"#]);
+    run(
+        session,
+        &[
+            "tick step 2",
+            r#"data merge block 2 -60 -2 {CustomName:"Smoked"}"#,
+        ],
+    );
 }
 
 fn hoppers(session: &mut Session) {
@@ -171,11 +257,21 @@ fn hoppers(session: &mut Session) {
     run(session, HOPPER_CHECKS);
     step_ticks(session, 20);
     run(session, HOPPER_CHECKS);
-    run(session, &["setblock 6 -61 6 hopper[facing=down]", "data merge block 6 -60 6 {cooking_time_spent:199}", "tick step 1"]);
+    run(
+        session,
+        &[
+            "setblock 6 -61 6 hopper[facing=down]",
+            "data merge block 6 -60 6 {cooking_time_spent:199}",
+            "tick step 1",
+        ],
+    );
     run(session, HOPPER_CHECKS);
     step_ticks(session, 9);
     run(session, HOPPER_CHECKS);
-    run(session, &["setblock 9 -60 9 stone", "setblock 9 -60 -9 stone"]);
+    run(
+        session,
+        &["setblock 9 -60 9 stone", "setblock 9 -60 -9 stone"],
+    );
 }
 
 fn kitchen(session: &mut Session) {
@@ -196,5 +292,10 @@ fn kitchen(session: &mut Session) {
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "furnaces", &[(OPERATOR, kitchen)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "furnaces",
+        &[(OPERATOR, kitchen)],
+    )
 }

@@ -22,7 +22,11 @@ pub fn length(a: [f64; 3]) -> f64 {
 
 pub fn normalize(a: [f64; 3]) -> [f64; 3] {
     let length = length(a);
-    if length < NORMALIZE_EPSILON { [0.0; 3] } else { a.map(|axis| axis / length) }
+    if length < NORMALIZE_EPSILON {
+        [0.0; 3]
+    } else {
+        a.map(|axis| axis / length)
+    }
 }
 
 pub fn block_of(a: [f64; 3]) -> [i32; 3] {

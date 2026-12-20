@@ -28,13 +28,22 @@ fn chunk_key((x, z): (i32, i32)) -> i64 {
 
 fn with_odd_structures(dir: &Path) {
     let (x, z) = CHUNK;
-    let path = dimension_folder(&dir.join("world"), OVERWORLD).join("region").join(format!("r.{}.{}.mca", x >> 5, z >> 5));
-    let (mut region, _) = RegionFile::open(&path, Compression::Deflate).expect("the region file opens");
-    let bytes = region.read_chunk(x, z).expect("the chunk reads").expect("the spawn chunk is saved");
+    let path = dimension_folder(&dir.join("world"), OVERWORLD)
+        .join("region")
+        .join(format!("r.{}.{}.mca", x >> 5, z >> 5));
+    let (mut region, _) =
+        RegionFile::open(&path, Compression::Deflate).expect("the region file opens");
+    let bytes = region
+        .read_chunk(x, z)
+        .expect("the chunk reads")
+        .expect("the spawn chunk is saved");
     let mut chunk = read_named(&bytes, &mut Accounter::unlimited()).expect("the chunk is NBT");
     let mut references = Compound::new();
     for (name, sources) in REFERENCES {
-        references.insert(name.to_owned(), Tag::LongArray(sources.iter().copied().map(chunk_key).collect()));
+        references.insert(
+            name.to_owned(),
+            Tag::LongArray(sources.iter().copied().map(chunk_key).collect()),
+        );
     }
     let mut starts = Compound::new();
     for name in STARTS {
@@ -46,26 +55,59 @@ fn with_odd_structures(dir: &Path) {
     chunk.insert("structures".to_owned(), Tag::Compound(structures));
     let mut written = Vec::new();
     write_named(&chunk, &mut written);
-    region.write_chunk(x, z, &written).expect("the chunk writes");
+    region
+        .write_chunk(x, z, &written)
+        .expect("the chunk writes");
     region.close().expect("the region file closes");
 }
 
 #[test]
 fn odd_structure_references() {
     let _slot = Slot::take();
-    let dirs = [scratch_dir("creation-structure-refs-vanilla"), scratch_dir("creation-structure-refs-ours")];
+    let dirs = [
+        scratch_dir("creation-structure-refs-vanilla"),
+        scratch_dir("creation-structure-refs-ours"),
+    ];
     for dir in &dirs {
-        launch::prepare(dir, &format!("{BASE_PROPERTIES}level-type=flat\nlevel-seed=3\n"));
+        launch::prepare(
+            dir,
+            &format!("{BASE_PROPERTIES}level-type=flat\nlevel-seed=3\n"),
+        );
     }
     start_both(&dirs, true);
     for dir in &dirs {
         with_odd_structures(dir);
     }
     thread::scope(|scope| {
-        scope.spawn(|| launch::start_and_type(launch::vanilla(&dirs[0], &["nogui"]), &dirs[0], "vanilla", true, FORCELOAD));
-        scope.spawn(|| launch::start_and_type(launch::ours(&dirs[1], &["nogui"]), &dirs[1], "our server", true, FORCELOAD));
+        scope.spawn(|| {
+            launch::start_and_type(
+                launch::vanilla(&dirs[0], &["nogui"]),
+                &dirs[0],
+                "vanilla",
+                true,
+                FORCELOAD,
+            )
+        });
+        scope.spawn(|| {
+            launch::start_and_type(
+                launch::ours(&dirs[1], &["nogui"]),
+                &dirs[1],
+                "our server",
+                true,
+                FORCELOAD,
+            )
+        });
     });
     let mut failures = startup::compare(&dirs[0], &dirs[1], &startup::ALL_THREADS);
-    failures.extend(startup::compare_after_ready(&dirs[0], &dirs[1], &startup::ALL_THREADS));
-    assert!(failures.is_empty(), "odd structure references: {} differences\n{}", failures.len(), failures.join("\n"));
+    failures.extend(startup::compare_after_ready(
+        &dirs[0],
+        &dirs[1],
+        &startup::ALL_THREADS,
+    ));
+    assert!(
+        failures.is_empty(),
+        "odd structure references: {} differences\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }

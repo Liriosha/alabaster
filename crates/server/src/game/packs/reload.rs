@@ -5,17 +5,17 @@ use std::sync::{Arc, LazyLock};
 use calcite_advancements::{build, install_advancements};
 use calcite_data::{TagSet, install_recipes, install_tags, restore_tags, tags};
 use calcite_loot::install_loot;
-use calcite_recipes::finalize;
 use calcite_protocol::play;
+use calcite_recipes::finalize;
 
-use super::super::functions::{FunctionLibrary, FunctionLoad, WORKER_THREAD};
 use super::super::commands::{self, CommandSource, Source};
+use super::super::functions::{FunctionLibrary, FunctionLoad, WORKER_THREAD};
 use super::super::{Game, Listener, send};
 use super::registry_load::{RegistryErrors, load_reloadable};
 use super::registry_tags::load_registry_tags;
 use super::{Pack, Packs, Resources};
-use calcite_registries::LoadedRegistry;
 use crate::log;
+use calcite_registries::LoadedRegistry;
 
 const SERVER_THREAD: &str = "Server thread";
 use crate::log::MAIN_THREAD;
@@ -25,9 +25,15 @@ const COMPLETION_EXCEPTION: &str = "java.util.concurrent.CompletionException";
 fn install_tree(advancements: Vec<(String, calcite_advancements::Decoded)>) {
     let built = build(advancements);
     if !built.orphans.is_empty() {
-        log::error_from(WORKER_THREAD, &format!("Couldn't load advancements: [{}]", built.orphans.join(", ")));
+        log::error_from(
+            WORKER_THREAD,
+            &format!("Couldn't load advancements: [{}]", built.orphans.join(", ")),
+        );
     }
-    log::info_from(WORKER_THREAD, &format!("Loaded {} advancements", built.tree_size()));
+    log::info_from(
+        WORKER_THREAD,
+        &format!("Loaded {} advancements", built.tree_size()),
+    );
     install_advancements(built.set);
 }
 
@@ -38,7 +44,12 @@ fn structure_files(resources: &Resources) -> HashMap<String, Vec<u8>> {
     resources
         .list(STRUCTURE_FOLDER, STRUCTURE_SUFFIX, WORKER_THREAD)
         .into_iter()
-        .filter_map(|(id, resource)| Some((id.strip(STRUCTURE_FOLDER, STRUCTURE_SUFFIX)?, resource.bytes().ok()?)))
+        .filter_map(|(id, resource)| {
+            Some((
+                id.strip(STRUCTURE_FOLDER, STRUCTURE_SUFFIX)?,
+                resource.bytes().ok()?,
+            ))
+        })
         .collect()
 }
 
@@ -47,7 +58,11 @@ pub struct LoadedResources {
     pub structures: HashMap<String, Vec<u8>>,
 }
 
-pub fn load_startup_resources(packs: &Packs, world: &[LoadedRegistry], function_permission_level: u8) -> Result<LoadedResources, RegistryErrors> {
+pub fn load_startup_resources(
+    packs: &Packs,
+    world: &[LoadedRegistry],
+    function_permission_level: u8,
+) -> Result<LoadedResources, RegistryErrors> {
     let selected = packs.repository.selected();
     let resources = Resources::open(&selected, None);
     let previous = tags();
@@ -56,7 +71,8 @@ pub fn load_startup_resources(packs: &Packs, world: &[LoadedRegistry], function_
     commands::set_features(packs.features.names());
     LazyLock::force(&commands::COMMANDS);
     let compilation: Source = Rc::new(CommandSource::compilation(function_permission_level));
-    let (loaded, recipe_warnings) = load_reloadable_resources(&resources, previous, &compilation, (true, MAIN_THREAD))?;
+    let (loaded, recipe_warnings) =
+        load_reloadable_resources(&resources, previous, &compilation, (true, MAIN_THREAD))?;
     Game::log_recipe_warnings(&recipe_warnings, false);
     crate::game::enchanted_conditions::decode_enchantment_conditions();
     Ok(loaded)
@@ -87,27 +103,60 @@ fn load_reloadable_resources(
     }
     let recipes = finalize(recipes);
     install_recipes(recipes.data);
-    let library = FunctionLibrary::load(&FunctionLoad { resources, compilation, thread });
-    Ok((LoadedResources { library, structures: structure_files(resources) }, recipes.warnings))
+    let library = FunctionLibrary::load(&FunctionLoad {
+        resources,
+        compilation,
+        thread,
+    });
+    Ok((
+        LoadedResources {
+            library,
+            structures: structure_files(resources),
+        },
+        recipes.warnings,
+    ))
 }
 
 impl Game {
-    fn reload_packs(&self, ids: &[String]) -> Result<(LoadedResources, Vec<String>), RegistryErrors> {
-        let packs: Vec<Pack> = ids.iter().filter_map(|id| self.packs.repository.pack(id).cloned()).collect();
+    fn reload_packs(
+        &self,
+        ids: &[String],
+    ) -> Result<(LoadedResources, Vec<String>), RegistryErrors> {
+        let packs: Vec<Pack> = ids
+            .iter()
+            .filter_map(|id| self.packs.repository.pack(id).cloned())
+            .collect();
         let selected: Vec<&Pack> = packs.iter().collect();
         let resources = Resources::open(&selected, Some(SERVER_THREAD));
         let previous = tags();
-        install_tags(load_registry_tags(&resources, Some(&previous), SERVER_THREAD));
-        load_reloadable_resources(&resources, previous, &self.compilation_source(), (false, SERVER_THREAD))
+        install_tags(load_registry_tags(
+            &resources,
+            Some(&previous),
+            SERVER_THREAD,
+        ));
+        load_reloadable_resources(
+            &resources,
+            previous,
+            &self.compilation_source(),
+            (false, SERVER_THREAD),
+        )
     }
 
     pub(in crate::game) fn install_resources(&mut self, loaded: LoadedResources) {
-        self.shared.world.templates.lock().set_pack_files(loaded.structures);
+        self.shared
+            .world
+            .templates
+            .lock()
+            .set_pack_files(loaded.structures);
         self.functions.replace_library(loaded.library);
     }
 
     fn log_recipe_warnings(warnings: &[String], reloading: bool) {
-        let thread = if reloading { SERVER_THREAD } else { MAIN_THREAD };
+        let thread = if reloading {
+            SERVER_THREAD
+        } else {
+            MAIN_THREAD
+        };
         for warning in warnings {
             log::warn_from(thread, warning);
         }
@@ -118,8 +167,16 @@ impl Game {
             Ok(loaded) => loaded,
             Err(errors) => {
                 let mut lines = vec![format!("{COMPLETION_EXCEPTION}: {}", errors.exception()[0])];
-                lines.extend(errors.exception().into_iter().map(|line| format!("Caused by: {line}")));
-                log::warn_from(SERVER_THREAD, &format!("{RELOAD_FAILED}\n{}", lines.join("\n")));
+                lines.extend(
+                    errors
+                        .exception()
+                        .into_iter()
+                        .map(|line| format!("Caused by: {line}")),
+                );
+                log::warn_from(
+                    SERVER_THREAD,
+                    &format!("{RELOAD_FAILED}\n{}", lines.join("\n")),
+                );
                 return false;
             }
         };

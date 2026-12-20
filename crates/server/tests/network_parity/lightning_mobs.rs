@@ -10,7 +10,12 @@ pub const GROUP: &str = "lightning-mobs";
 const SETTLE: Duration = Duration::from_millis(1500);
 const STRIKE: &str = "function storm:strike";
 const STORM_TICKS: u64 = 30;
-const SETUP: &[&str] = &["gamerule random_tick_speed 0", "difficulty normal", "tp @s 20.5 -60 -6.5 0 0", "tick freeze"];
+const SETUP: &[&str] = &[
+    "gamerule random_tick_speed 0",
+    "difficulty normal",
+    "tp @s 20.5 -60 -6.5 0 0",
+    "tick freeze",
+];
 const LOOKS: &[&str] = &[
     "data get entity @e[tag=red,limit=1] Type",
     "data get entity @e[tag=brown,limit=1] Type",

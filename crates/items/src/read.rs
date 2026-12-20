@@ -17,7 +17,8 @@ pub fn read(schema: &Schema, reader: &mut Reader) -> Result<Value, DecodeError> 
         Schema::Unit => Value::Unit,
         Schema::Bool => Value::Bool(reader.bool()?),
         Schema::Int {
-            wire: IntWire::Fixed, ..
+            wire: IntWire::Fixed,
+            ..
         } => Value::Int(reader.i32()?),
         Schema::Int { .. } | Schema::UnsignedByte => Value::Int(reader.varint()?),
         Schema::Long => Value::Long(reader.i64()?),
@@ -26,9 +27,11 @@ pub fn read(schema: &Schema, reader: &mut Reader) -> Result<Value, DecodeError> 
         Schema::String { max, .. } => Value::String(reader.utf((*max).min(WIRE_STRING_MAX))?),
         Schema::Identifier => Value::String(reader.identifier()?),
         Schema::Text | Schema::Compound { .. } => decoded(schema, &tag(reader)?)?,
-        Schema::Ints { len, packed: false } => {
-            Value::List((0..*len).map(|_| reader.i32().map(Value::Int)).collect::<Result<_, _>>()?)
-        }
+        Schema::Ints { len, packed: false } => Value::List(
+            (0..*len)
+                .map(|_| reader.i32().map(Value::Int))
+                .collect::<Result<_, _>>()?,
+        ),
         Schema::Ints { packed: true, .. } => {
             let packed = reader.i64()?;
             let [x, y, z] = [packed >> 38, packed << 52 >> 52, packed << 26 >> 38];
@@ -58,14 +61,21 @@ pub fn read(schema: &Schema, reader: &mut Reader) -> Result<Value, DecodeError> 
                 Bounds::Exact(count) if !shape.counted => count,
                 _ => reader.length(shape.max.min(UNBOUNDED))?,
             };
-            Value::List((0..count).map(|_| read(shape.element, reader)).collect::<Result<_, _>>()?)
+            Value::List(
+                (0..count)
+                    .map(|_| read(shape.element, reader))
+                    .collect::<Result<_, _>>()?,
+            )
         }
         Schema::Map { key, value } => {
             let count = reader.length(UNBOUNDED)?;
             let mut entries: Vec<(Value, Value)> = Vec::new();
             for _ in 0..count {
                 let (entry_key, entry_value) = (read(key, reader)?, read(value, reader)?);
-                match entries.iter_mut().find(|(existing, _)| *existing == entry_key) {
+                match entries
+                    .iter_mut()
+                    .find(|(existing, _)| *existing == entry_key)
+                {
                     Some((_, slot)) => *slot = entry_value,
                     None => entries.push((entry_key, entry_value)),
                 }
@@ -83,18 +93,26 @@ pub fn read(schema: &Schema, reader: &mut Reader) -> Result<Value, DecodeError> 
             }
             Value::Record(values)
         }
-        Schema::Either { first, tagged: false, .. } => read(first, reader)?,
+        Schema::Either {
+            first,
+            tagged: false,
+            ..
+        } => read(first, reader)?,
         Schema::Either { first, second, .. } => match reader.bool()? {
             true => Value::Choice(0, Box::new(read(first, reader)?)),
             false => Value::Choice(1, Box::new(read(second, reader)?)),
         },
         Schema::Legacy { inner, .. } | Schema::Checked { inner, .. } => read(inner, reader)?,
-        Schema::Lift { inner, into } => into(read(inner, reader)?).map_err(|_| DecodeError::BadNbt)?,
+        Schema::Lift { inner, into } => {
+            into(read(inner, reader)?).map_err(|_| DecodeError::BadNbt)?
+        }
         Schema::Dispatch { cases, by, .. } => {
             let wire = reader.varint()?;
             let index = match cases.iter().position(|case| case.wire == wire) {
                 Some(index) => index,
-                None if matches!(by, DispatchKey::Name) => zero_index(cases.iter().map(|case| case.wire)),
+                None if matches!(by, DispatchKey::Name) => {
+                    zero_index(cases.iter().map(|case| case.wire))
+                }
                 None => return Err(DecodeError::BadEnum),
             };
             Value::Choice(index as u16, Box::new(read(cases[index].body, reader)?))
@@ -104,7 +122,11 @@ pub fn read(schema: &Schema, reader: &mut Reader) -> Result<Value, DecodeError> 
     })
 }
 
-fn enum_index(names: &[(&str, i32)], form: EnumWire, reader: &mut Reader) -> Result<u16, DecodeError> {
+fn enum_index(
+    names: &[(&str, i32)],
+    form: EnumWire,
+    reader: &mut Reader,
+) -> Result<u16, DecodeError> {
     let last = names.len() as i32 - 1;
     let wire = match form {
         EnumWire::Bool => i32::from(reader.bool()?),
@@ -119,18 +141,23 @@ fn enum_index(names: &[(&str, i32)], form: EnumWire, reader: &mut Reader) -> Res
 }
 
 fn zero_index(mut wires: impl Iterator<Item = i32>) -> usize {
-    wires.position(|wire| wire == 0).expect("an id-mapped enum has an entry with id 0")
+    wires
+        .position(|wire| wire == 0)
+        .expect("an id-mapped enum has an entry with id 0")
 }
 
 pub fn tag(reader: &mut Reader) -> Result<Tag, DecodeError> {
     let mut accounter = Accounter::default_quota();
-    let (tag, used) = read_any_prefix(reader.upcoming(), &mut accounter).map_err(|_| DecodeError::BadNbt)?;
+    let (tag, used) =
+        read_any_prefix(reader.upcoming(), &mut accounter).map_err(|_| DecodeError::BadNbt)?;
     reader.bytes(used)?;
     tag.ok_or(DecodeError::BadNbt)
 }
 
 pub fn decoded(schema: &Schema, tag: &Tag) -> Result<Value, DecodeError> {
-    decode(&Stored, schema, tag).into_result().map_err(|_| DecodeError::BadNbt)
+    decode(&Stored, schema, tag)
+        .into_result()
+        .map_err(|_| DecodeError::BadNbt)
 }
 
 fn entry(registry: &str, id: i32) -> Result<u32, DecodeError> {

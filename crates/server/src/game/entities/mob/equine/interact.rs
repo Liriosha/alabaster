@@ -1,9 +1,9 @@
 use calcite_items::EquipmentSlot;
 
 use super::super::interact::{Held, Interacted, Interactor, Swing, equip_on_target, held_is};
-use super::chest::{equip_chest, has_chest};
 use super::super::wearing::{equippable_in_slot, set_item_slot};
 use super::super::{mob_mut, state};
+use super::chest::{equip_chest, has_chest};
 use super::eating::fed_food;
 use super::steed::{EATING, set_flag, tamed};
 use super::{Breed, breed_of, is_food, steed_of};
@@ -15,7 +15,11 @@ const CHEST: &str = "minecraft:chest";
 const CAMEL_SEATS: usize = 2;
 
 fn done(swing: Swing, held: Held, effects: Vec<Effect>) -> Option<Interacted> {
-    Some(Interacted { swing: Some(swing), held, effects })
+    Some(Interacted {
+        swing: Some(swing),
+        held,
+        effects,
+    })
 }
 
 pub fn interact(entity: &mut Entity, player: &Interactor) -> Option<Interacted> {
@@ -26,7 +30,11 @@ pub fn interact(entity: &mut Entity, player: &Interactor) -> Option<Interacted> 
         return camel_interact(entity, player, baby);
     }
     if breed == Breed::Skeleton {
-        return if tame { steed_interact(entity, player) } else { Some(Interacted::pass()) };
+        return if tame {
+            steed_interact(entity, player)
+        } else {
+            Some(Interacted::pass())
+        };
     }
     let vehicle = !entity.passengers.is_empty();
     let opens_inventory = !baby && tame && player.secondary;
@@ -61,7 +69,11 @@ fn steed_interact(entity: &mut Entity, player: &Interactor) -> Option<Interacted
         return None;
     }
     if tamed(&entity.data) && player.secondary {
-        return done(Swing::Predicted, Held::Kept, vec![Effect::OpenMount(player.uuid)]);
+        return done(
+            Swing::Predicted,
+            Held::Kept,
+            vec![Effect::OpenMount(player.uuid)],
+        );
     }
     if !player.held.is_empty() {
         let equipped = equip_on_target(entity, player.held);
@@ -81,8 +93,15 @@ fn equip_body_armor(entity: &mut Entity, player: &Interactor) -> Option<Interact
         return None;
     }
     let mut effects = Vec::new();
-    set_item_slot(entity, EquipmentSlot::Body, Some(player.held.copy_with_count(1)), &mut effects);
-    mob_mut(&mut entity.behavior).equipment.set_guaranteed_drop(EquipmentSlot::Body);
+    set_item_slot(
+        entity,
+        EquipmentSlot::Body,
+        Some(player.held.copy_with_count(1)),
+        &mut effects,
+    );
+    mob_mut(&mut entity.behavior)
+        .equipment
+        .set_guaranteed_drop(EquipmentSlot::Body);
     done(Swing::Predicted, Held::Consumed, effects)
 }
 
@@ -95,7 +114,11 @@ fn ride(entity: &mut Entity, player: &Interactor) -> Vec<Effect> {
 
 fn camel_interact(entity: &mut Entity, player: &Interactor, baby: bool) -> Option<Interacted> {
     if player.secondary && !baby {
-        return done(Swing::Predicted, Held::Kept, vec![Effect::OpenMount(player.uuid)]);
+        return done(
+            Swing::Predicted,
+            Held::Kept,
+            vec![Effect::OpenMount(player.uuid)],
+        );
     }
     if !player.held.is_empty() {
         let equipped = equip_on_target(entity, player.held);

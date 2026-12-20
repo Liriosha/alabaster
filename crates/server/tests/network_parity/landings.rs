@@ -36,10 +36,19 @@ const WALLS: &[&str] = &[
     r#"summon zombie ~7 ~ ~-1 {NoAI:1b,Silent:1b,Health:2f,DeathLootTable:"minecraft:empty",PersistenceRequired:1b}"#,
 ];
 
-const BURIED: &[&str] = &["gamemode survival", "setblock ~ ~1 ~ minecraft:stone", "setblock ~ ~1 ~ minecraft:air"];
+const BURIED: &[&str] = &[
+    "gamemode survival",
+    "setblock ~ ~1 ~ minecraft:stone",
+    "setblock ~ ~1 ~ minecraft:air",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "landings", &[(OPERATOR, land)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "landings",
+        &[(OPERATOR, land)],
+    )
 }
 
 fn land(session: &mut Session) {
@@ -59,7 +68,9 @@ fn land(session: &mut Session) {
 }
 
 fn synced_run(session: &mut Session, commands: &[&str]) -> u64 {
-    commands.iter().fold(0, |_, command| synced_command(session, command, SET))
+    commands
+        .iter()
+        .fold(0, |_, command| synced_command(session, command, SET))
 }
 
 fn run(session: &mut Session, commands: &[&str], wait: Duration) {

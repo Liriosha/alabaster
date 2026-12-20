@@ -1,4 +1,4 @@
-use calcite_data::{RedstoneRule, BlockState, Direction};
+use calcite_data::{BlockState, Direction, RedstoneRule};
 
 use super::super::Level;
 use calcite_items::ItemStack;
@@ -33,7 +33,12 @@ const LIT: &str = "lit";
 const MAX_SIGNAL: i32 = 15;
 
 impl Level {
-    pub(super) fn analog_output_signal(&self, state: BlockState, pos: Pos, direction: Direction) -> i32 {
+    pub(super) fn analog_output_signal(
+        &self,
+        state: BlockState,
+        pos: Pos,
+        direction: Direction,
+    ) -> i32 {
         if state.block().redstone_rule() == RedstoneRule::SculkSensor {
             return self.sculk_sensor_output(state, pos);
         }
@@ -41,7 +46,11 @@ impl Level {
             return self.detector_signal(state, pos);
         }
         if state.block().redstone_rule() == RedstoneRule::CopperBulb {
-            return if is_true(self.block(pos), LIT) { MAX_SIGNAL } else { 0 };
+            return if is_true(self.block(pos), LIT) {
+                MAX_SIGNAL
+            } else {
+                0
+            };
         }
         if let Some(signal) = state.analog_output() {
             return signal;
@@ -56,7 +65,9 @@ impl Level {
             return signal_from(&self.containers_at(&[pos]));
         }
         if kind == CRAFTER {
-            return self.crafter(pos).map_or(0, |crafter| crafter.redstone_signal());
+            return self
+                .crafter(pos)
+                .map_or(0, |crafter| crafter.redstone_signal());
         }
         if kind == JUKEBOX {
             return jukebox_output(self.jukebox_record(pos));
@@ -74,7 +85,10 @@ impl Level {
             return self.creaking_heart_output(state, pos);
         }
         if kind == LECTERN {
-            return self.lectern(pos).filter(|_| is_true(state, HAS_BOOK)).map_or(0, |lectern| lectern.redstone_signal());
+            return self
+                .lectern(pos)
+                .filter(|_| is_true(state, HAS_BOOK))
+                .map_or(0, |lectern| lectern.redstone_signal());
         }
         0
     }
@@ -117,7 +131,10 @@ impl Level {
     }
 
     fn containers_at(&self, positions: &[Pos]) -> Vec<&[Option<ItemStack>]> {
-        positions.iter().filter_map(|&pos| self.container_items(pos)).collect()
+        positions
+            .iter()
+            .filter_map(|&pos| self.container_items(pos))
+            .collect()
     }
 }
 

@@ -19,7 +19,13 @@ pub struct ShootProjectile {
 }
 
 impl ShootProjectile {
-    pub const DEFAULT: ShootProjectile = ShootProjectile { offset: [0.0, 0.1, 0.0], scale: 0.7_f32 as f64, uncertainty: 6.0, power: 1.1, sound: None };
+    pub const DEFAULT: ShootProjectile = ShootProjectile {
+        offset: [0.0, 0.1, 0.0],
+        scale: 0.7_f32 as f64,
+        uncertainty: 6.0,
+        power: 1.1,
+        sound: None,
+    };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -71,10 +77,14 @@ impl DispenseBehavior {
             "minecraft:place_minecart" => DispenseBehavior::PlaceMinecart,
             "minecraft:place_block" => DispenseBehavior::PlaceBlock,
             "minecraft:shear" => DispenseBehavior::Shear,
-            "minecraft:spawn_golem_from_carved_pumpkin" => DispenseBehavior::SpawnGolemFromCarvedPumpkin,
+            "minecraft:spawn_golem_from_carved_pumpkin" => {
+                DispenseBehavior::SpawnGolemFromCarvedPumpkin
+            }
             "minecraft:spawn_mob" => DispenseBehavior::SpawnMob,
             "minecraft:spawn_tnt" => DispenseBehavior::SpawnTnt,
-            "minecraft:spawn_wither_from_wither_skeleton_skull" => DispenseBehavior::SpawnWitherFromWitherSkeletonSkull,
+            "minecraft:spawn_wither_from_wither_skeleton_skull" => {
+                DispenseBehavior::SpawnWitherFromWitherSkeletonSkull
+            }
             _ => return None,
         })
     }
@@ -89,5 +99,7 @@ pub fn install_dispense_behaviors(behaviors: Vec<&'static [DispenseBehavior]>) {
 }
 
 pub fn dispense_behaviors(id: u32) -> &'static [DispenseBehavior] {
-    BEHAVIORS.get().expect("the world registries are loaded before dispensing")[id as usize]
+    BEHAVIORS
+        .get()
+        .expect("the world registries are loaded before dispensing")[id as usize]
 }

@@ -66,7 +66,10 @@ impl Game {
             return;
         }
         if self.siege_rolls(level) {
-            self.custom_spawners.siege.tonight = self.shared.world.levels[level].random.next_int_bounded(custom.siege_one_in) == 0;
+            self.custom_spawners.siege.tonight = self.shared.world.levels[level]
+                .random
+                .next_int_bounded(custom.siege_one_in)
+                == 0;
         }
         if !self.custom_spawners.siege.tonight {
             return;
@@ -93,8 +96,13 @@ impl Game {
 
     fn siege_rolls(&self, level: usize) -> bool {
         let world = &self.shared.world;
-        let clock = world.levels[level].dimension_type.default_clock.and_then(|name| world.clocks.id_of(name));
-        clock.is_some_and(|clock| is_at_time_marker(&world.clocks, clock, &tuning().custom.siege_marker))
+        let clock = world.levels[level]
+            .dimension_type
+            .default_clock
+            .and_then(|name| world.clocks.id_of(name));
+        clock.is_some_and(|clock| {
+            is_at_time_marker(&world.clocks, clock, &tuning().custom.siege_marker)
+        })
     }
 
     fn set_up_siege(&mut self, level: usize, watchers: &[Watcher]) -> bool {
@@ -123,14 +131,18 @@ impl Game {
             return;
         };
         let center = self.custom_spawners.siege.center;
-        let Some(spot) = find_spawn_spot(&mut self.shared.world.levels[level], zombie, center) else {
+        let Some(spot) = find_spawn_spot(&mut self.shared.world.levels[level], zombie, center)
+        else {
             return;
         };
         let Some(mut entity) = create_entity(zombie, self.shared.next_entity_id()) else {
             return;
         };
         let rider = self.finalize_hosted(level, &mut entity, SpawnReason::Event);
-        entity.body.rotation = [self.shared.world.levels[level].random.next_float() * FULL_TURN_DEGREES, 0.0];
+        entity.body.rotation = [
+            self.shared.world.levels[level].random.next_float() * FULL_TURN_DEGREES,
+            0.0,
+        ];
         entity.snap_to(spot);
         self.spawn_entity(level, entity);
         if let Some(rider) = rider {

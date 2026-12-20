@@ -1,6 +1,9 @@
 use std::collections::{HashMap, HashSet};
 
-use calcite_ai::{Controlled, DolphinView, MobView, MotionView, Ridden, RiddenFollowerView, Rider, body_box, boxes_intersect};
+use calcite_ai::{
+    Controlled, DolphinView, MobView, MotionView, Ridden, RiddenFollowerView, Rider, body_box,
+    boxes_intersect,
+};
 use calcite_java::mth;
 use calcite_random::LegacyRandom;
 
@@ -54,7 +57,11 @@ fn input_vector(input: [f32; 3], speed: f32, y_rot: f32) -> [f64; 3] {
     }
     let direction = if length > 1.0 {
         let distance = length.sqrt();
-        if distance < NORMALIZE_EPSILON { [0.0; 3] } else { input.map(|axis| axis / distance) }
+        if distance < NORMALIZE_EPSILON {
+            [0.0; 3]
+        } else {
+            input.map(|axis| axis / distance)
+        }
     } else {
         input
     };
@@ -77,14 +84,18 @@ impl MotionView for World {
 
     fn move_self(&mut self) {
         let [x, y, z] = self.body.delta;
-        self.events.push(format!("move {} {} {}", bits64(x), bits64(y), bits64(z)));
+        self.events
+            .push(format!("move {} {} {}", bits64(x), bits64(y), bits64(z)));
     }
 }
 
 impl RiddenFollowerView for World {
     fn controlling_riders(&self, _ridden: Ridden, inflate: f64) -> Vec<Rider> {
         let [low, high] = body_box(self.body.position, [self.body.width, self.body.height]);
-        let area = [low.map(|axis| axis - inflate), high.map(|axis| axis + inflate)];
+        let area = [
+            low.map(|axis| axis - inflate),
+            high.map(|axis| axis + inflate),
+        ];
         let pod = &self.hunt.pod;
         pod.boats
             .iter()
@@ -97,7 +108,11 @@ impl RiddenFollowerView for World {
         let player = self.players.iter().find(|player| player.id == id)?;
         let pod = &self.hunt.pod;
         let [x, _, z] = pod.speeds.get(&id).copied().unwrap_or([0.0; 3]);
-        Some(Rider { glimpse: player.glimpse().glimpse, passenger: pod.riding.contains(&id), moved_recently: (x * x + z * z).sqrt().abs() > MOVED })
+        Some(Rider {
+            glimpse: player.glimpse().glimpse,
+            passenger: pod.riding.contains(&id),
+            moved_recently: (x * x + z * z).sqrt().abs() > MOVED,
+        })
     }
 }
 
@@ -123,7 +138,8 @@ impl DolphinView for World {
     }
 
     fn jump_sound(&mut self) {
-        self.events.push(format!("sound {}", bits(JUMP_VOLUME_PITCH)));
+        self.events
+            .push(format!("sound {}", bits(JUMP_VOLUME_PITCH)));
     }
 
     fn swimming(&self, player: i32) -> bool {
@@ -131,7 +147,8 @@ impl DolphinView for World {
     }
 
     fn give_dolphins_grace(&mut self, player: i32) {
-        self.events.push(format!("grace {player} {GRACE_TICKS} {}", self.id));
+        self.events
+            .push(format!("grace {player} {GRACE_TICKS} {}", self.id));
     }
 
     fn level_random(&mut self) -> &mut LegacyRandom {

@@ -81,7 +81,10 @@ fn setup(seed: i64) -> World {
         placed: HashMap::new(),
         lava: false,
         in_lava: false,
-        hunt: Hunt { hard: true, ..Hunt::default() },
+        hunt: Hunt {
+            hard: true,
+            ..Hunt::default()
+        },
         thinking: Default::default(),
     }
 }
@@ -96,7 +99,11 @@ fn ours(seed: i64) -> Vec<String> {
         world.hunt.game_time += 1;
         world.tick_count += 1;
         server_ai_step(&mut selectors, &mut world);
-        lines.push(format!("{seed} {tick} {} | {}", selectors.goals.is_running(0), world.events.join(";")));
+        lines.push(format!(
+            "{seed} {tick} {} | {}",
+            selectors.goals.is_running(0),
+            world.events.join(";")
+        ));
         world.events.clear();
     }
     lines
@@ -107,7 +114,12 @@ fn door_breaking_matches_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/DoorGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/DoorGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     let broken = ours.iter().filter(|line| line.contains(BROKEN)).count();
     assert!(broken > 0, "no door was broken");

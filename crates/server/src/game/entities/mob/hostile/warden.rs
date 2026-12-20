@@ -1,16 +1,18 @@
 use calcite_ai::brain::keys::{DIG_COOLDOWN, IS_EMERGING};
-use calcite_ai::brain::mobs::warden::{DIGGING, DIGGING_COOLDOWN, EMERGE_DURATION, EMERGING, ROARING};
+use calcite_ai::brain::mobs::warden::{
+    DIGGING, DIGGING_COOLDOWN, EMERGE_DURATION, EMERGING, ROARING,
+};
 use calcite_data::damage_tags::BYPASSES_INVULNERABILITY;
 use calcite_data::entity_data_ids::WARDEN_CLIENT_ANGER_LEVEL;
 use calcite_nbt::{Compound, Tag};
 use calcite_pathfinding::{NavigationKind, PathType};
 use calcite_protocol::play::EntityValue;
 
+use super::super::living::no_ai;
 use super::super::navigation::Navigation;
 use super::super::voice::{Voice, sound_id};
 use super::super::{MobKind, MobState, mob_mut, state};
 use super::Hostile;
-use super::super::living::no_ai;
 use super::warden_anger::{AngerLevel, AngerManagement};
 use super::warden_view::WardenAct;
 use crate::game::entities::data::SynchedData;
@@ -47,13 +49,20 @@ pub struct Warden {
 }
 
 impl Warden {
-    pub fn voice(&self, data: &SynchedData, voice: Voice, attack_target: Option<i32>) -> Option<u32> {
+    pub fn voice(
+        &self,
+        data: &SynchedData,
+        voice: Voice,
+        attack_target: Option<i32>,
+    ) -> Option<u32> {
         let name = match voice {
             Voice::Hurt => "minecraft:entity.warden.hurt",
             Voice::Death => "minecraft:entity.warden.death",
             Voice::Step => "minecraft:entity.warden.step",
             Voice::Ambient if data.pose() == ROARING || hidden_pose(data.pose()) => return None,
-            Voice::Ambient => AngerLevel::of(self.anger.active_anger(attack_target)).ambient_sound(),
+            Voice::Ambient => {
+                AngerLevel::of(self.anger.active_anger(attack_target)).ambient_sound()
+            }
             Voice::Eat => return None,
         };
         Some(sound_id(name))
@@ -66,7 +75,10 @@ impl Warden {
 
     pub fn load(&mut self, tag: &Compound, data: &mut SynchedData) {
         self.anger = AngerManagement::load(tag.get(ANGER));
-        data.set(WARDEN_CLIENT_ANGER_LEVEL, EntityValue::Int(self.anger.active_anger(None)));
+        data.set(
+            WARDEN_CLIENT_ANGER_LEVEL,
+            EntityValue::Int(self.anger.active_anger(None)),
+        );
         self.vibrations = Vibrations::load(tag.get(LISTENER));
     }
 }
@@ -76,7 +88,10 @@ pub fn hidden_pose(pose: i32) -> bool {
 }
 
 pub fn is_warden(entity: &Entity) -> bool {
-    matches!(state(entity).map(|mob| &mob.kind), Some(MobKind::Hostile(Hostile::Warden(_))))
+    matches!(
+        state(entity).map(|mob| &mob.kind),
+        Some(MobKind::Hostile(Hostile::Warden(_)))
+    )
 }
 
 pub fn hidden(entity: &Entity) -> bool {
@@ -93,7 +108,11 @@ pub fn struck(entity: &Entity, source: &DamageSource) -> Option<Effect> {
     }
     let attacker = source.causing.as_ref();
     let living = attacker.is_some_and(|attacker| attacker.living());
-    Some(Effect::Warden(WardenAct::Struck { attacker: attacker.map(|attacker| attacker.entity_id), living, direct: source.is_direct() }))
+    Some(Effect::Warden(WardenAct::Struck {
+        attacker: attacker.map(|attacker| attacker.entity_id),
+        living,
+        direct: source.is_direct(),
+    }))
 }
 
 pub fn emerging(entity: &Entity) -> bool {
@@ -105,11 +124,23 @@ pub fn dimensions(adult: Dimensions, data: &SynchedData) -> Dimensions {
 }
 
 pub fn posed(adult: Dimensions, pose: i32) -> Dimensions {
-    if hidden_pose(pose) { Dimensions { width: adult.width, height: HIDDEN_HEIGHT, eye_height: HIDDEN_HEIGHT * DEFAULT_EYE_FRACTION } } else { adult }
+    if hidden_pose(pose) {
+        Dimensions {
+            width: adult.width,
+            height: HIDDEN_HEIGHT,
+            eye_height: HIDDEN_HEIGHT * DEFAULT_EYE_FRACTION,
+        }
+    } else {
+        adult
+    }
 }
 
 pub fn step_sound() -> StepSound {
-    StepSound::Fixed { sound: sound_id("minecraft:entity.warden.step").into(), volume: STEP_VOLUME, pitch: STEP_PITCH }
+    StepSound::Fixed {
+        sound: sound_id("minecraft:entity.warden.step").into(),
+        volume: STEP_VOLUME,
+        pitch: STEP_PITCH,
+    }
 }
 
 pub fn walk_target_value(_: &dyn crate::game::spawning::SpawnView, _: [i32; 3]) -> f32 {
@@ -119,12 +150,18 @@ pub fn walk_target_value(_: &dyn crate::game::spawning::SpawnView, _: [i32; 3]) 
 pub fn register_goals(mob: &mut MobState) {
     mob.navigation = Navigation::of(NavigationKind::Warden, &mob.living);
     mob.navigation.path.set_can_float(true);
-    mob.navigation.malus.set(PathType::UnpassableRail, FREE_MALUS);
+    mob.navigation
+        .malus
+        .set(PathType::UnpassableRail, FREE_MALUS);
     mob.navigation.malus.set(PathType::Damaging, DAMAGING_MALUS);
-    mob.navigation.malus.set(PathType::PowderSnow, POWDER_SNOW_MALUS);
+    mob.navigation
+        .malus
+        .set(PathType::PowderSnow, POWDER_SNOW_MALUS);
     mob.navigation.malus.set(PathType::Lava, LAVA_MALUS);
     mob.navigation.malus.set(PathType::Fire, FREE_MALUS);
-    mob.navigation.malus.set(PathType::FireInNeighbor, FREE_MALUS);
+    mob.navigation
+        .malus
+        .set(PathType::FireInNeighbor, FREE_MALUS);
 }
 
 pub fn finalize(entity: &mut Entity, triggered: bool) {
@@ -137,8 +174,14 @@ pub fn finalize(entity: &mut Entity, triggered: bool) {
     let Some(thinker) = mob_mut(&mut entity.behavior).thinker.as_deref_mut() else {
         return;
     };
-    thinker.mind.memories.set_with_expiry(DIG_COOLDOWN, (), DIGGING_COOLDOWN);
+    thinker
+        .mind
+        .memories
+        .set_with_expiry(DIG_COOLDOWN, (), DIGGING_COOLDOWN);
     if triggered {
-        thinker.mind.memories.set_with_expiry(IS_EMERGING, (), i64::from(EMERGE_DURATION));
+        thinker
+            .mind
+            .memories
+            .set_with_expiry(IS_EMERGING, (), i64::from(EMERGE_DURATION));
     }
 }

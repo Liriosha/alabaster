@@ -1,6 +1,8 @@
 use calcite_nbt::Tag;
 
-use super::super::arguments::{dimension, entity, float_range, identifier, int_range, loot_argument, nbt_path, position};
+use super::super::arguments::{
+    dimension, entity, float_range, identifier, int_range, loot_argument, nbt_path, position,
+};
 use super::super::message::{CommandError, failure};
 use super::super::stopwatch::elapsed_seconds;
 use super::super::{Ctx, Executor, Filter, Modifier};
@@ -52,8 +54,14 @@ impl Condition for Loaded {
         let [x, _, z] = position(context, POS).block_pos(source);
         let chunk_map = &game.shared.world.levels[source.level].chunk_map;
         let chunk = (x >> 4, z >> 4);
-        let ticking = chunk_map.is_full(chunk) && chunk_map.full_status(chunk) == FullStatus::EntityTicking;
-        Ok(i32::from(ticking && game.entities[source.level].entities_loaded().contains(&chunk)))
+        let ticking =
+            chunk_map.is_full(chunk) && chunk_map.full_status(chunk) == FullStatus::EntityTicking;
+        Ok(i32::from(
+            ticking
+                && game.entities[source.level]
+                    .entities_loaded()
+                    .contains(&chunk),
+        ))
     }
 }
 
@@ -111,7 +119,12 @@ impl Condition for Predicate {
 
     fn count(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         let argument = loot_argument(context, PREDICATE);
-        let facts = || context.source.entity.and_then(|target| game.loot_facts(target));
+        let facts = || {
+            context
+                .source
+                .entity
+                .and_then(|target| game.loot_facts(target))
+        };
         let this = match argument.predicate().reads_entity() {
             false => None,
             true => match argument.name().and_then(calcite_loot::predicate_reads) {
@@ -119,9 +132,16 @@ impl Condition for Predicate {
                 None => facts(),
             },
         };
-        let this = this.map(|this| EntityParams { this, ..EntityParams::default() });
+        let this = this.map(|this| EntityParams {
+            this,
+            ..EntityParams::default()
+        });
         let level = &mut game.shared.world.levels[context.source.level];
-        Ok(i32::from(level.holds(argument.predicate(), context.source.position, this.as_ref())))
+        Ok(i32::from(level.holds(
+            argument.predicate(),
+            context.source.position,
+            this.as_ref(),
+        )))
     }
 }
 
@@ -136,8 +156,14 @@ impl<const OPERATOR: usize> Condition for ScoreComparison<OPERATOR> {
         let target_objective = game.objective_named(context, TARGET_OBJECTIVE)?;
         let source = game.score_holder_name(context, SOURCE)?;
         let source_objective = game.objective_named(context, SOURCE_OBJECTIVE)?;
-        let a = game.scoreboard.score_keyed(target.key(), target_objective).map(|score| score.value);
-        let b = game.scoreboard.score_keyed(source.key(), source_objective).map(|score| score.value);
+        let a = game
+            .scoreboard
+            .score_keyed(target.key(), target_objective)
+            .map(|score| score.value);
+        let b = game
+            .scoreboard
+            .score_keyed(source.key(), source_objective)
+            .map(|score| score.value);
         let (Some(a), Some(b)) = (a, b) else {
             return Ok(0);
         };
@@ -159,7 +185,9 @@ impl Condition for ScoreMatches {
         let target = game.score_holder_name(context, TARGET)?;
         let objective = game.objective_named(context, TARGET_OBJECTIVE)?;
         let score = game.scoreboard.score_keyed(target.key(), objective);
-        Ok(i32::from(score.is_some_and(|score| int_range(context, RANGE).matches(score.value))))
+        Ok(i32::from(score.is_some_and(|score| {
+            int_range(context, RANGE).matches(score.value)
+        })))
     }
 }
 
@@ -171,10 +199,14 @@ pub struct Conditions {
 
 impl Conditions {
     pub fn add<C: Condition>(&mut self, path: &str) {
-        self.executors.push((format!("execute if {path}"), check::<C, true>));
-        self.executors.push((format!("execute unless {path}"), check::<C, false>));
-        self.filters.push((format!("execute if {path}"), passes::<C, true>));
-        self.filters.push((format!("execute unless {path}"), passes::<C, false>));
+        self.executors
+            .push((format!("execute if {path}"), check::<C, true>));
+        self.executors
+            .push((format!("execute unless {path}"), check::<C, false>));
+        self.filters
+            .push((format!("execute if {path}"), passes::<C, true>));
+        self.filters
+            .push((format!("execute unless {path}"), passes::<C, false>));
     }
 }
 
@@ -192,7 +224,8 @@ pub fn conditions() -> Conditions {
     conditions.add::<Data>("data entity source path");
     conditions.add::<Data>("data storage source path");
     conditions.add::<Predicate>("predicate predicate");
-    let comparison = |operator: &str| format!("score target targetObjective {operator} source sourceObjective");
+    let comparison =
+        |operator: &str| format!("score target targetObjective {operator} source sourceObjective");
     conditions.add::<ScoreComparison<0>>(&comparison(COMPARISONS[0]));
     conditions.add::<ScoreComparison<1>>(&comparison(COMPARISONS[1]));
     conditions.add::<ScoreComparison<2>>(&comparison(COMPARISONS[2]));
@@ -204,11 +237,17 @@ pub fn conditions() -> Conditions {
     conditions
 }
 
-fn passes<C: Condition, const EXPECTED: bool>(game: &mut Game, context: &Ctx) -> Result<bool, CommandError> {
+fn passes<C: Condition, const EXPECTED: bool>(
+    game: &mut Game,
+    context: &Ctx,
+) -> Result<bool, CommandError> {
     Ok(C::holds(game, context)? == EXPECTED)
 }
 
-fn check<C: Condition, const EXPECTED: bool>(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
+fn check<C: Condition, const EXPECTED: bool>(
+    game: &mut Game,
+    context: &Ctx,
+) -> Result<i32, CommandError> {
     let count = C::count(game, context)?;
     let passed = count > 0;
     if passed != EXPECTED {

@@ -9,7 +9,12 @@ use crate::messages::ConnectionId;
 use crate::world::interaction::within_border;
 
 impl Game {
-    pub(super) fn attack_part(&mut self, origin: ConnectionId, part: &DragonPart, (weapon, eye): (&ItemStack, [f64; 3])) {
+    pub(super) fn attack_part(
+        &mut self,
+        origin: ConnectionId,
+        part: &DragonPart,
+        (weapon, eye): (&ItemStack, [f64; 3]),
+    ) {
         let Some(player) = self.player(origin) else {
             return;
         };
@@ -18,11 +23,18 @@ impl Game {
         if !within_border(&self.shared.world.levels[level].border, block) {
             return;
         }
-        if !player.within_attack_range(weapon, &part.area, eye, ATTACK_BUFFER) || PlayListener::pierces(weapon) || player.cannot_attack_with(weapon, ATTACK_TOLERANCE) {
+        if !player.within_attack_range(weapon, &part.area, eye, ATTACK_BUFFER)
+            || PlayListener::pierces(weapon)
+            || player.cannot_attack_with(weapon, ATTACK_TOLERANCE)
+        {
             return;
         }
         let base_damage = player.attack_damage();
-        self.player_attack(origin, part.id, (weapon, EquipmentSlot::MainHand, base_damage));
+        self.player_attack(
+            origin,
+            part.id,
+            (weapon, EquipmentSlot::MainHand, base_damage),
+        );
     }
 
     pub(super) fn stabbed_living(&self, level: usize, id: i32) -> Option<bool> {
@@ -33,15 +45,42 @@ impl Game {
         }
     }
 
-    pub(super) fn stab_part(&mut self, level: usize, part: &DragonPart, (source, damage, damages): (&DamageSource, f32, bool)) -> Blow {
+    pub(super) fn stab_part(
+        &mut self,
+        level: usize,
+        part: &DragonPart,
+        (source, damage, damages): (&DamageSource, f32, bool),
+    ) -> Blow {
         if damages {
             return self.strike_part(level, part, source, damage);
         }
-        Blow { hurt: false, position: part.position, height: part.height(), dealt: 0.0, area: part.area, pushes: 0 }
+        Blow {
+            hurt: false,
+            position: part.position,
+            height: part.height(),
+            dealt: 0.0,
+            area: part.area,
+            pushes: 0,
+        }
     }
 
-    pub(super) fn strike_part(&mut self, level: usize, part: &DragonPart, source: &DamageSource, damage: f32) -> Blow {
-        let hurt = self.hurt_dragon_part(level, part.id, source, damage).unwrap_or(false);
-        Blow { hurt, position: part.position, height: part.height(), dealt: 0.0, area: part.area, pushes: 0 }
+    pub(super) fn strike_part(
+        &mut self,
+        level: usize,
+        part: &DragonPart,
+        source: &DamageSource,
+        damage: f32,
+    ) -> Blow {
+        let hurt = self
+            .hurt_dragon_part(level, part.id, source, damage)
+            .unwrap_or(false);
+        Blow {
+            hurt,
+            position: part.position,
+            height: part.height(),
+            dealt: 0.0,
+            area: part.area,
+            pushes: 0,
+        }
     }
 }

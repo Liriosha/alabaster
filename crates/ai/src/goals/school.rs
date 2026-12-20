@@ -35,7 +35,9 @@ pub trait SchoolView: MobView {
 }
 
 pub fn is_follower<C: SchoolView>(mob: &C) -> bool {
-    mob.leader().and_then(|leader| mob.glimpse(leader)).is_some_and(|leader| leader.alive)
+    mob.leader()
+        .and_then(|leader| mob.glimpse(leader))
+        .is_some_and(|leader| leader.alive)
 }
 
 fn in_range_of_leader<C: SchoolView>(mob: &C) -> bool {
@@ -63,8 +65,15 @@ impl FollowFlockLeaderGoal {
     }
 
     fn gather<C: SchoolView>(mob: &mut C) {
-        let candidates: Vec<Schoolmate> = mob.schoolmates(SEARCH).into_iter().filter(|fish| fish.can_be_followed || !fish.follower).collect();
-        let leader = candidates.iter().find(|fish| fish.can_be_followed).map_or(mob.id(), |fish| fish.id);
+        let candidates: Vec<Schoolmate> = mob
+            .schoolmates(SEARCH)
+            .into_iter()
+            .filter(|fish| fish.can_be_followed || !fish.follower)
+            .collect();
+        let leader = candidates
+            .iter()
+            .find(|fish| fish.can_be_followed)
+            .map_or(mob.id(), |fish| fish.id);
         let room = usize::try_from(mob.max_school_size() - mob.school_size(leader)).unwrap_or(0);
         let followers: Vec<i32> = candidates
             .iter()

@@ -45,7 +45,12 @@ const SEAGRASS: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "doubles", &[(OPERATOR, halves)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "doubles",
+        &[(OPERATOR, halves)],
+    )
 }
 
 fn halves(session: &mut Session) {

@@ -1,6 +1,6 @@
 use calcite_data::{BlockState, Direction};
-use calcite_worldgen::feature::shape::chest_connection;
 use calcite_worldgen::feature::LevelReader;
+use calcite_worldgen::feature::shape::chest_connection;
 
 use super::{Level, Pos};
 use crate::physics::Aabb;
@@ -48,7 +48,10 @@ pub fn blocked_by_block(level: &Level, pos: Pos) -> bool {
 }
 
 pub fn cat_seat([x, y, z]: Pos) -> Aabb {
-    Aabb::new([f64::from(x), f64::from(y + 1), f64::from(z)], [f64::from(x + 1), f64::from(y + 2), f64::from(z + 1)])
+    Aabb::new(
+        [f64::from(x), f64::from(y + 1), f64::from(z)],
+        [f64::from(x + 1), f64::from(y + 2), f64::from(z + 1)],
+    )
 }
 
 pub fn chest_blocked(level: &Level, pos: Pos) -> bool {
@@ -56,7 +59,12 @@ pub fn chest_blocked(level: &Level, pos: Pos) -> bool {
     blocked_by_block(level, pos) || level.sitting_cats.iter().any(|cat| cat.intersects(&seat))
 }
 
-pub fn chest_halves(level: &Level, state: BlockState, pos: Pos, blocked: impl Fn(Pos) -> bool) -> Option<ChestHalves> {
+pub fn chest_halves(
+    level: &Level,
+    state: BlockState,
+    pos: Pos,
+    blocked: impl Fn(Pos) -> bool,
+) -> Option<ChestHalves> {
     let kind = level.block_entity(pos)?.kind;
     if blocked(pos) {
         return None;
@@ -67,10 +75,17 @@ pub fn chest_halves(level: &Level, state: BlockState, pos: Pos, blocked: impl Fn
     if blocked(partner) {
         return None;
     }
-    if !level.block_entity(partner).is_some_and(|entity| entity.kind == kind) {
+    if !level
+        .block_entity(partner)
+        .is_some_and(|entity| entity.kind == kind)
+    {
         return Some(ChestHalves::Single(pos));
     }
-    Some(if chest_is_first(state) { ChestHalves::Double(pos, partner) } else { ChestHalves::Double(partner, pos) })
+    Some(if chest_is_first(state) {
+        ChestHalves::Double(pos, partner)
+    } else {
+        ChestHalves::Double(partner, pos)
+    })
 }
 
 fn facing(state: BlockState) -> Option<Direction> {

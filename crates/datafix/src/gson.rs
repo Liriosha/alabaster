@@ -53,14 +53,20 @@ fn write_stable(out: &mut String, json: &JsonElement) {
 }
 
 pub fn text_component_json(text: &str) -> String {
-    stable_json(&JsonElement::Object(vec![("text".to_owned(), JsonElement::String(text.to_owned()))]))
+    stable_json(&JsonElement::Object(vec![(
+        "text".to_owned(),
+        JsonElement::String(text.to_owned()),
+    )]))
 }
 
 pub fn rewrite_from_lenient(text: &str) -> String {
     if text.is_empty() || text == "null" {
         return text_component_json("");
     }
-    if !matches!((text.chars().next(), text.chars().last()), (Some('"'), Some('"')) | (Some('{'), Some('}')) | (Some('['), Some(']'))) {
+    if !matches!(
+        (text.chars().next(), text.chars().last()),
+        (Some('"'), Some('"')) | (Some('{'), Some('}')) | (Some('['), Some(']'))
+    ) {
         return text_component_json(text);
     }
     match parse_lenient(text) {

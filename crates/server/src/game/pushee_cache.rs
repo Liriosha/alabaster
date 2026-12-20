@@ -33,7 +33,11 @@ impl Game {
         }
         let previous = std::mem::take(&mut cached.entries);
         cached.entries = self.refreshed_entries(level, previous);
-        let pushees = cached.entries.iter().map(|entry| entry.pushee.clone()).collect();
+        let pushees = cached
+            .entries
+            .iter()
+            .map(|entry| entry.pushee.clone())
+            .collect();
         self.pushee_cache = cache;
         pushees
     }
@@ -45,12 +49,19 @@ impl Game {
                 .filter(|(_, player)| player.level_index() == level)
                 .enumerate()
                 .map(|(index, (connection, player))| {
-                    let stamp = self.peers.stamp(&connection).expect("a player in game has a peer");
+                    let stamp = self
+                        .peers
+                        .stamp(&connection)
+                        .expect("a player in game has a peer");
                     let kept = previous
                         .get(index)
                         .filter(|entry| entry.connection == connection)
                         .map(|_| index)
-                        .or_else(|| previous.iter().position(|entry| entry.connection == connection))
+                        .or_else(|| {
+                            previous
+                                .iter()
+                                .position(|entry| entry.connection == connection)
+                        })
                         .filter(|&found| previous[found].stamp == stamp);
                     let pushee = match kept {
                         Some(found) => {
@@ -60,7 +71,11 @@ impl Game {
                         }
                         None => player.pushee(&self.shared, &self.scoreboard, store),
                     };
-                    Entry { connection, stamp, pushee }
+                    Entry {
+                        connection,
+                        stamp,
+                        pushee,
+                    }
                 })
                 .collect()
         })

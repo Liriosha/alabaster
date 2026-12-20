@@ -17,8 +17,16 @@ struct Watched {
 
 impl Watched {
     fn last_steps(&self) -> String {
-        let steps: Vec<String> = self.addresses.iter().filter_map(|(side, address)| last_step(*address).map(|step| format!("{side} {step}"))).collect();
-        if steps.is_empty() { "none".to_owned() } else { steps.join(", ") }
+        let steps: Vec<String> = self
+            .addresses
+            .iter()
+            .filter_map(|(side, address)| last_step(*address).map(|step| format!("{side} {step}")))
+            .collect();
+        if steps.is_empty() {
+            "none".to_owned()
+        } else {
+            steps.join(", ")
+        }
     }
 }
 
@@ -26,26 +34,39 @@ impl Watched {
 pub struct Overruns(Mutex<Vec<Watched>>);
 
 impl Overruns {
-    pub fn watch(&self, group: &'static str, started: Instant, limit: Option<Duration>, pair: &Pair) {
+    pub fn watch(
+        &self,
+        group: &'static str,
+        started: Instant,
+        limit: Option<Duration>,
+        pair: &Pair,
+    ) {
         let Some(limit) = limit else {
             return;
         };
         let (vanilla, ours) = pair.addresses();
-        self.0.lock().expect("no overrun check panicked").push(Watched {
-            group,
-            started,
-            limit,
-            stopper: pair.stopper(),
-            addresses: [("vanilla", vanilla), ("ours", ours)],
-            overran: None,
-            killed: false,
-        });
+        self.0
+            .lock()
+            .expect("no overrun check panicked")
+            .push(Watched {
+                group,
+                started,
+                limit,
+                stopper: pair.stopper(),
+                addresses: [("vanilla", vanilla), ("ours", ours)],
+                overran: None,
+                killed: false,
+            });
     }
 
     pub fn check(&self) {
         for watched in self.0.lock().expect("no overrun check panicked").iter_mut() {
             if watched.overran.is_none() && watched.started.elapsed() > watched.limit {
-                let message = format!("ran longer than its limit of {} s and its servers were killed; last step: {}", watched.limit.as_secs(), watched.last_steps());
+                let message = format!(
+                    "ran longer than its limit of {} s and its servers were killed; last step: {}",
+                    watched.limit.as_secs(),
+                    watched.last_steps()
+                );
                 eprintln!("{} {message}", watched.group);
                 watched.overran = Some(message);
             }

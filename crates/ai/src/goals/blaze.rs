@@ -35,7 +35,11 @@ pub struct BlazeAttackGoal {
 
 fn normalize([x, y, z]: [f64; 3]) -> [f64; 3] {
     let length = (x * x + y * y + z * z).sqrt();
-    if length < NEAR { [0.0; 3] } else { [x / length, y / length, z / length] }
+    if length < NEAR {
+        [0.0; 3]
+    } else {
+        [x / length, y / length, z / length]
+    }
 }
 
 impl BlazeAttackGoal {
@@ -112,7 +116,9 @@ impl<C: BlazeView> Goal<C> for BlazeAttackGoal {
                 self.attack_time = MELEE_INTERVAL;
                 mob.hurt_target(target.id);
             }
-            mob.controls().movement.set_wanted_position(target.position, 1.0);
+            mob.controls()
+                .movement
+                .set_wanted_position(target.position, 1.0);
         } else if distance < follow * follow && seen {
             let body = mob.body();
             let [bx, by, bz] = body.position();
@@ -122,7 +128,9 @@ impl<C: BlazeView> Goal<C> for BlazeAttackGoal {
             if self.attack_time <= 0 {
                 self.volley(mob, distance, offsets);
             }
-            mob.controls().look.set_look_at_with([x, target.eye_y, z], LOOK_SPEED, LOOK_SPEED);
+            mob.controls()
+                .look
+                .set_look_at_with([x, target.eye_y, z], LOOK_SPEED, LOOK_SPEED);
         } else if self.last_seen < CHASE_UNSEEN_TICKS {
             mob.controls().movement.set_wanted_position([x, y, z], 1.0);
         }

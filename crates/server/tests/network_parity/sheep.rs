@@ -13,7 +13,11 @@ const SHEARS: i16 = 0;
 const DYE: i16 = 1;
 const WHEAT: i16 = 2;
 
-const SETUP: &[&str] = &["give @s minecraft:shears", "give @s minecraft:red_dye 2", "give @s minecraft:wheat 2"];
+const SETUP: &[&str] = &[
+    "give @s minecraft:shears",
+    "give @s minecraft:red_dye 2",
+    "give @s minecraft:wheat 2",
+];
 const FLOCK: &[&str] = &[
     "summon sheep ~4 ~ ~ {NoAI:1b}",
     "summon sheep ~2 ~ ~2 {NoAI:1b,Color:14b,Silent:1b}",
@@ -35,15 +39,45 @@ fn graze(party: &mut Party<'_>) {
     alone(party);
     commands(party, SETUP, SETTLE);
     let flock = commands(party, FLOCK, SETTLE);
-    party.step_for(OPERATOR, "shears a white sheep", &[select(SHEARS), use_on(flock[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "shears a white sheep",
+        &[select(SHEARS), use_on(flock[0])],
+        SETTLE,
+    );
     party.step_for(OPERATOR, "shears it again", &[use_on(flock[0])], SETTLE);
     party.step_for(OPERATOR, "can't shear a lamb", &[use_on(flock[3])], SETTLE);
-    party.step_for(OPERATOR, "can't dye a sheared sheep", &[select(DYE), use_on(flock[2])], SETTLE);
-    party.step_for(OPERATOR, "can't dye a red sheep red", &[use_on(flock[1])], SETTLE);
-    party.step_for(OPERATOR, "dyes a black lamb red", &[use_on(flock[3])], SETTLE);
-    party.step_for(OPERATOR, "dyes a sheep of a bad color", &[use_on(flock[4])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "can't dye a sheared sheep",
+        &[select(DYE), use_on(flock[2])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "can't dye a red sheep red",
+        &[use_on(flock[1])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "dyes a black lamb red",
+        &[use_on(flock[3])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "dyes a sheep of a bad color",
+        &[use_on(flock[4])],
+        SETTLE,
+    );
     commands(party, BURNING, DYING);
     freeze(party);
-    party.step_for(OPERATOR, "feeds a sheep", &[select(WHEAT), use_on(flock[1])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "feeds a sheep",
+        &[select(WHEAT), use_on(flock[1])],
+        SETTLE,
+    );
     party.step_for(OPERATOR, "feeds a lamb", &[use_on(flock[3])], SETTLE);
 }

@@ -7,7 +7,10 @@ use serde_json::Value;
 use crate::extractor::Extraction;
 use crate::read_json;
 
-pub const EXTRACTION: Extraction = Extraction { source: "build/RandomTicks.java", outputs: &["random_ticks.json"] };
+pub const EXTRACTION: Extraction = Extraction {
+    source: "build/RandomTicks.java",
+    outputs: &["random_ticks.json"],
+};
 const RANDOM_RULES: &[(&str, &str)] = &[
     ("BlockBehaviour", "None"),
     ("CropBlock", "Crop"),
@@ -99,7 +102,11 @@ const BONEMEAL_RULES: &[(&str, &str)] = &[
     ("PitcherCropBlock", "PitcherCrop"),
     ("ShelfMushroomBlock", "ShelfMushroom"),
 ];
-const CROP_INCREASES: &[(&str, &str)] = &[("CropBlock", "Crop"), ("BeetrootBlock", "CropThird"), ("TorchflowerCropBlock", "CropOne")];
+const CROP_INCREASES: &[(&str, &str)] = &[
+    ("CropBlock", "Crop"),
+    ("BeetrootBlock", "CropThird"),
+    ("TorchflowerCropBlock", "CropOne"),
+];
 const PRECIPITATION_RULES: &[(&str, &str)] = &[
     ("Block", "Ignore"),
     ("CauldronBlock", "Cauldron"),
@@ -111,13 +118,38 @@ pub fn generate(state_count: usize, out: &mut String) {
     let extracted = Path::new(&out_dir).join(EXTRACTION.outputs[0]);
     let ticks = read_json(&extracted);
     let blocks: Vec<String> = list(&ticks["blocks"]).iter().map(block).collect();
-    writeln!(out, "pub static RANDOM_TICK_BLOCKS: [RandomTickBlock; {}] = [{}];", blocks.len(), blocks.join(",")).unwrap();
+    writeln!(
+        out,
+        "pub static RANDOM_TICK_BLOCKS: [RandomTickBlock; {}] = [{}];",
+        blocks.len(),
+        blocks.join(",")
+    )
+    .unwrap();
     let states = list(&ticks["states"]);
-    assert_eq!(states.len(), state_count, "the random tick extractor and blocks.json disagree on the state count");
-    let states: Vec<String> = states.iter().map(|flags| number(flags).to_string()).collect();
-    writeln!(out, "pub static RANDOM_TICK_STATES: [u8; {}] = [{}];", states.len(), states.join(",")).unwrap();
+    assert_eq!(
+        states.len(),
+        state_count,
+        "the random tick extractor and blocks.json disagree on the state count"
+    );
+    let states: Vec<String> = states
+        .iter()
+        .map(|flags| number(flags).to_string())
+        .collect();
+    writeln!(
+        out,
+        "pub static RANDOM_TICK_STATES: [u8; {}] = [{}];",
+        states.len(),
+        states.join(",")
+    )
+    .unwrap();
     let growers: Vec<String> = list(&ticks["growers"]).iter().map(grower).collect();
-    writeln!(out, "pub static TREE_GROWERS: [TreeGrower; {}] = [{}];", growers.len(), growers.join(",")).unwrap();
+    writeln!(
+        out,
+        "pub static TREE_GROWERS: [TreeGrower; {}] = [{}];",
+        growers.len(),
+        growers.join(",")
+    )
+    .unwrap();
 }
 
 fn features(value: &Value) -> String {
@@ -151,7 +183,9 @@ fn grower(value: &Value) -> String {
 }
 
 fn list(value: &Value) -> &Vec<Value> {
-    value.as_array().expect("extracted random tick data are lists")
+    value
+        .as_array()
+        .expect("extracted random tick data are lists")
 }
 
 fn number(value: &Value) -> i64 {
@@ -172,11 +206,26 @@ fn rule(rules: &[(&str, &'static str)], class: &str) -> &'static str {
 
 fn block(value: &Value) -> String {
     let fields = list(value);
-    let [random, _tick, precipitation, numbers, chance, name, bonemeal, increase, grown] = &fields[..] else {
-        panic!("an extracted block is [random tick class, tick class, precipitation class, numbers, chance, name, bonemeal class, crop increase class, grown block]");
+    let [
+        random,
+        _tick,
+        precipitation,
+        numbers,
+        chance,
+        name,
+        bonemeal,
+        increase,
+        grown,
+    ] = &fields[..]
+    else {
+        panic!(
+            "an extracted block is [random tick class, tick class, precipitation class, numbers, chance, name, bonemeal class, crop increase class, grown block]"
+        );
     };
     let bonemeal = match text(bonemeal) {
-        "CropBlock" => crate::unmapped::mapped(CROP_INCREASES, "getBonemealAgeIncrease", text(increase)),
+        "CropBlock" => {
+            crate::unmapped::mapped(CROP_INCREASES, "getBonemealAgeIncrease", text(increase))
+        }
         class => crate::unmapped::mapped(BONEMEAL_RULES, "performBonemeal", class),
     };
     let random = crate::unmapped::mapped(RANDOM_RULES, "randomTick", text(random));
@@ -186,7 +235,10 @@ fn block(value: &Value) -> String {
         "Layered" => panic!("a layered cauldron fills from {}", text(name)),
         other => other,
     };
-    let numbers: Vec<String> = list(numbers).iter().map(|value| number(value).to_string()).collect();
+    let numbers: Vec<String> = list(numbers)
+        .iter()
+        .map(|value| number(value).to_string())
+        .collect();
     format!(
         "RandomTickBlock {{ rule: RandomTickRule::{random}, precipitation: PrecipitationRule::{precipitation}, numbers: &[{}], chance: f64::from_bits({}), name: {:?}, bonemeal: BonemealRule::{bonemeal}, grown: {} }}",
         numbers.join(","),

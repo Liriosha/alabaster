@@ -1,6 +1,6 @@
+use crate::clock::Moment;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
-use crate::clock::Moment;
 
 use calcite_data::VERSION_ID;
 use calcite_java::{format_fixed, hash_map_order, string_hash};
@@ -39,7 +39,11 @@ impl CounterTotals {
     fn add<'a>(&mut self, mut path: impl Iterator<Item = &'a str>, value: u64) {
         self.total += value;
         match path.next() {
-            Some(segment) => self.children.entry(segment.to_owned()).or_default().add(path, value),
+            Some(segment) => self
+                .children
+                .entry(segment.to_owned())
+                .or_default()
+                .add(path, value),
             None => self.own += value,
         }
     }
@@ -47,14 +51,20 @@ impl CounterTotals {
 
 impl Sections {
     pub fn new(start_tick: i32) -> Sections {
-        Sections { entries: HashMap::new(), started: Moment::now(), start_tick }
+        Sections {
+            entries: HashMap::new(),
+            started: Moment::now(),
+            start_tick,
+        }
     }
 
     pub fn entry(&mut self, path: &str) -> &mut Section {
         if !self.entries.contains_key(path) {
             self.entries.insert(path.to_owned(), Section::default());
         }
-        self.entries.get_mut(path).expect("the entry was just added")
+        self.entries
+            .get_mut(path)
+            .expect("the entry was just added")
     }
 
     pub fn nanos(&self) -> u64 {
@@ -68,7 +78,10 @@ impl Sections {
     pub fn report(&self, header: &str, comment: &str, nanos: u64, ticks: i32) -> String {
         let per_second = ticks as f32 / (nanos as f32 / NANOS_PER_SECOND);
         let mut out = format!("---- {header} ----\n// {comment}\n\n");
-        out.push_str(&format!("Version: {VERSION_ID}\nTime span: {} ms\nTick span: {ticks} ticks\n", nanos / NANOS_PER_MILLISECOND));
+        out.push_str(&format!(
+            "Version: {VERSION_ID}\nTime span: {} ms\nTick span: {ticks} ticks\n",
+            nanos / NANOS_PER_MILLISECOND
+        ));
         out.push_str(&format!("// This is approximately {} ticks per second. It should be {TICKS_PER_SECOND} ticks per second\n\n", format_fixed(f64::from(per_second), 2)));
         out.push_str("--- BEGIN PROFILE DUMP ---\n\n");
         out.push_str(&self.tree(ticks));
@@ -97,7 +110,11 @@ impl Sections {
     fn tree_lines(&self, out: &mut String, depth: usize, path: &str, ticks: i32) {
         if let Some(section) = self.entries.get(path) {
             for (counter, value) in section.counters.iter() {
-                out.push_str(&format!("{}#{counter} {value}/{}\n", indent(depth), value / ticks as u64));
+                out.push_str(&format!(
+                    "{}#{counter} {value}/{}\n",
+                    indent(depth),
+                    value / ticks as u64
+                ));
             }
         }
         let fields = self.times(path);
@@ -115,7 +132,12 @@ impl Sections {
                 format_fixed(field.global, 2)
             ));
             if field.name != UNSPECIFIED {
-                self.tree_lines(out, depth + 1, &format!("{path}{SEPARATOR}{}", field.name), ticks);
+                self.tree_lines(
+                    out,
+                    depth + 1,
+                    &format!("{path}{SEPARATOR}{}", field.name),
+                    ticks,
+                );
             }
         }
     }
@@ -129,7 +151,11 @@ impl Sections {
         let children: Vec<(&str, &Section)> = self
             .entries
             .iter()
-            .filter_map(|(key, section)| key.strip_prefix(&prefix).filter(|rest| !rest.is_empty() && !rest.contains(SEPARATOR)).map(|name| (name, section)))
+            .filter_map(|(key, section)| {
+                key.strip_prefix(&prefix)
+                    .filter(|rest| !rest.is_empty() && !rest.contains(SEPARATOR))
+                    .map(|name| (name, section))
+            })
             .collect();
         let mut total_time: u64 = children.iter().map(|(_, section)| section.duration).sum();
         let old_time = total_time as f32;
@@ -147,9 +173,19 @@ impl Sections {
         let total = total_time as f32;
         if total > old_time {
             let rest = f64::from(total - old_time);
-            fields.push(Field { name: UNSPECIFIED.to_owned(), percentage: rest * PERCENT / total_time as f64, global: rest * PERCENT / global_time as f64, count: own_count });
+            fields.push(Field {
+                name: UNSPECIFIED.to_owned(),
+                percentage: rest * PERCENT / total_time as f64,
+                global: rest * PERCENT / global_time as f64,
+                count: own_count,
+            });
         }
-        fields.sort_by(|a, b| b.percentage.partial_cmp(&a.percentage).unwrap_or(Ordering::Equal).then_with(|| b.name.cmp(&a.name)));
+        fields.sort_by(|a, b| {
+            b.percentage
+                .partial_cmp(&a.percentage)
+                .unwrap_or(Ordering::Equal)
+                .then_with(|| b.name.cmp(&a.name))
+        });
         fields
     }
 
@@ -157,7 +193,10 @@ impl Sections {
         let mut totals: BTreeMap<String, CounterTotals> = BTreeMap::new();
         for (path, section) in &self.entries {
             for (counter, value) in section.counters.iter() {
-                totals.entry(counter.clone()).or_default().add(path.split(SEPARATOR), *value);
+                totals
+                    .entry(counter.clone())
+                    .or_default()
+                    .add(path.split(SEPARATOR), *value);
             }
         }
         totals
@@ -170,10 +209,20 @@ fn indent(depth: usize) -> String {
 
 fn counter_lines(out: &mut String, depth: usize, name: &str, totals: &CounterTotals, ticks: i32) {
     let ticks = ticks as u64;
-    out.push_str(&format!("{}{name} total:{}/{} average: {}/{}\n", indent(depth), totals.own, totals.total, totals.own / ticks, totals.total / ticks));
+    out.push_str(&format!(
+        "{}{name} total:{}/{} average: {}/{}\n",
+        indent(depth),
+        totals.own,
+        totals.total,
+        totals.own / ticks,
+        totals.total / ticks
+    ));
     let names: Vec<&String> = totals.children.keys().collect();
     let hashes: Vec<i32> = names.iter().map(|name| string_hash(name)).collect();
-    let mut ordered: Vec<&String> = hash_map_order(&hashes).into_iter().map(|index| names[index]).collect();
+    let mut ordered: Vec<&String> = hash_map_order(&hashes)
+        .into_iter()
+        .map(|index| names[index])
+        .collect();
     ordered.sort_by_key(|name| std::cmp::Reverse(totals.children[*name].total));
     for child in ordered {
         counter_lines(out, depth + 1, child, &totals.children[child], ticks as i32);

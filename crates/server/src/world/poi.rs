@@ -31,7 +31,9 @@ pub struct PoiWatch {
 fn may_have_poi(palette: &Palette) -> bool {
     match palette {
         Palette::Single(state) => poi_type_of_state(*state).is_some(),
-        Palette::Indirect(states) => states.iter().any(|state| poi_type_of_state(*state).is_some()),
+        Palette::Indirect(states) => states
+            .iter()
+            .any(|state| poi_type_of_state(*state).is_some()),
         Palette::Global => true,
     }
 }
@@ -45,8 +47,16 @@ impl PoiWatch {
 }
 
 impl Level {
-    pub(in crate::world) fn queue_poi_change(&mut self, pos: Pos, old: BlockState, new: BlockState) {
-        let (old, new) = (poi_type_of_state(u32::from(old.id())), poi_type_of_state(u32::from(new.id())));
+    pub(in crate::world) fn queue_poi_change(
+        &mut self,
+        pos: Pos,
+        old: BlockState,
+        new: BlockState,
+    ) {
+        let (old, new) = (
+            poi_type_of_state(u32::from(old.id())),
+            poi_type_of_state(u32::from(new.id())),
+        );
         if old != new {
             self.poi_changes.push(PoiChange { pos, old, new });
         }
@@ -90,8 +100,16 @@ impl Level {
         let poi = self.poi.get_mut();
         let min_section = chunk.min_y >> 4;
         for (index, section) in chunk.sections.iter().enumerate() {
-            let states = || (0..SECTION_BLOCKS).map(|block| section.blocks.get(block)).collect();
-            poi.check_consistency((x, min_section + index as i32, z), states, may_have_poi(&section.blocks.palette));
+            let states = || {
+                (0..SECTION_BLOCKS)
+                    .map(|block| section.blocks.get(block))
+                    .collect()
+            };
+            poi.check_consistency(
+                (x, min_section + index as i32, z),
+                states,
+                may_have_poi(&section.blocks.palette),
+            );
         }
     }
 }

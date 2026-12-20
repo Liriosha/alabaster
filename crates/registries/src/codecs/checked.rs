@@ -18,7 +18,11 @@ impl Custom for Checked {
         json::map(input).flat_map(|members| self.decode_members(decoding, members))
     }
 
-    fn decode_members<'a>(&self, decoding: &Decoding, members: &'a Members) -> DataResult<'a, Value> {
+    fn decode_members<'a>(
+        &self,
+        decoding: &Decoding,
+        members: &'a Members,
+    ) -> DataResult<'a, Value> {
         record(decoding, self.fields, members).flat_map(|value| match (self.check)(&value) {
             None => DataResult::Success(value),
             Some(message) => DataResult::error(move || message),
@@ -37,9 +41,11 @@ pub struct Validated {
 
 impl Custom for Validated {
     fn decode<'a>(&self, decoding: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
-        crate::decode::decode(decoding, self.inner, input).flat_map(|value| match (self.check)(&value) {
-            None => DataResult::Success(value),
-            Some(message) => DataResult::error(move || message),
+        crate::decode::decode(decoding, self.inner, input).flat_map(|value| {
+            match (self.check)(&value) {
+                None => DataResult::Success(value),
+                Some(message) => DataResult::error(move || message),
+            }
         })
     }
 
@@ -53,5 +59,6 @@ pub fn vertical(value: &Value) -> Option<String> {
 }
 
 pub fn non_empty_set(value: &Value) -> Option<String> {
-    matches!(value, Value::List(items) | Value::Direct(items) if items.is_empty()).then(|| "List must have contents".to_owned())
+    matches!(value, Value::List(items) | Value::Direct(items) if items.is_empty())
+        .then(|| "List must have contents".to_owned())
 }

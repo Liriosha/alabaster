@@ -1,5 +1,5 @@
-use calcite_math::JavaFloat;
 use calcite_java::mth::floor;
+use calcite_math::JavaFloat;
 
 use crate::combat::CombatView;
 use crate::flags::{Flag, Flags};
@@ -28,10 +28,20 @@ pub struct RangedAttackGoal {
 
 impl RangedAttackGoal {
     pub fn new(speed_modifier: f64, attack_interval: i32, attack_radius: f32) -> RangedAttackGoal {
-        RangedAttackGoal::between(speed_modifier, attack_interval, attack_interval, attack_radius)
+        RangedAttackGoal::between(
+            speed_modifier,
+            attack_interval,
+            attack_interval,
+            attack_radius,
+        )
     }
 
-    pub fn between(speed_modifier: f64, attack_interval_min: i32, attack_interval_max: i32, attack_radius: f32) -> RangedAttackGoal {
+    pub fn between(
+        speed_modifier: f64,
+        attack_interval_min: i32,
+        attack_interval_max: i32,
+        attack_radius: f32,
+    ) -> RangedAttackGoal {
         RangedAttackGoal {
             target: None,
             attack_time: -1,
@@ -46,7 +56,10 @@ impl RangedAttackGoal {
     }
 
     pub(crate) fn walking_in_range(self) -> RangedAttackGoal {
-        RangedAttackGoal { stop_when_in_range: false, ..self }
+        RangedAttackGoal {
+            stop_when_in_range: false,
+            ..self
+        }
     }
 
     pub(crate) fn set_intervals(&mut self, [min, max]: [i32; 2]) {
@@ -55,7 +68,9 @@ impl RangedAttackGoal {
     }
 
     pub(crate) fn target_alive<C: RangedAttackMob>(&self, mob: &C) -> bool {
-        self.target.and_then(|id| mob.combatant(id)).is_some_and(|target| target.glimpse.alive)
+        self.target
+            .and_then(|id| mob.combatant(id))
+            .is_some_and(|target| target.glimpse.alive)
     }
 
     fn update_sight(&mut self, sees: bool) {
@@ -82,7 +97,9 @@ impl<C: RangedAttackMob> Goal<C> for RangedAttackGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        let best = mob.target().filter(|&id| mob.combatant(id).is_some_and(|target| target.glimpse.alive));
+        let best = mob
+            .target()
+            .filter(|&id| mob.combatant(id).is_some_and(|target| target.glimpse.alive));
         if best.is_some() {
             self.target = best;
         }
@@ -110,12 +127,19 @@ impl<C: RangedAttackMob> Goal<C> for RangedAttackGoal {
         let distance = mob.distance_to_sqr(target.position);
         let sees = mob.has_line_of_sight(&target);
         self.update_sight(sees);
-        if distance <= f64::from(self.attack_radius_sqr) && self.see_time >= SEE_TIME_TO_STOP && self.stop_when_in_range {
+        if distance <= f64::from(self.attack_radius_sqr)
+            && self.see_time >= SEE_TIME_TO_STOP
+            && self.stop_when_in_range
+        {
             mob.stop_navigation();
         } else {
             mob.move_to_entity(target.id, self.speed_modifier);
         }
-        mob.controls().look.set_look_at_with([target.position[0], target.eye_y, target.position[2]], LOOK_SPEED, LOOK_SPEED);
+        mob.controls().look.set_look_at_with(
+            [target.position[0], target.eye_y, target.position[2]],
+            LOOK_SPEED,
+            LOOK_SPEED,
+        );
         self.attack_time -= 1;
         if self.attack_time == 0 {
             if sees {

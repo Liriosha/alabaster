@@ -11,18 +11,28 @@ pub struct Occlusion {
 }
 
 impl Occlusion {
-    pub fn can_pass_through_wall(&mut self, direction: Direction, (source, source_shape): (BlockState, VoxelShape), (target, target_shape): (BlockState, VoxelShape)) -> bool {
+    pub fn can_pass_through_wall(
+        &mut self,
+        direction: Direction,
+        (source, source_shape): (BlockState, VoxelShape),
+        (target, target_shape): (BlockState, VoxelShape),
+    ) -> bool {
         if target.has_cube_collision() || source.has_cube_collision() {
             return false;
         }
         if source_shape.is_empty() && target_shape.is_empty() {
             return true;
         }
-        let passes = || !merged_face_occludes(&Grid::of(source_shape), &Grid::of(target_shape), direction);
+        let passes =
+            || !merged_face_occludes(&Grid::of(source_shape), &Grid::of(target_shape), direction);
         if source.has_dynamic_shape() || target.has_dynamic_shape() {
             return passes();
         }
-        let key = (usize::from(source.id()), usize::from(target.id()), direction);
+        let key = (
+            usize::from(source.id()),
+            usize::from(target.id()),
+            direction,
+        );
         *self.known.entry(key).or_insert_with(passes)
     }
 }
@@ -55,14 +65,27 @@ struct Face<'a> {
 
 fn merged_face_occludes(source: &Grid, target: &Grid, direction: Direction) -> bool {
     let axis = direction.axis();
-    let positive = matches!(direction, Direction::Up | Direction::South | Direction::East);
-    let (first, second) = if positive { (source, target) } else { (target, source) };
+    let positive = matches!(
+        direction,
+        Direction::Up | Direction::South | Direction::East
+    );
+    let (first, second) = if positive {
+        (source, target)
+    } else {
+        (target, source)
+    };
     let faces = [upper_face(first, axis), lower_face(second, axis)];
     let [u, v] = other_axes(axis);
     let breaks = |axis: usize| {
         let mut points = vec![0.0, 1.0];
         for face in faces.iter().flatten() {
-            points.extend(face.shape.coords(axis).iter().copied().filter(|point| (0.0..=1.0).contains(point)));
+            points.extend(
+                face.shape
+                    .coords(axis)
+                    .iter()
+                    .copied()
+                    .filter(|point| (0.0..=1.0).contains(point)),
+            );
         }
         points.sort_by(f64::total_cmp);
         points.dedup();
@@ -88,15 +111,25 @@ fn other_axes(axis: usize) -> [usize; 2] {
 fn upper_face(shape: &Grid, axis: usize) -> Option<Face<'_>> {
     let coords = shape.coords(axis);
     let cells = coords.len().checked_sub(1)?;
-    let last_full = (0..cells).rev().find(|&layer| layer_has_full(shape, axis, layer))?;
-    touches(coords[last_full + 1], 1.0).then_some(Face { shape, axis, layer: cells - 1 })
+    let last_full = (0..cells)
+        .rev()
+        .find(|&layer| layer_has_full(shape, axis, layer))?;
+    touches(coords[last_full + 1], 1.0).then_some(Face {
+        shape,
+        axis,
+        layer: cells - 1,
+    })
 }
 
 fn lower_face(shape: &Grid, axis: usize) -> Option<Face<'_>> {
     let coords = shape.coords(axis);
     let cells = coords.len().checked_sub(1)?;
     let first_full = (0..cells).find(|&layer| layer_has_full(shape, axis, layer))?;
-    touches(coords[first_full], 0.0).then_some(Face { shape, axis, layer: 0 })
+    touches(coords[first_full], 0.0).then_some(Face {
+        shape,
+        axis,
+        layer: 0,
+    })
 }
 
 fn touches(value: f64, edge: f64) -> bool {
@@ -120,7 +153,10 @@ fn cell_full(shape: &Grid, axis: usize, layer: usize, i: usize, j: usize) -> boo
 impl Face<'_> {
     fn covers(&self, [u, v]: [f64; 2]) -> bool {
         let [u_axis, v_axis] = other_axes(self.axis);
-        let (Some(i), Some(j)) = (cell_at(self.shape.coords(u_axis), u), cell_at(self.shape.coords(v_axis), v)) else {
+        let (Some(i), Some(j)) = (
+            cell_at(self.shape.coords(u_axis), u),
+            cell_at(self.shape.coords(v_axis), v),
+        ) else {
             return false;
         };
         cell_full(self.shape, self.axis, self.layer, i, j)

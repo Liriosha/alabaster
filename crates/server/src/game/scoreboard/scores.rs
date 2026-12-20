@@ -39,23 +39,36 @@ pub struct PlayerScores {
 
 impl PlayerScores {
     pub fn get(&self, objective: &str) -> Option<&Score> {
-        self.scores.iter().find(|(name, _, _)| name == objective).map(|(_, _, score)| score)
+        self.scores
+            .iter()
+            .find(|(name, _, _)| name == objective)
+            .map(|(_, _, score)| score)
     }
 
     pub fn get_serial(&self, serial: u64) -> Option<&Score> {
-        self.scores.iter().find(|(_, entry, _)| *entry == serial).map(|(_, _, score)| score)
+        self.scores
+            .iter()
+            .find(|(_, entry, _)| *entry == serial)
+            .map(|(_, _, score)| score)
     }
 
     pub fn current(&self) -> impl Iterator<Item = (&str, &Score)> {
-        self.scores.iter().map(|(name, _, score)| (name.as_str(), score))
+        self.scores
+            .iter()
+            .map(|(name, _, score)| (name.as_str(), score))
     }
 
     pub fn orphans(&self) -> impl Iterator<Item = (&Objective, &Score)> {
-        self.orphans.iter().map(|orphan| (&orphan.objective, &orphan.score))
+        self.orphans
+            .iter()
+            .map(|orphan| (&orphan.objective, &orphan.score))
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (&str, &Score)> {
-        self.current().chain(self.orphans().map(|(objective, score)| (objective.name.as_str(), score)))
+        self.current().chain(
+            self.orphans()
+                .map(|(objective, score)| (objective.name.as_str(), score)),
+        )
     }
 
     pub fn is_empty(&self) -> bool {
@@ -63,14 +76,22 @@ impl PlayerScores {
     }
 
     pub fn set(&mut self, objective: &str, serial: u64, score: Score) {
-        match self.scores.iter_mut().find(|(name, entry, _)| *entry == serial && (serial != u64::MAX || name == objective)) {
+        match self
+            .scores
+            .iter_mut()
+            .find(|(name, entry, _)| *entry == serial && (serial != u64::MAX || name == objective))
+        {
             Some((_, _, existing)) => *existing = score,
             None => self.scores.push((objective.to_owned(), serial, score)),
         }
     }
 
     pub fn remove_serial(&mut self, serial: u64) -> bool {
-        match self.scores.iter().position(|(_, entry, _)| *entry == serial) {
+        match self
+            .scores
+            .iter()
+            .position(|(_, entry, _)| *entry == serial)
+        {
             Some(index) => {
                 self.scores.remove(index);
                 true
@@ -86,17 +107,23 @@ impl PlayerScores {
     }
 
     fn get_or_create(&mut self, objective: &str, serial: u64) -> (&mut Score, bool) {
-        let index = self.scores.iter().position(|(name, entry, _)| *entry == serial && (serial != u64::MAX || name == objective));
+        let index = self.scores.iter().position(|(name, entry, _)| {
+            *entry == serial && (serial != u64::MAX || name == objective)
+        });
         let created = index.is_none();
         let index = index.unwrap_or_else(|| {
-            self.scores.push((objective.to_owned(), serial, Score::default()));
+            self.scores
+                .push((objective.to_owned(), serial, Score::default()));
             self.scores.len() - 1
         });
         (&mut self.scores[index].2, created)
     }
 
     fn orphan_or_create(&mut self, serial: u64, objective: &Objective) -> &mut Score {
-        let index = self.orphans.iter().position(|orphan| orphan.serial == serial);
+        let index = self
+            .orphans
+            .iter()
+            .position(|orphan| orphan.serial == serial);
         let index = index.unwrap_or_else(|| {
             self.orphans.push(Orphan {
                 serial,
@@ -125,7 +152,11 @@ impl PartialEq for HashedName {
 impl HashedName {
     pub fn new(text: String) -> HashedName {
         let hash = string_hash(&text);
-        HashedName { text, hash, found: Cell::new((0, 0)) }
+        HashedName {
+            text,
+            hash,
+            found: Cell::new((0, 0)),
+        }
     }
 
     pub fn found_at(&self, generation: u64) -> Option<usize> {
@@ -138,7 +169,10 @@ impl HashedName {
     }
 
     pub fn key(&self) -> Key<'_> {
-        Key { text: &self.text, hash: self.hash }
+        Key {
+            text: &self.text,
+            hash: self.hash,
+        }
     }
 }
 
@@ -150,7 +184,10 @@ pub struct Key<'a> {
 
 impl<'a> Key<'a> {
     pub fn of(text: &'a str) -> Key<'a> {
-        Key { text, hash: string_hash(text) }
+        Key {
+            text,
+            hash: string_hash(text),
+        }
     }
 
     pub fn pair(self) -> (&'a str, i32) {
@@ -172,22 +209,35 @@ impl Holder {
 
     pub fn new(name: String, display: Option<Component>) -> Holder {
         let hash = string_hash(&name);
-        Holder { name, display: display.map(Box::new), hash }
+        Holder {
+            name,
+            display: display.map(Box::new),
+            hash,
+        }
     }
 
     pub fn hashed(key: Key, display: Option<Component>) -> Holder {
-        Holder { name: key.text.to_owned(), display: display.map(Box::new), hash: key.hash }
+        Holder {
+            name: key.text.to_owned(),
+            display: display.map(Box::new),
+            hash: key.hash,
+        }
     }
 
     pub fn key(&self) -> Key<'_> {
-        Key { text: &self.name, hash: self.hash }
+        Key {
+            text: &self.name,
+            hash: self.hash,
+        }
     }
 
     pub fn feedback_name(&self) -> Component {
         match &self.display {
             Some(display) => {
                 let mut name = (**display).clone();
-                name.style.hover_event = Some(Box::new(HoverEvent::Text(Component::literal(self.name.clone()))));
+                name.style.hover_event = Some(Box::new(HoverEvent::Text(Component::literal(
+                    self.name.clone(),
+                ))));
                 name
             }
             None => Component::literal(self.name.clone()),
@@ -208,18 +258,45 @@ pub struct ScoreAccess<'a> {
 }
 
 impl Scoreboard {
-    pub fn access<'a>(&mut self, holder: &'a Holder, objective: &'a str, force_writable: bool) -> ScoreAccess<'a> {
-        self.access_keyed(holder.key(), holder.display.as_deref(), objective, force_writable)
+    pub fn access<'a>(
+        &mut self,
+        holder: &'a Holder,
+        objective: &'a str,
+        force_writable: bool,
+    ) -> ScoreAccess<'a> {
+        self.access_keyed(
+            holder.key(),
+            holder.display.as_deref(),
+            objective,
+            force_writable,
+        )
     }
 
-    pub fn access_keyed<'a>(&mut self, owner: Key<'a>, display: Option<&'a Component>, objective: &'a str, force_writable: bool) -> ScoreAccess<'a> {
+    pub fn access_keyed<'a>(
+        &mut self,
+        owner: Key<'a>,
+        display: Option<&'a Component>,
+        objective: &'a str,
+        force_writable: bool,
+    ) -> ScoreAccess<'a> {
         let found = self.objective(objective);
         let read_only = found.is_some_and(|objective| objective.criteria.is_read_only());
         let serial = found.map_or(u64::MAX, |objective| objective.serial);
-        self.access_known(owner, display, (objective, serial, read_only), force_writable)
+        self.access_known(
+            owner,
+            display,
+            (objective, serial, read_only),
+            force_writable,
+        )
     }
 
-    pub fn access_known<'a>(&mut self, owner: Key<'a>, display: Option<&'a Component>, (objective, serial, read_only): (&'a str, u64, bool), force_writable: bool) -> ScoreAccess<'a> {
+    pub fn access_known<'a>(
+        &mut self,
+        owner: Key<'a>,
+        display: Option<&'a Component>,
+        (objective, serial, read_only): (&'a str, u64, bool),
+        force_writable: bool,
+    ) -> ScoreAccess<'a> {
         let (_, created) = self.score_entry_keyed(owner, objective, serial);
         ScoreAccess {
             owner,
@@ -231,11 +308,19 @@ impl Scoreboard {
         }
     }
 
-    pub fn set_orphan(&mut self, holder: &Holder, serial: u64, objective: &Objective, value: i32) -> Result<(), ReadOnlyScore> {
+    pub fn set_orphan(
+        &mut self,
+        holder: &Holder,
+        serial: u64,
+        objective: &Objective,
+        value: i32,
+    ) -> Result<(), ReadOnlyScore> {
         if objective.criteria.is_read_only() {
             return Err(ReadOnlyScore);
         }
-        let scores = self.players.get_or_insert_with(holder.name.clone(), PlayerScores::default);
+        let scores = self
+            .players
+            .get_or_insert_with(holder.name.clone(), PlayerScores::default);
         let score = scores.orphan_or_create(serial, objective);
         if objective.display_auto_update
             && let Some(display) = &holder.display
@@ -247,7 +332,14 @@ impl Scoreboard {
         Ok(())
     }
 
-    pub fn change_plain_score(&mut self, owner: Key, objective: &str, serial: u64, change: impl FnOnce(i32) -> i32, out: &mut Packets) -> i32 {
+    pub fn change_plain_score(
+        &mut self,
+        owner: Key,
+        objective: &str,
+        serial: u64,
+        change: impl FnOnce(i32) -> i32,
+        out: &mut Packets,
+    ) -> i32 {
         let (score, created) = self.score_entry_keyed(owner, objective, serial);
         let value = change(score.value);
         let moved = value != score.value;
@@ -261,9 +353,19 @@ impl Scoreboard {
         value
     }
 
-    fn score_entry_keyed(&mut self, owner: Key, objective: &str, serial: u64) -> (&mut Score, bool) {
+    fn score_entry_keyed(
+        &mut self,
+        owner: Key,
+        objective: &str,
+        serial: u64,
+    ) -> (&mut Score, bool) {
         let text = owner.text;
-        let (score, created) = self.players.get_or_insert_hashed(text, owner.hash, || (text.to_owned(), PlayerScores::default())).get_or_create(objective, serial);
+        let (score, created) = self
+            .players
+            .get_or_insert_hashed(text, owner.hash, || {
+                (text.to_owned(), PlayerScores::default())
+            })
+            .get_or_create(objective, serial);
         if created {
             self.mirror.set(owner.pair(), objective, score.value);
         }
@@ -284,11 +386,18 @@ impl ScoreAccess<'_> {
         self.entry(board).0.locked
     }
 
-    pub fn set(&mut self, board: &mut Scoreboard, value: i32, out: &mut Packets) -> Result<(), ReadOnlyScore> {
+    pub fn set(
+        &mut self,
+        board: &mut Scoreboard,
+        value: i32,
+        out: &mut Packets,
+    ) -> Result<(), ReadOnlyScore> {
         if !self.writable {
             return Err(ReadOnlyScore);
         }
-        let auto_update = board.objective(self.objective).is_some_and(|objective| objective.display_auto_update);
+        let auto_update = board
+            .objective(self.objective)
+            .is_some_and(|objective| objective.display_auto_update);
         let (score, _) = self.entry(board);
         let mut changed = self.requires_sync;
         if auto_update
@@ -309,13 +418,23 @@ impl ScoreAccess<'_> {
         Ok(())
     }
 
-    pub fn add(&mut self, board: &mut Scoreboard, amount: i32, out: &mut Packets) -> Result<i32, ReadOnlyScore> {
+    pub fn add(
+        &mut self,
+        board: &mut Scoreboard,
+        amount: i32,
+        out: &mut Packets,
+    ) -> Result<i32, ReadOnlyScore> {
         let value = self.get(board).wrapping_add(amount);
         self.set(board, value, out)?;
         Ok(value)
     }
 
-    pub fn set_display(&mut self, board: &mut Scoreboard, display: Option<Component>, out: &mut Packets) {
+    pub fn set_display(
+        &mut self,
+        board: &mut Scoreboard,
+        display: Option<Component>,
+        out: &mut Packets,
+    ) {
         let (score, _) = self.entry(board);
         let display = display.map(Box::new);
         if self.requires_sync || display != score.display {
@@ -324,7 +443,12 @@ impl ScoreAccess<'_> {
         }
     }
 
-    pub fn set_number_format(&mut self, board: &mut Scoreboard, format: Option<NumberFormat>, out: &mut Packets) {
+    pub fn set_number_format(
+        &mut self,
+        board: &mut Scoreboard,
+        format: Option<NumberFormat>,
+        out: &mut Packets,
+    ) {
         self.entry(board).0.number_format = format.map(Box::new);
         self.sync(board, out);
     }

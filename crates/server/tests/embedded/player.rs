@@ -32,11 +32,24 @@ pub enum Refused {
     Closed(String),
 }
 
-pub fn join(address: SocketAddr, name: &str, services: Option<&MockServices>) -> Result<Joined, Refused> {
+pub fn join(
+    address: SocketAddr,
+    name: &str,
+    services: Option<&MockServices>,
+) -> Result<Joined, Refused> {
     let mut client = Client::connect(address).expect("the server accepts connections");
-    let intention = Intention { protocol_version: PROTOCOL_VERSION, host: "localhost".to_owned(), port: address.port(), intent: Intent::Login };
-    client.send(&intention.encode().expect("short host")).expect("handshake sent");
-    client.send(&login::hello(name, 0).expect("short name")).expect("hello sent");
+    let intention = Intention {
+        protocol_version: PROTOCOL_VERSION,
+        host: "localhost".to_owned(),
+        port: address.port(),
+        intent: Intent::Login,
+    };
+    client
+        .send(&intention.encode().expect("short host"))
+        .expect("handshake sent");
+    client
+        .send(&login::hello(name, 0).expect("short name"))
+        .expect("hello sent");
     let mut encrypted = false;
     let mut profile = None;
     let mut configuring = false;
@@ -60,7 +73,9 @@ pub fn join(address: SocketAddr, name: &str, services: Option<&MockServices>) ->
                     client.send(&answer.packet()).expect("key sent");
                     client.prepare_encryption(answer.cipher);
                 }
-                login_out::APPLY_OPTIONS => client.apply_encryption().expect("options applied sent"),
+                login_out::APPLY_OPTIONS => {
+                    client.apply_encryption().expect("options applied sent")
+                }
                 login_out::SETUP_COMPRESSION => {
                     let threshold = reader.varint().expect("threshold");
                     client.setup_compression(usize::try_from(threshold).expect("a threshold"));
@@ -69,10 +84,14 @@ pub fn join(address: SocketAddr, name: &str, services: Option<&MockServices>) ->
                     let uuid = reader.uuid().expect("profile id");
                     let profile_name = reader.utf(MAX_TEXT).expect("profile name");
                     client.finish_login(&packet).expect("acknowledgement sent");
-                    client.send(&configuration::client_information(&information()).expect("short")).expect("information sent");
+                    client
+                        .send(&configuration::client_information(&information()).expect("short"))
+                        .expect("information sent");
                     profile = Some((uuid, profile_name));
                 }
-                login_out::LOGIN_DISCONNECT => return Err(Refused::Login(reader.utf(MAX_TEXT).expect("a reason"))),
+                login_out::LOGIN_DISCONNECT => {
+                    return Err(Refused::Login(reader.utf(MAX_TEXT).expect("a reason")));
+                }
                 _ => {}
             }
             continue;
@@ -81,15 +100,20 @@ pub fn join(address: SocketAddr, name: &str, services: Option<&MockServices>) ->
             match id {
                 configuration_out::KEEP_ALIVE => {
                     let challenge = reader.i64().expect("challenge");
-                    client.send(&configuration::keep_alive_reply(challenge)).expect("keep-alive answered");
+                    client
+                        .send(&configuration::keep_alive_reply(challenge))
+                        .expect("keep-alive answered");
                 }
                 configuration_out::SELECT_KNOWN_PACKS => {
                     let mut reply = packet.clone();
-                    reply[0] = calcite_data::packets::configuration::serverbound::SELECT_KNOWN_PACKS as u8;
+                    reply[0] =
+                        calcite_data::packets::configuration::serverbound::SELECT_KNOWN_PACKS as u8;
                     client.send(&reply).expect("known packs sent");
                 }
                 configuration_out::FINISH_CONFIGURATION => {
-                    client.send(&configuration::finish_configuration_reply()).expect("configuration finished");
+                    client
+                        .send(&configuration::finish_configuration_reply())
+                        .expect("configuration finished");
                     configuring = true;
                 }
                 _ => {}
@@ -99,7 +123,15 @@ pub fn join(address: SocketAddr, name: &str, services: Option<&MockServices>) ->
         if id == play_out::LOGIN {
             let (id, name) = profile.take().expect("logged in");
             let (view_distance, simulation_distance, game_mode) = read_login(&mut reader);
-            return Ok(Joined { client, id, name, encrypted, game_mode, view_distance, simulation_distance });
+            return Ok(Joined {
+                client,
+                id,
+                name,
+                encrypted,
+                game_mode,
+                view_distance,
+                simulation_distance,
+            });
         }
     }
 }
@@ -153,7 +185,9 @@ impl Joined {
         let mut reader = Reader::new(packet);
         if matches!(reader.varint(), Ok(id) if id == play_out::KEEP_ALIVE) {
             let challenge = reader.i64().expect("challenge");
-            self.client.send(&play::keep_alive_reply(challenge)).expect("keep-alive answered");
+            self.client
+                .send(&play::keep_alive_reply(challenge))
+                .expect("keep-alive answered");
         }
     }
 }

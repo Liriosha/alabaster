@@ -15,12 +15,18 @@ pub struct ChunkSkyLightSources {
 impl ChunkSkyLightSources {
     pub fn new(level_min_y: i32) -> ChunkSkyLightSources {
         let min_y = level_min_y - 1;
-        ChunkSkyLightSources { min_y, lowest: Box::new([min_y; COLUMNS]) }
+        ChunkSkyLightSources {
+            min_y,
+            lowest: Box::new([min_y; COLUMNS]),
+        }
     }
 
     pub fn fill_from(&mut self, blocks: &impl ChunkBlocks) {
         self.lowest.fill(self.min_y);
-        let Some(top) = (0..blocks.section_count()).rev().find(|&section| !blocks.has_only_air(section)) else {
+        let Some(top) = (0..blocks.section_count())
+            .rev()
+            .find(|&section| !blocks.has_only_air(section))
+        else {
             return;
         };
         let mut top_states = [BlockState::AIR; COLUMNS];
@@ -41,7 +47,10 @@ impl ChunkSkyLightSources {
                 continue;
             }
             if let Some(single_id) = blocks.section_blocks(section, &mut section_ids) {
-                let bottom_state = u16::try_from(single_id).ok().and_then(BlockState::from_id).unwrap_or(BlockState::AIR);
+                let bottom_state = u16::try_from(single_id)
+                    .ok()
+                    .and_then(BlockState::from_id)
+                    .unwrap_or(BlockState::AIR);
                 let self_occludes = is_edge_occluded(bottom_state, bottom_state);
                 for col in 0..COLUMNS {
                     if done[col] {
@@ -75,7 +84,10 @@ impl ChunkSkyLightSources {
                     if id == 0 && top_states[col] == BlockState::AIR {
                         continue;
                     }
-                    let bottom_state = u16::try_from(id).ok().and_then(BlockState::from_id).unwrap_or(BlockState::AIR);
+                    let bottom_state = u16::try_from(id)
+                        .ok()
+                        .and_then(BlockState::from_id)
+                        .unwrap_or(BlockState::AIR);
                     if is_edge_occluded(top_states[col], bottom_state) {
                         self.lowest[col] = top_y.max(self.min_y);
                         done[col] = true;
@@ -96,8 +108,22 @@ impl ChunkSkyLightSources {
         }
         let middle = blocks.block_state(x, y, z);
         let updated = self
-            .edge_update(blocks, [x, z], current, y + 1, [blocks.block_state(x, y + 1, z), middle])
-            .or_else(|| self.edge_update(blocks, [x, z], current, y, [middle, blocks.block_state(x, y - 1, z)]));
+            .edge_update(
+                blocks,
+                [x, z],
+                current,
+                y + 1,
+                [blocks.block_state(x, y + 1, z), middle],
+            )
+            .or_else(|| {
+                self.edge_update(
+                    blocks,
+                    [x, z],
+                    current,
+                    y,
+                    [middle, blocks.block_state(x, y - 1, z)],
+                )
+            });
         let Some(edge) = updated else {
             return false;
         };
@@ -122,7 +148,14 @@ impl ChunkSkyLightSources {
         }
     }
 
-    fn find_lowest_source_below(&self, blocks: &impl ChunkBlocks, x: i32, start_y: i32, z: i32, start: BlockState) -> i32 {
+    fn find_lowest_source_below(
+        &self,
+        blocks: &impl ChunkBlocks,
+        x: i32,
+        start_y: i32,
+        z: i32,
+        start: BlockState,
+    ) -> i32 {
         let mut top_state = start;
         let mut top_y = start_y;
         while top_y > self.min_y {
@@ -141,12 +174,21 @@ impl ChunkSkyLightSources {
     }
 
     pub fn highest_lowest_source_y(&self) -> i32 {
-        let highest = self.lowest.iter().copied().max().expect("a chunk has columns");
+        let highest = self
+            .lowest
+            .iter()
+            .copied()
+            .max()
+            .expect("a chunk has columns");
         self.extend_below_world(highest)
     }
 
     fn extend_below_world(&self, value: i32) -> i32 {
-        if value == self.min_y { NEGATIVE_INFINITY } else { value }
+        if value == self.min_y {
+            NEGATIVE_INFINITY
+        } else {
+            value
+        }
     }
 }
 

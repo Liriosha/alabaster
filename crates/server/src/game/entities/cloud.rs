@@ -1,15 +1,20 @@
-use calcite_math::JavaFloat;
-use calcite_data::entity_data_ids::{AREA_EFFECT_CLOUD_DATA_PARTICLE, AREA_EFFECT_CLOUD_DATA_RADIUS, AREA_EFFECT_CLOUD_DATA_WAITING};
 use calcite_data::data_serializers;
-use calcite_items::{PotionContents, Stored, Value, component_id, decode_component, decode_typed_particle, encode_component, encode_typed_particle, write_particle};
+use calcite_data::entity_data_ids::{
+    AREA_EFFECT_CLOUD_DATA_PARTICLE, AREA_EFFECT_CLOUD_DATA_RADIUS, AREA_EFFECT_CLOUD_DATA_WAITING,
+};
+use calcite_items::{
+    PotionContents, Stored, Value, component_id, decode_component, decode_typed_particle,
+    encode_component, encode_typed_particle, write_particle,
+};
+use calcite_math::JavaFloat;
 use calcite_nbt::{Compound, Tag};
 use calcite_protocol::play::{EntityValue, Particle};
 
 use super::data::SynchedData;
-use super::members::Member;
-use super::tick::Effect;
 use super::entity::{Behavior, Entity};
+use super::members::Member;
 use super::projectile::{brew, with_effect_added};
+use super::tick::Effect;
 use crate::game::Problems;
 use crate::game::play::EffectInstance;
 use crate::physics::Dimensions;
@@ -50,15 +55,23 @@ pub struct CloudState {
 pub fn implicit_components(cloud: &CloudState) -> Vec<(u16, Value)> {
     let potion = match &cloud.potion {
         Some(potion) => component_id(POTION_CONTENTS).map(|id| (id, potion.clone())),
-        None => super::loot_facts::component_value(POTION_CONTENTS, &Tag::Compound(Compound::new())),
+        None => {
+            super::loot_facts::component_value(POTION_CONTENTS, &Tag::Compound(Compound::new()))
+        }
     };
-    let scale = super::loot_facts::component_value(POTION_DURATION_SCALE, &Tag::Float(cloud.duration_scale));
+    let scale = super::loot_facts::component_value(
+        POTION_DURATION_SCALE,
+        &Tag::Float(cloud.duration_scale),
+    );
     potion.into_iter().chain(scale).collect()
 }
 
 fn effect_particle(color: i32) -> EntityValue {
     let kind = calcite_data::particle_id(ENTITY_EFFECT);
-    EntityValue::Particle(Particle { kind, color: Some(color) })
+    EntityValue::Particle(Particle {
+        kind,
+        color: Some(color),
+    })
 }
 
 pub fn radius(data: &SynchedData) -> f32 {
@@ -69,11 +82,18 @@ pub fn radius(data: &SynchedData) -> f32 {
 }
 
 pub fn set_radius(data: &mut SynchedData, radius: f32) {
-    data.set(RADIUS, EntityValue::Float(radius.java_clamp(0.0, MAX_RADIUS)));
+    data.set(
+        RADIUS,
+        EntityValue::Float(radius.java_clamp(0.0, MAX_RADIUS)),
+    );
 }
 
 pub fn dimensions(data: &SynchedData) -> Dimensions {
-    Dimensions { width: radius(data) * 2.0, height: HEIGHT, eye_height: HEIGHT * EYE_FRACTION }
+    Dimensions {
+        width: radius(data) * 2.0,
+        height: HEIGHT,
+        eye_height: HEIGHT * EYE_FRACTION,
+    }
 }
 
 impl CloudState {
@@ -133,7 +153,11 @@ impl CloudState {
     }
 
     pub fn effects(&self) -> Vec<EffectInstance> {
-        brew(self.contents()).effects.into_iter().map(|effect| effect.with_scaled_duration(self.duration_scale)).collect()
+        brew(self.contents())
+            .effects
+            .into_iter()
+            .map(|effect| effect.with_scaled_duration(self.duration_scale))
+            .collect()
     }
 
     pub fn load(&mut self, tag: &Compound, data: &mut SynchedData, problems: &mut Problems) -> i32 {
@@ -147,13 +171,25 @@ impl CloudState {
         self.radius_per_tick = float("RadiusPerTick", 0.0);
         set_radius(data, float("Radius", DEFAULT_RADIUS));
         self.owner = match tag.int_array("Owner") {
-            Some(&[a, b, c, d]) => Some([a, b, c, d].iter().fold(0, |uuid, &part| uuid << 32 | u128::from(part as u32))),
+            Some(&[a, b, c, d]) => Some(
+                [a, b, c, d]
+                    .iter()
+                    .fold(0, |uuid, &part| uuid << 32 | u128::from(part as u32)),
+            ),
             _ => None,
         };
-        let custom = tag.get(CUSTOM_PARTICLE).and_then(|saved| problems.read(CUSTOM_PARTICLE, saved, decode_typed_particle(&Stored, saved)));
+        let custom = tag.get(CUSTOM_PARTICLE).and_then(|saved| {
+            problems.read(
+                CUSTOM_PARTICLE,
+                saved,
+                decode_typed_particle(&Stored, saved),
+            )
+        });
         self.set_custom_particle(data, custom);
         let id = component_id(POTION_CONTENTS).expect("vanilla has potion contents");
-        let potion = tag.get("potion_contents").and_then(|stored| decode_component(&Stored, id, stored).result_or_partial());
+        let potion = tag
+            .get("potion_contents")
+            .and_then(|stored| decode_component(&Stored, id, stored).result_or_partial());
         self.set_potion(data, potion);
         self.duration_scale = float("potion_duration_scale", 1.0);
         int("Age", 0)

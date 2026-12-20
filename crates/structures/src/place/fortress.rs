@@ -1,16 +1,18 @@
-use calcite_worldgen::template::TemplateLevel;
 use calcite_data::BlockState;
 use calcite_random::{LegacyRandom, RandomSource};
+use calcite_worldgen::template::TemplateLevel;
 
 use crate::legacy::LegacyData;
 use crate::piece::{Piece, PieceData};
 use crate::place::Placing;
 use crate::place::builder::Builder;
-use crate::place::fortress_castle::{castle_entrance, corridor_stairs, corridor_t_balcony, monster_throne, stalk_room};
+use crate::place::fortress_castle::{
+    castle_entrance, corridor_stairs, corridor_t_balcony, monster_throne, stalk_room,
+};
 use crate::place::frame::Frame;
 use crate::place::tuning::placement;
-use calcite_worldgen::state;
 use crate::tuning::FortressPiece;
+use calcite_worldgen::state;
 
 pub fn bricks() -> BlockState {
     state!("minecraft:nether_bricks")
@@ -33,7 +35,11 @@ pub fn fence(sides: &str) -> BlockState {
     }
 }
 
-pub fn columns_down<L: TemplateLevel>(b: &mut Builder<L>, xs: std::ops::RangeInclusive<i32>, zs: std::ops::RangeInclusive<i32>) {
+pub fn columns_down<L: TemplateLevel>(
+    b: &mut Builder<L>,
+    xs: std::ops::RangeInclusive<i32>,
+    zs: std::ops::RangeInclusive<i32>,
+) {
     for x in xs {
         for z in zs.clone() {
             b.fill_column_down(bricks(), x, -1, z);
@@ -46,7 +52,12 @@ pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L
     let PieceData::Legacy(LegacyData::Fortress(data)) = &mut piece.data else {
         panic!("{} is not a fortress piece", piece.kind.id());
     };
-    let mut b = Builder::new(&mut *placing.level, &mut *placing.random, placing.chunk_bb, frame);
+    let mut b = Builder::new(
+        &mut *placing.level,
+        &mut *placing.random,
+        placing.chunk_bb,
+        frame,
+    );
     let chest = &placement().loot.nether_bridge;
     match data.piece {
         FortressPiece::BridgeCrossing => bridge_crossing(&mut b),

@@ -39,7 +39,12 @@ pub fn generate(random: &mut impl RandomSource) -> [BlockState; BAND_COUNT] {
     bands
 }
 
-fn make_bands(random: &mut impl RandomSource, bands: &mut [BlockState; BAND_COUNT], base_width: i32, band: BlockState) {
+fn make_bands(
+    random: &mut impl RandomSource,
+    bands: &mut [BlockState; BAND_COUNT],
+    base_width: i32,
+    band: BlockState,
+) {
     let count = random.next_int_between_inclusive(6, 15);
     for _ in 0..count {
         let width = base_width + random.next_int_bounded(3);
@@ -52,7 +57,13 @@ fn make_bands(random: &mut impl RandomSource, bands: &mut [BlockState; BAND_COUN
     }
 }
 
-pub fn band(bands: &[BlockState; BAND_COUNT], offset_noise: &NoiseStack, x: i32, y: i32, z: i32) -> BlockState {
+pub fn band(
+    bands: &[BlockState; BAND_COUNT],
+    offset_noise: &NoiseStack,
+    x: i32,
+    y: i32,
+    z: i32,
+) -> BlockState {
     let offset = round_float(offset_noise.get(f64::from(x), 0.0, f64::from(z)) * 4.0);
     let length = BAND_COUNT as i32;
     bands[((y + offset + length) % length) as usize]

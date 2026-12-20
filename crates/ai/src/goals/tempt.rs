@@ -61,12 +61,30 @@ impl TemptGoal {
         }
     }
 
-    pub fn for_cube(speed_modifier: f64, items: Box<dyn Fn(u32) -> bool>, baby_items: Box<dyn Fn(u32) -> bool>, stop_distance: f64) -> TemptGoal {
-        TemptGoal { baby_items: Some(baby_items), hops: true, ..TemptGoal::with_stop_distance(speed_modifier, items, false, stop_distance) }
+    pub fn for_cube(
+        speed_modifier: f64,
+        items: Box<dyn Fn(u32) -> bool>,
+        baby_items: Box<dyn Fn(u32) -> bool>,
+        stop_distance: f64,
+    ) -> TemptGoal {
+        TemptGoal {
+            baby_items: Some(baby_items),
+            hops: true,
+            ..TemptGoal::with_stop_distance(speed_modifier, items, false, stop_distance)
+        }
     }
 
-    pub fn for_non_pathfinders(speed_modifier: f64, can_scare: bool, stop_distance: f64) -> TemptGoal {
-        let mut goal = TemptGoal::with_stop_distance(speed_modifier, Box::new(|_| false), can_scare, stop_distance);
+    pub fn for_non_pathfinders(
+        speed_modifier: f64,
+        can_scare: bool,
+        stop_distance: f64,
+    ) -> TemptGoal {
+        let mut goal = TemptGoal::with_stop_distance(
+            speed_modifier,
+            Box::new(|_| false),
+            can_scare,
+            stop_distance,
+        );
         goal.items = Lure::Mob;
         goal
     }
@@ -95,8 +113,11 @@ impl TemptGoal {
                 let position = mob.body().position();
                 let eye = [player.position[0], player.eye_y, player.position[2]];
                 let scale = mob.random().next_double();
-                let target = [0, 1, 2].map(|axis| (eye[axis] - position[axis]) * scale + position[axis]);
-                mob.controls().movement.set_wanted_position(target, self.speed_modifier);
+                let target =
+                    [0, 1, 2].map(|axis| (eye[axis] - position[axis]) * scale + position[axis]);
+                mob.controls()
+                    .movement
+                    .set_wanted_position(target, self.speed_modifier);
             }
         }
     }
@@ -152,7 +173,11 @@ impl<C: MobView> Goal<C> for TemptGoal {
     }
 
     fn flags(&self) -> Flags {
-        if self.hops { Flags::of(&[Flag::Look]) } else { Flags::of(&[Flag::Move, Flag::Look]) }
+        if self.hops {
+            Flags::of(&[Flag::Look])
+        } else {
+            Flags::of(&[Flag::Move, Flag::Look])
+        }
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
@@ -160,7 +185,9 @@ impl<C: MobView> Goal<C> for TemptGoal {
             self.calm_down -= 1;
             return false;
         }
-        let targeting = Targeting::non_combat().ignore_line_of_sight().range(mob.tempt_range());
+        let targeting = Targeting::non_combat()
+            .ignore_line_of_sight()
+            .range(mob.tempt_range());
         let origin = origin(mob);
         let player = match &self.items {
             Lure::Items(items) => {
@@ -168,10 +195,17 @@ impl<C: MobView> Goal<C> for TemptGoal {
                     Some(baby_items) if mob.is_baby() => baby_items,
                     _ => items,
                 };
-                targeting.nearest_player(mob, origin, |player| items(player.hands[0]) || items(player.hands[1]))
+                targeting.nearest_player(mob, origin, |player| {
+                    items(player.hands[0]) || items(player.hands[1])
+                })
             }
             Lure::Mob => {
-                let ids: Vec<i32> = mob.players().iter().filter(|player| mob.lures(player.hands[0]) || mob.lures(player.hands[1])).map(|player| player.glimpse.id).collect();
+                let ids: Vec<i32> = mob
+                    .players()
+                    .iter()
+                    .filter(|player| mob.lures(player.hands[0]) || mob.lures(player.hands[1]))
+                    .map(|player| player.glimpse.id)
+                    .collect();
                 targeting.nearest_player(mob, origin, |player| ids.contains(&player.glimpse.id))
             }
         };
@@ -217,7 +251,10 @@ impl<C: MobView> Goal<C> for TemptGoal {
         };
         let (body, controls) = mob.parts();
         let wanted = [player.position[0], player.eye_y, player.position[2]];
-        let (speed, angle) = ((body.max_head_y_rot() + EXTRA_HEAD_TURN) as f32, body.max_head_x_rot() as f32);
+        let (speed, angle) = (
+            (body.max_head_y_rot() + EXTRA_HEAD_TURN) as f32,
+            body.max_head_x_rot() as f32,
+        );
         controls.look.set_look_at_with(wanted, speed, angle);
         if mob.distance_to_sqr(player.position) < self.stop_distance * self.stop_distance {
             self.stop_moving(mob);

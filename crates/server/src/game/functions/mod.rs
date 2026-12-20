@@ -50,7 +50,10 @@ impl CommandFunction {
         matches!(self.body, Body::Macro(_))
     }
 
-    pub fn instantiate(&self, arguments: Option<&Compound>) -> Result<Rc<Instantiated>, Instantiation> {
+    pub fn instantiate(
+        &self,
+        arguments: Option<&Compound>,
+    ) -> Result<Rc<Instantiated>, Instantiation> {
         match &self.body {
             Body::Plain(function) => Ok(Rc::clone(function)),
             Body::Macro(function) => function.instantiate(&self.id, arguments),

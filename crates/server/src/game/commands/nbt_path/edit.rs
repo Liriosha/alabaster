@@ -20,14 +20,23 @@ impl NbtPath {
             let Slot::Live(parent) = slot else { continue };
             let current = match parents.peek() {
                 None => value.take().expect("only the last parent takes the value"),
-                Some(_) => Cow::Borrowed(value.as_deref().expect("only the last parent takes the value")),
+                Some(_) => Cow::Borrowed(
+                    value
+                        .as_deref()
+                        .expect("only the last parent takes the value"),
+                ),
             };
             changed += last.set_tag(parent, current);
         }
         Ok(changed)
     }
 
-    pub fn insert(&self, index: i32, root: &mut Tag, values: &[Cow<'_, Tag>]) -> Result<i32, CommandError> {
+    pub fn insert(
+        &self,
+        index: i32,
+        root: &mut Tag,
+        values: &[Cow<'_, Tag>],
+    ) -> Result<i32, CommandError> {
         for value in values {
             self.check_depth(value)?;
         }
@@ -39,7 +48,11 @@ impl NbtPath {
                 other => return Err(expected_list(other.tag())),
             };
             let size = collection::len(list).unwrap_or(0) as i64;
-            let mut position = if index < 0 { size + i64::from(index) + 1 } else { i64::from(index) };
+            let mut position = if index < 0 {
+                size + i64::from(index) + 1
+            } else {
+                i64::from(index)
+            };
             let mut changed = false;
             for value in values {
                 match collection::add(list, position, value.clone().into_owned()) {
@@ -48,7 +61,9 @@ impl NbtPath {
                         changed = true;
                     }
                     Ok(false) => {}
-                    Err(OutOfBounds) => return Err(failure(INVALID_INDEX, vec![Tag::Int(position as i32)])),
+                    Err(OutOfBounds) => {
+                        return Err(failure(INVALID_INDEX, vec![Tag::Int(position as i32)]));
+                    }
                 }
             }
             if changed {
@@ -94,10 +109,13 @@ impl Node {
                 _ => 0,
             },
             Node::Index(index) => {
-                let Some(index) = collection::len(parent).and_then(|size| actual_index(*index, size)) else {
+                let Some(index) =
+                    collection::len(parent).and_then(|size| actual_index(*index, size))
+                else {
                     return 0;
                 };
-                let unchanged = collection::element(parent, index).is_some_and(|previous| *previous == *value);
+                let unchanged =
+                    collection::element(parent, index).is_some_and(|previous| *previous == *value);
                 i32::from(!unchanged && collection::set(parent, index, value.into_owned()))
             }
             Node::MatchElement(pattern) => match parent {
@@ -144,13 +162,15 @@ impl Node {
                 Tag::Compound(compound) => i32::from(compound.remove(name).is_some()),
                 _ => 0,
             },
-            Node::Index(index) => match collection::len(parent).and_then(|size| actual_index(*index, size)) {
-                Some(index) => {
-                    collection::remove(parent, index);
-                    1
+            Node::Index(index) => {
+                match collection::len(parent).and_then(|size| actual_index(*index, size)) {
+                    Some(index) => {
+                        collection::remove(parent, index);
+                        1
+                    }
+                    None => 0,
                 }
-                None => 0,
-            },
+            }
             Node::MatchElement(pattern) => match parent {
                 Tag::List(values) => {
                     let before = values.len();
@@ -160,7 +180,11 @@ impl Node {
                 _ => 0,
             },
             Node::MatchObject(name, pattern) => match parent {
-                Tag::Compound(compound) if compound.get(name).is_some_and(|value| matches(pattern, value)) => {
+                Tag::Compound(compound)
+                    if compound
+                        .get(name)
+                        .is_some_and(|value| matches(pattern, value)) =>
+                {
                     compound.remove(name);
                     1
                 }
