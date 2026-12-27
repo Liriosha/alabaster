@@ -3,10 +3,10 @@ use calcite_random::RandomSource;
 use super::random_pos::{default_random_pos, land_random_pos};
 use crate::flags::{Flag, Flags};
 use crate::mob::MobView;
+use crate::opening::{Bystander, Fact, IDLE_LIMIT, Opening};
 use crate::selector::{Goal, reduced_tick_delay};
 
 const DEFAULT_INTERVAL: i32 = 120;
-const IDLE_LIMIT: i32 = 100;
 const WATER_AVOIDING_PROBABILITY: f32 = 0.001;
 const HORIZONTAL: i32 = 10;
 const VERTICAL: i32 = 7;
@@ -75,6 +75,13 @@ impl RandomStrollGoal {
         self.force_trigger = false;
         true
     }
+
+    pub(super) fn stroll_opening(&self) -> Opening {
+        match u16::try_from(reduced_tick_delay(self.interval)) {
+            Ok(bound) if bound > 0 && !self.force_trigger => Opening::Stroll { bound, tires: self.check_no_action_time },
+            _ => Opening::Ask,
+        }
+    }
 }
 
 fn stroll_position<C: MobView>(water_avoiding: Option<f32>, mob: &mut C) -> Option<[f64; 3]> {
@@ -102,6 +109,14 @@ impl<C: MobView> Goal<C> for RandomStrollGoal {
     fn can_use(&mut self, mob: &mut C) -> bool {
         let water_avoiding = self.water_avoiding;
         self.try_start(mob, |mob| stroll_position(water_avoiding, mob))
+    }
+
+    fn opening(&self) -> Opening {
+        self.stroll_opening()
+    }
+
+    fn persists(&self, around: &dyn Bystander) -> bool {
+        around.holds(Fact::Walking)
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {

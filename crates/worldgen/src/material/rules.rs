@@ -1,16 +1,21 @@
 use calcite_data::BlockState;
 use calcite_random::{PositionalRandomFactory, RandomSource};
 
+use crate::biome::Biome;
 use crate::definition::{ConditionDef, ConditionId};
-use crate::material::context::{BiomeAnswer, CompiledRule, Context};
+use crate::material::context::Context;
+use crate::material::program::Op;
 use crate::mth::map_f64;
 use crate::temperature::warm_enough_to_rain;
 
 impl Context<'_, '_> {
     pub(crate) fn apply_span(&mut self) -> (Option<BlockState>, i32) {
         self.pending_ores.clear();
-        let mut low = self.bottom_y;
-        let block = self.compiled_root.and_then(|root| self.apply(root, &mut low));
+        let (program, biome_bottom) = self.biome_run();
+        let mut low = self.bottom_y.max(biome_bottom);
+        let programs = std::mem::take(&mut self.programs);
+        let block = self.run(&programs[program].1, programs[program].0, &mut low);
+        self.programs = programs;
         for at in 0..self.pending_ores.len() {
             let slot = self.pending_ores[at];
             if let Some(y) = self.highest_ore_in(slot, [low, self.block_y - 1]) {
@@ -20,31 +25,29 @@ impl Context<'_, '_> {
         (block, low)
     }
 
-    fn apply(&mut self, rule: u32, low: &mut i32) -> Option<BlockState> {
-        match self.compiled_rules[rule as usize] {
-            CompiledRule::Block(state) => Some(state),
-            CompiledRule::Bandlands => {
-                *low = self.block_y;
-                Some(self.system.band(self.block_x, self.block_y, self.block_z))
-            }
-            CompiledRule::Sequence { start, len } => {
-                for index in start..start + len {
-                    let child = self.compiled_children[index as usize];
-                    if let Some(state) = self.apply(child, low) {
+    fn run(&mut self, program: &[Op], biome: Biome, low: &mut i32) -> Option<BlockState> {
+        let mut at = 0;
+        while let Some(&op) = program.get(at) {
+            at += 1;
+            match op {
+                Op::Block(state) => return Some(state),
+                Op::Bandlands => {
+                    *low = self.block_y;
+                    return Some(self.system.band(self.block_x, self.block_y, self.block_z));
+                }
+                Op::OreVein(def) => {
+                    if let Some(state) = self.ore_vein(def, low) {
                         return Some(state);
                     }
                 }
-                None
-            }
-            CompiledRule::Condition { if_true, then_run } => {
-                if self.test(if_true, low) {
-                    self.apply(then_run, low)
-                } else {
-                    None
+                Op::Test { condition, wanted, otherwise } => {
+                    if self.test(condition, biome, low) != wanted {
+                        at = otherwise as usize;
+                    }
                 }
             }
-            CompiledRule::OreVein(def) => self.ore_vein(def, low),
         }
+        None
     }
 
     fn ore_vein(&mut self, def: u16, low: &mut i32) -> Option<BlockState> {
@@ -69,37 +72,9 @@ impl Context<'_, '_> {
         }
     }
 
-    fn test(&mut self, condition: ConditionId, low: &mut i32) -> bool {
+    fn test(&mut self, condition: ConditionId, biome: Biome, low: &mut i32) -> bool {
         let y = self.block_y;
         let (value, holds_down_to) = match &self.conditions[usize::from(condition)] {
-            ConditionDef::Biome(_) => match self.biome_answers[usize::from(condition)] {
-                BiomeAnswer::Never => (false, i32::MIN),
-                BiomeAnswer::Always => (true, i32::MIN),
-                BiomeAnswer::Lookup => {
-                    self.ensure_column_biomes();
-                    let mask = &self.biome_masks[usize::from(condition)];
-                    let runs = &self.column_biomes;
-                    if runs.len() == 1 {
-                        (mask.has(runs[0].0), i32::MIN)
-                    } else {
-                        let mut idx = runs.len() - 1;
-                        while idx > 0 && runs[idx].1 > y {
-                            idx -= 1;
-                        }
-                        let value = mask.has(runs[idx].0);
-                        let mut bottom = runs[idx].1;
-                        while idx > 0 && bottom > *low {
-                            let prev = idx - 1;
-                            if mask.has(runs[prev].0) != value {
-                                break;
-                            }
-                            idx = prev;
-                            bottom = runs[idx].1;
-                        }
-                        (value, bottom)
-                    }
-                }
-            },
             ConditionDef::NoiseThreshold { noise, min, max, is_3d } => {
                 let value = self.noise(*noise, *is_3d);
                 (value >= *min && value <= *max, if *is_3d { y } else { i32::MIN })
@@ -112,11 +87,7 @@ impl Context<'_, '_> {
                 } else if y >= false_at {
                     (false, false_at)
                 } else {
-                    let probability = map_f64(f64::from(y), f64::from(true_at), f64::from(false_at), 1.0, 0.0);
-                    let factory = self.system.gradient_randoms[usize::from(condition)]
-                        .as_ref()
-                        .expect("every reachable gradient is prepared");
-                    (f64::from(factory.at(self.block_x, y, self.block_z).next_float()) < probability, y)
+                    self.gradient(condition, [true_at, false_at])
                 }
             }
             ConditionDef::YAbove { anchor, surface_depth_multiplier, add_stone_depth } => {
@@ -147,11 +118,11 @@ impl Context<'_, '_> {
                     (value, if value { y - (limit - self.stone_above) } else { i32::MIN })
                 }
             }
-            ConditionDef::Not(inner) => (!self.test(*inner, low), i32::MIN),
+            ConditionDef::Biome(_) | ConditionDef::Not(_) => unreachable!("a program is written for one biome"),
             ConditionDef::Hole => (self.surface_depth <= 0, i32::MIN),
             ConditionDef::Temperature => {
                 let position = [self.block_x, y, self.block_z];
-                (!warm_enough_to_rain(self.biome(), position, self.system.sea_level), y)
+                (!warm_enough_to_rain(biome, position, self.system.sea_level), y)
             }
             ConditionDef::Steep => (self.gradient_x <= -4 || self.gradient_z >= 4, i32::MIN),
             ConditionDef::AbovePreliminarySurface => {

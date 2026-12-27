@@ -360,6 +360,10 @@ impl<'a> MobView for MobCtx<'a> {
         if self.controls.frozen || self.bee.as_ref().is_some_and(|bee| bee.pollinating) {
             return;
         }
+        if self.reins.is_none() && self.navigation.path.is_idle() {
+            self.navigation.path.tick_idle();
+            return;
+        }
         self.navigate_own(|path, view, cache, walker| path.tick(view, Some(cache), walker));
     }
 

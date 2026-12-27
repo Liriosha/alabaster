@@ -3,6 +3,7 @@ mod adventure;
 mod demo;
 mod advancing;
 mod armor_wear;
+mod attackers;
 mod shelf_use;
 mod command_block_screen;
 mod lifting;
@@ -22,6 +23,8 @@ mod blocking;
 mod held_sound;
 mod breath;
 mod camera;
+mod belongings;
+mod card;
 pub mod body;
 pub(in crate::game) mod breaking;
 mod buckets;
@@ -141,7 +144,8 @@ pub(in crate::game) use damage::player_pulse;
 pub use breaking::{BlockDrop, item_name};
 pub use transforming::{InteractDrop, chest_partner, optional_state, particle_event};
 pub use advancing::Granting;
-pub use combat::{Aim, Arena, Attackers, Culprit, DamageSource, Tamer, WORN_SLOTS};
+pub use attackers::{Attacker, Attackers};
+pub use combat::{Aim, Arena, Culprit, DamageSource, Tamer, WORN_SLOTS};
 pub use gliding::can_glide_using;
 pub use enchanted_disk::{disk_positions, disk_reach, place_disk};
 pub use enchanted_location::{Applied, Located, LootCheck, Stance, enchanted_particles, loaded_block, location_holds, modifier_id};
@@ -155,6 +159,7 @@ pub use maps::{MapCarrier, static_decorations};
 pub use falling::{FORCED_PARTICLE_RANGE, PARTICLE_RANGE};
 pub use effects::{Added, EffectInstance, Effects, INFINITE, effect_id};
 pub use protection::after_protection;
+pub use card::Card;
 pub use sight::Hearers;
 pub use join::{chunk_of, pack_block_position, spawn_position};
 pub use death_loot::DeathOrbs;
@@ -167,7 +172,7 @@ pub use relative::Relatives;
 pub use respawn::Rebirth;
 pub use riding::Boarding;
 pub use chest_vehicles::ChestVehicle;
-pub use sight::{DirtyData, Emblem, Leaver, Live, Signal, Watcher, WaypointReceiver, WaypointSource};
+pub use sight::{DirtyData, Emblem, Leaver, Live, Signal, WaypointReceiver, WaypointSource};
 pub use slots::SlotWrite;
 pub use store_facts::{Leaving, StoreFacts, TeleportFacts};
 pub use blocking::{Rebound, ShieldSound, angle_to, rebound, shove_from, zero_damage_blocked};
@@ -287,6 +292,8 @@ pub struct PlayListener {
     menus: Menus,
     random: calcite_random::LegacyRandom,
     equipment: Equipment,
+    idle_items: u32,
+    belongings: belongings::BelongingsMemo,
     sight: Sight,
     food: Food,
     stats: Stats,
@@ -372,6 +379,14 @@ impl PlayListener {
 
     pub fn accepts_system_chat(&self) -> bool {
         accepts_system_chat(&self.information)
+    }
+
+    pub fn stands_alone(&self) -> bool {
+        self.vehicle.is_none() && self.menus.open_kind().is_none() && !self.is_using_item() && !self.packet_failed
+    }
+
+    pub fn end_client_tick(&mut self) {
+        self.movement.client_tick_ended();
     }
 
     pub fn text_filtering(&self) -> bool {

@@ -164,13 +164,6 @@ impl Level {
         self.is_inside_build_height(pos[1]) && self.has_chunk_at(pos) && entity_can_stand_on_face(self.block(pos), self, pos, context, face)
     }
 
-    pub fn has_chunks_at(&self, [x0, y0, z0]: Pos, [x1, y1, z1]: Pos) -> bool {
-        if y1 < self.min_y() || y0 > self.max_y() {
-            return false;
-        }
-        self.has_columns_at([x0, z0], [x1, z1])
-    }
-
     pub fn has_columns_at(&self, [x0, z0]: [i32; 2], [x1, z1]: [i32; 2]) -> bool {
         (x0 >> 4..=x1 >> 4).all(|x| (z0 >> 4..=z1 >> 4).all(|z| self.has_chunk(x, z)))
     }
@@ -203,13 +196,7 @@ impl Level {
             let section = chunk.sections.get(chunk.section_index(y)?)?;
             section.conducts_redstone(((y & 15) << 8 | (z & 15) << 4 | (x & 15)) as usize)
         });
-        match known {
-            Some(conducts) => {
-                self.touch_chunk((x >> 4, z >> 4));
-                conducts
-            }
-            None => self.redstone_conductor(self.block(pos), pos),
-        }
+        known.unwrap_or_else(|| self.chunk_reads.muted(|| self.redstone_conductor(self.block(pos), pos)))
     }
 
     pub(in crate::world) fn chunk_blocks(&self, key: (i32, i32)) -> Option<impl Fn(Pos) -> BlockState + '_> {
@@ -265,8 +252,14 @@ impl Level {
         self.chunk_map.recent_statuses(chunk).allowed >= FullStatus::BlockTicking
     }
 
+    #[inline]
     pub fn touch_chunk(&self, chunk: (i32, i32)) {
         self.chunk_reads.touch(chunk, || self.chunk_map.level(chunk) > RULES.levels.full);
+    }
+
+    #[inline]
+    pub fn touch_ticking_chunk(&self, chunk: (i32, i32)) {
+        self.chunk_reads.touch(chunk, || false);
     }
 
     pub fn set_block_limited(&mut self, pos: Pos, state: BlockState, flags: u32, limit: i32) -> bool {

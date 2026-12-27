@@ -2,6 +2,7 @@ use calcite_data::{BlockState, Direction};
 use calcite_physics::SupportType;
 
 use crate::feature::blocks::{HORIZONTAL, above, below, block, property, tag};
+use crate::feature::faces::{faces, has_face};
 use crate::feature::level::LevelReader;
 use crate::feature::shape::{has_vine_faces, vine_state};
 use crate::feature::traits::{
@@ -142,13 +143,13 @@ pub fn attaches_to<L: LevelReader + ?Sized>(level: &L, direction: Direction, nei
 }
 
 pub fn has_any_face(state: BlockState) -> bool {
-    Direction::ALL.iter().any(|direction| property(state, direction.name()) == Some("true"))
+    faces(state) != 0
 }
 
 fn multiface<L: LevelReader + ?Sized>(state: BlockState, level: &L, position: [i32; 3]) -> bool {
     let mut any = false;
     for direction in Direction::ALL {
-        if property(state, direction.name()) == Some("true") {
+        if has_face(state, direction) {
             if !can_attach_to(level, direction, position) {
                 return false;
             }

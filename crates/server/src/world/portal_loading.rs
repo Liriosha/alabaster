@@ -4,6 +4,7 @@ use calcite_world::HeightmapKind;
 use super::World;
 use super::blocks::Pos;
 use super::chunk_map::{KINDS, RULES, Readiness};
+use super::pos_hash::PosMap;
 
 const NETHER_SEARCH_RADIUS: i32 = 16;
 const OVERWORLD_SEARCH_RADIUS: i32 = 128;
@@ -53,6 +54,12 @@ impl World {
             self.load_full_now(level, &[chunk]);
         }
         self.block_state(level, pos)
+    }
+
+    pub(crate) fn load_in_order(&mut self, level: usize, chunks: &[(i32, i32)]) {
+        self.load_full_now(level, chunks);
+        let places: PosMap<(i32, i32), usize> = chunks.iter().copied().zip(0..).collect();
+        self.levels[level].worldgen_entities.chunks.sort_by_key(|(pos, _)| (places.get(pos).copied().unwrap_or(usize::MAX), *pos));
     }
 
     pub(crate) fn load_full_now(&mut self, level: usize, chunks: &[(i32, i32)]) {

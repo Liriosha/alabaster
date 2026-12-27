@@ -17,6 +17,7 @@ mod random;
 mod readers;
 mod slots;
 pub mod slot_writes;
+mod sole_tests;
 mod table;
 mod texts;
 pub mod validate;

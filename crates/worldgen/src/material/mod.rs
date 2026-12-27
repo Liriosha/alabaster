@@ -1,5 +1,7 @@
 mod bands;
+mod column_memo;
 mod context;
+mod program;
 mod rules;
 
 pub(crate) use context::Context;
@@ -13,6 +15,7 @@ use crate::definition::{
 };
 use crate::noise::NoiseStack;
 use crate::seeding::{Positional, Seeding};
+use program::Programs;
 
 const CLAY_BANDS_RANDOM: &str = "minecraft:clay_bands";
 const ORE_RANDOM: &str = "minecraft:ore";
@@ -51,6 +54,7 @@ pub struct MaterialSystem {
     gradient_randoms: Vec<Option<Positional>>,
     ore_random: Positional,
     ore_veins: Vec<OreVein>,
+    programs: Programs,
 }
 
 pub fn state(name: &str) -> BlockState {
@@ -92,6 +96,7 @@ impl MaterialSystem {
             gradient_randoms: (0..material_conditions().len()).map(|_| None).collect(),
             ore_random: seeding.random_factory(ORE_RANDOM),
             ore_veins: Vec::new(),
+            programs: Programs::default(),
         };
         system.prepare_rule(seeding, compiler, settings.material_rule);
         system
@@ -147,6 +152,10 @@ impl MaterialSystem {
         }
     }
 
+    pub(crate) fn vein_densities(&self) -> impl Iterator<Item = Function> {
+        self.ore_veins.iter().map(|vein| vein.density)
+    }
+
     fn ore_vein(&self, def: u16) -> usize {
         self.ore_veins
             .iter()
@@ -154,14 +163,10 @@ impl MaterialSystem {
             .expect("every reachable ore vein is prepared")
     }
 
-    fn surface_depth(&self, x: i32, z: i32) -> i32 {
-        let noise = f64::from(self.surface.get_2d(f64::from(x), f64::from(z)));
+    fn surface_depth(&self, [x, z]: [i32; 2], surface: f32) -> i32 {
+        let noise = f64::from(surface);
         let jitter = calcite_random::RandomSource::next_double(&mut self.noise_random.at(x, 0, z));
         (noise * 2.75 + 3.0 + jitter * 0.25) as i32
-    }
-
-    fn surface_secondary(&self, x: i32, z: i32) -> f64 {
-        f64::from(self.surface_secondary.get_2d(f64::from(x), f64::from(z)))
     }
 
     fn band(&self, x: i32, y: i32, z: i32) -> BlockState {

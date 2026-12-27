@@ -20,6 +20,7 @@ pub mod level_recovery;
 pub mod upgrader;
 mod region_log;
 mod biome_fill;
+pub mod block_reader;
 pub mod beacon;
 pub mod beds;
 pub mod block_entities;
@@ -128,6 +129,8 @@ pub mod spawn;
 mod speleothem;
 pub mod templates;
 mod dripping;
+mod ground;
+pub use ground::Ground;
 mod sponge;
 mod structure_check;
 mod structure_search;
@@ -258,6 +261,7 @@ pub struct Level {
     pub blocks: LevelBlocks,
     pub handling_tick: bool,
     pub(in crate::world) tick_plans: random_ticks::TickPlans,
+    spawn_grid: ground::SpawnGrid,
     pub world_hazard: std::cell::Cell<difficulty::WorldHazard>,
     pub piston_no_clip: std::cell::Cell<Option<calcite_data::Direction>>,
     pub empty_time: i32,
@@ -553,6 +557,9 @@ impl World {
     }
 
     pub fn block_state(&self, level: usize, [x, y, z]: [i32; 3]) -> BlockState {
+        if self.levels[level].is_in_valid_bounds([x, y, z]) {
+            return self.levels[level].block([x, y, z]);
+        }
         match self.chunk(level, x >> 4, z >> 4) {
             ChunkState::Loaded(chunk) => {
                 self.levels[level].touch_chunk((x >> 4, z >> 4));
@@ -593,14 +600,9 @@ impl World {
         {
             return Some(alive);
         }
-        let level_ref = &self.levels[level];
-        let Slot { entities, .. } = level_ref.chunks.get(&(x, z))?;
-        let encoded = crate::messages::SharedPacket::new(chunk_packet::encode(level_ref, x, z, entities, |dx, dz| {
-            match level_ref.chunks.get(&(x + dx, z + dz)) {
-                Some(Slot { chunk, .. }) => Some(chunk.as_ref()),
-                _ => None,
-            }
-        }));
+        let Slot { chunk, entities, .. } = self.levels[level].chunks.get(&(x, z))?;
+        let snapshot = chunk_packet::ChunkSnapshot::of(&self.levels[level], (x, z), chunk, entities);
+        let encoded = crate::messages::SharedPacket::deferred(move || chunk_packet::encode(snapshot));
         if let Some(crate::world::chunk_slots::Kept { packet, .. }) = self.levels[level].chunks.kept_mut(&(x, z)) {
             *packet = Some(Arc::downgrade(&encoded));
         }
@@ -654,6 +656,7 @@ impl Level {
             blocks: LevelBlocks::new(),
             handling_tick: false,
             tick_plans: random_ticks::TickPlans::default(),
+            spawn_grid: ground::SpawnGrid::default(),
             piston_no_clip: std::cell::Cell::new(None),
             empty_time: 0,
             dragon_fight,
@@ -706,14 +709,6 @@ impl Level {
             reshaping: reshaped::Reshaping::default(),
             rewound: None,
         }
-    }
-
-    pub fn increment_inhabited_time(&mut self, pos: (i32, i32)) {
-        self.chunks.inhabit(&pos);
-    }
-
-    pub fn inhabited_time(&self, pos: (i32, i32)) -> Option<i64> {
-        self.chunks.get(&pos).map(|slot| slot.inhabited_time)
     }
 
     pub fn chunk_writes(&self) -> u64 {

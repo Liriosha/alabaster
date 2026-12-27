@@ -5,10 +5,6 @@ use calcite_java::mth::pack_degrees;
 use calcite_protocol::play::CartStep;
 
 impl Subject for Entity {
-    fn position(&self) -> [f64; 3] {
-        self.body.position
-    }
-
     fn take_cart_steps(&mut self) -> Option<Vec<CartStep>> {
         let cart = super::minecart::state_mut(self)?;
         let steps = std::mem::take(&mut cart.lerp_steps);
